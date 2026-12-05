@@ -4,7 +4,7 @@ LaraHack is a Laravel-style HTTP and database framework for Hack. It includes ap
 
 ## Run the example
 
-Use HHVM with the async MySQL, PDO SQLite, and async stream extensions. Python 3 is needed for model generation and the verification scripts. Run these commands from the repository root with the HHVM binary on your PATH.
+Use HHVM with the async MySQL and PDO SQLite extensions. Python 3 is needed for model generation and the verification scripts. Run these commands from the repository root with the HHVM binary on your PATH.
 
 ```sh
 hhvm artisan.hack migrate
@@ -19,7 +19,7 @@ curl -i -H 'Content-Type: application/json' -d \
 curl http://127.0.0.1:8080/users/1
 ```
 
-The default database is `example/app.sqlite`. Set `DB_DATABASE` to choose another file, and `HHVM_BIN` to select the worker executable. For MySQL, set `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` before running migrations and starting the server. The MySQL database must already exist.
+The default database is `example/app.sqlite`. Set `DB_DATABASE` to choose another file. For MySQL, set `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` before running migrations and starting the server. The MySQL database must already exist.
 
 ## Typed queries
 
@@ -51,9 +51,9 @@ Generated writes accept separate insert and update shapes. Updates and deletes r
 
 ## Database execution
 
-MySQL uses `AsyncMysqlConnectionPool::connect` and `AsyncMysqlConnection::queryAsync`. Each statement builds a native query tree with typed value and identifier placeholders. SQLite uses a persistent HHVM worker per connection. The worker owns a PDO handle and prepares statements with positional parameters. The calling HHVM process awaits nonblocking pipes using `stream_await`. File-backed SQLite and `:memory:` both retain connection state between statements.
+MySQL uses `AsyncMysqlConnectionPool::connect` and `AsyncMysqlConnection::queryAsync`. Each statement builds a native query tree with typed value and identifier placeholders. SQLite prepares and executes statements on a request-local PDO connection. Its query API is awaitable, and PDO executes each statement synchronously on the request thread. File-backed SQLite and `:memory:` both retain connection state between statements.
 
-Each `Database` serializes its connection's commands. A transaction holds its queue position through commit or rollback. Use the supplied `$tx` for every operation in the callback. A failed statement rolls back the transaction even when the callback catches its exception. Scoped executors expire when the callback returns. Await `close()` in a `finally` block to release a connection or reap its worker. Independent connections can do database work concurrently.
+Each `Database` serializes its connection's commands. A transaction holds its queue position through commit or rollback. Use the supplied `$tx` for every operation in the callback. A failed statement rolls back the transaction even when the callback catches its exception. Scoped executors expire when the callback returns. Await `close()` in a `finally` block to release the connection. SQLite yields while waiting for a lock on a standalone statement or transaction boundary (up to 60 seconds). A busy statement inside a managed transaction rolls back through the usual transaction error path.
 
 The query builder renders predicates as checked MySQL format strings and SQLite prepared statements. Use `Sql::raw` for literal SQL syntax, `Sql::identifier` for identifiers and `Sql::value` for data. MySQL's native format parser expects data, including quoted string literals, to come through value placeholders. One localized Hack suppression forwards an already checked literal format string to HHVM's native query constructor. Hakana's configuration disables its PHP-standard-library style lint because this project uses HHVM's bundled functions directly.
 
@@ -78,7 +78,7 @@ make verify
 DB_DATABASE=larahack_test DB_USERNAME=larahack DB_PASSWORD=... make test-mysql
 ```
 
-`make verify` checks the project with `hh check` and Hakana, verifies that both checkers reject nine invalid API calls (including passing a runtime string to `Sql::raw`), checks generated-file drift, and runs the generator, SQLite, migration, and HTTP tests. The concurrency test also checks that the Hack scheduler resumes while a real query is still running. The MySQL integration target creates connection-local temporary tables. It requires a database account with permission to create them.
+`make verify` checks the project with `hh check` and Hakana, verifies that both checkers reject nine invalid API calls (including passing a runtime string to `Sql::raw`), checks generated-file drift, and runs the generator, SQLite, migration, and HTTP tests. The concurrency test also checks that the Hack scheduler resumes while a MySQL query is still running. The MySQL integration target creates connection-local temporary tables. It requires a database account with permission to create them.
 
 Set `HH_BIN`, `HHVM_BIN`, and `HAKANA_BIN` to use specific binaries. The default Hakana path is `../hakana/target/release/hakana`. When HHVM and Hakana are on different machines, run `make check-hh test` in the HHVM environment and `make check-hakana` on the host.
 

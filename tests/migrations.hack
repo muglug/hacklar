@@ -8,15 +8,27 @@ async function migration_tests(): Awaitable<void> {
   \App\load_app();
   $file = \tempnam(\sys_get_temp_dir() as string, 'lara-test-') as string;
   try {
-    $left = await Lara\SqliteDriver::connect($file, \App\setting('HHVM_BIN', 'hhvm'));
+    $left = await Lara\SqliteDriver::connect($file);
     try {
-      $right = await Lara\SqliteDriver::connect($file, \App\setting('HHVM_BIN', 'hhvm'));
+      $right = await Lara\SqliteDriver::connect($file);
       try {
         concurrent {
           $a = await Lara\Migrator::run($left, \App\migrations());
           $b = await Lara\Migrator::run($right, \App\migrations());
         }
         invariant(\count($a) + \count($b) === 2, 'Migration ledger must apply each ID once');
+        await $left->execute(Lara\Sql::raw('CREATE TABLE lock_test (id INTEGER PRIMARY KEY)'));
+        $waiting = await $left->transaction(async $tx ==> {
+          await $tx->execute(Lara\Sql::raw('INSERT INTO lock_test VALUES (1)'));
+          $insert = Lara\Sql::raw('INSERT INTO lock_test VALUES ')->then(Lara\Sql::value(2)->parens());
+          $pending = $right->execute($insert);
+          await \HH\Asio\usleep(30000);
+          invariant(!\HH\Asio\has_finished($pending), 'Contending writer must yield until commit');
+          return shape('insert' => $pending);
+        }, true);
+        $write = await $waiting['insert'];
+        $rows = await $left->execute(Lara\Sql::raw('SELECT id FROM lock_test ORDER BY id'));
+        invariant($write['affected'] === 1 && \count($rows['rows']) === 2, 'Both writers commit once');
         $bad = shape(
           'id' => '003_test_retry',
           'statements' => vec[

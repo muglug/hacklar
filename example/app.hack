@@ -43,10 +43,7 @@ async function connect(): Awaitable<Lara\Database> {
     );
   }
   invariant($driver === 'sqlite', 'Unknown DB_CONNECTION %s', $driver);
-  return await Lara\SqliteDriver::connect(
-    setting('DB_DATABASE', __DIR__.'/app.sqlite'),
-    setting('HHVM_BIN', 'hhvm'),
-  );
+  return await Lara\SqliteDriver::connect(setting('DB_DATABASE', __DIR__.'/app.sqlite'));
 }
 
 final class CreateUser extends Lara\FormRequest<Models\UsersInsert> {

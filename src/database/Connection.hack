@@ -76,7 +76,11 @@ class ConnectionScope implements Executor {
     invariant($this->active, 'Connection scope has finished');
     return $this->queue->run(async () ==> {
       try {
-        return await $this->driver->execute($sql);
+        $driver = $this->driver;
+        if ($this is Transaction && $driver is SqliteDriver) {
+          return await $driver->execute($sql, true);
+        }
+        return await $driver->execute($sql);
       } catch (\Throwable $error) {
         $this->failure ??= $error;
         throw $error;

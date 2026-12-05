@@ -162,16 +162,13 @@ async function integration(Lara\Database $db): Awaitable<void> {
   $echo = await $db->execute(
     Lara\Sql::raw('SELECT ')->then(Lara\Sql::value($large))->then(Lara\Sql::raw(' AS payload')),
   );
-  check(($echo['rows'][0]['payload'] ?? null) === $large, 'Large frame round trip');
-  $slow = $db->dialect() === Lara\Dialect::MYSQL
-    ? Lara\Sql::raw('SELECT SLEEP(0.12)')
-    : Lara\Sql::raw(
-        'WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i<800000) SELECT SUM(i) FROM seq',
-      );
-  $query = $db->execute($slow);
-  await \HH\Asio\usleep(10000);
-  check(!\HH\Asio\has_finished($query), 'Event loop must resume while database work is in flight');
-  await $query;
+  check(($echo['rows'][0]['payload'] ?? null) === $large, 'Large bound value round trip');
+  if ($db->dialect() === Lara\Dialect::MYSQL) {
+    $query = $db->execute(Lara\Sql::raw('SELECT SLEEP(0.12)'));
+    await \HH\Asio\usleep(10000);
+    check(!\HH\Asio\has_finished($query), 'Event loop must resume during a MySQL query');
+    await $query;
+  }
   check(await $users->eq(#id, 3)->delete() === 1, 'Delete');
   $app = \App\application($db);
   $r = await $app->handle(
@@ -203,7 +200,7 @@ async function run_integration(): Awaitable<void> {
   require_once __DIR__.'/../example/bootstrap.hack';
   \App\load_app();
   if (\App\setting('DB_CONNECTION', 'sqlite') === 'mysql') $db = await \App\connect();
-  else $db = await Lara\SqliteDriver::connect(':memory:', \App\setting('HHVM_BIN', 'hhvm'));
+  else $db = await Lara\SqliteDriver::connect(':memory:', '/unused/no-hhvm-worker');
   try {
     await integration($db);
     echo (string)$db->dialect()." integration passed\n";

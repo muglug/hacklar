@@ -15,7 +15,7 @@ hhvm = shutil.which(os.environ.get("HHVM_BIN", "hhvm"))
 if not hhvm:
     raise SystemExit("Set HHVM_BIN to the HHVM executable")
 with tempfile.TemporaryDirectory() as directory:
-    env = dict(os.environ, DB_CONNECTION="sqlite", DB_DATABASE=directory + "/app.sqlite", HHVM_BIN=hhvm)
+    env = dict(os.environ, DB_CONNECTION="sqlite", DB_DATABASE=directory + "/app.sqlite")
     subprocess.run([hhvm, "artisan.hack", "migrate"], check=True, cwd=root, env=env)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))

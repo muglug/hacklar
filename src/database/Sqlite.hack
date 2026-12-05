@@ -1,107 +1,70 @@
 namespace Lara;
 
-// A newline-framed binary-safe protocol between two local HHVM processes.
-abstract final class WorkerFrame {
-  public static function row(mixed $value): RawRow {
-    $row = dict[];
-    foreach (($value as dict<_, _>) as $key => $field)
-      $row[$key as string] = $field;
-    return $row;
-  }
-
-  public static function encode(mixed $value): string {
-    return \base64_encode(\serialize($value))."\n";
-  }
-
-  public static function decode(string $frame): mixed {
-    $bytes = \base64_decode($frame, true);
-    return \unserialize($bytes as string, dict['allowed_classes' => false]);
-  }
-}
-
-type WorkerRequest = shape('sql' => string, 'params' => vec<mixed>);
-
 final class SqliteDriver implements Driver {
-  private bool $closed = false;
-  private function __construct(
-    private resource $process,
-    private resource $input,
-    private resource $output,
-  ) {}
+  private function __construct(private ?\PDO $connection) {}
 
-  public static async function connect(string $path, string $hhvm = 'hhvm'): Awaitable<Database> {
-    $pipes = null;
-    $command = 'exec '.
-      \escapeshellarg($hhvm).
-      ' -vEval.Jit=false '.
-      \escapeshellarg(__DIR__.'/../../bin/sqlite-worker.hack').
-      ' '.
-      \escapeshellarg($path);
-    $process =
-      \proc_open($command, dict[0 => vec['pipe', 'r'], 1 => vec['pipe', 'w']], inout $pipes);
-    invariant($process is resource && $pipes is nonnull, 'Cannot start the SQLite worker');
-    $input = ($pipes[0] ?? null) as resource;
-    $output = ($pipes[1] ?? null) as resource;
-    $driver = new SqliteDriver($process, $input, $output);
-    try {
-      invariant(
-        \stream_set_blocking($input, false) && \stream_set_blocking($output, false),
-        'SQLite worker pipes must support nonblocking I/O',
-      );
-      await $driver->reply();
-      return new Database($driver);
-    } catch (\Throwable $error) {
-      await $driver->close();
-      throw $error;
-    }
+  // The optional executable argument is retained for existing callers.
+  public static async function connect(string $path, string $_hhvm = 'hhvm'): Awaitable<Database> {
+    $pdo = new \PDO('sqlite:'.$path);
+    $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+    $pdo->setAttribute(\PDO::ATTR_TIMEOUT, 0);
+    $db = new Database(new SqliteDriver($pdo));
+    await $db->execute(Sql::raw('PRAGMA foreign_keys = ON'));
+    return $db;
   }
 
   public function dialect(): Dialect {
     return Dialect::SQLITE;
   }
 
-  private async function reply(): Awaitable<QueryResult> {
-    $frame = '';
-    while (true) {
-      $chunk = \fread($this->output, 65536);
-      invariant($chunk is string, 'SQLite worker read failed');
-      $frame .= $chunk;
-      if ($chunk !== '' && \substr($chunk, -1) === "\n") break;
-      invariant(!\feof($this->output), 'SQLite worker exited before sending a reply');
-      if ($chunk === '') await \stream_await($this->output, \STREAM_AWAIT_READ);
+  private static function startStatement(\PDO $pdo, Sql $sql): \PDOStatement {
+    $stmt = $pdo->prepare($sql->text()) as \PDOStatement;
+    foreach ($sql->bindings() as $index => $value) {
+      $type = $value is null ? \PDO::PARAM_NULL : ($value is int ? \PDO::PARAM_INT : \PDO::PARAM_STR);
+      $stmt->bindValue($index + 1, $value, $type);
     }
-    $reply = WorkerFrame::decode($frame) as dict<_, _>;
-    $error = $reply['error'] ?? null;
-    if ($error is string) throw new \RuntimeException($error);
-    $result = ($reply['result'] ?? null) as dict<_, _>;
-    $rows = vec[];
-    foreach ((($result['rows'] ?? null) as vec<_>) as $row)
-      $rows[] = WorkerFrame::row($row);
-    return shape('rows' => $rows, 'affected' => ($result['affected'] ?? null) as int);
+    $stmt->execute();
+    return $stmt;
   }
 
-  public async function execute(Sql $sql): Awaitable<QueryResult> {
-    invariant(!$this->closed, 'SQLite worker is closed');
-    $frame = WorkerFrame::encode(shape('sql' => $sql->text(), 'params' => $sql->bindings()));
-    $length = \strlen($frame);
-    for ($offset = 0; $offset < $length; ) {
-      $n = \fwrite($this->input, \substr($frame, $offset, 65536) as string);
-      invariant($n is int && $n >= 0, 'SQLite worker write failed');
-      $offset += $n;
-      if ($offset < $length) await \stream_await($this->input, \STREAM_AWAIT_WRITE);
+  public async function execute(Sql $sql, bool $inside_transaction = false): Awaitable<QueryResult> {
+    $pdo = $this->connection;
+    invariant($pdo is nonnull, 'SQLite connection is closed');
+    // A competing transaction may need this request's scheduler to release its lock.
+    // SQLite permits retrying the initial step in autocommit mode and COMMIT.
+    // A busy statement inside a managed transaction must instead roll it back.
+    $deadline = \clock_gettime_ns(\CLOCK_MONOTONIC) + 60000000000;
+    while (true) {
+      try {
+        $stmt = self::startStatement($pdo, $sql);
+        break;
+      } catch (\PDOException $error) {
+        $info = $error->errorInfo;
+        if (!($info is vec<_>) || ($info[1] ?? null) !== 5 /* SQLITE_BUSY */ ||
+            $inside_transaction ||
+            \clock_gettime_ns(\CLOCK_MONOTONIC) >= $deadline) {
+          throw $error;
+        }
+        await \HH\Asio\usleep(10000);
+      }
     }
-    return await $this->reply();
+
+    $rows = vec[];
+    if ($stmt->columnCount() > 0) {
+      while (true) {
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false) break;
+        $fields = dict[];
+        foreach (($row as dict<_, _>) as $name => $value) {
+          $fields[$name as string] = $value;
+        }
+        $rows[] = $fields;
+      }
+    }
+    return shape('rows' => $rows, 'affected' => $stmt->rowCount());
   }
 
   public async function close(): Awaitable<void> {
-    if ($this->closed) return;
-    $this->closed = true;
-    \fclose($this->input);
-    while (!\feof($this->output)) {
-      await \stream_await($this->output, \STREAM_AWAIT_READ);
-      \fread($this->output, 65536);
-    }
-    \fclose($this->output);
-    \proc_close($this->process);
+    $this->connection = null;
   }
 }
