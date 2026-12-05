@@ -84,7 +84,7 @@ Set `HH_BIN`, `HHVM_BIN`, and `HAKANA_BIN` to use specific binaries. The default
 
 ### GitHub Actions
 
-Pushes to main run the database and HTTP suites on a native ARM64 runner using the shared HHVM image pinned in [ci/hhvm-image](ci/hhvm-image). The test image adds Python and Make. A disposable MySQL service backs the MySQL tests. The Hakana job builds the pinned checker on its first run and caches the binary. It also runs on pull requests.
+Pushes to main run the database and HTTP suites on a native ARM64 runner using the shared HHVM image pinned in [ci/hhvm-image](ci/hhvm-image). The test image adds Python and Make. A disposable MySQL 8.4 service backs the MySQL tests. Its readiness check authenticates the test account over TCP. The pinned HHVM client's connection to a fresh `caching_sha2_password` account timed out until a MySQL client had authenticated it and populated the server's authentication cache. CI verifies connections with that cache populated. The Hakana job builds the pinned checker on its first run and caches the binary. It also runs on pull requests.
 
 The runtime job assumes the repository's dedicated ECR pull role using GitHub OIDC. The repository variables `AWS_REGION` and `AWS_RUNTIME_PULL_ROLE_ARN` select the AWS region and role. The [role template](ci/ecr-role.yml) records the main-branch trust and the permissions for the shared runtime repository.
 
