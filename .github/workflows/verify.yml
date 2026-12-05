@@ -45,12 +45,12 @@ jobs:
           aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
           docker build --platform linux/arm64 --build-arg HHVM_IMAGE="$image" -t larahack:test -f ci/Dockerfile ci
       - name: Check Hack types and run SQLite and HTTP tests
-        run: docker run --rm -v "$PWD:/app" larahack:test make check-hh test
+        run: docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/app" larahack:test make check-hh test
       - name: Run MySQL integration tests
         env:
           DB_PORT: ${{ job.services.mysql.ports['3306'] }}
         run: |
-          docker run --rm --network host -v "$PWD:/app" \
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp --network host -v "$PWD:/app" \
             -e DB_PORT -e DB_HOST=127.0.0.1 -e DB_DATABASE=larahack_test \
             -e DB_USERNAME=larahack -e DB_PASSWORD=ci-test-password larahack:test make test-mysql
 
