@@ -69,7 +69,7 @@ jobs:
           path: bin/hakana
           key: hakana-ubuntu24-x64-${{ env.HAKANA_REVISION }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.checker.outputs.cache-hit != 'true'
+        # The debug binary reads HHVM declarations from this checkout on cache hits too.
         with:
           repository: slackhq/hakana
           ref: ${{ env.HAKANA_REVISION }}
