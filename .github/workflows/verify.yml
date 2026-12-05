@@ -29,8 +29,8 @@ jobs:
           --health-cmd="mysql --protocol=TCP -h127.0.0.1 -ularahack -pci-test-password larahack_test -e 'SELECT 1'"
           --health-interval=5s --health-timeout=5s --health-retries=24
     steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           aws-region: ${{ vars.AWS_REGION }}
           role-to-assume: ${{ vars.AWS_RUNTIME_PULL_ROLE_ARN }}
@@ -59,16 +59,16 @@ jobs:
     env:
       HAKANA_REVISION: df4bdbe08cd676387c27d943517800f8e09b99cb
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: larahack
       - name: Restore the pinned checker
         id: checker
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: bin/hakana
           key: hakana-ubuntu24-x64-${{ env.HAKANA_REVISION }}
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checker.outputs.cache-hit != 'true'
         with:
           repository: slackhq/hakana
