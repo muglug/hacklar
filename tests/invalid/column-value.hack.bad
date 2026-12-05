@@ -1,0 +1,3 @@
+function wrong_value(\Lara\Executor $db): void {
+  \App\Models\Users::query($db)->eq(#id, 'seven');
+}

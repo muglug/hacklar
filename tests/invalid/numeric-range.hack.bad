@@ -1,0 +1,3 @@
+function wrong_range(\Lara\Executor $db): void {
+  \App\Models\Users::query($db)->between(#name, 'a', 'z');
+}

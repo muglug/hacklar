@@ -1,0 +1,3 @@
+async function immutable_id(\Lara\Executor $db): Awaitable<void> {
+  await \App\Models\Users::query($db)->eq(#id, 1)->update(shape('id' => 2));
+}

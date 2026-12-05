@@ -1,0 +1,93 @@
+name: Verify
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    name: HHVM, SQLite and MySQL
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: larahack_test
+          MYSQL_USER: larahack
+          MYSQL_PASSWORD: ci-test-password
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=5s --health-timeout=5s --health-retries=24
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ vars.AWS_REGION }}
+          role-to-assume: ${{ vars.AWS_RUNTIME_PULL_ROLE_ARN }}
+      - name: Pull the pinned ARM64 runtime and add test tools
+        run: |
+          set -euo pipefail
+          image=$(cat ci/hhvm-image)
+          [[ "$image" =~ ^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/hhvm-runtime@sha256:[a-f0-9]{64}$ ]]
+          registry=${image%%/*}
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          docker build --platform linux/arm64 --build-arg HHVM_IMAGE="$image" -t larahack:test -f ci/Dockerfile ci
+      - name: Check Hack types and run SQLite and HTTP tests
+        run: docker run --rm -v "$PWD:/app" larahack:test make check-hh test
+      - name: Run MySQL integration tests
+        env:
+          DB_PORT: ${{ job.services.mysql.ports['3306'] }}
+        run: |
+          docker run --rm --network host -v "$PWD:/app" \
+            -e DB_PORT -e DB_HOST=127.0.0.1 -e DB_DATABASE=larahack_test \
+            -e DB_USERNAME=larahack -e DB_PASSWORD=ci-test-password larahack:test make test-mysql
+
+  hakana:
+    name: Hakana
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      HAKANA_REVISION: df4bdbe08cd676387c27d943517800f8e09b99cb
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: larahack
+      - name: Restore the pinned checker
+        id: checker
+        uses: actions/cache@v4
+        with:
+          path: bin/hakana
+          key: hakana-ubuntu24-x64-${{ env.HAKANA_REVISION }}
+      - uses: actions/checkout@v4
+        if: steps.checker.outputs.cache-hit != 'true'
+        with:
+          repository: slackhq/hakana
+          ref: ${{ env.HAKANA_REVISION }}
+          submodules: true
+          path: hakana
+      - name: Build Hakana
+        if: steps.checker.outputs.cache-hit != 'true'
+        working-directory: hakana
+        env:
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_INCREMENTAL: '0'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ocaml
+          cargo build --locked --bin hakana
+          install -D target/debug/hakana ../bin/hakana
+      - name: Check the application and negative fixtures
+        working-directory: larahack
+        run: make check-hakana HAKANA_BIN=../bin/hakana

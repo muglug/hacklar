@@ -1,0 +1,3 @@
+function wrong_table(\Lara\Executor $db): void {
+  \App\Models\Users::query($db)->eq(\App\Models\PostsFields#id, 1);
+}

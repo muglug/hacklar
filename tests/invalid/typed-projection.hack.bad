@@ -1,0 +1,4 @@
+async function wrong_projection(\Lara\Executor $db): Awaitable<string> {
+  $ids = await \App\Models\Users::query($db)->pluck(#id);
+  return $ids[0];
+}

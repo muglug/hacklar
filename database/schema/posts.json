@@ -1,0 +1,4 @@
+{
+  "update_skip_fields": ["id", "user_id"],
+  "belongs_to": {"author": {"table": "users", "local": "user_id", "foreign": "id"}}
+}

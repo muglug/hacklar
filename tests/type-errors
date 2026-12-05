@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Check that each invalid public API call causes its own type diagnostic."""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("checker", choices=["hh", "hakana"])
+args = parser.parse_args()
+binary = shutil.which(os.environ.get(args.checker.upper() + "_BIN", args.checker))
+if not binary:
+    parser.error(f"Cannot find {args.checker}, set {args.checker.upper()}_BIN")
+binary = str(Path(binary).resolve())
+with tempfile.TemporaryDirectory() as tmp:
+    project = Path(tmp) / "project"
+    shutil.copytree(root, project, ignore=shutil.ignore_patterns(".git", ".hakana_cache", "*.sqlite*"))
+    cmd = ([binary, "check", str(project)] if args.checker == "hh" else
+           [binary, "analyze", "--standalone", "--no-cache"])
+    for source in sorted((root / "tests/invalid").glob("*.bad")):
+        dest = project / "invalid_fixture.hack"
+        dest.write_text(source.read_text())
+        run = subprocess.run(cmd, cwd=project, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        errors = [line for line in run.stdout.splitlines() if "ERROR:" in line and dest.name in line]
+        if args.checker == "hakana":
+            errors = [line for line in errors if any(x in line for x in (
+                "InvalidArgument", "TypeVariable", "ReturnStatement", "InvalidReturn", "ShapeField",
+                "LessSpecific", "IncompatibleTypeParameters", "ImpossibleTypeComparison",
+            ))]
+        if source.name == "runtime-sql.hack.bad":
+            expected = ("This argument must be a literal format string (Typing[4027])"
+                        if args.checker == "hh" else "expects literal-string, parent type string provided")
+            if expected not in run.stdout:
+                raise SystemExit(f"{source.name}: missing literal-string diagnostic\n{run.stdout}")
+        if run.returncode != 1 or not errors:
+            raise SystemExit(f"{source.name}: missing expected type error\n{run.stdout}")
+        print(f"{args.checker} rejected {source.name}")

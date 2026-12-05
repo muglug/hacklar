@@ -1,0 +1,19 @@
+{
+  "class_name": "Users",
+  "update_skip_fields": [
+    "id"
+  ],
+  "column_sets": {
+    "Summary": [
+      "id",
+      "name"
+    ]
+  },
+  "has_many": {
+    "posts": {
+      "table": "posts",
+      "local": "id",
+      "foreign": "user_id"
+    }
+  }
+}

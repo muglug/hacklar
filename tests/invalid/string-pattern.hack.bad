@@ -1,0 +1,3 @@
+function wrong_pattern(\Lara\Executor $db): void {
+  \App\Models\Users::query($db)->like(#id, '%3%');
+}

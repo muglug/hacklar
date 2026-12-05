@@ -1,0 +1,4 @@
+function wrong_form(\Lara\Router $router): void {
+  $router->postForm('/users', new \App\CreateUser(),
+    async (\Lara\Request $_, int $id) ==> \Lara\Response::json($id));
+}

@@ -1,0 +1,9 @@
+CREATE TABLE users (
+  id BIGINT NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  bio TEXT,
+  score INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (id),
+  UNIQUE (email)
+);

@@ -1,0 +1,3 @@
+async function missing_email(\Lara\Executor $db): Awaitable<void> {
+  await \App\Models\Users::insert($db, shape('id' => 1, 'name' => 'X'));
+}
