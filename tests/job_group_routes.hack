@@ -114,9 +114,13 @@ async function group_routing_contract(
       },
       $_ ==> shape('tries' => 1),
     );
-    $worker->manageTyped($missing, async ($_attempt, $_row) ==> {
-      invariant_violation('A routed missing model reached its handler');
-    });
+    $worker->manageTyped(
+      $missing,
+      async ($_attempt, $_row) ==> {
+        invariant_violation('A routed missing model reached its handler');
+      },
+      $_ ==> shape('fail_when_missing_models' => false),
+    );
   }
 
   $groups = $origin->groups();

@@ -437,7 +437,7 @@ function runtimeRoutes(
       if (
         $hash === '' ||
         !($password is string) ||
-        !\Illuminate\Hashing\BcryptHasher::configured()->check($password, $hash)
+        !\Lara\Hashing::configured()->check($password, $hash)
       )
         throw new Lara\HttpError(401, 'Invalid credentials');
       $response = await $auth->login($r, 'admin', $remember);

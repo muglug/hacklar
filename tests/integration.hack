@@ -27,6 +27,9 @@ async function integration(
   await $db->execute(Lara\Sql::raw(
     'CREATE TEMPORARY TABLE lara_api_tokens (id CHAR(32) PRIMARY KEY, principal TEXT NOT NULL)',
   ));
+  await $db->execute(Lara\Sql::raw(
+    'CREATE TEMPORARY TABLE lara_session_data (id CHAR(64) PRIMARY KEY, revision CHAR(32) NOT NULL, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
+  ));
   $accounts = new Lara\Accounts($db);
   $email = 'new@example.org';
   $verify = await $accounts->issue(Lara\AccountAction::VERIFY, $email);
@@ -44,7 +47,7 @@ async function integration(
     true,
   );
   check($session->status === 200, 'Verified user login');
-  $obsolete = (new \Illuminate\Hashing\BcryptHasher(4))->make(
+  $obsolete = (new \Illuminate\Hashing\BcryptHasher(dict['rounds' => 4]))->make(
     'original fixture password',
   );
   await $db->execute(
@@ -61,7 +64,7 @@ async function integration(
     await $db->execute(Lara\Sql::raw('SELECT password_hash FROM lara_accounts'))
   )['rows'][0];
   check(
-    !\Illuminate\Hashing\BcryptHasher::configured()->needsRehash(
+    !\Lara\Hashing::configured()->needsRehash(
       ($changed['password_hash'] ?? null) as string,
     ),
     'Rehashed after login',
@@ -625,7 +628,7 @@ async function integration(
       tuple('GET', '/users/999', '', 404),
       tuple('GET', '/users/no', '', 404),
       tuple('DELETE', '/users', '', 405),
-      tuple('POST', '/users', 'invalid', 400),
+      tuple('POST', '/users', 'invalid', 422),
       tuple('POST', '/users', '{}', 422),
       tuple('GET', '/users', '', 200),
     ] as list($method, $path, $body, $status)

@@ -1,46 +1,95 @@
 namespace Illuminate\Hashing;
 
 use namespace HH\Lib\Str;
-final class BcryptHasher {
-  public function __construct(private int $rounds) {
-    invariant($rounds >= 4 && $rounds <= 31, 'Invalid bcrypt cost');
+
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Preserve Laravel's extensible hashing driver. */
+class BcryptHasher
+  extends AbstractHasher
+  implements \Illuminate\Contracts\Hashing\Hasher {
+  protected int $rounds = 12;
+  protected bool $verifyAlgorithm = false;
+  protected ?int $limit = null;
+
+  public function __construct(dict<string, mixed> $options = dict[]) {
+    $this->rounds = (int)($options['rounds'] ?? $this->rounds);
+    $verify = $options['verify'] ?? $this->verifyAlgorithm;
+    $this->verifyAlgorithm = $verify ? true : false;
+    $limit = $options['limit'] ?? null;
+    $this->limit = $limit is null ? null : (int)$limit;
   }
-  public static function configured(): \Illuminate\Hashing\BcryptHasher {
-    return new \Illuminate\Hashing\BcryptHasher(
-      \Illuminate\Support\Env::integer('BCRYPT_ROUNDS', 12),
-    );
-  }
-  private static function accepts(string $password): bool {
-    return Str\length($password) <= 72 && !Str\contains($password, "\0");
-  }
-  public function make(string $password): string {
-    if (!self::accepts($password))
-      throw new \Lara\HttpError(
-        422,
-        'Password cannot exceed 72 bytes or include a null byte',
+
+  public function make(
+    string $value,
+    dict<string, mixed> $options = dict[],
+  ): string {
+    try {
+      if ($this->limit && Str\length($value) > $this->limit)
+        throw new \InvalidArgumentException(
+          'Value is too long to hash. Value must be less than '.
+          (string)$this->limit.
+          ' bytes.',
+        );
+      $hash = \password_hash(
+        $value,
+        \PASSWORD_BCRYPT,
+        dict['cost' => $this->cost($options)],
       );
-    return \password_hash(
-      $password,
-      \PASSWORD_BCRYPT,
-      dict['cost' => $this->rounds],
-    ) as string;
-  }
-  public function check(string $password, ?string $hash): bool {
-    if (!self::accepts($password)) return false;
-    if ($hash is null && $this->rounds !== 12) {
-      // Spend the configured bcrypt cost even when the account is unknown.
-      $this->make($password);
-      return false;
+    } catch (\Error $_) {
+      throw new \RuntimeException('Bcrypt hashing not supported.');
     }
-    $digest =
-      $hash ?? '$2y$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36UMMO0dsns9lgOkvdIBqJe';
-    return \password_verify($password, $digest) && $hash is nonnull;
+    if (!($hash is string))
+      throw new \RuntimeException('Bcrypt hashing not supported.');
+    return $hash;
   }
-  public function needsRehash(string $hash): bool {
+
+  <<__Override>>
+  public function check(
+    string $value,
+    ?string $hashedValue,
+    dict<string, mixed> $options = dict[],
+  ): bool {
+    if ($hashedValue is null || $hashedValue === '') return false;
+    if ($this->verifyAlgorithm && !$this->isUsingCorrectAlgorithm($hashedValue))
+      throw new \RuntimeException(
+        'This password does not use the Bcrypt algorithm.',
+      );
+    return parent::check($value, $hashedValue, $options);
+  }
+
+  public function needsRehash(
+    string $hashedValue,
+    dict<string, mixed> $options = dict[],
+  ): bool {
     return \password_needs_rehash(
-      $hash,
+      $hashedValue,
       \PASSWORD_BCRYPT,
-      dict['cost' => $this->rounds],
+      dict['cost' => $this->cost($options)],
     );
+  }
+
+  public function verifyConfiguration(string $value): bool {
+    return $this->isUsingCorrectAlgorithm($value) &&
+      $this->isUsingValidOptions($value);
+  }
+
+  protected function isUsingCorrectAlgorithm(string $hashedValue): bool {
+    return ($this->info($hashedValue)['algoName'] ?? null) === 'bcrypt';
+  }
+
+  protected function isUsingValidOptions(string $hashedValue): bool {
+    $options = $this->info($hashedValue)['options'] ?? null;
+    if (!($options is dict<_, _>)) return false;
+    $cost = $options['cost'] ?? null;
+    return $cost is int && $cost <= $this->rounds;
+  }
+
+  /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent setter is part of the public API. */
+  public function setRounds(int $rounds): this {
+    $this->rounds = $rounds;
+    return $this;
+  }
+
+  protected function cost(dict<string, mixed> $options = dict[]): int {
+    return (int)($options['rounds'] ?? $this->rounds);
   }
 }

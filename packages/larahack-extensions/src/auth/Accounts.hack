@@ -68,7 +68,7 @@ final class Accounts {
     $password = self::newPassword($password);
     $where = self::tokenWhere($action, $email, $token);
     await $this->checkToken($action, $email, $token);
-    $hash = \Illuminate\Hashing\BcryptHasher::configured()->make($password);
+    $hash = \Lara\Hashing::configured()->make($password);
     await $this->db->transaction(
       async $tx ==> {
         $result = await $tx->execute(
@@ -179,11 +179,7 @@ final class Accounts {
     $select = self::passwordQuery($id);
     $saved = await self::passwordHash($this->db, $select);
     if (
-      !\Illuminate\Hashing\BcryptHasher::configured()->check(
-        $password,
-        $saved,
-      ) ||
-      $saved is null
+      !\Lara\Hashing::configured()->check($password, $saved) || $saved is null
     )
       throw new \Lara\HttpError(401, 'Invalid credentials');
     if (
@@ -333,11 +329,7 @@ final class Accounts {
     $select = self::passwordQuery($identityHash);
     $saved = await self::passwordHash($this->db, $select);
     if (
-      !\Illuminate\Hashing\BcryptHasher::configured()->check(
-        $password,
-        $saved,
-      ) ||
-      $saved is null
+      !\Lara\Hashing::configured()->check($password, $saved) || $saved is null
     )
       throw new \Lara\HttpError(401, 'Invalid credentials');
     await $this->db->transaction(
@@ -401,7 +393,7 @@ final class Accounts {
   ): Awaitable<\Illuminate\Http\Response> {
     $select = self::passwordQuery(\hash('sha256', $email) as string);
     $saved = await self::passwordHash($this->db, $select);
-    $hasher = \Illuminate\Hashing\BcryptHasher::configured();
+    $hasher = \Lara\Hashing::configured();
     if (!$hasher->check($password, $saved) || $saved is null)
       throw new \Lara\HttpError(401, 'Invalid credentials');
     $replace = $new is nonnull || $hasher->needsRehash($saved)

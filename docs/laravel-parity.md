@@ -2,7 +2,7 @@
 
 The PHP framework is the behavioral and naming reference. The approved material differences are SQL drivers (native async MySQL, PDO SQLite, no PostgreSQL), XHP views, and typed generated models in place of PHP Eloquent's dynamic ActiveRecord API. Components without an upstream counterpart belong in `packages/larahack-extensions`.
 
-The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 71 current declarations with their PHP source paths and inventories their upstream methods. `bin/laravel-parity --check` verifies those paths and declarations. `--report` includes exact upstream links, public method names requiring review, and imports from the extension package. Its method comparison uses direct PHP declarations, so inherited, trait and forwarded methods require manual review.
+The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 73 current declarations with their PHP source paths and inventories their upstream methods. `bin/laravel-parity --check` verifies those paths and declarations. `--report` includes exact upstream links, public method names requiring review, and imports from the extension package. Its method comparison uses direct PHP declarations, so inherited, trait and forwarded methods require manual review.
 
 ## Changes implemented
 
@@ -16,6 +16,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 - Query builders mutate in place; existing independent branches use explicit clones. Unfiltered model writes are allowed. Common query method names now use `where`, `whereBetween`, `whereLike` and `lockForUpdate`.
 - Cache values accept general values; nonpositive TTLs delete values; missing database counters return false. Cache reads support defaults, writes and deletion return success, and pull uses get followed by forget.
 - Sessions age flash data on save, use last-writer-wins snapshots, retain the previous session on default regeneration, and support explicit destruction.
+- Bcrypt uses the upstream hashing contract and abstract hasher, with constructor and per-call options, optional byte limits, algorithm verification, metadata, configuration verification and fluent rounds. Account configuration lives in the extension package.
 - Missing queued models fail by default. Rate limit windows begin at the first hit. Single-server schedule claims require opt-in.
 
 ## Remaining parity work

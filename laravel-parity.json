@@ -7,6 +7,24 @@
     "Models: typed generated API instead of dynamic ActiveRecord; persistence and lifecycle behavior follow PHP"
   ],
   "classes": {
+    "Illuminate\\Hashing\\AbstractHasher": {
+      "hack": "src/Illuminate/Hashing/AbstractHasher.hack",
+      "php": "src/Illuminate/Hashing/AbstractHasher.php",
+      "methods": [
+        "check",
+        "info"
+      ]
+    },
+    "Illuminate\\Contracts\\Hashing\\Hasher": {
+      "hack": "src/Illuminate/Contracts/Hashing/Hasher.hack",
+      "php": "src/Illuminate/Contracts/Hashing/Hasher.php",
+      "methods": [
+        "check",
+        "info",
+        "make",
+        "needsRehash"
+      ]
+    },
     "Illuminate\\Container\\Container": {
       "hack": "src/Illuminate/Container/Container.hack",
       "php": "src/Illuminate/Container/Container.php",

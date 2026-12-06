@@ -24,14 +24,15 @@ final class Store {
       $result[(string)$key] = $value;
     return $result;
   }
+  private static function decode(string $contents): mixed {
+    return \HH\Lib\Str\starts_with($contents, '{')
+      ? \json_decode($contents, true, 512, \JSON_FB_HACK_ARRAYS)
+      : \unserialize($contents);
+  }
   private static function unpack(
     \Lara\SessionEntry $entry,
   ): \Lara\SessionState {
-    $contents = $entry['contents'];
-    $decoded = \HH\Lib\Str\starts_with($contents, '{')
-      ? \json_decode($contents, true, 512, \JSON_FB_HACK_ARRAYS)
-      : \unserialize($contents);
-    $data = $decoded as dict<_, _>;
+    $data = self::decode($entry['contents']) as dict<_, _>;
     return shape(
       'data' => self::values($data['data'] ?? dict[]),
       'flash' => self::values($data['flash'] ?? dict[]),

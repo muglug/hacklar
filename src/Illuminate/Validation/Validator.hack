@@ -113,7 +113,7 @@ final class Validator {
       } catch (\Exception $_) {
         return 'Enter a valid date.';
       }
-      $parts = \date_parse((string)$v) as dict<_, _>;
+      $parts = self::parseDate((string)$v) as dict<_, _>;
       return \checkdate(
         (int)($parts['month'] ?? 0),
         (int)($parts['day'] ?? 0),
@@ -122,6 +122,9 @@ final class Validator {
         ? null
         : 'Enter a valid calendar date.';
     });
+  }
+  private static function parseDate(string $value): mixed {
+    return \date_parse($value);
   }
   public function same(string $field, string $other): void {
     if (

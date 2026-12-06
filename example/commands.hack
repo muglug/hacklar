@@ -297,7 +297,15 @@ function commands(
     $args ==> disk($args[1] ?? null)->delete($args[0]),
   );
   $schedule = new Lara\SchedulePlan();
-  $schedule->every('hourly-announcement', 3600, 'announce', 'Hourly update');
+  $schedule->every(
+    'hourly-announcement',
+    3600,
+    'announce',
+    'Hourly update',
+    null,
+    false,
+    true,
+  );
   $packages->schedule($schedule);
   $console->interactive('schedule:list', 0, 0, async ($_, $io) ==> {
     await $io->out((\json_encode($schedule->listing()) as string)."\n");
