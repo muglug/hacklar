@@ -141,7 +141,7 @@ function accountRoutes(
     '/account/email/confirm',
     $r ==> $browser->authenticate($r, async $r ==> {
       $email = Lara\Accounts::email($r->query['email'] ?? null);
-      $code = $r->query['token'] ?? '';
+      $code = $r->query('token');
       await $accounts->checkEmailChange(
         $r->principal as nonnull,
         $email,
@@ -226,9 +226,9 @@ function accountRoutes(
     foreach (dict[$path => false, $path.'/request' => true] as $url => $request)
       $routes->get($url, async $r ==> {
         $email = null;
-        $code = $r->query['token'] ?? null;
+        $code = $r->query('token');
         $address = $r->query['email'] ?? null;
-        if (!$request && ($code is nonnull || $address is nonnull)) {
+        if (!$request && ($code !== '' || $address is nonnull)) {
           $email = Lara\Accounts::email($address);
           await (new Lara\Accounts($db))->checkToken($action, $email, $code);
         }

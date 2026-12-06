@@ -1,6 +1,6 @@
 # LaraHack
 
-PHP Laravel is the compatibility target. Framework ports must use the upstream `src/Illuminate` directories, namespaces, class names, and method names so implementations can be audited side by side. The permitted material differences are the SQL drivers (native asynchronous MySQL and PDO SQLite, without PostgreSQL) and the XHP view layer. Matching names alone does not establish behavioral compatibility.
+PHP Laravel is the compatibility target. Framework ports must use the upstream `src/Illuminate` directories, namespaces, class names, and method names so implementations can be audited side by side. The permitted material differences are the SQL drivers (native asynchronous MySQL and PDO SQLite, without PostgreSQL), the XHP view layer, and typed generated models in place of PHP Eloquent's dynamic ActiveRecord API. Model persistence, lifecycle, timestamps, casts and relationships must otherwise follow PHP. Matching names alone does not establish behavioral compatibility.
 
 `laravel-parity.json` pins the PHP reference to a commit and records source and method inventories. Run `bin/laravel-parity --check` to verify canonical paths and declarations, or `bin/laravel-parity --report` to inspect source links, unmatched method names, and framework files that still need mappings. The migration is incomplete; unmatched methods and dependencies on extension helpers remain visible in that report.
 

@@ -117,7 +117,7 @@ with tempfile.TemporaryDirectory() as directory:
     artisan("queue:restart")
     with sqlite3.connect(env["DB_DATABASE"]) as db:
         assert db.execute("SELECT COUNT(*) FROM lara_jobs").fetchone() == (0,)
-        assert db.execute("SELECT contents FROM lara_cache").fetchone() == ("test announcement",)
+        assert db.execute("SELECT contents FROM lara_cache").fetchone() == ('s:17:"test announcement";',)
     ids = json.loads(artisan("announce:bulk", "one", "two", "--queue=bulk"))
     assert len(set(ids)) == 2
     with sqlite3.connect(env["DB_DATABASE"]) as db:
@@ -178,7 +178,7 @@ with tempfile.TemporaryDirectory() as directory:
     artisan("queue:work", "--queue=high,default", "--once")
     with sqlite3.connect(env["DB_DATABASE"]) as db:
         assert sorted(db.execute("SELECT id FROM lara_jobs").fetchall()) == sorted([(normal,), (paused_lane,)])
-        assert db.execute("SELECT COUNT(*) FROM lara_cache WHERE contents='urgent lane'").fetchone() == (1,)
+        assert db.execute("SELECT COUNT(*) FROM lara_cache WHERE contents=?", ('s:11:"urgent lane";',)).fetchone() == (1,)
         db.execute("UPDATE lara_jobs SET attempts=3,available=0,failed_at=0 WHERE id=?", (paused_lane,))
     assert json.loads(artisan("queue:failed")) == []
     assert json.loads(artisan("queue:failed", "--queue=reports"))[0]["id"] == paused_lane
@@ -223,7 +223,7 @@ with tempfile.TemporaryDirectory() as directory:
     with sqlite3.connect(env["DB_DATABASE"]) as db:
         assert db.execute("SELECT id FROM lara_workflow_wake_deliveries WHERE run_id=?", (run_id,)).fetchone()[0] != run_id
         assert db.execute("SELECT COUNT(*) FROM lara_jobs").fetchone() == (0,)
-        assert db.execute("SELECT COUNT(*) FROM lara_cache WHERE contents = 'approved'").fetchone() == (1,)
+        assert db.execute("SELECT COUNT(*) FROM lara_cache WHERE contents=?", ('s:8:"approved";',)).fetchone() == (1,)
     shown = json.loads(artisan("workflow:show", run_id))
     assert shown["state"] == "completed" and shown["output"] == "approved"
     cancelled = artisan("workflow:start", "cancel me").decode().strip()

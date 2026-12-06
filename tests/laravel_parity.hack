@@ -111,7 +111,7 @@ async function laravel_parity_tests(): Awaitable<void> {
 
   $events = new Events\Dispatcher<string>();
   $ordinary = new \HH\Lib\Ref(false);
-  $events->onBroadcast(async $_ ==> {
+  $events->onBroadcast(async ($_event, $_tx) ==> {
     throw new \RuntimeException('Broadcast failed');
   });
   $events->listen(async $_ ==> {

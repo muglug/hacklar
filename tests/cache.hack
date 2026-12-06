@@ -29,6 +29,7 @@ async function cache_contract(
     $b = await $cache->increment('counter', 1, 30);
   }
   $decremented = await $cache->increment('counter', -1, 60);
+  invariant($a is int && $b is int, 'Existing counters increment successfully');
   invariant($a + $b === 3 && $decremented === 1, 'Atomic signed counters');
 }
 <<__EntryPoint>>

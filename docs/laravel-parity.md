@@ -1,6 +1,6 @@
 # PHP Laravel parity migration
 
-The PHP framework is the behavioral and naming reference. Only SQL drivers (native async MySQL, PDO SQLite, no PostgreSQL) and XHP views may differ materially. Components without an upstream counterpart belong in `packages/larahack-extensions`.
+The PHP framework is the behavioral and naming reference. The approved material differences are SQL drivers (native async MySQL, PDO SQLite, no PostgreSQL), XHP views, and typed generated models in place of PHP Eloquent's dynamic ActiveRecord API. Components without an upstream counterpart belong in `packages/larahack-extensions`.
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 71 current declarations with their PHP source paths and inventories their upstream methods. `bin/laravel-parity --check` verifies those paths and declarations. `--report` includes exact upstream links, public method names requiring review, and imports from the extension package. Its method comparison uses direct PHP declarations, so inherited, trait and forwarded methods require manual review.
 
@@ -23,7 +23,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 This is an initial migration, not a completed PHP-compatible framework.
 
 - Public methods and signatures still differ in mapped classes. The audit reports these for review; moving or renaming a class does not certify its implementation.
-- The Eloquent model is still a typed record service rather than PHP Eloquent's active-record object. Model lifecycle, attributes, casts and relationship APIs need a direct port.
+- The Eloquent model uses generated row shapes, query builders and record services. This typed API is an approved difference; model lifecycle, attributes, casts, timestamps and relationship behavior still need parity checks and implementation.
 - Application bootstrapping, routing helpers, validation rule factories, and parts of the session/authentication APIs still use custom interfaces. These need the corresponding Laravel builders, route objects, validation API and middleware contracts.
 - Queue transport, worker, bus and workflow responsibilities still need to be separated. The extension package currently contains the combined legacy job implementation.
 - Framework code still imports extension types and runtime bridges. Physical package separation is complete; dependency separation is not. The audit lists those imports explicitly.
@@ -32,4 +32,4 @@ This is an initial migration, not a completed PHP-compatible framework.
 
 ## Verification
 
-`make check-format check-hakana test-models` passes, including all 11 negative type fixtures, generated-file drift checks and 10 generator tests. `tests/laravel_parity.hack` adds behavior regressions to the SQLite runtime target. HHVM and `hh` are unavailable on the current host, so the HHVM suites and native Hack checker have not been run. Runtime parity remains unverified.
+`make check-format check-hakana test-models` covers formatting, all 11 negative type fixtures, generated-file drift checks and 10 generator tests. `tests/laravel_parity.hack` passed in the HHVM SQLite CI job for `4e5f688`; the broader CI suites exposed additional fixture, type and cursor-pagination failures being addressed separately. HHVM and `hh` are unavailable on the current host, so runtime and native Hack checks rely on CI. These checks cover selected regressions, not complete framework parity.

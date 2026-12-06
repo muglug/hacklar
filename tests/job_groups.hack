@@ -652,7 +652,11 @@ async function missing_group_model_contract(
   $unexpected = async (Lara\JobAttempt $_attempt, int $_value) ==> {
     throw new \LogicException('Missing models must never reach the handler');
   };
-  $jobs->manageTyped($job, $unexpected);
+  $jobs->manageTyped(
+    $job,
+    $unexpected,
+    $_ ==> shape('fail_when_missing_models' => false),
+  );
   $hooks = new Ref(0);
   $jobs->manageTyped(
     $strict,
@@ -780,7 +784,11 @@ async function missing_group_model_contract(
   );
 
   $inline = new Lara\JobQueue($db, null, null, Lara\ImmediateQueue::SYNC);
-  $inline->manageTyped($job, $unexpected);
+  $inline->manageTyped(
+    $job,
+    $unexpected,
+    $_ ==> shape('fail_when_missing_models' => false),
+  );
   $seen->value = vec[];
   $inline->register('record-group-model-callback', async $value ==> {
     $seen->value[] = $value;

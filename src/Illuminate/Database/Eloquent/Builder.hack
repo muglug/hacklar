@@ -446,7 +446,7 @@ abstract class Builder<TFields, TRow> {
         C\is_empty($this->orderExpressions),
       'Cursor pagination requires column ordering and a positive size',
     );
-    $page = $this->limit($size + 1);
+    $page = (clone $this)->limit($size + 1);
     $previous = false;
     if ($cursor is nonnull) {
       list($previous, $values) =
