@@ -2,7 +2,10 @@ namespace Illuminate\Foundation\Http;
 
 use type Illuminate\Contracts\Http\Kernel as HttpKernel;
 use type Illuminate\Foundation\Application;
+use type Illuminate\Foundation\Events\Terminating;
+use type Illuminate\Foundation\Http\Events\RequestHandled;
 use type Illuminate\Http\{Request, Response};
+use type Lara\HttpLifecycleEvents;
 
 final class Kernel implements HttpKernel {
     public function __construct(private Application $app) {}
@@ -11,15 +14,25 @@ final class Kernel implements HttpKernel {
         $this->app->bootstrapHttp();
     }
 
-    public function handle(Request $request): Awaitable<Response> {
-        return $this->app->handle($request);
+    public async function handle(Request $request): Awaitable<Response> {
+        $response = await $this->app->handle($request);
+        await $this->app
+            ->service<HttpLifecycleEvents>()
+            ->dispatcher
+            ->dispatch(new RequestHandled($request, $response));
+        return $response;
     }
 
-    public function terminate(
+    public async function terminate(
         Request $request,
         Response $response,
     ): Awaitable<void> {
-        return $request->deferred->run();
+        await $this->app
+            ->service<HttpLifecycleEvents>()
+            ->dispatcher
+            ->dispatch(new Terminating());
+        await $request->deferred->run();
+        await $this->app->terminate();
     }
 
     public function getApplication(): Application {

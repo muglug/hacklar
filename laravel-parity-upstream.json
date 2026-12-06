@@ -631,6 +631,10 @@
       "git_blob": "edf11b5bf4adc5676343575da803665a202e66ef",
       "sha256": "d68e340238f763a58e3087538765a38c72632a3ccf3ec60749f4ec473688640a"
     },
+    "src/Illuminate/Foundation/Events/Terminating.php": {
+      "git_blob": "a74a21e012203008765a9aee40a3b129b5644542",
+      "sha256": "e4c932b5e41499d537d450c0af692b45e4fdcf47dc6a9ba6d2eb3df005c02eb2"
+    },
     "src/Illuminate/Foundation/Exceptions/Handler.php": {
       "git_blob": "48d144815063132ce24010f2728066f26f16fbf7",
       "sha256": "9165937843bdeaee31e4b057c9c915572981b597d38e8572bf1cf11a6ab243e3"
@@ -638,6 +642,10 @@
     "src/Illuminate/Foundation/Http/Concerns/InteractsWithModels.php": {
       "git_blob": "47140d7463470a21b86fe99edf362cc042462e91",
       "sha256": "0f30676ab298d471dfd6bd5de81c02092ee9a849c96dc83aa2de9b8bb1b977f9"
+    },
+    "src/Illuminate/Foundation/Http/Events/RequestHandled.php": {
+      "git_blob": "3e99cb8321f369b3e5c36f62f18a08022deb98c4",
+      "sha256": "7f729433b2a1dff14094666fbb60680ca11d9af2ec4a41167c9788b1789534bf"
     },
     "src/Illuminate/Foundation/Http/FormRequest.php": {
       "git_blob": "4bb635b95f25195faf5a9cf993b48b31f9a334e9",
@@ -76243,6 +76251,16 @@
         }
       }
     },
+    "Illuminate\\Foundation\\Events\\Terminating": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Events/Terminating.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
     "Illuminate\\Foundation\\Exceptions\\Handler": {
       "kind": "class",
       "path": "src/Illuminate/Foundation/Exceptions/Handler.php",
@@ -77887,6 +77905,49 @@
           "return_type": "",
           "doc_return": "class-string<\\Illuminate\\Database\\Eloquent\\Model>",
           "signature": "function guessModelClass($key)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Http\\Events\\RequestHandled": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Http/Events/RequestHandled.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\Http\\Events\\RequestHandled",
+          "path": "src/Illuminate/Foundation/Http/Events/RequestHandled.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "response",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Response"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($request, $response)"
         }
       }
     },

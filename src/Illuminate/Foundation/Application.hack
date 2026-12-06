@@ -10,6 +10,7 @@ use type Illuminate\Pagination\PaginationState;
 use type Illuminate\Pipeline\Pipeline;
 use type Illuminate\Support\ServiceProvider;
 use type Lara\Bootstrapper;
+use type Lara\HttpLifecycleEvents;
 
 case type Provider = ServiceProvider | class<ServiceProvider>;
 
@@ -38,6 +39,7 @@ final class Application {
     private int $nextBootingCallback = 0;
     private bool $booting = false;
     private bool $booted = false;
+    private vec<(function(): Awaitable<void>)> $terminatingCallbacks = vec[];
     public function __construct(
         ?string $basePath = null,
         ?\Illuminate\Foundation\Exceptions\Handler $errors = null,
@@ -48,6 +50,8 @@ final class Application {
             $errors ?? new \Illuminate\Foundation\Exceptions\Handler();
         $this->routes = new \Illuminate\Routing\Router();
         $this->services = new \Illuminate\Container\Container();
+        $this->services
+            ->singleton<HttpLifecycleEvents>($_ ==> new HttpLifecycleEvents());
         $this->services->singleton<Kernel>($_ ==> new Kernel($this));
         $this->services
             ->bind<HttpKernel>($services ==> $services->get<Kernel>());
@@ -305,6 +309,19 @@ final class Application {
     public function routes(): vec<\Illuminate\Routing\Route> {
         return $this->routes->getRoutes();
     }
+    public function terminating((function(): Awaitable<void>) $callback): this {
+        $this->terminatingCallbacks[] = $callback;
+        return $this;
+    }
+
+    public async function terminate(): Awaitable<void> {
+        // Application-scoped registrations may change while a callback awaits.
+        $callbacks = $this->terminatingCallbacks;
+        foreach ($callbacks as $callback) {
+            await $callback();
+        }
+    }
+
     public async function handleRequest(
         \Illuminate\Http\Request $request,
     ): Awaitable<void> {
