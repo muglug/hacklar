@@ -73,6 +73,7 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - Typed container callbacks observe freshly built services through `resolving()` and `afterResolving()`. Global callbacks run before the matching type callbacks in each phase. Singleton instances enter the cache before callbacks run. Failed deferred provider registration also restores the callback registries.
 - `beforeResolving()` observes exact service keys, including cached lookups. Global callbacks run before exact-key callbacks. A needed deferred provider activates first, and before callbacks may install a binding before the container selects the instance or factory.
 - A null singleton route path infers the URI from slash-separated prefixes and dotted resource names. Inferred parent placeholders use explicit parameter mappings. Slash prefixes affect the path, and the dotted resource name supplies the route name.
+- Typed `HasOne::ofMany()` and generated `has_one_of_many` relations select one row per parent with a window query. Global scope predicates constrain the eligible rows. Null ordering values are excluded and the primary key breaks ties. Conditions added to the relation query filter the selected row. Eager loading uses the same selection in batches.
 
 All seven CI jobs passed on `b833c6f` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
 
@@ -80,9 +81,9 @@ All seven CI jobs passed on `b833c6f` with Hakana analysis enabled. Check the la
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 159 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity.json` maps 160 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 270 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **10,241 unresolved structural findings**. This includes the inherited PHP collection surface of `SortedMiddleware` and typed signatures for provider registration, singleton routing and container callbacks. The auditor does not yet compare enum members such as `WorkerStopReason`.
+- `laravel-parity-baseline.json` records **10,269 unresolved structural findings**. This includes the inherited PHP collection surface of `SortedMiddleware` and the PHP join helpers and additional public methods around one-of-many relations. The auditor does not yet compare enum members such as `WorkerStopReason`.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -102,7 +103,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 ## Next work
 
-1. Implement custom model events and dispatcher integration, observer discovery, declarative local scope discovery, global scope discovery and extensions, remaining casts and accessors, and bulk timestamp behavior. Extend eager loading to polymorphic relations. Port exact one-of-many constraints, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
+1. Implement custom model events and dispatcher integration, observer discovery, declarative local scope discovery, global scope discovery and extensions, remaining casts and accessors, and bulk timestamp behavior. Extend eager loading to polymorphic relations. Port one-of-many aggregate maps and related helpers, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and response collection helpers. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration, blocking duration acquisition and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
 3. Extend HTTP kernel termination middleware and console discovery and command events. Port provider discovery, the deferred provider manifest, route-file discovery, the remaining container API, collection resource URI inference and deferred resource registration, validation and FormRequest, and guard and provider contracts.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
@@ -115,7 +116,7 @@ make check-format check-hakana test-models
 make check-hh HH_BIN=../hhvm/hphp/hack/src/target/release/hh
 ```
 
-`test-models` includes 16 generator tests and 14 audit regression tests. Native Hack runs 22 shared plus three native-only negative fixtures. Hakana runs the shared fixtures. `hakana.json` ignores `StrictObjectEquality` in tests and `UnusedPublicOrProtectedMethod` in generated models and generated test fixtures. `.github/workflows/verify.yml` pins `24a1030a404722dcd545ba095a05ba758f58d634` for recursive case types and method `where` constraints inside closures.
+`test-models` includes 16 generator tests and 14 audit regression tests. Native Hack runs 23 shared plus three native-only negative fixtures. Hakana runs the shared fixtures. `hakana.json` ignores `StrictObjectEquality` in tests and `UnusedPublicOrProtectedMethod` in generated models and generated test fixtures. `.github/workflows/verify.yml` pins `24a1030a404722dcd545ba095a05ba758f58d634` for recursive case types and method `where` constraints inside closures.
 
 HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven jobs: SQLite/CLI, MySQL, HTTP, Redis, native Hack, Hakana and WebSocket gateways. The local Lima runtime is described in sibling `../hhvm`; its launcher is `/Users/matthewbrown/.local/share/hhvm-arm-bench/lima/bin/limactl`, VM `hhvm-arm-bench`. The VM is reachable in the desktop session. Its cached HHVM image has a different revision, so use Actions for pinned runtime validation.
 

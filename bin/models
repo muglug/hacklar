@@ -782,16 +782,16 @@ def render(path):
                          f"    return {target_cls}::insert($this->getConnection(), {target_cls}::with{camel(inverse)}($child, new {parent_family}{camel(alias)}($this)));", "  }")
             else:
                 local, foreign = ident(relation["local"]), ident(relation["foreign"])
-            if mode == "has_one_of_many" or (mode == "morph_one" and "order_by" in relation):
+            one_of_many = mode == "has_one_of_many"
+            if one_of_many or (mode == "morph_one" and "order_by" in relation):
                 order_key = ident(relation["order_by"])
                 direction = relation.get("direction", "desc")
                 if (order_key not in other or order_key in target_options.get("encrypted", {})
                         or direction not in {"asc", "desc"} or not target_pk):
                     raise ValueError(f"{method} needs an orderable target field, direction, and target primary key")
-                if mode == "has_one_of_many" and other[order_key][1]:
-                    filter_query = f"->where(#{order_key}, null, Lara\\Comparison::NE)"
-                for sort_key in [order_key, *(key for key in target_pk if key != order_key)]:
-                    order += f"->orderBy(#{sort_key}, Lara\\Direction::{direction.upper()})"
+                if not one_of_many:
+                    for sort_key in [order_key, *(key for key in target_pk if key != order_key)]:
+                        order += f"->orderBy(#{sort_key}, Lara\\Direction::{direction.upper()})"
             elif mode == "morph_one":
                 order = f"->orderBy(#{target_pk[0]})"
             if local in encrypted or foreign in target_options.get("encrypted", {}):
@@ -879,11 +879,17 @@ def render(path):
                 signature = f"{relation_type}<{target_cls}Fields, {target_cls}, {cls}, {target_cls}Query, {related_type}>"
                 constrained_keys = (f"'{local}', {target_cls}Fields::{foreign}, '{method}'" if belongs_to
                                     else f"{target_cls}Fields::{foreign}, '{local}'")
+                start = "(new" if one_of_many else "new"
+                end = f"))->ofMany(#{order_key}, Lara\\Direction::{direction.upper()});" if one_of_many else ");"
                 emit("", f"  public function {method}(): {signature} {{",
-                     f"    return new {signature}({related}{filter_query}{order}, $this, {constrained_keys},",
+                     f"    return {start} {signature}({related}{filter_query}{order}, $this, {constrained_keys},",
                      f"      () ==> ($this->getAttributes()['{local}'] ?? null) is null ? null : $this->getAttribute(#{local}),",
-                     "    );", "  }")
+                     f"    {end}", "  }")
             if mode in {"belongs_to", "has_one", "has_one_of_many", "morph_one"}:
+                if one_of_many:
+                    eager = f"->whereOneOfMany({target_cls}Fields::{foreign}, #{order_key}, Lara\\Direction::{direction.upper()}, $batch)->get();"
+                else:
+                    eager = f"{filter_query}->whereIn(#{foreign}, $batch){order}" + (f"->firstPerGroup(#{foreign});" if order else "->get();")
                 emit("", f"  public static async function load{camel(method)}(Lara\\Executor $db, vec<{cls}> $parents):",
                      f"    Awaitable<dict<{key_type}, ?{target_cls}>> {{",
                      "    $byKey = dict[];",
@@ -894,8 +900,7 @@ def render(path):
                          "    }",
                      ] if not morph else [f"    foreach ($parents as $parent) $byKey[$parent->getAttribute(#{local})] = null;"]),
                      "    foreach (\\HH\\Lib\\Vec\\chunk(\\HH\\Lib\\Vec\\keys($byKey), 250) as $batch) {",
-                     f"      $related = await {target_cls}::query($db){filter_query}->whereIn(#{foreign}, $batch){order}"
-                     + (f"->firstPerGroup(#{foreign});" if order else "->get();"),
+                     f"      $related = await {target_cls}::query($db){eager}",
                      f"      foreach ($related as $item) $byKey[{related_key}] ??= $item;",
                      "    }",
                      "    return $byKey;", "  }")

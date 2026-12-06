@@ -1,0 +1,7 @@
+namespace Lara\Test;
+
+use namespace App\Models;
+
+function query_foreign_one_of_many(Models\Users $user): void {
+    $user->topPost()->ofMany(#score);
+}

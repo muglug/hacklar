@@ -562,24 +562,23 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         PostsQuery,
         int,
     > {
-        return new \Illuminate\Database\Eloquent\Relations\HasOne<
-            PostsFields,
-            Posts,
-            Users,
-            PostsQuery,
-            int,
-        >(
-            Posts::query($this->getConnection())
-                ->where(#rating, null, Lara\Comparison::NE)
-                ->orderBy(#rating, Lara\Direction::DESC)
-                ->orderBy(#id, Lara\Direction::DESC),
-            $this,
-            PostsFields::user_id,
-            'id',
-            () ==> ($this->getAttributes()['id'] ?? null) is null
-                ? null
-                : $this->getAttribute(#id),
-        );
+        return (
+            new \Illuminate\Database\Eloquent\Relations\HasOne<
+                PostsFields,
+                Posts,
+                Users,
+                PostsQuery,
+                int,
+            >(
+                Posts::query($this->getConnection()),
+                $this,
+                PostsFields::user_id,
+                'id',
+                () ==> ($this->getAttributes()['id'] ?? null) is null
+                    ? null
+                    : $this->getAttribute(#id),
+            )
+        )->ofMany(#rating, Lara\Direction::DESC);
     }
 
     public static async function loadTopPost(
@@ -594,12 +593,13 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
             if ($key is nonnull) $byKey[$key] = null;
         }
         foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($byKey), 250) as $batch) {
-            $related = await Posts::query($db)
-                ->where(#rating, null, Lara\Comparison::NE)
-                ->whereIn(#user_id, $batch)
-                ->orderBy(#rating, Lara\Direction::DESC)
-                ->orderBy(#id, Lara\Direction::DESC)
-                ->firstPerGroup(#user_id);
+            $related = await Posts::query($db)->whereOneOfMany(
+                PostsFields::user_id,
+                #rating,
+                Lara\Direction::DESC,
+                $batch,
+            )
+                ->get();
             foreach ($related as $item)
                 $byKey[$item->getAttribute(#user_id)] ??= $item;
         }

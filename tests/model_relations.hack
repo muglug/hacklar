@@ -156,6 +156,118 @@ async function model_relationship_tests(): Awaitable<void> {
     }
 }
 
+async function one_of_many_relationships(
+    Lara\Executor $connection,
+): Awaitable<void> {
+    await Models\Users::insertMany($connection, vec[
+        shape('id' => 80, 'name' => 'Rated', 'email' => 'rated@example.test'),
+        shape(
+            'id' => 81,
+            'name' => 'Unrated',
+            'email' => 'unrated@example.test',
+        ),
+    ]);
+    await Models\Posts::insertMany($connection, vec[
+        shape(
+            'id' => 80,
+            'user_id' => 80,
+            'title' => 'First low',
+            'rating' => 1.0,
+        ),
+        shape(
+            'id' => 81,
+            'user_id' => 80,
+            'title' => 'Second low',
+            'rating' => 1.0,
+        ),
+        shape(
+            'id' => 82,
+            'user_id' => 80,
+            'title' => 'Middle',
+            'rating' => 4.0,
+        ),
+        shape(
+            'id' => 83,
+            'user_id' => 80,
+            'title' => 'First high',
+            'rating' => 5.0,
+        ),
+        shape(
+            'id' => 84,
+            'user_id' => 80,
+            'title' => 'Second high',
+            'rating' => 5.0,
+        ),
+        shape(
+            'id' => 85,
+            'user_id' => 80,
+            'title' => 'Unrated with rated',
+            'rating' => null,
+        ),
+        shape(
+            'id' => 86,
+            'user_id' => 81,
+            'title' => 'Unrated alone',
+            'rating' => null,
+        ),
+    ]);
+    $db = new EagerQueryCounter($connection);
+    $parent = await Models\Users::query($db)->findOrFail(80);
+    $unrated = await Models\Users::query($db)->findOrFail(81);
+    $all = await $parent->topPost()->getQuery()->orderBy(#id)->get();
+    $sole = await $parent->topPost()->sole();
+    $filtered = await $parent->topPost()->getQuery()->where(#id, 83)->first();
+    $lowest = await $parent->topPost()
+        ->ofMany(#rating, Lara\Direction::ASC)
+        ->getResults();
+    $missing = await $unrated->topPost()->getResults();
+    invariant(
+        Vec\map($all, $post ==> $post->id) === vec[84] &&
+            $sole->id === 84 &&
+            $filtered is null &&
+            $lowest?->id === 80 &&
+            $missing is null,
+        'One-of-many resolves ties by primary key, ignores null ranks and filters the winner',
+    );
+
+    $registered = Models\Posts::getAllGlobalScopes();
+    $calls = new \HH\Lib\Ref(0);
+    Models\Posts::addGlobalScope('exclude-highest', (
+        \Illuminate\Database\Eloquent\Builder<Models\PostsFields, Models\Posts>
+            $query,
+    ) ==> {
+        $calls->value++;
+        $query->where(#id, 84, Lara\Comparison::NE);
+    });
+    try {
+        $scoped = await $parent->topPost()->getResults();
+        $top = Models\UsersRelations::topPost;
+        $beforeBatch = $db->queries;
+        $models = await Models\Users::query($db)->whereIn(#id, vec[80, 81])
+            ->orderBy(#id)
+            ->with($top)
+            ->get();
+        invariant(
+            $db->queries === $beforeBatch + 2 &&
+                $scoped?->id === 83 &&
+                $models[0]->getRelation($top)?->id === 83 &&
+                $models[1]->relationLoaded($top) &&
+                $models[1]->getRelation($top) is null,
+            'Global scopes constrain candidates once per query and eager loading batches parents',
+        );
+        $unscoped = await $parent->topPost()
+            ->getQuery()
+            ->withoutGlobalScope('exclude-highest')
+            ->first();
+        invariant(
+            $unscoped?->id === 84 && $calls->value === 2,
+            'Removing a global scope restores the unscoped winner',
+        );
+    } finally {
+        Models\Posts::setAllGlobalScopes($registered);
+    }
+}
+
 final class EagerQueryCounter implements Lara\Executor {
     public int $queries = 0;
 
@@ -331,6 +443,7 @@ async function nested_builder_relationship_loads(
             $orphan->getRelation($author) is null,
         'A null nested parent is cached and skips its child query',
     );
+    await one_of_many_relationships($connection);
 }
 
 function model_relation_array_cycles(Lara\Executor $connection): void {

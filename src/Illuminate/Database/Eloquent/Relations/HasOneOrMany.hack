@@ -14,7 +14,7 @@ abstract class HasOneOrMany<
     public function __construct(
         TQuery $query,
         TParent $parent,
-        private Column<TKey> $foreignKey,
+        protected Column<TKey> $foreignKey,
         private string $localKey,
         private (function(): ?TKey) $parentKey,
     ) {

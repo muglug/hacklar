@@ -523,6 +523,10 @@
       "hack": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php"
     },
+    "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php"
+    },
     "Illuminate\\Database\\Eloquent\\Relations\\HasMany": {
       "hack": "src/Illuminate/Database/Eloquent/Relations/HasMany.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/HasMany.php"

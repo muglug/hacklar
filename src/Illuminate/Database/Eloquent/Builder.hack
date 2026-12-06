@@ -11,6 +11,12 @@ use type Illuminate\Pagination\{
     LengthAwarePaginator,
     Paginator,
 };
+type OneOfManyConstraint = shape(
+    'partition' => string,
+    'order' => \Lara\Sql,
+    'predicates' => vec<\Lara\Sql>,
+);
+
 abstract class Builder<TFields, TModel> {
     abstract const string TABLE;
     abstract const vec<string> FIELDS;
@@ -32,6 +38,7 @@ abstract class Builder<TFields, TModel> {
     private ?(function(Builder<TFields, TModel>): Awaitable<int>) $onDelete =
         null;
     private vec<\Lara\Sql> $clauses = vec[];
+    private ?OneOfManyConstraint $oneOfMany = null;
     private dict<string, \Lara\Direction> $orders = dict[];
     private dict<string, \Lara\Sql> $orderExpressions = dict[];
     private ?int $take = null;
@@ -126,12 +133,23 @@ abstract class Builder<TFields, TModel> {
         if ($this->applyingScopes || C\is_empty($this->scopes)) return $this;
         $builder = clone $this;
         $builder->applyingScopes = true;
+        $whereCount = C\count($builder->clauses);
         foreach ($this->scopes as $identifier => $scope) {
             if (!C\contains_key($builder->scopes, $identifier)) continue;
             if ($scope is Scope<_, _>) {
                 $scope->apply($builder, $this->getModel());
             } else {
                 $scope($builder);
+            }
+        }
+        // Global scopes constrain the candidates before the winner is selected.
+        $winner = $builder->oneOfMany;
+        if ($winner is nonnull) {
+            $added = Vec\drop($builder->clauses, $whereCount);
+            if (!C\is_empty($added)) {
+                $winner['predicates'][] = \Lara\Sql::allOf($added)->parens();
+                $builder->oneOfMany = $winner;
+                $builder->clauses = Vec\take($builder->clauses, $whereCount);
             }
         }
         // The clone already contains these conditions.
@@ -461,15 +479,87 @@ abstract class Builder<TFields, TModel> {
         return $next;
     }
 
+    public function whereOneOfMany<TGroup as ?arraykey, TValue as \Lara\Scalar>(
+        \Lara\Column<TGroup> $group,
+        Label<TFields, \Lara\Column<TValue>> $rank,
+        \Lara\Direction $direction,
+        vec<TGroup> $keys,
+    ): this {
+        invariant(
+            !C\is_empty(static::PRIMARY_KEY),
+            'One-of-many needs a primary key',
+        );
+        $partition = $group->name();
+        $column = $this->column($rank)->name();
+        $orderColumns = keyset(Vec\concat(vec[$column], static::PRIMARY_KEY));
+        $sort = $direction === \Lara\Direction::ASC
+            ? \Lara\Sql::raw(' ASC')
+            : \Lara\Sql::raw(' DESC');
+        $orders = Vec\map(
+            $orderColumns,
+            $field ==> \Lara\Sql::identifier($field)->then($sort),
+        );
+        $predicates = vec[
+            \Lara\Sql::compare($column, \Lara\Comparison::NE, null),
+            \Lara\Sql::inList($partition, $keys),
+        ];
+        $this->oneOfMany = shape(
+            'partition' => $partition,
+            'order' => \Lara\Sql::join($orders, \Lara\Sql::raw(', ')),
+            'predicates' => $predicates,
+        );
+        return $this;
+    }
+
     private function predicate(): \Lara\Sql {
-        return \Lara\Sql::allOf($this->clauses);
+        $predicate = \Lara\Sql::allOf($this->clauses);
+        $winner = $this->oneOfMany;
+        if ($winner is null) return $predicate;
+        $primary = \Lara\Sql::join(
+            Vec\map(static::PRIMARY_KEY, \Lara\Sql::identifier<>),
+            \Lara\Sql::raw(', '),
+        );
+        $selected = $this->oneOfManyRows($winner, $primary);
+        $matches = (
+            C\count(static::PRIMARY_KEY) === 1 ? $primary : $primary->parens()
+        )->then(\Lara\Sql::raw(' IN '))
+            ->then($selected->parens());
+        return C\is_empty($this->clauses)
+            ? $matches
+            : \Lara\Sql::allOf(vec[$matches, $predicate->parens()]);
     }
 
     private function fromWhere(): \Lara\Sql {
+        $winner = $this->oneOfMany;
+        if ($winner is null || $this->locking)
+            return $this->fromPredicate($this->predicate());
+        return \Lara\Sql::raw(' FROM ')
+            ->then(
+                $this->oneOfManyRows($winner, $this->modelColumns())->parens(),
+            )
+            ->then(\Lara\Sql::raw(' AS '))
+            ->then(\Lara\Sql::identifier(static::TABLE))
+            ->then(\Lara\Sql::raw(' WHERE '))
+            ->then(\Lara\Sql::allOf($this->clauses));
+    }
+
+    private function oneOfManyRows(
+        OneOfManyConstraint $winner,
+        \Lara\Sql $projection,
+    ): \Lara\Sql {
+        return $this->rankedRows(
+            $projection,
+            \Lara\Sql::identifier($winner['partition']),
+            $winner['order'],
+            $this->fromPredicate(\Lara\Sql::allOf($winner['predicates'])),
+        );
+    }
+
+    private function fromPredicate(\Lara\Sql $predicate): \Lara\Sql {
         return \Lara\Sql::raw(' FROM ')
             ->then(\Lara\Sql::identifier(static::TABLE))
             ->then(\Lara\Sql::raw(' WHERE '))
-            ->then($this->predicate());
+            ->then($predicate);
     }
 
     private function select(\Lara\Sql $columns): \Lara\Sql {
@@ -603,7 +693,24 @@ abstract class Builder<TFields, TModel> {
         foreach (static::FIELDS as $name)
             $fields[] = \Lara\Sql::identifier($name);
         $projection = \Lara\Sql::join($fields, \Lara\Sql::raw(', '));
-        $partition = \Lara\Sql::identifier($builder->column($key)->name());
+        $sql = $builder->rankedRows(
+            $projection,
+            \Lara\Sql::identifier($builder->column($key)->name()),
+            $builder->orderSql(),
+            $builder->fromWhere(),
+        );
+        $rows = await $builder->read($sql);
+        return await $builder->eagerLoadRelations(
+            await $builder->hydrate($rows['rows']),
+        );
+    }
+
+    private function rankedRows(
+        \Lara\Sql $projection,
+        \Lara\Sql $partition,
+        \Lara\Sql $order,
+        \Lara\Sql $from,
+    ): \Lara\Sql {
         $rank = '__lara_relation_rank';
         while (C\contains(static::FIELDS, $rank))
             $rank .= '_';
@@ -612,20 +719,16 @@ abstract class Builder<TFields, TModel> {
             ->then(\Lara\Sql::raw(', ROW_NUMBER() OVER (PARTITION BY '))
             ->then($partition)
             ->then(\Lara\Sql::raw(' ORDER BY '))
-            ->then($builder->orderSql())
+            ->then($order)
             ->then(\Lara\Sql::raw(') AS '))
             ->then($rankField)
-            ->then($builder->fromWhere());
-        $outer = \Lara\Sql::raw('SELECT ')->then($projection)
+            ->then($from);
+        return \Lara\Sql::raw('SELECT ')->then($projection)
             ->then(\Lara\Sql::raw(' FROM '))
             ->then($inner->parens())
             ->then(\Lara\Sql::raw(' AS ranked_relations WHERE '))
             ->then($rankField)
             ->then(\Lara\Sql::raw(' = 1'));
-        $rows = await $builder->read($outer);
-        return await $builder->eagerLoadRelations(
-            await $builder->hydrate($rows['rows']),
-        );
     }
 
     public async function paginate(
