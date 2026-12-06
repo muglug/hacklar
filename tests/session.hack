@@ -646,9 +646,66 @@ async function typed_session_contract(
     );
 }
 
+async function in_memory_session_handlers(): Awaitable<void> {
+    $clock = new Lara\Clock('UTC', 100);
+    $array = new \Illuminate\Session\ArraySessionHandler($clock);
+    $entry = shape('revision' => 'revision', 'contents' => "bytes\x00value");
+    await $array->write('short', $entry, 5);
+    await $array->write('long', $entry, 20);
+    $clock->advance(5);
+    invariant(
+        await $array->read('short') === $entry && $array->validateId('short'),
+        'Array sessions retain the complete entry through the expiration second',
+    );
+    $clock->advance(1);
+    $expired = await $array->read('short');
+    $retained = await $array->read('long');
+    invariant(
+        $expired is null &&
+            $array->gc(20) === 1 &&
+            !$array->validateId('short') &&
+            $retained === $entry,
+        'Array session collection removes only expired entries',
+    );
+    await $array->destroy('long');
+    invariant(!$array->validateId('long'), 'Destroy removes an array session');
+    await sessions_contract($array);
+    await session_flash_contract($array);
+
+    $null = new \Illuminate\Session\NullSessionHandler();
+    await $null->write('ignored', $entry, 20);
+    await $null->destroy('ignored');
+    $ignored = await $null->read('ignored');
+    invariant(
+        $null->validateId('ignored') && $ignored is null && $null->gc(20) === 0,
+        'The null handler accepts writes and retains no entries',
+    );
+
+    $middleware = new \Illuminate\Session\Middleware\StartSession($null, 60);
+    $first = await $middleware->handle(
+        new \Illuminate\Http\Request('GET', '/'),
+        async $request ==> {
+            ($request->session as nonnull)->put('volatile', 7);
+            return new \Illuminate\Http\Response(200, '');
+        },
+    );
+    $second = await $middleware->handle(
+        session_request($first),
+        async $request ==> new \Illuminate\Http\Response(
+            200,
+            (string)($request->session as nonnull)->get('volatile', 'missing'),
+        ),
+    );
+    invariant(
+        $second->body === 'missing',
+        'The null session resets between requests',
+    );
+}
+
 <<__EntryPoint>>
 async function session_tests(): Awaitable<void> {
     await request_guard_contract();
+    await in_memory_session_handlers();
     $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
     $connection = $mysql
         ? \App\connect()

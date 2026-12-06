@@ -268,6 +268,8 @@ Use `put` with a dictionary to apply several dotted values at once. `exists` inc
 
 Set `SESSION_DRIVER=database` or `redis` and `SESSION_TTL` in seconds (default 7200). Run migrations for the SQL store. Sessions save their request snapshot, so the last concurrent writer wins. Flash data ages when saving. `regenerate()` retains the old session by default; `regenerate(true)` destroys it, and `invalidate()` clears data and destroys the old session. The browser receives an opaque secure, HTTP-only cookie. Applications can implement `SessionStore` to supply their own backend. Account authentication and password-reset revocation continue to use the SQL identity store.
 
+For in-memory sessions, pass an `Illuminate\Session\ArraySessionHandler` to `StartSession` and reuse that handler across requests. Pass `Illuminate\Session\NullSessionHandler` to keep session data only for the current request.
+
 ## Amazon SQS
 
 Run migrations, set `QUEUE_CONNECTION=sqs`, and set `SQS_QUEUE_URL` to an existing queue. Configure `AWS_DEFAULT_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and optionally `AWS_SESSION_TOKEN`. `AWS_ENDPOINT_URL_SQS` overrides the regional endpoint for SQS-compatible services. The worker signs requests with AWS Signature Version 4.

@@ -35,17 +35,18 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `7544b9a`: authored and generated Hack declarations around checker suppressions use four-space indentation. Model templates apply indentation before formatting the protected lines.
 - `685814c`: Eloquent builders and direct relations support `firstOrFail()` and `sole()`. Missing records render as HTTP 404. A `sole()` query with multiple matches raises the typed cardinality exception.
 - `3e575ba`: the application builder's typed middleware configuration edits the global stack and retains the existing callback registration API.
-- Keyed generated models expose typed `findOrFail()` on model classes and query builders. Missing exceptions retain identifier values in primary-key order.
+- `74eea33`: keyed generated models expose typed `findOrFail()` on model classes and query builders. Missing exceptions retain identifier values in primary-key order.
+- Array and null session handlers implement the typed session storage contract. Array sessions retain complete entries and support expiry and collection. The null handler accepts writes and returns an empty session on the next request.
 
-All seven CI jobs passed through `685814c`. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `74eea33`. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 126 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 239 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,376 unresolved structural findings**. The recent mapping covers Foundation middleware configuration. Generated `findOrFail()` adds a shared typed helper for lookup failures.
+- `laravel-parity.json` maps 128 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 241 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **9,412 unresolved structural findings**. The latest mappings cover the array and null session handlers.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.

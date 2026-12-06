@@ -843,6 +843,10 @@
       "git_blob": "36dc35811549888b901f3a8f5f18e75d7be0410e",
       "sha256": "6c851a05a4ee102603fa87d9ec705e39ac61752548a98ae79167ec57afbff054"
     },
+    "src/Illuminate/Session/ArraySessionHandler.php": {
+      "git_blob": "bb317bbdf93849e1ebd6b43524dd7627a72c1442",
+      "sha256": "e01d016e8470b0d196caa600bc72b1fe51e41be426c3f422cb38f4ba666ee62c"
+    },
     "src/Illuminate/Session/CacheBasedSessionHandler.php": {
       "git_blob": "4c1977f66c3681eb1a75d0466d8dd27dfe7b82a0",
       "sha256": "f60a7447aeab6857526516514d096aadce05c2ea960c9f082c0802d0337f6308"
@@ -858,6 +862,10 @@
     "src/Illuminate/Session/Middleware/StartSession.php": {
       "git_blob": "789ae26fffe85ad10c3047ff4d25cd8deb88e640",
       "sha256": "c259cd8954a107a080e4787caec3babc7c6fc710a9ba3e0310533c2662199ac7"
+    },
+    "src/Illuminate/Session/NullSessionHandler.php": {
+      "git_blob": "0cf4e5b251819982a3cc6dc8dab08be85c5ce698",
+      "sha256": "3f8a30eeec4d1cee4d321c509010604b9ebb65e0809439c8ec60cbaf2a91a976"
     },
     "src/Illuminate/Session/Store.php": {
       "git_blob": "d522451efec13e682fc8389f9ffbef5774d8944f",
@@ -105644,6 +105652,241 @@
         }
       }
     },
+    "Illuminate\\Session\\ArraySessionHandler": {
+      "kind": "class",
+      "path": "src/Illuminate/Session/ArraySessionHandler.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [
+        "SessionHandlerInterface"
+      ],
+      "traits": [
+        "Illuminate\\Support\\InteractsWithTime"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Session\\ArraySessionHandler",
+          "path": "src/Illuminate/Session/ArraySessionHandler.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "minutes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($minutes)"
+        },
+        "open": {
+          "origin": "Illuminate\\Session\\ArraySessionHandler",
+          "path": "src/Illuminate/Session/ArraySessionHandler.php",
+          "line": 42,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "savePath",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "sessionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function open($savePath, $sessionName): bool"
+        },
+        "close": {
+          "origin": "Illuminate\\Session\\ArraySessionHandler",
+          "path": "src/Illuminate/Session/ArraySessionHandler.php",
+          "line": 52,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function close(): bool"
+        },
+        "create_sid": {
+          "origin": "Illuminate\\Session\\ArraySessionHandler",
+          "path": "src/Illuminate/Session/ArraySessionHandler.php",
+          "line": 62,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": "string",
+          "signature": "function create_sid(): string"
+        },
+        "validateId": {
+          "origin": "Illuminate\\Session\\ArraySessionHandler",
+          "path": "src/Illuminate/Session/ArraySessionHandler.php",
+          "line": 72,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function validateId($id): bool"
+        },
+        "read": {
+          "origin": "Illuminate\\Session\\ArraySessionHandler",
+          "path": "src/Illuminate/Session/ArraySessionHandler.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "sessionId",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string|false",
+          "doc_return": "string|false",
+          "signature": "function read($sessionId): string|false"
+        },
+        "write": {
+          "origin": "Illuminate\\Session\\ArraySessionHandler",
+          "path": "src/Illuminate/Session/ArraySessionHandler.php",
+          "line": 104,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "sessionId",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function write($sessionId, $data): bool"
+        },
+        "destroy": {
+          "origin": "Illuminate\\Session\\ArraySessionHandler",
+          "path": "src/Illuminate/Session/ArraySessionHandler.php",
+          "line": 119,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "sessionId",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function destroy($sessionId): bool"
+        },
+        "gc": {
+          "origin": "Illuminate\\Session\\ArraySessionHandler",
+          "path": "src/Illuminate/Session/ArraySessionHandler.php",
+          "line": 133,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "lifetime",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function gc($lifetime): int"
+        },
+        "calculateExpiration": {
+          "origin": "Illuminate\\Session\\ArraySessionHandler",
+          "path": "src/Illuminate/Session/ArraySessionHandler.php",
+          "line": 155,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function calculateExpiration($seconds)"
+        }
+      }
+    },
     "Illuminate\\Session\\CacheBasedSessionHandler": {
       "kind": "class",
       "path": "src/Illuminate/Session/CacheBasedSessionHandler.php",
@@ -106831,6 +107074,193 @@
           "return_type": "",
           "doc_return": "\\Illuminate\\Contracts\\Cache\\Repository",
           "signature": "function cache($driver)"
+        }
+      }
+    },
+    "Illuminate\\Session\\NullSessionHandler": {
+      "kind": "class",
+      "path": "src/Illuminate/Session/NullSessionHandler.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [
+        "SessionHandlerInterface"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "open": {
+          "origin": "Illuminate\\Session\\NullSessionHandler",
+          "path": "src/Illuminate/Session/NullSessionHandler.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "savePath",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "sessionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function open($savePath, $sessionName): bool"
+        },
+        "close": {
+          "origin": "Illuminate\\Session\\NullSessionHandler",
+          "path": "src/Illuminate/Session/NullSessionHandler.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function close(): bool"
+        },
+        "create_sid": {
+          "origin": "Illuminate\\Session\\NullSessionHandler",
+          "path": "src/Illuminate/Session/NullSessionHandler.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": "string",
+          "signature": "function create_sid(): string"
+        },
+        "validateId": {
+          "origin": "Illuminate\\Session\\NullSessionHandler",
+          "path": "src/Illuminate/Session/NullSessionHandler.php",
+          "line": 45,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function validateId($id): bool"
+        },
+        "read": {
+          "origin": "Illuminate\\Session\\NullSessionHandler",
+          "path": "src/Illuminate/Session/NullSessionHandler.php",
+          "line": 55,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "sessionId",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": "string",
+          "signature": "function read($sessionId): string"
+        },
+        "write": {
+          "origin": "Illuminate\\Session\\NullSessionHandler",
+          "path": "src/Illuminate/Session/NullSessionHandler.php",
+          "line": 65,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "sessionId",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function write($sessionId, $data): bool"
+        },
+        "destroy": {
+          "origin": "Illuminate\\Session\\NullSessionHandler",
+          "path": "src/Illuminate/Session/NullSessionHandler.php",
+          "line": 75,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "sessionId",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function destroy($sessionId): bool"
+        },
+        "gc": {
+          "origin": "Illuminate\\Session\\NullSessionHandler",
+          "path": "src/Illuminate/Session/NullSessionHandler.php",
+          "line": 85,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "lifetime",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function gc($lifetime): int"
         }
       }
     },
