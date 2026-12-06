@@ -967,6 +967,14 @@
       "git_blob": "5d3ca533c38617634b68b2e7af695e0627371edf",
       "sha256": "db03b95188e38b5b418ce81388669e6f59e820fd4ad893e71af12a959d761da9"
     },
+    "src/Illuminate/Routing/PendingResourceRegistration.php": {
+      "git_blob": "4a1ad192194f50237c916c96dd324f8ba72dd13b",
+      "sha256": "ba6de26a30065f28b3fe6983dd718f7a013b24a69ad8555a4fb8df71688aecb1"
+    },
+    "src/Illuminate/Routing/PendingSingletonResourceRegistration.php": {
+      "git_blob": "c9ff6c7539e8c54a8b233311e42184bd81508add",
+      "sha256": "9748679c28a57d520579fdbb8c3755c2e03da5a2360f6c17cf1f9f71e2dab8de"
+    },
     "src/Illuminate/Routing/ResolvesRouteDependencies.php": {
       "git_blob": "ee0da613c677b8f6096e63566c0386ea4c7f4e1b",
       "sha256": "28ab5a163c46f9adefa241ee716ad12cfbf5a9ef91bdade0d29e9ce66b55799b"
@@ -104892,6 +104900,928 @@
           "return_type": "",
           "doc_return": "\\Illuminate\\Redis\\Connections\\Connection",
           "signature": "function getRedisConnection()"
+        }
+      }
+    },
+    "Illuminate\\Routing\\PendingResourceRegistration": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Routing\\CreatesRegularExpressionRouteConstraints",
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 55,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "registrar",
+              "type": "ResourceRegistrar",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\ResourceRegistrar"
+            },
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(ResourceRegistrar $registrar, $name, $controller, array $options)"
+        },
+        "only": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 69,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "methods",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingResourceRegistration",
+          "signature": "function only($methods)"
+        },
+        "except": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "methods",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingResourceRegistration",
+          "signature": "function except($methods)"
+        },
+        "names": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 95,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "names",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingResourceRegistration",
+          "signature": "function names($names)"
+        },
+        "name": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 109,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingResourceRegistration",
+          "signature": "function name($method, $name)"
+        },
+        "parameters": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 122,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingResourceRegistration",
+          "signature": "function parameters($parameters)"
+        },
+        "parameter": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 136,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "previous",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "new",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingResourceRegistration",
+          "signature": "function parameter($previous, $new)"
+        },
+        "middleware": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 149,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingResourceRegistration",
+          "signature": "function middleware($middleware)"
+        },
+        "middlewareFor": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 178,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "methods",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function middlewareFor($methods, $middleware)"
+        },
+        "withoutMiddleware": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 203,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withoutMiddleware($middleware)"
+        },
+        "withoutMiddlewareFor": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 219,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "methods",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withoutMiddlewareFor($methods, $middleware)"
+        },
+        "where": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 237,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "wheres",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingResourceRegistration",
+          "signature": "function where($wheres)"
+        },
+        "metadata": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 250,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "metadata",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function metadata(array $metadata)"
+        },
+        "shallow": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 266,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "shallow",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingResourceRegistration",
+          "signature": "function shallow($shallow = true)"
+        },
+        "missing": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 279,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function missing($callback)"
+        },
+        "scoped": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 292,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "fields",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingResourceRegistration",
+          "signature": "function scoped(array $fields = [])"
+        },
+        "withTrashed": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 305,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "methods",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingResourceRegistration",
+          "signature": "function withTrashed(array $methods = [])"
+        },
+        "register": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 317,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteCollection",
+          "signature": "function register()"
+        },
+        "__destruct": {
+          "origin": "Illuminate\\Routing\\PendingResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingResourceRegistration.php",
+          "line": 331,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function __destruct()"
+        }
+      }
+    },
+    "Illuminate\\Routing\\PendingSingletonResourceRegistration": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Routing\\CreatesRegularExpressionRouteConstraints",
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 55,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "registrar",
+              "type": "ResourceRegistrar",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\ResourceRegistrar"
+            },
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(ResourceRegistrar $registrar, $name, $controller, array $options)"
+        },
+        "only": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 69,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "methods",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "signature": "function only($methods)"
+        },
+        "except": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "methods",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "signature": "function except($methods)"
+        },
+        "creatable": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 94,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function creatable()"
+        },
+        "destroyable": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 106,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function destroyable()"
+        },
+        "names": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 119,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "names",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "signature": "function names($names)"
+        },
+        "name": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 133,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "signature": "function name($method, $name)"
+        },
+        "parameters": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 146,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "signature": "function parameters($parameters)"
+        },
+        "parameter": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 160,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "previous",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "new",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "signature": "function parameter($previous, $new)"
+        },
+        "middleware": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 173,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "signature": "function middleware($middleware)"
+        },
+        "middlewareFor": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 202,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "methods",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function middlewareFor($methods, $middleware)"
+        },
+        "withoutMiddleware": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 227,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withoutMiddleware($middleware)"
+        },
+        "withoutMiddlewareFor": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 243,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "methods",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withoutMiddlewareFor($methods, $middleware)"
+        },
+        "where": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 261,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "wheres",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "signature": "function where($wheres)"
+        },
+        "metadata": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 274,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "metadata",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function metadata(array $metadata)"
+        },
+        "register": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 289,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteCollection",
+          "signature": "function register()"
+        },
+        "__destruct": {
+          "origin": "Illuminate\\Routing\\PendingSingletonResourceRegistration",
+          "path": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php",
+          "line": 303,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function __destruct()"
         }
       }
     },

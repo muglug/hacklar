@@ -386,6 +386,8 @@ Use `singleton()` for a named resource with one instance per URL. It registers s
 
 `resource()` and `apiResource()` accept the same inferred path format. Their collection routes use the base path and their member routes append an `id` placeholder. Set the leaf resource's entry in `parameters` to choose a different member placeholder.
 
+Use `pendingResource()`, `pendingApiResource()`, `pendingSingleton()`, or `pendingApiSingleton()` to configure routes before publishing them. Chain action selection, route names, parameter names, middleware, exclusions, and `where()` predicates, then call `register()` to receive the routes. Pending registration retains the group where it was created. Repeated calls return the same routes, and a failed route load can be retried.
+
 Subscribe through the console application's `events()` dispatcher to receive `CommandStarting` and `CommandFinished` for registered commands. Both carry the command name, original arguments and configured output. Completion reports the exit status after deferred output drains.
 
 Register interval and calendar jobs with `SchedulePlan::every` and `SchedulePlan::cron`. A five-field expression accepts lists, ranges, steps, and weekday and month names. Supply an IANA time zone and an optional predicate. Run `schedule:list` to inspect the plan and `schedule:run` to run due tasks. Register foreground callbacks with `call`, console commands with `command`, and external argument vectors with `program`. They run in registration order and accept an interval in seconds or a cron expression. Set `overlap_ttl` to a lease longer than the maximum task duration.

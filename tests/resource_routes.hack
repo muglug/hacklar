@@ -1,9 +1,10 @@
 namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Str, Vec};
+use type HH\Lib\Ref;
 use type Illuminate\Foundation\Application;
 use type Illuminate\Http\{Request, Response};
-use type Illuminate\Routing\Router;
+use type Illuminate\Routing\{PendingResourceRegistration, Router};
 use type Hacklar\{Method, Middleware, MiddlewareReference};
 
 function resource_route_action(
@@ -31,6 +32,227 @@ function singleton_stack_marker(string $name): Middleware {
             $name.($reply->headers['X-Singleton-Stack'] ?? '');
         return $reply;
     };
+}
+
+async function pending_resource_routes(): Awaitable<void> {
+    $app = Application::configure()->withRouting(($router, $_services) ==> {
+        $captured = MiddlewareReference::alias('captured');
+        $common = MiddlewareReference::alias('common');
+        $excluded = MiddlewareReference::alias('excluded');
+        $router
+            ->aliasMiddleware('captured', singleton_stack_marker('O'))
+            ->aliasMiddleware('common', singleton_stack_marker('P'))
+            ->aliasMiddleware('excluded', singleton_stack_marker('X'));
+        $held = new Ref<?PendingResourceRegistration>(null);
+        $router->group(
+            '/v5',
+            'v5.',
+            vec[$captured],
+            $outer ==> {
+                $outer->group(
+                    '/nested',
+                    'nested.',
+                    vec[singleton_stack_marker('I')],
+                    $group ==> {
+                        $held->value = $group
+                            ->pendingApiResource('teams.items', null, shape(
+                                'index' =>
+                                    resource_route_action('index', 'team'),
+                                'show' =>
+                                    resource_route_action('show', 'item_id'),
+                            ))
+                            ->only(vec['index', 'show', 'update'])
+                            ->except('update')
+                            ->names(dict['index' => 'browse'])
+                            ->name('show', 'find')
+                            ->parameters(dict['teams' => 'team'])
+                            ->parameter('items', 'item-id')
+                            ->middleware(vec[$common, $excluded])
+                            ->middlewareFor('show', vec[
+                                MiddlewareReference::alias('common'),
+                                singleton_stack_marker('E'),
+                            ])
+                            ->withoutMiddleware($excluded)
+                            ->withoutMiddlewareFor('show', $captured)
+                            ->where(dict[
+                                'item_id' => $item ==> $item === 'accepted',
+                            ]);
+                    },
+                );
+            },
+        );
+        invariant(
+            $router->getRoutes() === vec[],
+            'Pending routes require explicit registration',
+        );
+        $pending = $held->value as nonnull;
+        $router->group(
+            '/ambient',
+            'ambient.',
+            vec[singleton_stack_marker('A')],
+            $group ==> {
+                $registered = $pending->register();
+                invariant(
+                    $registered === $pending->register() &&
+                        Vec\map($registered, $route ==> $route->getName()) ===
+                            vec['v5.nested.browse', 'v5.nested.find'] &&
+                        $group->url(
+                            'v5.nested.find',
+                            dict['team' => 'one two', 'item_id' => 'accepted'],
+                        ) ===
+                            '/v5/nested/teams/one%20two/items/accepted',
+                    'Registration uses the captured group and produces the same routes on retry',
+                );
+                $ambient = $group
+                    ->get('/check', resource_route_action('ambient'))
+                    ->name('check');
+                invariant(
+                    $ambient->getName() === 'ambient.check',
+                    'Registration restores the active group',
+                );
+            },
+        );
+
+        $api = $router->pendingApiResource(
+            'photos',
+            null,
+            shape(
+                'index' => resource_route_action('photos index'),
+                'store' => resource_route_action('photos store'),
+                'show' => resource_route_action('photos show'),
+                'update' => resource_route_action('photos update'),
+                'destroy' => resource_route_action('photos destroy'),
+            ),
+            shape('parameters' => dict['photos' => 'photo']),
+        )
+            ->register();
+        $avatar = $router->pendingApiSingleton(
+            'avatar',
+            null,
+            shape(
+                'show' => resource_route_action('avatar show'),
+                'update' => resource_route_action('avatar update'),
+                'store' => resource_route_action('avatar store'),
+                'destroy' => resource_route_action('avatar destroy'),
+            ),
+            shape('as' => 'media'),
+        )
+            ->creatable()
+            ->register();
+        $settings = $router->pendingSingleton('settings', null, shape(
+            'show' => resource_route_action('settings show'),
+            'destroy' => resource_route_action('settings destroy'),
+        ))
+            ->destroyable()
+            ->only(vec['show', 'destroy'])
+            ->names('preferences')
+            ->register();
+        invariant(
+            Vec\map($api, $route ==> $route->getName()) ===
+                vec[
+                    'photos.index',
+                    'photos.store',
+                    'photos.show',
+                    'photos.update',
+                    'photos.destroy',
+                ] &&
+                Vec\map($avatar, $route ==> $route->getName()) ===
+                    vec[
+                        'media.avatar.show',
+                        'media.avatar.update',
+                        'media.avatar.store',
+                        'media.avatar.destroy',
+                    ] &&
+                Vec\map($settings, $route ==> $route->getName()) ===
+                    vec['preferences.show', 'preferences.destroy'],
+            'Pending API defaults and singleton lifecycle flags select the expected actions',
+        );
+    })
+        ->create();
+
+    $base = '/v5/nested/teams/one%20two/items';
+    foreach (
+        vec[
+            tuple('GET', $base, 200, 'index:one two', 'OIP'),
+            tuple('GET', $base.'/accepted', 200, 'show:accepted', 'IPE'),
+            tuple('GET', $base.'/blocked', 404, null, ''),
+            tuple('PATCH', $base.'/accepted', 405, null, ''),
+            tuple('GET', '/ambient/check', 200, 'ambient', 'A'),
+            tuple('GET', '/photos/7/edit', 404, null, ''),
+            tuple('POST', '/avatar', 200, 'avatar store', ''),
+            tuple('GET', '/avatar/create', 404, null, ''),
+            tuple('DELETE', '/settings', 200, 'settings destroy', ''),
+        ] as list($method, $uri, $status, $body, $stack)
+    ) {
+        $response = await $app->handle(new Request($method, $uri));
+        invariant(
+            $response->status === $status &&
+                ($body is null || $response->body === $body) &&
+                ($response->headers['X-Singleton-Stack'] ?? '') === $stack,
+            '%s %s dispatches the selected action with captured and per-action middleware',
+            $method,
+            $uri,
+        );
+    }
+}
+
+function pending_resource_rollbacks(): void {
+    $router = new Router();
+    $original = $router->named(
+        Method::GET,
+        'original',
+        '/staged/{team?}',
+        resource_route_action('original'),
+    );
+    $partial = $router->pendingResource('staged', '/staged/{team?}', shape(
+        'index' => resource_route_action('replacement'),
+        'show' => resource_route_action('invalid'),
+    ))
+        ->only(vec['index', 'show']);
+    try {
+        $partial->register();
+        throw new \LogicException(
+            'Expected the optional parameter in the member URI to fail',
+        );
+    } catch (\HH\InvariantException $_) {
+        invariant(
+            $router->getRoutes() === vec[$original] &&
+                $router->url('original', dict[]) === '/staged',
+            'A later invalid route restores the original route and name',
+        );
+    }
+    $index = $partial->only('index')->register();
+    invariant(
+        $index[0]->getName() === 'staged.index' &&
+            $router->getRoutes() === $index,
+        'A failed registration can be corrected and retried',
+    );
+
+    $nested = $router->pendingSingleton('nested', null, shape(
+        'show' => resource_route_action('nested'),
+    ))
+        ->only('show');
+    try {
+        $router->loadRoutes($loading ==> {
+            invariant(
+                $nested->register()[0]->getName() === 'nested.show' &&
+                    C\count($loading->getRoutes()) === 2,
+                'A pending route is visible within its route loader',
+            );
+            throw new \RuntimeException('Failed loader');
+        });
+    } catch (\RuntimeException $error) {
+        invariant(
+            $error->getMessage() === 'Failed loader' &&
+                $router->getRoutes() === $index,
+            'An enclosing route loader rolls back its pending routes',
+        );
+    }
+    $fresh = $nested->register();
+    invariant(
+        $router->getRoutes() === Vec\concat($index, $fresh),
+        'A rolled-back pending object can register fresh routes',
+    );
 }
 
 async function singleton_resource_routes(): Awaitable<void> {
@@ -684,5 +906,7 @@ async function resource_route_tests(): Awaitable<void> {
     await singleton_resource_routes();
     await inferred_singleton_routes();
     await inferred_collection_resource_routes();
+    await pending_resource_routes();
+    pending_resource_rollbacks();
     echo "Typed resource and singleton routes passed\n";
 }

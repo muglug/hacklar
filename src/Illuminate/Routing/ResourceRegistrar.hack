@@ -22,6 +22,10 @@ type ResourceOptions = shape(
     ?'as' => string,
     ?'parameters' => dict<string, string>,
     ?'middleware' => vec<RouteMiddleware>,
+    ?'middleware_for' => dict<string, vec<RouteMiddleware>>,
+    ?'excluded_middleware' => vec<RouteMiddleware>,
+    ?'excluded_middleware_for' => dict<string, vec<RouteMiddleware>>,
+    ?'wheres' => ResourceConstraints,
     ?'creatable' => bool,
     ?'destroyable' => bool,
 );
@@ -249,6 +253,7 @@ final class ResourceRegistrar {
                 );
             }
             $selected[] = tuple(
+                $method,
                 $this->getResourceRouteName($name, $method, $options),
                 $verbs,
                 $uri,
@@ -256,11 +261,37 @@ final class ResourceRegistrar {
             );
         }
 
-        $middleware = $options['middleware'] ?? vec[];
         $routes = vec[];
-        foreach ($selected as list($routeName, $verbs, $uri, $action)) {
-            $routes[] = $this->router
+        foreach (
+            $selected as list($method, $routeName, $verbs, $uri, $action)
+        ) {
+            $middleware = $options['middleware_for'][$method] ??
+                $options['middleware'] ??
+                vec[];
+            $route = $this->router
                 ->named($verbs, $routeName, $uri, $action, $middleware);
+            $excluded = Vec\concat(
+                $options['excluded_middleware'] ?? vec[],
+                $options['excluded_middleware_for'][$method] ?? vec[],
+            );
+            if (!C\is_empty($excluded))
+                $route = $route->withoutMiddleware(
+                    Router::uniqueMiddleware($excluded),
+                );
+            foreach ($options['wheres'] ?? dict[] as $parameter => $allows) {
+                $segments = Str\split($route->uri(), '/');
+                if (
+                    C\contains($segments, '{'.$parameter.'}') ||
+                    C\contains($segments, '{'.$parameter.'?}') ||
+                    C\contains($segments, '{'.$parameter.'...}')
+                )
+                    $this->router->where(
+                        $route->getName() as nonnull,
+                        $parameter,
+                        $allows,
+                    );
+            }
+            $routes[] = $route;
         }
         return $routes;
     }

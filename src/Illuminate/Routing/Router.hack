@@ -1,9 +1,10 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
+use type HH\Lib\Ref;
 use type Illuminate\Pipeline\Pipeline;
 use type Illuminate\Validation\ValidationException;
-use type Hacklar\HttpMiddlewareStack;
+use type Hacklar\{HttpMiddlewareStack, MiddlewareReference};
 
 case type RouteMethods = \Hacklar\Method | vec<\Hacklar\Method>;
 
@@ -13,6 +14,11 @@ type ValidationRedirectRenderer = (function(
 ): Awaitable<?\Illuminate\Http\Response>);
 
 final class Router {
+    const vec<string> API_RESOURCE_ACTIONS =
+        vec['index', 'store', 'show', 'update', 'destroy'];
+    const vec<string> API_SINGLETON_ACTIONS =
+        vec['store', 'show', 'update', 'destroy'];
+
     private dict<
         string,
         shape('method' => \Hacklar\Method, 'route' => Route, 'model' => bool),
@@ -31,9 +37,11 @@ final class Router {
     private string $prefix = '';
     private string $namePrefix = '';
     private vec<RouteMiddleware> $groupMiddleware = vec[];
+    private ?vec<(function(): void)> $pendingResourceRollbacks = null;
 
     public function loadRoutes((function(Router): void) $routes): void {
         $previous = clone $this;
+        $this->pendingResourceRollbacks ??= vec[];
         try {
             $routes($this);
         } catch (\Throwable $error) {
@@ -45,7 +53,18 @@ final class Router {
             $this->middlewareGroups = $previous->middlewareGroups;
             $this->middlewarePriority = $previous->middlewarePriority;
             $this->middlewarePriorityEdits = $previous->middlewarePriorityEdits;
+            $rollbacks = Vec\drop(
+                $this->pendingResourceRollbacks,
+                C\count($previous->pendingResourceRollbacks ?? vec[]),
+            );
+            $this->pendingResourceRollbacks =
+                $previous->pendingResourceRollbacks;
+            foreach (Vec\reverse($rollbacks) as $rollback)
+                $rollback();
             throw $error;
+        } finally {
+            if ($previous->pendingResourceRollbacks is null)
+                $this->pendingResourceRollbacks = null;
         }
     }
 
@@ -139,7 +158,7 @@ final class Router {
         ResourceActions $actions,
         ResourceOptions $options = shape(),
     ): void {
-        $options['only'] ??= vec['index', 'store', 'show', 'update', 'destroy'];
+        $options['only'] ??= self::API_RESOURCE_ACTIONS;
         (new ResourceRegistrar($this))->register(
             $name,
             $path,
@@ -168,8 +187,84 @@ final class Router {
         ResourceActions $actions,
         ResourceOptions $options = shape(),
     ): vec<Route> {
-        $options['only'] ??= vec['store', 'show', 'update', 'destroy'];
+        $options['only'] ??= self::API_SINGLETON_ACTIONS;
         return $this->singleton($name, $path, $actions, $options);
+    }
+
+    public function pendingResource(
+        string $name,
+        ?string $path,
+        ResourceActions $actions,
+        ResourceOptions $options = shape(),
+    ): PendingResourceRegistration {
+        return new PendingResourceRegistration(
+            $this->captureResourceRegistration(
+                $pending ==> $this->resource($name, $path, $actions, $pending),
+            ),
+            $options,
+        );
+    }
+
+    public function pendingApiResource(
+        string $name,
+        ?string $path,
+        ResourceActions $actions,
+        ResourceOptions $options = shape(),
+    ): PendingResourceRegistration {
+        $options['only'] ??= self::API_RESOURCE_ACTIONS;
+        return $this->pendingResource($name, $path, $actions, $options);
+    }
+
+    public function pendingSingleton(
+        string $name,
+        ?string $path,
+        ResourceActions $actions,
+        ResourceOptions $options = shape(),
+    ): PendingSingletonResourceRegistration {
+        return new PendingSingletonResourceRegistration(
+            $this->captureResourceRegistration(
+                $pending ==> $this->singleton($name, $path, $actions, $pending),
+            ),
+            $options,
+        );
+    }
+
+    public function pendingApiSingleton(
+        string $name,
+        ?string $path,
+        ResourceActions $actions,
+        ResourceOptions $options = shape(),
+    ): PendingSingletonResourceRegistration {
+        $options['only'] ??= self::API_SINGLETON_ACTIONS;
+        return $this->pendingSingleton($name, $path, $actions, $options);
+    }
+
+    private function captureResourceRegistration(
+        (function(ResourceOptions): vec<Route>) $register,
+    ): RegisterPendingResource {
+        $group =
+            tuple($this->prefix, $this->namePrefix, $this->groupMiddleware);
+        return (
+            ResourceOptions $options,
+            (function(): void) $onRollback,
+        ): vec<Route> ==> {
+            $previous =
+                tuple($this->prefix, $this->namePrefix, $this->groupMiddleware);
+            list($this->prefix, $this->namePrefix, $this->groupMiddleware) =
+                $group;
+            try {
+                $result = new Ref<vec<Route>>(vec[]);
+                $this->loadRoutes($_ ==> {
+                    $result->value = $register($options);
+                });
+                if ($this->pendingResourceRollbacks is nonnull)
+                    $this->pendingResourceRollbacks[] = $onRollback;
+                return $result->value;
+            } finally {
+                list($this->prefix, $this->namePrefix, $this->groupMiddleware) =
+                    $previous;
+            }
+        };
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
@@ -542,6 +637,24 @@ final class Router {
             $route->gatherMiddleware(),
             $route->excludedMiddleware(),
         );
+    }
+
+    public static function uniqueMiddleware(
+        vec<RouteMiddleware> $middleware,
+    ): vec<RouteMiddleware> {
+        $references = keyset[];
+        $unique = vec[];
+        foreach ($middleware as $entry) {
+            if ($entry is MiddlewareReference) {
+                $key = ($entry->isGroup() ? 'group:' : 'alias:').$entry->name();
+                if (C\contains($references, $key)) continue;
+                $references[] = $key;
+            } else if (C\contains($unique, $entry)) {
+                continue;
+            }
+            $unique[] = $entry;
+        }
+        return $unique;
     }
 
     public function resolveMiddleware(

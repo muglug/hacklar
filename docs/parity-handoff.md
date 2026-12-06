@@ -79,6 +79,7 @@ Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs us
 - Buffered client responses expose `collect()` as a Hack dict. JSON keys and list offsets are preserved, scalars occupy index zero, and null or missing values produce an empty dict. Path selection and decoding flags use the existing JSON accessor.
 - `Response::fluent()` wraps decoded data in `Illuminate\Support\Fluent`. It reuses typed data-path and presence helpers, supports scoped copies and literal or dotted access, and serializes consecutive numeric keys as JSON lists.
 - Ordinary resource and API resource routes infer paths from qualified names when given a null path. Parent placeholders use explicit mappings, and member routes use the configured leaf key or `id`.
+- Pending resource and singleton registrations capture their route group and accept typed fluent action, name, parameter, middleware, exclusion, and constraint options. Explicit `register()` publishes the routes and returns the same objects on subsequent calls. Failed route loads roll back registration and permit retry.
 - `latestOfMany()` and `oldestOfMany()` default to the related primary key. With an explicit ranking column their tie-break uses the highest primary key. Scalar `ofMany(..., Direction::ASC)` uses the lowest primary key on ties.
 - Typed `rebinding()` and `refresh()` notify listeners when eligible service bindings are replaced. A rebound selects one resolved value for its listeners. Replacements made by before-resolution hooks notify after the lookup selects its value.
 - Model listeners and `fireModelEvent()` use `EventDecision` for early approval and veto. Null listener results continue propagation. Models can map lifecycle names to typed event factories and dispatchers. Empty custom results fall back to named listeners, and after-commit callbacks follow the model connection's ambient transaction.
@@ -117,9 +118,9 @@ All seven CI jobs passed on `989a88c` and `7ec6a01` with Hakana analysis enabled
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 172 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 283 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **10,590 unresolved structural findings**. This includes the inherited PHP collection surface of `SortedMiddleware`, the remaining one-of-many helpers and the PHP traits used by `Fluent` and `ValidatedInput`.
+- `laravel-parity.json` maps 174 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 285 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **10,677 unresolved structural findings**. This includes the PHP traits used by `Fluent` and `ValidatedInput` and by pending resource registrations, the inherited PHP collection surface of `SortedMiddleware`, and the remaining one-of-many helpers.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - Grouped imports resolve aliases in inheritance, trait origins and signatures. Fully qualified references and quoted shape keys retain their meaning when an import uses the same name.
@@ -143,7 +144,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 1. Extend model dispatcher integration with application-wide event registration. Implement global scope extensions and remaining casts and accessors. Port direct polymorphic relation objects, per-type count and constraint options, one-of-many subquery callbacks and related helpers, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and remaining `Fluent` accessors. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
-3. Extend console class discovery, command input and event controls. Port provider discovery, the deferred provider manifest, remaining maintenance behavior, the remaining container API, deferred resource registration, validation and FormRequest, and guard and provider contracts.
+3. Extend console class discovery, command input and event controls. Port provider discovery, the deferred provider manifest, remaining maintenance behavior, the remaining container API, validation and FormRequest, and guard and provider contracts. Continue resource routing with binding metadata, controller inference, shallow resources, and the remaining typed constraint helpers.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
 5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.
 
