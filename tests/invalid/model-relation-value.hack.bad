@@ -1,0 +1,10 @@
+namespace Lara\Test;
+
+use namespace App\Models;
+
+function wrong_relation_value(
+    Models\Posts $model,
+    vec<Models\Users> $authors,
+): Models\Posts {
+    return $model->setRelation(Models\PostsRelations::author, $authors);
+}

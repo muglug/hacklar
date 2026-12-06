@@ -66,6 +66,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/container.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/hashing.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_instances.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_relations.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_whole_writes.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_scopes.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_soft_deletes.hack
@@ -132,6 +133,7 @@ test-http: hhbc
 
 test-mysql: hhbc
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_instances.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_relations.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_scopes.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_soft_deletes.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_events.hack

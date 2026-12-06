@@ -505,4 +505,9 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
             $update,
         );
     }
+
+    <<__Override>>
+    protected function modelForRelations(): SoftDeleteRecord {
+        return $this;
+    }
 }

@@ -1,0 +1,7 @@
+namespace Lara\Test;
+
+use namespace App\Models;
+
+function foreign_relation(Models\Users $model): bool {
+    return $model->relationLoaded(Models\PostsRelations::author);
+}

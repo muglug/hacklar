@@ -358,4 +358,9 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
             $values[] = self::fields($row);
         return Lara\Writes::insert($db, FollowsQuery::TABLE, $values);
     }
+
+    <<__Override>>
+    protected function modelForRelations(): Follows {
+        return $this;
+    }
 }

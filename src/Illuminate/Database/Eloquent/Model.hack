@@ -8,6 +8,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
     use \Illuminate\Database\Eloquent\Concerns\HasAttributes<TFields>;
     use \Illuminate\Database\Eloquent\Concerns\HasEvents<TModel>;
     use \Illuminate\Database\Eloquent\Concerns\HasGlobalScopes<TFields, TModel>;
+    use \Illuminate\Database\Eloquent\Concerns\HasRelationships<TModel>;
     use \Illuminate\Database\Eloquent\Concerns\HasTimestamps;
 
     protected static bool $modelsShouldPreventSilentlyDiscardingAttributes =
@@ -290,6 +291,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
         if ($fresh is null)
             throw new \OutOfBoundsException('Model record does not exist');
         $this->setRawAttributes($fresh->getAttributes(), true);
+        await $this->reloadRelations();
         return $this;
     }
 }

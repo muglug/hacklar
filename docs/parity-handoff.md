@@ -29,15 +29,18 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `3fa39df`: generated models support ordered, typed lifecycle listeners and observer maps registered by model class. Quiet operations suppress lifecycle events within the current async scope.
 - `a0776a9`: requests can merge and replace typed form, query, and decoded JSON input. Dotted paths preserve nested values, and `mergeIfMissing` checks query fallback and treats a present null as present.
 
-All seven CI jobs passed through `a0776a9`. Check the latest commit’s Actions run when resuming.
+- `7d34da0`: tracked Hack sources and negative fixtures use the four-space `.hhconfig` format. The parity audit ignores signature trailing commas, and scaffold output uses the project indentation without requiring the formatter at runtime.
+- Generated direct relationship labels support typed relation caching, lazy reads, `load`, and `loadMissing`. Model refresh reloads the direct relations that are already cached.
+
+All seven CI jobs passed through `7d34da0`. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 119 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity.json` maps 120 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 233 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,189 unresolved structural findings**. Recent mappings include resource registration, provider stages, soft deletion, authorization responses, and model events.
+- `laravel-parity-baseline.json` records **9,257 unresolved structural findings**. Recent mappings include resource registration, provider stages, soft deletion, authorization responses, model events, and model relationships.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -57,7 +60,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 ## Next work
 
-1. Implement custom model events and dispatcher integration, observer discovery, local scopes, global scope discovery and extensions, soft-delete creation helpers, remaining casts and accessors, and bulk timestamp behavior. Port model relation state, eager loading, exact one-of-many constraints and the remaining relation objects. Port paginator rendering, serialization and request binding, and Laravel’s full model identifier, collection and relation restoration semantics.
+1. Implement custom model events and dispatcher integration, observer discovery, local scopes, global scope discovery and extensions, soft-delete creation helpers, remaining casts and accessors, and bulk timestamp behavior. Extend relation state to nested and polymorphic relations, add builder eager loading, and port exact one-of-many constraints and the remaining relation objects. Port paginator rendering, serialization and request binding, and Laravel’s full model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and response collection helpers. Encryption still needs canonical provider bootstrapping and the complete encrypted-cookie middleware surface. Rate limiting still needs its Redis middleware, route middleware string configuration and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
 3. Port the HTTP and console kernels, provider discovery and deferred providers, route-file discovery, middleware configuration, the remaining container API, nested and singleton resource routing, validation and FormRequest, and guard and provider contracts.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
@@ -70,7 +73,7 @@ make check-format check-hakana test-models
 make check-hh HH_BIN=../hhvm/hphp/hack/src/target/release/hh
 ```
 
-`test-models` includes 13 generator tests and 14 audit regression tests. Native Hack runs 14 shared plus three native-only negative fixtures. Hakana runs the shared fixtures. The checker revision is pinned in `.github/workflows/verify.yml`.
+`test-models` includes 13 generator tests and 14 audit regression tests. Native Hack runs 16 shared plus three native-only negative fixtures. Hakana runs the shared fixtures. The checker revision is pinned in `.github/workflows/verify.yml`.
 
 HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven jobs: SQLite/CLI, MySQL, HTTP, Redis, native Hack, Hakana and WebSocket gateways. The local Lima runtime is described in sibling `../hhvm`; its launcher is `/Users/matthewbrown/.local/share/hhvm-arm-bench/lima/bin/limactl`, VM `hhvm-arm-bench`. The VM is reachable in the desktop session. Its cached HHVM image has a different revision, so use Actions for pinned runtime validation.
 

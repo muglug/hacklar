@@ -447,4 +447,9 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
             $update,
         );
     }
+
+    <<__Override>>
+    protected function modelForRelations(): Secrets {
+        return $this;
+    }
 }

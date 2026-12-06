@@ -397,4 +397,9 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
             $values[] = self::fields($row);
         return Lara\Writes::insert($db, NoteLinksQuery::TABLE, $values);
     }
+
+    <<__Override>>
+    protected function modelForRelations(): NoteLinks {
+        return $this;
+    }
 }

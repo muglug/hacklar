@@ -458,6 +458,11 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         );
     }
 
+    <<__Override>>
+    protected function modelForRelations(): Users {
+        return $this;
+    }
+
     public function posts(): \Illuminate\Database\Eloquent\Relations\HasMany<
         PostsFields,
         Posts,

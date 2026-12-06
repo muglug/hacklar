@@ -552,6 +552,11 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         return shape('subject_type' => $type, 'subject_id' => $key);
     }
 
+    <<__Override>>
+    protected function modelForRelations(): Notes {
+        return $this;
+    }
+
     public function linkedPosts(): PostsQuery {
         $ids = (
             new \Illuminate\Database\Query\Builder(

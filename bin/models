@@ -710,6 +710,8 @@ def render(path):
             emit("", f"  public static function {method}Changes({parent_type} $parent): {cls}Update {{",
                  f"    list($type, $key) = self::{method}Keys($parent);",
                  f"    return shape('{kind}' => $type, '{key}' => $key);", "  }")
+    relation_labels = []
+    emit("", "  <<__Override>>", f"  protected function modelForRelations(): {cls} {{ return $this; }}")
     for mode in ("belongs_to", "has_many", "has_one", "has_one_of_many", "has_one_through", "has_many_through",
                  "belongs_to_many", "morph_one", "morph_many", "morph_to_many", "morphed_by_many"):
         for method, relation in config.get(mode, {}).items():
@@ -831,6 +833,7 @@ def render(path):
                     emit("", f"  public function {method}(): {target_cls}Query {{",
                          f"    return {query};", "  }")
             else:
+                relation_labels.append((method, target_cls, local, mode == "has_many"))
                 relation_class = "BelongsTo" if belongs_to else "HasMany" if mode == "has_many" else "HasOne"
                 relation_type = f"\\Illuminate\\Database\\Eloquent\\Relations\\{relation_class}"
                 related_type = ("?" if nullable_foreign else "") + key_type
@@ -901,6 +904,26 @@ def render(path):
                          "      foreach ($batch as $key) $stats[$key] = $grouped[$key] ?? $stats[$key];",
                          "    }", "    return $stats;", "  }")
     emit("}", "")
+    if relation_labels:
+        lines = unit(cls + "Relations", "use namespace Lara;")
+        emit(f"enum class {cls}Relations: Lara\\NamedRelation<{cls}> {{")
+        for method, target_cls, local, many in relation_labels:
+            result = f"vec<{target_cls}>" if many else f"?{target_cls}"
+            empty = "vec[]" if many else "null"
+            decode = (f"\\HH\\Lib\\Vec\\map($value as vec<_>, $item ==> $item as {target_cls})"
+                      if many else f"$value as {result}")
+            label = f"Lara\\RelationLabel<{cls}, {result}>"
+            emit(f"  {label} {method} = new {label}(",
+                 f"    '{method}',",
+                 f"    ($model)[defaults] ==> $model->{method}()->getResults(),",
+                 "    async ($model)[defaults] ==> {",
+                 f"      if (($model->getAttributes()['{local}'] ?? null) is null) return {empty};",
+                 f"      $loaded = await {cls}::load{camel(method)}($model->getConnection(), vec[$model]);",
+                 f"      return $loaded[$model->getAttribute(#{local})] ?? {empty};",
+                 "    },",
+                 f"    $value ==> {decode},",
+                 "  );")
+        emit("}")
     if config.get("record_events", False):
         if not (pk and insert and update):
             raise ValueError("record_events needs a writable model with a primary key")

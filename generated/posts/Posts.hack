@@ -459,6 +459,11 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         );
     }
 
+    <<__Override>>
+    protected function modelForRelations(): Posts {
+        return $this;
+    }
+
     public function author(): \Illuminate\Database\Eloquent\Relations\BelongsTo<
         UsersFields,
         Users,
