@@ -26,7 +26,8 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `36eff1c`: HTTP startup registers and boots providers through typed `RegisterProviders` and `BootProviders` stages. The app exposes per-stage callbacks. Resource routing registers typed CRUD actions with naming and selection options. PUT and PATCH share one update definition.
 - `e9aafd3`: generated models can opt into soft deletion with a nullable timestamp column. Scoped reads hide deleted rows. Instance and bulk restore, force deletion, and queued restoration use the original key and the compatible query scope.
 - `b7e667f`: Gate and FormRequest accept typed authorization decisions. Access responses carry a denial message, reason code, and HTTP status through `AuthorizationException`.
-- Generated models support ordered, typed lifecycle listeners and observer maps registered by model class. Quiet operations suppress lifecycle events within the current async scope.
+- `3fa39df`: generated models support ordered, typed lifecycle listeners and observer maps registered by model class. Quiet operations suppress lifecycle events within the current async scope.
+- Requests can merge and replace typed form, query, and decoded JSON input. Dotted paths preserve nested values, and `mergeIfMissing` checks query fallback and treats a present null as present.
 
 All seven CI jobs passed through `b7e667f`. Check the latest commit’s Actions run when resuming.
 
@@ -36,7 +37,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 119 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 233 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,192 unresolved structural findings**. Recent mappings include resource registration, provider stages, soft deletion, authorization responses, and model events.
+- `laravel-parity-baseline.json` records **9,189 unresolved structural findings**. Recent mappings include resource registration, provider stages, soft deletion, authorization responses, and model events.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.

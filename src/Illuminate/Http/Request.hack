@@ -1,6 +1,6 @@
 namespace Illuminate\Http;
 
-use namespace HH\Lib\{IO, Str};
+use namespace HH\Lib\{C, Dict, IO, Str};
 use type \Illuminate\Routing\Route;
 final class Request {
   public \Illuminate\Support\Defer\DeferredCallbackCollection $deferred;
@@ -13,6 +13,10 @@ final class Request {
   private ?(function(): ?Route) $routeResolver = null;
   private ?nonnull $authenticatedUser = null;
   private int $sessionAuthVersion = 0;
+  private ?shape(
+    'body' => string,
+    'input' => dict<arraykey, mixed>,
+  ) $normalizedJson = null;
   public function __construct(
     public string $method,
     public string $path,
@@ -182,16 +186,94 @@ final class Request {
       $type === 'multipart/form-data';
   }
   public function input(): dict<arraykey, mixed> {
-    $source = $this->isJson()
-      ? $this->json()
-      : (
-          \HH\Lib\C\contains(keyset['GET', 'HEAD'], $this->method)
-            ? $this->query
-            : $this->form
-        );
+    $source = $this->getInputSource();
     foreach ($this->query as $key => $value)
-      if (!\HH\Lib\C\contains_key($source, $key)) $source[$key] = $value;
+      if (!C\contains_key($source, $key)) $source[$key] = $value;
     return $source;
+  }
+
+  public function merge(dict<arraykey, mixed> $input): this {
+    $source = $this->getInputSource();
+    foreach ($input as $key => $value) {
+      if ($key is int) {
+        $source[$key] = $value;
+      } else {
+        self::writeInputPath(inout $source, $key, $value);
+      }
+    }
+    return $this->replace($source);
+  }
+
+  public function mergeIfMissing(dict<arraykey, mixed> $input): this {
+    $current = $this->input();
+    return $this->merge(
+      Dict\filter_keys($input, $key ==> !self::hasInputPath($current, $key)),
+    );
+  }
+
+  public function replace(dict<arraykey, mixed> $input): this {
+    if ($this->isJson()) {
+      $this->normalizedJson = shape('body' => $this->body, 'input' => $input);
+    } else if ($this->usesQueryInput()) {
+      $this->query = $input;
+    } else {
+      $this->form = $input;
+    }
+    return $this;
+  }
+
+  protected function getInputSource(): dict<arraykey, mixed> {
+    if ($this->isJson()) return $this->json();
+    return $this->usesQueryInput() ? $this->query : $this->form;
+  }
+
+  private function usesQueryInput(): bool {
+    return C\contains(keyset['GET', 'HEAD'], Str\uppercase($this->method));
+  }
+
+  private static function inputPathKey(
+    KeyedContainer<arraykey, mixed> $input,
+    string $segment,
+  ): arraykey {
+    if (C\contains_key($input, $segment)) return $segment;
+    $index = (int)$segment;
+    return (string)$index === $segment ? $index : $segment;
+  }
+
+  private static function hasInputPath(
+    dict<arraykey, mixed> $input,
+    arraykey $key,
+  ): bool {
+    if (C\contains_key($input, $key)) return true;
+    if ($key is int) return false;
+    $value = $input;
+    foreach (Str\split($key, '.') as $segment) {
+      if (!($value is dict<_, _> || $value is vec<_>)) return false;
+      $index = self::inputPathKey($value, $segment);
+      if (!C\contains_key($value, $index)) return false;
+      $value = \HH\idx($value, $index);
+    }
+    return true;
+  }
+
+  private static function writeInputPath(
+    inout dict<arraykey, mixed> $input,
+    string $path,
+    mixed $value,
+  ): void {
+    $parts = Str\split($path, '.', 2);
+    $key = self::inputPathKey($input, $parts[0]);
+    $tail = $parts[1] ?? null;
+    if ($tail is null) {
+      $input[$key] = $value;
+      return;
+    }
+    $current = $input[$key] ?? null;
+    $child =
+      $current is dict<_, _> || $current is vec<_> ? dict($current) : dict[];
+    self::writeInputPath(inout $child, $tail, $value);
+    $input[$key] =
+      $current is vec<_> && \HH\is_list_like($child) ? vec($child) : $child;
   }
 
   public function isJson(): bool {
@@ -206,6 +288,11 @@ final class Request {
   }
 
   public function json(): dict<arraykey, mixed> {
+    $normalized = $this->normalizedJson;
+    if ($normalized is nonnull) {
+      if ($normalized['body'] === $this->body) return $normalized['input'];
+      $this->normalizedJson = null;
+    }
     $data = \json_decode($this->body, true, 512, \JSON_FB_HACK_ARRAYS);
     if ($data is dict<_, _>) return $data;
     if ($data is vec<_>) return dict($data);

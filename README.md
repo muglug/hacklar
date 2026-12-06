@@ -156,6 +156,8 @@ The approval example registers a durable workflow. Run `workflow:start MESSAGE`,
 
 Form requests support JSON and URL-encoded or multipart form fields through `Request::input()`. `Validation::field` accepts reusable rules and dotted paths, including list elements such as `items.*.name`. Call `check()` to return all field errors as a 422 JSON response. Form requests run `prepareForValidation()`, async `authorize()`, and validation before the route action. Override `getValidatedData()` for asynchronous checks such as database existence or uniqueness. Keep database constraints on values that must remain unique under concurrent writes.
 
+Use `Request::merge()` to normalize input with dotted paths, `mergeIfMissing()` to fill absent values, and `replace()` to replace the active input source. JSON normalization updates the decoded input while preserving the raw request body.
+
 Gate callbacks and FormRequest authorization can return an `Illuminate\Auth\Access\Response`. Use `deny($message, $code)` to attach a reason or `denyAsNotFound()` to return a 404. A denied form request skips validation and the route action.
 
 `Lara\Testing\Client::create` builds a fresh application against a migrated, private in-memory SQLite database. Feature tests can call `actingAs`, send JSON requests through the middleware and router, inspect the response, and assert persisted rows with `assertDatabaseHas`. The example in `tests/client.hack` exercises authenticated requests, database writes, and logout. Close the client's database in a finally block.
