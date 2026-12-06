@@ -1,16 +1,54 @@
 namespace Illuminate\Validation;
 
 use namespace HH\Lib\{C, Str, Vec};
+use type HH\Lib\Ref;
 use type Illuminate\Support\ValidatedInput;
 use type Hacklar\{DataPath, ValidationSelection};
 
+type AfterValidationCallback = (function(Validator): void);
+case type AfterValidationCallbacks = AfterValidationCallback
+    | vec<AfterValidationCallback>;
+
 final class Validator {
     private dict<string, vec<string>> $errors = dict[];
+    private vec<AfterValidationCallback> $afterCallbacks = vec[];
+    private ?Ref<dict<string, vec<string>>> $activeErrors = null;
+    private ?dict<string, vec<string>> $checkedErrors = null;
     private ValidationSelection $selection;
     private bool $stopOnFirstFailure = false;
 
     public function __construct(private dict<arraykey, mixed> $input) {
         $this->selection = new ValidationSelection();
+    }
+
+    public function getData(): dict<arraykey, mixed> {
+        return $this->input;
+    }
+
+    public function after(AfterValidationCallbacks $callback): this {
+        foreach (
+            $callback is vec<_> ? $callback : vec[$callback] as $registered
+        ) {
+            $this->afterCallbacks[] = $registered;
+            $this->checkedErrors = null;
+        }
+        return $this;
+    }
+
+    public function passes(): bool {
+        return C\is_empty(
+            $this->activeErrors?->value ?? $this->runAfterCallbacks(),
+        );
+    }
+
+    public function fails(): bool {
+        return !$this->passes();
+    }
+
+    public function errors(): dict<string, vec<string>> {
+        return $this->activeErrors?->value ??
+            $this->checkedErrors ??
+            $this->runAfterCallbacks();
     }
 
     public function stopOnFirstFailure(bool $stopOnFirstFailure = true): this {
@@ -170,6 +208,7 @@ final class Validator {
         if ($when($this->input)) $this->field($field, $rules);
     }
     public function field(string $path, vec<\Hacklar\Rule> $rules): void {
+        $this->checkedErrors = null;
         $this->walk(
             $this->input,
             Str\split($path, '.'),
@@ -304,9 +343,20 @@ final class Validator {
     }
 
     public function add(string $field, string $message): void {
+        $active = $this->activeErrors;
+        if ($active is nonnull) {
+            $messages = $active->value[$field] ?? vec[];
+            if (!C\contains($messages, $message)) {
+                $messages[] = $message;
+                $active->value[$field] = $messages;
+            }
+            return;
+        }
+
         $messages = $this->errors[$field] ?? vec[];
         $messages[] = $message;
         $this->errors[$field] = $messages;
+        $this->checkedErrors = null;
     }
     // Pass application-defined table and column names. Values are parameterized.
     public async function presence(
@@ -344,8 +394,24 @@ final class Validator {
         return $this->stopOnFirstFailure && !C\is_empty($this->errors);
     }
 
+    private function runAfterCallbacks(): dict<string, vec<string>> {
+        // Eager rule errors persist across runs. Callback errors belong to this run.
+        $active = new Ref($this->errors);
+        $this->activeErrors = $active;
+        $this->checkedErrors = null;
+        try {
+            foreach ($this->afterCallbacks as $callback)
+                $callback($this);
+            $this->checkedErrors = $active->value;
+            return $active->value;
+        } finally {
+            $this->activeErrors = null;
+        }
+    }
+
     public function check(): void {
-        if (!C\is_empty($this->errors))
-            throw new \Illuminate\Validation\ValidationException($this->errors);
+        $errors = $this->errors();
+        if (!C\is_empty($errors))
+            throw new \Illuminate\Validation\ValidationException($errors);
     }
 }

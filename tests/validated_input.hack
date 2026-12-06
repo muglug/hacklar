@@ -12,6 +12,8 @@ function validated_input_tests(): void {
     project_enum_and_string_input();
     reject_invalid_projection();
     validation_failure_controls();
+    validation_after_callbacks();
+    retry_failed_validation_callback();
     echo "Validated input projection passed\n";
 }
 
@@ -312,4 +314,113 @@ function validation_failure_controls(): void {
             'Conditional configuration still runs and a failed implicit rule ends its field',
         );
     }
+}
+
+function validation_after_callbacks(): void {
+    $checks = new Ref(0);
+    $callbacks = new Ref(0);
+    $reject = new Ref(true);
+    $input = dict['name' => 'Ada', 'role' => 'member'];
+    $validator = new Validator($input);
+    $validator->field('name', vec[$_value ==> {
+        $checks->value++;
+        return null;
+    }]);
+    $validator = $validator->after(vec[
+        (Validator $checked) ==> {
+            $callbacks->value++;
+            invariant(
+                $checked->getData() === $input && $checked->passes(),
+                'A callback can inspect data and the current pass without starting it again',
+            );
+            if ($reject->value) $checked->add('name', 'Name rejected.');
+        },
+        (Validator $checked) ==> {
+            if ($checked->fails()) {
+                invariant(
+                    $checked->errors() ===
+                        dict['name' => vec['Name rejected.']],
+                    'Each callback sees earlier validation messages',
+                );
+                $checked->add('name', 'Name rejected.');
+                $checked->add('name', 'Choose another name.');
+            }
+        },
+    ]);
+    invariant($validator->fails(), 'Callback failures affect the result');
+    $errors = dict['name' => vec['Name rejected.', 'Choose another name.']];
+    try {
+        $validator->safe();
+        invariant_violation('Expected a callback validation error');
+    } catch (ValidationException $error) {
+        invariant(
+            $error->errors() === $errors &&
+                $validator->errors() === $errors &&
+                $callbacks->value === 1,
+            'Validated output and error reads reuse a pass and keep unique callback errors',
+        );
+    }
+
+    $reject->value = false;
+    invariant(
+        $validator->passes() &&
+            $validator->validated() === dict['name' => 'Ada'] &&
+            $checks->value === 1 &&
+            $callbacks->value === 2,
+        'A new explicit pass replaces callback errors while keeping eager rule results',
+    );
+
+    $validator->field('role', vec[Validator::required()]);
+    invariant(
+        $validator->safe()->all() === $input && $callbacks->value === 3,
+        'Another eager field refreshes the callback result and selected input',
+    );
+    $validator = $validator->after(
+        (Validator $checked) ==> $checked->add('role', 'Role rejected.'),
+    );
+    invariant(
+        $validator->errors() === dict['role' => vec['Role rejected.']] &&
+            $callbacks->value === 4,
+        'Registering a callback prompts the next read to run the updated list',
+    );
+}
+
+function retry_failed_validation_callback(): void {
+    $attempts = new Ref(0);
+    $validator = (new Validator(dict[]))->stopOnFirstFailure()->after(
+        (Validator $checked) ==> {
+            $attempts->value++;
+            invariant(
+                $checked->errors() ===
+                    dict['email' => vec['This field is required.']],
+                'Callbacks run even after an eager failure stops validation',
+            );
+            if ($attempts->value === 1) {
+                $checked->add('partial', 'Discard this message.');
+                throw new \RuntimeException('After validation threw');
+            }
+            $checked->add('callback', 'Additional validation failure.');
+        },
+    );
+    $validator->field('email', vec[Validator::required()]);
+    try {
+        $validator->check();
+        invariant_violation('Expected a callback exception');
+    } catch (\RuntimeException $error) {
+        invariant(
+            $error->getMessage() === 'After validation threw',
+            'A callback exception propagates to its caller',
+        );
+    }
+
+    invariant(
+        $validator->fails() &&
+            $validator->errors() ===
+                dict[
+                    'email' => vec['This field is required.'],
+                    'callback' => vec['Additional validation failure.'],
+                ] &&
+            $attempts->value === 2,
+        'Retry keeps eager errors and discards errors from the interrupted callback run',
+    );
 }

@@ -192,6 +192,8 @@ Form requests support JSON and URL-encoded or multipart form fields through `Req
 
 Add `Validator::bail()` to skip the remaining rules for a field after its first error. Set `stopOnFirstFailure()` before adding field checks to skip subsequent fields after an error. Form requests can override `validationData(Request $request)` and configure the request-local validator in `withValidator(Request $request, Validator $validator)`. Use `getValidatorInstance($request)` to build that validator in typed validation methods.
 
+Use `Validator::after()` to register synchronous callbacks that can inspect `getData()` and `errors()`, and add messages with `add()`. Form requests can return these callbacks from `after(Request $request, Validator $validator)`. Explicit `passes()` and `fails()` rerun the callbacks using the eager rule results. `check()`, `errors()`, and the validated output accessors reuse the latest result.
+
 Set a form request's `$redirect` and `$errorBag` for browser error feedback. The handler redirects and flashes the named errors through the active session middleware. JSON validation failures default to HTTP 422. `ValidationException::withMessages()` builds a failure from field messages and accepts a custom status.
 
 Use `Request::old()` on the next request to refill a form after a validation redirect. The exception handler excludes password fields and uploads from old input. Use `dontFlash()` to exclude additional field paths. Application code can also explicitly store raw input with `flash()`, `flashOnly()`, or `flashExcept()`, and clear it with `flush()`.

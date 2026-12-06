@@ -8,7 +8,11 @@ use type Illuminate\Auth\Access\{
 use type Illuminate\Contracts\Validation\ValidatesWhenResolved;
 use type Illuminate\Http\Request;
 use type Illuminate\Validation\ValidatesWhenResolvedTrait;
-use type Illuminate\Validation\{ValidationException, Validator};
+use type Illuminate\Validation\{
+    AfterValidationCallback,
+    ValidationException,
+    Validator,
+};
 
 abstract class FormRequest<+T> implements ValidatesWhenResolved<T> {
     use ValidatesWhenResolvedTrait<T>;
@@ -63,13 +67,20 @@ abstract class FormRequest<+T> implements ValidatesWhenResolved<T> {
         $validator = (new Validator($this->validationData($request)))
             ->stopOnFirstFailure($this->stopOnFirstFailure);
         $this->withValidator($request, $validator);
-        return $validator;
+        return $validator->after($this->after($request, $validator));
     }
 
     protected function withValidator(
         Request $_request,
         Validator $_validator,
     ): void {}
+
+    protected function after(
+        Request $_request,
+        Validator $_validator,
+    ): vec<AfterValidationCallback> {
+        return vec[];
+    }
 
     protected async function getValidatedData(Request $request): Awaitable<T> {
         return $this->validate($request);

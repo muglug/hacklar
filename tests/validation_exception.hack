@@ -12,7 +12,11 @@ use type Illuminate\Http\{Request, Response};
 use type Illuminate\Routing\Router;
 use type Illuminate\Session\{ArraySessionHandler, Store};
 use type Illuminate\Session\Middleware\StartSession;
-use type Illuminate\Validation\{ValidationException, Validator};
+use type Illuminate\Validation\{
+    AfterValidationCallback,
+    ValidationException,
+    Validator,
+};
 use type Hacklar\{Cipher, Handler as MiddlewareNext};
 use type Hacklar\Testing\Client;
 
@@ -103,7 +107,30 @@ final class ControlledValidationForm extends FormRequest<ControlledFormData> {
         );
         $request->context->set('form-stage', 'configured');
         $this->hooks->value++;
-        $validator->field('guarded', vec[Validator::required()]);
+        $validator->after($_checked ==> {
+            invariant(
+                $request->context->get('form-stage') === 'configured',
+                'The registered callback runs once before the FormRequest callback',
+            );
+            $request->context->set('form-stage', 'hook-after');
+        })
+            ->field('guarded', vec[Validator::required()]);
+    }
+
+    <<__Override>>
+    protected function after(
+        Request $request,
+        Validator $_validator,
+    ): vec<AfterValidationCallback> {
+        return vec[(Validator $checked) ==> {
+            invariant(
+                $request->context->get('form-stage') === 'hook-after',
+                'The FormRequest callback follows withValidator callbacks',
+            );
+            $request->context->set('form-stage', 'after');
+            if (($checked->getData()['normalized'] ?? null) === 'deny@ex.test')
+                $checked->add('normalized', 'This address is unavailable.');
+        }];
     }
 
     <<__Override>>
@@ -115,14 +142,15 @@ final class ControlledValidationForm extends FormRequest<ControlledFormData> {
             Validator::email(),
         ]);
         $validator->field('later', vec[Validator::required()]);
+        $validator->check();
         return shape('name' => $validator->safe()->string('normalized'));
     }
 
     <<__Override>>
     protected function passedValidation(Request $request): void {
         invariant(
-            $request->context->get('form-stage') === 'configured',
-            'The validator is configured before a success can complete',
+            $request->context->get('form-stage') === 'after',
+            'After callbacks finish before a successful form completes',
         );
         $request->context->set('form-stage', 'passed');
     }
@@ -192,6 +220,19 @@ async function routed_validation_controls(): Awaitable<void> {
                     dict['guarded' => vec['This field is required.']] &&
                 $hooks->value === 3,
             'Validation rules added by the hook use the configured stop behavior',
+        );
+
+        $afterFailure = await $client->request('POST', '/control', dict[
+            'supplied' => 'deny@ex.test',
+            'guarded' => true,
+            'later' => 'present',
+        ]);
+        invariant(
+            $afterFailure->status === 422 &&
+                (Client::jsonObject($afterFailure)['errors'] ?? null) ===
+                    dict['normalized' => vec['This address is unavailable.']] &&
+                $hooks->value === 4,
+            'A request-local callback failure reaches the normal validation response',
         );
     } finally {
         await $client->db->close();
