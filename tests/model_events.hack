@@ -2,10 +2,16 @@ namespace Hacklar\Test;
 
 use namespace App\Models;
 use namespace Hacklar;
+use namespace HH\Lib\C;
 use type HH\Lib\Ref;
+use type Illuminate\Console\Application as Artisan;
+use type Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use type Illuminate\Contracts\Http\Kernel as HttpKernel;
 use type Illuminate\Database\Connection;
 use type Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use type Illuminate\Events\Dispatcher;
+use type Illuminate\Foundation\Application;
+use type Illuminate\Http\{Request, Response};
 use type Illuminate\Support\Testing\Fakes\EventFake;
 
 final class EventUser extends Models\Users {
@@ -22,6 +28,10 @@ final class EventUser extends Models\Users {
 }
 
 final class ModelEventCallbackFailed extends \RuntimeException {}
+
+final class ApplicationEventUser extends Models\Users {
+    public vec<string> $trace = vec[];
+}
 
 <<
     ObservedBy(ParentUserObserver::class),
@@ -156,15 +166,214 @@ async function model_event_tests(): Awaitable<void> {
         await custom_model_events($db);
         await dispatcher_event_decisions();
         await declared_model_observers($db);
+        await application_model_events($db);
         echo
             "Eloquent typed model events, veto and async quiet writes passed\n";
     } finally {
+        ApplicationEventUser::flushEventListeners();
         EventUser::flushEventListeners();
         Models\Users::flushEventListeners();
         Models\SoftDeleteRecord::flushEventListeners();
         DispatchedEventUser::flushEventListeners();
         await $db->close();
     }
+}
+
+async function application_model_events(Connection $db): Awaitable<void> {
+    $make = (int $id, string $name) ==> new ApplicationEventUser($db, shape(
+        'id' => $id,
+        'name' => $name,
+        'email' => $name.'@example.org',
+    ));
+    $first = $make(80, 'first');
+    $veto = $make(81, 'veto');
+    $quiet = $make(82, 'quiet');
+    $second = $make(83, 'second');
+    $deferred = $make(84, 'deferred');
+    $fromConsole = $make(85, 'console');
+    $localVeto = $make(86, 'local-veto');
+    ApplicationEventUser::saving($model ==> {
+        $user = $model as ApplicationEventUser;
+        $user->trace[] = 'local saving';
+        return
+            $user->name === 'local-veto' ? Hacklar\EventDecision::veto() : null;
+    });
+    ApplicationEventUser::saved($model ==> {
+        $user = $model as ApplicationEventUser;
+        $user->trace[] = 'local saved';
+        return null;
+    });
+
+    $app = Application::configure()
+        ->withRouting(($router, $_services) ==> {
+            $router->addRoute(
+                Hacklar\Method::POST,
+                '/user',
+                async $request ==> {
+                    $request->deferred->push(async () ==> {
+                        invariant(
+                            await $deferred->save(),
+                            'Deferred write succeeds',
+                        );
+                    });
+                    return new Response(await $first->save() ? 201 : 409, '');
+                },
+            );
+            $router->addRoute(Hacklar\Method::POST, '/quiet', async $_ ==> {
+                await \HH\Asio\later();
+                return
+                    new Response(await $quiet->saveQuietly() ? 201 : 409, '');
+            });
+            $router->addRoute(
+                Hacklar\Method::POST,
+                '/local-veto',
+                async $_ ==> {
+                    return
+                        new Response(await $localVeto->save() ? 201 : 409, '');
+                },
+            );
+        })
+        ->create();
+    $otherApp = Application::configure()
+        ->withRouting(($router, $_services) ==> {
+            $router->addRoute(Hacklar\Method::POST, '/veto', async $_ ==> {
+                return new Response(await $veto->save() ? 201 : 409, '');
+            });
+            $router->addRoute(Hacklar\Method::POST, '/user', async $_ ==> {
+                return new Response(await $second->save() ? 201 : 409, '');
+            });
+        })
+        ->create();
+    $events = $app->service<Hacklar\ModelEvents>()->dispatcher;
+    $otherEvents = $otherApp->service<Hacklar\ModelEvents>()->dispatcher;
+    $events->listenForResponse(async $event ==> {
+        $user = $event->model<ApplicationEventUser>();
+        if ($user is null) return null;
+        await \HH\Asio\later();
+        invariant(
+            $event->modelClass === (nameof ApplicationEventUser) &&
+                $event->model<Models\Posts>() is null &&
+                ApplicationEventUser::getEventDispatcher() === $events,
+            'An application event carries its concrete model and stays scoped across awaits',
+        );
+        switch ($event->event) {
+            case 'saving':
+                invariant(
+                    C\last($user->trace) === 'local saving',
+                    'Exact model listeners run before application listeners',
+                );
+                $user->trace[] = 'app saving';
+                $user->bio = 'app';
+                return null;
+            case 'saved':
+                $user->trace[] = 'app saved';
+                return Hacklar\EventDecision::veto();
+            default:
+                return null;
+        }
+    });
+    $events->listen(async $event ==> {
+        invariant($event->event !== 'saved', 'An after-veto stops propagation');
+    });
+    $otherEvents->listenForResponse(async $event ==> {
+        $user = $event->model<ApplicationEventUser>();
+        if ($event->event !== 'saving' || $user is null) return null;
+        await \HH\Asio\later();
+        invariant(
+            $event->name() ===
+                'eloquent.saving: '.(nameof ApplicationEventUser) &&
+                ApplicationEventUser::getEventDispatcher() === $otherEvents,
+            'A concurrent application uses its own dispatcher and canonical event name',
+        );
+        $user->trace[] = 'other app saving';
+        return $user === $veto ? Hacklar\EventDecision::veto() : null;
+    });
+
+    $http = $app->service<HttpKernel>();
+    $request = new Request('POST', '/user');
+    concurrent {
+        $created = await $http->handle($request);
+        $rejected = await $otherApp->handle(new Request('POST', '/veto'));
+    }
+    invariant(
+        $created->status === 201 &&
+            $rejected->status === 409 &&
+            $first->trace ===
+                vec['local saving', 'app saving', 'local saved', 'app saved'] &&
+            $veto->trace === vec['local saving', 'other app saving'] &&
+            $first->bio === 'app' &&
+            !$veto->exists &&
+            ApplicationEventUser::getEventDispatcher() is null,
+        'App listeners mutate the live model, veto before writes and remain isolated',
+    );
+    $persisted = await Models\Users::findOrFail($db, 80);
+    $missing = await Models\Users::find($db, 81);
+    invariant(
+        $persisted->bio === 'app' && $missing is null,
+        'The database reflects both decisions',
+    );
+
+    concurrent {
+        $silenced = await $app->handle(new Request('POST', '/quiet'));
+        $regular = await $otherApp->handle(new Request('POST', '/user'));
+    }
+    $locallyRejected = await $app->handle(new Request('POST', '/local-veto'));
+    invariant(
+        $silenced->status === 201 &&
+            $regular->status === 201 &&
+            $quiet->trace === vec[] &&
+            $second->trace ===
+                vec['local saving', 'other app saving', 'local saved'] &&
+            $locallyRejected->status === 409 &&
+            $localVeto->trace === vec['local saving'],
+        'Quiet operations affect only their branch and an exact veto skips app listeners',
+    );
+
+    await $http->terminate($request, $created);
+    $app->service<Artisan>()
+        ->command('example:save', 0, 0, async $_ ==> {
+            invariant(await $fromConsole->save(), 'Console write succeeds');
+        });
+    $status = await $app->service<ConsoleKernel>()->handle(vec['example:save']);
+    invariant(
+        $status === 0 &&
+            C\last($deferred->trace) === 'app saved' &&
+            C\last($fromConsole->trace) === 'app saved',
+        'HTTP termination and console commands run within application scope',
+    );
+
+    $committed = new Ref<vec<int>>(vec[]);
+    $events->listenAfterCommit(async $event ==> {
+        $user = $event->model<ApplicationEventUser>();
+        if ($user is nonnull && $event->event === 'created')
+            $committed->value[] = $user->id;
+    });
+    $during = $make(87, 'during');
+    await $app->runWithModelEvents(
+        () ==> $db->transaction(async $_ ==> {
+            invariant(await $during->save(), 'Transactional write succeeds');
+            invariant(
+                $committed->value === vec[],
+                'App listeners wait for commit',
+            );
+        }),
+    );
+    try {
+        $rollback = $make(88, 'rollback');
+        await $app->runWithModelEvents(
+            () ==> $db->transaction(async $_ ==> {
+                invariant(await $rollback->save(), 'The write itself succeeds');
+                throw new ModelEventCallbackFailed();
+            }),
+        );
+    } catch (ModelEventCallbackFailed $_) {
+        // Check the database and listeners after the save rolls back.
+    }
+    $missing = await Models\Users::find($db, 88);
+    invariant(
+        $committed->value === vec[87] && $missing is null,
+        'Commit dispatches application listeners and rollback discards them',
+    );
 }
 
 async function declared_model_observers(Connection $db): Awaitable<void> {
@@ -374,6 +583,25 @@ async function custom_model_events(Connection $db): Awaitable<void> {
     invariant(
         $cleared && $trace->value === vec[],
         'Flushing clears both custom and named listeners',
+    );
+
+    $app = new Application();
+    $app->service<Hacklar\ModelEvents>()
+        ->dispatcher
+        ->listen(async $event ==> {
+            if ($event->event === 'saving') $trace->value[] = 'app saving';
+        });
+    $saving->listenForResponse(async $_ ==> Hacklar\EventDecision::allow());
+    $handled = await $app->runWithModelEvents(() ==> $user->save());
+    invariant(
+        $handled && $trace->value === vec[],
+        'A custom decision skips the application phase',
+    );
+    DispatchedEventUser::flushEventListeners();
+    $fallback = await $app->runWithModelEvents(() ==> $user->save());
+    invariant(
+        $fallback && $trace->value === vec['app saving'],
+        'Flushing exact and custom listeners preserves application-wide callbacks',
     );
 }
 

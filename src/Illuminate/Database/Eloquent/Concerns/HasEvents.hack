@@ -3,10 +3,14 @@ namespace Illuminate\Database\Eloquent\Concerns;
 use namespace HH\Lib\{C, Vec};
 use type Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use type Illuminate\Database\Eloquent\Model;
+use type Illuminate\Events\Dispatcher;
 use type Hacklar\{
     EventDecision,
     Executor,
     ModelEventDispatch,
+    ModelEventDispatcherContext,
+    ModelLifecycleEvent,
+    Transaction,
     ModelObserverProvider,
     ModelObserverRegistration,
     TransactionAwareExecutor,
@@ -182,6 +186,11 @@ trait HasEvents<TModel> {
         self::registerObservers(vec[dict[$event => $callback]]);
     }
 
+    public static function getEventDispatcher(
+    ): ?Dispatcher<ModelLifecycleEvent> {
+        return ModelEventDispatcherContext::current();
+    }
+
     final protected async function dispatchModelEvent(
         string $event,
         bool $halt = true,
@@ -212,8 +221,19 @@ trait HasEvents<TModel> {
             }
             if ($response is null) continue;
             if ($halt) return $response;
-            if ($response->isVeto()) break;
+            if ($response->isVeto()) return EventDecision::allow();
         }
+
+        $dispatcher = self::getEventDispatcher();
+        if ($dispatcher is null) return EventDecision::allow();
+        $notification = new ModelLifecycleEvent($event, nameof static, $this);
+        $transaction = $this->modelEventTransaction();
+        if ($halt) {
+            $response = await $dispatcher->until($notification, $transaction);
+            return
+                $response is EventDecision ? $response : EventDecision::allow();
+        }
+        await $dispatcher->dispatch($notification, $transaction);
         return EventDecision::allow();
     }
 
@@ -223,12 +243,17 @@ trait HasEvents<TModel> {
     ): Awaitable<mixed> {
         $custom = $this->dispatchesEvents()[$event] ?? null;
         if ($custom is null) return null;
-        $db = $this->getConnection();
         return await $custom->fire(
             $this->modelForEvent(),
             $halt,
-            $db is TransactionAwareExecutor ? $db->currentTransaction() : null,
+            $this->modelEventTransaction(),
         );
+    }
+
+    private function modelEventTransaction(): ?Transaction {
+        $db = $this->getConnection();
+        return
+            $db is TransactionAwareExecutor ? $db->currentTransaction() : null;
     }
 
     private static function hasModelEventResult(mixed $result): bool {

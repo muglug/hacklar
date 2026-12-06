@@ -16,7 +16,11 @@ use type Illuminate\Routing\{RouteFileLoader, RouteFileRegistrar};
 use type Illuminate\Support\ServiceProvider;
 use type Illuminate\Validation\ValidationException;
 use type Hacklar\Bootstrapper;
-use type Hacklar\HttpLifecycleEvents;
+use type Hacklar\{
+    HttpLifecycleEvents,
+    ModelEventDispatcherContext,
+    ModelEvents,
+};
 
 case type Provider = ServiceProvider | class<ServiceProvider>;
 
@@ -69,6 +73,7 @@ final class Application {
         );
         $this->services
             ->singleton<HttpLifecycleEvents>($_ ==> new HttpLifecycleEvents());
+        $this->services->singleton<ModelEvents>($_ ==> new ModelEvents());
         $this->services->singleton<Kernel>($_ ==> new Kernel($this));
         $this->services
             ->bind<HttpKernel>($services ==> $services->get<Kernel>());
@@ -124,6 +129,13 @@ final class Application {
 
     public function service<<<__Enforceable>> reify T as nonnull>(): T {
         return $this->services->get<T>();
+    }
+
+    public function runWithModelEvents<T>((function(): T) $callback): T {
+        return ModelEventDispatcherContext::resolveUsing(
+            () ==> $this->service<ModelEvents>()->dispatcher,
+            $callback,
+        );
     }
 
     public function bootstrapWith(
@@ -532,31 +544,40 @@ final class Application {
         return $this;
     }
 
-    public async function terminate(): Awaitable<void> {
-        // Application-scoped registrations may change while a callback awaits.
-        $callbacks = $this->terminatingCallbacks;
-        foreach ($callbacks as $callback) {
-            await $callback();
-        }
+    public function terminate(): Awaitable<void> {
+        return $this->runWithModelEvents(async () ==> {
+            // Application-scoped registrations may change while a callback awaits.
+            $callbacks = $this->terminatingCallbacks;
+            foreach ($callbacks as $callback) {
+                await $callback();
+            }
+        });
     }
 
-    public async function handleRequest(
+    public function handleRequest(
         \Illuminate\Http\Request $request,
     ): Awaitable<void> {
-        await PaginationState::resolveUsing($request, async () ==> {
-            $kernel = $this->service<HttpKernel>();
-            $response = await $kernel->handle($request);
-            await $response->sendAsync();
-            await $kernel->terminate($request, $response);
-        });
+        return $this->runWithModelEvents(
+            () ==> PaginationState::resolveUsing(
+                $request,
+                async () ==> {
+                    $kernel = $this->service<HttpKernel>();
+                    $response = await $kernel->handle($request);
+                    await $response->sendAsync();
+                    await $kernel->terminate($request, $response);
+                },
+            ),
+        );
     }
 
     public function handle(
         \Illuminate\Http\Request $request,
     ): Awaitable<\Illuminate\Http\Response> {
-        return PaginationState::resolveUsing(
-            $request,
-            () ==> $this->handleHttpRequest($request),
+        return $this->runWithModelEvents(
+            () ==> PaginationState::resolveUsing(
+                $request,
+                () ==> $this->handleHttpRequest($request),
+            ),
         );
     }
 

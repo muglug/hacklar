@@ -52,8 +52,12 @@ final class Kernel implements KernelContract {
         vec<string> $input,
         ?OutputStyle $output = null,
     ): Awaitable<int> {
-        $this->bootstrap();
-        return ($this->artisan as nonnull)->run($input, $output);
+        $run = () ==> {
+            $this->bootstrap();
+            return ($this->artisan as nonnull)->run($input, $output);
+        };
+        $app = $this->app;
+        return $app is null ? $run() : $app->runWithModelEvents($run);
     }
 
     public async function terminate(
@@ -61,6 +65,12 @@ final class Kernel implements KernelContract {
         int $status,
     ): Awaitable<void> {
         $terminator = $this->terminator;
-        if ($terminator is nonnull) await $terminator($input, $status);
+        if ($terminator is null) return;
+        $app = $this->app;
+        await (
+            $app is null
+                ? $terminator($input, $status)
+                : $app->runWithModelEvents(() ==> $terminator($input, $status))
+        );
     }
 }

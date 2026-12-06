@@ -15,30 +15,34 @@ final class Kernel implements HttpKernel {
         $this->app->bootstrapHttp();
     }
 
-    public async function handle(Request $request): Awaitable<Response> {
-        return await PaginationState::resolveUsing($request, async () ==> {
-            $response = await $this->app->handle($request);
-            await $this->app
-                ->service<HttpLifecycleEvents>()
-                ->dispatcher
-                ->dispatch(new RequestHandled($request, $response));
-            return $response;
-        });
+    public function handle(Request $request): Awaitable<Response> {
+        return $this->app->runWithModelEvents(
+            () ==> PaginationState::resolveUsing($request, async () ==> {
+                $response = await $this->app->handle($request);
+                await $this->app
+                    ->service<HttpLifecycleEvents>()
+                    ->dispatcher
+                    ->dispatch(new RequestHandled($request, $response));
+                return $response;
+            }),
+        );
     }
 
-    public async function terminate(
+    public function terminate(
         Request $request,
         Response $response,
     ): Awaitable<void> {
-        await PaginationState::resolveUsing($request, async () ==> {
-            await $this->app
-                ->service<HttpLifecycleEvents>()
-                ->dispatcher
-                ->dispatch(new Terminating());
-            await $this->terminateMiddleware($request, $response);
-            await $request->deferred->run();
-            await $this->app->terminate();
-        });
+        return $this->app->runWithModelEvents(
+            () ==> PaginationState::resolveUsing($request, async () ==> {
+                await $this->app
+                    ->service<HttpLifecycleEvents>()
+                    ->dispatcher
+                    ->dispatch(new Terminating());
+                await $this->terminateMiddleware($request, $response);
+                await $request->deferred->run();
+                await $this->app->terminate();
+            }),
+        );
     }
 
     protected async function terminateMiddleware(
