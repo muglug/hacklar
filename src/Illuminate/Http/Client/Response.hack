@@ -93,6 +93,16 @@ final class Response {
         );
     }
 
+    public function collect(
+        ?string $key = null,
+        ?int $flags = null,
+    ): dict<arraykey, mixed> {
+        $value = $this->json($key, null, $flags);
+        if ($value is dict<_, _>) return $value;
+        if ($value is vec<_>) return dict($value);
+        return $value is null ? dict[] : dict[0 => $value];
+    }
+
     public static function flushState(): void {
         self::$defaultJsonDecodingFlags = 0;
     }

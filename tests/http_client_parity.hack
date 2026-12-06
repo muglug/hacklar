@@ -158,6 +158,20 @@ async function http_client_response_contract(): Awaitable<void> {
             $response->json('items.1.note', 'default') === 'default',
         'JSON paths distinguish missing values from explicit null',
     );
+    invariant(
+        $response->collect() === $response->json() &&
+            $response->collect('items') ===
+                dict[0 => dict['name' => 'one', 'note' => null]] &&
+            $response->collect('items.0') ===
+                dict['name' => 'one', 'note' => null] &&
+            $response->collect('items.*.name') === dict[0 => 'one'] &&
+            $response->collect('items.0.name') === dict[0 => 'one'] &&
+            $response->collect('items.0.note') === dict[] &&
+            $response->collect('missing') === dict[] &&
+            $response->collect('big', \JSON_BIGINT_AS_STRING) ===
+                dict[0 => '18446744073709551616'],
+        'Collect preserves JSON keys, path selection and decoding flags',
+    );
     try {
         Client\Response::$defaultJsonDecodingFlags = \JSON_BIGINT_AS_STRING;
         invariant(
@@ -173,6 +187,12 @@ async function http_client_response_contract(): Awaitable<void> {
     invariant(
         $malformed->json() is null && $malformed->json('key', 42) === 42,
         'Malformed JSON returns null or the fallback',
+    );
+    $false = new Client\Response(shape('status' => 200, 'body' => 'false'));
+    invariant(
+        $false->collect() === dict[0 => false] &&
+            $malformed->collect() === dict[],
+        'Collect retains false scalars and normalizes malformed JSON to an empty dict',
     );
     $nested = new Client\Response(shape(
         'status' => 200,
