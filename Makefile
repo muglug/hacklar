@@ -92,6 +92,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/migrations.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/client.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/resource_routes.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/route_middleware.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/http_client_parity.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inertia_testing.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/mail_delivery.hack

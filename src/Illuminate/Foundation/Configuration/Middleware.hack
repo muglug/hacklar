@@ -1,12 +1,15 @@
 namespace Illuminate\Foundation\Configuration;
 
 use namespace HH\Lib\{C, Vec};
+use type Illuminate\Routing\RouteMiddleware;
 use type Lara\Middleware as MiddlewareHandler;
 
 case type MiddlewareList = MiddlewareHandler | vec<MiddlewareHandler>;
 
 final class Middleware {
     private vec<MiddlewareHandler> $global = vec[];
+    private dict<string, MiddlewareHandler> $aliases = dict[];
+    private dict<string, vec<RouteMiddleware>> $groups = dict[];
     private vec<MiddlewareHandler> $prepends = vec[];
     private vec<MiddlewareHandler> $appends = vec[];
     private vec<MiddlewareHandler> $removals = vec[];
@@ -71,6 +74,27 @@ final class Middleware {
     public function use(vec<MiddlewareHandler> $middleware): this {
         $this->global = $middleware;
         return $this;
+    }
+
+    public function group(
+        string $group,
+        vec<RouteMiddleware> $middleware,
+    ): this {
+        $this->groups[$group] = $middleware;
+        return $this;
+    }
+
+    public function alias(dict<string, MiddlewareHandler> $aliases): this {
+        $this->aliases = $aliases;
+        return $this;
+    }
+
+    public function getMiddlewareGroups(): dict<string, vec<RouteMiddleware>> {
+        return $this->groups;
+    }
+
+    public function getMiddlewareAliases(): dict<string, MiddlewareHandler> {
+        return $this->aliases;
     }
 
     public function getGlobalMiddleware(): vec<MiddlewareHandler> {

@@ -13,15 +13,17 @@ final class Router {
         dict[];
     private dict<string, string> $names = dict[];
     private ?Route $fallback = null;
+    private dict<string, \Lara\Middleware> $middleware = dict[];
+    private dict<string, vec<RouteMiddleware>> $middlewareGroups = dict[];
 
     private string $prefix = '';
     private string $namePrefix = '';
-    private vec<\Lara\Middleware> $groupMiddleware = vec[];
+    private vec<RouteMiddleware> $groupMiddleware = vec[];
 
     public function group(
         string $prefix,
         string $namePrefix,
-        vec<\Lara\Middleware> $middleware,
+        vec<RouteMiddleware> $middleware,
         (function(\Illuminate\Routing\Router): void) $register,
     ): void {
         invariant(
@@ -41,6 +43,30 @@ final class Router {
             list($this->prefix, $this->namePrefix, $this->groupMiddleware) =
                 $previous;
         }
+    }
+
+    public function getMiddleware(): dict<string, \Lara\Middleware> {
+        return $this->middleware;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Alias registration supports fluent route configuration. */
+    public function aliasMiddleware(string $name, \Lara\Middleware $middleware): this {
+        $this->middleware[$name] = $middleware;
+        return $this;
+    }
+
+    public function hasMiddlewareGroup(string $name): bool {
+        return C\contains_key($this->middlewareGroups, $name);
+    }
+
+    public function getMiddlewareGroups(): dict<string, vec<RouteMiddleware>> {
+        return $this->middlewareGroups;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Group registration supports fluent route configuration. */
+    public function middlewareGroup(string $name, vec<RouteMiddleware> $middleware): this {
+        $this->middlewareGroups[$name] = $middleware;
+        return $this;
     }
 
     private function path(string $path): string {
@@ -84,7 +110,7 @@ final class Router {
         string $name,
         string $path,
         \Lara\Handler $handler,
-        vec<\Lara\Middleware> $middleware = vec[],
+        vec<RouteMiddleware> $middleware = vec[],
     ): Route {
         $path = $this->path($path);
         self::validatePath($path);
@@ -261,7 +287,7 @@ final class Router {
         RouteMethods $method,
         string $path,
         \Lara\Handler $handler,
-        vec<\Lara\Middleware> $middleware = vec[],
+        vec<RouteMiddleware> $middleware = vec[],
         ?string $name = null,
         bool $model = false,
     ): Route {
@@ -432,12 +458,35 @@ final class Router {
         throw new \Lara\HttpError(404, 'Not found');
     }
 
+    public function gatherRouteMiddleware(Route $route): vec<\Lara\Middleware> {
+        return $this->resolveMiddleware($route->gatherMiddleware());
+    }
+
+    public function resolveMiddleware(
+        vec<RouteMiddleware> $middleware,
+    ): vec<\Lara\Middleware> {
+        $resolved = vec[];
+        foreach ($middleware as $entry) {
+            foreach (
+                MiddlewareNameResolver::resolve(
+                    $entry,
+                    $this->getMiddleware(),
+                    $this->getMiddlewareGroups(),
+                ) as $handler
+            )
+                $resolved[] = $handler;
+        }
+        return $resolved;
+    }
+
     protected function runRouteWithinStack(
         Route $route,
         \Illuminate\Http\Request $request,
     ): Awaitable<\Illuminate\Http\Response> {
         $action = (\Illuminate\Http\Request $r) ==> $route->run($r);
-        foreach (Vec\reverse($route->gatherMiddleware()) as $middleware) {
+        foreach (
+            Vec\reverse($this->gatherRouteMiddleware($route)) as $middleware
+        ) {
             $next = $action;
             $action = (\Illuminate\Http\Request $r) ==> $middleware($r, $next);
         }

@@ -277,6 +277,10 @@ final class Application {
         $middleware = new Middleware($this->middleware);
         $configure($middleware);
         $this->middleware = $middleware->getGlobalMiddleware();
+        foreach ($middleware->getMiddlewareAliases() as $name => $handler)
+            $this->routes->aliasMiddleware($name, $handler);
+        foreach ($middleware->getMiddlewareGroups() as $name => $group)
+            $this->routes->middlewareGroup($name, $group);
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */

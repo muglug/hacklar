@@ -1,6 +1,6 @@
 namespace Illuminate\Routing;
 
-use namespace HH\Lib\C;
+use namespace HH\Lib\{C, Vec};
 use type \Illuminate\Http\{Request, Response};
 
 final class Route {
@@ -12,7 +12,7 @@ final class Route {
         private vec<\Lara\Method> $methods,
         private string $uri,
         private \Lara\Handler $action,
-        private vec<\Lara\Middleware> $middleware = vec[],
+        private vec<RouteMiddleware> $middleware = vec[],
         private string $namePrefix = '',
         private ?string $name = null,
     ) {}
@@ -38,8 +38,16 @@ final class Route {
         return $this->action;
     }
 
-    public function gatherMiddleware(): vec<\Lara\Middleware> {
+    public function gatherMiddleware(): vec<RouteMiddleware> {
         return $this->middleware;
+    }
+
+    public function middleware(RouteMiddlewareList $middleware): this {
+        $this->middleware = Vec\concat(
+            $this->middleware,
+            $middleware is vec<_> ? $middleware : vec[$middleware],
+        );
+        return $this;
     }
 
     public function fallback(): this {

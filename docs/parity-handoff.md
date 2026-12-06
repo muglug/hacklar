@@ -46,17 +46,18 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `de4b9da`: the example selects session drivers through `SessionManager`. It caches typed handlers and opens a fresh request store. Custom factories can register more drivers.
 - `1306fd8`: request input collection merges multipart files into blank fields and offers dotted selection. Uploads use a recursive Hack case type. Hakana analysis is paused while the checker gains support.
 - `e1f4a32`: the typed bus dispatcher handles direct callables and queueable named payloads. Both contracts resolve the same application dispatcher and reuse the existing queued job pipeline.
-- Eloquent builder eager loading accepts nested typed labels. Shared paths reuse the same relation queries and cached instances.
+- `4c32b3f`: Eloquent builder eager loading accepts nested typed labels. Shared paths reuse the same relation queries and cached instances.
+- Route middleware supports typed aliases and nested groups registered through the router or application configuration.
 
-All seven CI jobs passed through `1306fd8` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `e1f4a32` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 138 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 250 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,711 unresolved structural findings**. Nested eager paths update two typed builder signatures.
+- `laravel-parity.json` maps 139 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 251 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **9,711 unresolved structural findings**. The latest map covers middleware name resolution.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -78,7 +79,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 1. Implement custom model events and dispatcher integration, observer discovery, declarative local scope discovery, global scope discovery and extensions, soft-delete creation helpers, remaining casts and accessors, and bulk timestamp behavior. Extend instance loading to nested relations and eager loading to polymorphic relations. Port exact one-of-many constraints, the remaining relation objects, and paginator serialization, request binding, and remaining rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and response collection helpers. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration, blocking duration acquisition and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
-3. Port the HTTP and console kernels, provider discovery and deferred providers, route-file discovery, middleware groups and aliases, the remaining container API, nested and singleton resource routing, validation and FormRequest, and guard and provider contracts.
+3. Port the HTTP and console kernels, provider discovery and deferred providers, route-file discovery, middleware priorities and exclusions, the remaining container API, nested and singleton resource routing, validation and FormRequest, and guard and provider contracts.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
 5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.
 
