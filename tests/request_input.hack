@@ -323,6 +323,48 @@ function request_keyed_data(): void {
     );
 }
 
+function request_scalar_data(): void {
+    $request = new Request(
+        'POST',
+        '/',
+        '{"filters":{"enabled":" YES ","false":"off","blank":"  ","count":"+12","fraction":"12.75","valid":true,"nil":null,"invalid":"word"}}',
+        dict['content-type' => 'application/json'],
+        dict[],
+        dict['page' => '30'],
+    );
+    invariant(
+        $request->boolean('filters.enabled') &&
+            !$request->boolean('filters.false', true, true) &&
+            $request->boolean('filters.blank', true, true) &&
+            $request->boolean('filters.nil', true, true) &&
+            $request->boolean('filters.invalid', true, true) &&
+            !$request->boolean('filters.invalid', true) &&
+            $request->boolean('missing', true) &&
+            !$request->boolean(),
+        'Boolean input distinguishes false, missing, blank, and invalid values',
+    );
+    invariant(
+        $request->integer('filters.count', 0, true) === 12 &&
+            $request->integer('filters.fraction') === 12 &&
+            $request->integer('filters.fraction', 8, true) === 8 &&
+            $request->integer('filters.valid', 9, true) === 9 &&
+            $request->integer('filters.valid') === 1 &&
+            $request->integer('filters.nil') === 0 &&
+            $request->integer('page', 0, true) === 30 &&
+            $request->float('filters.fraction', 0.0, true) === 12.75 &&
+            $request->float('filters.valid', 3.0, true) === 3.0 &&
+            $request->float('filters.invalid') === 0.0 &&
+            $request->float('missing', 4.5) === 4.5,
+        'Typed input uses PHP-compatible numeric coercion, strict validation, and query fallback',
+    );
+    invariant(
+        $request->clamp('page', 0, 10) === 10 &&
+            $request->clamp('filters.fraction', 0, 20) === 12.75 &&
+            $request->clamp('filters.invalid', 0, 5, 3) === 3,
+        'Clamping uses numeric data and applies the bounds to its fallback',
+    );
+}
+
 <<__EntryPoint>>
 function test_request_input(): void {
     request_form_mutation();
@@ -330,5 +372,6 @@ function test_request_input(): void {
     request_json_mutation();
     request_input_collection();
     request_keyed_data();
+    request_scalar_data();
     echo "Request input mutation passed\n";
 }

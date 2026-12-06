@@ -1,6 +1,6 @@
 namespace Illuminate\Support\Traits;
 
-use namespace HH\Lib\{C, Str, Vec};
+use namespace HH\Lib\{C, Legacy_FIXME, Math, Str, Vec};
 use type Lara\DataPath;
 
 case type DataKeys = arraykey | vec<arraykey>;
@@ -66,6 +66,66 @@ trait InteractsWithData {
     protected function isEmptyString(arraykey $key): bool {
         $value = $this->data($key);
         return $value is null || ($value is string && Str\trim($value) === '');
+    }
+
+    public function boolean(
+        ?arraykey $key = null,
+        bool $default = false,
+        bool $strict = false,
+    ): bool {
+        $value = $this->data($key, $default);
+        if (
+            $strict &&
+            ($value is null || ($value is string && Str\trim($value) === ''))
+        )
+            return $default;
+        $parsed = \filter_var(
+            $value,
+            \FILTER_VALIDATE_BOOLEAN,
+            \FILTER_NULL_ON_FAILURE,
+        );
+        return $parsed is bool ? $parsed : ($strict ? $default : false);
+    }
+
+    public function integer(
+        arraykey $key,
+        int $default = 0,
+        bool $strict = false,
+    ): int {
+        $value = $this->data($key, $default);
+        if (!$strict) return \intval($value);
+        if ($value is bool) return $default;
+        $parsed = \filter_var($value, \FILTER_VALIDATE_INT);
+        return $parsed is int ? $parsed : $default;
+    }
+
+    public function float(
+        arraykey $key,
+        float $default = 0.0,
+        bool $strict = false,
+    ): float {
+        $value = $this->data($key, $default);
+        if (!$strict) return \floatval($value);
+        if ($value is bool) return $default;
+        $parsed = \filter_var($value, \FILTER_VALIDATE_FLOAT);
+        return $parsed is float ? $parsed : $default;
+    }
+
+    public function clamp(
+        arraykey $key,
+        num $min,
+        num $max,
+        num $default = 0,
+    ): num {
+        $value = $this->data($key, $default);
+        $number = $value is num
+            ? $value
+            : (
+                $value is string && \is_numeric($value)
+                    ? Legacy_FIXME\cast_for_arithmetic($value) as num
+                    : $default
+            );
+        return Math\minva(Math\maxva($number, $min), $max);
     }
 
     public function only(

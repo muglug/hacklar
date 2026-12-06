@@ -129,6 +129,7 @@ function verify_fluent_response(): void {
     invariant(
         $fluent->get('user.name') === 'Ada' &&
             $fluent->has('user.note') &&
+            $fluent->integer('user.note', 7, true) === 7 &&
             $fluent->all('user.name', 'missing') ===
                 dict['user' => dict['name' => 'Ada'], 'missing' => null] &&
             $user->value('note', 'fallback') is null &&
