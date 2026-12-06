@@ -14,13 +14,16 @@ type ResourceActions = shape(
 );
 
 case type ResourceNames = string | dict<string, string>;
+// The creatable and destroyable flags apply to singleton registrations.
 type ResourceOptions = shape(
     ?'only' => vec<string>,
     ?'except' => vec<string>,
     ?'names' => ResourceNames,
     ?'as' => string,
     ?'parameters' => dict<string, string>,
-    ?'middleware' => vec<\Lara\Middleware>,
+    ?'middleware' => vec<RouteMiddleware>,
+    ?'creatable' => bool,
+    ?'destroyable' => bool,
 );
 
 final class ResourceRegistrar {
@@ -32,12 +35,7 @@ final class ResourceRegistrar {
         ResourceActions $actions,
         ResourceOptions $options = shape(),
     ): vec<Route> {
-        invariant($name !== '', 'A resource needs a name');
-        invariant(
-            Str\starts_with($path, '/'),
-            'A resource path must start with /',
-        );
-        $base = Str\trim_right($path, '/');
+        $base = self::basePath($name, $path);
         $collection = $base === '' ? '/' : $base;
         $parameter =
             $this->getResourceWildcard($name, $options['parameters'] ?? dict[]);
@@ -82,6 +80,78 @@ final class ResourceRegistrar {
                 $actions['destroy'] ?? null,
             ),
         ];
+        return $this->registerDefinitions($name, $definitions, $options);
+    }
+
+    public function singleton(
+        string $name,
+        string $path,
+        ResourceActions $actions,
+        ResourceOptions $options = shape(),
+    ): vec<Route> {
+        $base = self::basePath($name, $path);
+        $collection = $base === '' ? '/' : $base;
+        $definitions = vec[
+            tuple(
+                'show',
+                vec[Method::GET],
+                $collection,
+                $actions['show'] ?? null,
+            ),
+            tuple(
+                'edit',
+                vec[Method::GET],
+                $base.'/edit',
+                $actions['edit'] ?? null,
+            ),
+            tuple(
+                'update',
+                vec[Method::PUT, Method::PATCH],
+                $collection,
+                $actions['update'] ?? null,
+            ),
+        ];
+        $creatable = $options['creatable'] ?? false;
+        if ($creatable) {
+            $definitions[] = tuple(
+                'create',
+                vec[Method::GET],
+                $base.'/create',
+                $actions['create'] ?? null,
+            );
+            $definitions[] = tuple(
+                'store',
+                vec[Method::POST],
+                $collection,
+                $actions['store'] ?? null,
+            );
+        }
+        if ($creatable || ($options['destroyable'] ?? false)) {
+            $definitions[] = tuple(
+                'destroy',
+                vec[Method::DELETE],
+                $collection,
+                $actions['destroy'] ?? null,
+            );
+        }
+
+        return $this->registerDefinitions($name, $definitions, $options);
+    }
+
+    private static function basePath(string $name, string $path): string {
+        invariant($name !== '', 'A resource needs a name');
+        invariant(
+            Str\starts_with($path, '/'),
+            'A resource path must start with /',
+        );
+        return Str\trim_right($path, '/');
+    }
+
+    private function registerDefinitions(
+        string $name,
+        vec<(string, vec<Method>, string, ?\Lara\Handler)> $definitions,
+        ResourceOptions $options,
+    ): vec<Route> {
         $only = $options['only'] ?? null;
         $except = $options['except'] ?? vec[];
         $selected = vec[];

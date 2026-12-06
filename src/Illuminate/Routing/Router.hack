@@ -124,6 +124,30 @@ final class Router {
         );
     }
 
+    public function singleton(
+        string $name,
+        string $path,
+        ResourceActions $actions,
+        ResourceOptions $options = shape(),
+    ): vec<Route> {
+        return (new ResourceRegistrar($this))->singleton(
+            $name,
+            $path,
+            $actions,
+            $options,
+        );
+    }
+
+    public function apiSingleton(
+        string $name,
+        string $path,
+        ResourceActions $actions,
+        ResourceOptions $options = shape(),
+    ): vec<Route> {
+        $options['only'] ??= vec['store', 'show', 'update', 'destroy'];
+        return $this->singleton($name, $path, $actions, $options);
+    }
+
     /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
     public function named(
         RouteMethods $method,

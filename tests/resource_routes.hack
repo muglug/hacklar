@@ -1,10 +1,10 @@
 namespace Lara\Test;
 
-use namespace HH\Lib\{Str, Vec};
+use namespace HH\Lib\{C, Str, Vec};
 use type Illuminate\Foundation\Application;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Routing\Router;
-use type Lara\Method;
+use type Lara\{Method, Middleware, MiddlewareReference};
 
 function resource_route_action(
     string $action,
@@ -22,6 +22,198 @@ function resource_route_action(
             ],
         );
     };
+}
+
+function singleton_stack_marker(string $name): Middleware {
+    return async (Request $request, \Lara\Handler $next) ==> {
+        $reply = await $next($request);
+        $reply->headers['X-Singleton-Stack'] =
+            $name.($reply->headers['X-Singleton-Stack'] ?? '');
+        return $reply;
+    };
+}
+
+async function singleton_resource_routes(): Awaitable<void> {
+    $first = MiddlewareReference::alias('singletons-first');
+    $last = MiddlewareReference::alias('singletons-last');
+    $app = Application::configure()
+        ->withMiddlewareConfiguration($middleware ==> {
+            $middleware->alias(dict[
+                'singletons-first' => singleton_stack_marker('first'),
+                'singletons-last' => singleton_stack_marker('last'),
+            ])
+                ->priority(vec[$first, $last]);
+        })
+        ->withRouting(($router, $_services) ==> {
+            $profile = $router->singleton('profile', '/profile/', shape(
+                'show' => resource_route_action('profile show'),
+                'edit' => resource_route_action('profile edit'),
+                'update' => resource_route_action('profile update'),
+            ));
+            invariant(
+                Vec\map($profile, $route ==> $route->getName()) ===
+                    vec['profile.show', 'profile.edit', 'profile.update'] &&
+                    $router->url('profile.show', dict[]) === '/profile' &&
+                    $profile[2]->methods() === vec[Method::PUT, Method::PATCH],
+                'Default singletons have three named routes and no item placeholder',
+            );
+
+            $router->group(
+                '/v2',
+                'v2.',
+                vec[$last],
+                $group ==> {
+                    $photo = $group->singleton(
+                        'accounts.photo',
+                        '/accounts/{owner}/photo',
+                        shape(
+                            'show' =>
+                                resource_route_action('photo show', 'owner'),
+                            'edit' =>
+                                resource_route_action('photo edit', 'owner'),
+                            'update' =>
+                                resource_route_action('photo update', 'owner'),
+                            'create' =>
+                                resource_route_action('photo create', 'owner'),
+                            'store' =>
+                                resource_route_action('photo store', 'owner'),
+                            'destroy' =>
+                                resource_route_action('photo destroy', 'owner'),
+                        ),
+                        shape(
+                            'creatable' => true,
+                            'middleware' => vec[$first],
+                            'as' => 'manage',
+                            'names' => dict['edit' => 'photo.change'],
+                        ),
+                    );
+                    $photo[0]->withoutMiddleware($last);
+                    invariant(
+                        Vec\map($photo, $route ==> $route->getName()) ===
+                            vec[
+                                'v2.manage.accounts.photo.show',
+                                'v2.photo.change',
+                                'v2.manage.accounts.photo.update',
+                                'v2.manage.accounts.photo.create',
+                                'v2.manage.accounts.photo.store',
+                                'v2.manage.accounts.photo.destroy',
+                            ] &&
+                            $group->url(
+                                'v2.photo.change',
+                                dict['owner' => 'team 1'],
+                            ) ===
+                                '/v2/accounts/team%201/photo/edit',
+                        'Creatable singletons add actions with parent paths and configured route names',
+                    );
+                },
+            );
+
+            $api = $router->apiSingleton(
+                'avatar',
+                '/avatar',
+                shape(
+                    'show' => resource_route_action('avatar show'),
+                    'update' => resource_route_action('avatar update'),
+                    'store' => resource_route_action('avatar store'),
+                ),
+                shape(
+                    'creatable' => true,
+                    'except' => vec['destroy'],
+                ),
+            );
+            $deletable = $router->singleton(
+                'settings',
+                '/settings',
+                shape(
+                    'show' => resource_route_action('settings show'),
+                    'destroy' => resource_route_action('settings destroy'),
+                ),
+                shape(
+                    'creatable' => false,
+                    'destroyable' => true,
+                    'only' => vec['destroy', 'show', 'create'],
+                ),
+            );
+            invariant(
+                Vec\map($api, $route ==> $route->getName()) ===
+                    vec['avatar.show', 'avatar.update', 'avatar.store'] &&
+                    Vec\map($deletable, $route ==> $route->getName()) ===
+                        vec['settings.show', 'settings.destroy'],
+                'API and action filters restrict the enabled singleton routes',
+            );
+
+            $count = C\count($router->getRoutes());
+            try {
+                $router->singleton('broken', '/broken', shape(
+                    'show' => resource_route_action('broken show'),
+                ));
+                invariant_violation(
+                    'A selected singleton action must be supplied',
+                );
+            } catch (\HH\InvariantException $error) {
+                invariant(
+                    $error->getMessage() ===
+                        'Missing resource action broken.edit' &&
+                        C\count($router->getRoutes()) === $count,
+                    'A missing action leaves the route table unchanged',
+                );
+            }
+        })
+        ->create();
+
+    foreach (
+        vec[
+            tuple('GET', '/profile', 200, 'profile show', ''),
+            tuple('HEAD', '/profile', 200, '', ''),
+            tuple('PATCH', '/profile', 200, 'profile update', ''),
+            tuple('POST', '/profile', 405, null, ''),
+            tuple('GET', '/profile/create', 404, null, ''),
+            tuple('GET', '/profile/42', 404, null, ''),
+            tuple(
+                'GET',
+                '/v2/accounts/team%201/photo',
+                200,
+                'photo show:team 1',
+                'first',
+            ),
+            tuple(
+                'GET',
+                '/v2/accounts/team%201/photo/create',
+                200,
+                'photo create:team 1',
+                'firstlast',
+            ),
+            tuple(
+                'PUT',
+                '/v2/accounts/team%201/photo',
+                200,
+                'photo update:team 1',
+                'firstlast',
+            ),
+            tuple(
+                'DELETE',
+                '/v2/accounts/team%201/photo',
+                200,
+                'photo destroy:team 1',
+                'firstlast',
+            ),
+            tuple('POST', '/avatar', 200, 'avatar store', ''),
+            tuple('GET', '/avatar/edit', 404, null, ''),
+            tuple('DELETE', '/avatar', 405, null, ''),
+            tuple('DELETE', '/settings', 200, 'settings destroy', ''),
+            tuple('POST', '/settings', 405, null, ''),
+        ] as list($method, $uri, $status, $body, $stack)
+    ) {
+        $reply = await $app->handle(new Request($method, $uri));
+        invariant(
+            $reply->status === $status &&
+                ($body is null || $reply->body === $body) &&
+                ($reply->headers['X-Singleton-Stack'] ?? '') === $stack,
+            '%s %s dispatches the named singleton action and its middleware',
+            $method,
+            $uri,
+        );
+    }
 }
 
 <<__EntryPoint>>
@@ -214,5 +406,6 @@ async function resource_route_tests(): Awaitable<void> {
             $custom->body === 'custom show:42',
         'Filtered resource actions and the API resource retain their dispatch behavior',
     );
-    echo "Typed resource routes passed\n";
+    await singleton_resource_routes();
+    echo "Typed resource and singleton routes passed\n";
 }
