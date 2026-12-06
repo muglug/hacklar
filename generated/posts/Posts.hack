@@ -85,12 +85,13 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
   protected async function performInsert(): Awaitable<void> {
     $attributes = $this->getAttributes();
     await Lara\Writes::insert($this->connection, 'posts', vec[$attributes]);
-    $rows = await self::query($this->connection)
+    $select = self::query($this->connection)
       ->whereRaw($this->setKeysForSaveQuery())
       ->limit(1)
-      ->getModels();
+      ->toSql();
+    $rows = (await $this->connection->execute($select))['rows'];
     invariant(!\HH\Lib\C\is_empty($rows), 'Inserted model was not found');
-    $this->setRawAttributes($rows[0]->getAttributes());
+    $this->setRawAttributes($rows[0]);
   }
 
   protected async function performUpdate(): Awaitable<void> {
@@ -110,12 +111,13 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
 
   public async function fresh(): Awaitable<?this> {
     if (!$this->exists) return null;
-    $rows = await self::query($this->connection)
+    $select = self::query($this->connection)
       ->whereRaw($this->setKeysForSaveQuery())
       ->limit(1)
-      ->getModels();
+      ->toSql();
+    $rows = (await $this->connection->execute($select))['rows'];
     if (\HH\Lib\C\is_empty($rows)) return null;
-    return await $this->newFromBuilder($rows[0]->getAttributes());
+    return await $this->newFromBuilder($rows[0]);
   }
 
   public static function query(Lara\Executor $db): PostsQuery {

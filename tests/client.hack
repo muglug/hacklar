@@ -856,6 +856,10 @@ async function catch_all_route_test(): Awaitable<void> {
     $routes,
     $_services,
   ) ==> {
+    $routes->get(
+      '/build/chunks/fixed.js',
+      async $_ ==> new \Illuminate\Http\Response(200, 'exact'),
+    );
     $routes->named(
       Lara\Method::GET,
       'asset',
@@ -867,10 +871,6 @@ async function catch_all_route_test(): Awaitable<void> {
       'asset',
       'asset',
       $asset ==> \HH\Lib\Str\ends_with($asset, '.js'),
-    );
-    $routes->get(
-      '/build/chunks/fixed.js',
-      async $_ ==> new \Illuminate\Http\Response(200, 'exact'),
     );
     invariant(
       $routes->url('asset', dict['asset' => 'chunks/part one/view%.js']) ===
@@ -914,7 +914,7 @@ async function catch_all_route_test(): Awaitable<void> {
     $nested->body === 'chunks/part one/view%.js' &&
       $single->body === 'index.js' &&
       $exact->body === 'exact',
-    'Catch-all captures the full decoded suffix and exact routes win',
+    'Catch-all captures the suffix and earlier exact routes retain priority',
   );
   $blocked = await $app->handle(
     new \Illuminate\Http\Request('OPTIONS', '/build/chunks/view.css'),

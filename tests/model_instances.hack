@@ -185,6 +185,33 @@ async function model_instance_tests(): Awaitable<void> {
         $missing is null,
       'Instance delete runs its lifecycle and marks the model as absent',
     );
+    if ($db->dialect() === Lara\Dialect::SQLITE) {
+      $replica = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+      );
+      try {
+        await $replica->execute(Lara\Sql::raw(
+          'CREATE TABLE users (id BIGINT PRIMARY KEY, name TEXT, email TEXT, bio TEXT, score INTEGER)',
+        ));
+        $connections = new Lara\ReadWriteConnection($db, $replica, false);
+        $written = await Models\Users::create($connections, shape(
+          'id' => 5,
+          'name' => 'Primary',
+          'email' => 'primary@example.test',
+        ));
+        $lagging = await Models\Users::find($connections, 5);
+        $current = await $written->fresh();
+        invariant(
+          $written->getAttribute(#score) === 0 &&
+            $lagging is null &&
+            $current is nonnull &&
+            $current->getAttribute(#name) === 'Primary',
+          'Insert hydration and fresh use the primary even when replica reads are not sticky',
+        );
+      } finally {
+        await $replica->close();
+      }
+    }
     \printf(
       "Attached model instances passed with %s\n",
       (string)$db->dialect(),

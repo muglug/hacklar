@@ -181,9 +181,10 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key):
             emit(f"    if (!\\HH\\Lib\\C\\contains_key($attributes, '{key}')) {{",
                  "      $last = await $this->connection->execute($this->connection->dialect() === Lara\\Dialect::MYSQL ? Lara\\Sql::raw('SELECT LAST_INSERT_ID() AS id') : Lara\\Sql::raw('SELECT last_insert_rowid() AS id'));",
                  f"      $this->setAttribute(#{key}, Lara\\Value::integer($last['rows'][0]['id'] ?? null));", "    }")
-    emit(f"    $rows = await self::query($this->connection)->whereRaw($this->setKeysForSaveQuery())->limit(1)->getModels();",
+    emit(f"    $select = self::query($this->connection)->whereRaw($this->setKeysForSaveQuery())->limit(1)->toSql();",
+         "    $rows = (await $this->connection->execute($select))['rows'];",
          "    invariant(!\\HH\\Lib\\C\\is_empty($rows), 'Inserted model was not found');",
-         "    $this->setRawAttributes($rows[0]->getAttributes());", "  }", "",
+         "    $this->setRawAttributes($rows[0]);", "  }", "",
          "  protected async function performUpdate(): Awaitable<void> {",
          "    $dirty = $this->getDirty();",
          f"    $sql = Lara\\Sql::raw('UPDATE ')->then(Lara\\Sql::identifier('{table}'))->then(Lara\\Sql::raw(' SET '))",
@@ -193,9 +194,10 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key):
          "    await self::query($this->connection)->whereRaw($this->setKeysForSaveQuery())->delete();", "  }", "",
          "  public async function fresh(): Awaitable<?this> {",
          "    if (!$this->exists) return null;",
-         "    $rows = await self::query($this->connection)->whereRaw($this->setKeysForSaveQuery())->limit(1)->getModels();",
+         "    $select = self::query($this->connection)->whereRaw($this->setKeysForSaveQuery())->limit(1)->toSql();",
+         "    $rows = (await $this->connection->execute($select))['rows'];",
          "    if (\\HH\\Lib\\C\\is_empty($rows)) return null;",
-         "    return await $this->newFromBuilder($rows[0]->getAttributes());", "  }", "")
+         "    return await $this->newFromBuilder($rows[0]);", "  }", "")
     return lines
 
 

@@ -4,7 +4,7 @@
   "exceptions": [
     "SQL drivers: native async MySQL, PDO SQLite; no PostgreSQL",
     "Views: XHP",
-    "Models: typed generated API instead of dynamic ActiveRecord; persistence and lifecycle behavior follow PHP"
+    "Models: explicit typed getters/setters instead of dynamic property access; retain ActiveRecord instance behavior"
   ],
   "classes": {
     "Illuminate\\Hashing\\AbstractHasher": {

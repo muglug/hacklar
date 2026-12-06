@@ -1,6 +1,6 @@
 # PHP Laravel parity migration
 
-The PHP framework is the behavioral and naming reference. The approved material differences are SQL drivers (native async MySQL, PDO SQLite, no PostgreSQL), XHP views, and typed generated models in place of PHP Eloquent's dynamic ActiveRecord API. Components without an upstream counterpart belong in `packages/larahack-extensions`.
+The PHP framework is the behavioral and naming reference. The approved material differences are SQL drivers (native async MySQL, PDO SQLite, no PostgreSQL), XHP views, and typed getters and setters in place of PHP Eloquent's dynamic property access, retaining instance persistence. Components without an upstream counterpart belong in `packages/larahack-extensions`.
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 73 current declarations with their PHP source paths and inventories their upstream methods. `bin/laravel-parity --check` verifies those paths and declarations. `--report` includes exact upstream links, public method names requiring review, and imports from the extension package. Its method comparison uses direct PHP declarations, so inherited, trait and forwarded methods require manual review.
 
@@ -34,4 +34,4 @@ This is an initial migration, not a completed PHP-compatible framework.
 
 ## Verification
 
-`make check-format check-hakana test-models` covers formatting, all 11 negative type fixtures, generated-file drift checks and 10 generator tests. `tests/laravel_parity.hack` passed in the HHVM SQLite CI job for `4e5f688`; the broader CI suites exposed additional fixture, type and cursor-pagination failures being addressed separately. HHVM and `hh` are unavailable on the current host, so runtime and native Hack checks rely on CI. These checks cover selected regressions, not complete framework parity.
+`make check-format check-hakana test-models` covers formatting, all 14 negative type fixtures, generated-file drift checks and 10 generator tests. `tests/laravel_parity.hack` passed in the HHVM SQLite CI job for `4e5f688`; the broader CI suites exposed additional fixture, type and cursor-pagination failures being addressed separately. The native `hh` checker and all 14 negative fixtures also pass locally using the sibling HHVM checkout. Runtime checks use the pinned HHVM CI container because the local session cannot connect to the Lima SSH/socket endpoint. These checks cover selected regressions, not complete framework parity.
