@@ -57,7 +57,7 @@ class GeneratorTest(unittest.TestCase):
         self.assertIn("tuple($row['id'], $row['owner_id'])", code["Notes.hack"])
         self.assertIn("C\\count($value) === 2", code["Notes.hack"])
         self.assertIn("tuple($value[0] as int, $value[1] as int)", code["Notes.hack"])
-        self.assertIn("self::find($db, $key[0], $key[1])", code["Notes.hack"])
+        self.assertIn("self::findRow($db, $key[0], $key[1])", code["Notes.hack"])
         self.assertNotIn("function pageAfter", code["NotesQuery.hack"])
         self.snapshot.write_text("""
             CREATE TABLE notes (

@@ -164,7 +164,7 @@ async function syncDirectory(
   );
   invariant($lock is nonnull, 'Another worker is indexing this record');
   try {
-    $row = await Models\Users::find($db, $id);
+    $row = await Models\Users::findRow($db, $id);
     if ($row is null) await $index->remove((string)$id);
     else
       await $index->put(

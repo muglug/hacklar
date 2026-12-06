@@ -8,7 +8,7 @@ abstract final class NoteLinks {
     return new NoteLinksQuery($db);
   }
 
-  public static function find(
+  public static function findRow(
     Lara\Executor $db,
     int $note_id,
     string $linked_type,
@@ -33,7 +33,7 @@ abstract final class NoteLinks {
         );
         return tuple($value[0] as int, $value[1] as string, $value[2] as int);
       },
-      ($db, $key) ==> self::find($db, $key[0], $key[1], $key[2]),
+      ($db, $key) ==> self::findRow($db, $key[0], $key[1], $key[2]),
     );
   }
 

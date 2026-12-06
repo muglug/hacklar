@@ -19,9 +19,9 @@ async function verify_job_payload(): Awaitable<void> {
       shape('id' => 2, 'name' => 'Deleted', 'email' => 'deleted@example.org'),
       shape('id' => 3, 'name' => 'Other', 'email' => 'other@example.org'),
     ]);
-    $first = (await Models\Users::find($db, 1)) as nonnull;
-    $removed = (await Models\Users::find($db, 2)) as nonnull;
-    $last = (await Models\Users::find($db, 3)) as nonnull;
+    $first = (await Models\Users::findRow($db, 1)) as nonnull;
+    $removed = (await Models\Users::findRow($db, 2)) as nonnull;
+    $last = (await Models\Users::findRow($db, 3)) as nonnull;
     $model = Models\Users::jobModel();
     $required = $model->required();
     $optional = $model->optional();

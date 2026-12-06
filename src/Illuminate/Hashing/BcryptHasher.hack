@@ -12,8 +12,8 @@ class BcryptHasher
 
   public function __construct(dict<string, mixed> $options = dict[]) {
     $this->rounds = (int)($options['rounds'] ?? $this->rounds);
-    $verify = $options['verify'] ?? $this->verifyAlgorithm;
-    $this->verifyAlgorithm = $verify ? true : false;
+    $this->verifyAlgorithm = ($options['verify'] ?? $this->verifyAlgorithm)
+      as bool;
     $limit = $options['limit'] ?? null;
     $this->limit = $limit is null ? null : (int)$limit;
   }
@@ -23,7 +23,8 @@ class BcryptHasher
     dict<string, mixed> $options = dict[],
   ): string {
     try {
-      if ($this->limit && Str\length($value) > $this->limit)
+      $limit = $this->limit;
+      if ($limit is nonnull && $limit !== 0 && Str\length($value) > $limit)
         throw new \InvalidArgumentException(
           'Value is too long to hash. Value must be less than '.
           (string)$this->limit.

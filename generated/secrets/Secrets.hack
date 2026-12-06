@@ -3,12 +3,130 @@ namespace App\Models;
 
 use namespace Lara;
 
-abstract final class Secrets {
+<<__ConsistentConstruct>>
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
+class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, SecretsInsert, SecretsUpdate> {
+  public function __construct(
+    Lara\Executor $db,
+    ?SecretsInsert $attributes = null,
+  ) {
+    parent::__construct($db);
+    if ($attributes is nonnull)
+      $this->setRawAttributes(self::fields($attributes));
+  }
+
+  protected function column<T>(
+    \HH\EnumClass\Label<SecretsFields, Lara\Column<T>> $key,
+  ): Lara\Column<T> {
+    return SecretsFields::valueOf($key);
+  }
+
+  public function getCasts(): dict<string, Lara\NamedColumn> {
+    return dict[
+      'secret_key' => SecretsFields::secret_key,
+      'contents' => SecretsFields::contents,
+      'labels' => SecretsFields::labels,
+      'metadata' => SecretsFields::metadata,
+    ];
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function getTable(): string { return 'secrets'; }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function getKeyName(): string { return 'secret_key'; }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function getKey(): ?string {
+    $attributes = $this->getAttributes();
+    return ($attributes['secret_key'] ?? null) is null
+      ? null
+      : $this->getAttribute(#secret_key);
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQuery(): SecretsQuery { return self::query($this->connection); }
+
+  public function fill(SecretsUpdate $attributes): this {
+    if (Shapes::keyExists($attributes, 'contents'))
+      $this->setAttribute(#contents, $attributes['contents']);
+    if (Shapes::keyExists($attributes, 'labels'))
+      $this->setAttribute(#labels, $attributes['labels']);
+    if (Shapes::keyExists($attributes, 'metadata'))
+      $this->setAttribute(#metadata, $attributes['metadata']);
+    return $this;
+  }
+
+  <<__NeedsConcrete>>
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
+  public static async function create(Lara\Executor $db, SecretsInsert $attributes): Awaitable<Secrets> {
+    $model = new static($db, $attributes);
+    await $model->save();
+    return $model;
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
+  public static function find(Lara\Executor $db, string $secret_key): Awaitable<?Secrets> {
+    return self::query($db)->find($secret_key);
+  }
+
+  protected function setKeysForSaveQuery(): Lara\Sql {
+    $attributes = $this->getAttributes();
+    $original = $this->getRawOriginal();
+    return Lara\Sql::allOf(vec[
+      Lara\Sql::compare(
+        'secret_key',
+        Lara\Comparison::EQ,
+        $original['secret_key'] ?? $attributes['secret_key'] ?? null,
+      ),
+    ]);
+  }
+
+  protected async function performInsert(): Awaitable<void> {
+    $attributes = $this->getAttributes();
+    if (!\HH\Lib\C\contains_key($attributes, 'secret_key')) {
+      $this->setAttribute(#secret_key, Lara\Identifiers::uuid7());
+      $attributes = $this->getAttributes();
+    }
+    await Lara\Writes::insert($this->connection, 'secrets', vec[$attributes]);
+    $rows = await self::query($this->connection)
+      ->whereRaw($this->setKeysForSaveQuery())
+      ->limit(1)
+      ->getModels();
+    invariant(!\HH\Lib\C\is_empty($rows), 'Inserted model was not found');
+    $this->setRawAttributes($rows[0]->getAttributes());
+  }
+
+  protected async function performUpdate(): Awaitable<void> {
+    $dirty = $this->getDirty();
+    $sql = Lara\Sql::raw('UPDATE ')->then(Lara\Sql::identifier('secrets'))
+      ->then(Lara\Sql::raw(' SET '))
+      ->then(Lara\Writes::assignments($dirty))
+      ->then(Lara\Sql::raw(' WHERE '))
+      ->then($this->setKeysForSaveQuery());
+    await $this->connection->execute($sql);
+  }
+
+  protected async function performDeleteOnModel(): Awaitable<void> {
+    await self::query($this->connection)->whereRaw($this->setKeysForSaveQuery())
+      ->delete();
+  }
+
+  public async function fresh(): Awaitable<?this> {
+    if (!$this->exists) return null;
+    $rows = await self::query($this->connection)
+      ->whereRaw($this->setKeysForSaveQuery())
+      ->limit(1)
+      ->getModels();
+    if (\HH\Lib\C\is_empty($rows)) return null;
+    return await $this->newFromBuilder($rows[0]->getAttributes());
+  }
+
   public static function query(Lara\Executor $db): SecretsQuery {
     return new SecretsQuery($db);
   }
 
-  public static function find(
+  public static function findRow(
     Lara\Executor $db,
     string $secret_key,
   ): Awaitable<?SecretsRow> {
@@ -21,7 +139,7 @@ abstract final class Secrets {
       'secrets',
       (SecretsRow $row) ==> $row['secret_key'],
       $value ==> $value as string,
-      self::find<>,
+      Secrets::findRow<>,
     );
   }
 

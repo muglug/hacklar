@@ -149,16 +149,16 @@ async function integration(
     } catch (\DomainException $_) {
     }
     check(
-      (await Models\Users::find($outer, 91)) is null,
+      (await Models\Users::findRow($outer, 91)) is null,
       'Rolled back inner transaction',
     );
     check(
-      (await Models\Users::find($outer, 1)) is nonnull,
+      (await Models\Users::findRow($outer, 1)) is nonnull,
       'Outer transaction remains usable',
     );
   });
   $users = Models\Users::query($db);
-  $row = await Models\Users::find($db, 1);
+  $row = await Models\Users::findRow($db, 1);
   check(
     $row is nonnull &&
       $row['name'] === "O'Brien" &&
@@ -216,7 +216,7 @@ async function integration(
   } catch (\DomainException $_) {
   }
   check(
-    await Models\Users::find($db, 9) === $created,
+    await Models\Users::findRow($db, 9) === $created,
     'After-write listener failure rolls back',
   );
   $updated = await $records->update(9, shape('name' => 'Revised'));
@@ -237,7 +237,7 @@ async function integration(
     }
   });
   check(
-    await Models\Users::find($db, 9) is nonnull,
+    await Models\Users::findRow($db, 9) is nonnull,
     'Caught listener exception permits the outer transaction to commit',
   );
   await Models\Users::query($db)->where(#id, 9)->delete();
@@ -283,7 +283,7 @@ async function integration(
       Lara\Value::integer($summary[1]['id'] ?? null) === 2,
     'Joined, grouped and unioned report',
   );
-  $postRow = await Models\Posts::find($db, 21);
+  $postRow = await Models\Posts::findRow($db, 21);
   invariant(
     $postRow is nonnull && $row is nonnull,
     'Expected both related models',
@@ -294,7 +294,7 @@ async function integration(
   $link = shape('follower_id' => 1, 'followed_id' => 2);
   check(await Models\Follows::insert($db, $link) === 1, 'Insert link');
   check(
-    await Models\Follows::find($db, 1, 2) === $link,
+    await Models\Follows::findRow($db, 1, 2) === $link,
     'Find link by composite key',
   );
   check(
@@ -544,7 +544,7 @@ async function integration(
   await Models\Users::query($db)->where(#id, 1)->update(shape('score' => 9));
   $expired = await $db->transaction(async $tx ==> $tx);
   try {
-    await Models\Users::find($expired, 1);
+    await Models\Users::findRow($expired, 1);
     throw
       new \LogicException('Expected an expired transaction to reject queries');
   } catch (\HH\InvariantException $_) {
@@ -675,9 +675,9 @@ async function morph_contract(
       3,
     'Insert polymorphic post parents',
   );
-  $post = await Models\Posts::find($db, 2);
-  $user = await Models\Users::find($db, 2);
-  $author = await Models\Users::find($db, 1);
+  $post = await Models\Posts::findRow($db, 2);
+  $user = await Models\Users::findRow($db, 2);
+  $author = await Models\Users::findRow($db, 1);
   invariant(
     $post is nonnull && $user is nonnull && $author is nonnull,
     'Morph parents',
@@ -778,7 +778,7 @@ async function morph_contract(
       0,
     'Update with note upsert',
   );
-  $note = await Models\Notes::find($db, 1);
+  $note = await Models\Notes::findRow($db, 1);
   invariant($note is nonnull, 'Created note');
   await morph_links($db, $note, $post, $user);
   $parent = await Models\Notes::subject($db, $note);
@@ -867,7 +867,7 @@ async function morph_contract(
       1,
     'Dissociate note',
   );
-  $detached = await Models\Notes::find($db, 2);
+  $detached = await Models\Notes::findRow($db, 2);
   invariant($detached is nonnull, 'Dissociated note');
   check(
     await Models\Notes::subject($db, $detached) is null,
@@ -907,7 +907,7 @@ async function morph_links(
     'Insert direct pivot record',
   );
   check(
-    await Models\NoteLinks::find($db, 1, 'post', 2) === $existing,
+    await Models\NoteLinks::findRow($db, 1, 'post', 2) === $existing,
     'Find complete pivot key',
   );
   check(
@@ -1047,7 +1047,7 @@ async function json_query_contract(
     'Exclude matches without dropping non-arrays or SQL NULL',
   );
   check(
-    await $ordered
+    await (clone $ordered)
       ->whereJsonLength(#metadata, vec['codes'], Lara\Comparison::GT, 1)
       ->pluck(#id) ===
       vec[2],

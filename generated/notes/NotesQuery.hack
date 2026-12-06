@@ -93,4 +93,17 @@ final class NotesQuery
       $cursor = $rows[$n - 1]['id'];
     } while ($n === $size);
   }
+
+  public async function getModels(): Awaitable<vec<Notes>> {
+    $prototype = new Notes($this->db);
+    $models = vec[];
+    foreach (await $this->selectFields(self::FIELDS) as $row)
+      $models[] = await $prototype->newFromBuilder($row);
+    return $models;
+  }
+
+  public async function find(int $id): Awaitable<?Notes> {
+    $models = await $this->where(#id, $id)->limit(1)->getModels();
+    return $models[0] ?? null;
+  }
 }

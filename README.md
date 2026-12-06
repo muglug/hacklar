@@ -31,20 +31,24 @@ The example assumes `$db` is a `\Illuminate\Database\Connection`. Import `App\Mo
 
 ```hack
 $users = Users::query($db);
-$summary = await $users->between(#score, 10, 50)
-  ->like(#name, 'A%')->orderBy(#id, Direction::DESC)->limit(20)->getSummary();
+$summary = await (clone $users)->whereBetween(#score, 10, 50)
+  ->whereLike(#name, 'A%')->orderBy(#id, Direction::DESC)->limit(20)->getSummary();
 // vec<UsersSummary>, with required id and name fields
 
-$names = await $users->whereIn(#id, vec[1, 2])->pluck(#name); // vec<string>
+$names = await (clone $users)->whereIn(#id, vec[1, 2])->pluck(#name); // vec<string>
 
 await $db->transaction(async $tx ==> {
   await Users::insert($tx, shape('id' => 2, 'name' => 'Bea', 'email' => 'bea@example.org'));
-  await Users::query($tx)->eq(#id, 2)->update(shape('score' => 12));
+  await Users::query($tx)->where(#id, 2)->update(shape('score' => 12));
 });
 
 $ada = await Users::find($db, 1);
 if ($ada is nonnull) {
-  $titles = await Users::posts($db, $ada)->orderBy(#id)->pluck(#title);
+  $ada->setAttribute(#name, 'Ada Lovelace');
+  await $ada->save();
+  await $ada->update(shape('score' => 12));
+  await $ada->refresh();
+  $name = $ada->getAttribute(#name); // string
 }
 $postsByUser = await Users::loadPosts($db, await $users->get());
 ```
@@ -52,6 +56,8 @@ $postsByUser = await Users::loadPosts($db, await $users->get());
 For a single string primary key, set `generated_key` to `uuid4`, `uuid7` or `ulid` in the model configuration to generate a key when the insert omits it. Supplying a key preserves its value. Column labels carry the table and value type. Builders mutate the current query, as in PHP Laravel. Clone a query explicitly before branching from it. Read APIs include typed projections, counts, offset pagination, and primary-key chunks. `chunkById` awaits the consumer once per page in ascending primary-key order. `paginate` runs a count and a select. Use `simplePaginate` for offset pages without a count, or `cursorPaginate` for forward and backward navigation over indexed, non-null columns. Finish a compound cursor order with a unique key. `Pagination` reads a named page parameter and builds links with optional query-string preservation. Bind the query to a transaction when the two reads need a shared database snapshot.
 
 Generated writes accept separate insert and update shapes. Updates and deletes accept unfiltered queries, as in PHP Laravel. Bulk inserts use one multi-row statement and require matching field sets across rows. Upserts use the driver's conflict syntax. A has-many relationship returns a composable typed query. Its generated loader fetches children for a set of parents in one query and includes empty groups.
+
+Writable models with primary keys are instances of `Illuminate\Database\Eloquent\Model`. `create`, `find`, and query `getModels` return attached objects. Attributes are private; `getAttribute(#name)` and `setAttribute(#name, $value)` use typed column labels. Instances provide `save`, `update`, `delete`, `fresh`, `refresh`, dirty tracking and original values. Saves update changed columns using the original primary key. `findRow`, query `get` and `first`, and current relationship loaders still expose row shapes while those callers are migrated.
 
 Use `SelectQuery` for reports with joins, grouping, `HAVING`, or unions. Selections and predicates are composed from the same checked SQL fragments as model queries. The integration suite runs a grouped post-count report with a left join and union on both database drivers.
 
@@ -176,7 +182,7 @@ Declare typed remote attributes as filterable or sortable and index their values
 
 For semantic directory search, set `SEARCH_ENGINE=semantic`, `SEARCH_EMBEDDING_URL` to an OpenAI-compatible embeddings endpoint, and `SEARCH_EMBEDDING_MODEL` to its model name. Supply `SEARCH_EMBEDDING_KEY` when the endpoint requires authentication. Run migrations and `search:import` to populate the SQL vector store before querying it. The `discard` engine returns an empty result set.
 
-Set `record_events` on a table to generate a typed records class. The example creates a user through `UsersRecords`. Register creating, updating, or deleting callbacks to transform input or veto a write. Listeners receive the old and new record inside the same transaction. A listener exception rolls back the write. Use the provided transaction for related writes. Bulk query operations bypass record callbacks.
+The extension package retains the legacy `RecordRepository` service. Set `record_events` on a table to generate its typed records class, such as `UsersRecords`. This service's callbacks and automatic transactions are extension behavior. The attached model API uses the `saving`, `creating`, `created`, `updating`, `updated`, `saved`, `deleting`, `deleted` and `retrieved` lifecycle stages through `fireModelEvent`; the full PHP observer/dispatcher API remains to be ported.
 
 Register named primary and replica connections with `Connections::add`. In the example, `DB_READ_HOSTS` takes a comma-separated list of MySQL replica hosts. For SQLite, `DB_READ_DATABASE` names a separately maintained read database. Model and report queries use the reader. Transactions and raw execute calls use the primary. After a write, the default connection reads from the primary for the rest of the request. Set `DB_STICKY=0` to keep using the replica outside transactions. Session and account checks always use the primary.
 

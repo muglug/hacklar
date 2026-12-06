@@ -24,12 +24,13 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 This is an initial migration, not a completed PHP-compatible framework.
 
 - Public methods and signatures still differ in mapped classes. The audit reports these for review; moving or renaming a class does not certify its implementation.
-- The Eloquent model uses generated row shapes, query builders and record services. This typed API is an approved difference; model lifecycle, attributes, casts, timestamps and relationship behavior still need parity checks and implementation.
+- Generated writable models now extend the canonical instance `Model`, with private attributes, typed `getAttribute`/`setAttribute`, attached connections, instance persistence, dirty tracking, refresh and lifecycle stages. `find` and `create` return models. Query `get`/`first`, relationships and queue payloads still use row shapes; those need migration to attached models. The full PHP observer/dispatcher API, timestamp handling and remaining casts still need implementation.
 - Application bootstrapping, routing helpers, validation rule factories, and parts of the session/authentication APIs still use custom interfaces. These need the corresponding Laravel builders, route objects, validation API and middleware contracts.
 - Queue transport, worker, bus and workflow responsibilities still need to be separated. The extension package currently contains the combined legacy job implementation.
 - Framework code still imports extension types and runtime bridges. Physical package separation is complete; dependency separation is not. The audit lists those imports explicitly.
 - HTTP retries and deadlines, hashing drivers, encryption serialization defaults, and remaining service APIs need further source-level and runtime parity checks.
 - The extension package's workflow and other custom APIs deliberately make no PHP Laravel compatibility claim.
+- The old transactional record service is now `Lara\RecordRepository` in the extension package. Its generated `*Records` wrappers remain available to existing extension callers.
 
 ## Verification
 

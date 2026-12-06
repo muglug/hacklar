@@ -3,12 +3,125 @@ namespace App\Models;
 
 use namespace Lara;
 
-abstract final class Notes {
+<<__ConsistentConstruct>>
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
+class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert, NotesUpdate> {
+  public function __construct(
+    Lara\Executor $db,
+    ?NotesInsert $attributes = null,
+  ) {
+    parent::__construct($db);
+    if ($attributes is nonnull)
+      $this->setRawAttributes(self::fields($attributes));
+  }
+
+  protected function column<T>(
+    \HH\EnumClass\Label<NotesFields, Lara\Column<T>> $key,
+  ): Lara\Column<T> {
+    return NotesFields::valueOf($key);
+  }
+
+  public function getCasts(): dict<string, Lara\NamedColumn> {
+    return dict[
+      'id' => NotesFields::id,
+      'body' => NotesFields::body,
+      'subject_type' => NotesFields::subject_type,
+      'subject_id' => NotesFields::subject_id,
+    ];
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function getTable(): string { return 'notes'; }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function getKeyName(): string { return 'id'; }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function getKey(): ?int {
+    $attributes = $this->getAttributes();
+    return
+      ($attributes['id'] ?? null) is null ? null : $this->getAttribute(#id);
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQuery(): NotesQuery { return self::query($this->connection); }
+
+  public function fill(NotesUpdate $attributes): this {
+    if (Shapes::keyExists($attributes, 'body'))
+      $this->setAttribute(#body, $attributes['body']);
+    if (Shapes::keyExists($attributes, 'subject_type'))
+      $this->setAttribute(#subject_type, $attributes['subject_type']);
+    if (Shapes::keyExists($attributes, 'subject_id'))
+      $this->setAttribute(#subject_id, $attributes['subject_id']);
+    return $this;
+  }
+
+  <<__NeedsConcrete>>
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
+  public static async function create(Lara\Executor $db, NotesInsert $attributes): Awaitable<Notes> {
+    $model = new static($db, $attributes);
+    await $model->save();
+    return $model;
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
+  public static function find(Lara\Executor $db, int $id): Awaitable<?Notes> {
+    return self::query($db)->find($id);
+  }
+
+  protected function setKeysForSaveQuery(): Lara\Sql {
+    $attributes = $this->getAttributes();
+    $original = $this->getRawOriginal();
+    return Lara\Sql::allOf(vec[
+      Lara\Sql::compare(
+        'id',
+        Lara\Comparison::EQ,
+        $original['id'] ?? $attributes['id'] ?? null,
+      ),
+    ]);
+  }
+
+  protected async function performInsert(): Awaitable<void> {
+    $attributes = $this->getAttributes();
+    await Lara\Writes::insert($this->connection, 'notes', vec[$attributes]);
+    $rows = await self::query($this->connection)
+      ->whereRaw($this->setKeysForSaveQuery())
+      ->limit(1)
+      ->getModels();
+    invariant(!\HH\Lib\C\is_empty($rows), 'Inserted model was not found');
+    $this->setRawAttributes($rows[0]->getAttributes());
+  }
+
+  protected async function performUpdate(): Awaitable<void> {
+    $dirty = $this->getDirty();
+    $sql = Lara\Sql::raw('UPDATE ')->then(Lara\Sql::identifier('notes'))
+      ->then(Lara\Sql::raw(' SET '))
+      ->then(Lara\Writes::assignments($dirty))
+      ->then(Lara\Sql::raw(' WHERE '))
+      ->then($this->setKeysForSaveQuery());
+    await $this->connection->execute($sql);
+  }
+
+  protected async function performDeleteOnModel(): Awaitable<void> {
+    await self::query($this->connection)->whereRaw($this->setKeysForSaveQuery())
+      ->delete();
+  }
+
+  public async function fresh(): Awaitable<?this> {
+    if (!$this->exists) return null;
+    $rows = await self::query($this->connection)
+      ->whereRaw($this->setKeysForSaveQuery())
+      ->limit(1)
+      ->getModels();
+    if (\HH\Lib\C\is_empty($rows)) return null;
+    return await $this->newFromBuilder($rows[0]->getAttributes());
+  }
+
   public static function query(Lara\Executor $db): NotesQuery {
     return new NotesQuery($db);
   }
 
-  public static function find(
+  public static function findRow(
     Lara\Executor $db,
     int $id,
   ): Awaitable<?NotesRow> {
@@ -21,7 +134,7 @@ abstract final class Notes {
       'notes',
       (NotesRow $row) ==> $row['id'],
       $value ==> $value as int,
-      self::find<>,
+      Notes::findRow<>,
     );
   }
 
@@ -68,10 +181,10 @@ abstract final class Notes {
   ): Awaitable<?NotesSubject> {
     switch ($type) {
       case 'post':
-        $row = await Posts::find($db, $id);
+        $row = await Posts::findRow($db, $id);
         return $row is null ? null : new NotesSubjectPost($row);
       case 'member':
-        $row = await Users::find($db, $id);
+        $row = await Users::findRow($db, $id);
         return $row is null ? null : new NotesSubjectMember($row);
       default:
         invariant_violation('Unknown morph type %s', $type);

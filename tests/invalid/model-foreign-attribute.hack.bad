@@ -1,0 +1,3 @@
+function invalid_model_column(\App\Models\Users $user): void {
+  $user->setAttribute(#title, 'Wrong model');
+}

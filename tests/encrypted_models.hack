@@ -29,7 +29,7 @@ async function encrypted_models_test(): Awaitable<void> {
       $ciphertext is string && $ciphertext !== 'private',
       'Raw storage contains ciphertext',
     );
-    $one = (await Models\Secrets::find($db, 'one')) as nonnull;
+    $one = (await Models\Secrets::findRow($db, 'one')) as nonnull;
     invariant(
       $one['contents'] === 'private' &&
         $one['labels'] === vec['a'] &&
@@ -120,6 +120,35 @@ async function encrypted_models_test(): Awaitable<void> {
         \HH\Lib\Str\starts_with(Lara\Identifiers::ulid(1), '0000000001') &&
         \HH\Lib\Str\length(Lara\Identifiers::ulid()) === 26,
       'Time-ordered identifiers',
+    );
+    $attached = await Models\Secrets::create($db, shape(
+      'contents' => 'instance secret',
+      'labels' => vec['first'],
+    ));
+    invariant(
+      $attached->exists &&
+        $attached->getAttribute(#contents) === 'instance secret' &&
+        $attached->getAttribute(#labels) === vec['first'],
+      'Attached models decode encrypted attributes through typed getters',
+    );
+    $attached->setAttribute(#contents, 'instance secret');
+    invariant(
+      $attached->isClean(vec['contents']),
+      'Equivalent encrypted plaintext does not dirty an attribute',
+    );
+    $attached->setAttribute(#contents, 'changed secret')
+      ->setAttribute(#labels, vec['second']);
+    invariant(
+      await $attached->save(),
+      'Encrypted setters save on the instance',
+    );
+    $key = $attached->getAttribute(#secret_key);
+    $reloaded = (await Models\Secrets::find($db, $key)) as nonnull;
+    invariant(
+      $reloaded->getAttribute(#contents) === 'changed secret' &&
+        $reloaded->getAttribute(#labels) === vec['second'] &&
+        $reloaded->isClean(),
+      'Instance persistence writes encrypted storage and keeps typed values',
     );
   } finally {
     await $db->close();

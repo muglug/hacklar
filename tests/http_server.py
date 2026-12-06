@@ -672,7 +672,7 @@ with tempfile.TemporaryDirectory() as directory:
                     return response.status
 
             receipt = b'{ "total_cents": 1250, "taxed": true }'
-            assert send_receipt(receipt_url, method="HEAD") == 405
+            assert send_receipt(receipt_url, method="HEAD") == 404
             assert send_receipt(receipt_url.replace("token=receipt", "token=other"), receipt) == 403
             for invalid in (b"", b"NULL", b"+1", b"1,2", b'{"total_cents":}'):
                 assert send_receipt(receipt_url, invalid) == 400

@@ -78,7 +78,7 @@ function frontendRoutes(
         $id = $r->parameters['id'] ?? '';
         $row = null;
         if ((string)(int)$id === $id)
-          $row = await Models\Users::find(
+          $row = await Models\Users::findRow(
             Lara\TracedExecutor::wrap($db, $r->span),
             (int)$id,
           );

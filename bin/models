@@ -125,6 +125,80 @@ def morph_relation(path, name, source_fields, config, relation):
     return kind, key, targets
 
 
+def instance_api(cls, table, fields, columns, pk, automatic, generated_key):
+    """Generate the typed implementation behind Laravel's instance model API."""
+    lines = []
+    def emit(*values):
+        lines.extend(values)
+    emit(f"  public function __construct(Lara\\Executor $db, ?{cls}Insert $attributes = null) {{",
+         "    parent::__construct($db);",
+         "    if ($attributes is nonnull) $this->setRawAttributes(self::fields($attributes));",
+         "  }", "",
+         f"  protected function column<T>(\\HH\\EnumClass\\Label<{cls}Fields, Lara\\Column<T>> $key): Lara\\Column<T> {{",
+         f"    return {cls}Fields::valueOf($key);", "  }", "",
+         "  public function getCasts(): dict<string, Lara\\NamedColumn> {",
+         "    return dict[")
+    for name in columns:
+        emit(f"      '{name}' => {cls}Fields::{name},")
+    public_api = "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */"
+    emit("    ];", "  }", "", public_api, f"  public function getTable(): string {{ return '{table}'; }}")
+    if len(pk) == 1:
+        key = pk[0]
+        emit("", public_api, f"  public function getKeyName(): string {{ return '{key}'; }}", "",
+             public_api, f"  public function getKey(): ?{columns[key]} {{",
+             "    $attributes = $this->getAttributes();",
+             f"    return ($attributes['{key}'] ?? null) is null ? null : $this->getAttribute(#{key});", "  }")
+    emit("", public_api, f"  public function newQuery(): {cls}Query {{ return self::query($this->connection); }}",
+         "", f"  public function fill({cls}Update $attributes): this {{")
+    for name in columns:
+        emit(f"    if (Shapes::keyExists($attributes, '{name}')) $this->setAttribute(#{name}, $attributes['{name}']);")
+    emit("    return $this;", "  }")
+    args = ", ".join(columns[k] + " $" + k for k in pk)
+    values = ", ".join("$" + k for k in pk)
+    emit("", "  <<__NeedsConcrete>>",
+         "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */",
+         f"  public static async function create(Lara\\Executor $db, {cls}Insert $attributes): Awaitable<{cls}> {{",
+         "    $model = new static($db, $attributes);",
+         "    await $model->save();", "    return $model;", "  }", "",
+         "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */",
+         f"  public static function find(Lara\\Executor $db, {args}): Awaitable<?{cls}> {{",
+         f"    return self::query($db)->find({values});", "  }", "",
+         "  protected function setKeysForSaveQuery(): Lara\\Sql {",
+         "    $attributes = $this->getAttributes();",
+         "    $original = $this->getRawOriginal();",
+         "    return Lara\\Sql::allOf(vec[")
+    for key in pk:
+        emit(f"      Lara\\Sql::compare('{key}', Lara\\Comparison::EQ, $original['{key}'] ?? $attributes['{key}'] ?? null),")
+    emit("    ]);", "  }", "", "  protected async function performInsert(): Awaitable<void> {",
+         "    $attributes = $this->getAttributes();")
+    if generated_key:
+        emit(f"    if (!\\HH\\Lib\\C\\contains_key($attributes, '{pk[0]}')) {{",
+             f"      $this->setAttribute(#{pk[0]}, Lara\\Identifiers::{generated_key}());",
+             "      $attributes = $this->getAttributes();", "    }")
+    emit(f"    await Lara\\Writes::insert($this->connection, '{table}', vec[$attributes]);")
+    for key in pk:
+        if key in automatic and columns[key] == "int":
+            emit(f"    if (!\\HH\\Lib\\C\\contains_key($attributes, '{key}')) {{",
+                 "      $last = await $this->connection->execute($this->connection->dialect() === Lara\\Dialect::MYSQL ? Lara\\Sql::raw('SELECT LAST_INSERT_ID() AS id') : Lara\\Sql::raw('SELECT last_insert_rowid() AS id'));",
+                 f"      $this->setAttribute(#{key}, Lara\\Value::integer($last['rows'][0]['id'] ?? null));", "    }")
+    emit(f"    $rows = await self::query($this->connection)->whereRaw($this->setKeysForSaveQuery())->limit(1)->getModels();",
+         "    invariant(!\\HH\\Lib\\C\\is_empty($rows), 'Inserted model was not found');",
+         "    $this->setRawAttributes($rows[0]->getAttributes());", "  }", "",
+         "  protected async function performUpdate(): Awaitable<void> {",
+         "    $dirty = $this->getDirty();",
+         f"    $sql = Lara\\Sql::raw('UPDATE ')->then(Lara\\Sql::identifier('{table}'))->then(Lara\\Sql::raw(' SET '))",
+         "      ->then(Lara\\Writes::assignments($dirty))->then(Lara\\Sql::raw(' WHERE '))->then($this->setKeysForSaveQuery());",
+         "    await $this->connection->execute($sql);", "  }", "",
+         "  protected async function performDeleteOnModel(): Awaitable<void> {",
+         "    await self::query($this->connection)->whereRaw($this->setKeysForSaveQuery())->delete();", "  }", "",
+         "  public async function fresh(): Awaitable<?this> {",
+         "    if (!$this->exists) return null;",
+         "    $rows = await self::query($this->connection)->whereRaw($this->setKeysForSaveQuery())->limit(1)->getModels();",
+         "    if (\\HH\\Lib\\C\\is_empty($rows)) return null;",
+         "    return await $this->newFromBuilder($rows[0]->getAttributes());", "  }", "")
+    return lines
+
+
 def render(path):
     table, fields, pk, automatic = table_definition(path)
     config = options(path)
@@ -195,6 +269,7 @@ def render(path):
     if update:
         mutable = [n for n in names if n not in skip]
         shape("Update", mutable, mutable)
+    attached = bool(pk and insert and update)
     for subset, cols in sets.items():
         shape(ident(subset), [n for n in names if n in cols], [])
     for method, (kind, key, targets) in morphs.items():
@@ -220,7 +295,14 @@ def render(path):
         if nullable:
             decode = "$v is null ? null : " + decode
         argument = "($v)[defaults]" if name in encrypted else "$v"
-        emit(f"  Lara\\Column<{columns[name]}> {name} = new Lara\\Column('{name}', {argument} ==> {decode});")
+        encoder = ""
+        if name in encrypted:
+            plain = "$v" if encrypted[name] == "string" else "(\\json_encode($v) as string)"
+            write = f"\\Illuminate\\Encryption\\Encrypter::configured()->encrypt({plain})"
+            if nullable:
+                write = "$v is null ? null : " + write
+            encoder = f", ($v)[defaults] ==> {write}"
+        emit(f"  Lara\\Column<{columns[name]}> {name} = new Lara\\Column('{name}', {argument} ==> {decode}{encoder});")
     emit("}")
     lines = unit(cls + "Query", "use namespace Lara;")
     emit(f"final class {cls}Query extends \\Illuminate\\Database\\Eloquent\\Builder<{cls}Fields, {cls}Row> {{",
@@ -276,21 +358,43 @@ def render(path):
              "    $cursor = null;", "    do {", "      $rows = await (clone $this)->pageAfter($cursor, $size)->get();",
              "      $n = \\HH\\Lib\\C\\count($rows);", "      if ($n === 0) return;", "      await $consume($rows);",
              f"      $cursor = $rows[$n - 1]['{key}'];", "    } while ($n === $size);", "  }")
+    if attached:
+        args = ", ".join(columns[k] + " $" + k for k in pk)
+        filters = "".join(f"->where(#{k}, $" + k + ")" for k in pk)
+        emit("", f"  public async function getModels(): Awaitable<vec<{cls}>> {{",
+             f"    $prototype = new {cls}($this->db);", "    $models = vec[];",
+             "    foreach (await $this->selectFields(self::FIELDS) as $row)",
+             "      $models[] = await $prototype->newFromBuilder($row);",
+             "    return $models;", "  }", "",
+             f"  public async function find({args}): Awaitable<?{cls}> {{",
+             f"    $models = await $this{filters}->limit(1)->getModels();",
+             "    return $models[0] ?? null;", "  }")
     emit("}")
     lines = unit(cls, "use namespace Lara;")
-    emit(f"abstract final class {cls} {{", f"  public static function query(Lara\\Executor $db): {cls}Query {{",
+    if attached:
+        emit("<<__ConsistentConstruct>>",
+             "/* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */",
+             f"class {cls} extends \\Illuminate\\Database\\Eloquent\\Model<{cls}Fields, {cls}Insert, {cls}Update> {{")
+        api = instance_api(cls, table, fields, columns, pk, automatic, generated_key)
+        for line in api:
+            if any(f"keyExists($attributes, '{key}')" in line for key in skip):
+                continue
+            emit(line)
+    else:
+        emit(f"abstract final class {cls} {{")
+    emit(f"  public static function query(Lara\\Executor $db): {cls}Query {{",
          f"    return new {cls}Query($db);", "  }")
     if pk:
         args = ", ".join(f"{columns[k]} ${k}" for k in pk)
         filters = "".join(f"->where(#{k}, ${k})" for k in pk)
-        emit("", f"  public static function find(Lara\\Executor $db, {args}): Awaitable<?{cls}Row> {{",
+        emit("", f"  public static function findRow(Lara\\Executor $db, {args}): Awaitable<?{cls}Row> {{",
              f"    return self::query($db){filters}->first();", "  }")
         if len(pk) == 1:
             key = pk[0]
             job_key = columns[key]
             key_from_row = f"$row['{key}']"
             decode_key = [f"      $value ==> $value as {job_key},"]
-            load_key = "      self::find<>,"
+            load_key = f"      {cls}::findRow<>,"
         else:
             job_key = "(" + ", ".join(columns[k] for k in pk) + ")"
             key_from_row = "tuple(" + ", ".join(f"$row['{k}']" for k in pk) + ")"
@@ -303,7 +407,7 @@ def render(path):
                 "      },",
             ]
             arguments = ", ".join(f"$key[{i}]" for i in range(len(pk)))
-            load_key = f"      ($db, $key) ==> self::find($db, {arguments}),"
+            load_key = f"      ($db, $key) ==> self::findRow($db, {arguments}),"
         emit("", "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */",
              f"  public static function jobModel(): Lara\\JobModel<{cls}Row, {job_key}> {{",
              "    return new Lara\\JobModel(",
@@ -333,7 +437,7 @@ def render(path):
         emit("", f"  public static async function find{name}(Lara\\Executor $db, string $type, {columns[key].lstrip('?')} $id):",
              f"    Awaitable<?{family}> {{", "    switch ($type) {")
         for alias, _, model, target_key in targets:
-            emit(f"      case '{alias}':", f"        $row = await {model}::find($db, $id);",
+            emit(f"      case '{alias}':", f"        $row = await {model}::findRow($db, $id);",
                  f"        return $row is null ? null : new {family}{camel(alias)}($row);")
         emit("      default: invariant_violation('Unknown morph type %s', $type);", "    }", "  }",
              "", f"  public static async function {method}(Lara\\Executor $db, {cls}Row $row): Awaitable<?{family}> {{",
@@ -545,7 +649,7 @@ def render(path):
         key_fields = ["$key" if single else f"$key['{k}']" for k in pk]
         where = "".join(f"->where(#{k}, {v})" for k, v in zip(pk, key_fields))
         lines = unit(cls + "Records", "use namespace Lara;")
-        emit(f"final class {cls}Records extends \\Illuminate\\Database\\Eloquent\\Model<{key_type}, {cls}Row, {cls}Insert, {cls}Update> {{",
+        emit(f"final class {cls}Records extends Lara\\RecordRepository<{key_type}, {cls}Row, {cls}Insert, {cls}Update> {{",
              f"  protected async function insertRecord(Lara\\Transaction $tx, {cls}Insert $values): Awaitable<{key_type}> {{",
              *([f"    $values['{pk[0]}'] ??= Lara\\Identifiers::{generated_key}();"] if generated_key else []),
              f"    await {cls}::insert($tx, $values);")

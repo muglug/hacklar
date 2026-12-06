@@ -29,6 +29,7 @@ with tempfile.TemporaryDirectory() as tmp:
             errors = [line for line in errors if any(x in line for x in (
                 "InvalidArgument", "TypeVariable", "ReturnStatement", "InvalidReturn", "ShapeField",
                 "LessSpecific", "IncompatibleTypeParameters", "ImpossibleTypeComparison", "MissingRequiredXhpAttribute",
+                "InaccessibleProperty", "NonExistentProperty",
             ))]
         if source.name == "runtime-sql.hack.bad":
             expected = ("This argument must be a literal format string (Typing[4027])"

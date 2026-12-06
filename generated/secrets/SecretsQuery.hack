@@ -68,4 +68,18 @@ final class SecretsQuery
       $cursor = $rows[$n - 1]['secret_key'];
     } while ($n === $size);
   }
+
+  public async function getModels(): Awaitable<vec<Secrets>> {
+    $prototype = new Secrets($this->db);
+    $models = vec[];
+    foreach (await $this->selectFields(self::FIELDS) as $row)
+      $models[] = await $prototype->newFromBuilder($row);
+    return $models;
+  }
+
+  public async function find(string $secret_key): Awaitable<?Secrets> {
+    $models =
+      await $this->where(#secret_key, $secret_key)->limit(1)->getModels();
+    return $models[0] ?? null;
+  }
 }

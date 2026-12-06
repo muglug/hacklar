@@ -60,7 +60,7 @@ async function typed_model_worker_contract(
   $unavailable = new Ref(false);
   $model = worker_reference_model(async ($executor, $id) ==> {
     if ($unavailable->value) throw new ModelLookupUnavailable('Database busy');
-    return await Models\Users::find($executor, $id);
+    return await Models\Users::findRow($executor, $id);
   });
   $job = new Lara\TypedJob($jobName, $model->required());
   $handled = new Ref<vec<(int, string)>>(vec[]);
@@ -224,7 +224,7 @@ async function created_worker_user(
     'name' => $name,
     'email' => 'queued-model-'.(string)$id.'@example.test',
   ));
-  $row = await Models\Users::find($db, $id);
+  $row = await Models\Users::findRow($db, $id);
   invariant($row is nonnull, 'Expected the fixture model');
   return $row;
 }

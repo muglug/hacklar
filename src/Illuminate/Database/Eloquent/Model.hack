@@ -1,125 +1,171 @@
 namespace Illuminate\Database\Eloquent;
-// Each callback receives the transaction holding the record. Queue external work
-// through this transaction when its delivery depends on a successful commit.
-abstract class Model<TKey, TRow as nonnull, TInsert, TUpdate> {
-  private vec<(function(\Lara\Transaction, TInsert): Awaitable<TInsert>)>
-    $creating = vec[];
-  private vec<(function(\Lara\Transaction, TRow, TUpdate): Awaitable<TUpdate>)>
-    $updating = vec[];
-  private vec<(function(\Lara\Transaction, TRow): Awaitable<void>)> $deleting =
-    vec[];
-  private vec<(function(
-    \Lara\Transaction,
-    \Lara\RecordEvent,
-    ?TRow,
-    ?TRow,
-  ): Awaitable<void>)> $listeners = vec[];
 
-  public function __construct(private \Lara\RecordConnection $db) {}
-  abstract protected function insertRecord(
-    \Lara\Transaction $tx,
-    TInsert $values,
-  ): Awaitable<TKey>;
-  abstract protected function fetch(
-    \Lara\Transaction $tx,
-    TKey $key,
-  ): Awaitable<?TRow>;
-  abstract protected function updateRecord(
-    \Lara\Transaction $tx,
-    TKey $key,
-    TUpdate $changes,
-  ): Awaitable<TKey>;
-  abstract protected function deleteRecord(
-    \Lara\Transaction $tx,
-    TKey $key,
-  ): Awaitable<void>;
+use namespace HH\Lib\C;
+use type HH\EnumClass\Label;
 
-  public function creating(
-    (function(\Lara\Transaction, TInsert): Awaitable<TInsert>) $hook,
-  ): void {
-    $this->creating[] = $hook;
-  }
-  public function updating(
-    (function(\Lara\Transaction, TRow, TUpdate): Awaitable<TUpdate>) $hook,
-  ): void {
-    $this->updating[] = $hook;
-  }
-  public function deleting(
-    (function(\Lara\Transaction, TRow): Awaitable<void>) $hook,
-  ): void {
-    $this->deleting[] = $hook;
-  }
-  public function listen(
-    (function(
-      \Lara\Transaction,
-      \Lara\RecordEvent,
-      ?TRow,
-      ?TRow,
-    ): Awaitable<void>) $listener,
-  ): void {
-    $this->listeners[] = $listener;
+// Attribute access is explicit so typed writes always pass through dirty tracking.
+abstract class Model<TFields, TInsert, TUpdate> {
+  private dict<string, \Lara\Scalar> $attributes = dict[];
+  private dict<string, \Lara\Scalar> $original = dict[];
+  private dict<string, \Lara\Scalar> $changes = dict[];
+  public bool $exists = false;
+  public bool $wasRecentlyCreated = false;
+
+  public function __construct(protected \Lara\Executor $connection) {}
+
+  abstract protected function column<T>(
+    Label<TFields, \Lara\Column<T>> $key,
+  ): \Lara\Column<T>;
+  abstract public function getCasts(): dict<string, \Lara\NamedColumn>;
+  abstract public function fill(TUpdate $attributes): this;
+  abstract protected function performInsert(): Awaitable<void>;
+  abstract protected function performUpdate(): Awaitable<void>;
+  abstract protected function performDeleteOnModel(): Awaitable<void>;
+  abstract public function fresh(): Awaitable<?this>;
+
+  public function getConnection(): \Lara\Executor {
+    return $this->connection;
   }
 
-  private async function required(
-    \Lara\Transaction $tx,
-    TKey $key,
-  ): Awaitable<TRow> {
-    $row = await $this->fetch($tx, $key);
-    if ($row is null)
+  public async function newFromBuilder(
+    \Lara\RawRow $attributes,
+  ): Awaitable<this> {
+    $model = clone $this;
+    $model->changes = dict[];
+    $model->exists = true;
+    $model->wasRecentlyCreated = false;
+    $model = $model->setRawAttributes($attributes, true);
+    await $model->fireModelEvent('retrieved', false);
+    return $model;
+  }
+
+  public function getAttribute<T>(Label<TFields, \Lara\Column<T>> $key): T {
+    return $this->column($key)->read($this->attributes);
+  }
+
+  public function setAttribute<T>(
+    Label<TFields, \Lara\Column<T>> $key,
+    T $value,
+  ): this {
+    $column = $this->column($key);
+    $this->attributes[$column->name()] = $column->write($value);
+    return $this;
+  }
+
+  public function getAttributes(): dict<string, \Lara\Scalar> {
+    return $this->attributes;
+  }
+
+  public function setRawAttributes(
+    \Lara\RawRow $attributes,
+    bool $sync = false,
+  ): this {
+    $this->attributes = dict[];
+    foreach ($attributes as $name => $value)
+      $this->attributes[$name] = \Lara\Value::scalar($value);
+    if ($sync) $this->syncOriginal();
+    return $this;
+  }
+
+  public function getRawOriginal(): dict<string, \Lara\Scalar> {
+    return $this->original;
+  }
+
+  /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent state API is available to callers. */
+  public function syncOriginal(): this {
+    $this->original = $this->attributes;
+    return $this;
+  }
+
+  protected function originalIsEquivalent(string $key): bool {
+    if (!C\contains_key($this->original, $key)) return false;
+    if ($this->attributes[$key] === $this->original[$key]) return true;
+    $cast = $this->getCasts()[$key] ?? null;
+    return $cast is nonnull &&
+      $cast->readUntyped($this->attributes) ===
+        $cast->readUntyped($this->original);
+  }
+
+  public function getDirty(): dict<string, \Lara\Scalar> {
+    $dirty = dict[];
+    foreach ($this->attributes as $key => $value)
+      if (!$this->originalIsEquivalent($key)) $dirty[$key] = $value;
+    return $dirty;
+  }
+
+  public function isDirty(?vec<string> $attributes = null): bool {
+    $dirty = $this->getDirty();
+    return $attributes is null
+      ? !C\is_empty($dirty)
+      : C\any($attributes, $key ==> C\contains_key($dirty, $key));
+  }
+
+  public function isClean(?vec<string> $attributes = null): bool {
+    return !$this->isDirty($attributes);
+  }
+
+  public function getChanges(): dict<string, \Lara\Scalar> {
+    return $this->changes;
+  }
+
+  public function wasChanged(?vec<string> $attributes = null): bool {
+    return $attributes is null
+      ? !C\is_empty($this->changes)
+      : C\any($attributes, $key ==> C\contains_key($this->changes, $key));
+  }
+
+  // The event integration can be overridden without exposing mutable attributes.
+  protected async function fireModelEvent(
+    string $_event,
+    bool $_halt = true,
+  ): Awaitable<bool> {
+    return true;
+  }
+
+  public async function save(): Awaitable<bool> {
+    if (!await $this->fireModelEvent('saving')) return false;
+    if ($this->exists) {
+      if ($this->isDirty()) {
+        if (!await $this->fireModelEvent('updating')) return false;
+        await $this->performUpdate();
+        $this->changes = $this->getDirty();
+        await $this->fireModelEvent('updated', false);
+      }
+    } else {
+      if (!await $this->fireModelEvent('creating')) return false;
+      await $this->performInsert();
+      $this->exists = true;
+      $this->wasRecentlyCreated = true;
+      await $this->fireModelEvent('created', false);
+    }
+    await $this->fireModelEvent('saved', false);
+    $this->syncOriginal();
+    return true;
+  }
+
+  public function update(TUpdate $attributes): Awaitable<bool> {
+    if (!$this->exists)
+      return async {
+        return false;
+      };
+    return $this->fill($attributes)->save();
+  }
+
+  public async function delete(): Awaitable<?bool> {
+    if (!$this->exists) return null;
+    if (!await $this->fireModelEvent('deleting')) return false;
+    await $this->performDeleteOnModel();
+    $this->exists = false;
+    await $this->fireModelEvent('deleted', false);
+    return true;
+  }
+
+  public async function refresh(): Awaitable<this> {
+    if (!$this->exists) return $this;
+    $fresh = await $this->fresh();
+    if ($fresh is null)
       throw new \OutOfBoundsException('Model record does not exist');
-    return $row;
-  }
-  private async function notify(
-    \Lara\Transaction $tx,
-    \Lara\RecordEvent $event,
-    ?TRow $old,
-    ?TRow $new,
-  ): Awaitable<void> {
-    foreach ($this->listeners as $listener)
-      await $listener($tx, $event, $old, $new);
-  }
-  private function write<T>(
-    (function(\Lara\Transaction): Awaitable<T>) $action,
-  ): Awaitable<T> {
-    $db = $this->db;
-    if ($db is \Lara\Transaction) return $db->guard($action);
-    return
-      $db->transaction($action, 1, $db->dialect() === \Lara\Dialect::SQLITE);
-  }
-  public function create(TInsert $values): Awaitable<TRow> {
-    return $this->write(
-      async $tx ==> {
-        foreach ($this->creating as $hook)
-          $values = await $hook($tx, $values);
-        $key = await $this->insertRecord($tx, $values);
-        $new = await $this->required($tx, $key);
-        await $this->notify($tx, \Lara\RecordEvent::CREATED, null, $new);
-        return $new;
-      },
-    );
-  }
-  public function update(TKey $key, TUpdate $changes): Awaitable<TRow> {
-    return $this->write(
-      async $tx ==> {
-        $old = await $this->required($tx, $key);
-        foreach ($this->updating as $hook)
-          $changes = await $hook($tx, $old, $changes);
-        $next = await $this->updateRecord($tx, $key, $changes);
-        $new = await $this->required($tx, $next);
-        await $this->notify($tx, \Lara\RecordEvent::UPDATED, $old, $new);
-        return $new;
-      },
-    );
-  }
-  public function delete(TKey $key): Awaitable<void> {
-    return $this->write(
-      async $tx ==> {
-        $old = await $this->required($tx, $key);
-        foreach ($this->deleting as $hook)
-          await $hook($tx, $old);
-        await $this->deleteRecord($tx, $key);
-        await $this->notify($tx, \Lara\RecordEvent::DELETED, $old, null);
-      },
-    );
+    $this->setRawAttributes($fresh->getAttributes(), true);
+    return $this;
   }
 }

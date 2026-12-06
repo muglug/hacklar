@@ -74,6 +74,7 @@ final class NestedGroupFixture {
         async ($_attempt, $_user) ==> {
           invariant_violation('A deleted model reached the nested job handler');
         },
+        $_ ==> shape('fail_when_missing_models' => false),
       );
     }
   }

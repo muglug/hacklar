@@ -1,0 +1,3 @@
+function invalid_model_mutation(\App\Models\Users $user): void {
+  $user->attributes['name'] = 'Untracked';
+}

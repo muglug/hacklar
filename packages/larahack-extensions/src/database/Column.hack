@@ -6,6 +6,7 @@ final class Column<T> extends \Lara\NamedColumn {
   public function __construct(
     private string $field,
     private (function(mixed): T) $decode,
+    private ?(function(T): \Lara\Scalar) $encode = null,
   )[write_props] {}
   public function name(): string {
     return $this->field;
@@ -17,5 +18,12 @@ final class Column<T> extends \Lara\NamedColumn {
       $this->field,
     );
     return ($this->decode)($row[$this->field]);
+  }
+  public function readUntyped(\Lara\RawRow $row): mixed {
+    return $this->read($row);
+  }
+  public function write(T $value): \Lara\Scalar {
+    $encode = $this->encode;
+    return $encode is null ? \Lara\Value::scalar($value) : $encode($value);
   }
 }

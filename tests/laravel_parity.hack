@@ -146,7 +146,7 @@ async function laravel_parity_tests(): Awaitable<void> {
           ->update(shape('name' => 'Nested'));
       });
     });
-    $row = await \App\Models\Users::find($db, 1);
+    $row = await \App\Models\Users::findRow($db, 1);
     invariant(
       $row is nonnull && $row['score'] === 7 && $row['name'] === 'Nested',
       'Ambient queries, savepoints, and caught statement errors commit together',

@@ -37,6 +37,10 @@ abstract class Builder<TFields, TRow> {
     );
   }
 
+  public function whereRaw(\Lara\Sql $sql): this {
+    return $this->condition($sql);
+  }
+
   public function whereBetween<T as ?num>(
     Label<TFields, \Lara\Column<T>> $key,
     T $low,

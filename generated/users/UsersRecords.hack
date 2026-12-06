@@ -4,12 +4,7 @@ namespace App\Models;
 use namespace Lara;
 
 final class UsersRecords
-  extends \Illuminate\Database\Eloquent\Model<
-    int,
-    UsersRow,
-    UsersInsert,
-    UsersUpdate,
-  > {
+  extends Lara\RecordRepository<int, UsersRow, UsersInsert, UsersUpdate> {
   protected async function insertRecord(
     Lara\Transaction $tx,
     UsersInsert $values,

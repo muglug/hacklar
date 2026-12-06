@@ -8,7 +8,7 @@ abstract final class Follows {
     return new FollowsQuery($db);
   }
 
-  public static function find(
+  public static function findRow(
     Lara\Executor $db,
     int $follower_id,
     int $followed_id,
@@ -30,7 +30,7 @@ abstract final class Follows {
         );
         return tuple($value[0] as int, $value[1] as int);
       },
-      ($db, $key) ==> self::find($db, $key[0], $key[1]),
+      ($db, $key) ==> self::findRow($db, $key[0], $key[1]),
     );
   }
 

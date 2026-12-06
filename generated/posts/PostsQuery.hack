@@ -54,4 +54,17 @@ final class PostsQuery
       $cursor = $rows[$n - 1]['id'];
     } while ($n === $size);
   }
+
+  public async function getModels(): Awaitable<vec<Posts>> {
+    $prototype = new Posts($this->db);
+    $models = vec[];
+    foreach (await $this->selectFields(self::FIELDS) as $row)
+      $models[] = await $prototype->newFromBuilder($row);
+    return $models;
+  }
+
+  public async function find(int $id): Awaitable<?Posts> {
+    $models = await $this->where(#id, $id)->limit(1)->getModels();
+    return $models[0] ?? null;
+  }
 }

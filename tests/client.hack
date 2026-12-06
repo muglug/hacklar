@@ -488,7 +488,7 @@ async function feature_client_tests(): Awaitable<void> {
     invariant($createdRows[1]['id'] === 20002, 'Factory persists typed rows');
     $ability = new Lara\Ability<string, int>(
       async ($user, $id) ==> {
-        $row = await \App\Models\Users::find($client->db, $id);
+        $row = await \App\Models\Users::findRow($client->db, $id);
         return $row is nonnull && $user === $row['name']
           ? null
           : new Lara\HttpError(404, 'Unknown profile');

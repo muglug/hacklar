@@ -556,7 +556,7 @@ function application(
       });
       $routes->getModel(
         '/users/{id}',
-        $id ==> Models\Users::find($models, $id),
+        $id ==> Models\Users::findRow($models, $id),
         async ($_, $user) ==> \Illuminate\Http\Response::json($user),
       );
       $form = $services->get<Lara\BrowserForm>();

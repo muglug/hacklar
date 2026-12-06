@@ -1,4 +1,4 @@
 allowed_fixme_codes_strict = 4027
-ignored_paths = [".*/node_modules/.*"]
+ignored_paths = ["^node_modules/.*", ".*/node_modules/.*"]
 enable_xhp_class_modifier = true
 disable_xhp_element_mangling = true
