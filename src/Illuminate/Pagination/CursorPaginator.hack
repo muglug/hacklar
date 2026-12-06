@@ -51,6 +51,7 @@ final class CursorPaginator<TItem> extends AbstractCursorPaginator<TItem> {
         return \Lara\Pagination::encode($this->toArray($project), $options);
     }
 
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Callers can combine JSON options with pretty formatting. */
     public function toPrettyJson<TValue>(
         (function(TItem): TValue) $project,
         int $options = 0,

@@ -186,7 +186,8 @@ async function excluded_route_middleware(): Awaitable<void> {
             })
                 ->middleware(vec[
                     $alias,
-                    ($request, $next) ==> $auth->handle($request, $next),
+                    (Request $request, \Lara\Handler $next) ==>
+                        $auth->handle($request, $next),
                 ])
                 ->withoutMiddleware($alias);
 

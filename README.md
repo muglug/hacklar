@@ -124,7 +124,7 @@ DB_DATABASE=larahack_test DB_USERNAME=larahack DB_PASSWORD=... make test-mysql
 
 `make verify` checks formatting, checks the project with `hh check` and Hakana, verifies that both checkers reject invalid API calls (including passing a runtime string to `Sql::raw`), checks generated-file drift, and runs the generator, SQLite, migration, and HTTP tests. The concurrency test also checks that the Hack scheduler resumes while a MySQL query is still running. The MySQL integration target creates connection-local temporary tables. It requires a database account with permission to create them.
 
-Set `HH_BIN`, `HHVM_BIN`, and `HAKANA_BIN` to use specific binaries. The default Hakana path is `../hakana/target/release/hakana`. When HHVM and the formatter are on different machines, run `make check-hh test-runtime` in the HHVM environment and `make check-format test-models` on the host. Hakana analysis is paused pending recursive case type support. Use `make check-hakana HAKANA_ANALYSIS=1` to test a checker fix.
+Set `HH_BIN`, `HHVM_BIN`, and `HAKANA_BIN` to use specific binaries. The default Hakana path is `../hakana/target/release/hakana`. When HHVM and Hakana are on different machines, run `make check-hh test-runtime` in the HHVM environment and `make check-format check-hakana test-models` on the host. CI pins a Hakana revision that supports recursive case types.
 
 ### GitHub Actions
 

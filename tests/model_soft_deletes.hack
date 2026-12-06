@@ -451,7 +451,7 @@ async function model_soft_delete_creation_savepoints(
     );
     $ids = \HH\Lib\Vec\map(
         $writes['rows'],
-        $row ==> Lara\Value::integer($row['id']),
+        $row ==> Lara\Value::integer($row['id'] ?? null),
     );
     invariant(
         $ids === vec[31, 41, 81, 1031, 1041] &&

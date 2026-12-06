@@ -288,15 +288,16 @@ async function nested_builder_relationship_loads(
     );
 
     $nested = $users[0]->toArray();
-    $nestedPosts = $nested['posts'] as vec<_>;
+    $nestedPosts = ($nested['posts'] ?? null) as vec<_>;
     $nestedAuthors = Vec\map(
         $nestedPosts,
-        $post ==> ($post as dict<_, _>)['author'] as dict<_, _>,
+        $post ==> (($post as dict<_, _>)['author'] ?? null) as dict<_, _>,
     );
+    $nestedTopPost = ($nestedAuthors[0]['top_post'] ?? null) as dict<_, _>;
     invariant(
         $db->queries === 5 &&
             $nestedAuthors[0] === $nestedAuthors[1] &&
-            ($nestedAuthors[0]['top_post'] as dict<_, _>)['id'] === 3 &&
+            ($nestedTopPost['id'] ?? null) === 3 &&
             $users[1]->relationsToArray() === dict['posts' => vec[]],
         'The loaded graph serializes shared nested instances and empty relations without queries',
     );

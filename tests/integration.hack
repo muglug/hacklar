@@ -971,9 +971,9 @@ async function request_pagination(Lara\Executor $db): Awaitable<void> {
     $defaultResponse = await $app->handle($invalid);
     $default = Lara\Testing\Client::jsonObject($defaultResponse);
     check(
-        $default['page'] === 1 &&
-            $default['offset_id'] === 1 &&
-            $default['cursor_id'] === 1,
+        ($default['page'] ?? null) === 1 &&
+            ($default['offset_id'] ?? null) === 1 &&
+            ($default['cursor_id'] ?? null) === 1,
         'Invalid request page and cursor inputs use the first page',
     );
 

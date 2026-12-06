@@ -91,6 +91,7 @@ trait ResponseTrait {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Public cookie additions support fluent responses. */
     public function cookie(string $value): this {
         return $this->withCookie($value);
     }
@@ -113,6 +114,7 @@ trait ResponseTrait {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Public cookie expiry supports fluent responses. */
     public function withoutCookie(
         string $cookie,
         CookieOptions $options = shape(),

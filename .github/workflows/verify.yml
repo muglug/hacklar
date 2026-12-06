@@ -90,7 +90,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
-      HAKANA_REVISION: df4bdbe08cd676387c27d943517800f8e09b99cb
+      HAKANA_REVISION: 8ded755f1d96e4bdf8ac67954c655e4645ea0105
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -125,6 +125,6 @@ jobs:
       - name: Check generated files and the parity audit
         working-directory: larahack
         run: make test-models HAKANA_BIN=../bin/hakana
-      - name: Check Hakana types when enabled
+      - name: Check Hakana types and negative fixtures
         working-directory: larahack
         run: make check-hakana HAKANA_BIN=../bin/hakana

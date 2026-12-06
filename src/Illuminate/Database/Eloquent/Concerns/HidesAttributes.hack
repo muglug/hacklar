@@ -57,8 +57,7 @@ trait HidesAttributes {
             ? Vec\concat(vec[$attributes], $more)
             : $attributes;
         $this->hidden = Vec\diff($this->hidden, $names);
-        if (!C\is_empty($this->visible)) $this->mergeVisible($names);
-        return $this;
+        return C\is_empty($this->visible) ? $this : $this->mergeVisible($names);
     }
 
     public function makeVisibleIf(

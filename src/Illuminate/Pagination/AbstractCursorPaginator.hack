@@ -164,8 +164,7 @@ abstract class AbstractCursorPaginator<TItem>
     }
 
     public function withQueryString(): this {
-        $query = Paginator::resolveQueryString();
-        return $query is null ? $this : $this->appends($query);
+        return $this->appends(Paginator::resolveQueryString(dict[]) ?? dict[]);
     }
 
     public function withPath(string $path): this {

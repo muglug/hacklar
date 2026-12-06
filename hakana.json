@@ -7,6 +7,9 @@
     "*": [
       "third-party/xhp-lib/**"
     ],
+    "StrictObjectEquality": [
+      "tests/**"
+    ],
     "UnusedClass": [
       "third-party/xhp-lib/**"
     ],

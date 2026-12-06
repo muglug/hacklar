@@ -44,7 +44,7 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `b7f36b7`: `queue:work` uses `Illuminate\Queue\Worker` and typed worker options. The existing transports and workflow operations provide per-lane job callbacks.
 - `1aa655c`: Eloquent builders apply typed local callbacks through `callScope()` and `scopes()`, grouping the newly added predicates and preserving the original builder and its other settings.
 - `de4b9da`: the example selects session drivers through `SessionManager`. It caches typed handlers and opens a fresh request store. Custom factories can register more drivers.
-- `1306fd8`: request input collection merges multipart files into blank fields and offers dotted selection. Uploads use a recursive Hack case type. Hakana analysis is paused while the checker gains support.
+- `1306fd8`: request input collection merges multipart files into blank fields and offers dotted selection. Uploads use a recursive Hack case type. Hakana analysis was temporarily paused for checker support.
 - `e1f4a32`: the typed bus dispatcher handles direct callables and queueable named payloads. Both contracts resolve the same application dispatcher and reuse the existing queued job pipeline.
 - `4c32b3f`: Eloquent builder eager loading accepts nested typed labels. Shared paths reuse the same relation queries and cached instances.
 - `93ada29`: route middleware supports typed aliases and nested groups registered through the router or application configuration.
@@ -64,9 +64,10 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `7746d2a`: Artisan and the console test helper share a typed console kernel over the existing command registry and preserve argument, output, status, and cleanup behavior.
 - `5942912`: the server response trait exposes typed response metadata and fluent headers, cookies, and exception handling. Repeated headers preserve the primary value and encrypted cookies keep wire order.
 - `12c5413`: the HTTP request pagination context remains active during response events, streaming, and termination. Separate kernel calls restore their own request context.
-- Route exclusions resolve against the active alias and group registry and filter callables by identity. Remaining middleware retains its order and repetitions.
+- `0aef661`: route exclusions resolve against the active alias and group registry and filter callables by identity. Remaining middleware retains its order and repetitions.
+- Hakana analysis runs by default again with the pinned recursive case type support and focused fixes for the diagnostics it reports.
 
-All seven CI jobs passed through `7746d2a` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `5942912` during the temporary Hakana analysis pause. Check the latest commit’s Actions run for validation with analysis enabled.
 
 ## Source audit
 
@@ -103,11 +104,11 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 ## Checks and runtime
 
 ```sh
-make check-format test-models
+make check-format check-hakana test-models
 make check-hh HH_BIN=../hhvm/hphp/hack/src/target/release/hh
 ```
 
-`test-models` includes 16 generator tests and 14 audit regression tests. Native Hack runs 21 shared plus three native-only negative fixtures. Hakana analysis and its negative fixtures are paused because the pinned analyzer overflows its stack on a recursive case type. Run `make check-hakana HAKANA_ANALYSIS=1` with a fixed binary, then restore the default and update the checker revision pinned in `.github/workflows/verify.yml`.
+`test-models` includes 16 generator tests and 14 audit regression tests. Native Hack runs 21 shared plus three native-only negative fixtures. Hakana runs the shared fixtures, and `hakana.json` ignores `StrictObjectEquality` under `tests/` so assertions can check object identity. `.github/workflows/verify.yml` pins `8ded755f1d96e4bdf8ac67954c655e4645ea0105` for recursive case type support.
 
 HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven jobs: SQLite/CLI, MySQL, HTTP, Redis, native Hack, Hakana and WebSocket gateways. The local Lima runtime is described in sibling `../hhvm`; its launcher is `/Users/matthewbrown/.local/share/hhvm-arm-bench/lima/bin/limactl`, VM `hhvm-arm-bench`. The VM is reachable in the desktop session. Its cached HHVM image has a different revision, so use Actions for pinned runtime validation.
 

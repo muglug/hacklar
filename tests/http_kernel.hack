@@ -118,13 +118,15 @@ async function default_http_kernel_contract(): Awaitable<void> {
     );
 
     $probe = new RecordingHttpKernel($kernel);
+    $probe->bootstrap();
     $app->withServices($services ==> $services->instance<HttpKernel>($probe));
     $replacementRequest = new Request('GET', '/handle');
     $replacementBody = await capture_kernel_response($app, $replacementRequest);
     list($handledRequest, $handledResponse, $bytesBeforeTermination) =
         C\firstx($probe->terminated);
     invariant(
-        $probe->handled === vec[$replacementRequest] &&
+        $probe->getApplication() === $app &&
+            $probe->handled === vec[$replacementRequest] &&
             C\count($probe->terminated) === 1 &&
             $handledRequest === $replacementRequest &&
             $handledResponse->body === 'response body' &&

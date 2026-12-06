@@ -1,6 +1,7 @@
 namespace Lara\Test;
 
 use type HH\Lib\Ref;
+use type Illuminate\Contracts\Pipeline\Destination;
 use type Illuminate\Foundation\Application;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Pipeline\Pipeline;
@@ -20,7 +21,10 @@ async function pipeline_order_contract(): Awaitable<void> {
     $result = await (new Pipeline<int, string>())
         ->send(4)
         ->through(vec[
-            async ($value, $next) ==> {
+            async (
+                int $value,
+                Destination<int, string> $next,
+            ): Awaitable<string> ==> {
                 $trace->value[] = 'outer '.(string)$value;
                 $result = await $next($value + 2);
                 $trace->value[] = 'outer return';
@@ -28,7 +32,10 @@ async function pipeline_order_contract(): Awaitable<void> {
             },
         ])
         ->pipe(vec[
-            async ($value, $next) ==> {
+            async (
+                int $value,
+                Destination<int, string> $next,
+            ): Awaitable<string> ==> {
                 $trace->value[] = 'inner '.(string)$value;
                 $result = await $next($value * 2);
                 $trace->value[] = 'inner return';
@@ -127,7 +134,10 @@ async function pipeline_reuse_contract(): Awaitable<void> {
     $pipeline = (new Pipeline<string, string>())
         ->send('first')
         ->through(vec[
-            async ($value, $next) ==> {
+            async (
+                string $value,
+                Destination<string, string> $next,
+            ): Awaitable<string> ==> {
                 await \HH\Asio\usleep(1000);
                 return await $next($value.'!');
             },

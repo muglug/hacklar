@@ -179,8 +179,7 @@ abstract class AbstractPaginator<TItem>
     }
 
     public function withQueryString(): this {
-        $query = self::resolveQueryString();
-        return $query is null ? $this : $this->appends($query);
+        return $this->appends(self::resolveQueryString(dict[]) ?? dict[]);
     }
 
     public function withPath(string $path): this {

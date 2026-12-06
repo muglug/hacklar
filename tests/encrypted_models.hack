@@ -150,8 +150,8 @@ async function encrypted_models_test(): Awaitable<void> {
         $array = $attached->toArray();
         $ordinaryJson = \json_encode($attached);
         invariant(
-            $array['contents'] === 'instance secret' &&
-                $array['labels'] === vec['first'] &&
+            ($array['contents'] ?? null) === 'instance secret' &&
+                ($array['labels'] ?? null) === vec['first'] &&
                 $ordinaryJson is string &&
                 !\HH\Lib\Str\contains($ordinaryJson, 'instance secret'),
             'Explicit arrays apply encrypted casts without extending ordinary model JSON encoding',

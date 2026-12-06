@@ -230,7 +230,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     }
 
     private static function snakeRelationName(string $name): string {
-        $words = Regex\replace(\ucwords($name) as string, re'/\s+/u', '');
+        $capitalized = Str\capitalize_words($name, " \t\r\n\f\v");
+        $words = Regex\replace($capitalized, re'/\s+/u', '');
         return Str\lowercase(Regex\replace($words, re'/(.)(?=[A-Z])/u', '$1_'));
     }
 
