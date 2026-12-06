@@ -526,6 +526,8 @@ Sign-in uses replenishing token buckets on SQL by default. Set `RATE_LIMIT_STORE
 
 Use `Illuminate\Routing\Middleware\ThrottleRequestsWithRedis` with the core `Illuminate\Cache\RateLimiter` and a `RedisManager` for atomic fixed-window route throttling. Use `using($name)` for a named limiter or `with($maxAttempts, $decayMinutes, $prefix)` for an inline limit.
 
+Use `DurationLimiter::block()` to wait asynchronously for a Redis slot, or `blockWith()` to run an async callback and receive its typed result. Both take the timeout in seconds and the retry delay in milliseconds. An exhausted wait throws `LimiterTimeoutException`.
+
 Use `RequestGuard::forUser` or `TokenGuard::forUser` to resolve a typed principal for stateless routes. Handlers and authorization policies can read that value with `Request::user<T>()`. The guard also exposes the principal's string identifier through `Request::$principal`.
 
 

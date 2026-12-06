@@ -1,5 +1,8 @@
 namespace Illuminate\Redis\Limiters;
 
+use namespace HH\Lib\Math;
+use type Illuminate\Contracts\Redis\LimiterTimeoutException;
+
 final class DurationLimiter {
     const string EVALUATE = <<<'LUA'
 local key = KEYS[1]
@@ -57,6 +60,33 @@ LUA;
         private int $decay,
     ) {
         $this->key = $redis->key('duration-limiter', $name);
+    }
+
+    public async function block(
+        int $timeout,
+        int $sleep = 750,
+    ): Awaitable<bool> {
+        invariant(
+            $sleep >= 0 && $sleep <= Math\int_div(\PHP_INT_MAX, 1000),
+            'Limiter sleep must be nonnegative and fit in microseconds',
+        );
+        $started = (float)\microtime(true);
+        while (true) {
+            $acquired = await $this->acquire();
+            if ($acquired) return true;
+            if ((float)\microtime(true) - $started >= (float)$timeout)
+                throw new LimiterTimeoutException();
+            await \HH\Asio\usleep($sleep * 1000);
+        }
+    }
+
+    public async function blockWith<T>(
+        int $timeout,
+        (function(): Awaitable<T>) $callback,
+        int $sleep = 750,
+    ): Awaitable<T> {
+        await $this->block($timeout, $sleep);
+        return await $callback();
     }
 
     public function acquire(): Awaitable<bool> {

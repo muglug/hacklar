@@ -335,6 +335,10 @@
       "git_blob": "fdb965090d41e255e60348c40e9184e70ca2f4d0",
       "sha256": "da14afc45e10875e5e7b7d2f7a9bbd0f5442f86e126b40bd4c01c01f2c394985"
     },
+    "src/Illuminate/Contracts/Redis/LimiterTimeoutException.php": {
+      "git_blob": "651bf905ac79d551ccb1579d61a67717ea21430c",
+      "sha256": "561bf7c791c0479fa0b8bef4c319e0675ad9e245214a7ab1f8d0bc7a4c7ec65a"
+    },
     "src/Illuminate/Contracts/Routing/BindingRegistrar.php": {
       "git_blob": "c15b33c9fa2738b089d221b867cc515b965f54c1",
       "sha256": "9c0165a26b6b4bf8aecf83df65328029247f6a673686a6ff48272bc4cbe4e862"
@@ -21100,6 +21104,18 @@
           "signature": "function connection($name = null)"
         }
       }
+    },
+    "Illuminate\\Contracts\\Redis\\LimiterTimeoutException": {
+      "kind": "class",
+      "path": "src/Illuminate/Contracts/Redis/LimiterTimeoutException.php",
+      "line": 7,
+      "parents": [
+        "Exception"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Contracts\\Routing\\BindingRegistrar": {
       "kind": "interface",

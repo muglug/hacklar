@@ -511,6 +511,10 @@
       "hack": "src/Illuminate/Redis/Limiters/DurationLimiter.hack",
       "php": "src/Illuminate/Redis/Limiters/DurationLimiter.php"
     },
+    "Illuminate\\Contracts\\Redis\\LimiterTimeoutException": {
+      "hack": "src/Illuminate/Contracts/Redis/LimiterTimeoutException.hack",
+      "php": "src/Illuminate/Contracts/Redis/LimiterTimeoutException.php"
+    },
     "Illuminate\\Redis\\Connections\\Connection": {
       "hack": "src/Illuminate/Redis/Connections/Connection.hack",
       "php": "src/Illuminate/Redis/Connections/Connection.php"
@@ -709,6 +713,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "1130f2087a5fb5d655e8c42f9a5109aee61ba1042879812b9dbacc25a47eaccb",
+  "upstream_snapshot_sha256": "71406389379898473860b31e7d3b28d0714d2f2b1f7369015a4af29afbcb86d4",
   "baseline": "laravel-parity-baseline.json"
 }

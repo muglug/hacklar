@@ -1,8 +1,10 @@
 namespace Lara\Test;
 
 use namespace HH\Lib\{C, Dict, SecureRandom, Vec};
+use type HH\Lib\Ref;
 use type Illuminate\Cache\{RateLimiter, Repository};
 use type Illuminate\Cache\RateLimiting\Limit;
+use type Illuminate\Contracts\Redis\LimiterTimeoutException;
 use type Illuminate\Foundation\Application;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Redis\Limiters\DurationLimiter;
@@ -65,12 +67,26 @@ async function duration_limiter_contract(\Lara\Redis $redis): Awaitable<void> {
     await $window->clear();
 
     $expiring = new DurationLimiter($redis, 'expires', 1, 1);
-    invariant(await $expiring->acquire(), 'Start a one-second window');
+    invariant(await $expiring->block(0), 'Start a one-second window');
     invariant(!await $expiring->acquire(), 'A peer cannot take the same slot');
-    await \HH\Asio\usleep(1100000);
+    $runs = new Ref(0);
+    $callback = async () ==> {
+        await \HH\Asio\usleep(1000);
+        $runs->value++;
+        return 'acquired';
+    };
+    try {
+        await $expiring->blockWith(0, $callback);
+        invariant_violation('Expected a limiter timeout');
+    } catch (LimiterTimeoutException $_error) {
+        invariant($runs->value === 0, 'A timeout skips the callback');
+    }
+    $result = await $expiring->blockWith(4, $callback, 50);
     invariant(
-        await $expiring->acquire() && $expiring->remaining === 0,
-        'Redis expires a window and admits a request in the next window',
+        $result === 'acquired' &&
+            $runs->value === 1 &&
+            $expiring->remaining === 0,
+        'Blocking waits for the next slot and runs its callback once',
     );
     await $expiring->clear();
 }
