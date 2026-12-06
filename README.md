@@ -342,6 +342,8 @@ Use `rebinding<T>()` to observe replacements for a typed key. It returns the cur
 
 Use `extend<T>()` to decorate services before resolution callbacks run. A registered decorator applies to later factory builds. Extending an already cached service applies the new decorator immediately and notifies rebound listeners. `forgetExtenders<T>()` clears the decorators for future builds.
 
+Use `alias<TTarget, TAlias>()` to expose a service through a supertype. Lookups share the target’s resolution, cache, decorators, and rebound listeners. An explicit binding or instance can replace the alias.
+
 To configure encryption through the application, bind `Lara\EncryptionConfig` in `withServices()` and register `Illuminate\Encryption\EncryptionServiceProvider`. Use `EncryptionConfig::fromEnvironment()` to read app keys from the environment. The provider resolves the concrete encrypter and both encryption contracts to the same instance.
 
 Use `withMiddlewareConfiguration()` to prepend, append, replace or remove global middleware. Pass the original middleware when replacing or removing an entry. Use `withMiddleware()` to add one middleware directly.

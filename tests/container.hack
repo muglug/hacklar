@@ -21,6 +21,27 @@ final class ContainerTestConsumer {
     public function __construct(public ContainerTestService $service) {}
 }
 
+/* HAKANA_IGNORE[InterfaceSingleImplementor] The interface hierarchy exercises transitive service aliases. */
+interface ContainerTestAlias {
+    public function label(): string;
+}
+
+interface ContainerTestAliasChild extends ContainerTestAlias {}
+
+final class ContainerTestAliasValue implements ContainerTestAliasChild {
+    public function __construct(private string $label) {}
+
+    public function label(): string {
+        return $this->label;
+    }
+}
+
+final class ContainerTestAliasAlternative implements ContainerTestAliasChild {
+    public function label(): string {
+        return 'alternative';
+    }
+}
+
 <<__EntryPoint>>
 function container_tests(): void {
     container_binding_lifetimes();
@@ -33,6 +54,8 @@ function container_tests(): void {
     container_rebinding_with_before_callbacks();
     container_extender_lifetimes();
     container_extender_rebounds();
+    container_alias_lifetimes();
+    container_alias_cycles();
     echo "Container registration, resolution and cache lifetimes passed\n";
 }
 
@@ -714,6 +737,152 @@ function container_extender_rebounds(): void {
                     'before recovered decorated new',
                 ],
         'A before hook can decorate a cached value and publish one rebound',
+    );
+}
+
+function container_alias_lifetimes(): void {
+    $services = new Container();
+    $services->alias<ContainerTestAliasChild, ContainerTestAlias>();
+    $services->alias<ContainerTestAliasValue, ContainerTestAliasChild>();
+    invariant(
+        $services->isAlias<ContainerTestAlias>() &&
+            $services->has<ContainerTestAlias>() &&
+            !$services->bound<ContainerTestAliasValue>() &&
+            !$services->resolved<ContainerTestAlias>() &&
+            (string)$services->getAlias<ContainerTestAlias>() ===
+                (string)(nameof ContainerTestAliasValue),
+        'An advertised alias chain points to one canonical service key',
+    );
+
+    $trace = new Ref<vec<string>>(vec[]);
+    $services->beforeResolving<ContainerTestAlias>(($type, $_container) ==> {
+        invariant(
+            (string)$type === (string)(nameof ContainerTestAliasValue),
+            'Before callbacks receive the canonical class under an alias',
+        );
+        $trace->value[] = 'before';
+    });
+    $services->afterResolving<ContainerTestAlias>(($value, $_services) ==> {
+        $trace->value[] = 'after '.$value->label();
+    });
+    $services->extend<ContainerTestAlias>(
+        ($value, $_services) ==>
+            new ContainerTestAliasValue('extended '.$value->label()),
+    );
+    $rebound = new Ref<?ContainerTestAlias>(null);
+    $unbound = $services->rebinding<ContainerTestAlias>((
+        $_container,
+        $value,
+    ) ==> {
+        $rebound->value = $value;
+    });
+    invariant(
+        $unbound is null,
+        'Listening through an alias leaves an unbound target unresolved',
+    );
+    $services->singleton<ContainerTestAliasValue>($_ ==> {
+        $trace->value[] = 'factory';
+        return new ContainerTestAliasValue('original');
+    });
+    $first = $services->make<ContainerTestAlias>();
+    $second = $services->get<ContainerTestAliasChild>();
+    invariant(
+        $services->resolved<ContainerTestAlias>() &&
+            $services->resolved<ContainerTestAliasValue>() &&
+            \spl_object_hash($first) === \spl_object_hash($second) &&
+            $trace->value ===
+                vec['before', 'factory', 'after extended original', 'before'],
+        'Alias lookups share one cache, callback cycle, and decorated instance',
+    );
+
+    expect_container_failure(
+        () ==> {
+            $services->extend<ContainerTestAlias>(
+                ($_value, $_services) ==> new ContainerTestAliasAlternative(),
+            );
+        },
+        'must return the aliased type',
+    );
+    invariant(
+        \spl_object_hash($services->get<ContainerTestAliasValue>()) ===
+            \spl_object_hash($first),
+        'An incompatible cached decoration preserves the canonical instance',
+    );
+
+    $services->singleton<ContainerTestAliasValue>(
+        $_ ==> new ContainerTestAliasValue('replacement'),
+    );
+    $replacement = $services->get<ContainerTestAlias>();
+    invariant(
+        $replacement->label() === 'extended replacement' &&
+            \spl_object_hash($replacement) ===
+                \spl_object_hash($rebound->value as nonnull),
+        'A rebound through the canonical key notifies listeners installed through aliases',
+    );
+    $services->forgetExtenders<ContainerTestAlias>();
+    $services->forgetInstance<ContainerTestAliasValue>();
+    invariant(
+        $services->get<ContainerTestAlias>()->label() === 'replacement',
+        'Removing extenders through an alias affects the canonical factory',
+    );
+
+    $services->bind<ContainerTestAliasChild>(
+        $_ ==> new ContainerTestAliasAlternative(),
+    );
+    invariant(
+        !$services->isAlias<ContainerTestAliasChild>() &&
+            $services->isAlias<ContainerTestAlias>() &&
+            $services->get<ContainerTestAlias>()->label() === 'alternative' &&
+            $services->get<ContainerTestAliasValue>()->label() ===
+                'replacement',
+        'An explicit binding replaces its alias and redirects chains through that slot',
+    );
+    $direct = new ContainerTestAliasAlternative();
+    $services->instance<ContainerTestAlias>($direct);
+    invariant(
+        !$services->isAlias<ContainerTestAlias>() &&
+            \spl_object_hash($services->get<ContainerTestAlias>()) ===
+                \spl_object_hash($direct),
+        'An explicit instance occupies its original alias key',
+    );
+
+    $services->alias<ContainerTestAliasValue, ContainerTestAlias>();
+    $services->flush();
+    invariant(
+        !$services->isAlias<ContainerTestAlias>() &&
+            !$services->bound<ContainerTestAlias>(),
+        'Flushing the container clears its alias graph',
+    );
+}
+
+function container_alias_cycles(): void {
+    $services = new Container();
+    $services->alias<ContainerTestAliasValue, ContainerTestAlias>();
+    try {
+        $services->alias<ContainerTestAlias, ContainerTestAlias>();
+        invariant_violation('A self-alias must fail');
+    } catch (\LogicException $failure) {
+        invariant(
+            Str\contains($failure->getMessage(), 'Circular service alias'),
+            'A circular alias is rejected before changing the graph',
+        );
+    }
+    $services->bind<ContainerTestAliasValue>($container ==> {
+        $container->get<ContainerTestAlias>();
+        return new ContainerTestAliasValue('unreachable');
+    });
+    expect_container_failure(
+        () ==> {
+            $services->get<ContainerTestAlias>();
+        },
+        'Circular service dependency',
+    );
+    $services->singleton<ContainerTestAliasValue>(
+        $_ ==> new ContainerTestAliasValue('recovered'),
+    );
+    invariant(
+        $services->get<ContainerTestAlias>()->label() === 'recovered',
+        'The original alias still reaches its canonical key after cycle failures',
     );
 }
 

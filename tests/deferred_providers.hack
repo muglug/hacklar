@@ -68,6 +68,7 @@ final class FailingDeferredProvider extends ServiceProvider {
         $probe->events[] = 'failing register';
         $nested = $this->app->service<OtherDeferredService>();
         $this->app->withServices($services ==> {
+            $services->alias<DeferredService, FirstDeferredAlias>();
             $services->afterResolving<DeferredService>((
                 $_value,
                 $_services,
@@ -254,7 +255,8 @@ function deferred_registration_recovery(): void {
             );
         }
         invariant(
-            !$services->resolved<DeferredService>() &&
+            !$services->isAlias<FirstDeferredAlias>() &&
+                !$services->resolved<DeferredService>() &&
                 !$services->resolved<OtherDeferredService>() &&
                 $app->isDeferredService(DeferredService::class) &&
                 $app->isDeferredService(OtherDeferredService::class) &&
@@ -267,7 +269,8 @@ function deferred_registration_recovery(): void {
         invariant(
             !$app->isDeferredService(DeferredService::class) &&
                 !$app->isDeferredService(OtherDeferredService::class) &&
-                $services->get<DeferredService>() ===
+                $services->isAlias<FirstDeferredAlias>() &&
+                $services->get<FirstDeferredAlias>() ===
                     $app->service<DeferredService>(),
             'Preloading retries and leaves the successfully resolved service available',
         );
@@ -362,6 +365,29 @@ function deferred_extenders_are_lazy(): void {
     );
 }
 
+function deferred_container_alias(): void {
+    $probe = new DeferredProbe();
+    $app = deferred_aliases_application($probe);
+    $app->withServices($services ==> {
+        $services->alias<DeferredService, FirstDeferredAlias>();
+        invariant(
+            $services->bound<FirstDeferredAlias>() &&
+                !$services->resolved<FirstDeferredAlias>() &&
+                $probe->events === vec[],
+            'An alias exposes a deferred target without activating it',
+        );
+        $aliased = $services->get<FirstDeferredAlias>();
+        invariant(
+            $services->isAlias<FirstDeferredAlias>() &&
+                $services->resolved<FirstDeferredAlias>() &&
+                \spl_object_hash($aliased) ===
+                    \spl_object_hash($services->get<DeferredService>()) &&
+                $probe->events === vec['deferred register'],
+            'Resolving the alias activates its canonical deferred provider once',
+        );
+    });
+}
+
 <<__EntryPoint>>
 function deferred_provider_tests(): void {
     deferred_aliases_before_boot();
@@ -370,5 +396,6 @@ function deferred_provider_tests(): void {
     deferred_before_resolution_order();
     deferred_rebinding_activation();
     deferred_extenders_are_lazy();
+    deferred_container_alias();
     echo "Deferred provider registration, lifecycle, and recovery passed\n";
 }

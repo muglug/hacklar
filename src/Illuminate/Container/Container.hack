@@ -22,6 +22,12 @@ type ReboundCallback = (function(
     nonnull,
 ): void);
 
+type ServiceAlias = shape(
+    'type' => classname<nonnull>,
+    'resolve' => (function(\Illuminate\Container\Container): nonnull),
+    'accepts' => (function(nonnull): bool),
+);
+
 type ReboundRegistration = shape(
     'resolve' => (function(\Illuminate\Container\Container): nonnull),
     'callbacks' => vec<ReboundCallback>,
@@ -34,6 +40,7 @@ final class Container {
         'shared' => bool,
     )> $bindings = dict[];
     private dict<string, nonnull> $instances = dict[];
+    private dict<string, ServiceAlias> $aliases = dict[];
     private dict<string, vec<ServiceExtender>> $extenders = dict[];
     private keyset<string> $resolved = keyset[];
     private keyset<string> $resolving = keyset[];
@@ -62,11 +69,68 @@ final class Container {
         return (string)\HH\ReifiedGenerics\get_classname<T>();
     }
 
+    public function alias<
+        <<__Enforceable>> reify TTarget as nonnull,
+        reify TAlias as nonnull,
+    >(): void where TTarget as TAlias {
+        $key = self::key<TAlias>();
+        invariant(
+            !C\contains_key($this->resolving, $key) &&
+                !C\contains_key($this->notifyingRebound, $key),
+            'Cannot alias a service during resolution or rebound callbacks',
+        );
+        $type = \HH\ReifiedGenerics\get_classname<TTarget>();
+        $cursor = (string)$type;
+        while (true) {
+            if ($cursor === $key) {
+                throw new \LogicException('Circular service alias for '.$key);
+            }
+            $next = $this->aliases[$cursor] ?? null;
+            if ($next is null) break;
+            $cursor = (string)$next['type'];
+        }
+        $this->aliases[$key] = shape(
+            'type' => $type,
+            'resolve' => (
+                \Illuminate\Container\Container $container,
+            ): nonnull ==> $container->make<TTarget>(),
+            'accepts' => (nonnull $value): bool ==> $value is TTarget,
+        );
+    }
+
+    public function isAlias<reify T as nonnull>(): bool {
+        return C\contains_key($this->aliases, self::key<T>());
+    }
+
+    public function getAlias<reify T as nonnull>(): classname<nonnull> {
+        $type = \HH\ReifiedGenerics\get_classname<T>();
+        $target = $this->aliasTarget((string)$type);
+        return $target is nonnull ? $target['type'] : $type;
+    }
+
+    private function aliasTarget(string $key): ?ServiceAlias {
+        $target = null;
+        while (true) {
+            $alias = $this->aliases[$key] ?? null;
+            if ($alias is null) return $target;
+            $target = $alias;
+            $key = (string)$alias['type'];
+        }
+    }
+
+    private function canonicalKey(string $key, ?ServiceAlias $target): string {
+        return $target is nonnull ? (string)$target['type'] : $key;
+    }
+
     public function bound<reify T as nonnull>(): bool {
-        $key = self::key<T>();
+        return $this->boundKey(self::key<T>());
+    }
+
+    private function boundKey(string $key): bool {
         if (
             C\contains_key($this->bindings, $key) ||
-            C\contains_key($this->instances, $key)
+            C\contains_key($this->instances, $key) ||
+            C\contains_key($this->aliases, $key)
         ) return true;
         return $this->hasPendingDeferred($key);
     }
@@ -81,7 +145,7 @@ final class Container {
     }
 
     public function resolved<reify T as nonnull>(): bool {
-        $key = self::key<T>();
+        $key = (string)$this->getAlias<T>();
         return C\contains_key($this->resolved, $key) ||
             C\contains_key($this->instances, $key);
     }
@@ -106,6 +170,7 @@ final class Container {
             'Cannot rebind a service during rebound callbacks',
         );
         unset($this->instances[$key]);
+        unset($this->aliases[$key]);
         $this->bindings[$key] =
             shape('factory' => $factory, 'shared' => $shared);
         if (C\contains_key($this->resolved, $key)) $this->rebound($key);
@@ -142,6 +207,7 @@ final class Container {
         );
         $notify = C\contains_key($this->reboundRegistrations, $key) &&
             $this->bound<T>();
+        unset($this->aliases[$key]);
         $this->instances[$key] = $value;
         if ($notify) $this->rebound($key);
     }
@@ -149,7 +215,9 @@ final class Container {
     public function extend<<<__Enforceable>> reify T as nonnull>(
         (function(T, \Illuminate\Container\Container): T) $extender,
     ): void {
-        $key = self::key<T>();
+        $requested = self::key<T>();
+        $target = $this->aliasTarget($requested);
+        $key = $this->canonicalKey($requested, $target);
         invariant(
             !C\contains_key($this->resolving, $key),
             'Cannot extend a service during resolution',
@@ -163,7 +231,14 @@ final class Container {
         if ($instance is nonnull) {
             $this->resolving[] = $key;
             try {
-                $this->instances[$key] = $extender($instance as T, $this);
+                $replacement = $extender($instance as T, $this);
+                invariant(
+                    $target is null || ($target['accepts'])($replacement),
+                    'Extender for %s must return the aliased type %s',
+                    $requested,
+                    $key,
+                );
+                $this->instances[$key] = $replacement;
             } finally {
                 unset($this->resolving[$key]);
             }
@@ -180,17 +255,21 @@ final class Container {
     }
 
     public function forgetExtenders<reify T as nonnull>(): void {
-        unset($this->extenders[self::key<T>()]);
+        unset($this->extenders[(string)$this->getAlias<T>()]);
     }
 
     public function rebinding<<<__Enforceable>> reify T as nonnull>(
         (function(\Illuminate\Container\Container, T): void) $callback,
     ): ?T {
-        $key = self::key<T>();
+        $requested = self::key<T>();
+        $target = $this->aliasTarget($requested);
+        $key = $this->canonicalKey($requested, $target);
+        $resolve = $target is nonnull
+            ? $target['resolve']
+            : (\Illuminate\Container\Container $container): nonnull ==>
+                $container->make<T>();
         $this->reboundRegistrations[$key] ??= shape(
-            'resolve' => (
-                \Illuminate\Container\Container $container,
-            ): nonnull ==> $container->make<T>(),
+            'resolve' => $resolve,
             'callbacks' => vec[],
         );
         $this->reboundRegistrations[$key]['callbacks'][] = (
@@ -200,7 +279,7 @@ final class Container {
             $callback($container, $value as T);
         };
 
-        return $this->bound<T>() ? $this->make<T>() : null;
+        return $this->boundKey($key) ? $resolve($this) as T : null;
     }
 
     public function refresh<<<__Enforceable>> reify T as nonnull>(
@@ -249,7 +328,7 @@ final class Container {
     public function beforeResolving<reify T as nonnull>(
         BeforeResolutionCallback $callback,
     ): void {
-        $key = self::key<T>();
+        $key = (string)$this->getAlias<T>();
         $this->beforeResolvingCallbacks[$key] ??= vec[];
         $this->beforeResolvingCallbacks[$key][] = $callback;
     }
@@ -263,17 +342,23 @@ final class Container {
     public function resolving<<<__Enforceable>> reify T as nonnull>(
         (function(T, \Illuminate\Container\Container): void) $callback,
     ): void {
-        $key = self::key<T>();
+        $requested = self::key<T>();
+        $target = $this->aliasTarget($requested);
+        $key = $this->canonicalKey($requested, $target);
         $this->resolvingCallbacks[$key] ??= vec[];
-        $this->resolvingCallbacks[$key][] = self::forService<T>($callback);
+        $this->resolvingCallbacks[$key][] =
+            self::forService<T>($callback, $target);
     }
 
     public function afterResolving<<<__Enforceable>> reify T as nonnull>(
         (function(T, \Illuminate\Container\Container): void) $callback,
     ): void {
-        $key = self::key<T>();
+        $requested = self::key<T>();
+        $target = $this->aliasTarget($requested);
+        $key = $this->canonicalKey($requested, $target);
         $this->afterResolvingCallbacks[$key] ??= vec[];
-        $this->afterResolvingCallbacks[$key][] = self::forService<T>($callback);
+        $this->afterResolvingCallbacks[$key][] =
+            self::forService<T>($callback, $target);
     }
 
     public function resolvingAny(ResolutionCallback $callback): void {
@@ -286,12 +371,17 @@ final class Container {
 
     private static function forService<<<__Enforceable>> reify T as nonnull>(
         (function(T, \Illuminate\Container\Container): void) $callback,
+        ?ServiceAlias $target,
     ): ResolutionCallback {
         return (
             nonnull $value,
             \Illuminate\Container\Container $container,
         ): void ==> {
-            if ($value is T) $callback($value, $container);
+            if (
+                $value is T && ($target is null || ($target['accepts'])($value))
+            ) {
+                $callback($value, $container);
+            }
         };
     }
 
@@ -347,6 +437,9 @@ final class Container {
     public function make<<<__Enforceable>> reify T as nonnull>(): T {
         $type = \HH\ReifiedGenerics\get_classname<T>();
         $key = (string)$type;
+        $target = $this->aliasTarget($key);
+        if ($target is nonnull) return ($target['resolve'])($this) as T;
+
         if (C\contains_key($this->reboundPending, $key)) {
             return $this->resolve<T>($type, $key);
         }
@@ -409,6 +502,7 @@ final class Container {
     public function registerBindings((function(): void) $register): void {
         $bindings = $this->bindings;
         $instances = $this->instances;
+        $aliases = $this->aliases;
         $extenders = $this->extenders;
         $resolved = $this->resolved;
         $globalBeforeResolvingCallbacks = $this->globalBeforeResolvingCallbacks;
@@ -424,6 +518,7 @@ final class Container {
         } catch (\Throwable $failure) {
             $this->bindings = $bindings;
             $this->instances = $instances;
+            $this->aliases = $aliases;
             $this->extenders = $extenders;
             $this->resolved = $resolved;
             $this->globalBeforeResolvingCallbacks =
@@ -454,6 +549,7 @@ final class Container {
             'Cannot flush the container during resolution',
         );
         $this->bindings = dict[];
+        $this->aliases = dict[];
         $this->forgetInstances();
         $this->resolved = keyset[];
     }
