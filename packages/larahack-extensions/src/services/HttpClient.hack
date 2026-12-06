@@ -5,6 +5,9 @@ type ClientResponse = shape(
   'status' => int,
   'body' => string,
   ?'headers' => dict<string, vec<string>>,
+  ?'reason' => string,
+  ?'protocol_version' => string,
+  ?'handler_stats' => dict<string, mixed>,
 );
 
 interface HttpClient {
@@ -261,13 +264,18 @@ final class CurlClient
     $handle = await $this->configure($method, $url, $headers, $body, $upload);
     try {
       $fields = new \HH\Lib\Ref<dict<string, vec<string>>>(dict[]);
+      $statusLine = new \HH\Lib\Ref(tuple('1.1', ''));
       invariant(
         \curl_setopt($handle, \CURLOPT_HEADERFUNCTION, (
           resource $_,
           string $line,
         ) ==> {
-          if (Str\starts_with($line, 'HTTP/')) $fields->value = dict[];
-          else {
+          if (Str\starts_with($line, 'HTTP/')) {
+            $fields->value = dict[];
+            $parts = Str\split(Str\trim($line), ' ', 3);
+            $statusLine->value =
+              tuple(Str\slice($parts[0], 5), $parts[2] ?? '');
+          } else {
             $parts = Str\split($line, ':', 2);
             $value = $parts[1] ?? null;
             if ($value is nonnull) {
@@ -311,9 +319,19 @@ final class CurlClient
         );
       }
       await self::perform($handle, $deadline);
+      list($protocolVersion, $reason) = $statusLine->value;
+      $stats = dict[];
+      $info = \curl_getinfo($handle);
+      if ($info is dict<_, _>) {
+        foreach ($info as $name => $value)
+          if ($name is string) $stats[$name] = $value;
+      }
       return shape(
         'headers' => $fields->value,
         'status' => \curl_getinfo($handle, \CURLINFO_HTTP_CODE) as int,
+        'reason' => $reason,
+        'protocol_version' => $protocolVersion,
+        'handler_stats' => $stats,
         'body' =>
           $receive is null ? (string)\curl_multi_getcontent($handle) : '',
       );

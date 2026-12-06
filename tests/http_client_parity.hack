@@ -189,6 +189,60 @@ async function http_client_response_contract(): Awaitable<void> {
   );
   http_client_status_contract();
   http_client_error_contract($response);
+  await http_client_exception_message_contract();
+}
+
+async function http_client_exception_message_contract(): Awaitable<void> {
+  $wire = new \Lara\Testing\FakeHttpClient(
+    $_ ==> shape(
+      'status' => 422,
+      'reason' => 'Custom Failure',
+      'protocol_version' => '2',
+      'headers' => dict['Set-Cookie' => vec['first=1', 'second=2']],
+      'body' => 'fixture error',
+    ),
+  );
+  $request = new Client\PendingRequest($wire, 'https://parity.test');
+  $message = 'HTTP request returned status code 422';
+  try {
+    Client\RequestException::truncateAt(7);
+    $global = (await $request->get('/invalid'))->toException() as nonnull;
+    invariant(
+      $global->getMessage() === $message.":\nfixture (truncated...)\n",
+      'The global truncation policy summarizes the buffered body',
+    );
+    Client\RequestException::truncateAt(3);
+    invariant(
+      !$global->report() &&
+        $global->hasBeenSummarized &&
+        $global->getMessage() === $message.":\nfix (truncated...)\n",
+      'Report recomputes the summary from the current global policy once',
+    );
+    Client\RequestException::dontTruncate();
+    $limited = await $request->truncateExceptionsAt(5)->get('/invalid');
+    invariant(
+      $limited->toException()?->getMessage() ===
+        $message.":\nfixtu (truncated...)\n",
+      'Pending request policy overrides the global setting',
+    );
+    $full = await $request->dontTruncateExceptions()->get('/invalid');
+    invariant(
+      $full->toException()?->getMessage() ===
+        $message.
+        ":\nHTTP/2 422 Custom Failure\r\n".
+        "Set-Cookie: first=1\r\nSet-Cookie: second=2\r\n\r\nfixture error\n",
+      'Untruncated messages contain the status line, headers and body',
+    );
+  } finally {
+    Client\RequestException::truncate();
+  }
+
+  $binary = new Client\Response(shape('status' => 422, 'body' => "\x00\xff"));
+  invariant(
+    $binary->toException()?->getMessage() === $message &&
+      $binary->reason() === 'Unprocessable Entity',
+    'Binary bodies are omitted from summaries and missing status text has a default',
+  );
 }
 
 function http_client_status_contract(): void {

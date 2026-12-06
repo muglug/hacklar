@@ -13,6 +13,7 @@ final class PendingRequest {
   private bool $retryThrow = true;
   private ?int $totalTimeoutMs = null;
   private ?RetryWhen $retryCondition = null;
+  private ?ExceptionTruncation $truncateExceptionsAt = null;
   private dict<string, string> $defaults = dict[];
   public function __construct(
     private \Lara\HttpClient $client,
@@ -80,23 +81,21 @@ final class PendingRequest {
       $method,
       $client ==>
         \Lara\HttpStreams::open($client, $method, $url, $this->defaults, $body),
-      self::describeStream<>,
+      $response ==> $this->describeStream($response),
       (\Lara\StreamResponse $response) ==> $response['body']->close(),
     );
     if ($this->successOnly) {
-      $response = self::describeStream($reply);
+      $response = $this->describeStream($reply);
       if (!$response->successful()) {
         $reply['body']->close();
-        throw new RequestException($response);
+        throw new RequestException($response, $this->truncateExceptionsAt);
       }
     }
     return $reply;
   }
 
-  private static function describeStream(
-    \Lara\StreamResponse $response,
-  ): Response {
-    return new Response(shape(
+  private function describeStream(\Lara\StreamResponse $response): Response {
+    return $this->newResponse(shape(
       'status' => $response['status'],
       'headers' => $response['headers'],
       'body' => '',
@@ -111,14 +110,32 @@ final class PendingRequest {
     $url = $this->url($path);
     $reply = await $this->attempt(
       $method,
-      async $client ==> new Response(
+      async $client ==> $this->newResponse(
         await $client->request($method, $url, $this->defaults, $body),
       ),
       (Response $response) ==> $response,
     );
     if ($this->successOnly && !$reply->successful())
-      throw new RequestException($reply);
+      throw new RequestException($reply, $this->truncateExceptionsAt);
     return $reply;
+  }
+
+  protected function newResponse(\Lara\ClientResponse $response): Response {
+    $result = new Response($response);
+    $length = $this->truncateExceptionsAt;
+    if ($length is int) return $result->truncateExceptionsAt($length);
+    if ($length === false) return $result->dontTruncateExceptions();
+    return $result;
+  }
+
+  public function truncateExceptionsAt(int $length): this {
+    $this->truncateExceptionsAt = $length;
+    return $this;
+  }
+
+  public function dontTruncateExceptions(): this {
+    $this->truncateExceptionsAt = false;
+    return $this;
   }
 
   private async function attempt<T>(

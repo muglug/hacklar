@@ -138,8 +138,13 @@ async function network_client_test(): Awaitable<void> {
     invariant_violation('Unsuccessful status accepted');
   } catch (\Illuminate\Http\Client\RequestException $error) {
     invariant(
-      $error->response->body() === 'missing',
-      'Buffered status error captures the response body',
+      $error->response->body() === 'missing' &&
+        $error->response->reason() === 'Not Found' &&
+        $error->response->effectiveUri() === $url.'/missing' &&
+        ($error->response->handlerStats()['http_code'] ?? null) === 404 &&
+        $error->getMessage() ===
+          "HTTP request returned status code 404:\nmissing\n",
+      'Buffered status errors retain the wire metadata and summarize the response body',
     );
   }
   $reply = await $pending->open('GET', '/truncated');
