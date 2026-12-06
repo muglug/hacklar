@@ -10,6 +10,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
     use \Illuminate\Database\Eloquent\Concerns\HasGlobalScopes<TFields, TModel>;
     use \Illuminate\Database\Eloquent\Concerns\HasRelationships<TModel>;
     use \Illuminate\Database\Eloquent\Concerns\HasTimestamps;
+    use \Illuminate\Database\Eloquent\Concerns\HidesAttributes;
 
     protected static bool $modelsShouldPreventSilentlyDiscardingAttributes =
         false;
@@ -26,6 +27,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
 
     public function __construct(protected \Lara\Executor $connection) {
         $this->initializeHasTimestamps();
+        $this->initializeHidesAttributes();
     }
 
     public function fill(TUpdate $_attributes): this {

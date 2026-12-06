@@ -11,6 +11,10 @@
       "hack": "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.hack",
       "php": "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.php"
     },
+    "Illuminate\\Database\\Eloquent\\Concerns\\HidesAttributes": {
+      "hack": "src/Illuminate/Database/Eloquent/Concerns/HidesAttributes.hack",
+      "php": "src/Illuminate/Database/Eloquent/Concerns/HidesAttributes.php"
+    },
     "Illuminate\\Database\\Eloquent\\Concerns\\HasEvents": {
       "hack": "src/Illuminate/Database/Eloquent/Concerns/HasEvents.hack",
       "php": "src/Illuminate/Database/Eloquent/Concerns/HasEvents.php"

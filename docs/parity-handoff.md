@@ -52,17 +52,18 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `45239d6`: soft-delete builders expose typed `restoreOrCreate()` and `createOrRestore()`. Duplicate-key fallback reads on the primary and runs the existing restore lifecycle on the same model instance.
 - `92395b6`: requests expose typed presence, filled-value, and subset methods. Keyed input and client response JSON share wildcard navigation, and request presence includes uploaded files.
 - `ed3c194`: global and route middleware use the typed asynchronous pipeline and preserve the HTTP exception boundary.
-- Soft-delete creation attempts use savepoints inside an active transaction. Failed listener writes and commit callbacks roll back while the returned model stays attached to its original executor.
+- `b7c750b`: soft-delete creation attempts use savepoints inside an active transaction. Failed listener writes and commit callbacks roll back while the returned model stays attached to its original executor.
+- The model's hidden and visible attributes are applied before casting in `attributesToArray()`. Class defaults and per-instance overrides preserve the underlying attribute values.
 
-All seven CI jobs passed through `92395b6` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `ed3c194` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 147 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity.json` maps 148 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 258 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,838 unresolved structural findings**. The latest checkpoint implements the builder's typed savepoint callback. The auditor does not yet compare enum members such as `WorkerStopReason`.
+- `laravel-parity-baseline.json` records **9,843 unresolved structural findings**. The latest map covers attribute visibility. The auditor does not yet compare enum members such as `WorkerStopReason`.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.

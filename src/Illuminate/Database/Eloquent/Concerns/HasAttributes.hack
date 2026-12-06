@@ -20,6 +20,8 @@ trait HasAttributes<TFields> {
     ): \Lara\Column<T>;
     abstract public function getCasts(): dict<string, string>;
     abstract protected function castAttribute(string $key, mixed $value): mixed;
+    abstract public function getHidden()[]: vec<string>;
+    abstract public function getVisible()[]: vec<string>;
 
     protected function writePublicAttribute(
         string $_name,
@@ -81,6 +83,36 @@ trait HasAttributes<TFields> {
             ) $attributes[$name] = $value;
         }
         return $attributes;
+    }
+
+    public function attributesToArray(): dict<string, mixed> {
+        $casts = $this->getCasts();
+        $attributes = $this->getArrayableAttributes();
+        foreach ($attributes as $key => $value) {
+            if (C\contains_key($casts, $key)) {
+                $attributes[$key] = $this->castAttribute($key, $value);
+            }
+        }
+        return $attributes;
+    }
+
+    protected function getArrayableAttributes()[]: dict<string, \Lara\Scalar> {
+        return $this->getArrayableItems($this->getAttributes());
+    }
+
+    protected function getArrayableItems<TValue>(
+        dict<string, TValue> $values,
+    )[]: dict<string, TValue> {
+        $visible = keyset($this->getVisible());
+        $hidden = keyset($this->getHidden());
+        $selected = dict[];
+        foreach ($values as $key => $value) {
+            if (
+                (C\is_empty($visible) || C\contains($visible, $key)) &&
+                !C\contains($hidden, $key)
+            ) $selected[$key] = $value;
+        }
+        return $selected;
     }
 
     public function getDateFormat(): string {

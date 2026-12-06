@@ -29,6 +29,60 @@ final class SnapshotUser extends Models\Users {
     public vec<string> $tags = vec['original'];
 }
 
+final class VisibleUser extends Models\Users {
+    const vec<string> HIDDEN = vec['email'];
+    const vec<string> VISIBLE = vec['id', 'name', 'email'];
+}
+
+function model_attribute_visibility(\Lara\Executor $db): void {
+    $user = new VisibleUser($db);
+    $user->setRawAttributes(
+        dict[
+            'id' => '12',
+            'name' => 'Ada',
+            'email' => 'ada@example.test',
+            'bio' => null,
+            'score' => 4,
+        ],
+        true,
+    );
+    $user->name = 'Updated';
+    invariant(
+        $user->attributesToArray() === dict['id' => 12, 'name' => 'Updated'],
+        'Visible attributes use typed casts, current properties and hidden precedence',
+    );
+
+    $draft = clone $user;
+    $draft->makeVisibleIf($model ==> $model->id === 12, 'email')
+        ->makeVisible('bio')
+        ->makeHiddenIf(false, 'name')
+        ->makeHidden('id', 'id');
+    invariant(
+        $draft->attributesToArray() ===
+            dict[
+                'name' => 'Updated',
+                'email' => 'ada@example.test',
+                'bio' => null,
+            ] &&
+            $draft->getHidden() === vec['id'] &&
+            $user->getHidden() === vec['email'] &&
+            $user->getVisible() === vec['id', 'name', 'email'] &&
+            ($user->getAttributes()['email'] ?? null) === 'ada@example.test',
+        'Visibility changes are independent across clones and preserve nullable and stored attributes',
+    );
+
+    $secret = new Models\Secrets($db);
+    $secret->setRawAttributes(
+        dict['secret_key' => 'fixture', 'contents' => 'opaque bytes'],
+    );
+    $secret->setVisible(vec[])->setHidden(vec['contents']);
+    invariant(
+        $secret->attributesToArray() === dict['secret_key' => 'fixture'] &&
+            ($secret->getAttributes()['contents'] ?? null) === 'opaque bytes',
+        'Hidden encrypted values are filtered before decryption',
+    );
+}
+
 function edit_model_clone(SnapshotUser $model): SnapshotUser {
     $draft = clone $model;
     $draft->note = 'draft';
@@ -64,6 +118,7 @@ async function model_instance_tests(): Awaitable<void> {
             )
     );
     try {
+        model_attribute_visibility($db);
         await $db->execute(Lara\Sql::raw(
             'CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, name VARCHAR(120) NOT NULL, email VARCHAR(255) NOT NULL, bio TEXT, score INTEGER NOT NULL DEFAULT 0)',
         ));
