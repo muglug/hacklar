@@ -25,6 +25,8 @@ abstract class Builder<TFields, TModel> {
     abstract const string TABLE;
     abstract const vec<string> FIELDS;
     abstract const vec<string> PRIMARY_KEY;
+    const vec<string> UPDATE_FIELDS = vec[];
+    const dict<string, string> ENCRYPTED = dict[];
     abstract protected function column<T>(
         Label<TFields, \Lara\Column<T>> $key,
     ): \Lara\Column<T>;
@@ -1106,10 +1108,29 @@ abstract class Builder<TFields, TModel> {
             ->then(\Lara\Sql::raw(' AS lara_write_rows)'));
     }
 
+    protected function addUpdatedAtColumn(
+        dict<string, \Lara\Scalar> $values,
+    ): dict<string, \Lara\Scalar> {
+        $model = $this->getModel();
+        if (!($model is Model<_, _, _, _>) || !$model->usesTimestamps())
+            return $values;
+        $column = $model->getUpdatedAtColumn();
+        if (
+            $column is nonnull &&
+            C\contains(static::UPDATE_FIELDS, $column) &&
+            !C\contains_key(static::ENCRYPTED, $column) &&
+            !C\contains_key($values, $column)
+        ) {
+            $values[$column] = $model->freshTimestampString();
+        }
+        return $values;
+    }
+
     protected async function updateFields(
         dict<string, \Lara\Scalar> $values,
     ): Awaitable<int> {
         $builder = $this->applyScopes();
+        $values = $builder->addUpdatedAtColumn($values);
         $sql = \Lara\Sql::raw('UPDATE ')
             ->then(\Lara\Sql::identifier(static::TABLE))
             ->then(\Lara\Sql::raw(' SET '))

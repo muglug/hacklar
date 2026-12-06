@@ -689,7 +689,6 @@
     "missing_method:Illuminate\\Database\\Eloquent\\Builder::addSelect": "021da658ff92615139ed227ab34721b5524bbd0227028062865ab2f71225bf64",
     "missing_method:Illuminate\\Database\\Eloquent\\Builder::addTimestampsToUpsertValues": "8b032119b1fe81e4fca321e8bf7cccb9f85f8a78844d3c4809edb74a545362ce",
     "missing_method:Illuminate\\Database\\Eloquent\\Builder::addUniqueIdsToUpsertValues": "bff96cb5232e04f4767e0d2be6020b64c346c7e9a2404a1e78f610482c84c4d4",
-    "missing_method:Illuminate\\Database\\Eloquent\\Builder::addUpdatedAtColumn": "0f40820594106b931aeeb22d2955279d1d505067c613ebd1c361b9a35e2a8c80",
     "missing_method:Illuminate\\Database\\Eloquent\\Builder::addUpdatedAtToUpsertColumns": "c24506c55cc90222f59864eccfbe39813251dc3130d8da19ebf312d8b1985c77",
     "missing_method:Illuminate\\Database\\Eloquent\\Builder::addWhereCountQuery": "6bcd6fddc6c8637af06ec7bdaf6758b8289a5284928b2d53ff2d599b95830a2c",
     "missing_method:Illuminate\\Database\\Eloquent\\Builder::addWhereExistsQuery": "a1eddb2c28a73dc628fced13cf4760badf1e85994cc3fb1578c21ad0287cb99e",

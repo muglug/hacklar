@@ -3,6 +3,7 @@ namespace Lara\Test;
 use namespace App\Models;
 use namespace Lara;
 use type HH\Lib\Ref;
+use type Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class TimestampedUser extends Models\Users {
     const bool TIMESTAMPS = true;
@@ -39,6 +40,16 @@ final class TimestampedUser extends Models\Users {
         if ($event === 'updating' && $score is nonnull)
             $this->setAttribute(#score, $score);
         return Lara\EventDecision::allow();
+    }
+}
+
+final class TimestampedPost extends Models\Posts {
+    const bool TIMESTAMPS = true;
+    const ?string UPDATED_AT = 'metadata';
+
+    <<__Override>>
+    public function freshTimestamp(): \DateTimeImmutable {
+        return new \DateTimeImmutable('2024-01-02T00:00:00Z');
     }
 }
 
@@ -199,8 +210,115 @@ async function model_timestamp_tests(): Awaitable<void> {
                 $persisted->getAttribute(#score) === 6,
             'Timestamp and suppressed writes persist on the database',
         );
+        await bulk_timestamped_updates($user);
+        await relation_timestamped_updates($user);
         echo "Eloquent model timestamps passed\n";
     } finally {
         await $db->close();
     }
+}
+
+async function bulk_timestamped_updates(
+    TimestampedUser $user,
+): Awaitable<void> {
+    $db = $user->getConnection();
+    $user->clock->advance(60);
+    $user->events->value = vec[];
+    $registered = TimestampedUser::getAllGlobalScopes();
+    TimestampedUser::addGlobalScope('named-rows', $query ==> {
+        $query->where(#id, 1);
+    });
+    try {
+        $query = $user->newQuery()->whereIn(#id, vec[1, 2]);
+        $affected = await $query->update(shape('score' => 8));
+        $updated = await Models\Users::query($db)->findOrFail(1);
+        $other = await Models\Users::query($db)->findOrFail(2);
+        invariant(
+            $affected === 1 &&
+                $updated->name === '2024-01-01 00:05:00' &&
+                $updated->score === 8 &&
+                $updated->bio === '2024-01-01 00:00:00' &&
+                $other->name === '2011-04-05 00:00:00' &&
+                $user->name === '2024-01-01 00:04:00' &&
+                $user->events->value === vec[],
+            'Bulk updates use the query model clock and global scopes without changing the attached instance',
+        );
+
+        $affected = await TimestampedUser::withoutTimestamps(async () ==> {
+            await $query->update(shape('score' => 9));
+            $unchanged = await Models\Users::query($db)->findOrFail(1);
+            invariant(
+                $unchanged->name === '2024-01-01 00:05:00' &&
+                    $unchanged->score === 9,
+                'A query built outside the suppression honors it at execution',
+            );
+            return await $query->update(shape('name' => '2012-03-04 00:00:00'));
+        });
+        $supplied = await Models\Users::query($db)->findOrFail(1);
+        invariant(
+            $affected === 1 && $supplied->name === '2012-03-04 00:00:00',
+            'An explicit query timestamp survives timestamp suppression',
+        );
+    } finally {
+        TimestampedUser::setAllGlobalScopes($registered);
+    }
+
+    // MySQL cannot reopen the temporary table in the write subquery.
+    if ($db->dialect() === Lara\Dialect::SQLITE) {
+        $limited = await $user->newQuery()
+            ->orderBy(#id, Lara\Direction::DESC)
+            ->limit(1)
+            ->update(shape());
+        $first = await Models\Users::query($db)->findOrFail(1);
+        $last = await Models\Users::query($db)->findOrFail(2);
+        invariant(
+            $limited === 1 &&
+                $first->name === '2012-03-04 00:00:00' &&
+                $last->name === '2024-01-01 00:05:00',
+            'An ordered limited update can write only the implicit timestamp',
+        );
+    }
+}
+
+async function relation_timestamped_updates(
+    TimestampedUser $user,
+): Awaitable<void> {
+    $db = $user->getConnection();
+    await $db->execute(Lara\Sql::raw(
+        'CREATE TEMPORARY TABLE posts (id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, rating DOUBLE, metadata TEXT)',
+    ));
+    await Models\Posts::insertMany($db, vec[
+        shape('id' => 1, 'user_id' => 1, 'title' => 'First'),
+        shape('id' => 2, 'user_id' => 2, 'title' => 'Second'),
+    ]);
+    $related = new TimestampedPost($db);
+    $relation = new HasMany<
+        Models\PostsFields,
+        Models\Posts,
+        TimestampedUser,
+        Models\PostsQuery,
+        int,
+    >(
+        $related->newQuery(),
+        $user,
+        Models\PostsFields::user_id,
+        'id',
+        () ==> $user->getKey(),
+    );
+    $updated = await $relation->getQuery()->update(shape('title' => 'Updated'));
+    $post = await Models\Posts::query($db)->findOrFail(1);
+    $other = await Models\Posts::query($db)->findOrFail(2);
+    invariant(
+        $updated === 1 &&
+            $post->title === 'Updated' &&
+            $post->metadata === '2024-01-02 00:00:00' &&
+            $other->metadata is null,
+        'Relation updates timestamp the matching child rows only',
+    );
+    $explicit = await $relation->getQuery()->update(shape('metadata' => null));
+    $cleared = await Models\Posts::query($db)->findOrFail(1);
+    invariant(
+        $explicit === 1 && $cleared->metadata is null,
+        'An explicitly supplied null update timestamp is preserved',
+    );
 }
