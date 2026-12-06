@@ -3,8 +3,8 @@ namespace Lara\Test;
 use namespace Lara;
 
 async function typed_workflow_token_rejects_mismatched_resume(
-  Lara\JobQueue $queue,
+    Lara\JobQueue $queue,
 ): Awaitable<void> {
-  $token = new Lara\TypedWorkflowToken<int>('approval.count');
-  await $token->resume($queue, 'three');
+    $token = new Lara\TypedWorkflowToken<int>('approval.count');
+    await $token->resume($queue, 'three');
 }

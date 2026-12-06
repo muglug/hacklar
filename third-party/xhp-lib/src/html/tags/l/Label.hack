@@ -12,25 +12,22 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class label
-  extends element
-  implements
-    Category\Phrase,
-    Category\Flow,
-    Category\Interactive {
-  use XHPChild\Validation;
-  attribute
-    string for,
-    string form;
+    extends element
+    implements Category\Phrase, Category\Flow, Category\Interactive {
+    use XHPChild\Validation;
+    attribute
+        string for,
+        string form;
 
-  // may not contain label
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(
-      XHPChild\any_of(
-        XHPChild\pcdata(),
-        XHPChild\of_type<Category\Phrase>(),
-      ),
-    );
-  }
+    // may not contain label
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(
+            XHPChild\any_of(
+                XHPChild\pcdata(),
+                XHPChild\of_type<Category\Phrase>(),
+            ),
+        );
+    }
 
-  protected string $tagName = 'label';
+    protected string $tagName = 'label';
 }

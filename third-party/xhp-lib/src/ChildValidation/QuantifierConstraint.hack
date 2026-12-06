@@ -10,27 +10,28 @@
 namespace Facebook\XHP\ChildValidation;
 
 abstract class QuantifierConstraint<T as Constraint>
-  implements LegacyExpression {
-  abstract const LegacyExpressionType LEGACY_EXPRESSION_TYPE;
+    implements LegacyExpression {
+    abstract const LegacyExpressionType LEGACY_EXPRESSION_TYPE;
 
-  final public function __construct(private T $child) {}
+    final public function __construct(private T $child) {}
 
-  final public function legacySerialize(
-  ): (LegacyExpressionType, mixed, mixed) {
-    $inner = $this->child;
-    $as_leaf = $inner->legacySerializeAsLeaf();
-    if ($as_leaf is nonnull) {
-      return tuple(static::LEGACY_EXPRESSION_TYPE, $as_leaf[0], $as_leaf[1]);
+    final public function legacySerialize(
+    ): (LegacyExpressionType, mixed, mixed) {
+        $inner = $this->child;
+        $as_leaf = $inner->legacySerializeAsLeaf();
+        if ($as_leaf is nonnull) {
+            return
+                tuple(static::LEGACY_EXPRESSION_TYPE, $as_leaf[0], $as_leaf[1]);
+        }
+
+        return tuple(
+            static::LEGACY_EXPRESSION_TYPE,
+            LegacyConstraintType::EXPRESSION,
+            $inner->legacySerialize(),
+        );
     }
 
-    return tuple(
-      static::LEGACY_EXPRESSION_TYPE,
-      LegacyConstraintType::EXPRESSION,
-      $inner->legacySerialize(),
-    );
-  }
-
-  final public function legacySerializeAsLeaf(): null {
-    return null;
-  }
+    final public function legacySerializeAsLeaf(): null {
+        return null;
+    }
 }

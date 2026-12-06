@@ -12,10 +12,10 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\Core as x;
 
 interface HasXHPHTMLHelpers {
-  require extends x\node;
+    require extends x\node;
 
-  public function addClass(string $class): this;
-  public function conditionClass(bool $cond, string $class): this;
-  public function requireUniqueID(): string;
-  public function getID(): string;
+    public function addClass(string $class): this;
+    public function conditionClass(bool $cond, string $class): this;
+    public function requireUniqueID(): string;
+    public function getID(): string;
 }

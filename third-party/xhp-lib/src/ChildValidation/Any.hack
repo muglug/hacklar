@@ -10,11 +10,11 @@
 namespace Facebook\XHP\ChildValidation;
 
 final class Any implements Constraint {
-  public function legacySerialize(): mixed {
-    return 1;
-  }
+    public function legacySerialize(): mixed {
+        return 1;
+    }
 
-  public function legacySerializeAsLeaf(): (LegacyConstraintType, mixed) {
-    return tuple(LegacyConstraintType::ANY, null);
-  }
+    public function legacySerializeAsLeaf(): (LegacyConstraintType, mixed) {
+        return tuple(LegacyConstraintType::ANY, null);
+    }
 }

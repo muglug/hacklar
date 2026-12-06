@@ -32,23 +32,23 @@ The example assumes `$db` is a `\Illuminate\Database\Connection`. Import `App\Mo
 ```hack
 $users = Users::query($db);
 $summary = await (clone $users)->whereBetween(#score, 10, 50)
-  ->whereLike(#name, 'A%')->orderBy(#id, Direction::DESC)->limit(20)->getSummary();
+    ->whereLike(#name, 'A%')->orderBy(#id, Direction::DESC)->limit(20)->getSummary();
 // vec<UsersSummary>, with required id and name fields
 
 $names = await (clone $users)->whereIn(#id, vec[1, 2])->pluck(#name); // vec<string>
 
 await $db->transaction(async $tx ==> {
-  await Users::insert($tx, shape('id' => 2, 'name' => 'Bea', 'email' => 'bea@example.org'));
-  await Users::query($tx)->where(#id, 2)->update(shape('score' => 12));
+    await Users::insert($tx, shape('id' => 2, 'name' => 'Bea', 'email' => 'bea@example.org'));
+    await Users::query($tx)->where(#id, 2)->update(shape('score' => 12));
 });
 
 $ada = await Users::find($db, 1);
 if ($ada is nonnull) {
-  $ada->name = 'Ada Lovelace';
-  await $ada->save();
-  await $ada->update(shape('score' => 12));
-  await $ada->refresh();
-  $name = $ada->name; // string
+    $ada->name = 'Ada Lovelace';
+    await $ada->save();
+    await $ada->update(shape('score' => 12));
+    await $ada->refresh();
+    $name = $ada->name; // string
 }
 $postsByUser = await Users::loadPosts($db, await $users->get());
 ```
@@ -106,7 +106,7 @@ make verify
 DB_DATABASE=larahack_test DB_USERNAME=larahack DB_PASSWORD=... make test-mysql
 ```
 
-`make check-format` runs the same read-only Hakana formatting check as CI, including generated models and negative fixtures.
+`.hhconfig` sets four-space indentation for Hack. `make check-format` runs the same read-only Hakana formatting check as CI, including generated models, vendored Hack, and negative fixtures. Model, migration, and scaffold output follows the same config.
 
 `make verify` checks formatting, checks the project with `hh check` and Hakana, verifies that both checkers reject invalid API calls (including passing a runtime string to `Sql::raw`), checks generated-file drift, and runs the generator, SQLite, migration, and HTTP tests. The concurrency test also checks that the Hack scheduler resumes while a MySQL query is still running. The MySQL integration target creates connection-local temporary tables. It requires a database account with permission to create them.
 

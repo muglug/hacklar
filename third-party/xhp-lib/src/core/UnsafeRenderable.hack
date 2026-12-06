@@ -18,5 +18,5 @@ namespace Facebook\XHP;
  * for more information.
  */
 interface UnsafeRenderable extends \XHPChild {
-  public function toHTMLStringAsync(): Awaitable<string>;
+    public function toHTMLStringAsync(): Awaitable<string>;
 }

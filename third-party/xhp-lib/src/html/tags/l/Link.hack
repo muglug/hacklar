@@ -10,40 +10,37 @@
 namespace Facebook\XHP\HTML;
 
 final xhp class link
-  extends singleton
-  implements
-    Category\Phrase,
-    Category\Metadata,
-    Category\Flow {
-  attribute
-    string as,
-    string color,
-    enum {
-      '', //equiv to anonymous
-      'anonymous',
-      'use-credentials',
-    } crossorigin,
-    bool disabled,
-    string href,
-    string hreflang,
-    string imagesizes,
-    string imagesrcset,
-    string integrity,
-    string media,
-    enum {
-      '',
-      'no-referrer',
-      'no-referrer-when-downgrade',
-      'same-origin',
-      'origin',
-      'strict-origin',
-      'origin-when-cross-origin',
-      'strict-origin-when-cross-origin',
-      'unsafe-url',
-    } referrerpolicy,
-    string rel @required,
-    string sizes,
-    string type;
+    extends singleton
+    implements Category\Phrase, Category\Metadata, Category\Flow {
+    attribute
+        string as,
+        string color,
+        enum {
+            '', //equiv to anonymous
+            'anonymous',
+            'use-credentials',
+        } crossorigin,
+        bool disabled,
+        string href,
+        string hreflang,
+        string imagesizes,
+        string imagesrcset,
+        string integrity,
+        string media,
+        enum {
+            '',
+            'no-referrer',
+            'no-referrer-when-downgrade',
+            'same-origin',
+            'origin',
+            'strict-origin',
+            'origin-when-cross-origin',
+            'strict-origin-when-cross-origin',
+            'unsafe-url',
+        } referrerpolicy,
+        string rel @required,
+        string sizes,
+        string type;
 
-  protected string $tagName = 'link';
+    protected string $tagName = 'link';
 }

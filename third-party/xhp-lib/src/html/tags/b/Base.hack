@@ -10,9 +10,9 @@
 namespace Facebook\XHP\HTML;
 
 final xhp class base extends singleton implements Category\Metadata {
-  attribute
-    string href,
-    string target;
+    attribute
+        string href,
+        string target;
 
-  protected string $tagName = 'base';
+    protected string $tagName = 'base';
 }

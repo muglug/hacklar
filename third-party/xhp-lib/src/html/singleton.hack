@@ -16,14 +16,14 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 abstract xhp class singleton extends element {
-  use XHPChild\Validation;
+    use XHPChild\Validation;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\empty();
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\empty();
+    }
 
-  <<__Override>>
-  protected async function stringifyAsync(): Awaitable<string> {
-    return $this->renderBaseAttrs().'>';
-  }
+    <<__Override>>
+    protected async function stringifyAsync(): Awaitable<string> {
+        return $this->renderBaseAttrs().'>';
+    }
 }

@@ -10,6 +10,6 @@
 namespace Facebook\XHP\ChildValidation;
 
 final class any_number_of<T as Constraint> extends QuantifierConstraint<T> {
-  const LegacyExpressionType LEGACY_EXPRESSION_TYPE =
-    LegacyExpressionType::ANY_QUANTITY;
+    const LegacyExpressionType LEGACY_EXPRESSION_TYPE =
+        LegacyExpressionType::ANY_QUANTITY;
 }

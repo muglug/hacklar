@@ -10,13 +10,10 @@
 namespace Facebook\XHP\HTML;
 
 final xhp class template
-  extends element
-  implements
-    Category\Phrase,
-    Category\Metadata,
-    Category\Flow {
+    extends element
+    implements Category\Phrase, Category\Metadata, Category\Flow {
 
-  // The children declaration for this element is extraordinarily verbose so
-  // I leave it to you to use it appropriately.
-  protected string $tagName = 'template';
+    // The children declaration for this element is extraordinarily verbose so
+    // I leave it to you to use it appropriately.
+    protected string $tagName = 'template';
 }

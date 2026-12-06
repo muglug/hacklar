@@ -4,279 +4,292 @@ use namespace HH\Lib\{C, Str, Vec};
 
 <<__ConsistentConstruct>>
 abstract class Model<TFields, TInsert, TUpdate, TModel> {
-  use \Illuminate\Database\Eloquent\Concerns\GuardsAttributes;
-  use \Illuminate\Database\Eloquent\Concerns\HasAttributes<TFields>;
-  use \Illuminate\Database\Eloquent\Concerns\HasEvents<TModel>;
-  use \Illuminate\Database\Eloquent\Concerns\HasGlobalScopes<TFields, TModel>;
-  use \Illuminate\Database\Eloquent\Concerns\HasTimestamps;
+    use \Illuminate\Database\Eloquent\Concerns\GuardsAttributes;
+    use \Illuminate\Database\Eloquent\Concerns\HasAttributes<TFields>;
+    use \Illuminate\Database\Eloquent\Concerns\HasEvents<TModel>;
+    use \Illuminate\Database\Eloquent\Concerns\HasGlobalScopes<TFields, TModel>;
+    use \Illuminate\Database\Eloquent\Concerns\HasTimestamps;
 
-  protected static bool $modelsShouldPreventSilentlyDiscardingAttributes =
-    false;
-  protected static ?(function(
-    nonnull,
-    vec<string>,
-    MassAssignmentException,
-  ): void) $discardedAttributeViolationCallback = null;
+    protected static bool $modelsShouldPreventSilentlyDiscardingAttributes =
+        false;
+    protected static ?(function(
+        nonnull,
+        vec<string>,
+        MassAssignmentException,
+    ): void) $discardedAttributeViolationCallback = null;
 
-  public bool $wasRecentlyCreated = false;
-  protected int $perPage = 15;
-  const vec<string> INSTANCE_UPDATE_FIELDS = vec[];
-  const vec<string> INSTANCE_PRIMARY_KEY = vec[];
+    public bool $wasRecentlyCreated = false;
+    protected int $perPage = 15;
+    const vec<string> INSTANCE_UPDATE_FIELDS = vec[];
+    const vec<string> INSTANCE_PRIMARY_KEY = vec[];
 
-  public function __construct(protected \Lara\Executor $connection) {
-    $this->initializeHasTimestamps();
-  }
-
-  public function fill(TUpdate $_attributes): this {
-    throw new \LogicException('Model does not support mass assignment');
-  }
-
-  protected function fillForUpdate(TUpdate $_attributes): keyset<string> {
-    throw new \LogicException('Model does not support instance updates');
-  }
-
-  public function forceFill(TUpdate $attributes): this {
-    return static::unguarded(() ==> $this->fill($attributes));
-  }
-
-  public static function preventSilentlyDiscardingAttributes(
-    bool $value = true,
-  ): void {
-    static::$modelsShouldPreventSilentlyDiscardingAttributes = $value;
-  }
-
-  public static function preventsSilentlyDiscardingAttributes(): bool {
-    return static::$modelsShouldPreventSilentlyDiscardingAttributes;
-  }
-
-  public static function handleDiscardedAttributeViolationUsing(
-    ?(function(nonnull, vec<string>, MassAssignmentException): void) $callback,
-  ): void {
-    static::$discardedAttributeViolationCallback = $callback;
-  }
-
-  protected function fillAttributes(
-    dict<arraykey, mixed> $attributes,
-    (function(string): void) $assign,
-  ): keyset<string> {
-    $totallyGuarded = $this->totallyGuarded();
-    $fillable = $this->fillableFromArray($attributes);
-    $assigned = keyset[];
-    foreach ($fillable as $name => $_) {
-      $key = $name as string;
-      if ($this->isFillable($key)) {
-        $assign($key);
-        $assigned[] = $key;
-      } else if (
-        $totallyGuarded || static::preventsSilentlyDiscardingAttributes()
-      ) {
-        $this->handleDiscardedAttributeViolation(
-          vec[$key],
-          'Add ['.
-          $key.
-          '] to fillable property to allow mass assignment on ['.
-          \get_class($this).
-          '].',
-        );
-      }
+    public function __construct(protected \Lara\Executor $connection) {
+        $this->initializeHasTimestamps();
     }
 
-    if (
-      C\count($attributes) !== C\count($fillable) &&
-      static::preventsSilentlyDiscardingAttributes()
-    ) {
-      $keys = Vec\map(
-        Vec\diff(Vec\keys($attributes), Vec\keys($fillable)),
-        $key ==> $key as string,
-      );
-      $this->handleDiscardedAttributeViolation(
-        $keys,
-        'Add fillable property ['.
-        Str\join($keys, ', ').
-        '] to allow mass assignment on ['.
-        \get_class($this).
-        '].',
-      );
+    public function fill(TUpdate $_attributes): this {
+        throw new \LogicException('Model does not support mass assignment');
     }
-    return $assigned;
-  }
 
-  private function handleDiscardedAttributeViolation(
-    vec<string> $keys,
-    string $message,
-  ): void {
-    $exception = new MassAssignmentException($message);
-    $callback = static::$discardedAttributeViolationCallback;
-    if ($callback is null) throw $exception;
-    $callback($this, $keys, $exception);
-  }
-
-  protected async function performInsert(): Awaitable<void> {
-    throw new \LogicException('Model does not support instance inserts');
-  }
-
-  protected async function performUpdate(
-    dict<string, \Lara\Scalar> $_attributes,
-  ): Awaitable<?\Lara\RawRow> {
-    throw new \LogicException('Model does not support instance updates');
-  }
-
-  protected async function performDeleteOnModel(): Awaitable<void> {
-    throw new \LogicException('Model does not support instance deletion');
-  }
-
-  public async function fresh(): Awaitable<?this> {
-    if (!$this->exists) return null;
-    throw new \LogicException('Model does not have a primary key');
-  }
-
-  public function registerGlobalScopes<TBuilder as Builder<TFields, TModel>>(
-    TBuilder $builder,
-  ): TBuilder {
-    foreach ($this->getGlobalScopes() as $identifier => $scope)
-      $builder->withGlobalScope($identifier, $scope);
-    return $builder;
-  }
-
-  public function getPerPage(): int {
-    return $this->perPage;
-  }
-
-  public function setPerPage(int $perPage)[write_props]: this {
-    $this->perPage = $perPage;
-    return $this;
-  }
-
-  public function getConnection(): \Lara\Executor {
-    return $this->connection;
-  }
-
-  public async function newFromBuilder(
-    \Lara\RawRow $attributes,
-  ): Awaitable<this> {
-    $model = new static($this->connection);
-    $model->exists = true;
-    $model->setRawAttributes($attributes, true);
-    await $model->dispatchModelEvent('retrieved', false);
-    return $model;
-  }
-
-  public function saveQuietly(): Awaitable<bool> {
-    return static::withoutEvents(() ==> $this->save());
-  }
-
-  public async function save(): Awaitable<bool> {
-    if ($this->exists) return await $this->saveExisting(null);
-    if (!await $this->dispatchModelEvent('saving')) return false;
-    if (!await $this->dispatchModelEvent('creating')) return false;
-    if ($this->usesTimestamps()) $this->updateTimestamps();
-    await $this->performInsert();
-    $this->exists = true;
-    $this->wasRecentlyCreated = true;
-    await $this->dispatchModelEvent('created', false);
-    await $this->dispatchModelEvent('saved', false);
-    $this->syncOriginal();
-    return true;
-  }
-
-  public function updateQuietly(TUpdate $attributes): Awaitable<bool> {
-    return static::withoutEvents(() ==> $this->update($attributes));
-  }
-
-  public async function update(TUpdate $attributes): Awaitable<bool> {
-    if (!$this->exists) return false;
-    return await $this->saveExisting($this->fillForUpdate($attributes));
-  }
-
-  protected async function saveExisting(
-    ?keyset<string> $selected,
-    keyset<string> $frameworkColumns = keyset[],
-  ): Awaitable<bool> {
-    if (!await $this->dispatchModelEvent('saving')) return false;
-    $whole = $selected is null;
-    $writable = keyset(static::INSTANCE_UPDATE_FIELDS);
-    if ($selected is null) {
-      $selected = $writable;
-      foreach (static::INSTANCE_PRIMARY_KEY as $key)
-        unset($selected[$key]);
-      unset($selected['id']);
-      unset($selected['created_at']);
-      $created = $this->getCreatedAtColumn();
-      if ($created is nonnull) unset($selected[$created]);
+    protected function fillForUpdate(TUpdate $_attributes): keyset<string> {
+        throw new \LogicException('Model does not support instance updates');
     }
-    foreach ($frameworkColumns as $column) {
-      $writable[] = $column;
-      $selected[] = $column;
+
+    public function forceFill(TUpdate $attributes): this {
+        return static::unguarded(() ==> $this->fill($attributes));
     }
-    if (C\is_empty($writable) && $this->isDirty())
-      throw new \LogicException('Model does not support instance updates');
-    $persisted = null;
-    if (!C\is_empty($selected)) {
-      if (!await $this->dispatchModelEvent('updating')) return false;
-      $updated = $this->getUpdatedAtColumn();
-      if (
-        $updated is nonnull &&
-        C\contains($writable, $updated) &&
-        (!$whole || C\contains($selected, $updated)) &&
-        $this->usesTimestamps() &&
-        ($whole || !C\contains($selected, $updated))
-      ) {
-        $this->setUpdatedAt($this->freshTimestamp());
-        $selected[] = $updated;
-      }
-      $attributes = $this->getAttributes();
-      $persisted = dict[];
-      foreach ($writable as $key) {
-        if (C\contains($selected, $key) && C\contains_key($attributes, $key))
-          $persisted[$key] = $attributes[$key];
-      }
-      $row = await $this->performUpdate($persisted);
-      if ($row is null)
-        throw new \OutOfBoundsException('Model record does not exist');
-      if ($whole) {
-        $this->setRawAttributes($row);
-        $persisted = $this->getAttributes();
-        $this->syncChanges();
-      } else {
-        foreach ($persisted as $key => $_) {
-          invariant(C\contains_key($row, $key), 'Stored row omitted %s', $key);
-          $value = \Lara\Value::scalar($row[$key]);
-          $this->setRawAttribute($key, $value);
-          $persisted[$key] = $value;
+
+    public static function preventSilentlyDiscardingAttributes(
+        bool $value = true,
+    ): void {
+        static::$modelsShouldPreventSilentlyDiscardingAttributes = $value;
+    }
+
+    public static function preventsSilentlyDiscardingAttributes(): bool {
+        return static::$modelsShouldPreventSilentlyDiscardingAttributes;
+    }
+
+    public static function handleDiscardedAttributeViolationUsing(
+        ?(function(
+            nonnull,
+            vec<string>,
+            MassAssignmentException,
+        ): void) $callback,
+    ): void {
+        static::$discardedAttributeViolationCallback = $callback;
+    }
+
+    protected function fillAttributes(
+        dict<arraykey, mixed> $attributes,
+        (function(string): void) $assign,
+    ): keyset<string> {
+        $totallyGuarded = $this->totallyGuarded();
+        $fillable = $this->fillableFromArray($attributes);
+        $assigned = keyset[];
+        foreach ($fillable as $name => $_) {
+            $key = $name as string;
+            if ($this->isFillable($key)) {
+                $assign($key);
+                $assigned[] = $key;
+            } else if (
+                $totallyGuarded ||
+                static::preventsSilentlyDiscardingAttributes()
+            ) {
+                $this->handleDiscardedAttributeViolation(
+                    vec[$key],
+                    'Add ['.
+                    $key.
+                    '] to fillable property to allow mass assignment on ['.
+                    \get_class($this).
+                    '].',
+                );
+            }
         }
-        $this->syncWrittenChanges($persisted);
-      }
-      await $this->dispatchModelEvent('updated', false);
+
+        if (
+            C\count($attributes) !== C\count($fillable) &&
+            static::preventsSilentlyDiscardingAttributes()
+        ) {
+            $keys = Vec\map(
+                Vec\diff(Vec\keys($attributes), Vec\keys($fillable)),
+                $key ==> $key as string,
+            );
+            $this->handleDiscardedAttributeViolation(
+                $keys,
+                'Add fillable property ['.
+                Str\join($keys, ', ').
+                '] to allow mass assignment on ['.
+                \get_class($this).
+                '].',
+            );
+        }
+        return $assigned;
     }
-    await $this->dispatchModelEvent('saved', false);
-    if ($persisted is nonnull)
-      $this->syncPersistedAttributes($persisted, $whole);
-    return true;
-  }
 
-  protected function deletesPermanently(): bool {
-    return true;
-  }
+    private function handleDiscardedAttributeViolation(
+        vec<string> $keys,
+        string $message,
+    ): void {
+        $exception = new MassAssignmentException($message);
+        $callback = static::$discardedAttributeViolationCallback;
+        if ($callback is null) throw $exception;
+        $callback($this, $keys, $exception);
+    }
 
-  public function deleteQuietly(): Awaitable<?bool> {
-    return static::withoutEvents(() ==> $this->delete());
-  }
+    protected async function performInsert(): Awaitable<void> {
+        throw new \LogicException('Model does not support instance inserts');
+    }
 
-  public async function delete(): Awaitable<?bool> {
-    if (!$this->exists) return null;
-    if (!await $this->dispatchModelEvent('deleting')) return false;
-    await $this->performDeleteOnModel();
-    if ($this->deletesPermanently()) $this->exists = false;
-    await $this->dispatchModelEvent('deleted', false);
-    return true;
-  }
+    protected async function performUpdate(
+        dict<string, \Lara\Scalar> $_attributes,
+    ): Awaitable<?\Lara\RawRow> {
+        throw new \LogicException('Model does not support instance updates');
+    }
 
-  public async function refresh(): Awaitable<this> {
-    if (!$this->exists) return $this;
-    $fresh = await $this->fresh();
-    if ($fresh is null)
-      throw new \OutOfBoundsException('Model record does not exist');
-    $this->setRawAttributes($fresh->getAttributes(), true);
-    return $this;
-  }
+    protected async function performDeleteOnModel(): Awaitable<void> {
+        throw new \LogicException('Model does not support instance deletion');
+    }
+
+    public async function fresh(): Awaitable<?this> {
+        if (!$this->exists) return null;
+        throw new \LogicException('Model does not have a primary key');
+    }
+
+    public function registerGlobalScopes<TBuilder as Builder<TFields, TModel>>(
+        TBuilder $builder,
+    ): TBuilder {
+        foreach ($this->getGlobalScopes() as $identifier => $scope)
+            $builder->withGlobalScope($identifier, $scope);
+        return $builder;
+    }
+
+    public function getPerPage(): int {
+        return $this->perPage;
+    }
+
+    public function setPerPage(int $perPage)[write_props]: this {
+        $this->perPage = $perPage;
+        return $this;
+    }
+
+    public function getConnection(): \Lara\Executor {
+        return $this->connection;
+    }
+
+    public async function newFromBuilder(
+        \Lara\RawRow $attributes,
+    ): Awaitable<this> {
+        $model = new static($this->connection);
+        $model->exists = true;
+        $model->setRawAttributes($attributes, true);
+        await $model->dispatchModelEvent('retrieved', false);
+        return $model;
+    }
+
+    public function saveQuietly(): Awaitable<bool> {
+        return static::withoutEvents(() ==> $this->save());
+    }
+
+    public async function save(): Awaitable<bool> {
+        if ($this->exists) return await $this->saveExisting(null);
+        if (!await $this->dispatchModelEvent('saving')) return false;
+        if (!await $this->dispatchModelEvent('creating')) return false;
+        if ($this->usesTimestamps()) $this->updateTimestamps();
+        await $this->performInsert();
+        $this->exists = true;
+        $this->wasRecentlyCreated = true;
+        await $this->dispatchModelEvent('created', false);
+        await $this->dispatchModelEvent('saved', false);
+        $this->syncOriginal();
+        return true;
+    }
+
+    public function updateQuietly(TUpdate $attributes): Awaitable<bool> {
+        return static::withoutEvents(() ==> $this->update($attributes));
+    }
+
+    public async function update(TUpdate $attributes): Awaitable<bool> {
+        if (!$this->exists) return false;
+        return await $this->saveExisting($this->fillForUpdate($attributes));
+    }
+
+    protected async function saveExisting(
+        ?keyset<string> $selected,
+        keyset<string> $frameworkColumns = keyset[],
+    ): Awaitable<bool> {
+        if (!await $this->dispatchModelEvent('saving')) return false;
+        $whole = $selected is null;
+        $writable = keyset(static::INSTANCE_UPDATE_FIELDS);
+        if ($selected is null) {
+            $selected = $writable;
+            foreach (static::INSTANCE_PRIMARY_KEY as $key)
+                unset($selected[$key]);
+            unset($selected['id']);
+            unset($selected['created_at']);
+            $created = $this->getCreatedAtColumn();
+            if ($created is nonnull) unset($selected[$created]);
+        }
+        foreach ($frameworkColumns as $column) {
+            $writable[] = $column;
+            $selected[] = $column;
+        }
+        if (C\is_empty($writable) && $this->isDirty())
+            throw
+                new \LogicException('Model does not support instance updates');
+        $persisted = null;
+        if (!C\is_empty($selected)) {
+            if (!await $this->dispatchModelEvent('updating')) return false;
+            $updated = $this->getUpdatedAtColumn();
+            if (
+                $updated is nonnull &&
+                C\contains($writable, $updated) &&
+                (!$whole || C\contains($selected, $updated)) &&
+                $this->usesTimestamps() &&
+                ($whole || !C\contains($selected, $updated))
+            ) {
+                $this->setUpdatedAt($this->freshTimestamp());
+                $selected[] = $updated;
+            }
+            $attributes = $this->getAttributes();
+            $persisted = dict[];
+            foreach ($writable as $key) {
+                if (
+                    C\contains($selected, $key) &&
+                    C\contains_key($attributes, $key)
+                )
+                    $persisted[$key] = $attributes[$key];
+            }
+            $row = await $this->performUpdate($persisted);
+            if ($row is null)
+                throw new \OutOfBoundsException('Model record does not exist');
+            if ($whole) {
+                $this->setRawAttributes($row);
+                $persisted = $this->getAttributes();
+                $this->syncChanges();
+            } else {
+                foreach ($persisted as $key => $_) {
+                    invariant(
+                        C\contains_key($row, $key),
+                        'Stored row omitted %s',
+                        $key,
+                    );
+                    $value = \Lara\Value::scalar($row[$key]);
+                    $this->setRawAttribute($key, $value);
+                    $persisted[$key] = $value;
+                }
+                $this->syncWrittenChanges($persisted);
+            }
+            await $this->dispatchModelEvent('updated', false);
+        }
+        await $this->dispatchModelEvent('saved', false);
+        if ($persisted is nonnull)
+            $this->syncPersistedAttributes($persisted, $whole);
+        return true;
+    }
+
+    protected function deletesPermanently(): bool {
+        return true;
+    }
+
+    public function deleteQuietly(): Awaitable<?bool> {
+        return static::withoutEvents(() ==> $this->delete());
+    }
+
+    public async function delete(): Awaitable<?bool> {
+        if (!$this->exists) return null;
+        if (!await $this->dispatchModelEvent('deleting')) return false;
+        await $this->performDeleteOnModel();
+        if ($this->deletesPermanently()) $this->exists = false;
+        await $this->dispatchModelEvent('deleted', false);
+        return true;
+    }
+
+    public async function refresh(): Awaitable<this> {
+        if (!$this->exists) return $this;
+        $fresh = await $this->fresh();
+        if ($fresh is null)
+            throw new \OutOfBoundsException('Model record does not exist');
+        $this->setRawAttributes($fresh->getAttributes(), true);
+        return $this;
+    }
 }

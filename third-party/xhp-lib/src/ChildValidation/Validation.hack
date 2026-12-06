@@ -13,14 +13,14 @@ use namespace Facebook\XHP\{ChildValidation as XHPChild, Core as x};
 
 /** Verify that a new child declaration matches the legacy codegen. */
 trait Validation {
-  require extends x\node;
+    require extends x\node;
 
-  abstract protected static function getChildrenDeclaration(
-  ): XHPChild\Constraint;
+    abstract protected static function getChildrenDeclaration(
+    ): XHPChild\Constraint;
 
-  <<__Override, __NeedsConcrete>>
-  final protected static function __legacySerializedXHPChildrenDeclaration(
-  ): mixed {
-    return static::getChildrenDeclaration()->legacySerialize();
-  }
+    <<__Override, __NeedsConcrete>>
+    final protected static function __legacySerializedXHPChildrenDeclaration(
+    ): mixed {
+        return static::getChildrenDeclaration()->legacySerialize();
+    }
 }

@@ -81,4 +81,4 @@ This is an initial migration, not a completed PHP-compatible framework.
 
 CI runs seven jobs covering HHVM SQLite/CLI, MySQL, HTTP, Redis, native Hack types, Hakana, and WebSocket gateways. Model regressions cover object identity, clone isolation, readonly inspection, public fields, encrypted attributes, lifecycle, partial writes, and primary reload after database triggers. Runtime checks use the pinned HHVM v6 container.
 
-Local `make check-format check-hakana test-models` and `make check-hh` pass. The native checker verifies 14 shared and three native-specific negative fixtures. Hakana verifies the shared fixtures. Generator checks include generated-file drift and 13 generator tests. The audit has 13 regression tests.
+Local `make check-format check-hakana test-models` and `make check-hh` pass. The native checker verifies 14 shared and three native-specific negative fixtures. Hakana verifies the shared fixtures. Generator checks include generated-file drift and 13 generator tests. The audit has 14 regression tests.

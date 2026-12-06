@@ -5,421 +5,442 @@ use namespace HH\Lib\{C, Regex, Str, Vec};
 case type RouteMethods = \Lara\Method | vec<\Lara\Method>;
 
 final class Router {
-  private dict<
-    string,
-    shape('method' => \Lara\Method, 'route' => Route, 'model' => bool),
-  > $registration = dict[];
-  private dict<string, dict<string, (function(string): bool)>> $constraints =
-    dict[];
-  private dict<string, string> $names = dict[];
-  private ?Route $fallback = null;
+    private dict<
+        string,
+        shape('method' => \Lara\Method, 'route' => Route, 'model' => bool),
+    > $registration = dict[];
+    private dict<string, dict<string, (function(string): bool)>> $constraints =
+        dict[];
+    private dict<string, string> $names = dict[];
+    private ?Route $fallback = null;
 
-  private string $prefix = '';
-  private string $namePrefix = '';
-  private vec<\Lara\Middleware> $groupMiddleware = vec[];
+    private string $prefix = '';
+    private string $namePrefix = '';
+    private vec<\Lara\Middleware> $groupMiddleware = vec[];
 
-  public function group(
-    string $prefix,
-    string $namePrefix,
-    vec<\Lara\Middleware> $middleware,
-    (function(\Illuminate\Routing\Router): void) $register,
-  ): void {
-    invariant(
-      $prefix === '' ||
-        (Str\starts_with($prefix, '/') && !Str\ends_with($prefix, '/')),
-      'Invalid group prefix',
-    );
-    $previous = tuple($this->prefix, $this->namePrefix, $this->groupMiddleware);
-    $this->prefix .= $prefix;
-    $this->namePrefix .= $namePrefix;
-    $this->groupMiddleware = Vec\concat($this->groupMiddleware, $middleware);
-    try {
-      $register($this);
-    } finally {
-      list($this->prefix, $this->namePrefix, $this->groupMiddleware) =
-        $previous;
+    public function group(
+        string $prefix,
+        string $namePrefix,
+        vec<\Lara\Middleware> $middleware,
+        (function(\Illuminate\Routing\Router): void) $register,
+    ): void {
+        invariant(
+            $prefix === '' ||
+                (Str\starts_with($prefix, '/') && !Str\ends_with($prefix, '/')),
+            'Invalid group prefix',
+        );
+        $previous =
+            tuple($this->prefix, $this->namePrefix, $this->groupMiddleware);
+        $this->prefix .= $prefix;
+        $this->namePrefix .= $namePrefix;
+        $this->groupMiddleware =
+            Vec\concat($this->groupMiddleware, $middleware);
+        try {
+            $register($this);
+        } finally {
+            list($this->prefix, $this->namePrefix, $this->groupMiddleware) =
+                $previous;
+        }
     }
-  }
 
-  private function path(string $path): string {
-    return $this->prefix !== '' && $path === '/'
-      ? $this->prefix
-      : $this->prefix.$path;
-  }
+    private function path(string $path): string {
+        return $this->prefix !== '' && $path === '/'
+            ? $this->prefix
+            : $this->prefix.$path;
+    }
 
-  public function resource(
-    string $name,
-    string $path,
-    ResourceActions $actions,
-    ResourceOptions $options = shape(),
-  ): vec<Route> {
-    return (new ResourceRegistrar($this))->register(
-      $name,
-      $path,
-      $actions,
-      $options,
-    );
-  }
+    public function resource(
+        string $name,
+        string $path,
+        ResourceActions $actions,
+        ResourceOptions $options = shape(),
+    ): vec<Route> {
+        return (new ResourceRegistrar($this))->register(
+            $name,
+            $path,
+            $actions,
+            $options,
+        );
+    }
 
-  public function apiResource(
-    string $name,
-    string $path,
-    ResourceActions $actions,
-    ResourceOptions $options = shape(),
-  ): void {
-    $options['only'] ??= vec['index', 'store', 'show', 'update', 'destroy'];
-    (new ResourceRegistrar($this))->register($name, $path, $actions, $options);
-  }
+    public function apiResource(
+        string $name,
+        string $path,
+        ResourceActions $actions,
+        ResourceOptions $options = shape(),
+    ): void {
+        $options['only'] ??= vec['index', 'store', 'show', 'update', 'destroy'];
+        (new ResourceRegistrar($this))->register(
+            $name,
+            $path,
+            $actions,
+            $options,
+        );
+    }
 
   /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
   public function named(
-    RouteMethods $method,
-    string $name,
-    string $path,
-    \Lara\Handler $handler,
-    vec<\Lara\Middleware> $middleware = vec[],
-  ): Route {
-    $path = $this->path($path);
-    self::validatePath($path);
-    $route = $this->registerRoute($method, $path, $handler, $middleware, $name);
-    $this->names[$this->namePrefix.$name] = $path;
-    return $route;
-  }
-
-  private function namedPath(string $name): string {
-    $path = $this->names[$name] ?? null;
-    if ($path is nonnull) return $path;
-    foreach (Vec\reverse($this->getRoutes()) as $route) {
-      if ($route->getName() === $name) return $route->uri();
+        RouteMethods $method,
+        string $name,
+        string $path,
+        \Lara\Handler $handler,
+        vec<\Lara\Middleware> $middleware = vec[],
+    ): Route {
+        $path = $this->path($path);
+        self::validatePath($path);
+        $route =
+            $this->registerRoute($method, $path, $handler, $middleware, $name);
+        $this->names[$this->namePrefix.$name] = $path;
+        return $route;
     }
-    throw new \OutOfBoundsException('Unknown route '.$name);
-  }
 
-  public function url(string $name, dict<string, string> $parameters): string {
-    $segments = vec[];
-    foreach (Str\split($this->namedPath($name), '/') as $part) {
-      if (!Str\starts_with($part, '{')) {
-        $segments[] = $part;
-        continue;
-      }
-      $tail = self::catchAll($part);
-      if ($tail is nonnull) {
-        $components = Str\split($parameters[$tail] ?? '', '/');
+    private function namedPath(string $name): string {
+        $path = $this->names[$name] ?? null;
+        if ($path is nonnull) return $path;
+        foreach (Vec\reverse($this->getRoutes()) as $route) {
+            if ($route->getName() === $name) return $route->uri();
+        }
+        throw new \OutOfBoundsException('Unknown route '.$name);
+    }
+
+    public function url(
+        string $name,
+        dict<string, string> $parameters,
+    ): string {
+        $segments = vec[];
+        foreach (Str\split($this->namedPath($name), '/') as $part) {
+            if (!Str\starts_with($part, '{')) {
+                $segments[] = $part;
+                continue;
+            }
+            $tail = self::catchAll($part);
+            if ($tail is nonnull) {
+                $components = Str\split($parameters[$tail] ?? '', '/');
+                invariant(
+                    C\every($components, self::validPathComponent<>),
+                    'Missing or invalid URL parameter %s',
+                    $tail,
+                );
+                $segments = Vec\concat(
+                    $segments,
+                    Vec\map($components, \rawurlencode<>),
+                );
+                continue;
+            }
+            $optional = Str\ends_with($part, '?}');
+            $key = Str\slice($part, 1, Str\length($part) - ($optional ? 3 : 2));
+            $value = $parameters[$key] ?? null;
+            if ($value is null && $optional) continue;
+            invariant(
+                $value is nonnull &&
+                    $value !== '' &&
+                    $value !== '.' &&
+                    $value !== '..',
+                'Missing or invalid URL parameter %s',
+                $key,
+            );
+            $segments[] = \rawurlencode($value);
+        }
+        $path = Str\join($segments, '/');
+        return $path === '' ? '/' : $path;
+    }
+
+    public function where(
+        string $route,
+        string $parameter,
+        (function(string): bool) $allows,
+    ): void {
+        $pattern = $this->namedPath($route);
         invariant(
-          C\every($components, self::validPathComponent<>),
-          'Missing or invalid URL parameter %s',
-          $tail,
+            Str\contains($pattern, '{'.$parameter.'}') ||
+                Str\contains($pattern, '{'.$parameter.'?}') ||
+                Str\contains($pattern, '{'.$parameter.'...}'),
+            'Unknown route parameter',
         );
-        $segments =
-          Vec\concat($segments, Vec\map($components, \rawurlencode<>));
-        continue;
-      }
-      $optional = Str\ends_with($part, '?}');
-      $key = Str\slice($part, 1, Str\length($part) - ($optional ? 3 : 2));
-      $value = $parameters[$key] ?? null;
-      if ($value is null && $optional) continue;
-      invariant(
-        $value is nonnull && $value !== '' && $value !== '.' && $value !== '..',
-        'Missing or invalid URL parameter %s',
-        $key,
-      );
-      $segments[] = \rawurlencode($value);
+        $rules = $this->constraints[$route] ?? dict[];
+        $rules[$parameter] = $allows;
+        $this->constraints[$route] = $rules;
     }
-    $path = Str\join($segments, '/');
-    return $path === '' ? '/' : $path;
-  }
 
-  public function where(
-    string $route,
-    string $parameter,
-    (function(string): bool) $allows,
-  ): void {
-    $pattern = $this->namedPath($route);
-    invariant(
-      Str\contains($pattern, '{'.$parameter.'}') ||
-        Str\contains($pattern, '{'.$parameter.'?}') ||
-        Str\contains($pattern, '{'.$parameter.'...}'),
-      'Unknown route parameter',
-    );
-    $rules = $this->constraints[$route] ?? dict[];
-    $rules[$parameter] = $allows;
-    $this->constraints[$route] = $rules;
-  }
-
-  public function getRoutes(): vec<Route> {
-    $result = vec[];
-    $seen = keyset[];
-    foreach ($this->registration as $entry) {
-      $route = $entry['route'];
-      $identity = \spl_object_hash($route) as string;
-      if (C\contains($seen, $identity)) continue;
-      $seen[] = $identity;
-      $result[] = $route;
+    public function getRoutes(): vec<Route> {
+        $result = vec[];
+        $seen = keyset[];
+        foreach ($this->registration as $entry) {
+            $route = $entry['route'];
+            $identity = \spl_object_hash($route) as string;
+            if (C\contains($seen, $identity)) continue;
+            $seen[] = $identity;
+            $result[] = $route;
+        }
+        if ($this->fallback is nonnull) $result[] = $this->fallback;
+        return $result;
     }
-    if ($this->fallback is nonnull) $result[] = $this->fallback;
-    return $result;
-  }
 
   /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
   public function fallback(\Lara\Handler $handler): Route {
-    $route = new Route(
-      vec[\Lara\Method::GET, \Lara\Method::HEAD],
-      '/{fallbackPlaceholder...}',
-      $handler,
-    );
-    $this->fallback = $route->fallback();
-    return $route;
-  }
+        $route = new Route(
+            vec[\Lara\Method::GET, \Lara\Method::HEAD],
+            '/{fallbackPlaceholder...}',
+            $handler,
+        );
+        $this->fallback = $route->fallback();
+        return $route;
+    }
 
-  private static function catchAll(string $part): ?string {
-    return Str\starts_with($part, '{') && Str\ends_with($part, '...}')
-      ? Str\slice($part, 1, Str\length($part) - 5)
-      : null;
-  }
+    private static function catchAll(string $part): ?string {
+        return Str\starts_with($part, '{') && Str\ends_with($part, '...}')
+            ? Str\slice($part, 1, Str\length($part) - 5)
+            : null;
+    }
 
-  private static function validPathComponent(string $part): bool {
-    return $part !== '' &&
-      $part !== '.' &&
-      $part !== '..' &&
-      !Regex\matches($part, re'#[/\\\\\x00-\x1f\x7f]#');
-  }
+    private static function validPathComponent(string $part): bool {
+        return $part !== '' &&
+            $part !== '.' &&
+            $part !== '..' &&
+            !Regex\matches($part, re'#[/\\\\\x00-\x1f\x7f]#');
+    }
 
-  private static function matchPath(
-    string $pattern,
-    string $path,
-  ): ?dict<string, string> {
-    $segments = Str\split($path, '/');
-    $parts = Str\split($pattern, '/');
-    $values = dict[];
-    foreach ($parts as $i => $part) {
-      $tail = self::catchAll($part);
-      if ($tail is nonnull) {
-        $components = Vec\map(Vec\drop($segments, $i), \rawurldecode<>);
-        if (
-          C\is_empty($components) ||
-          !C\every($components, self::validPathComponent<>)
-        )
-          return null;
-        $values[$tail] = Str\join($components, '/');
-        return $values;
-      }
-      if (Str\starts_with($part, '{') && Str\ends_with($part, '}')) {
-        $optional = Str\ends_with($part, '?}');
-        $segment = $segments[$i] ?? '';
-        if ($segment === '') {
-          if ($optional) continue;
-          return null;
+    private static function matchPath(
+        string $pattern,
+        string $path,
+    ): ?dict<string, string> {
+        $segments = Str\split($path, '/');
+        $parts = Str\split($pattern, '/');
+        $values = dict[];
+        foreach ($parts as $i => $part) {
+            $tail = self::catchAll($part);
+            if ($tail is nonnull) {
+                $components = Vec\map(Vec\drop($segments, $i), \rawurldecode<>);
+                if (
+                    C\is_empty($components) ||
+                    !C\every($components, self::validPathComponent<>)
+                )
+                    return null;
+                $values[$tail] = Str\join($components, '/');
+                return $values;
+            }
+            if (Str\starts_with($part, '{') && Str\ends_with($part, '}')) {
+                $optional = Str\ends_with($part, '?}');
+                $segment = $segments[$i] ?? '';
+                if ($segment === '') {
+                    if ($optional) continue;
+                    return null;
+                }
+                $values[Str\slice(
+                    $part,
+                    1,
+                    Str\length($part) - ($optional ? 3 : 2),
+                )] = \rawurldecode($segment);
+            } else if (($segments[$i] ?? null) !== $part) return null;
         }
-        $values[Str\slice($part, 1, Str\length($part) - ($optional ? 3 : 2))] =
-          \rawurldecode($segment);
-      } else if (($segments[$i] ?? null) !== $part) return null;
+        return C\count($segments) > C\count($parts) ? null : $values;
     }
-    return C\count($segments) > C\count($parts) ? null : $values;
-  }
-  private static function validatePath(string $path): void {
-    $parts = Str\split($path, '/');
-    foreach ($parts as $i => $part) {
-      $tail = self::catchAll($part);
-      if ($tail is nonnull) {
-        invariant(
-          $i === C\count($parts) - 1,
-          'Catch-all parameter must be last',
-        );
-        invariant(
-          Regex\matches($tail, re'/^[A-Za-z_][A-Za-z0-9_-]*$/D'),
-          'Invalid catch-all parameter name',
-        );
-      }
-      if (Str\ends_with($part, '?}'))
-        invariant(
-          $i === C\count($parts) - 1,
-          'Optional parameter must be last',
-        );
+    private static function validatePath(string $path): void {
+        $parts = Str\split($path, '/');
+        foreach ($parts as $i => $part) {
+            $tail = self::catchAll($part);
+            if ($tail is nonnull) {
+                invariant(
+                    $i === C\count($parts) - 1,
+                    'Catch-all parameter must be last',
+                );
+                invariant(
+                    Regex\matches($tail, re'/^[A-Za-z_][A-Za-z0-9_-]*$/D'),
+                    'Invalid catch-all parameter name',
+                );
+            }
+            if (Str\ends_with($part, '?}'))
+                invariant(
+                    $i === C\count($parts) - 1,
+                    'Optional parameter must be last',
+                );
+        }
     }
-  }
 
-  private function registerRoute(
-    RouteMethods $method,
-    string $path,
-    \Lara\Handler $handler,
-    vec<\Lara\Middleware> $middleware = vec[],
-    ?string $name = null,
-    bool $model = false,
-  ): Route {
-    $expanded = $method is vec<_> ? keyset($method) : keyset[$method];
-    invariant(!C\is_empty($expanded), 'A route needs at least one verb');
-    if (C\contains($expanded, \Lara\Method::GET))
-      $expanded[] = \Lara\Method::HEAD;
-    $methods = vec($expanded);
-    $primary = $methods[0];
-    $previous = $this->registration[$primary.' '.$path]['route'] ?? null;
-    $route = new Route(
-      $methods,
-      $path,
-      $handler,
-      Vec\concat($this->groupMiddleware, $middleware),
-      $this->namePrefix,
-      $name is null ? $previous?->getName() : null,
-    );
-    if ($name is nonnull) $route = $route->name($name);
-    foreach ($methods as $verb) {
-      $this->registration[$verb.' '.$path] = shape(
-        'method' => $verb,
-        'route' => $route,
-        'model' => $model,
-      );
+    private function registerRoute(
+        RouteMethods $method,
+        string $path,
+        \Lara\Handler $handler,
+        vec<\Lara\Middleware> $middleware = vec[],
+        ?string $name = null,
+        bool $model = false,
+    ): Route {
+        $expanded = $method is vec<_> ? keyset($method) : keyset[$method];
+        invariant(!C\is_empty($expanded), 'A route needs at least one verb');
+        if (C\contains($expanded, \Lara\Method::GET))
+            $expanded[] = \Lara\Method::HEAD;
+        $methods = vec($expanded);
+        $primary = $methods[0];
+        $previous = $this->registration[$primary.' '.$path]['route'] ?? null;
+        $route = new Route(
+            $methods,
+            $path,
+            $handler,
+            Vec\concat($this->groupMiddleware, $middleware),
+            $this->namePrefix,
+            $name is null ? $previous?->getName() : null,
+        );
+        if ($name is nonnull) $route = $route->name($name);
+        foreach ($methods as $verb) {
+            $this->registration[$verb.' '.$path] = shape(
+                'method' => $verb,
+                'route' => $route,
+                'model' => $model,
+            );
+        }
+        return $route;
     }
-    return $route;
-  }
 
-  public function addRoute(
-    RouteMethods $method,
-    string $path,
-    \Lara\Handler $handler,
-  ): Route {
-    $path = $this->path($path);
-    self::validatePath($path);
-    return $this->registerRoute($method, $path, $handler);
-  }
+    public function addRoute(
+        RouteMethods $method,
+        string $path,
+        \Lara\Handler $handler,
+    ): Route {
+        $path = $this->path($path);
+        self::validatePath($path);
+        return $this->registerRoute($method, $path, $handler);
+    }
 
-  public function match(
-    vec<\Lara\Method> $methods,
-    string $path,
-    \Lara\Handler $handler,
-  ): Route {
-    return $this->addRoute($methods, $path, $handler);
-  }
+    public function match(
+        vec<\Lara\Method> $methods,
+        string $path,
+        \Lara\Handler $handler,
+    ): Route {
+        return $this->addRoute($methods, $path, $handler);
+    }
 
-  public function get(string $path, \Lara\Handler $handler): Route {
-    return $this->addRoute(\Lara\Method::GET, $path, $handler);
-  }
+    public function get(string $path, \Lara\Handler $handler): Route {
+        return $this->addRoute(\Lara\Method::GET, $path, $handler);
+    }
 
   /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
   public function postForm<T>(
-    string $path,
-    \Illuminate\Foundation\Http\FormRequest<T> $form,
-    (function(
-      \Illuminate\Http\Request,
-      T,
-    ): Awaitable<\Illuminate\Http\Response>) $handler,
-  ): Route {
-    return $this->addRoute(
-      \Lara\Method::POST,
-      $path,
-      async $r ==> await $handler($r, await $form->validated($r)),
-    );
-  }
+        string $path,
+        \Illuminate\Foundation\Http\FormRequest<T> $form,
+        (function(
+            \Illuminate\Http\Request,
+            T,
+        ): Awaitable<\Illuminate\Http\Response>) $handler,
+    ): Route {
+        return $this->addRoute(
+            \Lara\Method::POST,
+            $path,
+            async $r ==> await $handler($r, await $form->validated($r)),
+        );
+    }
 
-  public function getModel<T as nonnull>(
-    string $pattern,
-    (function(int): Awaitable<?T>) $find,
-    (function(
-      \Illuminate\Http\Request,
-      T,
-    ): Awaitable<\Illuminate\Http\Response>) $handler,
-  ): Route {
-    invariant(
-      Str\ends_with($pattern, '/{id}'),
-      'A model route must end in /{id}',
-    );
-    return $this->registerRoute(
-      \Lara\Method::GET,
-      $this->path($pattern),
-      async $r ==> {
-        $route = $r->route();
-        invariant($route is nonnull, 'Missing model route binding');
-        $id = $route->parameter('id') as string;
-        $model = await $find((int)$id);
-        if ($model is null) throw new \Lara\HttpError(404, 'Not found');
-        $route->setParameter('id', $model);
-        return await $handler($r, $model);
-      },
-      vec[],
-      null,
-      true,
-    );
-  }
+    public function getModel<T as nonnull>(
+        string $pattern,
+        (function(int): Awaitable<?T>) $find,
+        (function(
+            \Illuminate\Http\Request,
+            T,
+        ): Awaitable<\Illuminate\Http\Response>) $handler,
+    ): Route {
+        invariant(
+            Str\ends_with($pattern, '/{id}'),
+            'A model route must end in /{id}',
+        );
+        return $this->registerRoute(
+            \Lara\Method::GET,
+            $this->path($pattern),
+            async $r ==> {
+                $route = $r->route();
+                invariant($route is nonnull, 'Missing model route binding');
+                $id = $route->parameter('id') as string;
+                $model = await $find((int)$id);
+                if ($model is null) throw new \Lara\HttpError(404, 'Not found');
+                $route->setParameter('id', $model);
+                return await $handler($r, $model);
+            },
+            vec[],
+            null,
+            true,
+        );
+    }
 
-  private static function methodError(
-    string $method,
-    vec<string> $methods,
-  ): \Illuminate\Http\Response {
-    $allowed = keyset($methods);
-    if (C\contains($allowed, 'GET')) $allowed[] = 'HEAD';
-    if ($method === 'OPTIONS')
-      return new \Illuminate\Http\Response(
-        200,
-        '',
-        dict['Allow' => Str\join($allowed, ', ')],
-      );
-    $r = \Illuminate\Http\Response::json(
-      shape('message' => 'Method not allowed'),
-      405,
-    );
-    $r->headers['Allow'] = Str\join($allowed, ', ');
-    return $r;
-  }
+    private static function methodError(
+        string $method,
+        vec<string> $methods,
+    ): \Illuminate\Http\Response {
+        $allowed = keyset($methods);
+        if (C\contains($allowed, 'GET')) $allowed[] = 'HEAD';
+        if ($method === 'OPTIONS')
+            return new \Illuminate\Http\Response(
+                200,
+                '',
+                dict['Allow' => Str\join($allowed, ', ')],
+            );
+        $r = \Illuminate\Http\Response::json(
+            shape('message' => 'Method not allowed'),
+            405,
+        );
+        $r->headers['Allow'] = Str\join($allowed, ', ');
+        return $r;
+    }
 
-  public async function dispatch(
-    \Illuminate\Http\Request $request,
-  ): Awaitable<\Illuminate\Http\Response> {
-    $request->setRouteResolver(() ==> null);
-    $allowed = keyset[];
-    foreach ($this->registration as $entry) {
-      $route = $entry['route'];
-      $method = $entry['method'];
-      $parameters = self::matchPath($route->uri(), $request->path);
-      if ($parameters is null) continue;
-      $matches = true;
-      foreach (
-        $this->constraints[$route->getName() ?? ''] ?? dict[] as $key => $allows
-      ) {
-        $value = $parameters[$key] ?? null;
-        if ($value is nonnull && !$allows($value)) {
-          $matches = false;
-          break;
+    public async function dispatch(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<\Illuminate\Http\Response> {
+        $request->setRouteResolver(() ==> null);
+        $allowed = keyset[];
+        foreach ($this->registration as $entry) {
+            $route = $entry['route'];
+            $method = $entry['method'];
+            $parameters = self::matchPath($route->uri(), $request->path);
+            if ($parameters is null) continue;
+            $matches = true;
+            foreach (
+                $this->constraints[$route->getName() ?? ''] ?? dict[] as
+                    $key => $allows
+            ) {
+                $value = $parameters[$key] ?? null;
+                if ($value is nonnull && !$allows($value)) {
+                    $matches = false;
+                    break;
+                }
+            }
+            if (!$matches) continue;
+            $allowed[] = $method;
+            if ($method !== $request->method) continue;
+            $bound = (clone $route)->bind($parameters);
+            $request->setRouteResolver(() ==> $bound);
+            if ($entry['model']) {
+                $id =
+                    \filter_var($parameters['id'] ?? '', \FILTER_VALIDATE_INT);
+                if (!($id is int)) throw new \Lara\HttpError(404, 'Not found');
+                $bound->setParameter('id', (string)$id);
+            }
+            return await $this->runRouteWithinStack($bound, $request);
         }
-      }
-      if (!$matches) continue;
-      $allowed[] = $method;
-      if ($method !== $request->method) continue;
-      $bound = (clone $route)->bind($parameters);
-      $request->setRouteResolver(() ==> $bound);
-      if ($entry['model']) {
-        $id = \filter_var($parameters['id'] ?? '', \FILTER_VALIDATE_INT);
-        if (!($id is int)) throw new \Lara\HttpError(404, 'Not found');
-        $bound->setParameter('id', (string)$id);
-      }
-      return await $this->runRouteWithinStack($bound, $request);
+        $fallback = $this->fallback;
+        if (
+            $fallback is nonnull &&
+            C\contains(keyset['GET', 'HEAD'], $request->method)
+        ) {
+            $bound = (clone $fallback)->bind(dict[
+                'fallbackPlaceholder' =>
+                    \rawurldecode(Str\strip_prefix($request->path, '/')),
+            ]);
+            return await $this->runRouteWithinStack(
+                $bound,
+                $request->setRouteResolver(() ==> $bound),
+            );
+        }
+        if (!C\is_empty($allowed))
+            return self::methodError($request->method, vec($allowed));
+        throw new \Lara\HttpError(404, 'Not found');
     }
-    $fallback = $this->fallback;
-    if (
-      $fallback is nonnull &&
-      C\contains(keyset['GET', 'HEAD'], $request->method)
-    ) {
-      $bound = (clone $fallback)->bind(dict[
-        'fallbackPlaceholder' =>
-          \rawurldecode(Str\strip_prefix($request->path, '/')),
-      ]);
-      return await $this->runRouteWithinStack(
-        $bound,
-        $request->setRouteResolver(() ==> $bound),
-      );
-    }
-    if (!C\is_empty($allowed))
-      return self::methodError($request->method, vec($allowed));
-    throw new \Lara\HttpError(404, 'Not found');
-  }
 
-  protected function runRouteWithinStack(
-    Route $route,
-    \Illuminate\Http\Request $request,
-  ): Awaitable<\Illuminate\Http\Response> {
-    $action = (\Illuminate\Http\Request $r) ==> $route->run($r);
-    foreach (Vec\reverse($route->gatherMiddleware()) as $middleware) {
-      $next = $action;
-      $action = (\Illuminate\Http\Request $r) ==> $middleware($r, $next);
+    protected function runRouteWithinStack(
+        Route $route,
+        \Illuminate\Http\Request $request,
+    ): Awaitable<\Illuminate\Http\Response> {
+        $action = (\Illuminate\Http\Request $r) ==> $route->run($r);
+        foreach (Vec\reverse($route->gatherMiddleware()) as $middleware) {
+            $next = $action;
+            $action = (\Illuminate\Http\Request $r) ==> $middleware($r, $next);
+        }
+        return $action($request);
     }
-    return $action($request);
-  }
 }

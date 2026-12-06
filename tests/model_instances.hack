@@ -5,407 +5,419 @@ use namespace HH\Lib\C;
 use namespace Lara;
 
 final class ObservedUser extends Models\Users {
-  public vec<string> $events = vec[];
-  public ?string $veto = null;
-  public bool $restoreNameOnUpdate = false;
+    public vec<string> $events = vec[];
+    public ?string $veto = null;
+    public bool $restoreNameOnUpdate = false;
 
-  <<__Override>>
-  protected async function fireModelEvent(
-    string $event,
-    bool $halt = true,
-  ): Awaitable<bool> {
-    $this->events[] = $event;
-    if ($event === 'updating' && $this->restoreNameOnUpdate)
-      $this->setAttribute(
-        #name,
-        ($this->getRawOriginal()['name'] ?? null) as string,
-      );
-    return !$halt || $this->veto !== $event;
-  }
+    <<__Override>>
+    protected async function fireModelEvent(
+        string $event,
+        bool $halt = true,
+    ): Awaitable<bool> {
+        $this->events[] = $event;
+        if ($event === 'updating' && $this->restoreNameOnUpdate)
+            $this->setAttribute(
+                #name,
+                ($this->getRawOriginal()['name'] ?? null) as string,
+            );
+        return !$halt || $this->veto !== $event;
+    }
 }
 
 final class SnapshotUser extends Models\Users {
-  public string $note = 'original';
-  public vec<string> $tags = vec['original'];
+    public string $note = 'original';
+    public vec<string> $tags = vec['original'];
 }
 
 function edit_model_clone(SnapshotUser $model): SnapshotUser {
-  $draft = clone $model;
-  $draft->note = 'draft';
-  $draft->tags[] = 'draft';
-  $draft->exists = false;
-  return $draft;
+    $draft = clone $model;
+    $draft->note = 'draft';
+    $draft->tags[] = 'draft';
+    $draft->exists = false;
+    return $draft;
 }
 
 function inspect_model_state(
-  readonly Models\Users $model,
+    readonly Models\Users $model,
 )[]: dict<string, Lara\Scalar> {
-  return $model->getRawOriginal();
+    return $model->getRawOriginal();
 }
 
 function model_has_name(
-  readonly Models\Users $model,
-  string $expected,
+    readonly Models\Users $model,
+    string $expected,
 )[]: bool {
-  return $model->name === $expected;
+    return $model->name === $expected;
 }
 
 function discard_model_edits(Models\Users $model)[write_props]: void {
-  $model->discardChanges();
+    $model->discardChanges();
 }
 
 <<__EntryPoint>>
 async function model_instance_tests(): Awaitable<void> {
-  $db = await (
-    \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
-      ? \App\connect()
-      : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:')
-  );
-  try {
-    await $db->execute(Lara\Sql::raw(
-      'CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, name VARCHAR(120) NOT NULL, email VARCHAR(255) NOT NULL, bio TEXT, score INTEGER NOT NULL DEFAULT 0)',
-    ));
-    await $db->execute(Lara\Sql::raw(
-      'CREATE TEMPORARY TABLE posts (id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, rating DOUBLE, metadata TEXT)',
-    ));
-    await $db->execute(Lara\Sql::raw(
-      'CREATE TEMPORARY TABLE notes (id BIGINT PRIMARY KEY, body TEXT NOT NULL, subject_type VARCHAR(40), subject_id BIGINT)',
-    ));
-    $post = await Models\Posts::create($db, shape(
-      'id' => 1,
-      'user_id' => 1,
-      'title' => 'Typed post',
-    ));
-    $note = await Models\Notes::create($db, shape(
-      'id' => 1,
-      'body' => 'Typed note',
-    ));
-    invariant(
-      $post->getAttribute(#title) === 'Typed post' &&
-        $note->getAttribute(#body) === 'Typed note' &&
-        ($post->getCasts()['rating'] ?? '') === 'float',
-      'Generated instance factories work across model schemas',
+    $db = await (
+        \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
+            ? \App\connect()
+            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
+                ':memory:',
+            )
     );
-    $post->user_id = 2;
-    $post->title = 'Revised post';
-    invariant(
-      await $post->save() &&
-        $post->getAttribute(#user_id) === 1 &&
-        $post->title === 'Revised post',
-      'Whole-model saves write exposed mutable fields and restore schema-skipped columns',
-    );
-    $post->setAttribute(#rating, 0.1);
-    await $post->save();
-    $post->setAttribute(#rating, 0.1 + 1.0e-16);
-    invariant(
-      $post->isClean('rating'),
-      'Float casts use PHP epsilon comparison',
-    );
-    $post->setAttribute(#rating, 0.2);
-    invariant($post->isDirty('rating'), 'Larger float changes remain dirty');
-    $user = new ObservedUser($db, shape(
-      'id' => 1,
-      'name' => 'Original',
-      'email' => 'model@example.test',
-    ));
-    $alias = $user;
-    $beforeInsert = clone $user;
-    $snapshotUser = new SnapshotUser($db);
-    $draftUser = edit_model_clone($snapshotUser);
-    invariant(
-      $snapshotUser->note === 'original' &&
-        $snapshotUser->tags === vec['original'] &&
-        $draftUser->note === 'draft' &&
-        $draftUser->tags === vec['original', 'draft'],
-      'Ordinary mutable model properties and their value arrays copy on clone',
-    );
-    $existed = $user->exists;
-    $connection = $user->getConnection();
-    invariant(
-      !$existed &&
-        $connection->dialect() === $db->dialect() &&
-        $user->isDirty(vec[]) &&
-        $user->getAttribute(#name) === 'Original',
-      'New models hold typed attributes before persistence',
-    );
-    invariant(
-      await $user->save() &&
-        \spl_object_hash($alias) === \spl_object_hash($user) &&
-        $alias->exists &&
-        !$beforeInsert->exists &&
-        $user->exists &&
-        $user->wasRecentlyCreated &&
-        $user->isClean(vec['name', 'email']) &&
-        $user->getAttribute(#score) === 0 &&
-        $user->getAttribute(#bio) is null &&
-        $user->events === vec['saving', 'creating', 'created', 'saved'],
-      'Instance save inserts, hydrates defaults and runs the creation lifecycle',
-    );
-    $user->events = vec[];
-    $beforeUpdate = clone $user;
-    $draft = clone $user;
-    $draft->name = 'Changed';
-    invariant(
-      $alias->getAttribute(#name) === 'Original' &&
-        $beforeUpdate->getAttribute(#name) === 'Original' &&
-        $draft->getAttribute(#name) === 'Changed',
-      'Editing a draft leaves the authoritative model and snapshots unchanged',
-    );
-    $filled = $user->fill(shape(
-      'name' => $draft->getAttribute(#name),
-      'bio' => null,
-    ));
-    invariant(
-      \spl_object_hash($filled) === \spl_object_hash($user) &&
-        $alias->getAttribute(#name) === 'Changed' &&
-        $user->isDirty(vec['name']) &&
-        $user->isDirty('email', 'name') &&
-        !$user->isDirty(vec['bio', 'score']) &&
-        $user->getDirty() === dict['name' => 'Changed'],
-      'Typed setters track changed values and ignore equivalent values',
-    );
-    await $db->execute(
-      Lara\Sql::raw('UPDATE users SET score = 17 WHERE id = 1'),
-    );
-    invariant(
-      await $user->save() &&
-        $alias->getAttribute(#name) === 'Changed' &&
-        $alias->getChanges() === dict['name' => 'Changed'] &&
-        $beforeUpdate->getAttribute(#name) === 'Original' &&
-        $beforeUpdate->getChanges() === dict[] &&
-        $user->isClean() &&
-        $user->wasChanged(vec['name']) &&
-        !$user->wasChanged(vec['score']) &&
-        $user->getChanges() === dict['name' => 'Changed'] &&
-        $user->getPrevious() === dict['name' => 'Original'] &&
-        $user->wasChanged(vec[]) &&
-        $user->events === vec['saving', 'updating', 'updated', 'saved'],
-      'Whole-model save refreshes the original snapshot and records the changed name',
-    );
-    $snapshot = inspect_model_state(readonly $user);
-    $snapshot['name'] = 'Copy only';
-    invariant(
-      $snapshot['name'] === 'Copy only' &&
-        model_has_name(readonly $user, 'Changed') &&
-        ($user->getRawOriginal()['name'] ?? null) === 'Changed',
-      'Readonly inspection returns a value snapshot without exposing model mutation',
-    );
-    $loaded = (await Models\Users::find($db, 1)) as nonnull;
-    invariant(
-      $loaded->getAttribute(#score) === 0 &&
-        $loaded->getAttribute(#name) === 'Changed' &&
-        !$loaded->wasRecentlyCreated &&
-        $loaded->isClean(),
-      'Whole-model save restores stored writable fields to the model values',
-    );
-    $retrieved = await $user->newQuery()->where(#id, 1)->first();
-    invariant(
-      $retrieved is ObservedUser &&
-        $retrieved->events === vec['retrieved'] &&
-        $user->events === vec['saving', 'updating', 'updated', 'saved'],
-      'Query hydration retrieves a fresh subclass instance and fires its event',
-    );
-    $subclass = await ObservedUser::find($db, 1);
-    invariant(
-      $subclass is ObservedUser && $subclass->events === vec['retrieved'],
-      'Static queries hydrate the model subclass through late binding',
-    );
-    $user->setAttribute(#name, 'Unsaved');
-    $fresh = (await $user->fresh()) as nonnull;
-    invariant(
-      \spl_object_hash($fresh) !== \spl_object_hash($user) &&
-        $fresh->getAttribute(#name) === 'Changed' &&
-        $user->getAttribute(#name) === 'Unsaved' &&
-        $user->isDirty(),
-      'fresh returns another model without changing the current instance',
-    );
-    $refreshed = await $user->refresh();
-    invariant(
-      $refreshed->getAttribute(#name) === 'Changed' &&
-        \spl_object_hash($refreshed) === \spl_object_hash($user) &&
-        $alias->getAttribute(#name) === 'Changed' &&
-        $user->getAttribute(#score) === 0 &&
-        $user->isClean(),
-      'refresh replaces current attributes and synchronizes the original values',
-    );
-    $user->events = vec[];
-    invariant(
-      await $user->save() &&
-        $user->events === vec['saving', 'updating', 'updated', 'saved'],
-      'A clean attached model still runs the whole-write lifecycle',
-    );
-    $user->events = vec[];
-    $user->restoreNameOnUpdate = true;
-    $user->setAttribute(#name, 'Restored by the updating hook');
-    invariant(
-      await $user->save() &&
-        $user->isClean() &&
-        $user->getAttribute(#name) === 'Changed' &&
-        $user->events === vec['saving', 'updating', 'updated', 'saved'],
-      'Whole-model save runs even when an updating hook restores the original name',
-    );
-    $user->restoreNameOnUpdate = false;
-    invariant(
-      await $user->update(shape('name' => 'Updated')) &&
-        $alias->getAttribute(#name) === 'Updated' &&
-        $beforeUpdate->getAttribute(#name) === 'Original',
-      'Instance update fills typed attributes and saves',
-    );
-    $user->id = 2;
-    invariant(
-      await $user->save(),
-      'An attempted identity change still saves the original row',
-    );
-    $oldKey = await Models\Users::find($db, 1);
-    $newKey = await Models\Users::find($db, 2);
-    invariant(
-      $oldKey is nonnull && $newKey is null && $user->id === 1,
-      'Save uses and reloads the original identity without writing it',
-    );
-    $user->events = vec[];
-    $user->veto = 'updating';
-    $user->setAttribute(#name, 'Vetoed');
-    $saved = await $user->save();
-    $persisted = (await Models\Users::find($db, 1)) as nonnull;
-    invariant(
-      !$saved &&
-        $user->isDirty() &&
-        $user->events === vec['saving', 'updating'] &&
-        $persisted->getAttribute(#name) === 'Updated',
-      'A veto leaves pending attributes dirty and does not write',
-    );
-    $user->veto = null;
-    discard_model_edits($user);
-    invariant(
-      $user->getAttribute(#name) === 'Updated' &&
-        $user->isClean() &&
-        $user->getChanges() === dict[] &&
-        $user->getPrevious() === dict[],
-      'discardChanges restores originals and clears saved change history',
-    );
-    await $user->refresh();
-    $other = await Models\Users::create($db, shape(
-      'id' => 3,
-      'name' => 'Factory',
-      'email' => 'factory@example.test',
-    ));
-    invariant(
-      $other->exists && $other->getAttribute(#name) === 'Factory',
-      'create returns a persistent model instance',
-    );
-    $otherAlias = $other;
-    $otherSnapshot = clone $other;
-    $otherDraft = clone $other;
-    $otherDraft->setAttribute(#name, 'Saved clone');
-    invariant(
-      await $otherDraft->save() &&
-        $otherDraft->getAttribute(#name) === 'Saved clone' &&
-        $otherAlias->getAttribute(#name) === 'Factory' &&
-        $otherSnapshot->getAttribute(#name) === 'Factory',
-      'Saving a clone persists its values without replacing the original object',
-    );
-    await $other->refresh();
-    invariant(
-      $otherAlias->getAttribute(#name) === 'Saved clone' &&
-        $otherSnapshot->getAttribute(#name) === 'Factory',
-      'Refreshing the shared instance updates its aliases and preserves snapshots',
-    );
-    $models = await Models\Users::query($db)->orderBy(#id)->getModels();
-    invariant(
-      C\count($models) === 2 && $models[0]->getAttribute(#id) === 1,
-      'getModels hydrates independent attached instances',
-    );
-    $read = await Models\Users::query($db)->orderBy(#id)->get();
-    invariant(
-      C\count($read) === 2 &&
-        \spl_object_hash($read[0]) !== \spl_object_hash($models[0]) &&
-        $read[0]->toRow() === $models[0]->toRow() &&
-        \spl_object_hash($read[0]->getConnection()) === \spl_object_hash($db) &&
-        $read[0]->exists &&
-        !$read[0]->wasRecentlyCreated &&
-        $read[0]->isClean(),
-      'get returns independent clean models attached to the query executor',
-    );
-    await $db->transaction(async $tx ==> {
-      $first = await Models\Users::query($tx)->where(#id, 3)->first();
-      invariant(
-        $first is nonnull &&
-          \spl_object_hash($first->getConnection()) === \spl_object_hash($tx),
-        'first attaches the result to the transaction',
-      );
-      $before = $first->toRow();
-      invariant(
-        await $first->update(shape('score' => 42)) &&
-          $first->getAttribute(#score) === 42 &&
-          $before['score'] === 0,
-        'Models returned by first can be saved and their row projections are snapshots',
-      );
-      $missing = await Models\Users::query($tx)->where(#id, 4)->first();
-      invariant($missing is null, 'first returns null when no model matches');
-    });
-    $persistedScore =
-      await Models\Users::query($db)->where(#id, 3)->pluck(#score);
-    invariant(
-      $persistedScore === vec[42],
-      'Persisted an attached query result',
-    );
-    $unsaved = new Models\Users($db, shape(
-      'id' => 4,
-      'name' => 'Pending',
-      'email' => 'pending@example.test',
-    ));
-    $updated = await $unsaved->update(shape('name' => 'Ignored'));
-    $deleted = await $unsaved->delete();
-    invariant(
-      !$updated &&
-        $unsaved->getAttribute(#name) === 'Pending' &&
-        $deleted is null,
-      'Updating or deleting an unsaved model does not write',
-    );
-    $user->events = vec[];
-    $deleted = await $user->delete();
-    $missing = await Models\Users::find($db, 1);
-    invariant(
-      $deleted === true &&
-        !$user->exists &&
-        !$alias->exists &&
-        $beforeUpdate->exists &&
-        $user->events === vec['deleting', 'deleted'] &&
-        $missing is null,
-      'Instance delete runs its lifecycle and marks the model as absent',
-    );
-    if ($db->dialect() === Lara\Dialect::SQLITE) {
-      $replica = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-      );
-      try {
-        await $replica->execute(Lara\Sql::raw(
-          'CREATE TABLE users (id BIGINT PRIMARY KEY, name TEXT, email TEXT, bio TEXT, score INTEGER)',
+    try {
+        await $db->execute(Lara\Sql::raw(
+            'CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, name VARCHAR(120) NOT NULL, email VARCHAR(255) NOT NULL, bio TEXT, score INTEGER NOT NULL DEFAULT 0)',
         ));
-        $connections = new Lara\ReadWriteConnection($db, $replica, false);
-        $written = await Models\Users::create($connections, shape(
-          'id' => 5,
-          'name' => 'Primary',
-          'email' => 'primary@example.test',
+        await $db->execute(Lara\Sql::raw(
+            'CREATE TEMPORARY TABLE posts (id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, rating DOUBLE, metadata TEXT)',
         ));
-        $lagging = await Models\Users::find($connections, 5);
-        $current = await $written->fresh();
+        await $db->execute(Lara\Sql::raw(
+            'CREATE TEMPORARY TABLE notes (id BIGINT PRIMARY KEY, body TEXT NOT NULL, subject_type VARCHAR(40), subject_id BIGINT)',
+        ));
+        $post = await Models\Posts::create($db, shape(
+            'id' => 1,
+            'user_id' => 1,
+            'title' => 'Typed post',
+        ));
+        $note = await Models\Notes::create($db, shape(
+            'id' => 1,
+            'body' => 'Typed note',
+        ));
         invariant(
-          $written->getAttribute(#score) === 0 &&
-            $lagging is null &&
-            $current is nonnull &&
-            $current->getAttribute(#name) === 'Primary',
-          'Insert hydration and fresh use the primary even when replica reads are not sticky',
+            $post->getAttribute(#title) === 'Typed post' &&
+                $note->getAttribute(#body) === 'Typed note' &&
+                ($post->getCasts()['rating'] ?? '') === 'float',
+            'Generated instance factories work across model schemas',
         );
-      } finally {
-        await $replica->close();
-      }
+        $post->user_id = 2;
+        $post->title = 'Revised post';
+        invariant(
+            await $post->save() &&
+                $post->getAttribute(#user_id) === 1 &&
+                $post->title === 'Revised post',
+            'Whole-model saves write exposed mutable fields and restore schema-skipped columns',
+        );
+        $post->setAttribute(#rating, 0.1);
+        await $post->save();
+        $post->setAttribute(#rating, 0.1 + 1.0e-16);
+        invariant(
+            $post->isClean('rating'),
+            'Float casts use PHP epsilon comparison',
+        );
+        $post->setAttribute(#rating, 0.2);
+        invariant(
+            $post->isDirty('rating'),
+            'Larger float changes remain dirty',
+        );
+        $user = new ObservedUser($db, shape(
+            'id' => 1,
+            'name' => 'Original',
+            'email' => 'model@example.test',
+        ));
+        $alias = $user;
+        $beforeInsert = clone $user;
+        $snapshotUser = new SnapshotUser($db);
+        $draftUser = edit_model_clone($snapshotUser);
+        invariant(
+            $snapshotUser->note === 'original' &&
+                $snapshotUser->tags === vec['original'] &&
+                $draftUser->note === 'draft' &&
+                $draftUser->tags === vec['original', 'draft'],
+            'Ordinary mutable model properties and their value arrays copy on clone',
+        );
+        $existed = $user->exists;
+        $connection = $user->getConnection();
+        invariant(
+            !$existed &&
+                $connection->dialect() === $db->dialect() &&
+                $user->isDirty(vec[]) &&
+                $user->getAttribute(#name) === 'Original',
+            'New models hold typed attributes before persistence',
+        );
+        invariant(
+            await $user->save() &&
+                \spl_object_hash($alias) === \spl_object_hash($user) &&
+                $alias->exists &&
+                !$beforeInsert->exists &&
+                $user->exists &&
+                $user->wasRecentlyCreated &&
+                $user->isClean(vec['name', 'email']) &&
+                $user->getAttribute(#score) === 0 &&
+                $user->getAttribute(#bio) is null &&
+                $user->events === vec['saving', 'creating', 'created', 'saved'],
+            'Instance save inserts, hydrates defaults and runs the creation lifecycle',
+        );
+        $user->events = vec[];
+        $beforeUpdate = clone $user;
+        $draft = clone $user;
+        $draft->name = 'Changed';
+        invariant(
+            $alias->getAttribute(#name) === 'Original' &&
+                $beforeUpdate->getAttribute(#name) === 'Original' &&
+                $draft->getAttribute(#name) === 'Changed',
+            'Editing a draft leaves the authoritative model and snapshots unchanged',
+        );
+        $filled = $user->fill(shape(
+            'name' => $draft->getAttribute(#name),
+            'bio' => null,
+        ));
+        invariant(
+            \spl_object_hash($filled) === \spl_object_hash($user) &&
+                $alias->getAttribute(#name) === 'Changed' &&
+                $user->isDirty(vec['name']) &&
+                $user->isDirty('email', 'name') &&
+                !$user->isDirty(vec['bio', 'score']) &&
+                $user->getDirty() === dict['name' => 'Changed'],
+            'Typed setters track changed values and ignore equivalent values',
+        );
+        await $db->execute(
+            Lara\Sql::raw('UPDATE users SET score = 17 WHERE id = 1'),
+        );
+        invariant(
+            await $user->save() &&
+                $alias->getAttribute(#name) === 'Changed' &&
+                $alias->getChanges() === dict['name' => 'Changed'] &&
+                $beforeUpdate->getAttribute(#name) === 'Original' &&
+                $beforeUpdate->getChanges() === dict[] &&
+                $user->isClean() &&
+                $user->wasChanged(vec['name']) &&
+                !$user->wasChanged(vec['score']) &&
+                $user->getChanges() === dict['name' => 'Changed'] &&
+                $user->getPrevious() === dict['name' => 'Original'] &&
+                $user->wasChanged(vec[]) &&
+                $user->events === vec['saving', 'updating', 'updated', 'saved'],
+            'Whole-model save refreshes the original snapshot and records the changed name',
+        );
+        $snapshot = inspect_model_state(readonly $user);
+        $snapshot['name'] = 'Copy only';
+        invariant(
+            $snapshot['name'] === 'Copy only' &&
+                model_has_name(readonly $user, 'Changed') &&
+                ($user->getRawOriginal()['name'] ?? null) === 'Changed',
+            'Readonly inspection returns a value snapshot without exposing model mutation',
+        );
+        $loaded = (await Models\Users::find($db, 1)) as nonnull;
+        invariant(
+            $loaded->getAttribute(#score) === 0 &&
+                $loaded->getAttribute(#name) === 'Changed' &&
+                !$loaded->wasRecentlyCreated &&
+                $loaded->isClean(),
+            'Whole-model save restores stored writable fields to the model values',
+        );
+        $retrieved = await $user->newQuery()->where(#id, 1)->first();
+        invariant(
+            $retrieved is ObservedUser &&
+                $retrieved->events === vec['retrieved'] &&
+                $user->events === vec['saving', 'updating', 'updated', 'saved'],
+            'Query hydration retrieves a fresh subclass instance and fires its event',
+        );
+        $subclass = await ObservedUser::find($db, 1);
+        invariant(
+            $subclass is ObservedUser && $subclass->events === vec['retrieved'],
+            'Static queries hydrate the model subclass through late binding',
+        );
+        $user->setAttribute(#name, 'Unsaved');
+        $fresh = (await $user->fresh()) as nonnull;
+        invariant(
+            \spl_object_hash($fresh) !== \spl_object_hash($user) &&
+                $fresh->getAttribute(#name) === 'Changed' &&
+                $user->getAttribute(#name) === 'Unsaved' &&
+                $user->isDirty(),
+            'fresh returns another model without changing the current instance',
+        );
+        $refreshed = await $user->refresh();
+        invariant(
+            $refreshed->getAttribute(#name) === 'Changed' &&
+                \spl_object_hash($refreshed) === \spl_object_hash($user) &&
+                $alias->getAttribute(#name) === 'Changed' &&
+                $user->getAttribute(#score) === 0 &&
+                $user->isClean(),
+            'refresh replaces current attributes and synchronizes the original values',
+        );
+        $user->events = vec[];
+        invariant(
+            await $user->save() &&
+                $user->events === vec['saving', 'updating', 'updated', 'saved'],
+            'A clean attached model still runs the whole-write lifecycle',
+        );
+        $user->events = vec[];
+        $user->restoreNameOnUpdate = true;
+        $user->setAttribute(#name, 'Restored by the updating hook');
+        invariant(
+            await $user->save() &&
+                $user->isClean() &&
+                $user->getAttribute(#name) === 'Changed' &&
+                $user->events === vec['saving', 'updating', 'updated', 'saved'],
+            'Whole-model save runs even when an updating hook restores the original name',
+        );
+        $user->restoreNameOnUpdate = false;
+        invariant(
+            await $user->update(shape('name' => 'Updated')) &&
+                $alias->getAttribute(#name) === 'Updated' &&
+                $beforeUpdate->getAttribute(#name) === 'Original',
+            'Instance update fills typed attributes and saves',
+        );
+        $user->id = 2;
+        invariant(
+            await $user->save(),
+            'An attempted identity change still saves the original row',
+        );
+        $oldKey = await Models\Users::find($db, 1);
+        $newKey = await Models\Users::find($db, 2);
+        invariant(
+            $oldKey is nonnull && $newKey is null && $user->id === 1,
+            'Save uses and reloads the original identity without writing it',
+        );
+        $user->events = vec[];
+        $user->veto = 'updating';
+        $user->setAttribute(#name, 'Vetoed');
+        $saved = await $user->save();
+        $persisted = (await Models\Users::find($db, 1)) as nonnull;
+        invariant(
+            !$saved &&
+                $user->isDirty() &&
+                $user->events === vec['saving', 'updating'] &&
+                $persisted->getAttribute(#name) === 'Updated',
+            'A veto leaves pending attributes dirty and does not write',
+        );
+        $user->veto = null;
+        discard_model_edits($user);
+        invariant(
+            $user->getAttribute(#name) === 'Updated' &&
+                $user->isClean() &&
+                $user->getChanges() === dict[] &&
+                $user->getPrevious() === dict[],
+            'discardChanges restores originals and clears saved change history',
+        );
+        await $user->refresh();
+        $other = await Models\Users::create($db, shape(
+            'id' => 3,
+            'name' => 'Factory',
+            'email' => 'factory@example.test',
+        ));
+        invariant(
+            $other->exists && $other->getAttribute(#name) === 'Factory',
+            'create returns a persistent model instance',
+        );
+        $otherAlias = $other;
+        $otherSnapshot = clone $other;
+        $otherDraft = clone $other;
+        $otherDraft->setAttribute(#name, 'Saved clone');
+        invariant(
+            await $otherDraft->save() &&
+                $otherDraft->getAttribute(#name) === 'Saved clone' &&
+                $otherAlias->getAttribute(#name) === 'Factory' &&
+                $otherSnapshot->getAttribute(#name) === 'Factory',
+            'Saving a clone persists its values without replacing the original object',
+        );
+        await $other->refresh();
+        invariant(
+            $otherAlias->getAttribute(#name) === 'Saved clone' &&
+                $otherSnapshot->getAttribute(#name) === 'Factory',
+            'Refreshing the shared instance updates its aliases and preserves snapshots',
+        );
+        $models = await Models\Users::query($db)->orderBy(#id)->getModels();
+        invariant(
+            C\count($models) === 2 && $models[0]->getAttribute(#id) === 1,
+            'getModels hydrates independent attached instances',
+        );
+        $read = await Models\Users::query($db)->orderBy(#id)->get();
+        invariant(
+            C\count($read) === 2 &&
+                \spl_object_hash($read[0]) !== \spl_object_hash($models[0]) &&
+                $read[0]->toRow() === $models[0]->toRow() &&
+                \spl_object_hash($read[0]->getConnection()) ===
+                    \spl_object_hash($db) &&
+                $read[0]->exists &&
+                !$read[0]->wasRecentlyCreated &&
+                $read[0]->isClean(),
+            'get returns independent clean models attached to the query executor',
+        );
+        await $db->transaction(async $tx ==> {
+            $first = await Models\Users::query($tx)->where(#id, 3)->first();
+            invariant(
+                $first is nonnull &&
+                    \spl_object_hash($first->getConnection()) ===
+                        \spl_object_hash($tx),
+                'first attaches the result to the transaction',
+            );
+            $before = $first->toRow();
+            invariant(
+                await $first->update(shape('score' => 42)) &&
+                    $first->getAttribute(#score) === 42 &&
+                    $before['score'] === 0,
+                'Models returned by first can be saved and their row projections are snapshots',
+            );
+            $missing = await Models\Users::query($tx)->where(#id, 4)->first();
+            invariant(
+                $missing is null,
+                'first returns null when no model matches',
+            );
+        });
+        $persistedScore =
+            await Models\Users::query($db)->where(#id, 3)->pluck(#score);
+        invariant(
+            $persistedScore === vec[42],
+            'Persisted an attached query result',
+        );
+        $unsaved = new Models\Users($db, shape(
+            'id' => 4,
+            'name' => 'Pending',
+            'email' => 'pending@example.test',
+        ));
+        $updated = await $unsaved->update(shape('name' => 'Ignored'));
+        $deleted = await $unsaved->delete();
+        invariant(
+            !$updated &&
+                $unsaved->getAttribute(#name) === 'Pending' &&
+                $deleted is null,
+            'Updating or deleting an unsaved model does not write',
+        );
+        $user->events = vec[];
+        $deleted = await $user->delete();
+        $missing = await Models\Users::find($db, 1);
+        invariant(
+            $deleted === true &&
+                !$user->exists &&
+                !$alias->exists &&
+                $beforeUpdate->exists &&
+                $user->events === vec['deleting', 'deleted'] &&
+                $missing is null,
+            'Instance delete runs its lifecycle and marks the model as absent',
+        );
+        if ($db->dialect() === Lara\Dialect::SQLITE) {
+            $replica =
+                await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+                    ':memory:',
+                );
+            try {
+                await $replica->execute(Lara\Sql::raw(
+                    'CREATE TABLE users (id BIGINT PRIMARY KEY, name TEXT, email TEXT, bio TEXT, score INTEGER)',
+                ));
+                $connections =
+                    new Lara\ReadWriteConnection($db, $replica, false);
+                $written = await Models\Users::create($connections, shape(
+                    'id' => 5,
+                    'name' => 'Primary',
+                    'email' => 'primary@example.test',
+                ));
+                $lagging = await Models\Users::find($connections, 5);
+                $current = await $written->fresh();
+                invariant(
+                    $written->getAttribute(#score) === 0 &&
+                        $lagging is null &&
+                        $current is nonnull &&
+                        $current->getAttribute(#name) === 'Primary',
+                    'Insert hydration and fresh use the primary even when replica reads are not sticky',
+                );
+            } finally {
+                await $replica->close();
+            }
+        }
+        \printf(
+            "Attached model instances passed with %s\n",
+            (string)$db->dialect(),
+        );
+    } finally {
+        await $db->close();
     }
-    \printf(
-      "Attached model instances passed with %s\n",
-      (string)$db->dialect(),
-    );
-  } finally {
-    await $db->close();
-  }
 }

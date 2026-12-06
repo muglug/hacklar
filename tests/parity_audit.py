@@ -20,6 +20,17 @@ class SourceTest(unittest.TestCase):
         self.assertNotEqual(normalize_type("array|string"), normalize_type("dict<string,int>"))
         self.assertEqual(normalize_type("?int"), normalize_type("int|null"))
 
+    def test_unexpected_method_fingerprint_ignores_trailing_commas(self):
+        def findings(signature):
+            methods = parse(f"class A {{ public function extra{signature} {{}} }}", "source.hack")["A"]["methods"]
+            return compare("A", {}, methods)
+
+        one_line = findings("(vec<string> $names = vec['literal,)']): void")
+        multi_line = findings("(\n  vec<string> $names = vec['literal,)',],\n): void")
+        different = findings("(vec<string> $names = vec['literal)']): void")
+        self.assertEqual(one_line, multi_line)
+        self.assertNotEqual(one_line, different)
+
     def test_inheritance_trait_aliases_and_forwarding_keep_origins(self):
         source = """
             namespace Test;

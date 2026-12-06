@@ -12,11 +12,11 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class head extends element {
-  use XHPChild\Validation;
+    use XHPChild\Validation;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(XHPChild\of_type<Category\Metadata>());
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(XHPChild\of_type<Category\Metadata>());
+    }
 
-  protected string $tagName = 'head';
+    protected string $tagName = 'head';
 }

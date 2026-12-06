@@ -12,14 +12,14 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class dialog
-  extends element
-  implements Category\Flow, Category\Sectioning {
-  use XHPChild\Validation;
-  attribute bool open;
+    extends element
+    implements Category\Flow, Category\Sectioning {
+    use XHPChild\Validation;
+    attribute bool open;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\of_type<Category\Flow>();
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\of_type<Category\Flow>();
+    }
 
-  protected string $tagName = 'dialog';
+    protected string $tagName = 'dialog';
 }

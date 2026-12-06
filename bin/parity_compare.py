@@ -50,6 +50,13 @@ def normalize_default(value):
     return value
 
 
+def normalize_signature(value):
+    tokens = [token for token in tokenize(value) if token.kind != "doc"]
+    return compact(token for index, token in enumerate(tokens)
+                   if not (token.text == "," and index + 1 < len(tokens)
+                           and tokens[index + 1].text in {")", "]", "}", ">"}))
+
+
 def finding(kind, name, method, expected, actual):
     return {"id": f"{kind}:{name}::{method}", "kind": kind, "class": name,
             "method": method, "expected": expected, "actual": actual}
@@ -63,7 +70,7 @@ def compare(name, php, hack):
         actual = hack.get(method)
         if actual is None or actual["visibility"] == "private":
             findings.append(finding("missing_method", name, method,
-                {"signature": compact(tokenize(expected["signature"])), "visibility": expected["visibility"],
+                {"signature": normalize_signature(expected["signature"]), "visibility": expected["visibility"],
                  "origin": expected["origin"]}, None))
             continue
         for field in ["visibility", "static", "required", "variadic"]:
@@ -92,7 +99,7 @@ def compare(name, php, hack):
     for method, actual in sorted(hack.items()):
         if method not in php and actual["visibility"] != "private":
             findings.append(finding("unexpected_method", name, method, None,
-                {"signature": compact(tokenize(actual["signature"])), "visibility": actual["visibility"],
+                {"signature": normalize_signature(actual["signature"]), "visibility": actual["visibility"],
                  "origin": actual["origin"]}))
     return findings
 

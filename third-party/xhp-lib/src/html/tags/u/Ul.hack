@@ -12,16 +12,16 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class ul
-  extends element
-  implements
-    Category\Flow,
-    // Iff Palpable when at least one li in children
-    Category\Palpable {
-  use XHPChild\Validation;
+    extends element
+    implements
+        Category\Flow,
+        // Iff Palpable when at least one li in children
+        Category\Palpable {
+    use XHPChild\Validation;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(XHPChild\of_type<li>());
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(XHPChild\of_type<li>());
+    }
 
-  protected string $tagName = 'ul';
+    protected string $tagName = 'ul';
 }

@@ -5,752 +5,802 @@ use type App\Views\{home, login};
 
 function broadcaster(
 ): \Illuminate\Broadcasting\Broadcasters\PusherBroadcaster {
-  $scheme = setting('REVERB_SCHEME', 'http');
-  $host = setting('REVERB_HOST', '127.0.0.1');
-  $port = setting('REVERB_PORT', '6001');
-  return new \Illuminate\Broadcasting\Broadcasters\PusherBroadcaster(
-    new Lara\CurlClient(),
-    setting('REVERB_URL', $scheme.'://'.$host.':'.$port),
-    setting('REVERB_APP_ID', ''),
-    setting('REVERB_APP_KEY', ''),
-    setting('REVERB_APP_SECRET', ''),
-  );
+    $scheme = setting('REVERB_SCHEME', 'http');
+    $host = setting('REVERB_HOST', '127.0.0.1');
+    $port = setting('REVERB_PORT', '6001');
+    return new \Illuminate\Broadcasting\Broadcasters\PusherBroadcaster(
+        new Lara\CurlClient(),
+        setting('REVERB_URL', $scheme.'://'.$host.':'.$port),
+        setting('REVERB_APP_ID', ''),
+        setting('REVERB_APP_KEY', ''),
+        setting('REVERB_APP_SECRET', ''),
+    );
 }
 
 async function publishEventBroadcast(
-  \Illuminate\Database\Connection $db,
-  \Illuminate\Log\Logger $log,
-  Lara\BroadcastMessage $message,
+    \Illuminate\Database\Connection $db,
+    \Illuminate\Log\Logger $log,
+    Lara\BroadcastMessage $message,
 ): Awaitable<void> {
-  switch (setting('BROADCAST_CONNECTION', 'database')) {
-    case 'reverb':
-      await broadcaster()->broadcast(
-        $message['channels'],
-        $message['event'],
-        $message['payload'],
-        $message['except_socket'] ?? null,
-      );
-      break;
-    case 'database':
-      $broadcast = new Lara\Broadcast($db);
-      $payload = \json_encode(shape(
-        'event' => $message['event'],
-        'data' => $message['payload'],
-      )) as string;
-      foreach ($message['channels'] as $channel)
-        await $broadcast->publish($channel, $payload);
-      break;
-    case 'log':
-      $log->log(Lara\LogLevel::INFO, 'Broadcast published', dict[
-        'event' => $message['event'],
-        'channels' => $message['channels'],
-      ]);
-      break;
-    case 'discard':
-      break;
-    default:
-      throw new \InvalidArgumentException('Unknown broadcast connection');
-  }
+    switch (setting('BROADCAST_CONNECTION', 'database')) {
+        case 'reverb':
+            await broadcaster()->broadcast(
+                $message['channels'],
+                $message['event'],
+                $message['payload'],
+                $message['except_socket'] ?? null,
+            );
+            break;
+        case 'database':
+            $broadcast = new Lara\Broadcast($db);
+            $payload = \json_encode(shape(
+                'event' => $message['event'],
+                'data' => $message['payload'],
+            )) as string;
+            foreach ($message['channels'] as $channel)
+                await $broadcast->publish($channel, $payload);
+            break;
+        case 'log':
+            $log->log(Lara\LogLevel::INFO, 'Broadcast published', dict[
+                'event' => $message['event'],
+                'channels' => $message['channels'],
+            ]);
+            break;
+        case 'discard':
+            break;
+        default:
+            throw new \InvalidArgumentException('Unknown broadcast connection');
+    }
 }
 
 function runtimeRoutes(
-  \Illuminate\Routing\Router $routes,
-  \Illuminate\Container\Container $services,
+    \Illuminate\Routing\Router $routes,
+    \Illuminate\Container\Container $services,
 ): void {
-  $browser = $services->get<\Illuminate\Auth\SessionGuard<BrowserUser>>();
-  frontendRoutes(
-    $routes,
-    $services->get<\Illuminate\Database\DatabaseManager>()
-      ->connection('default'),
-    $services->get<Lara\BrowserForm>(),
-    $services->get<\Illuminate\Session\Middleware\StartSession>(),
-    $browser,
-    $services->get<\Illuminate\Cache\Repository>(),
-  );
-  $auth = $services->get<Lara\BrowserAuth>();
-  $sessions = $services->get<\Illuminate\Session\Middleware\StartSession>();
-  $csrf = new \Illuminate\Foundation\Http\Middleware\PreventRequestForgery();
-  $routes->get(
-    '/csrf-cookie',
-    $r ==> $sessions->handle(
-      $r,
-      $session ==> $csrf->handle($session, async $request ==> {
-        await $browser->user($request);
-        return new \Illuminate\Http\Response(204, '');
-      }),
-    ),
-  );
-  $tokens =
-    new Lara\ApiTokens($services->get<\Illuminate\Database\Connection>());
-  $guard = new \Illuminate\Auth\TokenGuard($token ==> $tokens->resolve($token));
-  $routes->named(
-    Lara\Method::GET,
-    'api.me',
-    '/api/me',
-    async $r ==>
-      \Illuminate\Http\Response::json(shape('user' => $r->principal)),
-    vec[
-      (\Illuminate\Http\Request $r, Lara\Handler $next) ==>
-        $guard->handle($r, $next),
-    ],
-  );
-  $routes->named(
-    Lara\Method::GET,
-    'shared.profile',
-    '/shared/profiles/{name}',
-    async $r ==> {
-      $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
-      return \Illuminate\Http\Response::json(
-        shape('name' => $r->route()?->originalParameter('name') ?? ''),
-      );
-    },
-  );
-  $routes->named(
-    Lara\Method::POST,
-    'workflow.resume',
-    '/workflow/{id}/resume/{signal}',
-    async $r ==> {
-      $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
-      $value = $r->json()['value'] ?? null;
-      if (!($value is string))
-        throw new Lara\HttpError(422, 'Expected a string value');
-      try {
-        await $services->get<Lara\JobQueue>()
-          ->signalWorkflow(
-            $r->route()?->originalParameter('id') ?? '',
-            $r->route()?->originalParameter('signal') ?? '',
-            $value,
-          );
-      } catch (Lara\WorkflowCancelled $_) {
-        throw new Lara\HttpError(409, 'Workflow is cancelled');
-      }
-      return new \Illuminate\Http\Response(
-        204,
-        '',
-        dict['Cache-Control' => 'no-store'],
-      );
-    },
-  );
-  $routes->named(
-    Lara\Method::POST,
-    'workflow.token.resume',
-    '/workflow/token/{id}',
-    async $r ==> {
-      $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
-      $value = $r->json()['value'] ?? null;
-      if (!($value is string))
-        throw new Lara\HttpError(422, 'Expected a string value');
-      $token = $r->query('token');
-      $digest = $r->query('value_hash');
-      $request = $r->query('request_id');
-      if (
-        $token === '' ||
-        $digest === '' ||
-        $request === '' ||
-        !\hash_equals($digest, \hash('sha256', $value) as string)
-      ) throw new Lara\HttpError(403, 'Invalid workflow callback');
-      $result = await $services->get<Lara\JobQueue>()
-        ->resumeWorkflow(
-          $token,
-          $value,
-          $request,
-          $r->route()?->originalParameter('id') ?? '',
-        );
-      if ($result['status'] === Lara\WorkflowResumeStatus::NOT_FOUND)
-        throw new Lara\HttpError(404, 'Workflow token has no matching owner');
-      return new \Illuminate\Http\Response(
-        204,
-        '',
-        dict['Cache-Control' => 'no-store'],
-      );
-    },
-  );
-  $routes->named(
-    Lara\Method::POST,
-    Lara\WorkflowWebhook::ROUTE,
-    Lara\WorkflowWebhook::PATH,
-    async $request ==> {
-      $result = await Lara\WorkflowWebhook::accept(
-        $request,
-        $services->get<\Illuminate\Routing\UrlGenerator>(),
-        $services->get<Lara\JobQueue>(),
-      );
-      if ($result['status'] === Lara\WorkflowResumeStatus::NOT_FOUND)
-        throw new Lara\HttpError(404, 'Workflow token has no matching owner');
-      return new \Illuminate\Http\Response(
-        202,
-        '',
-        dict['Cache-Control' => 'no-store'],
-      );
-    },
-  );
-  foreach (
-    dict[
-      'storage.download' => Lara\Method::GET,
-      'storage.upload' => Lara\Method::PUT,
-    ] as $name => $method
-  ) {
-    $routes->named(
-      $method,
-      $name,
-      '/storage/'.
-      ($method === Lara\Method::PUT ? 'upload' : 'download').
-      '/{key}',
-      async $r ==> {
-        $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
-        $name = $r->query('disk');
-        $disk = $name === ''
-          ? $services->get<Lara\StorageDisk>()
-          : storageDisk(
-              $services->get<\Illuminate\Filesystem\FilesystemManager>(),
-              $name,
-            );
-        $key = $r->route()?->originalParameter('key') ?? '';
-        if ($method === Lara\Method::PUT) {
-          $limit =
-            \Illuminate\Support\Env::integer('STORAGE_UPLOAD_LIMIT', 10485760);
-          $declared = $r->headers['content-length'] ?? null;
-          if ($declared is nonnull && (int)$declared > $limit)
-            throw new Lara\HttpError(413, 'File is too large');
-          await $disk->writeStream($key, $r->bodyStream(), $limit);
-          return new \Illuminate\Http\Response(204, '');
-        }
-        $source = await $disk->readStream($key);
-        if ($source is null) throw new Lara\HttpError(404, 'File not found');
-        return \Illuminate\Http\Response::fromHandle($source, dict[
-          'Content-Type' => 'application/octet-stream',
-          'Content-Disposition' => 'attachment',
-          'X-Content-Type-Options' => 'nosniff',
-          'Cache-Control' => 'private, no-store',
-        ]);
-      },
-    );
-  }
-  $routes->addRoute(Lara\Method::POST, '/uploads', async $r ==> {
-    await $browser->requireUser($r);
-    $file = $r->file('document');
-    if ($file is null) throw new Lara\HttpError(422, 'A document is required');
-    $limit = 2 * 1024 * 1024;
-    if ($file->size > $limit)
-      throw new Lara\HttpError(413, 'Uploaded file is too large');
-    $dimensions = \HH\Lib\Str\starts_with($file->getMimeType(), 'image/')
-      ? $file->image(4096, 4096, 12000000)
-      : null;
-    $key = await $file->store(
-      $services->get<Lara\StorageDisk>(),
-      $limit,
-      dict[
-        'image/png' => 'png',
-        'image/jpeg' => 'jpg',
-        'image/webp' => 'webp',
-        'text/plain' => 'txt',
-      ],
-    );
-    return \Illuminate\Http\Response::json(
-      shape('key' => $key, 'name' => $file->name, 'dimensions' => $dimensions),
-      201,
-    );
-  });
-  $routes->get('/profile/share', async $r ==> {
-    $user = await $browser->requireUser($r);
-    $url = $services->get<\Illuminate\Routing\UrlGenerator>()
-      ->route(
+    $browser = $services->get<\Illuminate\Auth\SessionGuard<BrowserUser>>();
+    frontendRoutes(
         $routes,
+        $services->get<\Illuminate\Database\DatabaseManager>()
+            ->connection('default'),
+        $services->get<Lara\BrowserForm>(),
+        $services->get<\Illuminate\Session\Middleware\StartSession>(),
+        $browser,
+        $services->get<\Illuminate\Cache\Repository>(),
+    );
+    $auth = $services->get<Lara\BrowserAuth>();
+    $sessions = $services->get<\Illuminate\Session\Middleware\StartSession>();
+    $csrf = new \Illuminate\Foundation\Http\Middleware\PreventRequestForgery();
+    $routes->get(
+        '/csrf-cookie',
+        $r ==> $sessions->handle(
+            $r,
+            $session ==> $csrf->handle($session, async $request ==> {
+                await $browser->user($request);
+                return new \Illuminate\Http\Response(204, '');
+            }),
+        ),
+    );
+    $tokens =
+        new Lara\ApiTokens($services->get<\Illuminate\Database\Connection>());
+    $guard =
+        new \Illuminate\Auth\TokenGuard($token ==> $tokens->resolve($token));
+    $routes->named(
+        Lara\Method::GET,
+        'api.me',
+        '/api/me',
+        async $r ==>
+            \Illuminate\Http\Response::json(shape('user' => $r->principal)),
+        vec[
+            (\Illuminate\Http\Request $r, Lara\Handler $next) ==>
+                $guard->handle($r, $next),
+        ],
+    );
+    $routes->named(
+        Lara\Method::GET,
         'shared.profile',
-        dict['name' => $user->id],
-        dict[],
-        \time() + 300,
-      );
-    return new \Illuminate\Http\Response(200, $url, dict[
-      'Cache-Control' => 'private, no-store',
-      'Content-Type' => 'text/plain',
-    ]);
-  });
-  $routes->fallback(async $r ==> {
-    if (setting('FILESYSTEM_ENCRYPT', '0') !== '1') {
-      $mounted = await $services
-        ->get<\Illuminate\Filesystem\FilesystemManager>()
-        ->publicResponse($r);
-      if ($mounted is nonnull) return $mounted;
-    }
-    if ($r->path === '/app' || \HH\Lib\Str\starts_with($r->path, '/app/'))
-      throw new Lara\HttpError(404, 'Not found');
-    return
-      \Illuminate\Http\Response::json(shape('message' => 'Not found'), 404);
-  });
-  $routes->named(
-    Lara\Method::GET,
-    'profile',
-    '/profiles/{name}',
-    async $r ==> {
-      $name = $r->route()?->originalParameter('name') as string;
-      return \Illuminate\Http\Response::json(shape(
-        'name' => $name,
-        'url' => $routes->url('profile', dict['name' => $name]),
-      ));
-    },
-    vec[async (\Illuminate\Http\Request $r, Lara\Handler $next) ==> {
-      $gate = new \Illuminate\Auth\Access\Gate<string>(
-        ($identity, $name) ==> $identity === $name,
-      );
-      $user = await $browser->requireUser($r);
-      $gate->authorize(
-        $user->id,
-        $r->route()?->originalParameter('name') ?? '',
-      );
-      return await $next($r);
-    }],
-  );
-  $routes->get(
-    '/',
-    $r ==> Lara\View::page(
-      (new Lara\Head('LaraHack'))->meta('og:title', 'LaraHack', true),
-      <home title={$r->query('title', 'LaraHack')} directory-url="/app" />,
-    ),
-  );
-  $routes->addRoute(Lara\Method::POST, '/slack/interactions', async $r ==> {
-    $secret = setting('SLACK_SIGNING_SECRET', '');
-    if ($secret === '') throw new Lara\HttpError(404, 'Not found');
-    $actions = new Lara\SlackActions($secret, $services->get<Lara\Clock>());
-    $actions->on(
-      'acknowledge',
-      async $interaction ==> \Illuminate\Http\Response::json(shape(
-        'response_type' => 'ephemeral',
-        'replace_original' => false,
-        'text' => 'Acknowledged by '.$interaction['user'],
-      )),
+        '/shared/profiles/{name}',
+        async $r ==> {
+            $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
+            return \Illuminate\Http\Response::json(
+                shape('name' => $r->route()?->originalParameter('name') ?? ''),
+            );
+        },
     );
-    return await $actions->handle($r);
-  });
-  $routes->addRoute(Lara\Method::POST, '/broadcasting/auth', async $r ==> {
-    $user = await $browser->requireUser($r);
-    $input = $r->input();
-    $socket = $input['socket_id'] ?? null;
-    $channel = $input['channel_name'] ?? null;
-    if (!($channel is string) || !($socket is string))
-      throw new Lara\HttpError(422, 'A channel and socket id are required');
-    $member = \hash('sha256', $user->id) as string;
-    if (
-      $channel !== 'private-announcements' &&
-      $channel !== 'private-user-'.$member &&
-      $channel !== 'presence-announcements'
-    ) throw new Lara\HttpError(403, 'Forbidden');
-    $reply = \Illuminate\Http\Response::json(
-      broadcaster()->authorize(
-        $socket,
-        $channel,
-        $member,
-        dict['id' => $member],
-      ),
+    $routes->named(
+        Lara\Method::POST,
+        'workflow.resume',
+        '/workflow/{id}/resume/{signal}',
+        async $r ==> {
+            $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
+            $value = $r->json()['value'] ?? null;
+            if (!($value is string))
+                throw new Lara\HttpError(422, 'Expected a string value');
+            try {
+                await $services->get<Lara\JobQueue>()
+                    ->signalWorkflow(
+                        $r->route()?->originalParameter('id') ?? '',
+                        $r->route()?->originalParameter('signal') ?? '',
+                        $value,
+                    );
+            } catch (Lara\WorkflowCancelled $_) {
+                throw new Lara\HttpError(409, 'Workflow is cancelled');
+            }
+            return new \Illuminate\Http\Response(
+                204,
+                '',
+                dict['Cache-Control' => 'no-store'],
+            );
+        },
     );
-    $reply->headers['Cache-Control'] = 'no-store';
-    return $reply;
-  });
-  $routes->addRoute(Lara\Method::GET, '/broadcast/{channel}', async $r ==> {
-    $user = await $browser->requireUser($r);
-    $channel = $r->route()?->originalParameter('channel') ?? '';
-    $policy = new Lara\Ability<string, string>(
-      async ($identity, $name) ==> $identity is nonnull &&
-        (
-          $name === 'announcements' ||
-          $name === 'user-'.(\hash('sha256', $identity) as string)
-        )
-        ? null
-        : new Lara\HttpError(403, 'Forbidden'),
+    $routes->named(
+        Lara\Method::POST,
+        'workflow.token.resume',
+        '/workflow/token/{id}',
+        async $r ==> {
+            $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
+            $value = $r->json()['value'] ?? null;
+            if (!($value is string))
+                throw new Lara\HttpError(422, 'Expected a string value');
+            $token = $r->query('token');
+            $digest = $r->query('value_hash');
+            $request = $r->query('request_id');
+            if (
+                $token === '' ||
+                $digest === '' ||
+                $request === '' ||
+                !\hash_equals($digest, \hash('sha256', $value) as string)
+            ) throw new Lara\HttpError(403, 'Invalid workflow callback');
+            $result = await $services->get<Lara\JobQueue>()
+                ->resumeWorkflow(
+                    $token,
+                    $value,
+                    $request,
+                    $r->route()?->originalParameter('id') ?? '',
+                );
+            if ($result['status'] === Lara\WorkflowResumeStatus::NOT_FOUND)
+                throw new Lara\HttpError(
+                    404,
+                    'Workflow token has no matching owner',
+                );
+            return new \Illuminate\Http\Response(
+                204,
+                '',
+                dict['Cache-Control' => 'no-store'],
+            );
+        },
     );
-    await $policy->authorize($user->id, $channel);
-    $after = $r->query['after'] ?? '0';
-    if ((string)(int)$after !== $after || (int)$after < 0)
-      throw new Lara\HttpError(422, 'Invalid event cursor');
-    $events = await (
-      new Lara\Broadcast($services->get<\Illuminate\Database\Connection>())
-    )->records($channel, (int)$after);
-    $response = \Illuminate\Http\Response::json($events);
-    $response->headers['Cache-Control'] = 'private, no-store';
-    return $response;
-  });
-  $routes->get('/events', async $r ==> {
-    await $browser->requireUser($r);
-    $broadcast =
-      new Lara\Broadcast($services->get<\Illuminate\Database\Connection>());
-    return await $broadcast->stream(
-      'announcements',
-      (int)($r->headers['last-event-id'] ?? 0),
+    $routes->named(
+        Lara\Method::POST,
+        Lara\WorkflowWebhook::ROUTE,
+        Lara\WorkflowWebhook::PATH,
+        async $request ==> {
+            $result = await Lara\WorkflowWebhook::accept(
+                $request,
+                $services->get<\Illuminate\Routing\UrlGenerator>(),
+                $services->get<Lara\JobQueue>(),
+            );
+            if ($result['status'] === Lara\WorkflowResumeStatus::NOT_FOUND)
+                throw new Lara\HttpError(
+                    404,
+                    'Workflow token has no matching owner',
+                );
+            return new \Illuminate\Http\Response(
+                202,
+                '',
+                dict['Cache-Control' => 'no-store'],
+            );
+        },
     );
-  });
-  $routes->get(
-    '/login',
-    $r ==> $browser->guest(
-      $r,
-      async $r ==> {
-        $token = Lara\FormToken::issue($r);
-        $providers = dict[];
-        foreach (
-          dict[
-            'github' => 'GitHub',
-            'google' => 'Google',
-            'microsoft' => 'Microsoft',
-          ] as $key => $label
-        ) {
-          $prefix = \HH\Lib\Str\uppercase($key);
-          if (
-            setting($prefix.'_CLIENT_ID', '') !== '' &&
-            setting($prefix.'_CLIENT_SECRET', '') !== ''
-          )
-            $providers[$key] = $label;
-        }
-        $page = await Lara\View::page(
-          new Lara\Head('Sign in'),
-          <login token={$token} providers={$providers} />,
-        );
-        $page->headers['Cache-Control'] = 'no-store';
-        return $page;
-      },
-      '/me',
-    ),
-  );
-  $routes->addRoute(Lara\Method::POST, '/login', async $r ==> {
-    $form = $r->isForm();
-    if ($form) Lara\FormToken::verify($r);
-    else if (($r->headers['x-lara-login'] ?? '') !== '1')
-      throw new Lara\HttpError(403, 'Login header required');
-    $limiter = $services->get<\Lara\RateLimiter>();
-    $limit = await $limiter->consume(
-      'login:'.$r->remoteAddress,
-      vec[
-        shape('maximum' => 15, 'seconds' => 300),
-      ],
-    );
-    $limit->enforce('Too many login attempts');
-    $input = $r->input();
-    $password = $input['password'] ?? null;
-    $remember = ($input['remember'] ?? false) === true ||
-      ($form && ($input['remember'] ?? '') === '1');
-    if (
-      ($input['email'] ?? null) is nonnull &&
-      (!$form || ($input['email'] ?? '') !== '')
+    foreach (
+        dict[
+            'storage.download' => Lara\Method::GET,
+            'storage.upload' => Lara\Method::PUT,
+        ] as $name => $method
     ) {
-      if (!($password is string))
-        throw new Lara\HttpError(401, 'Invalid credentials');
-      $response = await (
-        new Lara\Accounts($services->get<\Illuminate\Database\Connection>())
-      )->login(
-        $r,
-        Lara\Accounts::email($input['email'] ?? null),
-        $password,
-        $remember,
-      );
-    } else {
-      $hash = setting('EXAMPLE_PASSWORD_HASH', '');
-      if (
-        $hash === '' ||
-        !($password is string) ||
-        !\Lara\Hashing::configured()->check($password, $hash)
-      )
-        throw new Lara\HttpError(401, 'Invalid credentials');
-      $response = await $auth->login($r, 'admin', $remember);
-    }
-    if ($form) {
-      $response->status = 303;
-      $response->body = '';
-      $response->headers['Location'] = $auth->intended($r, '/me');
-    }
-    $response->headers =
-      \HH\Lib\Dict\merge($response->headers, $limit->headers());
-    return $response;
-  });
-  $routes->addRoute(
-    Lara\Method::GET,
-    '/me',
-    ($r) ==> $browser->authenticate(
-      $r,
-      async $request ==> {
-        $user = $request->user<BrowserUser>() as nonnull;
-        $response = \Illuminate\Http\Response::json(
-          shape('user' => $user->email ?? $user->id),
+        $routes->named(
+            $method,
+            $name,
+            '/storage/'.
+            ($method === Lara\Method::PUT ? 'upload' : 'download').
+            '/{key}',
+            async $r ==> {
+                $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
+                $name = $r->query('disk');
+                $disk = $name === ''
+                    ? $services->get<Lara\StorageDisk>()
+                    : storageDisk(
+                        $services->get<
+                            \Illuminate\Filesystem\FilesystemManager,
+                        >(),
+                        $name,
+                    );
+                $key = $r->route()?->originalParameter('key') ?? '';
+                if ($method === Lara\Method::PUT) {
+                    $limit = \Illuminate\Support\Env::integer(
+                        'STORAGE_UPLOAD_LIMIT',
+                        10485760,
+                    );
+                    $declared = $r->headers['content-length'] ?? null;
+                    if ($declared is nonnull && (int)$declared > $limit)
+                        throw new Lara\HttpError(413, 'File is too large');
+                    await $disk->writeStream($key, $r->bodyStream(), $limit);
+                    return new \Illuminate\Http\Response(204, '');
+                }
+                $source = await $disk->readStream($key);
+                if ($source is null)
+                    throw new Lara\HttpError(404, 'File not found');
+                return \Illuminate\Http\Response::fromHandle($source, dict[
+                    'Content-Type' => 'application/octet-stream',
+                    'Content-Disposition' => 'attachment',
+                    'X-Content-Type-Options' => 'nosniff',
+                    'Cache-Control' => 'private, no-store',
+                ]);
+            },
         );
-        $csrf = $request->csrfToken as nonnull;
-        $response->headers['X-CSRF-Token'] = $csrf;
+    }
+    $routes->addRoute(Lara\Method::POST, '/uploads', async $r ==> {
+        await $browser->requireUser($r);
+        $file = $r->file('document');
+        if ($file is null)
+            throw new Lara\HttpError(422, 'A document is required');
+        $limit = 2 * 1024 * 1024;
+        if ($file->size > $limit)
+            throw new Lara\HttpError(413, 'Uploaded file is too large');
+        $dimensions = \HH\Lib\Str\starts_with($file->getMimeType(), 'image/')
+            ? $file->image(4096, 4096, 12000000)
+            : null;
+        $key = await $file->store(
+            $services->get<Lara\StorageDisk>(),
+            $limit,
+            dict[
+                'image/png' => 'png',
+                'image/jpeg' => 'jpg',
+                'image/webp' => 'webp',
+                'text/plain' => 'txt',
+            ],
+        );
+        return \Illuminate\Http\Response::json(
+            shape(
+                'key' => $key,
+                'name' => $file->name,
+                'dimensions' => $dimensions,
+            ),
+            201,
+        );
+    });
+    $routes->get('/profile/share', async $r ==> {
+        $user = await $browser->requireUser($r);
+        $url = $services->get<\Illuminate\Routing\UrlGenerator>()
+            ->route(
+                $routes,
+                'shared.profile',
+                dict['name' => $user->id],
+                dict[],
+                \time() + 300,
+            );
+        return new \Illuminate\Http\Response(200, $url, dict[
+            'Cache-Control' => 'private, no-store',
+            'Content-Type' => 'text/plain',
+        ]);
+    });
+    $routes->fallback(async $r ==> {
+        if (setting('FILESYSTEM_ENCRYPT', '0') !== '1') {
+            $mounted = await $services
+                ->get<\Illuminate\Filesystem\FilesystemManager>()
+                ->publicResponse($r);
+            if ($mounted is nonnull) return $mounted;
+        }
+        if ($r->path === '/app' || \HH\Lib\Str\starts_with($r->path, '/app/'))
+            throw new Lara\HttpError(404, 'Not found');
+        return \Illuminate\Http\Response::json(
+            shape('message' => 'Not found'),
+            404,
+        );
+    });
+    $routes->named(
+        Lara\Method::GET,
+        'profile',
+        '/profiles/{name}',
+        async $r ==> {
+            $name = $r->route()?->originalParameter('name') as string;
+            return \Illuminate\Http\Response::json(shape(
+                'name' => $name,
+                'url' => $routes->url('profile', dict['name' => $name]),
+            ));
+        },
+        vec[async (\Illuminate\Http\Request $r, Lara\Handler $next) ==> {
+            $gate = new \Illuminate\Auth\Access\Gate<string>(
+                ($identity, $name) ==> $identity === $name,
+            );
+            $user = await $browser->requireUser($r);
+            $gate->authorize(
+                $user->id,
+                $r->route()?->originalParameter('name') ?? '',
+            );
+            return await $next($r);
+        }],
+    );
+    $routes->get(
+        '/',
+        $r ==> Lara\View::page(
+            (new Lara\Head('LaraHack'))->meta('og:title', 'LaraHack', true),
+            <home
+                title={$r->query('title', 'LaraHack')}
+                directory-url="/app"
+            />,
+        ),
+    );
+    $routes->addRoute(Lara\Method::POST, '/slack/interactions', async $r ==> {
+        $secret = setting('SLACK_SIGNING_SECRET', '');
+        if ($secret === '') throw new Lara\HttpError(404, 'Not found');
+        $actions = new Lara\SlackActions($secret, $services->get<Lara\Clock>());
+        $actions->on(
+            'acknowledge',
+            async $interaction ==> \Illuminate\Http\Response::json(shape(
+                'response_type' => 'ephemeral',
+                'replace_original' => false,
+                'text' => 'Acknowledged by '.$interaction['user'],
+            )),
+        );
+        return await $actions->handle($r);
+    });
+    $routes->addRoute(Lara\Method::POST, '/broadcasting/auth', async $r ==> {
+        $user = await $browser->requireUser($r);
+        $input = $r->input();
+        $socket = $input['socket_id'] ?? null;
+        $channel = $input['channel_name'] ?? null;
+        if (!($channel is string) || !($socket is string))
+            throw
+                new Lara\HttpError(422, 'A channel and socket id are required');
+        $member = \hash('sha256', $user->id) as string;
+        if (
+            $channel !== 'private-announcements' &&
+            $channel !== 'private-user-'.$member &&
+            $channel !== 'presence-announcements'
+        ) throw new Lara\HttpError(403, 'Forbidden');
+        $reply = \Illuminate\Http\Response::json(
+            broadcaster()->authorize(
+                $socket,
+                $channel,
+                $member,
+                dict['id' => $member],
+            ),
+        );
+        $reply->headers['Cache-Control'] = 'no-store';
+        return $reply;
+    });
+    $routes->addRoute(Lara\Method::GET, '/broadcast/{channel}', async $r ==> {
+        $user = await $browser->requireUser($r);
+        $channel = $r->route()?->originalParameter('channel') ?? '';
+        $policy = new Lara\Ability<string, string>(
+            async ($identity, $name) ==> $identity is nonnull &&
+                (
+                    $name === 'announcements' ||
+                    $name === 'user-'.(\hash('sha256', $identity) as string)
+                )
+                ? null
+                : new Lara\HttpError(403, 'Forbidden'),
+        );
+        await $policy->authorize($user->id, $channel);
+        $after = $r->query['after'] ?? '0';
+        if ((string)(int)$after !== $after || (int)$after < 0)
+            throw new Lara\HttpError(422, 'Invalid event cursor');
+        $events = await (
+            new Lara\Broadcast(
+                $services->get<\Illuminate\Database\Connection>(),
+            )
+        )->records($channel, (int)$after);
+        $response = \Illuminate\Http\Response::json($events);
         $response->headers['Cache-Control'] = 'private, no-store';
         return $response;
-      },
-    ),
-  );
-  $routes->addRoute(Lara\Method::POST, '/logout', async $r ==> {
-    $response = await $auth->logout($r);
-    if (($r->headers['x-inertia'] ?? '') === 'true') {
-      Lara\Inertia::clearHistory($r);
-      $response->status = 303;
-      $response->headers['Location'] = '/app';
-    }
-    return $response;
-  });
+    });
+    $routes->get('/events', async $r ==> {
+        await $browser->requireUser($r);
+        $broadcast = new Lara\Broadcast(
+            $services->get<\Illuminate\Database\Connection>(),
+        );
+        return await $broadcast->stream(
+            'announcements',
+            (int)($r->headers['last-event-id'] ?? 0),
+        );
+    });
+    $routes->get(
+        '/login',
+        $r ==> $browser->guest(
+            $r,
+            async $r ==> {
+                $token = Lara\FormToken::issue($r);
+                $providers = dict[];
+                foreach (
+                    dict[
+                        'github' => 'GitHub',
+                        'google' => 'Google',
+                        'microsoft' => 'Microsoft',
+                    ] as $key => $label
+                ) {
+                    $prefix = \HH\Lib\Str\uppercase($key);
+                    if (
+                        setting($prefix.'_CLIENT_ID', '') !== '' &&
+                        setting($prefix.'_CLIENT_SECRET', '') !== ''
+                    )
+                        $providers[$key] = $label;
+                }
+                $page = await Lara\View::page(
+                    new Lara\Head('Sign in'),
+                    <login token={$token} providers={$providers} />,
+                );
+                $page->headers['Cache-Control'] = 'no-store';
+                return $page;
+            },
+            '/me',
+        ),
+    );
+    $routes->addRoute(Lara\Method::POST, '/login', async $r ==> {
+        $form = $r->isForm();
+        if ($form) Lara\FormToken::verify($r);
+        else if (($r->headers['x-lara-login'] ?? '') !== '1')
+            throw new Lara\HttpError(403, 'Login header required');
+        $limiter = $services->get<\Lara\RateLimiter>();
+        $limit = await $limiter->consume(
+            'login:'.$r->remoteAddress,
+            vec[
+                shape('maximum' => 15, 'seconds' => 300),
+            ],
+        );
+        $limit->enforce('Too many login attempts');
+        $input = $r->input();
+        $password = $input['password'] ?? null;
+        $remember = ($input['remember'] ?? false) === true ||
+            ($form && ($input['remember'] ?? '') === '1');
+        if (
+            ($input['email'] ?? null) is nonnull &&
+            (!$form || ($input['email'] ?? '') !== '')
+        ) {
+            if (!($password is string))
+                throw new Lara\HttpError(401, 'Invalid credentials');
+            $response = await (
+                new Lara\Accounts(
+                    $services->get<\Illuminate\Database\Connection>(),
+                )
+            )->login(
+                $r,
+                Lara\Accounts::email($input['email'] ?? null),
+                $password,
+                $remember,
+            );
+        } else {
+            $hash = setting('EXAMPLE_PASSWORD_HASH', '');
+            if (
+                $hash === '' ||
+                !($password is string) ||
+                !\Lara\Hashing::configured()->check($password, $hash)
+            )
+                throw new Lara\HttpError(401, 'Invalid credentials');
+            $response = await $auth->login($r, 'admin', $remember);
+        }
+        if ($form) {
+            $response->status = 303;
+            $response->body = '';
+            $response->headers['Location'] = $auth->intended($r, '/me');
+        }
+        $response->headers =
+            \HH\Lib\Dict\merge($response->headers, $limit->headers());
+        return $response;
+    });
+    $routes->addRoute(
+        Lara\Method::GET,
+        '/me',
+        ($r) ==> $browser->authenticate(
+            $r,
+            async $request ==> {
+                $user = $request->user<BrowserUser>() as nonnull;
+                $response = \Illuminate\Http\Response::json(
+                    shape('user' => $user->email ?? $user->id),
+                );
+                $csrf = $request->csrfToken as nonnull;
+                $response->headers['X-CSRF-Token'] = $csrf;
+                $response->headers['Cache-Control'] = 'private, no-store';
+                return $response;
+            },
+        ),
+    );
+    $routes->addRoute(Lara\Method::POST, '/logout', async $r ==> {
+        $response = await $auth->logout($r);
+        if (($r->headers['x-inertia'] ?? '') === 'true') {
+            Lara\Inertia::clearHistory($r);
+            $response->status = 303;
+            $response->headers['Location'] = '/app';
+        }
+        return $response;
+    });
 }
 
 function queueConnections(): \Lara\QueueConnections {
-  $connections = new \Lara\QueueConnections(
-    setting('QUEUE_CONNECTION', 'database'),
-    setting('QUEUE_NAME', 'default'),
-  );
-  $connections->add(
-    'redis',
-    (\Illuminate\Database\Connection $_db, string $lane, bool $_short) ==>
-      new \Illuminate\Queue\RedisQueue(redis(), $lane),
-  );
-  foreach (
-    Lara\CloudQueue::object(setting('REDIS_QUEUE_CONNECTIONS', '{}')) as
-      $name => $raw
-  ) {
-    $name = $name as string;
-    $config = $raw as dict<_, _>;
-    $url = ($config['url'] ?? null) as ?string;
-    $prefix = (
-      $config['prefix'] ?? setting('REDIS_PREFIX', 'larahack:').$name.':'
-    ) as string;
-    $connections->add(
-      $name,
-      (\Illuminate\Database\Connection $_db, string $lane, bool $_short) ==>
-        new \Illuminate\Queue\RedisQueue(
-          $url is null ? redis($prefix) : Lara\Redis::fromUrl($url, 0, $prefix),
-          $lane,
-        ),
-      ($config['queue'] ?? null) as ?string,
+    $connections = new \Lara\QueueConnections(
+        setting('QUEUE_CONNECTION', 'database'),
+        setting('QUEUE_NAME', 'default'),
     );
-  }
-  foreach (vec['sqs', 'cloud'] as $driver)
     $connections->add(
-      $driver,
-      (\Illuminate\Database\Connection $db, string $lane, bool $short) ==>
-        sqsTransport($db, $driver, $lane, $short),
+        'redis',
+        (\Illuminate\Database\Connection $_db, string $lane, bool $_short) ==>
+            new \Illuminate\Queue\RedisQueue(redis(), $lane),
     );
-  packages()->queueConnections($connections);
-  return $connections;
+    foreach (
+        Lara\CloudQueue::object(setting('REDIS_QUEUE_CONNECTIONS', '{}')) as
+            $name => $raw
+    ) {
+        $name = $name as string;
+        $config = $raw as dict<_, _>;
+        $url = ($config['url'] ?? null) as ?string;
+        $prefix = (
+            $config['prefix'] ?? setting('REDIS_PREFIX', 'larahack:').$name.':'
+        ) as string;
+        $connections->add(
+            $name,
+            (
+                \Illuminate\Database\Connection $_db,
+                string $lane,
+                bool $_short,
+            ) ==> new \Illuminate\Queue\RedisQueue(
+                $url is null
+                    ? redis($prefix)
+                    : Lara\Redis::fromUrl($url, 0, $prefix),
+                $lane,
+            ),
+            ($config['queue'] ?? null) as ?string,
+        );
+    }
+    foreach (vec['sqs', 'cloud'] as $driver)
+        $connections->add(
+            $driver,
+            (\Illuminate\Database\Connection $db, string $lane, bool $short) ==>
+                sqsTransport($db, $driver, $lane, $short),
+        );
+    packages()->queueConnections($connections);
+    return $connections;
 }
 
 function sqsTransport(
-  \Illuminate\Database\Connection $db,
-  string $driver,
-  string $lane,
-  bool $shortPoll,
+    \Illuminate\Database\Connection $db,
+    string $driver,
+    string $lane,
+    bool $shortPoll,
 ): \Illuminate\Queue\SqsQueue {
-  $config = dict[];
-  $agent = dict[];
-  if ($driver === 'cloud') {
-    $description = Lara\CloudQueue::object(
-      setting('LARAVEL_CLOUD_MANAGED_QUEUES_CONFIG', ''),
-    );
-    $config = ($description['connection'] ?? null) as dict<_, _>;
-    $agent = ($description['agent'] ?? dict[]) as dict<_, _>;
-  }
-  $region = ($config['region'] ?? awsRegion()) as string;
-  $endpoint =
-    setting('AWS_ENDPOINT_URL_SQS', 'https://sqs.'.$region.'.amazonaws.com');
-  $cloud = null;
-  $http = awsClient($endpoint, $region, 'sqs', 30);
-  $urls = Lara\CloudQueue::object(setting('SQS_QUEUE_URLS', '{}'));
-  $url = (
-    $urls[$lane] ?? ($lane === 'default' ? setting('SQS_QUEUE_URL', '') : '')
-  ) as string;
-  $over = ($config['overflow'] ?? dict[]) as dict<_, _>;
-  $cloudMode = $driver === 'cloud';
-  $prefix = $cloudMode ? 'CLOUD_QUEUE_OVERFLOW_' : 'SQS_OVERFLOW_';
-  if ($cloudMode) {
-    $queue =
-      $lane === 'default' ? ($config['queue'] ?? 'default') as string : $lane;
-    $suffix = ($config['suffix'] ?? '') as string;
-    $base = ($config['prefix'] ?? '') as string;
-    if ($url === '') {
-      if (\HH\Lib\Str\starts_with($queue, 'https://')) $url = $queue;
-      else {
-        $name = \HH\Lib\Str\ends_with($queue, '.fifo')
-          ? \HH\Lib\Str\strip_suffix($queue, '.fifo').$suffix.'.fifo'
-          : $queue.$suffix;
-        $url =
-          $base === '' ? $name : \HH\Lib\Str\trim_right($base, '/').'/'.$name;
-      }
+    $config = dict[];
+    $agent = dict[];
+    if ($driver === 'cloud') {
+        $description = Lara\CloudQueue::object(
+            setting('LARAVEL_CLOUD_MANAGED_QUEUES_CONFIG', ''),
+        );
+        $config = ($description['connection'] ?? null) as dict<_, _>;
+        $agent = ($description['agent'] ?? dict[]) as dict<_, _>;
     }
-    if (($config['key'] ?? '') !== '') {
-      $http = new Lara\CurlClient(
-        shape(
-          'origin' => $endpoint,
-          'region' => $region,
-          'service' => 'sqs',
-          'access_key' => ($config['key'] ?? null) as string,
-          'secret' => ($config['secret'] ?? null) as string,
-          'token' => ($config['token'] ?? '') as string,
-        ),
-        30,
-      );
+    $region = ($config['region'] ?? awsRegion()) as string;
+    $endpoint = setting(
+        'AWS_ENDPOINT_URL_SQS',
+        'https://sqs.'.$region.'.amazonaws.com',
+    );
+    $cloud = null;
+    $http = awsClient($endpoint, $region, 'sqs', 30);
+    $urls = Lara\CloudQueue::object(setting('SQS_QUEUE_URLS', '{}'));
+    $url = (
+        $urls[$lane] ??
+        ($lane === 'default' ? setting('SQS_QUEUE_URL', '') : '')
+    ) as string;
+    $over = ($config['overflow'] ?? dict[]) as dict<_, _>;
+    $cloudMode = $driver === 'cloud';
+    $prefix = $cloudMode ? 'CLOUD_QUEUE_OVERFLOW_' : 'SQS_OVERFLOW_';
+    if ($cloudMode) {
+        $queue = $lane === 'default'
+            ? ($config['queue'] ?? 'default') as string
+            : $lane;
+        $suffix = ($config['suffix'] ?? '') as string;
+        $base = ($config['prefix'] ?? '') as string;
+        if ($url === '') {
+            if (\HH\Lib\Str\starts_with($queue, 'https://')) $url = $queue;
+            else {
+                $name = \HH\Lib\Str\ends_with($queue, '.fifo')
+                    ? \HH\Lib\Str\strip_suffix($queue, '.fifo').$suffix.'.fifo'
+                    : $queue.$suffix;
+                $url = $base === ''
+                    ? $name
+                    : \HH\Lib\Str\trim_right($base, '/').'/'.$name;
+            }
+        }
+        if (($config['key'] ?? '') !== '') {
+            $http = new Lara\CurlClient(
+                shape(
+                    'origin' => $endpoint,
+                    'region' => $region,
+                    'service' => 'sqs',
+                    'access_key' => ($config['key'] ?? null) as string,
+                    'secret' => ($config['secret'] ?? null) as string,
+                    'token' => ($config['token'] ?? '') as string,
+                ),
+                30,
+            );
+        }
+        $socket = $lane === 'default' &&
+            !$shortPoll &&
+            ($agent['enabled'] ?? false) === true
+            ? (($agent['socket'] ?? '/tmp/cloud-agent.sock') as string)
+            : null;
+        $cloud = new Lara\CloudQueue(
+            $queue,
+            setting('LARAVEL_CLOUD_LOG_SOCKET', 'unix:///tmp/cloud-init.sock'),
+            $socket is null ? null : new Lara\CurlClient(null, 65, $socket),
+        );
     }
-    $socket = $lane === 'default' &&
-      !$shortPoll &&
-      ($agent['enabled'] ?? false) === true
-      ? (($agent['socket'] ?? '/tmp/cloud-agent.sock') as string)
-      : null;
-    $cloud = new Lara\CloudQueue(
-      $queue,
-      setting('LARAVEL_CLOUD_LOG_SOCKET', 'unix:///tmp/cloud-init.sock'),
-      $socket is null ? null : new Lara\CurlClient(null, 65, $socket),
+    $overflow = null;
+    if (
+        ($over['enabled'] ?? false) === true ||
+        setting($prefix.'ENABLED', '0') === '1'
+    ) {
+        $store = ($over['store'] ?? setting($prefix.'STORE', 'database'))
+            as string;
+        if ($store === '') $store = 'database';
+        invariant(
+            $store === 'redis' || $store === 'database',
+            'Invalid SQS overflow store',
+        );
+        $overflow = new \Illuminate\Cache\Repository(
+            $store === 'redis' ? redis() : $db,
+            'lara_sqs_payloads',
+        );
+    }
+    return new \Illuminate\Queue\SqsQueue(
+        $db,
+        $http,
+        $endpoint,
+        $url,
+        (int)setting('SQS_VISIBILITY_TIMEOUT', '60'),
+        setting('SQS_MESSAGE_GROUP', 'default'),
+        $overflow,
+        $cloud,
+        $overflow is nonnull &&
+            (
+                ($over['always'] ?? false) === true ||
+                setting($prefix.'ALWAYS', '0') === '1'
+            ),
+        $shortPoll,
     );
-  }
-  $overflow = null;
-  if (
-    ($over['enabled'] ?? false) === true ||
-    setting($prefix.'ENABLED', '0') === '1'
-  ) {
-    $store = ($over['store'] ?? setting($prefix.'STORE', 'database')) as string;
-    if ($store === '') $store = 'database';
-    invariant(
-      $store === 'redis' || $store === 'database',
-      'Invalid SQS overflow store',
-    );
-    $overflow = new \Illuminate\Cache\Repository(
-      $store === 'redis' ? redis() : $db,
-      'lara_sqs_payloads',
-    );
-  }
-  return new \Illuminate\Queue\SqsQueue(
-    $db,
-    $http,
-    $endpoint,
-    $url,
-    (int)setting('SQS_VISIBILITY_TIMEOUT', '60'),
-    setting('SQS_MESSAGE_GROUP', 'default'),
-    $overflow,
-    $cloud,
-    $overflow is nonnull &&
-      (
-        ($over['always'] ?? false) === true ||
-        setting($prefix.'ALWAYS', '0') === '1'
-      ),
-    $shortPoll,
-  );
 }
 
 function workflowEvents(
-  Lara\Packages $packages,
-  \Illuminate\Log\Logger $log,
+    Lara\Packages $packages,
+    \Illuminate\Log\Logger $log,
 ): Lara\WorkflowEvents {
-  $events = new Lara\WorkflowEvents($log);
-  $packages->workflowEvents($events);
-  return $events;
+    $events = new Lara\WorkflowEvents($log);
+    $packages->workflowEvents($events);
+    return $events;
 }
 
 function jobs(
-  \Illuminate\Database\Connection $db,
-  ?string $lane = null,
-  ?string $connection = null,
-  bool $shortPoll = false,
-  ?\Lara\QueueConnections $connections = null,
-  ?Lara\WorkflowEvents $workflowEvents = null,
-  ?Lara\MailDelivery $mailDelivery = null,
-  ?WorkflowStoreSelection $workflow = null,
-  ?\Illuminate\Notifications\ChannelManager $notificationDelivery = null,
+    \Illuminate\Database\Connection $db,
+    ?string $lane = null,
+    ?string $connection = null,
+    bool $shortPoll = false,
+    ?\Lara\QueueConnections $connections = null,
+    ?Lara\WorkflowEvents $workflowEvents = null,
+    ?Lara\MailDelivery $mailDelivery = null,
+    ?WorkflowStoreSelection $workflow = null,
+    ?\Illuminate\Notifications\ChannelManager $notificationDelivery = null,
 ): Lara\JobQueue {
-  $events = new \Illuminate\Events\Dispatcher<string>();
-  $storeBroadcast = setting('BROADCAST_CONNECTION', 'database') === 'database';
-  $log = logger();
-  $packages = packages();
-  $registry = $connections ?? $workflow['connections'] ?? queueConnections();
-  $queue = $registry
-    ->open($db, $connection, $lane, $log, $shortPoll)
-    ->withWorkflowEvents($workflowEvents ?? workflowEvents($packages, $log));
-  $broadcasts = new Lara\EventBroadcasts(
-    $queue,
-    $message ==> publishEventBroadcast($db, $log, $message),
-  );
-  $broadcasts->register();
-  if ($storeBroadcast) {
-    $publisher = new Lara\Broadcast($db);
-    $events->listen(
-      $message ==> $publisher->publish('announcements', $message),
+    $events = new \Illuminate\Events\Dispatcher<string>();
+    $storeBroadcast =
+        setting('BROADCAST_CONNECTION', 'database') === 'database';
+    $log = logger();
+    $packages = packages();
+    $registry = $connections ?? $workflow['connections'] ?? queueConnections();
+    $queue = $registry
+        ->open($db, $connection, $lane, $log, $shortPoll)
+        ->withWorkflowEvents(
+            $workflowEvents ?? workflowEvents($packages, $log),
+        );
+    $broadcasts = new Lara\EventBroadcasts(
+        $queue,
+        $message ==> publishEventBroadcast($db, $log, $message),
     );
-  } else
-    $broadcasts->listen(
-      $events,
-      $message ==> shape(
-        'channels' => vec['private-announcements', 'presence-announcements'],
-        'event' => 'Announcement',
-        'payload' => dict[
-          'message' => $message,
-          '__inertia' => shape('props' => dict['announcement' => $message]),
-        ],
-      ),
-      true,
+    $broadcasts->register();
+    if ($storeBroadcast) {
+        $publisher = new Lara\Broadcast($db);
+        $events->listen(
+            $message ==> $publisher->publish('announcements', $message),
+        );
+    } else
+        $broadcasts->listen(
+            $events,
+            $message ==> shape(
+                'channels' =>
+                    vec['private-announcements', 'presence-announcements'],
+                'event' => 'Announcement',
+                'payload' => dict[
+                    'message' => $message,
+                    '__inertia' =>
+                        shape('props' => dict['announcement' => $message]),
+                ],
+            ),
+            true,
+        );
+    if ($workflow is nonnull) {
+        $driver = $workflow['driver'] ?? null;
+        $stateDb = $workflow['database'] ?? null;
+        invariant(
+            ($driver is null) !== ($stateDb is null),
+            'Expected one workflow store',
+        );
+        if ($driver is nonnull)
+            $queue->withWorkflowDriver($driver, $workflow['name']);
+        else $queue->withWorkflowStore($stateDb as nonnull, $workflow['name']);
+    }
+    $packages->jobs($queue, $db);
+    ($notificationDelivery ?? notifications())->register($queue);
+    ($mailDelivery ?? new Lara\MailDelivery(mailer<>, storageDisks<>))
+        ->register($queue);
+    $queue->register('announce', async $message ==> {
+        await cache($db)->put('last-announcement', $message, 3600);
+        await $events->dispatch($message);
+    });
+    $queue->workflowResult(
+        'approval',
+        ($flow, $payload) ==> approvalWorkflow($flow, $db, $payload, null),
     );
-  if ($workflow is nonnull) {
-    $driver = $workflow['driver'] ?? null;
-    $stateDb = $workflow['database'] ?? null;
-    invariant(
-      ($driver is null) !== ($stateDb is null),
-      'Expected one workflow store',
-    );
-    if ($driver is nonnull)
-      $queue->withWorkflowDriver($driver, $workflow['name']);
-    else $queue->withWorkflowStore($stateDb as nonnull, $workflow['name']);
-  }
-  $packages->jobs($queue, $db);
-  ($notificationDelivery ?? notifications())->register($queue);
-  ($mailDelivery ?? new Lara\MailDelivery(mailer<>, storageDisks<>))
-    ->register($queue);
-  $queue->register('announce', async $message ==> {
-    await cache($db)->put('last-announcement', $message, 3600);
-    await $events->dispatch($message);
-  });
-  $queue->workflowResult(
-    'approval',
-    ($flow, $payload) ==> approvalWorkflow($flow, $db, $payload, null),
-  );
-  $queue->workflowResult('approval.token', ($flow, $payload) ==> {
-    list($message, $token) = \json_decode(
-      $payload,
-      true,
-      512,
-      \JSON_FB_HACK_ARRAYS,
-    ) as (string, string);
-    return approvalWorkflow($flow, $db, $message, $token);
-  });
-  return $queue;
+    $queue->workflowResult('approval.token', ($flow, $payload) ==> {
+        list($message, $token) = \json_decode(
+            $payload,
+            true,
+            512,
+            \JSON_FB_HACK_ARRAYS,
+        ) as (string, string);
+        return approvalWorkflow($flow, $db, $message, $token);
+    });
+    return $queue;
 }
 
 async function approvalWorkflow(
-  Lara\Workflow $flow,
-  \Illuminate\Database\Connection $db,
-  string $message,
-  ?string $token,
+    Lara\Workflow $flow,
+    \Illuminate\Database\Connection $db,
+    string $message,
+    ?string $token,
 ): Awaitable<string> {
-  $key = 'approval:'.$flow->id;
-  $cacheKey =
-    await approvalCacheStep($flow, $db, 'record', $key, $message, $key);
-  await $flow->sleep('review-delay', 1);
-  $decision = await (
-    $token is null ? $flow->waitFor('decision') : $flow->waitForToken($token)
-  );
-  await approvalCacheStep(
-    $flow,
-    $db,
-    'finish',
-    $cacheKey,
-    $decision,
-    'finished',
-  );
-  return $decision;
+    $key = 'approval:'.$flow->id;
+    $cacheKey =
+        await approvalCacheStep($flow, $db, 'record', $key, $message, $key);
+    await $flow->sleep('review-delay', 1);
+    $decision = await (
+        $token is null
+            ? $flow->waitFor('decision')
+            : $flow->waitForToken($token)
+    );
+    await approvalCacheStep(
+        $flow,
+        $db,
+        'finish',
+        $cacheKey,
+        $decision,
+        'finished',
+    );
+    return $decision;
 }
 
 function approvalCacheStep(
-  Lara\Workflow $flow,
-  \Illuminate\Database\Connection $db,
-  string $step,
-  string $key,
-  string $value,
-  string $result,
+    Lara\Workflow $flow,
+    \Illuminate\Database\Connection $db,
+    string $step,
+    string $key,
+    string $value,
+    string $result,
 ): Awaitable<string> {
-  $write = async (Lara\Executor $scope) ==> {
-    await (new \Illuminate\Cache\Repository($scope))->put($key, $value, 86400);
-    return $result;
-  };
-  // Reapplying the same write to this run's key is safe after a retry.
-  return $flow->supportsTransactionalSteps()
-    ? $flow->step($step, $write)
-    : $flow->externalStep($step, $_ ==> $write($db));
+    $write = async (Lara\Executor $scope) ==> {
+        await (new \Illuminate\Cache\Repository($scope))->put(
+            $key,
+            $value,
+            86400,
+        );
+        return $result;
+    };
+    // Reapplying the same write to this run's key is safe after a retry.
+    return $flow->supportsTransactionalSteps()
+        ? $flow->step($step, $write)
+        : $flow->externalStep($step, $_ ==> $write($db));
 }

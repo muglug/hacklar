@@ -4,40 +4,42 @@ use type Illuminate\Database\Eloquent\Builder;
 use type Lara\{Column, Comparison, Sql};
 
 abstract class HasOneOrMany<
-  TFields,
-  TModel,
-  TParent,
-  TQuery as Builder<TFields, TModel>,
-  TKey as ?arraykey,
-  TResult,
+    TFields,
+    TModel,
+    TParent,
+    TQuery as Builder<TFields, TModel>,
+    TKey as ?arraykey,
+    TResult,
 > extends Relation<TFields, TModel, TParent, TQuery, TResult> {
-  public function __construct(
-    TQuery $query,
-    TParent $parent,
-    private Column<TKey> $foreignKey,
-    private string $localKey,
-    private (function(): ?TKey) $parentKey,
-  ) {
-    parent::__construct($query, $parent);
-    $this->addConstraints();
-  }
+    public function __construct(
+        TQuery $query,
+        TParent $parent,
+        private Column<TKey> $foreignKey,
+        private string $localKey,
+        private (function(): ?TKey) $parentKey,
+    ) {
+        parent::__construct($query, $parent);
+        $this->addConstraints();
+    }
 
-  public function addConstraints(): void {
-    $foreign = $this->getForeignKeyName();
-    $this->query
-      ->whereRaw(Sql::compare($foreign, Comparison::EQ, $this->getParentKey()))
-      ->whereRaw(Sql::compare($foreign, Comparison::NE, null));
-  }
+    public function addConstraints(): void {
+        $foreign = $this->getForeignKeyName();
+        $this->query
+            ->whereRaw(
+                Sql::compare($foreign, Comparison::EQ, $this->getParentKey()),
+            )
+            ->whereRaw(Sql::compare($foreign, Comparison::NE, null));
+    }
 
-  public function getParentKey(): ?TKey {
-    return ($this->parentKey)();
-  }
+    public function getParentKey(): ?TKey {
+        return ($this->parentKey)();
+    }
 
-  public function getForeignKeyName(): string {
-    return $this->foreignKey->name();
-  }
+    public function getForeignKeyName(): string {
+        return $this->foreignKey->name();
+    }
 
-  public function getLocalKeyName(): string {
-    return $this->localKey;
-  }
+    public function getLocalKeyName(): string {
+        return $this->localKey;
+    }
 }

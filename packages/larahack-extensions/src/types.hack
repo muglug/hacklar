@@ -10,11 +10,11 @@ type RawRow = dict<string, mixed>;
 type QueryResult = shape('rows' => vec<\Lara\RawRow>, 'affected' => int);
 
 type Page<TRow> = shape(
-  'data' => vec<TRow>,
-  'page' => int,
-  'per_page' => int,
-  'total' => int,
-  'last_page' => int,
+    'data' => vec<TRow>,
+    'page' => int,
+    'per_page' => int,
+    'total' => int,
+    'last_page' => int,
 );
 
 // Keep published migration IDs and their SQL stable. MySQL implicitly commits
@@ -22,9 +22,9 @@ type Page<TRow> = shape(
 type Migration = shape('id' => string, 'statements' => vec<\Lara\Sql>);
 
 type Handler = (function(
-  \Illuminate\Http\Request,
+    \Illuminate\Http\Request,
 ): Awaitable<\Illuminate\Http\Response>);
 type Middleware = (function(
-  \Illuminate\Http\Request,
-  \Lara\Handler,
+    \Illuminate\Http\Request,
+    \Lara\Handler,
 ): Awaitable<\Illuminate\Http\Response>);

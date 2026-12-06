@@ -4,35 +4,36 @@ namespace App\Models;
 use namespace Lara;
 
 final class UsersRecords
-  extends Lara\RecordRepository<int, UsersRow, UsersInsert, UsersUpdate> {
-  protected async function insertRecord(
-    Lara\Transaction $tx,
-    UsersInsert $values,
-  ): Awaitable<int> {
-    await Users::insert($tx, $values);
-    return $values['id'];
-  }
-  protected async function fetch(
-    Lara\Transaction $tx,
-    int $key,
-  ): Awaitable<?UsersRow> {
-    $query = Users::query($tx)->where(#id, $key);
-    if ($tx->dialect() === Lara\Dialect::MYSQL)
-      $query = $query->lockForUpdate();
-    return await Lara\EloquentRows::first($query, $model ==> $model->toRow());
-  }
-  protected async function updateRecord(
-    Lara\Transaction $tx,
-    int $key,
-    UsersUpdate $changes,
-  ): Awaitable<int> {
-    await Users::query($tx)->where(#id, $key)->update($changes);
-    return $key;
-  }
-  protected async function deleteRecord(
-    Lara\Transaction $tx,
-    int $key,
-  ): Awaitable<void> {
-    await Users::query($tx)->where(#id, $key)->delete();
-  }
+    extends Lara\RecordRepository<int, UsersRow, UsersInsert, UsersUpdate> {
+    protected async function insertRecord(
+        Lara\Transaction $tx,
+        UsersInsert $values,
+    ): Awaitable<int> {
+        await Users::insert($tx, $values);
+        return $values['id'];
+    }
+    protected async function fetch(
+        Lara\Transaction $tx,
+        int $key,
+    ): Awaitable<?UsersRow> {
+        $query = Users::query($tx)->where(#id, $key);
+        if ($tx->dialect() === Lara\Dialect::MYSQL)
+            $query = $query->lockForUpdate();
+        return
+            await Lara\EloquentRows::first($query, $model ==> $model->toRow());
+    }
+    protected async function updateRecord(
+        Lara\Transaction $tx,
+        int $key,
+        UsersUpdate $changes,
+    ): Awaitable<int> {
+        await Users::query($tx)->where(#id, $key)->update($changes);
+        return $key;
+    }
+    protected async function deleteRecord(
+        Lara\Transaction $tx,
+        int $key,
+    ): Awaitable<void> {
+        await Users::query($tx)->where(#id, $key)->delete();
+    }
 }

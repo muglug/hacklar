@@ -10,11 +10,11 @@
 namespace Facebook\XHP\HTML;
 
 final xhp class source extends singleton {
-  attribute
-    string media,
-    string sizes,
-    string src,
-    string srcset,
-    string type;
-  protected string $tagName = 'source';
+    attribute
+        string media,
+        string sizes,
+        string src,
+        string srcset,
+        string type;
+    protected string $tagName = 'source';
 }

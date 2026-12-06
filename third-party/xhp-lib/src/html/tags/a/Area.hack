@@ -10,39 +10,39 @@
 namespace Facebook\XHP\HTML;
 
 final xhp class area
-  extends singleton
-  implements Category\Phrase, Category\Flow {
-  attribute
-    string alt,
-    string coords,
-    string download,
-    string href,
-    bool hreflang,
-    string media,
-    string ping,
-    enum {
-      '',
-      'no-referrer',
-      'no-referrer-when-downgrade',
-      'same-origin',
-      'origin',
-      'strict-origin',
-      'origin-when-cross-origin',
-      'strict-origin-when-cross-origin',
-      'unsafe-url',
-    } referrerpolicy,
-    string rel,
-    enum {
-      'circ',
-      'circle',
-      'default',
-      'poly',
-      'polygon',
-      'rect',
-      'rectangle',
-    } shape,
-    string target,
-    string type;
+    extends singleton
+    implements Category\Phrase, Category\Flow {
+    attribute
+        string alt,
+        string coords,
+        string download,
+        string href,
+        bool hreflang,
+        string media,
+        string ping,
+        enum {
+            '',
+            'no-referrer',
+            'no-referrer-when-downgrade',
+            'same-origin',
+            'origin',
+            'strict-origin',
+            'origin-when-cross-origin',
+            'strict-origin-when-cross-origin',
+            'unsafe-url',
+        } referrerpolicy,
+        string rel,
+        enum {
+            'circ',
+            'circle',
+            'default',
+            'poly',
+            'polygon',
+            'rect',
+            'rectangle',
+        } shape,
+        string target,
+        string type;
 
-  protected string $tagName = 'area';
+    protected string $tagName = 'area';
 }

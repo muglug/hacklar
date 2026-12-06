@@ -6,338 +6,356 @@ use namespace Lara;
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, FollowsInsert, nothing, Follows> {
-  const dict<string, Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
-    'follower_id' => 0,
-    'followed_id' => 0,
-  ];
-
-  <<__LateInit>> public int $follower_id;
-  <<__LateInit>> public int $followed_id;
-
-  <<__Override>>
-  protected function writePublicAttribute(
-    string $name,
-    Lara\RawRow $attributes,
-  )[write_props]: Lara\Scalar {
-    switch ($name) {
-      case 'follower_id':
-        if (\HH\Lib\C\contains_key($attributes, 'follower_id')) {
-          $v = $attributes['follower_id'];
-          $this->follower_id = Lara\Value::integer($v);
-        } else {
-          $this->follower_id = 0;
-        }
-        return $this->follower_id;
-      case 'followed_id':
-        if (\HH\Lib\C\contains_key($attributes, 'followed_id')) {
-          $v = $attributes['followed_id'];
-          $this->followed_id = Lara\Value::integer($v);
-        } else {
-          $this->followed_id = 0;
-        }
-        return $this->followed_id;
-      default:
-        return null;
-    }
-  }
-
-  public function __construct(
-    Lara\Executor $db,
-    ?FollowsInsert $attributes = null,
-  ) {
-    parent::__construct($db);
-    if ($attributes is nonnull) $this->assignAttributes($attributes);
-  }
-
-  protected function column<T>(
-    \HH\EnumClass\Label<FollowsFields, Lara\Column<T>> $key,
-  ): Lara\Column<T> {
-    return FollowsFields::valueOf($key);
-  }
-
-  public function getCasts(): dict<string, string> {
-    return dict[
-      'follower_id' => 'int',
-      'followed_id' => 'int',
+    const dict<string, Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
+        'follower_id' => 0,
+        'followed_id' => 0,
     ];
-  }
 
-  protected function castAttribute(string $key, mixed $value): mixed {
-    if ($value is null) return null;
-    switch ($key) {
-      case 'follower_id':
-        return FollowsFields::follower_id->read(dict['follower_id' => $value]);
-      case 'followed_id':
-        return FollowsFields::followed_id->read(dict['followed_id' => $value]);
-      default:
-        return $value;
+    <<__LateInit>> public int $follower_id;
+    <<__LateInit>> public int $followed_id;
+
+    <<__Override>>
+    protected function writePublicAttribute(
+        string $name,
+        Lara\RawRow $attributes,
+    )[write_props]: Lara\Scalar {
+        switch ($name) {
+            case 'follower_id':
+                if (\HH\Lib\C\contains_key($attributes, 'follower_id')) {
+                    $v = $attributes['follower_id'];
+                    $this->follower_id = Lara\Value::integer($v);
+                } else {
+                    $this->follower_id = 0;
+                }
+                return $this->follower_id;
+            case 'followed_id':
+                if (\HH\Lib\C\contains_key($attributes, 'followed_id')) {
+                    $v = $attributes['followed_id'];
+                    $this->followed_id = Lara\Value::integer($v);
+                } else {
+                    $this->followed_id = 0;
+                }
+                return $this->followed_id;
+            default:
+                return null;
+        }
     }
-  }
 
-  const bool TIMESTAMPS = false;
-  const ?string CREATED_AT = null;
-  const ?string UPDATED_AT = null;
+    public function __construct(
+        Lara\Executor $db,
+        ?FollowsInsert $attributes = null,
+    ) {
+        parent::__construct($db);
+        if ($attributes is nonnull) $this->assignAttributes($attributes);
+    }
+
+    protected function column<T>(
+        \HH\EnumClass\Label<FollowsFields, Lara\Column<T>> $key,
+    ): Lara\Column<T> {
+        return FollowsFields::valueOf($key);
+    }
+
+    public function getCasts(): dict<string, string> {
+        return dict[
+            'follower_id' => 'int',
+            'followed_id' => 'int',
+        ];
+    }
+
+    protected function castAttribute(string $key, mixed $value): mixed {
+        if ($value is null) return null;
+        switch ($key) {
+            case 'follower_id':
+                return FollowsFields::follower_id->read(
+                    dict['follower_id' => $value],
+                );
+            case 'followed_id':
+                return FollowsFields::followed_id->read(
+                    dict['followed_id' => $value],
+                );
+            default:
+                return $value;
+        }
+    }
+
+    const bool TIMESTAMPS = false;
+    const ?string CREATED_AT = null;
+    const ?string UPDATED_AT = null;
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getTable(): string { return 'follows'; }
 
-  private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
-    Follows,
-  > $eventListeners = dict[];
+    private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+        Follows,
+    > $eventListeners = dict[];
 
-  <<__Override>>
-  protected static function getModelEventListeners(
-  ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Follows> {
-    return self::$eventListeners;
-  }
+    <<__Override>>
+    protected static function getModelEventListeners(
+    ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Follows> {
+        return self::$eventListeners;
+    }
 
-  <<__Override>>
-  protected static function setModelEventListeners(
-    \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Follows>
-      $listeners,
-  ): void {
-    self::$eventListeners = $listeners;
-  }
+    <<__Override>>
+    protected static function setModelEventListeners(
+        \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Follows>
+            $listeners,
+    ): void {
+        self::$eventListeners = $listeners;
+    }
 
-  <<__Override>>
-  protected function modelForEvent(): Follows {
-    return $this;
-  }
+    <<__Override>>
+    protected function modelForEvent(): Follows {
+        return $this;
+    }
 
-  protected static dict<string, dict<
-    string,
-    \Illuminate\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
-  >> $globalScopes = dict[];
+    protected static dict<string, dict<
+        string,
+        \Illuminate\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
+    >> $globalScopes = dict[];
 
-  <<__Override>>
-  public static function getAllGlobalScopes(): dict<string, dict<
-    string,
-    \Illuminate\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
-  >> {
-    return static::$globalScopes;
-  }
+    <<__Override>>
+    public static function getAllGlobalScopes(): dict<string, dict<
+        string,
+        \Illuminate\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
+    >> {
+        return static::$globalScopes;
+    }
 
-  <<__Override>>
-  public static function setAllGlobalScopes(
-    dict<string, dict<
-      string,
-      \Illuminate\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
-    >> $scopes,
-  ): void {
-    static::$globalScopes = $scopes;
-  }
+    <<__Override>>
+    public static function setAllGlobalScopes(
+        dict<string, dict<
+            string,
+            \Illuminate\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
+        >> $scopes,
+    ): void {
+        static::$globalScopes = $scopes;
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQuery(): FollowsQuery {
-    return $this->registerGlobalScopes($this->newQueryWithoutScopes());
-  }
+        return $this->registerGlobalScopes($this->newQueryWithoutScopes());
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newModelQuery(): FollowsQuery {
-    return new FollowsQuery($this->connection, $this);
-  }
+        return new FollowsQuery($this->connection, $this);
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryWithoutScopes(): FollowsQuery {
-    return $this->newModelQuery();
-  }
+        return $this->newModelQuery();
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<FollowsFields, Follows> $scope): FollowsQuery {
-    return $this->newQuery()->withoutGlobalScope($scope);
-  }
+        return $this->newQuery()->withoutGlobalScope($scope);
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryWithoutRelationships(): FollowsQuery {
-    return $this->registerGlobalScopes($this->newModelQuery());
-  }
+        return $this->registerGlobalScopes($this->newModelQuery());
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function toRow(): FollowsRow {
-    return shape(
-      'follower_id' => $this->getAttribute(#follower_id),
-      'followed_id' => $this->getAttribute(#followed_id),
-    );
-  }
+        return shape(
+            'follower_id' => $this->getAttribute(#follower_id),
+            'followed_id' => $this->getAttribute(#followed_id),
+        );
+    }
 
-  <<__Override>>
-  protected function defaultFillable(): vec<string> {
-    return vec['follower_id', 'followed_id'];
-  }
+    <<__Override>>
+    protected function defaultFillable(): vec<string> {
+        return vec['follower_id', 'followed_id'];
+    }
 
-  <<__Override>>
-  protected function isGuardableColumn(string $key): bool {
-    return \HH\Lib\C\contains(FollowsQuery::FIELDS, $key);
-  }
+    <<__Override>>
+    protected function isGuardableColumn(string $key): bool {
+        return \HH\Lib\C\contains(FollowsQuery::FIELDS, $key);
+    }
 
-  private function assignAttributes(
-    shape(
-      ?'follower_id' => int,
-      ?'followed_id' => int,
-    ) $attributes,
-  ): void {
-    $this->fillAttributes(
-      Shapes::toDict($attributes),
-      $key ==> {
-        switch ($key) {
-          case 'follower_id':
-            invariant(
-              Shapes::keyExists($attributes, 'follower_id'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#follower_id, $attributes['follower_id']);
-            break;
-          case 'followed_id':
-            invariant(
-              Shapes::keyExists($attributes, 'followed_id'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#followed_id, $attributes['followed_id']);
-            break;
-          default:
-            throw
-              new \InvalidArgumentException('Unknown model attribute '.$key);
-        }
-      },
-    );
-  }
+    private function assignAttributes(
+        shape(
+            ?'follower_id' => int,
+            ?'followed_id' => int,
+        ) $attributes,
+    ): void {
+        $this->fillAttributes(
+            Shapes::toDict($attributes),
+            $key ==> {
+                switch ($key) {
+                    case 'follower_id':
+                        invariant(
+                            Shapes::keyExists($attributes, 'follower_id'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(
+                            #follower_id,
+                            $attributes['follower_id'],
+                        );
+                        break;
+                    case 'followed_id':
+                        invariant(
+                            Shapes::keyExists($attributes, 'followed_id'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(
+                            #followed_id,
+                            $attributes['followed_id'],
+                        );
+                        break;
+                    default:
+                        throw new \InvalidArgumentException(
+                            'Unknown model attribute '.$key,
+                        );
+                }
+            },
+        );
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryForRestoration(int $follower_id, int $followed_id): FollowsQuery {
-    return $this->newQueryWithoutScopes()
-      ->where(#follower_id, $follower_id)
-      ->where(#followed_id, $followed_id);
-  }
+        return $this->newQueryWithoutScopes()
+            ->where(#follower_id, $follower_id)
+            ->where(#followed_id, $followed_id);
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
   <<__NeedsConcrete>>
-  public static async function create(
-    Lara\Executor $db,
-    FollowsInsert $attributes,
-  ): Awaitable<Follows> {
-    $model = new static($db, $attributes);
-    await $model->save();
-    return $model;
-  }
+    public static async function create(
+        Lara\Executor $db,
+        FollowsInsert $attributes,
+    ): Awaitable<Follows> {
+        $model = new static($db, $attributes);
+        await $model->save();
+        return $model;
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
   <<__NeedsConcrete>>
-  public static function find(
-    Lara\Executor $db,
-    int $follower_id,
-    int $followed_id,
-  ): Awaitable<?Follows> {
-    return static::query($db)->find($follower_id, $followed_id);
-  }
+    public static function find(
+        Lara\Executor $db,
+        int $follower_id,
+        int $followed_id,
+    ): Awaitable<?Follows> {
+        return static::query($db)->find($follower_id, $followed_id);
+    }
 
-  protected function setKeysForSaveQuery(): Lara\Sql {
-    return $this->keysForAttributes($this->getRawOriginal());
-  }
+    protected function setKeysForSaveQuery(): Lara\Sql {
+        return $this->keysForAttributes($this->getRawOriginal());
+    }
 
-  private function keysForAttributes(
-    dict<string, Lara\Scalar> $stored,
-  ): Lara\Sql {
-    $attributes = $this->getAttributes();
-    return Lara\Sql::allOf(vec[
-      Lara\Sql::compare(
-        'follower_id',
-        Lara\Comparison::EQ,
-        $stored['follower_id'] ?? $attributes['follower_id'] ?? null,
-      ),
-      Lara\Sql::compare(
-        'followed_id',
-        Lara\Comparison::EQ,
-        $stored['followed_id'] ?? $attributes['followed_id'] ?? null,
-      ),
-    ]);
-  }
+    private function keysForAttributes(
+        dict<string, Lara\Scalar> $stored,
+    ): Lara\Sql {
+        $attributes = $this->getAttributes();
+        return Lara\Sql::allOf(vec[
+            Lara\Sql::compare(
+                'follower_id',
+                Lara\Comparison::EQ,
+                $stored['follower_id'] ?? $attributes['follower_id'] ?? null,
+            ),
+            Lara\Sql::compare(
+                'followed_id',
+                Lara\Comparison::EQ,
+                $stored['followed_id'] ?? $attributes['followed_id'] ?? null,
+            ),
+        ]);
+    }
 
-  protected async function performInsert(): Awaitable<void> {
-    $attributes = $this->getAttributes();
-    await Lara\Writes::insert($this->connection, 'follows', vec[$attributes]);
-    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
-    invariant($row is nonnull, 'Inserted model was not found');
-    $this->setRawAttributes($row);
-  }
+    protected async function performInsert(): Awaitable<void> {
+        $attributes = $this->getAttributes();
+        await Lara\Writes::insert(
+            $this->connection,
+            'follows',
+            vec[$attributes],
+        );
+        $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+        invariant($row is nonnull, 'Inserted model was not found');
+        $this->setRawAttributes($row);
+    }
 
-  private async function findStoredRow(
-    Lara\Sql $keys,
-  ): Awaitable<?Lara\RawRow> {
-    $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
-    $rows = (await $this->connection->execute($select))['rows'];
-    return $rows[0] ?? null;
-  }
+    private async function findStoredRow(
+        Lara\Sql $keys,
+    ): Awaitable<?Lara\RawRow> {
+        $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
+        $rows = (await $this->connection->execute($select))['rows'];
+        return $rows[0] ?? null;
+    }
 
-  public async function fresh(): Awaitable<?this> {
-    if (!$this->exists) return null;
-    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
-    if ($row is null) return null;
-    return await $this->newFromBuilder($row);
-  }
+    public async function fresh(): Awaitable<?this> {
+        if (!$this->exists) return null;
+        $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+        if ($row is null) return null;
+        return await $this->newFromBuilder($row);
+    }
 
-  <<__NeedsConcrete>>
-  public static function query(Lara\Executor $db): FollowsQuery {
-    return (new static($db))->newQuery();
-  }
+    <<__NeedsConcrete>>
+    public static function query(Lara\Executor $db): FollowsQuery {
+        return (new static($db))->newQuery();
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
   <<__NeedsConcrete>>
-  public static function findRow(
-    Lara\Executor $db,
-    int $follower_id,
-    int $followed_id,
-  ): Awaitable<?FollowsRow> {
-    return Lara\EloquentRows::first(
-      static::query($db)->where(#follower_id, $follower_id)
-        ->where(#followed_id, $followed_id),
-      $model ==> $model->toRow(),
-    );
-  }
+    public static function findRow(
+        Lara\Executor $db,
+        int $follower_id,
+        int $followed_id,
+    ): Awaitable<?FollowsRow> {
+        return Lara\EloquentRows::first(
+            static::query($db)->where(#follower_id, $follower_id)
+                ->where(#followed_id, $followed_id),
+            $model ==> $model->toRow(),
+        );
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
   <<__NeedsConcrete>>
-  public static function jobModel(): Lara\JobModel<Follows, (int, int)> {
-    return new Lara\JobModel(
-      'follows',
-      (Follows $model) ==> tuple(
-        $model->getAttribute(#follower_id),
-        $model->getAttribute(#followed_id),
-      ),
-      $value ==> {
-        invariant(
-          $value is vec<_> && \HH\Lib\C\count($value) === 2,
-          'Expected 2 primary key values',
+    public static function jobModel(): Lara\JobModel<Follows, (int, int)> {
+        return new Lara\JobModel(
+            'follows',
+            (Follows $model) ==> tuple(
+                $model->getAttribute(#follower_id),
+                $model->getAttribute(#followed_id),
+            ),
+            $value ==> {
+                invariant(
+                    $value is vec<_> && \HH\Lib\C\count($value) === 2,
+                    'Expected 2 primary key values',
+                );
+                return tuple($value[0] as int, $value[1] as int);
+            },
+            ($db, $key) ==> (new static($db))
+                ->newQueryForRestoration($key[0], $key[1])
+                ->useWritePdo()
+                ->first(),
         );
-        return tuple($value[0] as int, $value[1] as int);
-      },
-      ($db, $key) ==> (new static($db))
-        ->newQueryForRestoration($key[0], $key[1])
-        ->useWritePdo()
-        ->first(),
-    );
-  }
+    }
 
-  private static function fields(
-    FollowsInsert $row,
-  ): dict<string, Lara\Scalar> {
-    return Lara\Writes::fields(Shapes::toDict($row), FollowsQuery::FIELDS);
-  }
+    private static function fields(
+        FollowsInsert $row,
+    ): dict<string, Lara\Scalar> {
+        return Lara\Writes::fields(Shapes::toDict($row), FollowsQuery::FIELDS);
+    }
 
-  public static function insert(
-    Lara\Executor $db,
-    FollowsInsert $row,
-  ): Awaitable<int> {
-    return
-      Lara\Writes::insert($db, FollowsQuery::TABLE, vec[self::fields($row)]);
-  }
+    public static function insert(
+        Lara\Executor $db,
+        FollowsInsert $row,
+    ): Awaitable<int> {
+        return Lara\Writes::insert(
+            $db,
+            FollowsQuery::TABLE,
+            vec[self::fields($row)],
+        );
+    }
 
-  public static function insertMany(
-    Lara\Executor $db,
-    vec<FollowsInsert> $rows,
-  ): Awaitable<int> {
-    $values = vec[];
-    foreach ($rows as $row)
-      $values[] = self::fields($row);
-    return Lara\Writes::insert($db, FollowsQuery::TABLE, $values);
-  }
+    public static function insertMany(
+        Lara\Executor $db,
+        vec<FollowsInsert> $rows,
+    ): Awaitable<int> {
+        $values = vec[];
+        foreach ($rows as $row)
+            $values[] = self::fields($row);
+        return Lara\Writes::insert($db, FollowsQuery::TABLE, $values);
+    }
 }

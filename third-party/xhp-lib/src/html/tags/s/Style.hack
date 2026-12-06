@@ -10,13 +10,12 @@
 namespace Facebook\XHP\HTML;
 
 final xhp class style
-  extends unescaped_pcdata_element
-  implements
-    Category\Metadata {
-  attribute
-    string media,
-    bool scoped,
-    string type;
+    extends unescaped_pcdata_element
+    implements Category\Metadata {
+    attribute
+        string media,
+        bool scoped,
+        string type;
 
-  protected string $tagName = 'style';
+    protected string $tagName = 'style';
 }

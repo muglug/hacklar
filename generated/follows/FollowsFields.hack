@@ -4,8 +4,8 @@ namespace App\Models;
 use namespace Lara;
 
 enum class FollowsFields: Lara\NamedColumn {
-  Lara\Column<int> follower_id =
-    new Lara\Column('follower_id', $v ==> Lara\Value::integer($v));
-  Lara\Column<int> followed_id =
-    new Lara\Column('followed_id', $v ==> Lara\Value::integer($v));
+    Lara\Column<int> follower_id =
+        new Lara\Column('follower_id', $v ==> Lara\Value::integer($v));
+    Lara\Column<int> followed_id =
+        new Lara\Column('followed_id', $v ==> Lara\Value::integer($v));
 }

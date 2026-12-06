@@ -8,43 +8,43 @@ use type \Illuminate\Support\ServiceProvider;
 use type \Lara\{Middleware, Telemetry};
 
 final class ApplicationBuilder {
-  public function __construct(private Application $app) {}
+    public function __construct(private Application $app) {}
 
-  public function withProviders(
-    vec<class<ServiceProvider>> $providers = vec[],
-  ): this {
-    $this->app->configureProviders($providers);
-    return $this;
-  }
+    public function withProviders(
+        vec<class<ServiceProvider>> $providers = vec[],
+    ): this {
+        $this->app->configureProviders($providers);
+        return $this;
+    }
 
-  public function withServices((function(Container): void) $register): this {
-    $this->app->withServices($register);
-    return $this;
-  }
+    public function withServices((function(Container): void) $register): this {
+        $this->app->withServices($register);
+        return $this;
+    }
 
-  public function withRouting(
-    (function(Router, Container): void) $using,
-  ): this {
-    $this->app->withRouting($using);
-    return $this;
-  }
+    public function withRouting(
+        (function(Router, Container): void) $using,
+    ): this {
+        $this->app->withRouting($using);
+        return $this;
+    }
 
-  public function withMiddleware(Middleware $middleware): this {
-    $this->app->withMiddleware($middleware);
-    return $this;
-  }
+    public function withMiddleware(Middleware $middleware): this {
+        $this->app->withMiddleware($middleware);
+        return $this;
+    }
 
-  public function withCors(HandleCors $cors): this {
-    $this->app->withCors($cors);
-    return $this;
-  }
+    public function withCors(HandleCors $cors): this {
+        $this->app->withCors($cors);
+        return $this;
+    }
 
-  public function withTelemetry(Telemetry $telemetry): this {
-    $this->app->withTelemetry($telemetry);
-    return $this;
-  }
+    public function withTelemetry(Telemetry $telemetry): this {
+        $this->app->withTelemetry($telemetry);
+        return $this;
+    }
 
-  public function create(): Application {
-    return $this->app;
-  }
+    public function create(): Application {
+        return $this->app;
+    }
 }

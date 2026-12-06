@@ -4,10 +4,10 @@ namespace App\Models;
 use namespace Lara;
 
 enum class NoteLinksFields: Lara\NamedColumn {
-  Lara\Column<int> note_id =
-    new Lara\Column('note_id', $v ==> Lara\Value::integer($v));
-  Lara\Column<string> linked_type =
-    new Lara\Column('linked_type', $v ==> $v as string);
-  Lara\Column<int> linked_id =
-    new Lara\Column('linked_id', $v ==> Lara\Value::integer($v));
+    Lara\Column<int> note_id =
+        new Lara\Column('note_id', $v ==> Lara\Value::integer($v));
+    Lara\Column<string> linked_type =
+        new Lara\Column('linked_type', $v ==> $v as string);
+    Lara\Column<int> linked_id =
+        new Lara\Column('linked_id', $v ==> Lara\Value::integer($v));
 }

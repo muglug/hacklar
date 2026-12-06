@@ -10,10 +10,10 @@
 namespace Facebook\XHP\ChildValidation;
 
 enum LegacyExpressionType: int {
-  EXACTLY_ONE = 0;
-  ANY_QUANTITY = 1;
-  ZERO_OR_ONE = 2;
-  AT_LEAST_ONE = 3;
-  SEQUENCE = 4;
-  EITHER = 5;
+    EXACTLY_ONE = 0;
+    ANY_QUANTITY = 1;
+    ZERO_OR_ONE = 2;
+    AT_LEAST_ONE = 3;
+    SEQUENCE = 4;
+    EITHER = 5;
 }

@@ -3,108 +3,109 @@ namespace Illuminate\Database\Eloquent\Concerns;
 case type TimestampValue = null | string | \DateTimeInterface;
 
 trait HasTimestamps {
-  const ?string CREATED_AT = 'created_at';
-  const ?string UPDATED_AT = 'updated_at';
-  const bool TIMESTAMPS = true;
+    const ?string CREATED_AT = 'created_at';
+    const ?string UPDATED_AT = 'updated_at';
+    const bool TIMESTAMPS = true;
 
-  public bool $exists = false;
-  public bool $timestamps = true;
+    public bool $exists = false;
+    public bool $timestamps = true;
 
-  abstract public function getTable(): string;
-  abstract public function isDirty(
-    AttributeSelection $attributes = null,
-    string ...$more
-  ): bool;
-  abstract public function save(): Awaitable<bool>;
-  abstract public function getDateFormat(): string;
-  abstract public function fromDateTime(TimestampValue $value): ?string;
-  abstract protected function setRawAttribute(
-    string $name,
-    \Lara\Scalar $value,
-  )[write_props]: void;
+    abstract public function getTable(): string;
+    abstract public function isDirty(
+        AttributeSelection $attributes = null,
+        string ...$more
+    ): bool;
+    abstract public function save(): Awaitable<bool>;
+    abstract public function getDateFormat(): string;
+    abstract public function fromDateTime(TimestampValue $value): ?string;
+    abstract protected function setRawAttribute(
+        string $name,
+        \Lara\Scalar $value,
+    )[write_props]: void;
 
-  public function initializeHasTimestamps()[write_props]: void {
-    if ($this->timestamps) {
-      $this->timestamps = static::TIMESTAMPS;
+    public function initializeHasTimestamps()[write_props]: void {
+        if ($this->timestamps) {
+            $this->timestamps = static::TIMESTAMPS;
+        }
     }
-  }
 
-  public async function touch(): Awaitable<bool> {
-    if (!$this->usesTimestamps()) return false;
-    return await $this->updateTimestamps()->save();
-  }
+    public async function touch(): Awaitable<bool> {
+        if (!$this->usesTimestamps()) return false;
+        return await $this->updateTimestamps()->save();
+    }
 
-  public function updateTimestamps(): this {
-    $time = $this->freshTimestamp();
-    $updated = $this->getUpdatedAtColumn();
-    if ($updated is nonnull && !$this->isDirty($updated))
-      $this->setUpdatedAt($time);
-    $created = $this->getCreatedAtColumn();
-    if (!$this->exists && $created is nonnull && !$this->isDirty($created))
-      $this->setCreatedAt($time);
-    return $this;
-  }
+    public function updateTimestamps(): this {
+        $time = $this->freshTimestamp();
+        $updated = $this->getUpdatedAtColumn();
+        if ($updated is nonnull && !$this->isDirty($updated))
+            $this->setUpdatedAt($time);
+        $created = $this->getCreatedAtColumn();
+        if (!$this->exists && $created is nonnull && !$this->isDirty($created))
+            $this->setCreatedAt($time);
+        return $this;
+    }
 
   /* HAKANA_IGNORE[UnusedReturnValue] Timestamp setters support fluent calls. */
   public function setCreatedAt(TimestampValue $value): this {
-    $column = $this->getCreatedAtColumn();
-    if ($column is nonnull)
-      $this->setRawAttribute($column, $this->fromDateTime($value));
-    return $this;
-  }
+        $column = $this->getCreatedAtColumn();
+        if ($column is nonnull)
+            $this->setRawAttribute($column, $this->fromDateTime($value));
+        return $this;
+    }
 
   /* HAKANA_IGNORE[UnusedReturnValue] Timestamp setters support fluent calls. */
   public function setUpdatedAt(TimestampValue $value): this {
-    $column = $this->getUpdatedAtColumn();
-    if ($column is nonnull)
-      $this->setRawAttribute($column, $this->fromDateTime($value));
-    return $this;
-  }
+        $column = $this->getUpdatedAtColumn();
+        if ($column is nonnull)
+            $this->setRawAttribute($column, $this->fromDateTime($value));
+        return $this;
+    }
 
-  public function freshTimestamp(): \DateTimeImmutable {
-    return new \DateTimeImmutable('now');
-  }
+    public function freshTimestamp(): \DateTimeImmutable {
+        return new \DateTimeImmutable('now');
+    }
 
-  public function freshTimestampString(): string {
-    return $this->freshTimestamp()->format($this->getDateFormat()) as string;
-  }
+    public function freshTimestampString(): string {
+        return $this->freshTimestamp()->format($this->getDateFormat())
+            as string;
+    }
 
-  public function usesTimestamps(): bool {
-    return $this->timestamps && !static::isIgnoringTimestamps();
-  }
+    public function usesTimestamps(): bool {
+        return $this->timestamps && !static::isIgnoringTimestamps();
+    }
 
-  public function getCreatedAtColumn(): ?string {
-    return static::CREATED_AT;
-  }
+    public function getCreatedAtColumn(): ?string {
+        return static::CREATED_AT;
+    }
 
-  public function getUpdatedAtColumn(): ?string {
-    return static::UPDATED_AT;
-  }
+    public function getUpdatedAtColumn(): ?string {
+        return static::UPDATED_AT;
+    }
 
-  public function getQualifiedCreatedAtColumn(): ?string {
-    $column = $this->getCreatedAtColumn();
-    return $column is null ? null : $this->getTable().'.'.$column;
-  }
+    public function getQualifiedCreatedAtColumn(): ?string {
+        $column = $this->getCreatedAtColumn();
+        return $column is null ? null : $this->getTable().'.'.$column;
+    }
 
-  public function getQualifiedUpdatedAtColumn(): ?string {
-    $column = $this->getUpdatedAtColumn();
-    return $column is null ? null : $this->getTable().'.'.$column;
-  }
+    public function getQualifiedUpdatedAtColumn(): ?string {
+        $column = $this->getUpdatedAtColumn();
+        return $column is null ? null : $this->getTable().'.'.$column;
+    }
 
-  public static function withoutTimestamps<T>(
-    (function(): Awaitable<T>) $callback,
-  ): Awaitable<T> {
-    return static::withoutTimestampsOn(vec[static::class], $callback);
-  }
+    public static function withoutTimestamps<T>(
+        (function(): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        return static::withoutTimestampsOn(vec[static::class], $callback);
+    }
 
-  public static function withoutTimestampsOn<T>(
-    vec<string> $models,
-    (function(): Awaitable<T>) $callback,
-  ): Awaitable<T> {
-    return \Lara\TimestampContext::without($models, $callback);
-  }
+    public static function withoutTimestampsOn<T>(
+        vec<string> $models,
+        (function(): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        return \Lara\TimestampContext::without($models, $callback);
+    }
 
-  public static function isIgnoringTimestamps(?string $class = null): bool {
-    return \Lara\TimestampContext::ignores($class ?? static::class);
-  }
+    public static function isIgnoringTimestamps(?string $class = null): bool {
+        return \Lara\TimestampContext::ignores($class ?? static::class);
+    }
 }

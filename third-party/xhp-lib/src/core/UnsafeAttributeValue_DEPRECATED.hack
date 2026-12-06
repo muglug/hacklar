@@ -19,9 +19,9 @@ namespace Facebook\XHP;
  * This must be used via `forceAttribute_DEPRECATED()`.
  */
 abstract class UnsafeAttributeValue_DEPRECATED {
-  abstract public function toHTMLString(): string;
+    abstract public function toHTMLString(): string;
 
-  final public function __toString(): string {
-    return $this->toHTMLString();
-  }
+    final public function __toString(): string {
+        return $this->toHTMLString();
+    }
 }

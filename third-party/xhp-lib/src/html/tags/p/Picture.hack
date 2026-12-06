@@ -12,16 +12,16 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class picture
-  extends element
-  implements Category\Phrase, Category\Flow, Category\Embedded {
-  use XHPChild\Validation;
+    extends element
+    implements Category\Phrase, Category\Flow, Category\Embedded {
+    use XHPChild\Validation;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\sequence(
-      XHPChild\any_number_of(XHPChild\of_type<source>()),
-      XHPChild\of_type<img>(),
-    );
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\sequence(
+            XHPChild\any_number_of(XHPChild\of_type<source>()),
+            XHPChild\of_type<img>(),
+        );
+    }
 
-  protected string $tagName = 'picture';
+    protected string $tagName = 'picture';
 }

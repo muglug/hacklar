@@ -9,359 +9,376 @@ use type Illuminate\Routing\Exceptions\MissingRateLimiterException;
 use type Illuminate\Routing\Middleware\ThrottleRequests;
 
 enum NamedCacheLimiter: string {
-  BY_USER = 'by-user';
+    BY_USER = 'by-user';
 }
 
 async function cache_contract(
-  \Illuminate\Cache\Repository $cache,
+    \Illuminate\Cache\Repository $cache,
 ): Awaitable<void> {
-  concurrent {
-    $first = await $cache->add('unique', '', 60);
-    $second = await $cache->add('unique', '', 60);
-  }
-  $pulled = await $cache->pull('unique');
-  invariant(
-    $first !== $second && $pulled === '',
-    'Only one caller added the value',
-  );
-  invariant((await $cache->pull('unique')) is null, 'Pull deletes');
-  invariant(
-    (await $cache->remember('miss', 30, async () ==> 'value')) === 'value',
-    'Read through',
-  );
-  invariant(
-    (await $cache->remember('miss', 30, async () ==> 'wrong')) === 'value',
-    'Cache hit',
-  );
-  await $cache->add('counter', 0, 30);
-  concurrent {
-    $a = await $cache->increment('counter', 1, 30);
-    $b = await $cache->increment('counter', 1, 30);
-  }
-  $decremented = await $cache->increment('counter', -1, 60);
-  invariant($a is int && $b is int, 'Existing counters increment successfully');
-  invariant($a + $b === 3 && $decremented === 1, 'Atomic signed counters');
+    concurrent {
+        $first = await $cache->add('unique', '', 60);
+        $second = await $cache->add('unique', '', 60);
+    }
+    $pulled = await $cache->pull('unique');
+    invariant(
+        $first !== $second && $pulled === '',
+        'Only one caller added the value',
+    );
+    invariant((await $cache->pull('unique')) is null, 'Pull deletes');
+    invariant(
+        (await $cache->remember('miss', 30, async () ==> 'value')) === 'value',
+        'Read through',
+    );
+    invariant(
+        (await $cache->remember('miss', 30, async () ==> 'wrong')) === 'value',
+        'Cache hit',
+    );
+    await $cache->add('counter', 0, 30);
+    concurrent {
+        $a = await $cache->increment('counter', 1, 30);
+        $b = await $cache->increment('counter', 1, 30);
+    }
+    $decremented = await $cache->increment('counter', -1, 60);
+    invariant(
+        $a is int && $b is int,
+        'Existing counters increment successfully',
+    );
+    invariant($a + $b === 3 && $decremented === 1, 'Atomic signed counters');
 }
 async function named_rate_limiter_contract(
-  \Illuminate\Cache\Repository $cache,
+    \Illuminate\Cache\Repository $cache,
 ): Awaitable<void> {
-  $rate = new RateLimiter($cache);
-  invariant($rate->limiter('missing') is null, 'Missing limiter is absent');
-  $rate->for(NamedCacheLimiter::BY_USER, (mixed ...$args) ==> {
-    $key = ($args[0] as string).':'.($args[1] as string);
-    return vec[
-      Limit::perSecond(1, 30)->by($key),
-      Limit::perMinute(5, 2)->by($key),
-      Limit::perHour(10)->by('other'),
-    ];
-  })
-    ->for(7, (mixed ...$_args) ==> Limit::none());
+    $rate = new RateLimiter($cache);
+    invariant($rate->limiter('missing') is null, 'Missing limiter is absent');
+    $rate->for(NamedCacheLimiter::BY_USER, (mixed ...$args) ==> {
+        $key = ($args[0] as string).':'.($args[1] as string);
+        return vec[
+            Limit::perSecond(1, 30)->by($key),
+            Limit::perMinute(5, 2)->by($key),
+            Limit::perHour(10)->by('other'),
+        ];
+    })
+        ->for(7, (mixed ...$_args) ==> Limit::none());
 
-  $byUser = $rate->limiter('by-user') as nonnull;
-  $alice = $byUser('tenant', 'alice');
-  $bob = $byUser('tenant', 'bob');
-  invariant($alice is vec<_> && $bob is vec<_>, 'Expected stacked limits');
-  invariant(
-    $alice[0]->key === 'tenant:alice:attempts:1:decay:30' &&
-      $alice[1]->key === 'tenant:alice:attempts:5:decay:120' &&
-      $alice[2]->key === 'other' &&
-      $bob[0]->key === 'tenant:bob:attempts:1:decay:30',
-    'Duplicate keys preserve their prefix and separate the configured windows',
-  );
-  await $rate->hit((string)$alice[0]->key, $alice[0]->decaySeconds);
-  $fastLimited = await $rate->tooManyAttempts((string)$alice[0]->key, 1);
-  $slowLimited = await $rate->tooManyAttempts((string)$alice[1]->key, 5);
-  $otherLimited = await $rate->tooManyAttempts((string)$bob[0]->key, 1);
-  invariant(
-    $fastLimited && !$slowLimited && !$otherLimited,
-    'The resolved keys isolate cache counters by window and user',
-  );
-
-  $unlimited = $rate->limiter('7') as nonnull;
-  $none = $unlimited();
-  invariant(
-    $none is Unlimited &&
-      $none->key === '' &&
-      $none->maxAttempts === \PHP_INT_MAX &&
-      $none->decaySeconds === 60,
-    'Integer names normalize and none returns an unlimited global limit',
-  );
-
-  $rate->for('by-user', (mixed ...$_args) ==> new Response(409, 'override'));
-  $replacement = $rate->limiter(NamedCacheLimiter::BY_USER) as nonnull;
-  $override = $replacement();
-  invariant(
-    $override is Response &&
-      $override->status === 409 &&
-      $byUser('tenant', 'alice') is vec<_>,
-    'Re-registration updates later lookups and preserves a resolved callback',
-  );
-
-  $rate->for(
-    'global',
-    (mixed ...$_args) ==> dict[
-      'one' => new GlobalLimit(4, 5),
-      'two' => Limit::perMinutes(2, 8),
-      'three' => Limit::perDay(11, 2)->by('separate'),
-    ],
-  );
-  $global = ($rate->limiter('global') as nonnull)();
-  invariant($global is dict<_, _>, 'Expected the original dictionary');
-  $other = $global['three'] ?? null;
-  invariant(
-    ($global['one'] ?? null)?->key === 'attempts:4:decay:5' &&
-      ($global['two'] ?? null)?->key === 'attempts:8:decay:120' &&
-      $other?->key === 'separate' &&
-      $other?->decaySeconds === 172800,
-    'Global duplicates receive unprefixed keys and preserve named entries',
-  );
-
-  $keyed = Limit::perSecond(2)->by('0')
-    ->after($response ==> $response->status === 500)
-    ->response(
-      ($_request, $headers) ==>
-        new Response(429, (string)($headers['Retry-After'] ?? 0)),
+    $byUser = $rate->limiter('by-user') as nonnull;
+    $alice = $byUser('tenant', 'alice');
+    $bob = $byUser('tenant', 'bob');
+    invariant($alice is vec<_> && $bob is vec<_>, 'Expected stacked limits');
+    invariant(
+        $alice[0]->key === 'tenant:alice:attempts:1:decay:30' &&
+            $alice[1]->key === 'tenant:alice:attempts:5:decay:120' &&
+            $alice[2]->key === 'other' &&
+            $bob[0]->key === 'tenant:bob:attempts:1:decay:30',
+        'Duplicate keys preserve their prefix and separate the configured windows',
     );
-  $rate->for('one', (mixed ...$_args) ==> $keyed);
-  $single = ($rate->limiter('one') as nonnull)();
-  invariant($single is Limit, 'Single limits pass through');
-  $after = $single->afterCallback as nonnull;
-  $response = $single->responseCallback as nonnull;
-  invariant(
-    $single->key === '0' &&
-      $single->fallbackKey() === 'attempts:2:decay:1' &&
-      $after(new Response(500, '')) &&
-      $response(new Request('GET', '/'), dict['Retry-After' => 2])->body ===
-        '2',
-    'Single limits retain their key and both configured callbacks',
-  );
+    await $rate->hit((string)$alice[0]->key, $alice[0]->decaySeconds);
+    $fastLimited = await $rate->tooManyAttempts((string)$alice[0]->key, 1);
+    $slowLimited = await $rate->tooManyAttempts((string)$alice[1]->key, 5);
+    $otherLimited = await $rate->tooManyAttempts((string)$bob[0]->key, 1);
+    invariant(
+        $fastLimited && !$slowLimited && !$otherLimited,
+        'The resolved keys isolate cache counters by window and user',
+    );
+
+    $unlimited = $rate->limiter('7') as nonnull;
+    $none = $unlimited();
+    invariant(
+        $none is Unlimited &&
+            $none->key === '' &&
+            $none->maxAttempts === \PHP_INT_MAX &&
+            $none->decaySeconds === 60,
+        'Integer names normalize and none returns an unlimited global limit',
+    );
+
+    $rate->for('by-user', (mixed ...$_args) ==> new Response(409, 'override'));
+    $replacement = $rate->limiter(NamedCacheLimiter::BY_USER) as nonnull;
+    $override = $replacement();
+    invariant(
+        $override is Response &&
+            $override->status === 409 &&
+            $byUser('tenant', 'alice') is vec<_>,
+        'Re-registration updates later lookups and preserves a resolved callback',
+    );
+
+    $rate->for(
+        'global',
+        (mixed ...$_args) ==> dict[
+            'one' => new GlobalLimit(4, 5),
+            'two' => Limit::perMinutes(2, 8),
+            'three' => Limit::perDay(11, 2)->by('separate'),
+        ],
+    );
+    $global = ($rate->limiter('global') as nonnull)();
+    invariant($global is dict<_, _>, 'Expected the original dictionary');
+    $other = $global['three'] ?? null;
+    invariant(
+        ($global['one'] ?? null)?->key === 'attempts:4:decay:5' &&
+            ($global['two'] ?? null)?->key === 'attempts:8:decay:120' &&
+            $other?->key === 'separate' &&
+            $other?->decaySeconds === 172800,
+        'Global duplicates receive unprefixed keys and preserve named entries',
+    );
+
+    $keyed = Limit::perSecond(2)->by('0')
+        ->after($response ==> $response->status === 500)
+        ->response(
+            ($_request, $headers) ==>
+                new Response(429, (string)($headers['Retry-After'] ?? 0)),
+        );
+    $rate->for('one', (mixed ...$_args) ==> $keyed);
+    $single = ($rate->limiter('one') as nonnull)();
+    invariant($single is Limit, 'Single limits pass through');
+    $after = $single->afterCallback as nonnull;
+    $response = $single->responseCallback as nonnull;
+    invariant(
+        $single->key === '0' &&
+            $single->fallbackKey() === 'attempts:2:decay:1' &&
+            $after(new Response(500, '')) &&
+            $response(new Request('GET', '/'), dict['Retry-After' => 2])
+                ->body ===
+                '2',
+        'Single limits retain their key and both configured callbacks',
+    );
 }
 
 async function throttle_middleware_contract(
-  \Illuminate\Cache\Repository $cache,
+    \Illuminate\Cache\Repository $cache,
 ): Awaitable<void> {
-  $clock = new Lara\Clock('UTC', 3000);
-  $rate = new RateLimiter($cache, $clock);
-  $throttle = new ThrottleRequests($rate);
-  $rate->for(
-    'responses',
-    (mixed ...$_args) ==> vec[
-      Limit::perMinute(5)->by('before'),
-      Limit::perSecond(1, 30)->by('after')
-        ->after($response ==> $response->status >= 400)
-        ->response(
-          ($request, $headers) ==> new Response(
-            429,
-            'blocked '.$request->path,
-            \HH\Lib\Dict\map($headers, $value ==> (string)$value),
-          ),
-        ),
-    ],
-  );
-  $rate->for('direct', (mixed ...$_args) ==> new Response(418, 'direct'));
-  $rate->for('unlimited', (mixed ...$_args) ==> Limit::none());
-  $rate->for('outer', (mixed ...$_args) ==> Limit::perMinute(5));
-  $app = Application::configure()->withRouting(($router, $_services) ==> {
-    $router->named(
-      Lara\Method::GET,
-      'throttle.integer',
-      '/int-limit',
-      async $_request ==> new Response(200, 'ok'),
-      vec[$throttle->with(1, 0.5, 'integer:')],
+    $clock = new Lara\Clock('UTC', 3000);
+    $rate = new RateLimiter($cache, $clock);
+    $throttle = new ThrottleRequests($rate);
+    $rate->for(
+        'responses',
+        (mixed ...$_args) ==> vec[
+            Limit::perMinute(5)->by('before'),
+            Limit::perSecond(1, 30)->by('after')
+                ->after($response ==> $response->status >= 400)
+                ->response(
+                    ($request, $headers) ==> new Response(
+                        429,
+                        'blocked '.$request->path,
+                        \HH\Lib\Dict\map($headers, $value ==> (string)$value),
+                    ),
+                ),
+        ],
     );
-    $router->named(
-      Lara\Method::GET,
-      'throttle.response',
-      '/named-limit',
-      async $request ==> new Response(
-        ($request->query['fail'] ?? null) === true ? 422 : 200,
-        (string)(
-          await $rate->attempts(\hash('md5', 'responsesbefore') as string)
-        ),
-      ),
-      vec[$throttle->using('responses')],
-    );
-    $router->named(
-      Lara\Method::GET,
-      'throttle.direct',
-      '/direct-limit',
-      async $_request ==> new Response(200, 'next'),
-      vec[$throttle->using('direct')],
-    );
-    $router->named(
-      Lara\Method::GET,
-      'throttle.unlimited',
-      '/unlimited-limit',
-      async $_request ==> new Response(204, ''),
-      vec[$throttle->using('unlimited')],
-    );
-    $router->named(
-      Lara\Method::GET,
-      'throttle.outer',
-      '/outer-limit',
-      async $_request ==> new Response(200, '', dict[
-        'x-ratelimit-limit' => '2',
-        'x-ratelimit-remaining' => '0',
-      ]),
-      vec[$throttle->using('outer')],
-    );
-  })
-    ->create();
+    $rate->for('direct', (mixed ...$_args) ==> new Response(418, 'direct'));
+    $rate->for('unlimited', (mixed ...$_args) ==> Limit::none());
+    $rate->for('outer', (mixed ...$_args) ==> Limit::perMinute(5));
+    $app = Application::configure()->withRouting(($router, $_services) ==> {
+        $router->named(
+            Lara\Method::GET,
+            'throttle.integer',
+            '/int-limit',
+            async $_request ==> new Response(200, 'ok'),
+            vec[$throttle->with(1, 0.5, 'integer:')],
+        );
+        $router->named(
+            Lara\Method::GET,
+            'throttle.response',
+            '/named-limit',
+            async $request ==> new Response(
+                ($request->query['fail'] ?? null) === true ? 422 : 200,
+                (string)(
+                    await $rate->attempts(
+                        \hash('md5', 'responsesbefore') as string,
+                    )
+                ),
+            ),
+            vec[$throttle->using('responses')],
+        );
+        $router->named(
+            Lara\Method::GET,
+            'throttle.direct',
+            '/direct-limit',
+            async $_request ==> new Response(200, 'next'),
+            vec[$throttle->using('direct')],
+        );
+        $router->named(
+            Lara\Method::GET,
+            'throttle.unlimited',
+            '/unlimited-limit',
+            async $_request ==> new Response(204, ''),
+            vec[$throttle->using('unlimited')],
+        );
+        $router->named(
+            Lara\Method::GET,
+            'throttle.outer',
+            '/outer-limit',
+            async $_request ==> new Response(200, '', dict[
+                'x-ratelimit-limit' => '2',
+                'x-ratelimit-remaining' => '0',
+            ]),
+            vec[$throttle->using('outer')],
+        );
+    })
+        ->create();
 
-  $integer = new Request('GET', '/int-limit');
-  $integer->remoteAddress = '203.0.113.10';
-  $allowed = await $app->handle($integer);
-  $denied = await $app->handle($integer);
-  $integer->remoteAddress = '203.0.113.11';
-  $distinct = await $app->handle($integer);
-  invariant(
-    $allowed->status === 200 &&
-      ($allowed->headers['X-RateLimit-Limit'] ?? null) === '1' &&
-      ($allowed->headers['X-RateLimit-Remaining'] ?? null) === '0' &&
-      $denied->status === 429 &&
-      ($denied->headers['Retry-After'] ?? null) === '30' &&
-      ($denied->headers['X-RateLimit-Reset'] ?? null) === '3030' &&
-      $distinct->status === 200,
-    'Integer limits identify anonymous clients and render a standard 429',
-  );
-  $integer->setRequestUser('known-principal', 'authenticated');
-  $firstForUser = await $app->handle($integer);
-  $integer->remoteAddress = '203.0.113.12';
-  $sameUser = await $app->handle($integer);
-  invariant(
-    $firstForUser->status === 200 && $sameUser->status === 429,
-    'Integer limits identify authenticated clients by principal across addresses',
-  );
-
-  $named = new Request('GET', '/named-limit');
-  $success = await $app->handle($named);
-  $afterSuccess =
-    await $rate->attempts(\hash('md5', 'responsesafter') as string);
-  $named->query['fail'] = true;
-  $failure = await $app->handle($named);
-  $denied = await $app->handle($named);
-  $beforeDenied =
-    await $rate->attempts(\hash('md5', 'responsesbefore') as string);
-  invariant(
-    $success->status === 200 &&
-      $success->body === '1' &&
-      $afterSuccess === 0 &&
-      ($success->headers['X-RateLimit-Limit'] ?? null) === '1' &&
-      ($success->headers['X-RateLimit-Remaining'] ?? null) === '1' &&
-      $failure->status === 422 &&
-      $failure->body === '2' &&
-      ($failure->headers['X-RateLimit-Remaining'] ?? null) === '0' &&
-      $denied->status === 429 &&
-      $denied->body === 'blocked /named-limit' &&
-      ($denied->headers['Retry-After'] ?? null) === '30' &&
-      $beforeDenied === 2,
-    'Stacked limits check all windows before hitting and count matching responses after handling',
-  );
-
-  $direct = await $app->handle(new Request('GET', '/direct-limit'));
-  $unlimited = await $app->handle(new Request('GET', '/unlimited-limit'));
-  $outer = await $app->handle(new Request('GET', '/outer-limit'));
-  invariant(
-    $direct->status === 418 &&
-      $direct->body === 'direct' &&
-      $unlimited->status === 204 &&
-      !\HH\Lib\C\contains_key($unlimited->headers, 'X-RateLimit-Limit') &&
-      ($outer->headers['x-ratelimit-limit'] ?? null) === '2' &&
-      !\HH\Lib\C\contains_key($outer->headers, 'X-RateLimit-Limit'),
-    'Direct and unlimited responses bypass throttling and tighter headers survive',
-  );
-
-  ThrottleRequests::shouldHashKeys(false);
-  try {
-    $asPlain = await $app->handle(new Request('GET', '/named-limit'));
-    $plain = await $rate->attempts('responses:before');
+    $integer = new Request('GET', '/int-limit');
+    $integer->remoteAddress = '203.0.113.10';
+    $allowed = await $app->handle($integer);
+    $denied = await $app->handle($integer);
+    $integer->remoteAddress = '203.0.113.11';
+    $distinct = await $app->handle($integer);
     invariant(
-      $asPlain->status === 200 && $plain === 1,
-      'Use a plain named key',
+        $allowed->status === 200 &&
+            ($allowed->headers['X-RateLimit-Limit'] ?? null) === '1' &&
+            ($allowed->headers['X-RateLimit-Remaining'] ?? null) === '0' &&
+            $denied->status === 429 &&
+            ($denied->headers['Retry-After'] ?? null) === '30' &&
+            ($denied->headers['X-RateLimit-Reset'] ?? null) === '3030' &&
+            $distinct->status === 200,
+        'Integer limits identify anonymous clients and render a standard 429',
     );
-  } finally {
-    ThrottleRequests::shouldHashKeys();
-  }
-
-  $missing = $throttle->using('absent');
-  try {
-    await $missing(
-      new Request('GET', '/'),
-      async $_request ==> new Response(200, ''),
-    );
-    invariant_violation('An unknown limiter accepted the request');
-  } catch (MissingRateLimiterException $error) {
+    $integer->setRequestUser('known-principal', 'authenticated');
+    $firstForUser = await $app->handle($integer);
+    $integer->remoteAddress = '203.0.113.12';
+    $sameUser = await $app->handle($integer);
     invariant(
-      $error->getMessage() === 'Rate limiter [absent] is not defined.',
-      'Unknown limiter error',
+        $firstForUser->status === 200 && $sameUser->status === 429,
+        'Integer limits identify authenticated clients by principal across addresses',
     );
-  }
+
+    $named = new Request('GET', '/named-limit');
+    $success = await $app->handle($named);
+    $afterSuccess =
+        await $rate->attempts(\hash('md5', 'responsesafter') as string);
+    $named->query['fail'] = true;
+    $failure = await $app->handle($named);
+    $denied = await $app->handle($named);
+    $beforeDenied =
+        await $rate->attempts(\hash('md5', 'responsesbefore') as string);
+    invariant(
+        $success->status === 200 &&
+            $success->body === '1' &&
+            $afterSuccess === 0 &&
+            ($success->headers['X-RateLimit-Limit'] ?? null) === '1' &&
+            ($success->headers['X-RateLimit-Remaining'] ?? null) === '1' &&
+            $failure->status === 422 &&
+            $failure->body === '2' &&
+            ($failure->headers['X-RateLimit-Remaining'] ?? null) === '0' &&
+            $denied->status === 429 &&
+            $denied->body === 'blocked /named-limit' &&
+            ($denied->headers['Retry-After'] ?? null) === '30' &&
+            $beforeDenied === 2,
+        'Stacked limits check all windows before hitting and count matching responses after handling',
+    );
+
+    $direct = await $app->handle(new Request('GET', '/direct-limit'));
+    $unlimited = await $app->handle(new Request('GET', '/unlimited-limit'));
+    $outer = await $app->handle(new Request('GET', '/outer-limit'));
+    invariant(
+        $direct->status === 418 &&
+            $direct->body === 'direct' &&
+            $unlimited->status === 204 &&
+            !\HH\Lib\C\contains_key($unlimited->headers, 'X-RateLimit-Limit') &&
+            ($outer->headers['x-ratelimit-limit'] ?? null) === '2' &&
+            !\HH\Lib\C\contains_key($outer->headers, 'X-RateLimit-Limit'),
+        'Direct and unlimited responses bypass throttling and tighter headers survive',
+    );
+
+    ThrottleRequests::shouldHashKeys(false);
+    try {
+        $asPlain = await $app->handle(new Request('GET', '/named-limit'));
+        $plain = await $rate->attempts('responses:before');
+        invariant(
+            $asPlain->status === 200 && $plain === 1,
+            'Use a plain named key',
+        );
+    } finally {
+        ThrottleRequests::shouldHashKeys();
+    }
+
+    $missing = $throttle->using('absent');
+    try {
+        await $missing(
+            new Request('GET', '/'),
+            async $_request ==> new Response(200, ''),
+        );
+        invariant_violation('An unknown limiter accepted the request');
+    } catch (MissingRateLimiterException $error) {
+        invariant(
+            $error->getMessage() === 'Rate limiter [absent] is not defined.',
+            'Unknown limiter error',
+        );
+    }
 }
 
 <<__EntryPoint>>
 async function cache_test(): Awaitable<void> {
-  $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
-  $open = $mysql
-    ? \App\connect()
-    : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
-  $db = await $open;
-  try {
-    await $db->execute(Lara\Sql::raw(
-      'CREATE TEMPORARY TABLE lara_cache (id CHAR(64) PRIMARY KEY, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
-    ));
-    await $db->execute(Lara\Sql::raw(
-      'CREATE TEMPORARY TABLE lara_locks (id CHAR(64) PRIMARY KEY, owner CHAR(48), expires BIGINT NOT NULL)',
-    ));
-    $cache = new \Illuminate\Cache\Repository($db);
-    await cache_contract($cache);
-    await named_rate_limiter_contract($cache);
-    await throttle_middleware_contract($cache);
-    $fallback = new \Illuminate\Cache\Repository(
-      $db,
-      'missing_cache_table',
-      vec[new \Illuminate\Cache\Repository($db)],
-    );
-    $memo = $fallback->memo();
-    invariant((await $memo->get('memo')) is null, 'Initial memo miss');
-    await $fallback->put('memo', 'one', 60);
-    invariant((await $memo->get('memo')) is null, 'Miss memoized');
-    await $memo->put('memo', 'two', 60);
-    invariant((await $memo->get('memo')) === 'two', 'Write invalidates memo');
-    invariant(!(await $memo->add('memo', 'three', 60)), 'Add on existing memo');
-    invariant((await $memo->pull('memo')) === 'two', 'Pull via fallback');
-    invariant(
-      (await $memo->increment('memo')) === false,
-      'Missing database counters return false',
-    );
-    await $memo->add('memo', 0, 60);
-    invariant((await $memo->increment('memo', 2)) === 2, 'Fallback counter');
-    await $memo->forget('memo');
-    invariant((await $memo->get('memo')) is null, 'Forgot memoized value');
-    $flexible =
-      new Lara\FlexibleCache(new \Illuminate\Cache\Repository($db), $db);
-    $pending = new \Illuminate\Support\Defer\DeferredCallbackCollection();
-    $loads = new \HH\Lib\Ref(0);
-    $load = async () ==> {
-      $loads->value++;
-      return "test:\0".(string)$loads->value;
-    };
-    invariant(
-      (await $flexible->remember('report', 0, 10, $pending, $load)) ===
-        "test:\0001",
-      'Cold read',
-    );
-    await $flexible->remember('report', 0, 10, $pending, $load);
-    await $flexible->remember('report', 0, 10, $pending, $load);
-    invariant($loads->value === 1, 'Stale read defers refresh');
-    await $pending->run();
-    invariant($loads->value === 2, 'Single refresh for duplicate reads');
-    $lock = (await \Illuminate\Cache\Lock::acquire($db, 'held', 15)) as nonnull;
-    $other = \Illuminate\Cache\Lock::restore($db, 'held', 'different');
-    invariant(!(await $other->refresh(90)), 'Foreign owner cannot renew');
-    $restored = \Illuminate\Cache\Lock::restore($db, 'held', $lock->owner());
-    invariant(await $restored->refresh(30), 'Owning worker renews');
-    invariant(await $restored->release(), 'Owning worker releases');
-  } finally {
-    await $db->close();
-  }
+    $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
+    $open = $mysql
+        ? \App\connect()
+        : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $db = await $open;
+    try {
+        await $db->execute(Lara\Sql::raw(
+            'CREATE TEMPORARY TABLE lara_cache (id CHAR(64) PRIMARY KEY, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
+        ));
+        await $db->execute(Lara\Sql::raw(
+            'CREATE TEMPORARY TABLE lara_locks (id CHAR(64) PRIMARY KEY, owner CHAR(48), expires BIGINT NOT NULL)',
+        ));
+        $cache = new \Illuminate\Cache\Repository($db);
+        await cache_contract($cache);
+        await named_rate_limiter_contract($cache);
+        await throttle_middleware_contract($cache);
+        $fallback = new \Illuminate\Cache\Repository(
+            $db,
+            'missing_cache_table',
+            vec[new \Illuminate\Cache\Repository($db)],
+        );
+        $memo = $fallback->memo();
+        invariant((await $memo->get('memo')) is null, 'Initial memo miss');
+        await $fallback->put('memo', 'one', 60);
+        invariant((await $memo->get('memo')) is null, 'Miss memoized');
+        await $memo->put('memo', 'two', 60);
+        invariant(
+            (await $memo->get('memo')) === 'two',
+            'Write invalidates memo',
+        );
+        invariant(
+            !(await $memo->add('memo', 'three', 60)),
+            'Add on existing memo',
+        );
+        invariant((await $memo->pull('memo')) === 'two', 'Pull via fallback');
+        invariant(
+            (await $memo->increment('memo')) === false,
+            'Missing database counters return false',
+        );
+        await $memo->add('memo', 0, 60);
+        invariant(
+            (await $memo->increment('memo', 2)) === 2,
+            'Fallback counter',
+        );
+        await $memo->forget('memo');
+        invariant((await $memo->get('memo')) is null, 'Forgot memoized value');
+        $flexible =
+            new Lara\FlexibleCache(new \Illuminate\Cache\Repository($db), $db);
+        $pending = new \Illuminate\Support\Defer\DeferredCallbackCollection();
+        $loads = new \HH\Lib\Ref(0);
+        $load = async () ==> {
+            $loads->value++;
+            return "test:\0".(string)$loads->value;
+        };
+        invariant(
+            (await $flexible->remember('report', 0, 10, $pending, $load)) ===
+                "test:\0001",
+            'Cold read',
+        );
+        await $flexible->remember('report', 0, 10, $pending, $load);
+        await $flexible->remember('report', 0, 10, $pending, $load);
+        invariant($loads->value === 1, 'Stale read defers refresh');
+        await $pending->run();
+        invariant($loads->value === 2, 'Single refresh for duplicate reads');
+        $lock = (await \Illuminate\Cache\Lock::acquire($db, 'held', 15))
+            as nonnull;
+        $other = \Illuminate\Cache\Lock::restore($db, 'held', 'different');
+        invariant(!(await $other->refresh(90)), 'Foreign owner cannot renew');
+        $restored =
+            \Illuminate\Cache\Lock::restore($db, 'held', $lock->owner());
+        invariant(await $restored->refresh(30), 'Owning worker renews');
+        invariant(await $restored->release(), 'Owning worker releases');
+    } finally {
+        await $db->close();
+    }
 }

@@ -10,6 +10,6 @@
 namespace Facebook\XHP\ChildValidation;
 
 interface Constraint {
-  public function legacySerialize(): mixed;
-  public function legacySerializeAsLeaf(): ?(LegacyConstraintType, mixed);
+    public function legacySerialize(): mixed;
+    public function legacySerializeAsLeaf(): ?(LegacyConstraintType, mixed);
 }

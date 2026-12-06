@@ -8,21 +8,21 @@
  */
 
 namespace Facebook\XHP\ChildValidation\_Private {
-  abstract final class Globals {
-    public static bool $validateChildren = true;
-  }
+    abstract final class Globals {
+        public static bool $validateChildren = true;
+    }
 }
 
 namespace Facebook\XHP\ChildValidation {
-  function is_enabled(): bool {
-    return _Private\Globals::$validateChildren;
-  }
+    function is_enabled(): bool {
+        return _Private\Globals::$validateChildren;
+    }
 
-  function enable(): void {
-    _Private\Globals::$validateChildren = true;
-  }
+    function enable(): void {
+        _Private\Globals::$validateChildren = true;
+    }
 
-  function disable(): void {
-    _Private\Globals::$validateChildren = false;
-  }
+    function disable(): void {
+        _Private\Globals::$validateChildren = false;
+    }
 }

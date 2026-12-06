@@ -2,23 +2,23 @@
 namespace App\Models;
 
 type PostsRow = shape(
-  'id' => int,
-  'user_id' => int,
-  'title' => string,
-  'rating' => ?float,
-  'metadata' => ?string,
+    'id' => int,
+    'user_id' => int,
+    'title' => string,
+    'rating' => ?float,
+    'metadata' => ?string,
 );
 
 type PostsInsert = shape(
-  'id' => int,
-  'user_id' => int,
-  'title' => string,
-  ?'rating' => ?float,
-  ?'metadata' => ?string,
+    'id' => int,
+    'user_id' => int,
+    'title' => string,
+    ?'rating' => ?float,
+    ?'metadata' => ?string,
 );
 
 type PostsUpdate = shape(
-  ?'title' => string,
-  ?'rating' => ?float,
-  ?'metadata' => ?string,
+    ?'title' => string,
+    ?'rating' => ?float,
+    ?'metadata' => ?string,
 );

@@ -2,29 +2,29 @@
 namespace App\Models;
 
 type UsersRow = shape(
-  'id' => int,
-  'name' => string,
-  'email' => string,
-  'bio' => ?string,
-  'score' => int,
+    'id' => int,
+    'name' => string,
+    'email' => string,
+    'bio' => ?string,
+    'score' => int,
 );
 
 type UsersInsert = shape(
-  'id' => int,
-  'name' => string,
-  'email' => string,
-  ?'bio' => ?string,
-  ?'score' => int,
+    'id' => int,
+    'name' => string,
+    'email' => string,
+    ?'bio' => ?string,
+    ?'score' => int,
 );
 
 type UsersUpdate = shape(
-  ?'name' => string,
-  ?'email' => string,
-  ?'bio' => ?string,
-  ?'score' => int,
+    ?'name' => string,
+    ?'email' => string,
+    ?'bio' => ?string,
+    ?'score' => int,
 );
 
 type UsersSummary = shape(
-  'id' => int,
-  'name' => string,
+    'id' => int,
+    'name' => string,
 );

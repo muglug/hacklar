@@ -6,77 +6,81 @@ use namespace Lara;
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, SecretsInsert, SecretsUpdate, Secrets> {
-  const dict<string, Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
-    'secret_key' => '',
-  ];
-
-  <<__LateInit>> public string $secret_key;
-
-  <<__Override>>
-  protected function writePublicAttribute(
-    string $name,
-    Lara\RawRow $attributes,
-  )[write_props]: Lara\Scalar {
-    switch ($name) {
-      case 'secret_key':
-        if (\HH\Lib\C\contains_key($attributes, 'secret_key')) {
-          $v = $attributes['secret_key'];
-          $this->secret_key = $v as string;
-        } else {
-          $this->secret_key = '';
-        }
-        return $this->secret_key;
-      default:
-        return null;
-    }
-  }
-
-  const vec<string> INSTANCE_PRIMARY_KEY = vec['secret_key'];
-  const vec<string> INSTANCE_UPDATE_FIELDS =
-    vec['contents', 'labels', 'metadata'];
-
-  public function __construct(
-    Lara\Executor $db,
-    ?SecretsInsert $attributes = null,
-  ) {
-    parent::__construct($db);
-    if ($attributes is nonnull) $this->assignAttributes($attributes);
-  }
-
-  protected function column<T>(
-    \HH\EnumClass\Label<SecretsFields, Lara\Column<T>> $key,
-  ): Lara\Column<T> {
-    return SecretsFields::valueOf($key);
-  }
-
-  public function getCasts(): dict<string, string> {
-    return dict[
-      'secret_key' => 'string',
-      'contents' => 'encrypted',
-      'labels' => 'encrypted:array',
-      'metadata' => 'encrypted:object',
+    const dict<string, Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
+        'secret_key' => '',
     ];
-  }
 
-  protected function castAttribute(string $key, mixed $value): mixed {
-    if ($value is null) return null;
-    switch ($key) {
-      case 'secret_key':
-        return SecretsFields::secret_key->read(dict['secret_key' => $value]);
-      case 'contents':
-        return SecretsFields::contents->read(dict['contents' => $value]);
-      case 'labels':
-        return SecretsFields::labels->read(dict['labels' => $value]);
-      case 'metadata':
-        return SecretsFields::metadata->read(dict['metadata' => $value]);
-      default:
-        return $value;
+    <<__LateInit>> public string $secret_key;
+
+    <<__Override>>
+    protected function writePublicAttribute(
+        string $name,
+        Lara\RawRow $attributes,
+    )[write_props]: Lara\Scalar {
+        switch ($name) {
+            case 'secret_key':
+                if (\HH\Lib\C\contains_key($attributes, 'secret_key')) {
+                    $v = $attributes['secret_key'];
+                    $this->secret_key = $v as string;
+                } else {
+                    $this->secret_key = '';
+                }
+                return $this->secret_key;
+            default:
+                return null;
+        }
     }
-  }
 
-  const bool TIMESTAMPS = false;
-  const ?string CREATED_AT = null;
-  const ?string UPDATED_AT = null;
+    const vec<string> INSTANCE_PRIMARY_KEY = vec['secret_key'];
+    const vec<string> INSTANCE_UPDATE_FIELDS =
+        vec['contents', 'labels', 'metadata'];
+
+    public function __construct(
+        Lara\Executor $db,
+        ?SecretsInsert $attributes = null,
+    ) {
+        parent::__construct($db);
+        if ($attributes is nonnull) $this->assignAttributes($attributes);
+    }
+
+    protected function column<T>(
+        \HH\EnumClass\Label<SecretsFields, Lara\Column<T>> $key,
+    ): Lara\Column<T> {
+        return SecretsFields::valueOf($key);
+    }
+
+    public function getCasts(): dict<string, string> {
+        return dict[
+            'secret_key' => 'string',
+            'contents' => 'encrypted',
+            'labels' => 'encrypted:array',
+            'metadata' => 'encrypted:object',
+        ];
+    }
+
+    protected function castAttribute(string $key, mixed $value): mixed {
+        if ($value is null) return null;
+        switch ($key) {
+            case 'secret_key':
+                return SecretsFields::secret_key->read(
+                    dict['secret_key' => $value],
+                );
+            case 'contents':
+                return
+                    SecretsFields::contents->read(dict['contents' => $value]);
+            case 'labels':
+                return SecretsFields::labels->read(dict['labels' => $value]);
+            case 'metadata':
+                return
+                    SecretsFields::metadata->read(dict['metadata' => $value]);
+            default:
+                return $value;
+        }
+    }
+
+    const bool TIMESTAMPS = false;
+    const ?string CREATED_AT = null;
+    const ?string UPDATED_AT = null;
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getTable(): string { return 'secrets'; }
@@ -86,346 +90,361 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getKey(): ?string {
-    $attributes = $this->getAttributes();
-    return ($attributes['secret_key'] ?? null) is null
-      ? null
-      : $this->getAttribute(#secret_key);
-  }
+        $attributes = $this->getAttributes();
+        return ($attributes['secret_key'] ?? null) is null
+            ? null
+            : $this->getAttribute(#secret_key);
+    }
 
-  private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
-    Secrets,
-  > $eventListeners = dict[];
+    private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+        Secrets,
+    > $eventListeners = dict[];
 
-  <<__Override>>
-  protected static function getModelEventListeners(
-  ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Secrets> {
-    return self::$eventListeners;
-  }
+    <<__Override>>
+    protected static function getModelEventListeners(
+    ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Secrets> {
+        return self::$eventListeners;
+    }
 
-  <<__Override>>
-  protected static function setModelEventListeners(
-    \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Secrets>
-      $listeners,
-  ): void {
-    self::$eventListeners = $listeners;
-  }
+    <<__Override>>
+    protected static function setModelEventListeners(
+        \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Secrets>
+            $listeners,
+    ): void {
+        self::$eventListeners = $listeners;
+    }
 
-  <<__Override>>
-  protected function modelForEvent(): Secrets {
-    return $this;
-  }
+    <<__Override>>
+    protected function modelForEvent(): Secrets {
+        return $this;
+    }
 
-  protected static dict<string, dict<
-    string,
-    \Illuminate\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
-  >> $globalScopes = dict[];
+    protected static dict<string, dict<
+        string,
+        \Illuminate\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
+    >> $globalScopes = dict[];
 
-  <<__Override>>
-  public static function getAllGlobalScopes(): dict<string, dict<
-    string,
-    \Illuminate\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
-  >> {
-    return static::$globalScopes;
-  }
+    <<__Override>>
+    public static function getAllGlobalScopes(): dict<string, dict<
+        string,
+        \Illuminate\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
+    >> {
+        return static::$globalScopes;
+    }
 
-  <<__Override>>
-  public static function setAllGlobalScopes(
-    dict<string, dict<
-      string,
-      \Illuminate\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
-    >> $scopes,
-  ): void {
-    static::$globalScopes = $scopes;
-  }
+    <<__Override>>
+    public static function setAllGlobalScopes(
+        dict<string, dict<
+            string,
+            \Illuminate\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
+        >> $scopes,
+    ): void {
+        static::$globalScopes = $scopes;
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQuery(): SecretsQuery {
-    return $this->registerGlobalScopes($this->newQueryWithoutScopes());
-  }
+        return $this->registerGlobalScopes($this->newQueryWithoutScopes());
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newModelQuery(): SecretsQuery {
-    return new SecretsQuery($this->connection, $this);
-  }
+        return new SecretsQuery($this->connection, $this);
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryWithoutScopes(): SecretsQuery {
-    return $this->newModelQuery();
-  }
+        return $this->newModelQuery();
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<SecretsFields, Secrets> $scope): SecretsQuery {
-    return $this->newQuery()->withoutGlobalScope($scope);
-  }
+        return $this->newQuery()->withoutGlobalScope($scope);
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryWithoutRelationships(): SecretsQuery {
-    return $this->registerGlobalScopes($this->newModelQuery());
-  }
+        return $this->registerGlobalScopes($this->newModelQuery());
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function toRow(): SecretsRow {
-    return shape(
-      'secret_key' => $this->getAttribute(#secret_key),
-      'contents' => $this->getAttribute(#contents),
-      'labels' => $this->getAttribute(#labels),
-      'metadata' => $this->getAttribute(#metadata),
-    );
-  }
+        return shape(
+            'secret_key' => $this->getAttribute(#secret_key),
+            'contents' => $this->getAttribute(#contents),
+            'labels' => $this->getAttribute(#labels),
+            'metadata' => $this->getAttribute(#metadata),
+        );
+    }
 
-  <<__Override>>
-  protected function defaultFillable(): vec<string> {
-    return vec['secret_key', 'contents', 'labels', 'metadata'];
-  }
+    <<__Override>>
+    protected function defaultFillable(): vec<string> {
+        return vec['secret_key', 'contents', 'labels', 'metadata'];
+    }
 
-  <<__Override>>
-  protected function isGuardableColumn(string $key): bool {
-    return \HH\Lib\C\contains(SecretsQuery::FIELDS, $key);
-  }
+    <<__Override>>
+    protected function isGuardableColumn(string $key): bool {
+        return \HH\Lib\C\contains(SecretsQuery::FIELDS, $key);
+    }
 
-  public function fill(SecretsUpdate $attributes): this {
-    $this->assignAttributes($attributes);
-    return $this;
-  }
+    public function fill(SecretsUpdate $attributes): this {
+        $this->assignAttributes($attributes);
+        return $this;
+    }
 
-  <<__Override>>
-  protected function fillForUpdate(SecretsUpdate $attributes): keyset<string> {
-    return $this->assignAttributes($attributes);
-  }
+    <<__Override>>
+    protected function fillForUpdate(
+        SecretsUpdate $attributes,
+    ): keyset<string> {
+        return $this->assignAttributes($attributes);
+    }
 
-  private function assignAttributes(
-    shape(
-      ?'secret_key' => string,
-      ?'contents' => string,
-      ?'labels' => ?vec<mixed>,
-      ?'metadata' => ?dict<arraykey, mixed>,
-    ) $attributes,
-  ): keyset<string> {
-    return $this->fillAttributes(
-      Shapes::toDict($attributes),
-      $key ==> {
-        switch ($key) {
-          case 'secret_key':
-            invariant(
-              Shapes::keyExists($attributes, 'secret_key'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#secret_key, $attributes['secret_key']);
-            break;
-          case 'contents':
-            invariant(
-              Shapes::keyExists($attributes, 'contents'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#contents, $attributes['contents']);
-            break;
-          case 'labels':
-            invariant(
-              Shapes::keyExists($attributes, 'labels'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#labels, $attributes['labels']);
-            break;
-          case 'metadata':
-            invariant(
-              Shapes::keyExists($attributes, 'metadata'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#metadata, $attributes['metadata']);
-            break;
-          default:
-            throw
-              new \InvalidArgumentException('Unknown model attribute '.$key);
-        }
-      },
-    );
-  }
+    private function assignAttributes(
+        shape(
+            ?'secret_key' => string,
+            ?'contents' => string,
+            ?'labels' => ?vec<mixed>,
+            ?'metadata' => ?dict<arraykey, mixed>,
+        ) $attributes,
+    ): keyset<string> {
+        return $this->fillAttributes(
+            Shapes::toDict($attributes),
+            $key ==> {
+                switch ($key) {
+                    case 'secret_key':
+                        invariant(
+                            Shapes::keyExists($attributes, 'secret_key'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(
+                            #secret_key,
+                            $attributes['secret_key'],
+                        );
+                        break;
+                    case 'contents':
+                        invariant(
+                            Shapes::keyExists($attributes, 'contents'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(#contents, $attributes['contents']);
+                        break;
+                    case 'labels':
+                        invariant(
+                            Shapes::keyExists($attributes, 'labels'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(#labels, $attributes['labels']);
+                        break;
+                    case 'metadata':
+                        invariant(
+                            Shapes::keyExists($attributes, 'metadata'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(#metadata, $attributes['metadata']);
+                        break;
+                    default:
+                        throw new \InvalidArgumentException(
+                            'Unknown model attribute '.$key,
+                        );
+                }
+            },
+        );
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<string> $ids): SecretsQuery {
-    $query = $this->newQueryWithoutScopes();
-    return $ids is vec<_>
-      ? $query->whereIn(#secret_key, $ids)
-      : $query->where(#secret_key, $ids);
-  }
+        $query = $this->newQueryWithoutScopes();
+        return $ids is vec<_>
+            ? $query->whereIn(#secret_key, $ids)
+            : $query->where(#secret_key, $ids);
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
   <<__NeedsConcrete>>
-  public static async function create(
-    Lara\Executor $db,
-    SecretsInsert $attributes,
-  ): Awaitable<Secrets> {
-    $model = new static($db, $attributes);
-    await $model->save();
-    return $model;
-  }
+    public static async function create(
+        Lara\Executor $db,
+        SecretsInsert $attributes,
+    ): Awaitable<Secrets> {
+        $model = new static($db, $attributes);
+        await $model->save();
+        return $model;
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
   <<__NeedsConcrete>>
-  public static function find(
-    Lara\Executor $db,
-    string $secret_key,
-  ): Awaitable<?Secrets> {
-    return static::query($db)->find($secret_key);
-  }
-
-  protected function setKeysForSaveQuery(): Lara\Sql {
-    return $this->keysForAttributes($this->getRawOriginal());
-  }
-
-  private function keysForAttributes(
-    dict<string, Lara\Scalar> $stored,
-  ): Lara\Sql {
-    $attributes = $this->getAttributes();
-    return Lara\Sql::allOf(vec[
-      Lara\Sql::compare(
-        'secret_key',
-        Lara\Comparison::EQ,
-        $stored['secret_key'] ?? $attributes['secret_key'] ?? null,
-      ),
-    ]);
-  }
-
-  protected async function performInsert(): Awaitable<void> {
-    $attributes = $this->getAttributes();
-    if (!\HH\Lib\C\contains_key($attributes, 'secret_key')) {
-      $this->setAttribute(#secret_key, Lara\Identifiers::uuid7());
-      $attributes = $this->getAttributes();
+    public static function find(
+        Lara\Executor $db,
+        string $secret_key,
+    ): Awaitable<?Secrets> {
+        return static::query($db)->find($secret_key);
     }
-    await Lara\Writes::insert($this->connection, 'secrets', vec[$attributes]);
-    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
-    invariant($row is nonnull, 'Inserted model was not found');
-    $this->setRawAttributes($row);
-  }
 
-  <<__Override>>
-  protected async function performUpdate(
-    dict<string, Lara\Scalar> $attributes,
-  ): Awaitable<?Lara\RawRow> {
-    $keys = $this->setKeysForSaveQuery();
-    $updatedKeys = $this->keysForAttributes(
-      \HH\Lib\Dict\merge($this->getRawOriginal(), $attributes),
-    );
-    if (!\HH\Lib\C\is_empty($attributes)) {
-      $sql = Lara\Sql::raw('UPDATE ')->then(Lara\Sql::identifier('secrets'))
-        ->then(Lara\Sql::raw(' SET '))
-        ->then(Lara\Writes::assignments($attributes))
-        ->then(Lara\Sql::raw(' WHERE '))
-        ->then($keys);
-      await $this->connection->execute($sql);
+    protected function setKeysForSaveQuery(): Lara\Sql {
+        return $this->keysForAttributes($this->getRawOriginal());
     }
-    return await $this->findStoredRow($updatedKeys);
-  }
 
-  protected async function performDeleteOnModel(): Awaitable<void> {
-    await $this->newModelQuery()
-      ->whereRaw($this->setKeysForSaveQuery())
-      ->delete();
-  }
+    private function keysForAttributes(
+        dict<string, Lara\Scalar> $stored,
+    ): Lara\Sql {
+        $attributes = $this->getAttributes();
+        return Lara\Sql::allOf(vec[
+            Lara\Sql::compare(
+                'secret_key',
+                Lara\Comparison::EQ,
+                $stored['secret_key'] ?? $attributes['secret_key'] ?? null,
+            ),
+        ]);
+    }
 
-  private async function findStoredRow(
-    Lara\Sql $keys,
-  ): Awaitable<?Lara\RawRow> {
-    $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
-    $rows = (await $this->connection->execute($select))['rows'];
-    return $rows[0] ?? null;
-  }
+    protected async function performInsert(): Awaitable<void> {
+        $attributes = $this->getAttributes();
+        if (!\HH\Lib\C\contains_key($attributes, 'secret_key')) {
+            $this->setAttribute(#secret_key, Lara\Identifiers::uuid7());
+            $attributes = $this->getAttributes();
+        }
+        await Lara\Writes::insert(
+            $this->connection,
+            'secrets',
+            vec[$attributes],
+        );
+        $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+        invariant($row is nonnull, 'Inserted model was not found');
+        $this->setRawAttributes($row);
+    }
 
-  public async function fresh(): Awaitable<?this> {
-    if (!$this->exists) return null;
-    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
-    if ($row is null) return null;
-    return await $this->newFromBuilder($row);
-  }
+    <<__Override>>
+    protected async function performUpdate(
+        dict<string, Lara\Scalar> $attributes,
+    ): Awaitable<?Lara\RawRow> {
+        $keys = $this->setKeysForSaveQuery();
+        $updatedKeys = $this->keysForAttributes(
+            \HH\Lib\Dict\merge($this->getRawOriginal(), $attributes),
+        );
+        if (!\HH\Lib\C\is_empty($attributes)) {
+            $sql = Lara\Sql::raw('UPDATE ')
+                ->then(Lara\Sql::identifier('secrets'))
+                ->then(Lara\Sql::raw(' SET '))
+                ->then(Lara\Writes::assignments($attributes))
+                ->then(Lara\Sql::raw(' WHERE '))
+                ->then($keys);
+            await $this->connection->execute($sql);
+        }
+        return await $this->findStoredRow($updatedKeys);
+    }
 
-  <<__NeedsConcrete>>
-  public static function query(Lara\Executor $db): SecretsQuery {
-    return (new static($db))->newQuery();
-  }
+    protected async function performDeleteOnModel(): Awaitable<void> {
+        await $this->newModelQuery()
+            ->whereRaw($this->setKeysForSaveQuery())
+            ->delete();
+    }
+
+    private async function findStoredRow(
+        Lara\Sql $keys,
+    ): Awaitable<?Lara\RawRow> {
+        $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
+        $rows = (await $this->connection->execute($select))['rows'];
+        return $rows[0] ?? null;
+    }
+
+    public async function fresh(): Awaitable<?this> {
+        if (!$this->exists) return null;
+        $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+        if ($row is null) return null;
+        return await $this->newFromBuilder($row);
+    }
+
+    <<__NeedsConcrete>>
+    public static function query(Lara\Executor $db): SecretsQuery {
+        return (new static($db))->newQuery();
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
   <<__NeedsConcrete>>
-  public static function findRow(
-    Lara\Executor $db,
-    string $secret_key,
-  ): Awaitable<?SecretsRow> {
-    return Lara\EloquentRows::first(
-      static::query($db)->where(#secret_key, $secret_key),
-      $model ==> $model->toRow(),
-    );
-  }
+    public static function findRow(
+        Lara\Executor $db,
+        string $secret_key,
+    ): Awaitable<?SecretsRow> {
+        return Lara\EloquentRows::first(
+            static::query($db)->where(#secret_key, $secret_key),
+            $model ==> $model->toRow(),
+        );
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
   <<__NeedsConcrete>>
-  public static function jobModel(): Lara\JobModel<Secrets, string> {
-    return new Lara\JobModel(
-      'secrets',
-      (Secrets $model) ==> $model->getAttribute(#secret_key),
-      $value ==> $value as string,
-      ($db, $key) ==>
-        (new static($db))->newQueryForRestoration($key)->useWritePdo()->first(),
-    );
-  }
+    public static function jobModel(): Lara\JobModel<Secrets, string> {
+        return new Lara\JobModel(
+            'secrets',
+            (Secrets $model) ==> $model->getAttribute(#secret_key),
+            $value ==> $value as string,
+            ($db, $key) ==> (new static($db))->newQueryForRestoration($key)
+                ->useWritePdo()
+                ->first(),
+        );
+    }
 
-  public static function rotateEncryption(
-    \Illuminate\Database\Connection $db,
-    string $secret_key,
-  ): Awaitable<bool> {
-    return Lara\EncryptedColumns::rotate(
-      $db,
-      \Lara\EncryptionConfig::configured(),
-      SecretsQuery::TABLE,
-      dict['secret_key' => $secret_key],
-      \HH\Lib\Vec\keys(SecretsQuery::ENCRYPTED),
-    );
-  }
+    public static function rotateEncryption(
+        \Illuminate\Database\Connection $db,
+        string $secret_key,
+    ): Awaitable<bool> {
+        return Lara\EncryptedColumns::rotate(
+            $db,
+            \Lara\EncryptionConfig::configured(),
+            SecretsQuery::TABLE,
+            dict['secret_key' => $secret_key],
+            \HH\Lib\Vec\keys(SecretsQuery::ENCRYPTED),
+        );
+    }
 
-  private static function fields(
-    SecretsInsert $row,
-  ): dict<string, Lara\Scalar> {
-    $row['secret_key'] ??= Lara\Identifiers::uuid7();
-    return Lara\EncryptedColumns::fields(
-      Shapes::toDict($row),
-      SecretsQuery::FIELDS,
-      SecretsQuery::ENCRYPTED,
-      \Lara\EncryptionConfig::configured(),
-    );
-  }
+    private static function fields(
+        SecretsInsert $row,
+    ): dict<string, Lara\Scalar> {
+        $row['secret_key'] ??= Lara\Identifiers::uuid7();
+        return Lara\EncryptedColumns::fields(
+            Shapes::toDict($row),
+            SecretsQuery::FIELDS,
+            SecretsQuery::ENCRYPTED,
+            \Lara\EncryptionConfig::configured(),
+        );
+    }
 
-  public static function insert(
-    Lara\Executor $db,
-    SecretsInsert $row,
-  ): Awaitable<int> {
-    return
-      Lara\Writes::insert($db, SecretsQuery::TABLE, vec[self::fields($row)]);
-  }
+    public static function insert(
+        Lara\Executor $db,
+        SecretsInsert $row,
+    ): Awaitable<int> {
+        return Lara\Writes::insert(
+            $db,
+            SecretsQuery::TABLE,
+            vec[self::fields($row)],
+        );
+    }
 
-  public static function insertMany(
-    Lara\Executor $db,
-    vec<SecretsInsert> $rows,
-  ): Awaitable<int> {
-    $values = vec[];
-    foreach ($rows as $row)
-      $values[] = self::fields($row);
-    return Lara\Writes::insert($db, SecretsQuery::TABLE, $values);
-  }
+    public static function insertMany(
+        Lara\Executor $db,
+        vec<SecretsInsert> $rows,
+    ): Awaitable<int> {
+        $values = vec[];
+        foreach ($rows as $row)
+            $values[] = self::fields($row);
+        return Lara\Writes::insert($db, SecretsQuery::TABLE, $values);
+    }
 
-  public static function upsert(
-    Lara\Executor $db,
-    SecretsInsert $row,
-    SecretsUpdate $changes,
-  ): Awaitable<int> {
-    $update = Lara\EncryptedColumns::fields(
-      Shapes::toDict($changes),
-      SecretsQuery::UPDATE_FIELDS,
-      SecretsQuery::ENCRYPTED,
-      \Lara\EncryptionConfig::configured(),
-    );
-    return Lara\Writes::insert(
-      $db,
-      SecretsQuery::TABLE,
-      vec[self::fields($row)],
-      $update,
-    );
-  }
+    public static function upsert(
+        Lara\Executor $db,
+        SecretsInsert $row,
+        SecretsUpdate $changes,
+    ): Awaitable<int> {
+        $update = Lara\EncryptedColumns::fields(
+            Shapes::toDict($changes),
+            SecretsQuery::UPDATE_FIELDS,
+            SecretsQuery::ENCRYPTED,
+            \Lara\EncryptionConfig::configured(),
+        );
+        return Lara\Writes::insert(
+            $db,
+            SecretsQuery::TABLE,
+            vec[self::fields($row)],
+            $update,
+        );
+    }
 }

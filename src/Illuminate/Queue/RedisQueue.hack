@@ -3,110 +3,120 @@ namespace Illuminate\Queue;
 use namespace HH\Lib\{C, SecureRandom, Vec};
 // Each script atomically updates the job data and the time-ordered indexes.
 final class RedisQueue extends \Lara\QueueTransport {
-  const string OUTBOX = 'lara_queue_outbox';
-  private string $outboxPartition;
+    const string OUTBOX = 'lara_queue_outbox';
+    private string $outboxPartition;
 
-  public function outbox(): \Lara\QueueOutbox {
-    return new \Lara\QueueOutbox(self::OUTBOX, null, $this->outboxPartition);
-  }
+    public function outbox(): \Lara\QueueOutbox {
+        return
+            new \Lara\QueueOutbox(self::OUTBOX, null, $this->outboxPartition);
+    }
 
-  public function legacyOutboxRoute(): string {
-    return self::OUTBOX.':'.$this->queue;
-  }
+    public function legacyOutboxRoute(): string {
+        return self::OUTBOX.':'.$this->queue;
+    }
 
-  public function __construct(
-    private \Lara\Redis $redis,
-    private string $queue = 'default',
-    string $connection = 'redis',
-  ) {
-    \Lara\JobQueue::validateQueue($queue);
-    \Illuminate\Queue\QueueManager::validateName($connection);
-    // The default connection retains its original rows. The colon reserves
-    // named connection partitions outside the valid queue name space.
-    $this->outboxPartition = $connection === 'redis'
-      ? $queue
-      : ':'.(\hash('sha256', $connection.':'.$queue) as string);
-  }
+    public function __construct(
+        private \Lara\Redis $redis,
+        private string $queue = 'default',
+        string $connection = 'redis',
+    ) {
+        \Lara\JobQueue::validateQueue($queue);
+        \Illuminate\Queue\QueueManager::validateName($connection);
+        // The default connection retains its original rows. The colon reserves
+        // named connection partitions outside the valid queue name space.
+        $this->outboxPartition = $connection === 'redis'
+            ? $queue
+            : ':'.(\hash('sha256', $connection.':'.$queue) as string);
+    }
 
-  public function onConnection(
-    string $connection,
-  ): \Illuminate\Queue\RedisQueue {
-    return
-      new \Illuminate\Queue\RedisQueue($this->redis, $this->queue, $connection);
-  }
+    public function onConnection(
+        string $connection,
+    ): \Illuminate\Queue\RedisQueue {
+        return new \Illuminate\Queue\RedisQueue(
+            $this->redis,
+            $this->queue,
+            $connection,
+        );
+    }
 
-  private function script(
-    string $lua,
-    vec<string> $args,
-  ): Awaitable<\Lara\RedisScalar> {
-    $slot = $this->queue === 'default' ? '{jobs}' : '{jobs:'.$this->queue.'}';
-    return $this->redis->command(Vec\concat(
-      vec[
-        'EVAL',
-        $lua,
-        '3',
-        $this->redis->key($slot, 'data'),
-        $this->redis->key($slot, 'ready'),
-        $this->redis->key($slot, 'failed'),
-      ],
-      $args,
-    ));
-  }
+    private function script(
+        string $lua,
+        vec<string> $args,
+    ): Awaitable<\Lara\RedisScalar> {
+        $slot =
+            $this->queue === 'default' ? '{jobs}' : '{jobs:'.$this->queue.'}';
+        return $this->redis->command(Vec\concat(
+            vec[
+                'EVAL',
+                $lua,
+                '3',
+                $this->redis->key($slot, 'data'),
+                $this->redis->key($slot, 'ready'),
+                $this->redis->key($slot, 'failed'),
+            ],
+            $args,
+        ));
+    }
 
-  public function publish(
-    string $id,
-    string $name,
-    string $payload,
-    int $at,
-  ): Awaitable<void> {
-    return $this->publishMany(vec[
-      shape('id' => $id, 'name' => $name, 'payload' => $payload, 'at' => $at),
-    ]);
-  }
+    public function publish(
+        string $id,
+        string $name,
+        string $payload,
+        int $at,
+    ): Awaitable<void> {
+        return $this->publishMany(vec[
+            shape(
+                'id' => $id,
+                'name' => $name,
+                'payload' => $payload,
+                'at' => $at,
+            ),
+        ]);
+    }
 
-  <<__Override>>
-  public async function publishMessage(
-    \Lara\QueueMessage $message,
-  ): Awaitable<void> {
-    await $this->publishMany(vec[$message]);
-  }
+    <<__Override>>
+    public async function publishMessage(
+        \Lara\QueueMessage $message,
+    ): Awaitable<void> {
+        await $this->publishMany(vec[$message]);
+    }
 
-  <<__Override>>
-  public async function publishMany(
-    vec<\Lara\QueueMessage> $messages,
-  ): Awaitable<void> {
-    foreach (Vec\chunk($messages, 100) as $batch) {
-      $args = vec[];
-      foreach ($batch as $message) {
-        $args[] = $message['id'];
-        $args[] = \json_encode(shape(
-          'name' => $message['name'],
-          'payload' => \base64_encode($message['payload']),
-          'attempts' => 0,
-          'queued_at' => $message['queued_at'] ?? \time(),
-        )) as string;
-        $args[] = (string)$message['at'];
-      }
-      await $this->script(
-        "for i=1,#ARGV,3 do
+    <<__Override>>
+    public async function publishMany(
+        vec<\Lara\QueueMessage> $messages,
+    ): Awaitable<void> {
+        foreach (Vec\chunk($messages, 100) as $batch) {
+            $args = vec[];
+            foreach ($batch as $message) {
+                $args[] = $message['id'];
+                $args[] = \json_encode(shape(
+                    'name' => $message['name'],
+                    'payload' => \base64_encode($message['payload']),
+                    'attempts' => 0,
+                    'queued_at' => $message['queued_at'] ?? \time(),
+                )) as string;
+                $args[] = (string)$message['at'];
+            }
+            await $this->script(
+                "for i=1,#ARGV,3 do
            if redis.call('HSETNX',KEYS[1],ARGV[i],ARGV[i+1]) == 1 then
              redis.call('ZADD',KEYS[2],ARGV[i+2],ARGV[i])
            end
          end
          return 1",
-        $args,
-      );
+                $args,
+            );
+        }
     }
-  }
 
-  private static function items(string $reply): vec<mixed> {
-    return \json_decode($reply, true, 512, \JSON_FB_HACK_ARRAYS) as vec<_>;
-  }
+    private static function items(string $reply): vec<mixed> {
+        return \json_decode($reply, true, 512, \JSON_FB_HACK_ARRAYS) as vec<_>;
+    }
 
-  public async function claim(): Awaitable<?\Lara\QueueJob> {
-    $token = SecureRandom\string(48, '0123456789abcdef');
-    $reply = await $this->script(
-      "local now = tonumber(redis.call('TIME')[1])
+    public async function claim(): Awaitable<?\Lara\QueueJob> {
+        $token = SecureRandom\string(48, '0123456789abcdef');
+        $reply = await $this->script(
+            "local now = tonumber(redis.call('TIME')[1])
        local id = redis.call('ZRANGEBYSCORE',KEYS[2],'-inf',now,'LIMIT',0,1)[1]
        if not id then return false end
        local job = cjson.decode(redis.call('HGET',KEYS[1],id))
@@ -116,26 +126,26 @@ final class RedisQueue extends \Lara\QueueTransport {
        redis.call('ZADD',KEYS[2],now+60,id)
        redis.call('HSET',KEYS[1],id,cjson.encode(job))
        return cjson.encode({id,job.name,job.payload,job.attempts,job.queued_at})",
-      vec[$token],
-    );
-    if ($reply is null) return null;
-    $parts = self::items($reply as string);
-    return shape(
-      'id' => $parts[0] as string,
-      'name' => $parts[1] as string,
-      'payload' => \base64_decode($parts[2] as string, true) as string,
-      'token' => $token,
-      'attempts' => $parts[3] as int,
-      'queued_at' => $parts[4] as int,
-    );
-  }
+            vec[$token],
+        );
+        if ($reply is null) return null;
+        $parts = self::items($reply as string);
+        return shape(
+            'id' => $parts[0] as string,
+            'name' => $parts[1] as string,
+            'payload' => \base64_decode($parts[2] as string, true) as string,
+            'token' => $token,
+            'attempts' => $parts[3] as int,
+            'queued_at' => $parts[4] as int,
+        );
+    }
 
-  public async function finish(
-    \Lara\QueueJob $job,
-    ?int $resumeAt,
-  ): Awaitable<void> {
-    await $this->script(
-      "local data = redis.call('HGET',KEYS[1],ARGV[1])
+    public async function finish(
+        \Lara\QueueJob $job,
+        ?int $resumeAt,
+    ): Awaitable<void> {
+        await $this->script(
+            "local data = redis.call('HGET',KEYS[1],ARGV[1])
        if not data then return 0 end
        local job = cjson.decode(data)
        if job.token ~= ARGV[2] then return 0 end
@@ -150,36 +160,36 @@ final class RedisQueue extends \Lara\QueueTransport {
          redis.call('ZADD',KEYS[2],ARGV[3],ARGV[1])
        end
        return 1",
-      vec[
-        $job['id'],
-        $job['token'],
-        $resumeAt is null ? '' : (string)$resumeAt,
-      ],
-    );
-  }
+            vec[
+                $job['id'],
+                $job['token'],
+                $resumeAt is null ? '' : (string)$resumeAt,
+            ],
+        );
+    }
 
-  <<__Override>>
-  public async function hold(
-    \Lara\QueueJob $job,
-    int $seconds,
-  ): Awaitable<void> {
-    await $this->script(
-      "local raw = redis.call('HGET',KEYS[1],ARGV[1])
+    <<__Override>>
+    public async function hold(
+        \Lara\QueueJob $job,
+        int $seconds,
+    ): Awaitable<void> {
+        await $this->script(
+            "local raw = redis.call('HGET',KEYS[1],ARGV[1])
        if raw and cjson.decode(raw).token == ARGV[2] then
          redis.call('ZADD',KEYS[2], tonumber(redis.call('TIME')[1])+tonumber(ARGV[3]),ARGV[1])
        end
        return 1",
-      vec[$job['id'], $job['token'], (string)$seconds],
-    );
-  }
+            vec[$job['id'], $job['token'], (string)$seconds],
+        );
+    }
 
-  <<__Override>>
-  public async function postpone(
-    \Lara\QueueJob $job,
-    int $at,
-  ): Awaitable<void> {
-    await $this->script(
-      "local raw = redis.call('HGET',KEYS[1],ARGV[1])
+    <<__Override>>
+    public async function postpone(
+        \Lara\QueueJob $job,
+        int $at,
+    ): Awaitable<void> {
+        await $this->script(
+            "local raw = redis.call('HGET',KEYS[1],ARGV[1])
        if raw then
          local job = cjson.decode(raw)
          if job.token == ARGV[2] then
@@ -189,17 +199,17 @@ final class RedisQueue extends \Lara\QueueTransport {
          end
        end
        return 1",
-      vec[$job['id'], $job['token'], (string)$at],
-    );
-  }
+            vec[$job['id'], $job['token'], (string)$at],
+        );
+    }
 
-  <<__Override>>
-  public async function reject(
-    \Lara\QueueJob $job,
-    ?\Throwable $_failure = null,
-  ): Awaitable<void> {
-    await $this->script(
-      "local raw = redis.call('HGET',KEYS[1],ARGV[1])
+    <<__Override>>
+    public async function reject(
+        \Lara\QueueJob $job,
+        ?\Throwable $_failure = null,
+    ): Awaitable<void> {
+        await $this->script(
+            "local raw = redis.call('HGET',KEYS[1],ARGV[1])
        if raw then
          local job = cjson.decode(raw)
          if job.token == ARGV[2] then
@@ -210,15 +220,15 @@ final class RedisQueue extends \Lara\QueueTransport {
          end
        end
        return 1",
-      vec[$job['id'], $job['token']],
-    );
-  }
+            vec[$job['id'], $job['token']],
+        );
+    }
 
-  <<__Override>>
-  public async function clear(): Awaitable<int> {
-    return (
-      await $this->script(
-        "local now = tonumber(redis.call('TIME')[1])
+    <<__Override>>
+    public async function clear(): Awaitable<int> {
+        return (
+            await $this->script(
+                "local now = tonumber(redis.call('TIME')[1])
        local ids = redis.call('ZRANGE',KEYS[2],0,-1,'WITHSCORES')
        local removed = 0
        for i=1,#ids,2 do
@@ -230,14 +240,14 @@ final class RedisQueue extends \Lara\QueueTransport {
          end
        end
        return removed",
-        vec[],
-      )
-    ) as int;
-  }
+                vec[],
+            )
+        ) as int;
+    }
 
-  public async function status(): Awaitable<\Lara\QueueStatus> {
-    $reply = await $this->script(
-      "local now = redis.call('TIME')[1]
+    public async function status(): Awaitable<\Lara\QueueStatus> {
+        $reply = await $this->script(
+            "local now = redis.call('TIME')[1]
        local ready = redis.call('ZCOUNT',KEYS[2],'-inf',now)
        local failed = redis.call('ZCOUNT',KEYS[3],'-inf',now)
        local reserved = redis.call('ZCARD',KEYS[3]) - failed
@@ -250,20 +260,20 @@ final class RedisQueue extends \Lara\QueueTransport {
          end
        end
        return cjson.encode({ready,delayed,reserved,failed})",
-      vec[],
-    );
-    $values = self::items($reply as string);
-    return shape(
-      'ready' => $values[0] as int,
-      'delayed' => $values[1] as int,
-      'reserved' => $values[2] as int,
-      'failed' => $values[3] as int,
-    );
-  }
+            vec[],
+        );
+        $values = self::items($reply as string);
+        return shape(
+            'ready' => $values[0] as int,
+            'delayed' => $values[1] as int,
+            'reserved' => $values[2] as int,
+            'failed' => $values[3] as int,
+        );
+    }
 
-  public async function failed(): Awaitable<vec<\Lara\RawRow>> {
-    $reply = await $this->script(
-      "local ids = redis.call('ZRANGEBYSCORE',KEYS[3],'-inf',redis.call('TIME')[1])
+    public async function failed(): Awaitable<vec<\Lara\RawRow>> {
+        $reply = await $this->script(
+            "local ids = redis.call('ZRANGEBYSCORE',KEYS[3],'-inf',redis.call('TIME')[1])
        local rows = {}
        for i,id in ipairs(ids) do
          local job = cjson.decode(redis.call('HGET',KEYS[1],id))
@@ -271,28 +281,31 @@ final class RedisQueue extends \Lara\QueueTransport {
        end
        if #ids == 0 then return '[]' end
        return cjson.encode(rows)",
-      vec[],
-    );
-    $rows = self::items($reply as string);
-    $result = vec[];
-    foreach ($rows as $row) {
-      $fields = $row as dict<_, _>;
-      $result[] = dict[
-        'id' => ($fields['id'] ?? null) as string,
-        'name' => ($fields['name'] ?? null) as string,
-        'attempts' => ($fields['attempts'] ?? null) as int,
-      ];
+            vec[],
+        );
+        $rows = self::items($reply as string);
+        $result = vec[];
+        foreach ($rows as $row) {
+            $fields = $row as dict<_, _>;
+            $result[] = dict[
+                'id' => ($fields['id'] ?? null) as string,
+                'name' => ($fields['name'] ?? null) as string,
+                'attempts' => ($fields['attempts'] ?? null) as int,
+            ];
+        }
+        return $result;
     }
-    return $result;
-  }
 
-  <<__Override>>
-  public async function forgetFailed(?string $id, int $before): Awaitable<int> {
-    invariant($id !== '', 'Expected a failed job ID');
-    $total = 0;
-    do {
-      $removed = await $this->script(
-        "local cutoff = math.min(tonumber(redis.call('TIME')[1]), tonumber(ARGV[2]))
+    <<__Override>>
+    public async function forgetFailed(
+        ?string $id,
+        int $before,
+    ): Awaitable<int> {
+        invariant($id !== '', 'Expected a failed job ID');
+        $total = 0;
+        do {
+            $removed = await $this->script(
+                "local cutoff = math.min(tonumber(redis.call('TIME')[1]), tonumber(ARGV[2]))
          local ids = {}
          if ARGV[1] == '' then
            ids = redis.call('ZRANGEBYSCORE',KEYS[3],'-inf',cutoff,'LIMIT',0,500)
@@ -302,16 +315,16 @@ final class RedisQueue extends \Lara\QueueTransport {
          end
          for _,id in ipairs(ids) do redis.call('ZREM',KEYS[3],id) redis.call('HDEL',KEYS[1],id) end
          return #ids",
-        vec[$id ?? '', (string)$before],
-      );
-      $count = $removed as int;
-      $total += $count;
-    } while ($count === 500);
-    return $total;
-  }
-  public async function retry(string $id): Awaitable<bool> {
-    return await $this->script(
-      "local score = redis.call('ZSCORE',KEYS[3],ARGV[1])
+                vec[$id ?? '', (string)$before],
+            );
+            $count = $removed as int;
+            $total += $count;
+        } while ($count === 500);
+        return $total;
+    }
+    public async function retry(string $id): Awaitable<bool> {
+        return await $this->script(
+            "local score = redis.call('ZSCORE',KEYS[3],ARGV[1])
        if not score or tonumber(score) > tonumber(redis.call('TIME')[1]) then return 0 end
        local job = cjson.decode(redis.call('HGET',KEYS[1],ARGV[1]))
        job.attempts = 0
@@ -321,8 +334,8 @@ final class RedisQueue extends \Lara\QueueTransport {
        redis.call('ZREM',KEYS[3],ARGV[1])
        redis.call('ZADD',KEYS[2],0,ARGV[1])
        return 1",
-      vec[$id],
-    ) ===
-      1;
-  }
+            vec[$id],
+        ) ===
+            1;
+    }
 }

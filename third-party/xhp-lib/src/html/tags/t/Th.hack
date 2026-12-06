@@ -12,23 +12,23 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class th extends element {
-  use XHPChild\Validation;
-  attribute
-    string abbr,
-    int colspan,
-    string headers,
-    int rowspan,
-    enum {'col', 'colgroup', 'row', 'rowgroup'} scope,
-    string sorted;
+    use XHPChild\Validation;
+    attribute
+        string abbr,
+        int colspan,
+        string headers,
+        int rowspan,
+        enum {'col', 'colgroup', 'row', 'rowgroup'} scope,
+        string sorted;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(
-      XHPChild\any_of(
-        XHPChild\pcdata(),
-        XHPChild\of_type<Category\Flow>(),
-      ),
-    );
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(
+            XHPChild\any_of(
+                XHPChild\pcdata(),
+                XHPChild\of_type<Category\Flow>(),
+            ),
+        );
+    }
 
-  protected string $tagName = 'th';
+    protected string $tagName = 'th';
 }

@@ -12,43 +12,46 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class a
-  extends element
-  implements
-    Category\Phrase,
-    Category\Flow,
-    Category\Interactive,
-    Category\Palpable {
-  use XHPChild\Validation;
+    extends element
+    implements
+        Category\Phrase,
+        Category\Flow,
+        Category\Interactive,
+        Category\Palpable {
+    use XHPChild\Validation;
 
-  attribute
-    string download,
-    string href,
-    string hreflang,
-    string media,
-    string ping,
-    enum {
-      '',
-      'no-referrer',
-      'no-referrer-when-downgrade',
-      'same-origin',
-      'origin',
-      'strict-origin',
-      'origin-when-cross-origin',
-      'strict-origin-when-cross-origin',
-      'unsafe-url',
-    } referrerpolicy,
-    string rel,
-    string target,
-    string type,
-    // Legacy
-    string name;
+    attribute
+        string download,
+        string href,
+        string hreflang,
+        string media,
+        string ping,
+        enum {
+            '',
+            'no-referrer',
+            'no-referrer-when-downgrade',
+            'same-origin',
+            'origin',
+            'strict-origin',
+            'origin-when-cross-origin',
+            'strict-origin-when-cross-origin',
+            'unsafe-url',
+        } referrerpolicy,
+        string rel,
+        string target,
+        string type,
+        // Legacy
+        string name;
 
-  // Should not contain %interactive
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(
-      XHPChild\any_of(XHPChild\pcdata(), XHPChild\of_type<Category\Flow>()),
-    );
-  }
+    // Should not contain %interactive
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(
+            XHPChild\any_of(
+                XHPChild\pcdata(),
+                XHPChild\of_type<Category\Flow>(),
+            ),
+        );
+    }
 
-  protected string $tagName = 'a';
+    protected string $tagName = 'a';
 }

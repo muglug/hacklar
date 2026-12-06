@@ -12,20 +12,17 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class noscript
-  extends element
-  implements
-    Category\Phrase,
-    Category\Metadata,
-    Category\Flow {
-  use XHPChild\Validation;
+    extends element
+    implements Category\Phrase, Category\Metadata, Category\Flow {
+    use XHPChild\Validation;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(XHPChild\any_of(
-      XHPChild\pcdata(),
-      XHPChild\of_type<Category\Metadata>(),
-      XHPChild\of_type<Category\Flow>(),
-    ));
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(XHPChild\any_of(
+            XHPChild\pcdata(),
+            XHPChild\of_type<Category\Metadata>(),
+            XHPChild\of_type<Category\Flow>(),
+        ));
+    }
 
-  protected string $tagName = 'noscript';
+    protected string $tagName = 'noscript';
 }

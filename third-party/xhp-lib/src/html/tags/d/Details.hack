@@ -12,21 +12,21 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class details
-  extends element
-  implements
-    Category\Flow,
-    Category\Interactive,
-    Category\Sectioning,
-    Category\Palpable {
-  use XHPChild\Validation;
-  attribute bool open;
+    extends element
+    implements
+        Category\Flow,
+        Category\Interactive,
+        Category\Sectioning,
+        Category\Palpable {
+    use XHPChild\Validation;
+    attribute bool open;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\sequence(
-      XHPChild\of_type<summary>(),
-      XHPChild\at_least_one_of(XHPChild\of_type<Category\Flow>()),
-    );
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\sequence(
+            XHPChild\of_type<summary>(),
+            XHPChild\at_least_one_of(XHPChild\of_type<Category\Flow>()),
+        );
+    }
 
-  protected string $tagName = 'details';
+    protected string $tagName = 'details';
 }

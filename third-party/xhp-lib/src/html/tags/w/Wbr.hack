@@ -10,7 +10,7 @@
 namespace Facebook\XHP\HTML;
 
 final xhp class wbr
-  extends singleton
-  implements Category\Phrase, Category\Flow {
-  protected string $tagName = 'wbr';
+    extends singleton
+    implements Category\Phrase, Category\Flow {
+    protected string $tagName = 'wbr';
 }

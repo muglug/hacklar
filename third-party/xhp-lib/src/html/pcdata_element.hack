@@ -15,10 +15,11 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 abstract xhp class pcdata_element extends element {
-  use XHPChild\Validation;
+    use XHPChild\Validation;
 
-  final protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(XHPChild\pcdata());
-  }
+    final protected static function getChildrenDeclaration(
+    ): XHPChild\Constraint {
+        return XHPChild\any_number_of(XHPChild\pcdata());
+    }
 
 }

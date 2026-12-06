@@ -4,10 +4,10 @@ namespace App\Models;
 use namespace Lara;
 
 enum class SoftDeleteRecordFields: Lara\NamedColumn {
-  Lara\Column<int> id = new Lara\Column('id', $v ==> Lara\Value::integer($v));
-  Lara\Column<string> name = new Lara\Column('name', $v ==> $v as string);
-  Lara\Column<?string> archived_at =
-    new Lara\Column('archived_at', $v ==> $v is null ? null : $v as string);
-  Lara\Column<?string> updated_at =
-    new Lara\Column('updated_at', $v ==> $v is null ? null : $v as string);
+    Lara\Column<int> id = new Lara\Column('id', $v ==> Lara\Value::integer($v));
+    Lara\Column<string> name = new Lara\Column('name', $v ==> $v as string);
+    Lara\Column<?string> archived_at =
+        new Lara\Column('archived_at', $v ==> $v is null ? null : $v as string);
+    Lara\Column<?string> updated_at =
+        new Lara\Column('updated_at', $v ==> $v is null ? null : $v as string);
 }

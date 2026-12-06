@@ -5,954 +5,1043 @@ use type Facebook\XHP\HTML\{body, head, html};
 
 <<__EntryPoint>>
 async function feature_client_tests(): Awaitable<void> {
-  $client = await Lara\Testing\Client::create(
-    \App\migrations(),
-    $db ==> \App\application($db),
-  );
-  try {
-    $fakeQueue = $client->fakeQueue(keyset['account.reset'], keyset[]);
-    $sent = await $client->request(
-      'POST',
-      '/account/reset/request',
-      dict['email' => 'test@example.test'],
-      dict['X-Lara-Login' => '1'],
+    $client = await Lara\Testing\Client::create(
+        \App\migrations(),
+        $db ==> \App\application($db),
     );
-    $fakeQueue->assertPushed('account.reset', 1);
-    $stored = await $client->db
-      ->execute(Lara\Sql::raw('SELECT id FROM lara_jobs'));
-    invariant(
-      $sent->status === 202 &&
-        $fakeQueue->jobs('account.reset')[0]['payload'] ===
-          'test@example.test' &&
-        $stored['rows'] === vec[],
-      'HTTP client can observe the app queue without dispatching to a worker',
-    );
-    $live = shape(
-      'listeners' => vec[shape(
-        'channel' =>
-          shape('type' => Lara\LiveChannelType::PRIVATE, 'name' => 'orders.42'),
-        'events' => vec['OrderUpdated'],
-      )],
-      'throttle' => 750,
-    );
-    $props = dict[
-      'lazy' => new Lara\InertiaProp(async () ==> 'loaded'),
-      'order' => new Lara\InertiaProp(
-        async () ==> 42,
-        shape('load' => Lara\PropLoad::DEFERRED, 'live' => $live),
-      ),
-      'report' => new Lara\InertiaProp(
-        async () ==> vec[1],
-        shape(
-          'load' => Lara\PropLoad::DEFERRED,
-          'group' => 'reports',
-          'merge' => Lara\PropMerge::APPEND,
-        ),
-      ),
-      'more' => new Lara\InertiaProp(
-        async () ==> 'optional',
-        shape('load' => Lara\PropLoad::OPTIONAL),
-      ),
-      'version' =>
-        new Lara\InertiaProp(async () ==> 1, shape('once' => 'version')),
-      'required' => new Lara\InertiaProp(
-        async () ==> 42,
-        shape('load' => Lara\PropLoad::ALWAYS),
-      ),
-      'items' => new Lara\InertiaProp(
-        async () ==> shape('data' => vec[]),
-        shape(
-          'scroll' => $_ ==> shape(
-            'pageName' => 'p',
-            'currentPage' => 1,
-            'previousPage' => null,
-            'nextPage' => 2,
-          ),
-        ),
-      ),
-    ];
-    $r = new \Illuminate\Http\Request(
-      'GET',
-      '/app',
-      '',
-      dict['x-inertia' => 'true', 'x-inertia-except-once-props' => 'version'],
-    );
-    list($initial, $meta) =
-      await Lara\InertiaProps::resolve($r, 'List', $props);
-    invariant(
-      !\HH\Lib\C\contains_key($initial, 'version') &&
-        !\HH\Lib\C\contains_key($initial, 'more') &&
-        ($meta['deferredProps'] ?? null) ===
-          dict['default' => vec['order'], 'reports' => vec['report']] &&
-        ($meta['liveProps'] ?? null) === dict['order' => $live] &&
-        ($meta['mergeProps'] ?? null) === vec['items.data'],
-      'Initial Inertia metadata',
-    );
-    $r->headers['x-inertia-partial-component'] = 'List';
-    $r->headers['x-inertia-partial-data'] = 'report, more';
-    list($partial, $partialMeta) =
-      await Lara\InertiaProps::resolve($r, 'List', $props);
-    invariant(
-      $partial ===
-        dict['report' => vec[1], 'more' => 'optional', 'required' => 42] &&
-        ($partialMeta['mergeProps'] ?? null) === vec['report'],
-      'Deferred group loaded on partial visit',
-    );
-    $r->headers['x-inertia-partial-data'] = 'auth.user';
-    list($nested, $_nestedMetadata) = await Lara\InertiaProps::resolve(
-      $r,
-      'List',
-      dict[
-        'auth' => dict[
-          'user' => 'Ada',
-          'private' => new Lara\InertiaProp(async () ==> {
-            invariant_violation('Unselected nested prop is lazy');
-          }),
-        ],
-        'auth.abilities' => vec['read'],
-      ],
-    );
-    invariant(
-      $nested === dict['auth' => dict['user' => 'Ada']],
-      'Nested partial reload resolves only requested descendants',
-    );
-    $r->headers['x-inertia-partial-data'] = 'auth';
-    $r->headers['x-inertia-partial-except'] = 'auth.private';
-    list($extended, $_extendedMetadata) = await Lara\InertiaProps::resolve(
-      $r,
-      'List',
-      dict[
-        'auth' => new Lara\InertiaProp(async () ==> dict['user' => 'Ada']),
-        'auth.abilities' => vec['read'],
-      ],
-    );
-    invariant(
-      $extended ===
-        dict['auth' => dict['user' => 'Ada', 'abilities' => vec['read']]],
-      'Dotted keys extend a lazy parent',
-    );
-    $inertia = new Lara\Inertia(
-      __DIR__,
-      true,
-      new Lara\Testing\FakeHttpClient(
-        $_ ==> shape('status' => 503, 'body' => ''),
-      ),
-      '/render',
-      dict['site' => 'LaraHack'],
-      shape(
-        'share' => async (\Illuminate\Http\Request $request) ==>
-          dict['lang' => $request->query['lang'] ?? 'en'],
-        'version' => $_ ==> '2026-12',
-        'asset_entries' =>
-          vec['resources/js/app.tsx', 'resources/css/site.css'],
-        'asset_nonce' => $_ ==> 'inertia-fixture-nonce',
-        'root' => (Lara\InertiaRoot $parts) ==>
-          <html>
-            <head>{$parts['head']}{$parts['assets']}</head>
-            <body class="custom">{$parts['body']}</body>
-          </html>,
-        'encrypt_history' => true,
-      ),
-    );
-    $browser = new \Illuminate\Http\Request(
-      'GET',
-      '/app',
-      '',
-      dict[],
-      dict[],
-      dict['lang' => 'fr'],
-    );
-    $browser->session = await \Illuminate\Session\Store::open(
-      new \Illuminate\Session\DatabaseSessionHandler($client->db),
-      30,
-      $browser,
-    );
-    Lara\Inertia::flash($browser, 'notice', 'Queued');
-    Lara\Inertia::preserveFragment($browser);
-    Lara\Inertia::clearHistory($browser);
-    $browser->rawQuery = 'lang=fr&item%5B%5D=one&item%5B%5D=two&space=a%20b';
-    $browser->headers['x-inertia'] = 'true';
-    $browser->headers['x-inertia-version'] = 'old';
-    $stale = await $inertia->page($browser, 'List', dict[]);
-    invariant(
-      $stale->status === 409 &&
-        ($stale->headers['X-Inertia-Location'] ?? '') ===
-          '/app?'.$browser->rawQuery,
-      'Version change retains original query string',
-    );
-    $browser->headers['x-inertia-version'] = '2026-12';
-    $reply = await $inertia->page($browser, 'List', dict[]);
-    $page = Lara\Testing\Client::jsonObject($reply);
-    invariant(
-      ($page['clearHistory'] ?? false) === true &&
-        ($page['encryptHistory'] ?? false) === true &&
-        ($page['preserveFragment'] ?? false) === true &&
-        ($page['flash'] ?? null) === dict['notice' => 'Queued'] &&
-        ($page['sharedProps'] ?? null) === vec['site', 'lang'] &&
-        ((($page['props'] ?? null) as dict<_, _>)['lang'] ?? null) === 'fr',
-      'Inertia history options, flash, and request sharing',
-    );
-    $reply = await $inertia->page(
-      $browser,
-      'List',
-      dict[],
-      200,
-      null,
-      shape('encrypt_history' => false),
-    );
-    $page = Lara\Testing\Client::jsonObject($reply);
-    invariant(
-      ($page['clearHistory'] ?? true) === false &&
-        ($page['encryptHistory'] ?? true) === false &&
-        ($page['preserveFragment'] ?? true) === false &&
-        ($page['flash'] ?? null) === dict[],
-      'Once-only page flags and per-page history setting',
-    );
-    $large = await $inertia->page(
-      $browser,
-      'List',
-      dict[
-        'values' =>
-          vec[9007199254740991, -9007199254740992, 9223372036854775807],
-      ],
-      200,
-      null,
-      shape('preserve_big_integers' => true),
-    );
-    $largePage = Lara\Testing\Client::jsonObject($large);
-    $largeProps = ($largePage['props'] ?? null) as dict<_, _>;
-    invariant(
-      ($largePage['preserveBigIntegers'] ?? false) === true &&
-        ($largeProps['values'] ?? null) ===
-          vec[
-            9007199254740991,
-            dict['$bigint' => '-9007199254740992'],
-            dict['$bigint' => '9223372036854775807'],
-          ],
-      'Big integers use the Inertia lossless encoding',
-    );
-    $redirect = await Lara\Inertia::redirects(
-      $browser,
-      async $_ ==> new \Illuminate\Http\Response(
-        302,
-        'unused',
-        dict['Location' => '/app#results'],
-      ),
-    );
-    invariant(
-      $redirect->status === 409 &&
-        $redirect->body === '' &&
-        ($redirect->headers['X-Inertia-Redirect'] ?? '') === '/app#results',
-      'Fragment redirects are followed on the client',
-    );
-    unset($browser->headers['x-inertia']);
-    $fallback =
-      await $inertia->page($browser, 'List', dict['text' => '</script>']);
-    invariant(
-      $fallback->status === 200 &&
-        \HH\Lib\Str\contains($fallback->body, 'class="custom"') &&
-        \HH\Lib\Str\contains($fallback->body, '<div id="app"></div>') &&
-        \HH\Lib\Str\contains($fallback->body, '/resources/css/site.css') &&
-        \HH\Lib\Str\contains(
-          $fallback->body,
-          'nonce="inertia-fixture-nonce"',
-        ) &&
-        \HH\Lib\Str\contains($fallback->body, '\u003C\/script\u003E'),
-      'SSR failure renders client shell in custom root',
-    );
-    list($ssrHead, $ssrBody) = Lara\InertiaSsrMarkup::fromResponse(shape(
-      'status' => 200,
-      'body' =>
-        '{"head":["<title>Server</title>"],"body":"<main>Server</main>"}',
-    ));
-    $renderedHead = await $ssrHead->toHTMLStringAsync();
-    $renderedBody = await $ssrBody->toHTMLStringAsync();
-    invariant(
-      $renderedHead === '<title>Server</title>' &&
-        $renderedBody === '<main>Server</main>',
-      'SSR output is carried as trusted XHP fragments',
-    );
-    $negotiate = new \Illuminate\Http\Request(
-      'GET',
-      '/',
-      '',
-      dict['accept' => 'text/*;q=0.9,text/html;q=0,application/json;q=0.7'],
-    );
-    invariant(
-      $negotiate->prefers(vec['text/html', 'application/json']) ===
-        'application/json',
-      'Exact exclusion beats a wildcard',
-    );
-    invariant(
-      $negotiate->prefers(vec['text/plain', 'application/json']) ===
-        'text/plain',
-      'Media range quality',
-    );
-    $download = \Illuminate\Http\Response::file(
-      __FILE__,
-      'text/plain',
-      'source code.txt',
-    );
-    invariant(
-      \HH\Lib\Str\contains(
-        $download->headers['Content-Disposition'] ?? '',
-        'source%20code.txt',
-      ),
-      'Encoded download filename',
-    );
-    {
-      await using ($fakeDisk = Lara\Testing\FakeDisk::create()) {
-        await $fakeDisk->disk
-          ->writeStream('dir/file', new \HH\Lib\IO\MemoryHandle('original'));
-        try {
-          await $fakeDisk->disk->writeStream(
-            'dir/file',
-            new \HH\Lib\IO\MemoryHandle('too large'),
-            5,
-          );
-          invariant_violation('Expected a storage size limit');
-        } catch (Lara\HttpError $failure) {
-          invariant($failure->status === 413, 'The invalid write is rejected');
-        }
-        await $fakeDisk->assertContents('dir/file', 'original');
-        $mounted = new \Illuminate\Filesystem\FilesystemManager(
-          'images',
-          'https://site.example.test',
+    try {
+        $fakeQueue = $client->fakeQueue(keyset['account.reset'], keyset[]);
+        $sent = await $client->request(
+            'POST',
+            '/account/reset/request',
+            dict['email' => 'test@example.test'],
+            dict['X-Lara-Login' => '1'],
         );
-        $underlying = $fakeDisk->disk;
-        $mounted->add('images', $_ ==> $underlying, '/images');
+        $fakeQueue->assertPushed('account.reset', 1);
+        $stored = await $client->db
+            ->execute(Lara\Sql::raw('SELECT id FROM lara_jobs'));
         invariant(
-          await $mounted->publicUrl('dir/file') ===
-            'https://site.example.test/images/dir/file',
-          'Custom local mount has a named public URL',
+            $sent->status === 202 &&
+                $fakeQueue->jobs('account.reset')[0]['payload'] ===
+                    'test@example.test' &&
+                $stored['rows'] === vec[],
+            'HTTP client can observe the app queue without dispatching to a worker',
         );
-        $headResponse = await $mounted->publicResponse(
-          new \Illuminate\Http\Request('HEAD', '/images/dir/file'),
+        $live = shape(
+            'listeners' => vec[shape(
+                'channel' => shape(
+                    'type' => Lara\LiveChannelType::PRIVATE,
+                    'name' => 'orders.42',
+                ),
+                'events' => vec['OrderUpdated'],
+            )],
+            'throttle' => 750,
+        );
+        $props = dict[
+            'lazy' => new Lara\InertiaProp(async () ==> 'loaded'),
+            'order' => new Lara\InertiaProp(
+                async () ==> 42,
+                shape('load' => Lara\PropLoad::DEFERRED, 'live' => $live),
+            ),
+            'report' => new Lara\InertiaProp(
+                async () ==> vec[1],
+                shape(
+                    'load' => Lara\PropLoad::DEFERRED,
+                    'group' => 'reports',
+                    'merge' => Lara\PropMerge::APPEND,
+                ),
+            ),
+            'more' => new Lara\InertiaProp(
+                async () ==> 'optional',
+                shape('load' => Lara\PropLoad::OPTIONAL),
+            ),
+            'version' => new Lara\InertiaProp(
+                async () ==> 1,
+                shape('once' => 'version'),
+            ),
+            'required' => new Lara\InertiaProp(
+                async () ==> 42,
+                shape('load' => Lara\PropLoad::ALWAYS),
+            ),
+            'items' => new Lara\InertiaProp(
+                async () ==> shape('data' => vec[]),
+                shape(
+                    'scroll' => $_ ==> shape(
+                        'pageName' => 'p',
+                        'currentPage' => 1,
+                        'previousPage' => null,
+                        'nextPage' => 2,
+                    ),
+                ),
+            ),
+        ];
+        $r = new \Illuminate\Http\Request(
+            'GET',
+            '/app',
+            '',
+            dict[
+                'x-inertia' => 'true',
+                'x-inertia-except-once-props' => 'version',
+            ],
+        );
+        list($initial, $meta) =
+            await Lara\InertiaProps::resolve($r, 'List', $props);
+        invariant(
+            !\HH\Lib\C\contains_key($initial, 'version') &&
+                !\HH\Lib\C\contains_key($initial, 'more') &&
+                ($meta['deferredProps'] ?? null) ===
+                    dict[
+                        'default' => vec['order'],
+                        'reports' => vec['report'],
+                    ] &&
+                ($meta['liveProps'] ?? null) === dict['order' => $live] &&
+                ($meta['mergeProps'] ?? null) === vec['items.data'],
+            'Initial Inertia metadata',
+        );
+        $r->headers['x-inertia-partial-component'] = 'List';
+        $r->headers['x-inertia-partial-data'] = 'report, more';
+        list($partial, $partialMeta) =
+            await Lara\InertiaProps::resolve($r, 'List', $props);
+        invariant(
+            $partial ===
+                dict[
+                    'report' => vec[1],
+                    'more' => 'optional',
+                    'required' => 42,
+                ] &&
+                ($partialMeta['mergeProps'] ?? null) === vec['report'],
+            'Deferred group loaded on partial visit',
+        );
+        $r->headers['x-inertia-partial-data'] = 'auth.user';
+        list($nested, $_nestedMetadata) = await Lara\InertiaProps::resolve(
+            $r,
+            'List',
+            dict[
+                'auth' => dict[
+                    'user' => 'Ada',
+                    'private' => new Lara\InertiaProp(async () ==> {
+                        invariant_violation('Unselected nested prop is lazy');
+                    }),
+                ],
+                'auth.abilities' => vec['read'],
+            ],
         );
         invariant(
-          $headResponse is nonnull &&
-            ($headResponse->headers['Content-Length'] ?? '') === '8',
-          'Custom mount HEAD is efficient',
+            $nested === dict['auth' => dict['user' => 'Ada']],
+            'Nested partial reload resolves only requested descendants',
         );
-        await $fakeDisk->assertMissing('dir/absent');
-      }
-    }
-    $rules = new \Illuminate\Validation\Validator(dict[
-      'terms' => 'on',
-      'status' => 'draft',
-      'confirm' => 'draft',
-      'score' => 8,
-      'tags' => vec['a', 'b'],
-      'calendar' => '2024-02-29',
-      'lookup' => dict['en' => dict['name' => 'One']],
-    ]);
-    $rules->field('terms', vec[\Illuminate\Validation\Validator::accepted()]);
-    $rules->sometimes(
-      'status',
-      $data ==> ($data['terms'] ?? '') === 'on',
-      vec[
-        \Illuminate\Validation\Validator::required(),
-        \Illuminate\Validation\Validator::oneOf(keyset['draft', 'published']),
-      ],
-    );
-    $rules->same('confirm', 'status');
-    $rules->field(
-      'score',
-      vec[\Illuminate\Validation\Validator::number(0, 10)],
-    );
-    $rules->field(
-      'tags',
-      vec[
-        \Illuminate\Validation\Validator::listOf(1, 4),
-        \Illuminate\Validation\Validator::distinct(),
-      ],
-    );
-    $rules->field(
-      'tags.0',
-      vec[\Illuminate\Validation\Validator::pattern(re'/^[a-z]$/D')],
-    );
-    $rules->field(
-      'optional',
-      vec[\Illuminate\Validation\Validator::nullable(
-        \Illuminate\Validation\Validator::date(),
-      )],
-    );
-    $rules->field('calendar', vec[\Illuminate\Validation\Validator::date()]);
-    $rules->field(
-      'lookup.*.name',
-      vec[\Illuminate\Validation\Validator::required()],
-    );
-    $rules->check();
-    $invalid = new \Illuminate\Validation\Validator(
-      dict['dates' => vec['2025-02-29'], 'tags' => vec['one', 'one']],
-    );
-    $invalid->field('dates.*', vec[\Illuminate\Validation\Validator::date()]);
-    $invalid->field('tags', vec[\Illuminate\Validation\Validator::distinct()]);
-    try {
-      $invalid->check();
-      invariant_violation('Expected invalid date and duplicate values');
-    } catch (\Illuminate\Validation\ValidationException $invalidFields) {
-      invariant(
-        \HH\Lib\C\count($invalidFields->errors) === 2 &&
-          \HH\Lib\C\contains_key($invalidFields->errors, 'dates.0'),
-        'Nested validation errors',
-      );
-    }
-    $routing = \Illuminate\Foundation\Application::configure()->withRouting((
-      $router,
-      $_services,
-    ) ==> {
-      $router->named(
-        Lara\Method::PATCH,
-        'items',
-        '/items/{key?}',
-        async $r ==> new \Illuminate\Http\Response(
-          200,
-          $r->route()?->originalParameter('key') ?? 'all',
-        ),
-      );
-      $router->where('items', 'key', $key ==> $key === 'allowed');
-      invariant(
-        $router->url('items', dict[]) === '/items',
-        'Optional URL segment',
-      );
-    })
-      ->create();
-    $optional =
-      await $routing->handle(new \Illuminate\Http\Request('PATCH', '/items'));
-    $bad = await $routing->handle(
-      new \Illuminate\Http\Request('PATCH', '/items/unlisted'),
-    );
-    $missing = await $routing->handle(
-      new \Illuminate\Http\Request('OPTIONS', '/items/unlisted'),
-    );
-    $options = await $routing->handle(
-      new \Illuminate\Http\Request('OPTIONS', '/items/allowed'),
-    );
-    invariant(
-      $missing->status === 404 &&
-        ($options->headers['Allow'] ?? '') === 'PATCH',
-      'Allowed methods respect route constraints',
-    );
-    $spoof = await $routing->handle(new \Illuminate\Http\Request(
-      'POST',
-      '/items/allowed',
-      '',
-      dict['content-type' => 'application/x-www-form-urlencoded'],
-      dict[],
-      dict[],
-      '',
-      dict['_method' => 'patch'],
-    ));
-    invariant(
-      $optional->body === 'all' &&
-        $bad->status === 404 &&
-        $spoof->body === 'allowed',
-      'Optional constrained route and override',
-    );
-    await catch_all_route_test();
-    $time = new Lara\Clock('UTC', 120);
-    $limit = new \Lara\RateLimiter($client->db, $time);
-    $guard = $limit->throttle($r ==> 'read:'.$r->path, 1, 60);
-    $request = new \Illuminate\Http\Request('GET', '/rate');
-    $ok = async (\Illuminate\Http\Request $_) ==>
-      new \Illuminate\Http\Response(200, '');
-    $granted = await $guard($request, $ok);
-    invariant(
-      ($granted->headers['X-RateLimit-Remaining'] ?? '') === '0',
-      'Quota response headers',
-    );
-    try {
-      await $guard($request, $ok);
-      invariant_violation('Limit unenforced');
-    } catch (Lara\HttpError $failure) {
-      invariant(
-        $failure->status === 429 &&
-          ($failure->headers['Retry-After'] ?? '') === '60',
-        'Throttle reports next window',
-      );
-    }
-    $time->advance(60);
-    invariant(
-      await $limit->allow('read:/rate', 1, 60),
-      'Next window starts fresh',
-    );
-    $factory = \App\userFactory()->state($row ==> {
-      $row['name'] = 'Test user';
-      return $row;
-    });
-    $fixture = $factory->make(1);
-    invariant(
-      $fixture[0]['id'] === 1 && $fixture[0]['name'] === 'Test user',
-      'Factory state',
-    );
-    $createdRows = await $client->db
-      ->transaction($tx ==> $factory->create($tx, 2, 20001));
-    invariant($createdRows[1]['id'] === 20002, 'Factory persists typed rows');
-    $ability = new Lara\Ability<string, int>(
-      async ($user, $id) ==> {
-        $model = await \App\Models\Users::find($client->db, $id);
-        return $model is nonnull && $user === $model->getAttribute(#name)
-          ? null
-          : new Lara\HttpError(404, 'Unknown profile');
-      },
-      async ($user, $_id) ==> $user === 'moderator' ? true : null,
-    );
-    invariant(
-      await $ability->allows('moderator', 1989),
-      'Administrator override',
-    );
-    invariant(await $ability->allows('Test user', 20001), 'Owner allowed');
-    invariant(!(await $ability->allows(null, 20001)), 'Guest denied');
-    try {
-      await $ability->authorize('stranger', 20001);
-      invariant_violation('Expected a policy denial');
-    } catch (Lara\HttpError $denial) {
-      invariant(
-        $denial->status === 404 && $denial->getMessage() === 'Unknown profile',
-        'Policy denial preserved',
-      );
-    }
-    $console = \App\commands($client->db);
-    invariant(await $console->run(vec['db:seed']) === 0, 'Seed database');
-    invariant(
-      await $console->run(vec['db:seed', 'users']) === 0,
-      'Repeat named seeder',
-    );
-    await $client->assertDatabaseHas(
-      'users',
-      dict['id' => 10001, 'name' => 'Example 10001'],
-    );
-    $cors = \Illuminate\Foundation\Application::configure()->withCors(
-      new \Illuminate\Http\Middleware\HandleCors(
-        keyset['https://app.example'],
-        keyset['GET'],
-        keyset['X-Test'],
-        true,
-      ),
-    )
-      ->create();
-    $headers = dict[
-      'origin' => 'https://app.example',
-      'access-control-request-method' => 'GET',
-      'access-control-request-headers' => 'X-TEST',
-    ];
-    $preflight = await $cors->handle(
-      new \Illuminate\Http\Request('OPTIONS', '/', '', $headers),
-    );
-    invariant(
-      $preflight->status === 204 &&
-        ($preflight->headers['Access-Control-Allow-Credentials'] ?? '') ===
-          'true',
-      'Allowed preflight',
-    );
-    $headers['access-control-request-headers'] = 'Authorization';
-    $blocked = await $cors->handle(
-      new \Illuminate\Http\Request('OPTIONS', '/', '', $headers),
-    );
-    invariant(
-      $blocked->status === 403 &&
-        !\HH\Lib\C\contains_key(
-          $blocked->headers,
-          'Access-Control-Allow-Origin',
-        ),
-      'Denied preflight',
-    );
-    $missing = await $cors->handle(
-      new \Illuminate\Http\Request('GET', '/', '', $headers),
-    );
-    invariant(
-      $missing->status === 404 &&
-        ($missing->headers['Access-Control-Allow-Origin'] ?? '') ===
-          'https://app.example',
-      'Cross-origin error response',
-    );
-    $router = new \Illuminate\Routing\Router();
-    $router->group(
-      '/v1',
-      'v1.',
-      vec[async (\Illuminate\Http\Request $r, Lara\Handler $next) ==> {
-        $response = await $next($r);
-        $response->headers['X-Group'] = 'v1';
-        return $response;
-      }],
-      $routes ==> {
-        $action = async (\Illuminate\Http\Request $r) ==>
-          new \Illuminate\Http\Response(
+        $r->headers['x-inertia-partial-data'] = 'auth';
+        $r->headers['x-inertia-partial-except'] = 'auth.private';
+        list($extended, $_extendedMetadata) = await Lara\InertiaProps::resolve(
+            $r,
+            'List',
+            dict[
+                'auth' =>
+                    new Lara\InertiaProp(async () ==> dict['user' => 'Ada']),
+                'auth.abilities' => vec['read'],
+            ],
+        );
+        invariant(
+            $extended ===
+                dict[
+                    'auth' => dict['user' => 'Ada', 'abilities' => vec['read']],
+                ],
+            'Dotted keys extend a lazy parent',
+        );
+        $inertia = new Lara\Inertia(
+            __DIR__,
+            true,
+            new Lara\Testing\FakeHttpClient(
+                $_ ==> shape('status' => 503, 'body' => ''),
+            ),
+            '/render',
+            dict['site' => 'LaraHack'],
+            shape(
+                'share' => async (\Illuminate\Http\Request $request) ==>
+                    dict['lang' => $request->query['lang'] ?? 'en'],
+                'version' => $_ ==> '2026-12',
+                'asset_entries' =>
+                    vec['resources/js/app.tsx', 'resources/css/site.css'],
+                'asset_nonce' => $_ ==> 'inertia-fixture-nonce',
+                'root' => (Lara\InertiaRoot $parts) ==>
+                    <html>
+                        <head>{$parts['head']}{$parts['assets']}</head>
+                        <body class="custom">{$parts['body']}</body>
+                    </html>,
+                'encrypt_history' => true,
+            ),
+        );
+        $browser = new \Illuminate\Http\Request(
+            'GET',
+            '/app',
+            '',
+            dict[],
+            dict[],
+            dict['lang' => 'fr'],
+        );
+        $browser->session = await \Illuminate\Session\Store::open(
+            new \Illuminate\Session\DatabaseSessionHandler($client->db),
+            30,
+            $browser,
+        );
+        Lara\Inertia::flash($browser, 'notice', 'Queued');
+        Lara\Inertia::preserveFragment($browser);
+        Lara\Inertia::clearHistory($browser);
+        $browser->rawQuery =
+            'lang=fr&item%5B%5D=one&item%5B%5D=two&space=a%20b';
+        $browser->headers['x-inertia'] = 'true';
+        $browser->headers['x-inertia-version'] = 'old';
+        $stale = await $inertia->page($browser, 'List', dict[]);
+        invariant(
+            $stale->status === 409 &&
+                ($stale->headers['X-Inertia-Location'] ?? '') ===
+                    '/app?'.$browser->rawQuery,
+            'Version change retains original query string',
+        );
+        $browser->headers['x-inertia-version'] = '2026-12';
+        $reply = await $inertia->page($browser, 'List', dict[]);
+        $page = Lara\Testing\Client::jsonObject($reply);
+        invariant(
+            ($page['clearHistory'] ?? false) === true &&
+                ($page['encryptHistory'] ?? false) === true &&
+                ($page['preserveFragment'] ?? false) === true &&
+                ($page['flash'] ?? null) === dict['notice' => 'Queued'] &&
+                ($page['sharedProps'] ?? null) === vec['site', 'lang'] &&
+                ((($page['props'] ?? null) as dict<_, _>)['lang'] ?? null) ===
+                    'fr',
+            'Inertia history options, flash, and request sharing',
+        );
+        $reply = await $inertia->page(
+            $browser,
+            'List',
+            dict[],
             200,
-            $r->route()?->originalParameter('id') ?? 'collection',
-          );
-        $routes->apiResource('people', '/people', shape(
-          'index' => $action,
-          'store' => $action,
-          'show' => $action,
-          'update' => $action,
-          'destroy' => $action,
-        ));
-      },
-    );
-    $url = $router->url('v1.people.update', dict['id' => 'user 2']);
-    $patched =
-      await $router->dispatch(new \Illuminate\Http\Request('PATCH', $url));
-    invariant(
-      $url === '/v1/people/user%202' &&
-        $patched->body === 'user 2' &&
-        ($patched->headers['X-Group'] ?? '') === 'v1',
-      'Resource group path, parameters and middleware',
-    );
-    $running = new \HH\Lib\Ref(0);
-    $peak = new \HH\Lib\Ref(0);
-    $task = async () ==> {
-      $running->value++;
-      $peak->value = \HH\Lib\Math\maxva($peak->value, $running->value);
-      await \HH\Asio\usleep(1000);
-      $running->value--;
-      return 'done';
-    };
-    $results =
-      await Lara\Tasks::run(dict['a' => $task, 'b' => $task, 'c' => $task], 2);
-    invariant(
-      $results === dict['a' => 'done', 'b' => 'done', 'c' => 'done'] &&
-        $peak->value === 2,
-      'Bounded concurrent tasks',
-    );
-    $slow = async (Lara\TaskContext $ctx) ==> {
-      await $ctx->pause(30000);
-      return 'late';
-    };
-    $first = await Lara\Tasks::first(vec[$slow, async $_ ==> 'ready']);
-    invariant($first === 'ready', 'First task returns early');
-    invariant(
-      await Lara\Tasks::timeout(30000, async $_ ==> 'ready') === 'ready',
-      'Early completion cancels the deadline',
-    );
-    try {
-      await Lara\Tasks::timeout(1, $slow);
-      invariant_violation('Task did not time out');
-    } catch (Lara\TaskTimeout $_) {
-    }
-    $replica = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-      ':memory:',
-    );
-    try {
-      $registry = new \Illuminate\Database\DatabaseManager();
-      $registry->add('sticky', $client->db, $replica);
-      $registry->add('replica', $client->db, $replica, false);
-      $count = Lara\Sql::raw('SELECT COUNT(*) AS n FROM routing_test');
-      foreach (vec[$client->db, $replica] as $connection) {
-        await $connection->execute(
-          Lara\Sql::raw('CREATE TABLE routing_test (v INTEGER)'),
+            null,
+            shape('encrypt_history' => false),
         );
-      }
-      $sticky = $registry->connection('sticky');
-      $split = $registry->connection('replica');
-      $insert = Lara\Sql::raw('INSERT INTO routing_test VALUES (1)');
-      await $replica->execute($insert);
-      invariant(
-        (int)((await $sticky->select($count))['rows'][0]['n'] ?? -1) === 1,
-        'Initial read on replica',
-      );
-      await $sticky->execute($insert);
-      await $sticky->execute($insert);
-      invariant(
-        (int)((await $sticky->select($count))['rows'][0]['n'] ?? -1) === 2,
-        'Sticky primary read',
-      );
-      await $split->transaction(async $tx ==> {
+        $page = Lara\Testing\Client::jsonObject($reply);
         invariant(
-          (int)((await $tx->execute($count))['rows'][0]['n'] ?? -1) === 2,
-          'Transaction on primary',
+            ($page['clearHistory'] ?? true) === false &&
+                ($page['encryptHistory'] ?? true) === false &&
+                ($page['preserveFragment'] ?? true) === false &&
+                ($page['flash'] ?? null) === dict[],
+            'Once-only page flags and per-page history setting',
         );
-        await $tx->execute($insert);
-      });
-      invariant(
-        (int)((await $split->select($count))['rows'][0]['n'] ?? -1) === 1,
-        'Nonsticky replica read',
-      );
+        $large = await $inertia->page(
+            $browser,
+            'List',
+            dict[
+                'values' => vec[
+                    9007199254740991,
+                    -9007199254740992,
+                    9223372036854775807,
+                ],
+            ],
+            200,
+            null,
+            shape('preserve_big_integers' => true),
+        );
+        $largePage = Lara\Testing\Client::jsonObject($large);
+        $largeProps = ($largePage['props'] ?? null) as dict<_, _>;
+        invariant(
+            ($largePage['preserveBigIntegers'] ?? false) === true &&
+                ($largeProps['values'] ?? null) ===
+                    vec[
+                        9007199254740991,
+                        dict['$bigint' => '-9007199254740992'],
+                        dict['$bigint' => '9223372036854775807'],
+                    ],
+            'Big integers use the Inertia lossless encoding',
+        );
+        $redirect = await Lara\Inertia::redirects(
+            $browser,
+            async $_ ==> new \Illuminate\Http\Response(
+                302,
+                'unused',
+                dict['Location' => '/app#results'],
+            ),
+        );
+        invariant(
+            $redirect->status === 409 &&
+                $redirect->body === '' &&
+                ($redirect->headers['X-Inertia-Redirect'] ?? '') ===
+                    '/app#results',
+            'Fragment redirects are followed on the client',
+        );
+        unset($browser->headers['x-inertia']);
+        $fallback =
+            await $inertia->page($browser, 'List', dict['text' => '</script>']);
+        invariant(
+            $fallback->status === 200 &&
+                \HH\Lib\Str\contains($fallback->body, 'class="custom"') &&
+                \HH\Lib\Str\contains($fallback->body, '<div id="app"></div>') &&
+                \HH\Lib\Str\contains(
+                    $fallback->body,
+                    '/resources/css/site.css',
+                ) &&
+                \HH\Lib\Str\contains(
+                    $fallback->body,
+                    'nonce="inertia-fixture-nonce"',
+                ) &&
+                \HH\Lib\Str\contains($fallback->body, '\u003C\/script\u003E'),
+            'SSR failure renders client shell in custom root',
+        );
+        list($ssrHead, $ssrBody) = Lara\InertiaSsrMarkup::fromResponse(shape(
+            'status' => 200,
+            'body' =>
+                '{"head":["<title>Server</title>"],"body":"<main>Server</main>"}',
+        ));
+        $renderedHead = await $ssrHead->toHTMLStringAsync();
+        $renderedBody = await $ssrBody->toHTMLStringAsync();
+        invariant(
+            $renderedHead === '<title>Server</title>' &&
+                $renderedBody === '<main>Server</main>',
+            'SSR output is carried as trusted XHP fragments',
+        );
+        $negotiate = new \Illuminate\Http\Request(
+            'GET',
+            '/',
+            '',
+            dict[
+                'accept' => 'text/*;q=0.9,text/html;q=0,application/json;q=0.7',
+            ],
+        );
+        invariant(
+            $negotiate->prefers(vec['text/html', 'application/json']) ===
+                'application/json',
+            'Exact exclusion beats a wildcard',
+        );
+        invariant(
+            $negotiate->prefers(vec['text/plain', 'application/json']) ===
+                'text/plain',
+            'Media range quality',
+        );
+        $download = \Illuminate\Http\Response::file(
+            __FILE__,
+            'text/plain',
+            'source code.txt',
+        );
+        invariant(
+            \HH\Lib\Str\contains(
+                $download->headers['Content-Disposition'] ?? '',
+                'source%20code.txt',
+            ),
+            'Encoded download filename',
+        );
+        {
+            await using ($fakeDisk = Lara\Testing\FakeDisk::create()) {
+                await $fakeDisk->disk
+                    ->writeStream(
+                        'dir/file',
+                        new \HH\Lib\IO\MemoryHandle('original'),
+                    );
+                try {
+                    await $fakeDisk->disk->writeStream(
+                        'dir/file',
+                        new \HH\Lib\IO\MemoryHandle('too large'),
+                        5,
+                    );
+                    invariant_violation('Expected a storage size limit');
+                } catch (Lara\HttpError $failure) {
+                    invariant(
+                        $failure->status === 413,
+                        'The invalid write is rejected',
+                    );
+                }
+                await $fakeDisk->assertContents('dir/file', 'original');
+                $mounted = new \Illuminate\Filesystem\FilesystemManager(
+                    'images',
+                    'https://site.example.test',
+                );
+                $underlying = $fakeDisk->disk;
+                $mounted->add('images', $_ ==> $underlying, '/images');
+                invariant(
+                    await $mounted->publicUrl('dir/file') ===
+                        'https://site.example.test/images/dir/file',
+                    'Custom local mount has a named public URL',
+                );
+                $headResponse = await $mounted->publicResponse(
+                    new \Illuminate\Http\Request('HEAD', '/images/dir/file'),
+                );
+                invariant(
+                    $headResponse is nonnull &&
+                        ($headResponse->headers['Content-Length'] ?? '') ===
+                            '8',
+                    'Custom mount HEAD is efficient',
+                );
+                await $fakeDisk->assertMissing('dir/absent');
+            }
+        }
+        $rules = new \Illuminate\Validation\Validator(dict[
+            'terms' => 'on',
+            'status' => 'draft',
+            'confirm' => 'draft',
+            'score' => 8,
+            'tags' => vec['a', 'b'],
+            'calendar' => '2024-02-29',
+            'lookup' => dict['en' => dict['name' => 'One']],
+        ]);
+        $rules->field(
+            'terms',
+            vec[\Illuminate\Validation\Validator::accepted()],
+        );
+        $rules->sometimes(
+            'status',
+            $data ==> ($data['terms'] ?? '') === 'on',
+            vec[
+                \Illuminate\Validation\Validator::required(),
+                \Illuminate\Validation\Validator::oneOf(
+                    keyset['draft', 'published'],
+                ),
+            ],
+        );
+        $rules->same('confirm', 'status');
+        $rules->field(
+            'score',
+            vec[\Illuminate\Validation\Validator::number(0, 10)],
+        );
+        $rules->field(
+            'tags',
+            vec[
+                \Illuminate\Validation\Validator::listOf(1, 4),
+                \Illuminate\Validation\Validator::distinct(),
+            ],
+        );
+        $rules->field(
+            'tags.0',
+            vec[\Illuminate\Validation\Validator::pattern(re'/^[a-z]$/D')],
+        );
+        $rules->field(
+            'optional',
+            vec[\Illuminate\Validation\Validator::nullable(
+                \Illuminate\Validation\Validator::date(),
+            )],
+        );
+        $rules->field(
+            'calendar',
+            vec[\Illuminate\Validation\Validator::date()],
+        );
+        $rules->field(
+            'lookup.*.name',
+            vec[\Illuminate\Validation\Validator::required()],
+        );
+        $rules->check();
+        $invalid = new \Illuminate\Validation\Validator(
+            dict['dates' => vec['2025-02-29'], 'tags' => vec['one', 'one']],
+        );
+        $invalid->field(
+            'dates.*',
+            vec[\Illuminate\Validation\Validator::date()],
+        );
+        $invalid->field(
+            'tags',
+            vec[\Illuminate\Validation\Validator::distinct()],
+        );
+        try {
+            $invalid->check();
+            invariant_violation('Expected invalid date and duplicate values');
+        } catch (\Illuminate\Validation\ValidationException $invalidFields) {
+            invariant(
+                \HH\Lib\C\count($invalidFields->errors) === 2 &&
+                    \HH\Lib\C\contains_key($invalidFields->errors, 'dates.0'),
+                'Nested validation errors',
+            );
+        }
+        $routing = \Illuminate\Foundation\Application::configure()->withRouting(
+            ($router, $_services) ==> {
+                $router->named(
+                    Lara\Method::PATCH,
+                    'items',
+                    '/items/{key?}',
+                    async $r ==> new \Illuminate\Http\Response(
+                        200,
+                        $r->route()?->originalParameter('key') ?? 'all',
+                    ),
+                );
+                $router->where('items', 'key', $key ==> $key === 'allowed');
+                invariant(
+                    $router->url('items', dict[]) === '/items',
+                    'Optional URL segment',
+                );
+            },
+        )
+            ->create();
+        $optional = await $routing->handle(
+            new \Illuminate\Http\Request('PATCH', '/items'),
+        );
+        $bad = await $routing->handle(
+            new \Illuminate\Http\Request('PATCH', '/items/unlisted'),
+        );
+        $missing = await $routing->handle(
+            new \Illuminate\Http\Request('OPTIONS', '/items/unlisted'),
+        );
+        $options = await $routing->handle(
+            new \Illuminate\Http\Request('OPTIONS', '/items/allowed'),
+        );
+        invariant(
+            $missing->status === 404 &&
+                ($options->headers['Allow'] ?? '') === 'PATCH',
+            'Allowed methods respect route constraints',
+        );
+        $spoof = await $routing->handle(new \Illuminate\Http\Request(
+            'POST',
+            '/items/allowed',
+            '',
+            dict['content-type' => 'application/x-www-form-urlencoded'],
+            dict[],
+            dict[],
+            '',
+            dict['_method' => 'patch'],
+        ));
+        invariant(
+            $optional->body === 'all' &&
+                $bad->status === 404 &&
+                $spoof->body === 'allowed',
+            'Optional constrained route and override',
+        );
+        await catch_all_route_test();
+        $time = new Lara\Clock('UTC', 120);
+        $limit = new \Lara\RateLimiter($client->db, $time);
+        $guard = $limit->throttle($r ==> 'read:'.$r->path, 1, 60);
+        $request = new \Illuminate\Http\Request('GET', '/rate');
+        $ok = async (\Illuminate\Http\Request $_) ==>
+            new \Illuminate\Http\Response(200, '');
+        $granted = await $guard($request, $ok);
+        invariant(
+            ($granted->headers['X-RateLimit-Remaining'] ?? '') === '0',
+            'Quota response headers',
+        );
+        try {
+            await $guard($request, $ok);
+            invariant_violation('Limit unenforced');
+        } catch (Lara\HttpError $failure) {
+            invariant(
+                $failure->status === 429 &&
+                    ($failure->headers['Retry-After'] ?? '') === '60',
+                'Throttle reports next window',
+            );
+        }
+        $time->advance(60);
+        invariant(
+            await $limit->allow('read:/rate', 1, 60),
+            'Next window starts fresh',
+        );
+        $factory = \App\userFactory()->state($row ==> {
+            $row['name'] = 'Test user';
+            return $row;
+        });
+        $fixture = $factory->make(1);
+        invariant(
+            $fixture[0]['id'] === 1 && $fixture[0]['name'] === 'Test user',
+            'Factory state',
+        );
+        $createdRows = await $client->db
+            ->transaction($tx ==> $factory->create($tx, 2, 20001));
+        invariant(
+            $createdRows[1]['id'] === 20002,
+            'Factory persists typed rows',
+        );
+        $ability = new Lara\Ability<string, int>(
+            async ($user, $id) ==> {
+                $model = await \App\Models\Users::find($client->db, $id);
+                return
+                    $model is nonnull && $user === $model->getAttribute(#name)
+                        ? null
+                        : new Lara\HttpError(404, 'Unknown profile');
+            },
+            async ($user, $_id) ==> $user === 'moderator' ? true : null,
+        );
+        invariant(
+            await $ability->allows('moderator', 1989),
+            'Administrator override',
+        );
+        invariant(await $ability->allows('Test user', 20001), 'Owner allowed');
+        invariant(!(await $ability->allows(null, 20001)), 'Guest denied');
+        try {
+            await $ability->authorize('stranger', 20001);
+            invariant_violation('Expected a policy denial');
+        } catch (Lara\HttpError $denial) {
+            invariant(
+                $denial->status === 404 &&
+                    $denial->getMessage() === 'Unknown profile',
+                'Policy denial preserved',
+            );
+        }
+        $console = \App\commands($client->db);
+        invariant(await $console->run(vec['db:seed']) === 0, 'Seed database');
+        invariant(
+            await $console->run(vec['db:seed', 'users']) === 0,
+            'Repeat named seeder',
+        );
+        await $client->assertDatabaseHas(
+            'users',
+            dict['id' => 10001, 'name' => 'Example 10001'],
+        );
+        $cors = \Illuminate\Foundation\Application::configure()->withCors(
+            new \Illuminate\Http\Middleware\HandleCors(
+                keyset['https://app.example'],
+                keyset['GET'],
+                keyset['X-Test'],
+                true,
+            ),
+        )
+            ->create();
+        $headers = dict[
+            'origin' => 'https://app.example',
+            'access-control-request-method' => 'GET',
+            'access-control-request-headers' => 'X-TEST',
+        ];
+        $preflight = await $cors->handle(
+            new \Illuminate\Http\Request('OPTIONS', '/', '', $headers),
+        );
+        invariant(
+            $preflight->status === 204 &&
+                (
+                    $preflight->headers['Access-Control-Allow-Credentials'] ??
+                    ''
+                ) ===
+                    'true',
+            'Allowed preflight',
+        );
+        $headers['access-control-request-headers'] = 'Authorization';
+        $blocked = await $cors->handle(
+            new \Illuminate\Http\Request('OPTIONS', '/', '', $headers),
+        );
+        invariant(
+            $blocked->status === 403 &&
+                !\HH\Lib\C\contains_key(
+                    $blocked->headers,
+                    'Access-Control-Allow-Origin',
+                ),
+            'Denied preflight',
+        );
+        $missing = await $cors->handle(
+            new \Illuminate\Http\Request('GET', '/', '', $headers),
+        );
+        invariant(
+            $missing->status === 404 &&
+                ($missing->headers['Access-Control-Allow-Origin'] ?? '') ===
+                    'https://app.example',
+            'Cross-origin error response',
+        );
+        $router = new \Illuminate\Routing\Router();
+        $router->group(
+            '/v1',
+            'v1.',
+            vec[async (\Illuminate\Http\Request $r, Lara\Handler $next) ==> {
+                $response = await $next($r);
+                $response->headers['X-Group'] = 'v1';
+                return $response;
+            }],
+            $routes ==> {
+                $action = async (\Illuminate\Http\Request $r) ==>
+                    new \Illuminate\Http\Response(
+                        200,
+                        $r->route()?->originalParameter('id') ?? 'collection',
+                    );
+                $routes->apiResource('people', '/people', shape(
+                    'index' => $action,
+                    'store' => $action,
+                    'show' => $action,
+                    'update' => $action,
+                    'destroy' => $action,
+                ));
+            },
+        );
+        $url = $router->url('v1.people.update', dict['id' => 'user 2']);
+        $patched = await $router->dispatch(
+            new \Illuminate\Http\Request('PATCH', $url),
+        );
+        invariant(
+            $url === '/v1/people/user%202' &&
+                $patched->body === 'user 2' &&
+                ($patched->headers['X-Group'] ?? '') === 'v1',
+            'Resource group path, parameters and middleware',
+        );
+        $running = new \HH\Lib\Ref(0);
+        $peak = new \HH\Lib\Ref(0);
+        $task = async () ==> {
+            $running->value++;
+            $peak->value = \HH\Lib\Math\maxva($peak->value, $running->value);
+            await \HH\Asio\usleep(1000);
+            $running->value--;
+            return 'done';
+        };
+        $results = await Lara\Tasks::run(
+            dict['a' => $task, 'b' => $task, 'c' => $task],
+            2,
+        );
+        invariant(
+            $results === dict['a' => 'done', 'b' => 'done', 'c' => 'done'] &&
+                $peak->value === 2,
+            'Bounded concurrent tasks',
+        );
+        $slow = async (Lara\TaskContext $ctx) ==> {
+            await $ctx->pause(30000);
+            return 'late';
+        };
+        $first = await Lara\Tasks::first(vec[$slow, async $_ ==> 'ready']);
+        invariant($first === 'ready', 'First task returns early');
+        invariant(
+            await Lara\Tasks::timeout(30000, async $_ ==> 'ready') === 'ready',
+            'Early completion cancels the deadline',
+        );
+        try {
+            await Lara\Tasks::timeout(1, $slow);
+            invariant_violation('Task did not time out');
+        } catch (Lara\TaskTimeout $_) {
+        }
+        $replica =
+            await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+                ':memory:',
+            );
+        try {
+            $registry = new \Illuminate\Database\DatabaseManager();
+            $registry->add('sticky', $client->db, $replica);
+            $registry->add('replica', $client->db, $replica, false);
+            $count = Lara\Sql::raw('SELECT COUNT(*) AS n FROM routing_test');
+            foreach (vec[$client->db, $replica] as $connection) {
+                await $connection->execute(
+                    Lara\Sql::raw('CREATE TABLE routing_test (v INTEGER)'),
+                );
+            }
+            $sticky = $registry->connection('sticky');
+            $split = $registry->connection('replica');
+            $insert = Lara\Sql::raw('INSERT INTO routing_test VALUES (1)');
+            await $replica->execute($insert);
+            invariant(
+                (int)((await $sticky->select($count))['rows'][0]['n'] ?? -1) ===
+                    1,
+                'Initial read on replica',
+            );
+            await $sticky->execute($insert);
+            await $sticky->execute($insert);
+            invariant(
+                (int)((await $sticky->select($count))['rows'][0]['n'] ?? -1) ===
+                    2,
+                'Sticky primary read',
+            );
+            await $split->transaction(async $tx ==> {
+                invariant(
+                    (int)(
+                        (await $tx->execute($count))['rows'][0]['n'] ?? -1
+                    ) ===
+                        2,
+                    'Transaction on primary',
+                );
+                await $tx->execute($insert);
+            });
+            invariant(
+                (int)((await $split->select($count))['rows'][0]['n'] ?? -1) ===
+                    1,
+                'Nonsticky replica read',
+            );
+        } finally {
+            await $replica->close();
+        }
+        $lock =
+            await \Illuminate\Cache\Lock::acquire($client->db, 'exclusive', 30);
+        invariant($lock is nonnull, 'Initial lock acquisition');
+        invariant(
+            await \Illuminate\Cache\Lock::acquire($client->db, 'exclusive', 30)
+                is null,
+            'Held lock blocks another owner',
+        );
+        await $client->db
+            ->execute(Lara\Sql::raw('UPDATE lara_locks SET expires = 0'));
+        $successor =
+            await \Illuminate\Cache\Lock::acquire($client->db, 'exclusive', 30);
+        invariant($successor is nonnull, 'New owner acquires expired lock');
+        invariant(!await $lock->release(), 'Stale owner cannot release');
+        invariant(await $successor->release(), 'Current owner releases');
+        $flags = new Lara\FeatureFlags($client->db);
+        await $flags->set('search', true);
+        await $flags->set('search', false, 'guest');
+        invariant(await $flags->enabled('search'), 'Default enabled');
+        invariant(
+            await $flags->enabled('search', 'editor'),
+            'Scope inherits default',
+        );
+        invariant(!await $flags->enabled('search', 'guest'), 'Scope override');
+        $cache = new \Illuminate\Cache\Repository($client->db);
+        await $cache->put('answer', '42', 60);
+        invariant(await $cache->get('answer') === '42', 'Read cached value');
+        await $cache->forget('answer');
+        invariant(await $cache->get('answer') is null, 'Forget cached value');
+        $fake = new Lara\Testing\FakeHttpClient(
+            $_ ==> shape('status' => 200, 'body' => '{}'),
+        );
+        await (
+            new Lara\ResendMailer($fake, 'test-key', 'sender@example.org')
+        )->send('dest@example.org', 'Testing', 'Hello');
+        $sent = $fake->sent()[0];
+        invariant(
+            $sent['method'] === 'POST' &&
+                $sent['url'] === 'https://api.resend.com/emails' &&
+                ($sent['headers']['Authorization'] ?? null) ===
+                    'Bearer test-key',
+            'Mail transport',
+        );
+        $mailbox = new \Illuminate\Support\Testing\Fakes\MailFake();
+        $notifications = new \Illuminate\Notifications\ChannelManager();
+        $notifications->channel('custom', () ==> $mailbox);
+        await $notifications->send(shape(
+            'channel' => 'custom',
+            'to' => 'reader',
+            'subject' => 'Test',
+            'text' => 'Hi',
+        ));
+        invariant(
+            $mailbox->messages()[0]['to'] === 'reader',
+            'Custom notification channel captured',
+        );
+        await $mailbox->deliver(shape(
+            'to' => vec['first', 'second'],
+            'subject' => 'Rich',
+            'text' => 'Message',
+            'html' => '<p>Message</p>',
+        ));
+        invariant(
+            ($mailbox->deliveries()[1]['html'] ?? '') === '<p>Message</p>' &&
+                $mailbox->messages()[2]['to'] === 'second',
+            'Captures rich and multi-recipient mail',
+        );
+        $broken = new Lara\Testing\FakeHttpClient(
+            $_ ==> shape('status' => 503, 'body' => '{}'),
+        );
+        $sesHttp = new Lara\Testing\FakeHttpClient(
+            $_ ==> shape('status' => 200, 'body' => '{}'),
+        );
+        $fallback = new Lara\FailoverMailer(vec[
+            new Lara\ResendMailer($broken, 'key', 'from@example.test'),
+            new Lara\SesMailer(
+                $sesHttp,
+                'https://ses.example.test',
+                'from@example.test',
+            ),
+        ]);
+        await $fallback->deliver(shape(
+            'to' => vec['reader@example.test'],
+            'subject' => 'A test',
+            'html' => '<p>HTML</p>',
+            'text' => 'Text',
+            'attachments' => vec[shape(
+                'name' => 'sample.bin',
+                'type' => 'application/octet-stream',
+                'cid' => 'sample',
+                'bytes' => "\0\xff",
+            )],
+        ));
+        $sentMail = $sesHttp->sent()[0];
+        invariant(
+            $sentMail['url'] ===
+                'https://ses.example.test/v2/email/outbound-emails' &&
+                \HH\Lib\Str\contains($sentMail['body'] ?? '', 'AP8=') &&
+                \HH\Lib\Str\contains($sentMail['body'] ?? '', 'INLINE'),
+            'SES failover preserves binary inline attachment',
+        );
+        $attempt = new \HH\Lib\Ref(0);
+        $wire = new Lara\Testing\FakeHttpClient($_ ==> {
+            $attempt->value++;
+            return shape(
+                'status' => $attempt->value === 1 ? 503 : 200,
+                'body' => '',
+            );
+        });
+        $pending = (
+            new \Illuminate\Http\Client\PendingRequest(
+                $wire,
+                'https://remote.example/v1',
+            )
+        )
+            ->withToken('token')
+            ->retry(2, 0);
+        $got = await $pending->get('/find', dict['q' => 'a b']);
+        invariant(
+            $got->status() === 200 &&
+                $wire->sent()[1]['url'] ===
+                    'https://remote.example/v1/find?q=a%20b',
+            'Repeat eligible request',
+        );
+        $jsonReply =
+            await $pending->json('POST', '/events', dict['ready' => true]);
+        $formReply = await $pending->form('/login', dict['name' => 'a+b']);
+        $multipartReply = await $pending->multipart('/upload', vec[shape(
+            'name' => 'document',
+            'contents' => "\0file",
+            'filename' => 'x.bin',
+            'type' => 'application/octet-stream',
+        )]);
+        invariant(
+            $formReply->status() === 200 &&
+                $jsonReply->status() === 200 &&
+                $multipartReply->status() === 200 &&
+                \HH\Lib\Str\contains(
+                    $wire->sent()[4]['body'] ?? '',
+                    "\0file",
+                ) &&
+                $wire->sent()[3]['body'] === 'name=a%2Bb',
+            'Encoded form and binary multipart',
+        );
+        $delivery = new Lara\Testing\FakeHttpClient(
+            $_ ==> shape('status' => 200, 'body' => '{"ok":true}'),
+        );
+        await (new Lara\SlackChannel($delivery, 'test'))->send(
+            'C1',
+            'Ready',
+            'Review posted',
+        );
+        await (new Lara\SlackChannel($delivery, 'test'))->post(
+            'C1',
+            'Review',
+            vec[dict[
+                'type' => 'section',
+                'text' => dict['type' => 'plain_text', 'text' => 'Review'],
+            ]],
+            '123.45',
+        );
+        invariant(
+            \HH\Lib\Str\contains(
+                $delivery->sent()[1]['body'] ?? '',
+                'thread_ts',
+            ),
+            'Threaded Slack blocks',
+        );
+        await (new Lara\SmsChannel($delivery, 'test', '+15555550100'))->send(
+            '+15555550101',
+            'Ready',
+            'Review posted',
+        );
+        invariant(
+            $delivery->sent()[2]['url'] ===
+                'https://api.telnyx.com/v2/messages',
+            'SMS endpoint',
+        );
+        await $client->actingAs(new Lara\BrowserAuth($client->db), 'admin');
+        $profile = await $client->request('GET', '/profiles/admin');
+        invariant($profile->status === 200, 'Authenticated profile');
+        $created = await $client->request(
+            'POST',
+            '/users',
+            dict['id' => 1, 'name' => 'Ada', 'email' => 'ada@example.org'],
+        );
+        invariant($created->status === 201, 'Create user on isolated database');
+        await $client->assertDatabaseHas(
+            'users',
+            dict['id' => 1, 'name' => 'Ada'],
+        );
+        $logout = await $client->request('POST', '/logout');
+        invariant($logout->status === 204, 'Authenticated CSRF token');
+        $guest = await $client->request('GET', '/me');
+        invariant($guest->status === 401, 'Logged out');
     } finally {
-      await $replica->close();
+        await $client->db->close();
     }
-    $lock = await \Illuminate\Cache\Lock::acquire($client->db, 'exclusive', 30);
-    invariant($lock is nonnull, 'Initial lock acquisition');
-    invariant(
-      await \Illuminate\Cache\Lock::acquire($client->db, 'exclusive', 30)
-        is null,
-      'Held lock blocks another owner',
-    );
-    await $client->db
-      ->execute(Lara\Sql::raw('UPDATE lara_locks SET expires = 0'));
-    $successor =
-      await \Illuminate\Cache\Lock::acquire($client->db, 'exclusive', 30);
-    invariant($successor is nonnull, 'New owner acquires expired lock');
-    invariant(!await $lock->release(), 'Stale owner cannot release');
-    invariant(await $successor->release(), 'Current owner releases');
-    $flags = new Lara\FeatureFlags($client->db);
-    await $flags->set('search', true);
-    await $flags->set('search', false, 'guest');
-    invariant(await $flags->enabled('search'), 'Default enabled');
-    invariant(
-      await $flags->enabled('search', 'editor'),
-      'Scope inherits default',
-    );
-    invariant(!await $flags->enabled('search', 'guest'), 'Scope override');
-    $cache = new \Illuminate\Cache\Repository($client->db);
-    await $cache->put('answer', '42', 60);
-    invariant(await $cache->get('answer') === '42', 'Read cached value');
-    await $cache->forget('answer');
-    invariant(await $cache->get('answer') is null, 'Forget cached value');
-    $fake = new Lara\Testing\FakeHttpClient(
-      $_ ==> shape('status' => 200, 'body' => '{}'),
-    );
-    await (
-      new Lara\ResendMailer($fake, 'test-key', 'sender@example.org')
-    )->send('dest@example.org', 'Testing', 'Hello');
-    $sent = $fake->sent()[0];
-    invariant(
-      $sent['method'] === 'POST' &&
-        $sent['url'] === 'https://api.resend.com/emails' &&
-        ($sent['headers']['Authorization'] ?? null) === 'Bearer test-key',
-      'Mail transport',
-    );
-    $mailbox = new \Illuminate\Support\Testing\Fakes\MailFake();
-    $notifications = new \Illuminate\Notifications\ChannelManager();
-    $notifications->channel('custom', () ==> $mailbox);
-    await $notifications->send(shape(
-      'channel' => 'custom',
-      'to' => 'reader',
-      'subject' => 'Test',
-      'text' => 'Hi',
-    ));
-    invariant(
-      $mailbox->messages()[0]['to'] === 'reader',
-      'Custom notification channel captured',
-    );
-    await $mailbox->deliver(shape(
-      'to' => vec['first', 'second'],
-      'subject' => 'Rich',
-      'text' => 'Message',
-      'html' => '<p>Message</p>',
-    ));
-    invariant(
-      ($mailbox->deliveries()[1]['html'] ?? '') === '<p>Message</p>' &&
-        $mailbox->messages()[2]['to'] === 'second',
-      'Captures rich and multi-recipient mail',
-    );
-    $broken = new Lara\Testing\FakeHttpClient(
-      $_ ==> shape('status' => 503, 'body' => '{}'),
-    );
-    $sesHttp = new Lara\Testing\FakeHttpClient(
-      $_ ==> shape('status' => 200, 'body' => '{}'),
-    );
-    $fallback = new Lara\FailoverMailer(vec[
-      new Lara\ResendMailer($broken, 'key', 'from@example.test'),
-      new Lara\SesMailer(
-        $sesHttp,
-        'https://ses.example.test',
-        'from@example.test',
-      ),
-    ]);
-    await $fallback->deliver(shape(
-      'to' => vec['reader@example.test'],
-      'subject' => 'A test',
-      'html' => '<p>HTML</p>',
-      'text' => 'Text',
-      'attachments' => vec[shape(
-        'name' => 'sample.bin',
-        'type' => 'application/octet-stream',
-        'cid' => 'sample',
-        'bytes' => "\0\xff",
-      )],
-    ));
-    $sentMail = $sesHttp->sent()[0];
-    invariant(
-      $sentMail['url'] ===
-        'https://ses.example.test/v2/email/outbound-emails' &&
-        \HH\Lib\Str\contains($sentMail['body'] ?? '', 'AP8=') &&
-        \HH\Lib\Str\contains($sentMail['body'] ?? '', 'INLINE'),
-      'SES failover preserves binary inline attachment',
-    );
-    $attempt = new \HH\Lib\Ref(0);
-    $wire = new Lara\Testing\FakeHttpClient($_ ==> {
-      $attempt->value++;
-      return shape('status' => $attempt->value === 1 ? 503 : 200, 'body' => '');
-    });
-    $pending = (
-      new \Illuminate\Http\Client\PendingRequest(
-        $wire,
-        'https://remote.example/v1',
-      )
-    )
-      ->withToken('token')
-      ->retry(2, 0);
-    $got = await $pending->get('/find', dict['q' => 'a b']);
-    invariant(
-      $got->status() === 200 &&
-        $wire->sent()[1]['url'] === 'https://remote.example/v1/find?q=a%20b',
-      'Repeat eligible request',
-    );
-    $jsonReply = await $pending->json('POST', '/events', dict['ready' => true]);
-    $formReply = await $pending->form('/login', dict['name' => 'a+b']);
-    $multipartReply = await $pending->multipart('/upload', vec[shape(
-      'name' => 'document',
-      'contents' => "\0file",
-      'filename' => 'x.bin',
-      'type' => 'application/octet-stream',
-    )]);
-    invariant(
-      $formReply->status() === 200 &&
-        $jsonReply->status() === 200 &&
-        $multipartReply->status() === 200 &&
-        \HH\Lib\Str\contains($wire->sent()[4]['body'] ?? '', "\0file") &&
-        $wire->sent()[3]['body'] === 'name=a%2Bb',
-      'Encoded form and binary multipart',
-    );
-    $delivery = new Lara\Testing\FakeHttpClient(
-      $_ ==> shape('status' => 200, 'body' => '{"ok":true}'),
-    );
-    await (new Lara\SlackChannel($delivery, 'test'))->send(
-      'C1',
-      'Ready',
-      'Review posted',
-    );
-    await (new Lara\SlackChannel($delivery, 'test'))->post(
-      'C1',
-      'Review',
-      vec[dict[
-        'type' => 'section',
-        'text' => dict['type' => 'plain_text', 'text' => 'Review'],
-      ]],
-      '123.45',
-    );
-    invariant(
-      \HH\Lib\Str\contains($delivery->sent()[1]['body'] ?? '', 'thread_ts'),
-      'Threaded Slack blocks',
-    );
-    await (new Lara\SmsChannel($delivery, 'test', '+15555550100'))->send(
-      '+15555550101',
-      'Ready',
-      'Review posted',
-    );
-    invariant(
-      $delivery->sent()[2]['url'] === 'https://api.telnyx.com/v2/messages',
-      'SMS endpoint',
-    );
-    await $client->actingAs(new Lara\BrowserAuth($client->db), 'admin');
-    $profile = await $client->request('GET', '/profiles/admin');
-    invariant($profile->status === 200, 'Authenticated profile');
-    $created = await $client->request(
-      'POST',
-      '/users',
-      dict['id' => 1, 'name' => 'Ada', 'email' => 'ada@example.org'],
-    );
-    invariant($created->status === 201, 'Create user on isolated database');
-    await $client->assertDatabaseHas('users', dict['id' => 1, 'name' => 'Ada']);
-    $logout = await $client->request('POST', '/logout');
-    invariant($logout->status === 204, 'Authenticated CSRF token');
-    $guest = await $client->request('GET', '/me');
-    invariant($guest->status === 401, 'Logged out');
-  } finally {
-    await $client->db->close();
-  }
 }
 
 async function catch_all_route_test(): Awaitable<void> {
-  $app = \Illuminate\Foundation\Application::configure()->withRouting((
-    $routes,
-    $_services,
-  ) ==> {
-    $routes->get(
-      '/build/chunks/fixed.js',
-      async $_ ==> new \Illuminate\Http\Response(200, 'exact'),
+    $app = \Illuminate\Foundation\Application::configure()->withRouting((
+        $routes,
+        $_services,
+    ) ==> {
+        $routes->get(
+            '/build/chunks/fixed.js',
+            async $_ ==> new \Illuminate\Http\Response(200, 'exact'),
+        );
+        $routes->named(
+            Lara\Method::GET,
+            'asset',
+            '/build/{asset...}',
+            async $r ==> new \Illuminate\Http\Response(
+                200,
+                $r->route()?->originalParameter('asset') ?? '',
+            ),
+        );
+        $routes->where(
+            'asset',
+            'asset',
+            $asset ==> \HH\Lib\Str\ends_with($asset, '.js'),
+        );
+        invariant(
+            $routes->url(
+                'asset',
+                dict['asset' => 'chunks/part one/view%.js'],
+            ) ===
+                '/build/chunks/part%20one/view%25.js',
+            'A catch-all named URL encodes its components separately',
+        );
+        foreach (
+            vec[
+                dict[],
+                dict['asset' => 'chunks//view.js'],
+                dict['asset' => '../view.js'],
+            ] as $params
+        ) {
+            $rejected = false;
+            try {
+                $routes->url('asset', $params);
+            } catch (\HH\InvariantException $_) {
+                $rejected = true;
+            }
+            invariant($rejected, 'A catch-all URL requires valid components');
+        }
+        $rejected = false;
+        try {
+            $routes->get(
+                '/bad/{asset...}/later',
+                async $_ ==> new \Illuminate\Http\Response(200, ''),
+            );
+        } catch (\HH\InvariantException $_) {
+            $rejected = true;
+        }
+        invariant($rejected, 'A catch-all route must be terminal');
+    })
+        ->create();
+    $path = '/build/chunks/part%20one/view%25.js';
+    $nested = await $app->handle(new \Illuminate\Http\Request('GET', $path));
+    $single = await $app->handle(
+        new \Illuminate\Http\Request('GET', '/build/index.js'),
     );
-    $routes->named(
-      Lara\Method::GET,
-      'asset',
-      '/build/{asset...}',
-      async $r ==> new \Illuminate\Http\Response(
-        200,
-        $r->route()?->originalParameter('asset') ?? '',
-      ),
-    );
-    $routes->where(
-      'asset',
-      'asset',
-      $asset ==> \HH\Lib\Str\ends_with($asset, '.js'),
+    $exact = await $app->handle(
+        new \Illuminate\Http\Request('GET', '/build/chunks/fixed.js'),
     );
     invariant(
-      $routes->url('asset', dict['asset' => 'chunks/part one/view%.js']) ===
-        '/build/chunks/part%20one/view%25.js',
-      'A catch-all named URL encodes its components separately',
+        $nested->body === 'chunks/part one/view%.js' &&
+            $single->body === 'index.js' &&
+            $exact->body === 'exact',
+        'Catch-all captures the suffix and earlier exact routes retain priority',
+    );
+    $blocked = await $app->handle(
+        new \Illuminate\Http\Request('OPTIONS', '/build/chunks/view.css'),
+    );
+    invariant(
+        $blocked->status === 404,
+        'Catch-all constraints see the whole path',
+    );
+    $options =
+        await $app->handle(new \Illuminate\Http\Request('OPTIONS', $path));
+    invariant(
+        $options->status === 200 &&
+            ($options->headers['Allow'] ?? '') === 'GET, HEAD',
+        'A valid catch-all participates in method matching',
     );
     foreach (
-      vec[
-        dict[],
-        dict['asset' => 'chunks//view.js'],
-        dict['asset' => '../view.js'],
-      ] as $params
+        vec[
+            '/build',
+            '/build/',
+            '/build/chunks//view.js',
+            '/build/chunks/%2e%2e/view.js',
+            '/build/chunks%2Fview.js',
+            '/build/chunks%5Cview.js',
+            '/build/chunks/%00view.js',
+        ] as $invalid
     ) {
-      $rejected = false;
-      try {
-        $routes->url('asset', $params);
-      } catch (\HH\InvariantException $_) {
-        $rejected = true;
-      }
-      invariant($rejected, 'A catch-all URL requires valid components');
+        $response =
+            await $app->handle(new \Illuminate\Http\Request('GET', $invalid));
+        invariant(
+            $response->status === 404,
+            'Rejected malformed path %s',
+            $invalid,
+        );
     }
-    $rejected = false;
-    try {
-      $routes->get(
-        '/bad/{asset...}/later',
-        async $_ ==> new \Illuminate\Http\Response(200, ''),
-      );
-    } catch (\HH\InvariantException $_) {
-      $rejected = true;
-    }
-    invariant($rejected, 'A catch-all route must be terminal');
-  })
-    ->create();
-  $path = '/build/chunks/part%20one/view%25.js';
-  $nested = await $app->handle(new \Illuminate\Http\Request('GET', $path));
-  $single =
-    await $app->handle(new \Illuminate\Http\Request('GET', '/build/index.js'));
-  $exact = await $app->handle(
-    new \Illuminate\Http\Request('GET', '/build/chunks/fixed.js'),
-  );
-  invariant(
-    $nested->body === 'chunks/part one/view%.js' &&
-      $single->body === 'index.js' &&
-      $exact->body === 'exact',
-    'Catch-all captures the suffix and earlier exact routes retain priority',
-  );
-  $blocked = await $app->handle(
-    new \Illuminate\Http\Request('OPTIONS', '/build/chunks/view.css'),
-  );
-  invariant(
-    $blocked->status === 404,
-    'Catch-all constraints see the whole path',
-  );
-  $options = await $app->handle(new \Illuminate\Http\Request('OPTIONS', $path));
-  invariant(
-    $options->status === 200 &&
-      ($options->headers['Allow'] ?? '') === 'GET, HEAD',
-    'A valid catch-all participates in method matching',
-  );
-  foreach (
-    vec[
-      '/build',
-      '/build/',
-      '/build/chunks//view.js',
-      '/build/chunks/%2e%2e/view.js',
-      '/build/chunks%2Fview.js',
-      '/build/chunks%5Cview.js',
-      '/build/chunks/%00view.js',
-    ] as $invalid
-  ) {
-    $response =
-      await $app->handle(new \Illuminate\Http\Request('GET', $invalid));
-    invariant(
-      $response->status === 404,
-      'Rejected malformed path %s',
-      $invalid,
-    );
-  }
 }

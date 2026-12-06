@@ -10,17 +10,14 @@
 namespace Facebook\XHP\HTML;
 
 final xhp class keygen
-  extends singleton
-  implements
-    Category\Phrase,
-    Category\Flow,
-    Category\Interactive {
-  attribute
-    string challenge,
-    bool disabled,
-    string form,
-    string keytype,
-    string name;
+    extends singleton
+    implements Category\Phrase, Category\Flow, Category\Interactive {
+    attribute
+        string challenge,
+        bool disabled,
+        string form,
+        string keytype,
+        string name;
 
-  protected string $tagName = 'keygen';
+    protected string $tagName = 'keygen';
 }

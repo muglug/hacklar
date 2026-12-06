@@ -12,18 +12,18 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class li extends element {
-  use XHPChild\Validation;
+    use XHPChild\Validation;
 
-  attribute int value;
+    attribute int value;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(
-      XHPChild\any_of(
-        XHPChild\pcdata(),
-        XHPChild\of_type<Category\Flow>(),
-      ),
-    );
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(
+            XHPChild\any_of(
+                XHPChild\pcdata(),
+                XHPChild\of_type<Category\Flow>(),
+            ),
+        );
+    }
 
-  protected string $tagName = 'li';
+    protected string $tagName = 'li';
 }

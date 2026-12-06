@@ -12,29 +12,32 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class body extends element implements Category\Sectioning {
-  use XHPChild\Validation;
-  attribute
-    string onafterprint,
-    string onbeforeprint,
-    string onbeforeunload,
-    string onhashchange,
-    string onmessage,
-    string onmessageerror,
-    string onoffline,
-    string ononline,
-    string onpagehide,
-    string onpageshow,
-    string onpopstate,
-    string onrejectionhandled,
-    string onstorage,
-    string onunhandledrejection,
-    string onunload;
+    use XHPChild\Validation;
+    attribute
+        string onafterprint,
+        string onbeforeprint,
+        string onbeforeunload,
+        string onhashchange,
+        string onmessage,
+        string onmessageerror,
+        string onoffline,
+        string ononline,
+        string onpagehide,
+        string onpageshow,
+        string onpopstate,
+        string onrejectionhandled,
+        string onstorage,
+        string onunhandledrejection,
+        string onunload;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(
-      XHPChild\any_of(XHPChild\pcdata(), XHPChild\of_type<Category\Flow>()),
-    );
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(
+            XHPChild\any_of(
+                XHPChild\pcdata(),
+                XHPChild\of_type<Category\Flow>(),
+            ),
+        );
+    }
 
-  protected string $tagName = 'body';
+    protected string $tagName = 'body';
 }

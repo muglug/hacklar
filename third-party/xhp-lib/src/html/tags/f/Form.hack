@@ -12,26 +12,29 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class form
-  extends element
-  implements Category\Flow, Category\Palpable {
-  use XHPChild\Validation;
-  attribute
-    string action,
-    string accept-charset,
-    enum {'on', 'off'} autocomplete,
-    string enctype,
-    enum {'get', 'post'} method,
-    string name,
-    bool novalidate,
-    string rel,
-    string target;
+    extends element
+    implements Category\Flow, Category\Palpable {
+    use XHPChild\Validation;
+    attribute
+        string action,
+        string accept-charset,
+        enum {'on', 'off'} autocomplete,
+        string enctype,
+        enum {'get', 'post'} method,
+        string name,
+        bool novalidate,
+        string rel,
+        string target;
 
-  // Should not contain :form
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(
-      XHPChild\any_of(XHPChild\pcdata(), XHPChild\of_type<Category\Flow>()),
-    );
-  }
+    // Should not contain :form
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(
+            XHPChild\any_of(
+                XHPChild\pcdata(),
+                XHPChild\of_type<Category\Flow>(),
+            ),
+        );
+    }
 
-  protected string $tagName = 'form';
+    protected string $tagName = 'form';
 }

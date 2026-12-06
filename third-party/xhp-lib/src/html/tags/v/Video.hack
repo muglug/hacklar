@@ -12,37 +12,40 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class video
-  extends element
-  implements
-    Category\Phrase,
-    Category\Flow,
-    Category\Interactive,
-    Category\Embedded,
-    Category\Palpable {
-  use XHPChild\Validation;
-  attribute
-    bool autoplay,
-    bool controls,
-    enum {'anonymous', 'use-credentials'} crossorigin,
-    int height,
-    bool loop,
-    string mediagroup,
-    bool muted,
-    bool playsinline,
-    string poster,
-    enum {'none', 'metadata', 'auto'} preload,
-    string src,
-    int width;
+    extends element
+    implements
+        Category\Phrase,
+        Category\Flow,
+        Category\Interactive,
+        Category\Embedded,
+        Category\Palpable {
+    use XHPChild\Validation;
+    attribute
+        bool autoplay,
+        bool controls,
+        enum {'anonymous', 'use-credentials'} crossorigin,
+        int height,
+        bool loop,
+        string mediagroup,
+        bool muted,
+        bool playsinline,
+        string poster,
+        enum {'none', 'metadata', 'auto'} preload,
+        string src,
+        int width;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\sequence(
-      XHPChild\any_number_of(XHPChild\of_type<source>()),
-      XHPChild\any_number_of(XHPChild\of_type<track>()),
-      XHPChild\any_number_of(
-        XHPChild\any_of(XHPChild\pcdata(), XHPChild\of_type<Category\Flow>()),
-      ),
-    );
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\sequence(
+            XHPChild\any_number_of(XHPChild\of_type<source>()),
+            XHPChild\any_number_of(XHPChild\of_type<track>()),
+            XHPChild\any_number_of(
+                XHPChild\any_of(
+                    XHPChild\pcdata(),
+                    XHPChild\of_type<Category\Flow>(),
+                ),
+            ),
+        );
+    }
 
-  protected string $tagName = 'video';
+    protected string $tagName = 'video';
 }

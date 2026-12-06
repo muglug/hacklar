@@ -2,13 +2,13 @@
 namespace App\Models;
 
 type NoteLinksRow = shape(
-  'note_id' => int,
-  'linked_type' => string,
-  'linked_id' => int,
+    'note_id' => int,
+    'linked_type' => string,
+    'linked_id' => int,
 );
 
 type NoteLinksInsert = shape(
-  'note_id' => int,
-  'linked_type' => string,
-  'linked_id' => int,
+    'note_id' => int,
+    'linked_type' => string,
+    'linked_id' => int,
 );

@@ -10,6 +10,6 @@
 namespace Facebook\XHP\ChildValidation;
 
 final class Optional<T as Constraint> extends QuantifierConstraint<T> {
-  const LegacyExpressionType LEGACY_EXPRESSION_TYPE =
-    LegacyExpressionType::ZERO_OR_ONE;
+    const LegacyExpressionType LEGACY_EXPRESSION_TYPE =
+        LegacyExpressionType::ZERO_OR_ONE;
 }

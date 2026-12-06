@@ -34,7 +34,7 @@ dev-backend: hhbc
 
 check-format:
 	@# Hakana prints unformatted paths and exits successfully when it finds them.
-	@files=$$("$(HAKANA_BIN)" format --check-formatting src packages generated example tests artisan.hack) && \
+	@files=$$("$(HAKANA_BIN)" format --check-formatting src packages generated example tests third-party artisan.hack) && \
 		if [ -n "$$files" ]; then printf 'Files needing hakana format:\n%s\n' "$$files"; exit 1; fi
 	@for fixture in tests/invalid/*.hack.bad tests/invalid-hh/*.hack.bad; do \
 		"$(HAKANA_BIN)" format < "$$fixture" | diff -u "$$fixture" - || exit 1; \

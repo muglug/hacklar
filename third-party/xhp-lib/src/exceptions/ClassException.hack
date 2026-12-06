@@ -12,14 +12,14 @@ namespace Facebook\XHP;
 use namespace Facebook\XHP\Core as x;
 
 class ClassException extends namespace\Exception {
-  public function __construct(x\node $that, string $msg) {
-    parent::__construct(
-      'Exception in class `'.
-      self::getElementName($that).
-      "`\n\n".
-      $that->__getSourcePositionWithErrorDefaultForNull().
-      "\n\n".
-      $msg,
-    );
-  }
+    public function __construct(x\node $that, string $msg) {
+        parent::__construct(
+            'Exception in class `'.
+            self::getElementName($that).
+            "`\n\n".
+            $that->__getSourcePositionWithErrorDefaultForNull().
+            "\n\n".
+            $msg,
+        );
+    }
 }

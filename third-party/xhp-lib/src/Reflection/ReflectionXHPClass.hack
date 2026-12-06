@@ -13,45 +13,46 @@ use namespace Facebook\XHP\Core as x;
 use namespace HH\Lib\C;
 
 class ReflectionXHPClass {
-  public function __construct(private classname<x\node> $className) {
-    invariant(
-      \class_exists($this->className),
-      'Invalid class name: %s',
-      $this->className,
-    );
-  }
+    public function __construct(private classname<x\node> $className) {
+        invariant(
+            \class_exists($this->className),
+            'Invalid class name: %s',
+            $this->className,
+        );
+    }
 
-  public function getReflectionClass(): \ReflectionClass {
-    return new \ReflectionClass(\HH\classname_to_class($this->getClassName()));
-  }
+    public function getReflectionClass(): \ReflectionClass {
+        return
+            new \ReflectionClass(\HH\classname_to_class($this->getClassName()));
+    }
 
-  public function getClassName(): classname<x\node> {
-    return $this->className;
-  }
+    public function getClassName(): classname<x\node> {
+        return $this->className;
+    }
 
-  public function getChildren(): ReflectionXHPChildrenDeclaration {
-    $class = \HH\classname_to_class($this->getClassName());
-    return $class::__xhpReflectionChildrenDeclaration();
-  }
+    public function getChildren(): ReflectionXHPChildrenDeclaration {
+        $class = \HH\classname_to_class($this->getClassName());
+        return $class::__xhpReflectionChildrenDeclaration();
+    }
 
-  public function getAttribute(string $name): ReflectionXHPAttribute {
-    $map = $this->getAttributes();
-    invariant(
-      C\contains_key($map, $name),
-      'Tried to get attribute %s for XHP element %s, which does not exist',
-      $name,
-      $this->getClassName(),
-    );
-    return $map[$name];
-  }
+    public function getAttribute(string $name): ReflectionXHPAttribute {
+        $map = $this->getAttributes();
+        invariant(
+            C\contains_key($map, $name),
+            'Tried to get attribute %s for XHP element %s, which does not exist',
+            $name,
+            $this->getClassName(),
+        );
+        return $map[$name];
+    }
 
-  public function getAttributes(): dict<string, ReflectionXHPAttribute> {
-    $class = \HH\classname_to_class($this->getClassName());
-    return $class::__xhpReflectionAttributes();
-  }
+    public function getAttributes(): dict<string, ReflectionXHPAttribute> {
+        $class = \HH\classname_to_class($this->getClassName());
+        return $class::__xhpReflectionAttributes();
+    }
 
-  public function getCategories(): keyset<string> {
-    $class = \HH\classname_to_class($this->getClassName());
-    return $class::__xhpReflectionCategoryDeclaration();
-  }
+    public function getCategories(): keyset<string> {
+        $class = \HH\classname_to_class($this->getClassName());
+        return $class::__xhpReflectionCategoryDeclaration();
+    }
 }

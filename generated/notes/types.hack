@@ -2,36 +2,36 @@
 namespace App\Models;
 
 type NotesRow = shape(
-  'id' => int,
-  'body' => string,
-  'subject_type' => ?string,
-  'subject_id' => ?int,
+    'id' => int,
+    'body' => string,
+    'subject_type' => ?string,
+    'subject_id' => ?int,
 );
 
 type NotesInsert = shape(
-  'id' => int,
-  'body' => string,
-  ?'subject_type' => ?string,
-  ?'subject_id' => ?int,
+    'id' => int,
+    'body' => string,
+    ?'subject_type' => ?string,
+    ?'subject_id' => ?int,
 );
 
 type NotesUpdate = shape(
-  ?'body' => string,
-  ?'subject_type' => ?string,
-  ?'subject_id' => ?int,
+    ?'body' => string,
+    ?'subject_type' => ?string,
+    ?'subject_id' => ?int,
 );
 
 case type NotesSubject = NotesSubjectPost | NotesSubjectMember;
 
 final class NotesSubjectPost {
-  public function __construct(public Posts $model) {}
+    public function __construct(public Posts $model) {}
 }
 
 final class NotesSubjectMember {
-  public function __construct(public Users $model) {}
+    public function __construct(public Users $model) {}
 }
 
 type NotesSubjectInsert = shape(
-  'id' => int,
-  'body' => string,
+    'id' => int,
+    'body' => string,
 );

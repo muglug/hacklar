@@ -12,20 +12,20 @@ namespace Facebook\XHP;
 use namespace Facebook\XHP\Core as x;
 
 class AttributeNotSupportedException extends namespace\Exception {
-  public function __construct(x\node $that, string $attr) {
-    parent::__construct(
-      'Attribute "'.
-      $attr.
-      '" is not supported in class '.
-      '"'.
-      self::getElementName($that).
-      '"'.
-      "\n\n".
-      $that->__getSourcePositionWithErrorDefaultForNull().
-      "\n\n".
-      'Please check for typos in your attribute. If you are creating a new '.
-      'attribute on this element define it with the "attribute" keyword'.
-      "\n\n",
-    );
-  }
+    public function __construct(x\node $that, string $attr) {
+        parent::__construct(
+            'Attribute "'.
+            $attr.
+            '" is not supported in class '.
+            '"'.
+            self::getElementName($that).
+            '"'.
+            "\n\n".
+            $that->__getSourcePositionWithErrorDefaultForNull().
+            "\n\n".
+            'Please check for typos in your attribute. If you are creating a new '.
+            'attribute on this element define it with the "attribute" keyword'.
+            "\n\n",
+        );
+    }
 }

@@ -12,20 +12,20 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class hgroup
-  extends element
-  implements Category\Flow, Category\Heading, Category\Palpable {
-  use XHPChild\Validation;
+    extends element
+    implements Category\Flow, Category\Heading, Category\Palpable {
+    use XHPChild\Validation;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\at_least_one_of(XHPChild\any_of(
-      XHPChild\of_type<h1>(),
-      XHPChild\of_type<h2>(),
-      XHPChild\of_type<h3>(),
-      XHPChild\of_type<h4>(),
-      XHPChild\of_type<h5>(),
-      XHPChild\of_type<h6>(),
-    ));
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\at_least_one_of(XHPChild\any_of(
+            XHPChild\of_type<h1>(),
+            XHPChild\of_type<h2>(),
+            XHPChild\of_type<h3>(),
+            XHPChild\of_type<h4>(),
+            XHPChild\of_type<h5>(),
+            XHPChild\of_type<h6>(),
+        ));
+    }
 
-  protected string $tagName = 'hgroup';
+    protected string $tagName = 'hgroup';
 }

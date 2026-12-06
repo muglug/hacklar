@@ -6,14 +6,14 @@ use namespace HH\Lib\{C, Regex, Str, Vec};
 type VitePageAssets = shape('tags' => vec<Core\node>, 'version' => string);
 
 type ViteChunk = shape(
-  'file' => string,
-  'css' => vec<string>,
-  'imports' => vec<string>,
+    'file' => string,
+    'css' => vec<string>,
+    'imports' => vec<string>,
 );
 
 type ViteBuild = shape(
-  'entries' => dict<string, \Lara\ViteChunk>,
-  'files' => keyset<string>,
-  'integrity' => dict<string, string>,
-  'version' => string,
+    'entries' => dict<string, \Lara\ViteChunk>,
+    'files' => keyset<string>,
+    'integrity' => dict<string, string>,
+    'version' => string,
 );

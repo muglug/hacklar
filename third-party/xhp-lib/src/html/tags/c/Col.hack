@@ -10,6 +10,6 @@
 namespace Facebook\XHP\HTML;
 
 final xhp class col extends singleton {
-  attribute int span;
-  protected string $tagName = 'col';
+    attribute int span;
+    protected string $tagName = 'col';
 }

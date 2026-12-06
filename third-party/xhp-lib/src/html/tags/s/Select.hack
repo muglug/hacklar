@@ -12,27 +12,30 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class select
-  extends element
-  implements
-    Category\Phrase,
-    Category\Flow,
-    Category\Interactive,
-    Category\Palpable {
-  use XHPChild\Validation;
-  attribute
-    string autocomplete,
-    bool disabled,
-    string form,
-    bool multiple,
-    string name,
-    bool required,
-    int size;
+    extends element
+    implements
+        Category\Phrase,
+        Category\Flow,
+        Category\Interactive,
+        Category\Palpable {
+    use XHPChild\Validation;
+    attribute
+        string autocomplete,
+        bool disabled,
+        string form,
+        bool multiple,
+        string name,
+        bool required,
+        int size;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(
-      XHPChild\any_of(XHPChild\of_type<option>(), XHPChild\of_type<optgroup>()),
-    );
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(
+            XHPChild\any_of(
+                XHPChild\of_type<option>(),
+                XHPChild\of_type<optgroup>(),
+            ),
+        );
+    }
 
-  protected string $tagName = 'select';
+    protected string $tagName = 'select';
 }

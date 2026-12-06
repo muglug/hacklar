@@ -11,23 +11,21 @@ namespace Facebook\XHP\HTML;
 
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
-final xhp class del
-  extends element
-  implements Category\Phrase, Category\Flow {
-  use XHPChild\Validation;
-  attribute
-    string cite,
-    string datetime;
+final xhp class del extends element implements Category\Phrase, Category\Flow {
+    use XHPChild\Validation;
+    attribute
+        string cite,
+        string datetime;
 
-  // transparent
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(
-      XHPChild\any_of(
-        XHPChild\pcdata(),
-        XHPChild\of_type<Category\Flow>(),
-      ),
-    );
-  }
+    // transparent
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(
+            XHPChild\any_of(
+                XHPChild\pcdata(),
+                XHPChild\of_type<Category\Flow>(),
+            ),
+        );
+    }
 
-  protected string $tagName = 'del';
+    protected string $tagName = 'del';
 }

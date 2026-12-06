@@ -5,165 +5,180 @@ use namespace App\Models;
 
 <<__EntryPoint>>
 async function encrypted_models_test(): Awaitable<void> {
-  $connection = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
-    ? \App\connect()
-    : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
-  $db = await $connection;
-  try {
-    await $db->execute(Lara\Sql::raw(
-      'CREATE TEMPORARY TABLE secrets (secret_key VARCHAR(190) PRIMARY KEY, contents TEXT NOT NULL, labels TEXT, metadata TEXT)',
-    ));
-    $written = await Models\Secrets::insert($db, shape(
-      'secret_key' => 'one',
-      'contents' => 'private',
-      'labels' => vec['a'],
-      'metadata' => dict['a' => vec[2]],
-    ));
-    invariant($written === 1, "Expected affected rows");
-    $select = Lara\Sql::raw(
-      'SELECT contents, labels, metadata FROM secrets WHERE secret_key = ',
-    )->then(Lara\Sql::value('one'));
-    $raw = (await $db->execute($select))['rows'][0];
-    $ciphertext = $raw['contents'] ?? null;
-    invariant(
-      $ciphertext is string && $ciphertext !== 'private',
-      'Raw storage contains ciphertext',
-    );
-    $one = (await Models\Secrets::findRow($db, 'one')) as nonnull;
-    invariant(
-      $one['contents'] === 'private' &&
-        $one['labels'] === vec['a'] &&
-        $one['metadata'] === dict['a' => vec[2]],
-      'Typed hydration',
-    );
-    $written = await Models\Secrets::insertMany($db, vec[
-      shape('secret_key' => 'two', 'contents' => 'b'),
-      shape('secret_key' => 'three', 'contents' => 'c'),
-    ]);
-    invariant($written === 2, "Expected affected rows");
-    $written = await Models\Secrets::upsert(
-      $db,
-      shape('secret_key' => 'one', 'contents' => 'insert'),
-      shape('contents' => 'changed'),
-    );
-    invariant($written >= 1, "Expected affected rows");
-    $query = Models\Secrets::query($db)->where(#secret_key, 'one');
-    invariant(
-      (await (clone $query)->getSecretValue())[0]['contents'] === 'changed',
-      'Projection after upsert',
-    );
-    $changed = await (clone $query)->update(
-      shape('contents' => 'updated', 'metadata' => null),
-    );
-    invariant($changed === 1, 'Updated one row');
-    invariant(
-      (await (clone $query)->pluck(#contents)) === vec['updated'],
-      'Encrypted pluck',
-    );
-    $old = new \Illuminate\Encryption\Encrypter(
-      'fedcba9876543210fedcba9876543210',
-      Lara\Cipher::AES256CBC,
-    );
-    await $db->execute(
-      Lara\Sql::raw('UPDATE secrets SET contents = ')
-        ->then(Lara\Sql::value($old->encryptString('legacy')))
-        ->then(Lara\Sql::raw(' WHERE secret_key = '))
-        ->then(Lara\Sql::value('one')),
-    );
-    invariant(
-      await Models\Secrets::rotateEncryption($db, 'one'),
-      'Legacy value rotated',
-    );
-    invariant(
-      !(await Models\Secrets::rotateEncryption($db, 'one')),
-      'Rotation idempotent',
-    );
-    $rotated = (await $db->execute($select))['rows'][0];
-    invariant(
-      ($rotated['labels'] ?? null) === ($raw['labels'] ?? null) &&
-        ($rotated['metadata'] ?? null) is null,
-      'Rotation preserves current values and NULL',
-    );
-    $current = new \Illuminate\Encryption\Encrypter(
-      '0123456789abcdef0123456789abcdef',
-      Lara\Cipher::AES256CBC,
-    );
-    invariant(
-      $current->decryptString(($rotated['contents'] ?? null) as string) ===
-        'legacy',
-      'Rotated to active key',
-    );
-    await Models\Secrets::query($db)->chunkById(1, async $rows ==> {
-      invariant($rows[0]->getAttribute(#contents) !== '', 'Decrypted chunk');
-    });
-    invariant((await (clone $query)->delete()) === 1, 'Delete selected secret');
-    await Models\Secrets::insert($db, shape('contents' => 'generated'));
-    $keys = await Models\Secrets::query($db)->pluck(#secret_key);
-    invariant(
-      \HH\Lib\C\any(
-        $keys,
-        $key ==> \HH\Lib\Regex\matches(
-          $key,
-          re'/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
-        ),
-      ),
-      'Generated model key',
-    );
-    invariant(
-      \HH\Lib\Regex\matches(
-        Lara\Identifiers::uuid4(),
-        re'/^[0-9a-f-]{14}4[0-9a-f-]{4}[89ab][0-9a-f-]{16}$/D',
-      ),
-      'UUID4 format',
-    );
-    invariant(
-      \HH\Lib\Str\starts_with(Lara\Identifiers::uuid7(0), '00000000-0000-7') &&
-        \HH\Lib\Str\starts_with(Lara\Identifiers::ulid(1), '0000000001') &&
-        \HH\Lib\Str\length(Lara\Identifiers::ulid()) === 26,
-      'Time-ordered identifiers',
-    );
-    $attached = await Models\Secrets::create($db, shape(
-      'contents' => 'instance secret',
-      'labels' => vec['first'],
-    ));
-    invariant(
-      $attached->exists &&
-        $attached->getAttribute(#contents) === 'instance secret' &&
-        $attached->getAttribute(#labels) === vec['first'],
-      'Attached models decode encrypted attributes through typed getters',
-    );
-    $previousKeys = \getenv('APP_PREVIOUS_KEYS');
-    \putenv('APP_PREVIOUS_KEYS=');
-    $attached->setAttribute(#contents, 'instance secret');
-    invariant(
-      $attached->isClean(vec['contents']),
-      'Equivalent encrypted plaintext does not dirty an attribute',
-    );
-    \putenv(
-      'APP_PREVIOUS_KEYS='.($previousKeys is string ? $previousKeys : ''),
-    );
-    if ($previousKeys is string && $previousKeys !== '') {
-      $attached->setAttribute(#contents, 'instance secret');
-      invariant(
-        $attached->isDirty('contents'),
-        'Previous encryption keys make newly encoded values dirty for rotation',
-      );
+    $connection = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
+        ? \App\connect()
+        : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
+    $db = await $connection;
+    try {
+        await $db->execute(Lara\Sql::raw(
+            'CREATE TEMPORARY TABLE secrets (secret_key VARCHAR(190) PRIMARY KEY, contents TEXT NOT NULL, labels TEXT, metadata TEXT)',
+        ));
+        $written = await Models\Secrets::insert($db, shape(
+            'secret_key' => 'one',
+            'contents' => 'private',
+            'labels' => vec['a'],
+            'metadata' => dict['a' => vec[2]],
+        ));
+        invariant($written === 1, "Expected affected rows");
+        $select = Lara\Sql::raw(
+            'SELECT contents, labels, metadata FROM secrets WHERE secret_key = ',
+        )->then(Lara\Sql::value('one'));
+        $raw = (await $db->execute($select))['rows'][0];
+        $ciphertext = $raw['contents'] ?? null;
+        invariant(
+            $ciphertext is string && $ciphertext !== 'private',
+            'Raw storage contains ciphertext',
+        );
+        $one = (await Models\Secrets::findRow($db, 'one')) as nonnull;
+        invariant(
+            $one['contents'] === 'private' &&
+                $one['labels'] === vec['a'] &&
+                $one['metadata'] === dict['a' => vec[2]],
+            'Typed hydration',
+        );
+        $written = await Models\Secrets::insertMany($db, vec[
+            shape('secret_key' => 'two', 'contents' => 'b'),
+            shape('secret_key' => 'three', 'contents' => 'c'),
+        ]);
+        invariant($written === 2, "Expected affected rows");
+        $written = await Models\Secrets::upsert(
+            $db,
+            shape('secret_key' => 'one', 'contents' => 'insert'),
+            shape('contents' => 'changed'),
+        );
+        invariant($written >= 1, "Expected affected rows");
+        $query = Models\Secrets::query($db)->where(#secret_key, 'one');
+        invariant(
+            (await (clone $query)->getSecretValue())[0]['contents'] ===
+                'changed',
+            'Projection after upsert',
+        );
+        $changed = await (clone $query)->update(
+            shape('contents' => 'updated', 'metadata' => null),
+        );
+        invariant($changed === 1, 'Updated one row');
+        invariant(
+            (await (clone $query)->pluck(#contents)) === vec['updated'],
+            'Encrypted pluck',
+        );
+        $old = new \Illuminate\Encryption\Encrypter(
+            'fedcba9876543210fedcba9876543210',
+            Lara\Cipher::AES256CBC,
+        );
+        await $db->execute(
+            Lara\Sql::raw('UPDATE secrets SET contents = ')
+                ->then(Lara\Sql::value($old->encryptString('legacy')))
+                ->then(Lara\Sql::raw(' WHERE secret_key = '))
+                ->then(Lara\Sql::value('one')),
+        );
+        invariant(
+            await Models\Secrets::rotateEncryption($db, 'one'),
+            'Legacy value rotated',
+        );
+        invariant(
+            !(await Models\Secrets::rotateEncryption($db, 'one')),
+            'Rotation idempotent',
+        );
+        $rotated = (await $db->execute($select))['rows'][0];
+        invariant(
+            ($rotated['labels'] ?? null) === ($raw['labels'] ?? null) &&
+                ($rotated['metadata'] ?? null) is null,
+            'Rotation preserves current values and NULL',
+        );
+        $current = new \Illuminate\Encryption\Encrypter(
+            '0123456789abcdef0123456789abcdef',
+            Lara\Cipher::AES256CBC,
+        );
+        invariant(
+            $current->decryptString(
+                ($rotated['contents'] ?? null) as string,
+            ) ===
+                'legacy',
+            'Rotated to active key',
+        );
+        await Models\Secrets::query($db)->chunkById(1, async $rows ==> {
+            invariant(
+                $rows[0]->getAttribute(#contents) !== '',
+                'Decrypted chunk',
+            );
+        });
+        invariant(
+            (await (clone $query)->delete()) === 1,
+            'Delete selected secret',
+        );
+        await Models\Secrets::insert($db, shape('contents' => 'generated'));
+        $keys = await Models\Secrets::query($db)->pluck(#secret_key);
+        invariant(
+            \HH\Lib\C\any(
+                $keys,
+                $key ==> \HH\Lib\Regex\matches(
+                    $key,
+                    re'/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
+                ),
+            ),
+            'Generated model key',
+        );
+        invariant(
+            \HH\Lib\Regex\matches(
+                Lara\Identifiers::uuid4(),
+                re'/^[0-9a-f-]{14}4[0-9a-f-]{4}[89ab][0-9a-f-]{16}$/D',
+            ),
+            'UUID4 format',
+        );
+        invariant(
+            \HH\Lib\Str\starts_with(
+                Lara\Identifiers::uuid7(0),
+                '00000000-0000-7',
+            ) &&
+                \HH\Lib\Str\starts_with(
+                    Lara\Identifiers::ulid(1),
+                    '0000000001',
+                ) &&
+                \HH\Lib\Str\length(Lara\Identifiers::ulid()) === 26,
+            'Time-ordered identifiers',
+        );
+        $attached = await Models\Secrets::create($db, shape(
+            'contents' => 'instance secret',
+            'labels' => vec['first'],
+        ));
+        invariant(
+            $attached->exists &&
+                $attached->getAttribute(#contents) === 'instance secret' &&
+                $attached->getAttribute(#labels) === vec['first'],
+            'Attached models decode encrypted attributes through typed getters',
+        );
+        $previousKeys = \getenv('APP_PREVIOUS_KEYS');
+        \putenv('APP_PREVIOUS_KEYS=');
+        $attached->setAttribute(#contents, 'instance secret');
+        invariant(
+            $attached->isClean(vec['contents']),
+            'Equivalent encrypted plaintext does not dirty an attribute',
+        );
+        \putenv(
+            'APP_PREVIOUS_KEYS='.($previousKeys is string ? $previousKeys : ''),
+        );
+        if ($previousKeys is string && $previousKeys !== '') {
+            $attached->setAttribute(#contents, 'instance secret');
+            invariant(
+                $attached->isDirty('contents'),
+                'Previous encryption keys make newly encoded values dirty for rotation',
+            );
+        }
+        $attached->setAttribute(#contents, 'changed secret')
+            ->setAttribute(#labels, vec['second']);
+        invariant(
+            await $attached->save(),
+            'Encrypted setters save on the instance',
+        );
+        $key = $attached->getAttribute(#secret_key);
+        $reloaded = (await Models\Secrets::find($db, $key)) as nonnull;
+        invariant(
+            $reloaded->getAttribute(#contents) === 'changed secret' &&
+                $reloaded->getAttribute(#labels) === vec['second'] &&
+                $reloaded->isClean(),
+            'Instance persistence writes encrypted storage and keeps typed values',
+        );
+    } finally {
+        await $db->close();
     }
-    $attached->setAttribute(#contents, 'changed secret')
-      ->setAttribute(#labels, vec['second']);
-    invariant(
-      await $attached->save(),
-      'Encrypted setters save on the instance',
-    );
-    $key = $attached->getAttribute(#secret_key);
-    $reloaded = (await Models\Secrets::find($db, $key)) as nonnull;
-    invariant(
-      $reloaded->getAttribute(#contents) === 'changed secret' &&
-        $reloaded->getAttribute(#labels) === vec['second'] &&
-        $reloaded->isClean(),
-      'Instance persistence writes encrypted storage and keeps typed values',
-    );
-  } finally {
-    await $db->close();
-  }
 }

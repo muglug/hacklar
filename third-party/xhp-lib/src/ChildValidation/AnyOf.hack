@@ -12,30 +12,30 @@ namespace Facebook\XHP\ChildValidation;
 use namespace HH\Lib\{C, Vec};
 
 final class any_of<T as Constraint> implements LegacyExpression {
-  private vec<T> $children;
-  public function __construct(T $a, T $b, T ...$rest) {
-    $this->children = Vec\concat(vec[$a, $b], $rest);
-  }
-
-  public function legacySerialize(): (LegacyExpressionType, mixed, mixed) {
-    $it = tuple(
-      LegacyExpressionType::EITHER,
-      $this->children[0]->legacySerialize(),
-      $this->children[1]->legacySerialize(),
-    );
-    $rest = Vec\drop($this->children, 2);
-    while (!C\is_empty($rest)) {
-      $it = tuple(
-        LegacyExpressionType::EITHER,
-        $it,
-        $rest[0]->legacySerialize(),
-      );
-      $rest = Vec\drop($rest, 1);
+    private vec<T> $children;
+    public function __construct(T $a, T $b, T ...$rest) {
+        $this->children = Vec\concat(vec[$a, $b], $rest);
     }
-    return $it;
-  }
 
-  public function legacySerializeAsLeaf(): null {
-    return null;
-  }
+    public function legacySerialize(): (LegacyExpressionType, mixed, mixed) {
+        $it = tuple(
+            LegacyExpressionType::EITHER,
+            $this->children[0]->legacySerialize(),
+            $this->children[1]->legacySerialize(),
+        );
+        $rest = Vec\drop($this->children, 2);
+        while (!C\is_empty($rest)) {
+            $it = tuple(
+                LegacyExpressionType::EITHER,
+                $it,
+                $rest[0]->legacySerialize(),
+            );
+            $rest = Vec\drop($rest, 1);
+        }
+        return $it;
+    }
+
+    public function legacySerializeAsLeaf(): null {
+        return null;
+    }
 }

@@ -2,20 +2,20 @@
 namespace App\Models;
 
 type SoftDeleteRecordRow = shape(
-  'id' => int,
-  'name' => string,
-  'archived_at' => ?string,
-  'updated_at' => ?string,
+    'id' => int,
+    'name' => string,
+    'archived_at' => ?string,
+    'updated_at' => ?string,
 );
 
 type SoftDeleteRecordInsert = shape(
-  'id' => int,
-  'name' => string,
-  ?'archived_at' => ?string,
-  ?'updated_at' => ?string,
+    'id' => int,
+    'name' => string,
+    ?'archived_at' => ?string,
+    ?'updated_at' => ?string,
 );
 
 type SoftDeleteRecordUpdate = shape(
-  ?'name' => string,
-  ?'updated_at' => ?string,
+    ?'name' => string,
+    ?'updated_at' => ?string,
 );

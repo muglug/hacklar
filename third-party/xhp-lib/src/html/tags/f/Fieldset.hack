@@ -12,22 +12,25 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class fieldset
-  extends element
-  implements Category\Flow, Category\Sectioning, Category\Palpable {
-  use XHPChild\Validation;
-  attribute
-    bool disabled,
-    string form,
-    string name;
+    extends element
+    implements Category\Flow, Category\Sectioning, Category\Palpable {
+    use XHPChild\Validation;
+    attribute
+        bool disabled,
+        string form,
+        string name;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\sequence(
-      XHPChild\optional(XHPChild\of_type<legend>()),
-      XHPChild\any_number_of(
-        XHPChild\any_of(XHPChild\pcdata(), XHPChild\of_type<Category\Flow>()),
-      ),
-    );
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\sequence(
+            XHPChild\optional(XHPChild\of_type<legend>()),
+            XHPChild\any_number_of(
+                XHPChild\any_of(
+                    XHPChild\pcdata(),
+                    XHPChild\of_type<Category\Flow>(),
+                ),
+            ),
+        );
+    }
 
-  protected string $tagName = 'fieldset';
+    protected string $tagName = 'fieldset';
 }

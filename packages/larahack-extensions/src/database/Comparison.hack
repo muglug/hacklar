@@ -1,7 +1,7 @@
 namespace Lara;
 enum Comparison: string {
-  EQ = '=';
-  NE = '<>';
-  GT = '>';
-  LT = '<';
+    EQ = '=';
+    NE = '<>';
+    GT = '>';
+    LT = '<';
 }

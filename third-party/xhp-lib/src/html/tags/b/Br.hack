@@ -9,9 +9,7 @@
 
 namespace Facebook\XHP\HTML;
 
-final xhp class br
-  extends singleton
-  implements Category\Phrase, Category\Flow {
+final xhp class br extends singleton implements Category\Phrase, Category\Flow {
 
-  protected string $tagName = 'br';
+    protected string $tagName = 'br';
 }

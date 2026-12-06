@@ -6,129 +6,130 @@ use namespace Lara;
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRecordFields, SoftDeleteRecordInsert, SoftDeleteRecordUpdate, SoftDeleteRecord> {
-  use \Illuminate\Database\Eloquent\SoftDeletes<
-    SoftDeleteRecordFields,
-    SoftDeleteRecordInsert,
-    SoftDeleteRecordUpdate,
-    SoftDeleteRecord,
-  >;
+    use \Illuminate\Database\Eloquent\SoftDeletes<
+        SoftDeleteRecordFields,
+        SoftDeleteRecordInsert,
+        SoftDeleteRecordUpdate,
+        SoftDeleteRecord,
+    >;
 
-  const dict<string, Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
-    'id' => 0,
-    'name' => '',
-    'archived_at' => null,
-    'updated_at' => null,
-  ];
-
-  <<__LateInit>> public int $id;
-  <<__LateInit>> public string $name;
-  <<__LateInit>> public ?string $archived_at;
-  <<__LateInit>> public ?string $updated_at;
-
-  <<__Override>>
-  protected function writePublicAttribute(
-    string $name,
-    Lara\RawRow $attributes,
-  )[write_props]: Lara\Scalar {
-    switch ($name) {
-      case 'id':
-        if (\HH\Lib\C\contains_key($attributes, 'id')) {
-          $v = $attributes['id'];
-          $this->id = Lara\Value::integer($v);
-        } else {
-          $this->id = 0;
-        }
-        return $this->id;
-      case 'name':
-        if (\HH\Lib\C\contains_key($attributes, 'name')) {
-          $v = $attributes['name'];
-          $this->name = $v as string;
-        } else {
-          $this->name = '';
-        }
-        return $this->name;
-      case 'archived_at':
-        if (\HH\Lib\C\contains_key($attributes, 'archived_at')) {
-          $v = $attributes['archived_at'];
-          $this->archived_at = $v is null ? null : $v as string;
-        } else {
-          $this->archived_at = null;
-        }
-        return $this->archived_at;
-      case 'updated_at':
-        if (\HH\Lib\C\contains_key($attributes, 'updated_at')) {
-          $v = $attributes['updated_at'];
-          $this->updated_at = $v is null ? null : $v as string;
-        } else {
-          $this->updated_at = null;
-        }
-        return $this->updated_at;
-      default:
-        return null;
-    }
-  }
-
-  const vec<string> INSTANCE_PRIMARY_KEY = vec['id'];
-  const vec<string> INSTANCE_UPDATE_FIELDS = vec['name', 'updated_at'];
-
-  public function __construct(
-    Lara\Executor $db,
-    ?SoftDeleteRecordInsert $attributes = null,
-  ) {
-    parent::__construct($db);
-    static::bootSoftDeletes();
-    if ($attributes is nonnull) $this->assignAttributes($attributes);
-  }
-
-  const string DELETED_AT = 'archived_at';
-
-  <<__Override>>
-  protected static function newSoftDeletingScope(
-  ): \Illuminate\Database\Eloquent\SoftDeletingScope<
-    SoftDeleteRecordFields,
-    SoftDeleteRecord,
-  > {
-    return new \Illuminate\Database\Eloquent\SoftDeletingScope<
-      SoftDeleteRecordFields,
-      SoftDeleteRecord,
-    >(#archived_at, $model ==> $model->softDeleteColumns());
-  }
-
-  protected function column<T>(
-    \HH\EnumClass\Label<SoftDeleteRecordFields, Lara\Column<T>> $key,
-  ): Lara\Column<T> {
-    return SoftDeleteRecordFields::valueOf($key);
-  }
-
-  public function getCasts(): dict<string, string> {
-    return dict[
-      'id' => 'int',
-      'name' => 'string',
-      'archived_at' => 'datetime',
-      'updated_at' => 'string',
+    const dict<string, Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
+        'id' => 0,
+        'name' => '',
+        'archived_at' => null,
+        'updated_at' => null,
     ];
-  }
 
-  protected function castAttribute(string $key, mixed $value): mixed {
-    if ($value is null) return null;
-    switch ($key) {
-      case 'id':
-        return SoftDeleteRecordFields::id->read(dict['id' => $value]);
-      case 'name':
-        return SoftDeleteRecordFields::name->read(dict['name' => $value]);
-      case 'archived_at':
-        return SoftDeleteRecordFields::archived_at->read(
-          dict['archived_at' => $value],
-        );
-      case 'updated_at':
-        return SoftDeleteRecordFields::updated_at->read(
-          dict['updated_at' => $value],
-        );
-      default:
-        return $value;
+    <<__LateInit>> public int $id;
+    <<__LateInit>> public string $name;
+    <<__LateInit>> public ?string $archived_at;
+    <<__LateInit>> public ?string $updated_at;
+
+    <<__Override>>
+    protected function writePublicAttribute(
+        string $name,
+        Lara\RawRow $attributes,
+    )[write_props]: Lara\Scalar {
+        switch ($name) {
+            case 'id':
+                if (\HH\Lib\C\contains_key($attributes, 'id')) {
+                    $v = $attributes['id'];
+                    $this->id = Lara\Value::integer($v);
+                } else {
+                    $this->id = 0;
+                }
+                return $this->id;
+            case 'name':
+                if (\HH\Lib\C\contains_key($attributes, 'name')) {
+                    $v = $attributes['name'];
+                    $this->name = $v as string;
+                } else {
+                    $this->name = '';
+                }
+                return $this->name;
+            case 'archived_at':
+                if (\HH\Lib\C\contains_key($attributes, 'archived_at')) {
+                    $v = $attributes['archived_at'];
+                    $this->archived_at = $v is null ? null : $v as string;
+                } else {
+                    $this->archived_at = null;
+                }
+                return $this->archived_at;
+            case 'updated_at':
+                if (\HH\Lib\C\contains_key($attributes, 'updated_at')) {
+                    $v = $attributes['updated_at'];
+                    $this->updated_at = $v is null ? null : $v as string;
+                } else {
+                    $this->updated_at = null;
+                }
+                return $this->updated_at;
+            default:
+                return null;
+        }
     }
-  }
-  const ?string CREATED_AT = null;
+
+    const vec<string> INSTANCE_PRIMARY_KEY = vec['id'];
+    const vec<string> INSTANCE_UPDATE_FIELDS = vec['name', 'updated_at'];
+
+    public function __construct(
+        Lara\Executor $db,
+        ?SoftDeleteRecordInsert $attributes = null,
+    ) {
+        parent::__construct($db);
+        static::bootSoftDeletes();
+        if ($attributes is nonnull) $this->assignAttributes($attributes);
+    }
+
+    const string DELETED_AT = 'archived_at';
+
+    <<__Override>>
+    protected static function newSoftDeletingScope(
+    ): \Illuminate\Database\Eloquent\SoftDeletingScope<
+        SoftDeleteRecordFields,
+        SoftDeleteRecord,
+    > {
+        return new \Illuminate\Database\Eloquent\SoftDeletingScope<
+            SoftDeleteRecordFields,
+            SoftDeleteRecord,
+        >(#archived_at, $model ==> $model->softDeleteColumns());
+    }
+
+    protected function column<T>(
+        \HH\EnumClass\Label<SoftDeleteRecordFields, Lara\Column<T>> $key,
+    ): Lara\Column<T> {
+        return SoftDeleteRecordFields::valueOf($key);
+    }
+
+    public function getCasts(): dict<string, string> {
+        return dict[
+            'id' => 'int',
+            'name' => 'string',
+            'archived_at' => 'datetime',
+            'updated_at' => 'string',
+        ];
+    }
+
+    protected function castAttribute(string $key, mixed $value): mixed {
+        if ($value is null) return null;
+        switch ($key) {
+            case 'id':
+                return SoftDeleteRecordFields::id->read(dict['id' => $value]);
+            case 'name':
+                return
+                    SoftDeleteRecordFields::name->read(dict['name' => $value]);
+            case 'archived_at':
+                return SoftDeleteRecordFields::archived_at->read(
+                    dict['archived_at' => $value],
+                );
+            case 'updated_at':
+                return SoftDeleteRecordFields::updated_at->read(
+                    dict['updated_at' => $value],
+                );
+            default:
+                return $value;
+        }
+    }
+    const ?string CREATED_AT = null;
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getTable(): string { return 'soft_delete_records'; }
@@ -138,355 +139,370 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getKey(): ?int {
-    $attributes = $this->getAttributes();
-    return
-      ($attributes['id'] ?? null) is null ? null : $this->getAttribute(#id);
-  }
+        $attributes = $this->getAttributes();
+        return ($attributes['id'] ?? null) is null
+            ? null
+            : $this->getAttribute(#id);
+    }
 
-  private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
-    SoftDeleteRecord,
-  > $eventListeners = dict[];
+    private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+        SoftDeleteRecord,
+    > $eventListeners = dict[];
 
-  <<__Override>>
-  protected static function getModelEventListeners(
-  ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
-    SoftDeleteRecord,
-  > {
-    return self::$eventListeners;
-  }
+    <<__Override>>
+    protected static function getModelEventListeners(
+    ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+        SoftDeleteRecord,
+    > {
+        return self::$eventListeners;
+    }
 
-  <<__Override>>
-  protected static function setModelEventListeners(
-    \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<SoftDeleteRecord>
-      $listeners,
-  ): void {
-    self::$eventListeners = $listeners;
-  }
+    <<__Override>>
+    protected static function setModelEventListeners(
+        \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+            SoftDeleteRecord,
+        > $listeners,
+    ): void {
+        self::$eventListeners = $listeners;
+    }
 
-  <<__Override>>
-  protected function modelForEvent(): SoftDeleteRecord {
-    return $this;
-  }
+    <<__Override>>
+    protected function modelForEvent(): SoftDeleteRecord {
+        return $this;
+    }
 
-  protected static dict<string, dict<
-    string,
-    \Illuminate\Database\Eloquent\GlobalScope<
-      SoftDeleteRecordFields,
-      SoftDeleteRecord,
-    >,
-  >> $globalScopes = dict[];
+    protected static dict<string, dict<
+        string,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            SoftDeleteRecordFields,
+            SoftDeleteRecord,
+        >,
+    >> $globalScopes = dict[];
 
-  <<__Override>>
-  public static function getAllGlobalScopes(): dict<string, dict<
-    string,
-    \Illuminate\Database\Eloquent\GlobalScope<
-      SoftDeleteRecordFields,
-      SoftDeleteRecord,
-    >,
-  >> {
-    return static::$globalScopes;
-  }
+    <<__Override>>
+    public static function getAllGlobalScopes(): dict<string, dict<
+        string,
+        \Illuminate\Database\Eloquent\GlobalScope<
+            SoftDeleteRecordFields,
+            SoftDeleteRecord,
+        >,
+    >> {
+        return static::$globalScopes;
+    }
 
-  <<__Override>>
-  public static function setAllGlobalScopes(
-    dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
-      SoftDeleteRecordFields,
-      SoftDeleteRecord,
-    >>> $scopes,
-  ): void {
-    static::$globalScopes = $scopes;
-  }
+    <<__Override>>
+    public static function setAllGlobalScopes(
+        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
+            SoftDeleteRecordFields,
+            SoftDeleteRecord,
+        >>> $scopes,
+    ): void {
+        static::$globalScopes = $scopes;
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQuery(): SoftDeleteRecordQuery {
-    return $this->registerGlobalScopes($this->newQueryWithoutScopes());
-  }
+        return $this->registerGlobalScopes($this->newQueryWithoutScopes());
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newModelQuery(): SoftDeleteRecordQuery {
-    return new SoftDeleteRecordQuery($this->connection, $this);
-  }
+        return new SoftDeleteRecordQuery($this->connection, $this);
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryWithoutScopes(): SoftDeleteRecordQuery {
-    return $this->newModelQuery();
-  }
+        return $this->newModelQuery();
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<SoftDeleteRecordFields, SoftDeleteRecord> $scope): SoftDeleteRecordQuery {
-    return $this->newQuery()->withoutGlobalScope($scope);
-  }
+        return $this->newQuery()->withoutGlobalScope($scope);
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryWithoutRelationships(): SoftDeleteRecordQuery {
-    return $this->registerGlobalScopes($this->newModelQuery());
-  }
+        return $this->registerGlobalScopes($this->newModelQuery());
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function toRow(): SoftDeleteRecordRow {
-    return shape(
-      'id' => $this->getAttribute(#id),
-      'name' => $this->getAttribute(#name),
-      'archived_at' => $this->getAttribute(#archived_at),
-      'updated_at' => $this->getAttribute(#updated_at),
-    );
-  }
+        return shape(
+            'id' => $this->getAttribute(#id),
+            'name' => $this->getAttribute(#name),
+            'archived_at' => $this->getAttribute(#archived_at),
+            'updated_at' => $this->getAttribute(#updated_at),
+        );
+    }
 
-  <<__Override>>
-  protected function defaultFillable(): vec<string> {
-    return vec['id', 'name', 'archived_at', 'updated_at'];
-  }
+    <<__Override>>
+    protected function defaultFillable(): vec<string> {
+        return vec['id', 'name', 'archived_at', 'updated_at'];
+    }
 
-  <<__Override>>
-  protected function isGuardableColumn(string $key): bool {
-    return \HH\Lib\C\contains(SoftDeleteRecordQuery::FIELDS, $key);
-  }
+    <<__Override>>
+    protected function isGuardableColumn(string $key): bool {
+        return \HH\Lib\C\contains(SoftDeleteRecordQuery::FIELDS, $key);
+    }
 
-  public function fill(SoftDeleteRecordUpdate $attributes): this {
-    $this->assignAttributes($attributes);
-    return $this;
-  }
+    public function fill(SoftDeleteRecordUpdate $attributes): this {
+        $this->assignAttributes($attributes);
+        return $this;
+    }
 
-  <<__Override>>
-  protected function fillForUpdate(
-    SoftDeleteRecordUpdate $attributes,
-  ): keyset<string> {
-    return $this->assignAttributes($attributes);
-  }
+    <<__Override>>
+    protected function fillForUpdate(
+        SoftDeleteRecordUpdate $attributes,
+    ): keyset<string> {
+        return $this->assignAttributes($attributes);
+    }
 
-  private function assignAttributes(
-    shape(
-      ?'id' => int,
-      ?'name' => string,
-      ?'archived_at' => ?string,
-      ?'updated_at' => ?string,
-    ) $attributes,
-  ): keyset<string> {
-    return $this->fillAttributes(
-      Shapes::toDict($attributes),
-      $key ==> {
-        switch ($key) {
-          case 'id':
-            invariant(
-              Shapes::keyExists($attributes, 'id'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#id, $attributes['id']);
-            break;
-          case 'name':
-            invariant(
-              Shapes::keyExists($attributes, 'name'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#name, $attributes['name']);
-            break;
-          case 'archived_at':
-            invariant(
-              Shapes::keyExists($attributes, 'archived_at'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#archived_at, $attributes['archived_at']);
-            break;
-          case 'updated_at':
-            invariant(
-              Shapes::keyExists($attributes, 'updated_at'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#updated_at, $attributes['updated_at']);
-            break;
-          default:
-            throw
-              new \InvalidArgumentException('Unknown model attribute '.$key);
-        }
-      },
-    );
-  }
+    private function assignAttributes(
+        shape(
+            ?'id' => int,
+            ?'name' => string,
+            ?'archived_at' => ?string,
+            ?'updated_at' => ?string,
+        ) $attributes,
+    ): keyset<string> {
+        return $this->fillAttributes(
+            Shapes::toDict($attributes),
+            $key ==> {
+                switch ($key) {
+                    case 'id':
+                        invariant(
+                            Shapes::keyExists($attributes, 'id'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(#id, $attributes['id']);
+                        break;
+                    case 'name':
+                        invariant(
+                            Shapes::keyExists($attributes, 'name'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(#name, $attributes['name']);
+                        break;
+                    case 'archived_at':
+                        invariant(
+                            Shapes::keyExists($attributes, 'archived_at'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(
+                            #archived_at,
+                            $attributes['archived_at'],
+                        );
+                        break;
+                    case 'updated_at':
+                        invariant(
+                            Shapes::keyExists($attributes, 'updated_at'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(
+                            #updated_at,
+                            $attributes['updated_at'],
+                        );
+                        break;
+                    default:
+                        throw new \InvalidArgumentException(
+                            'Unknown model attribute '.$key,
+                        );
+                }
+            },
+        );
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<int> $ids): SoftDeleteRecordQuery {
-    $query = $this->newQueryWithoutScopes();
-    return
-      $ids is vec<_> ? $query->whereIn(#id, $ids) : $query->where(#id, $ids);
-  }
+        $query = $this->newQueryWithoutScopes();
+        return $ids is vec<_>
+            ? $query->whereIn(#id, $ids)
+            : $query->where(#id, $ids);
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
   <<__NeedsConcrete>>
-  public static async function create(
-    Lara\Executor $db,
-    SoftDeleteRecordInsert $attributes,
-  ): Awaitable<SoftDeleteRecord> {
-    $model = new static($db, $attributes);
-    await $model->save();
-    return $model;
-  }
+    public static async function create(
+        Lara\Executor $db,
+        SoftDeleteRecordInsert $attributes,
+    ): Awaitable<SoftDeleteRecord> {
+        $model = new static($db, $attributes);
+        await $model->save();
+        return $model;
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
   <<__NeedsConcrete>>
-  public static function find(
-    Lara\Executor $db,
-    int $id,
-  ): Awaitable<?SoftDeleteRecord> {
-    return static::query($db)->find($id);
-  }
-
-  protected function setKeysForSaveQuery(): Lara\Sql {
-    return $this->keysForAttributes($this->getRawOriginal());
-  }
-
-  private function keysForAttributes(
-    dict<string, Lara\Scalar> $stored,
-  ): Lara\Sql {
-    $attributes = $this->getAttributes();
-    return Lara\Sql::allOf(vec[
-      Lara\Sql::compare(
-        'id',
-        Lara\Comparison::EQ,
-        $stored['id'] ?? $attributes['id'] ?? null,
-      ),
-    ]);
-  }
-
-  protected async function performInsert(): Awaitable<void> {
-    $attributes = $this->getAttributes();
-    await Lara\Writes::insert(
-      $this->connection,
-      'soft_delete_records',
-      vec[$attributes],
-    );
-    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
-    invariant($row is nonnull, 'Inserted model was not found');
-    $this->setRawAttributes($row);
-  }
-
-  <<__Override>>
-  protected async function performUpdate(
-    dict<string, Lara\Scalar> $attributes,
-  ): Awaitable<?Lara\RawRow> {
-    $keys = $this->setKeysForSaveQuery();
-    $updatedKeys = $this->keysForAttributes(
-      \HH\Lib\Dict\merge($this->getRawOriginal(), $attributes),
-    );
-    if (!\HH\Lib\C\is_empty($attributes)) {
-      $sql = Lara\Sql::raw('UPDATE ')
-        ->then(Lara\Sql::identifier('soft_delete_records'))
-        ->then(Lara\Sql::raw(' SET '))
-        ->then(Lara\Writes::assignments($attributes))
-        ->then(Lara\Sql::raw(' WHERE '))
-        ->then($keys);
-      await $this->connection->execute($sql);
+    public static function find(
+        Lara\Executor $db,
+        int $id,
+    ): Awaitable<?SoftDeleteRecord> {
+        return static::query($db)->find($id);
     }
-    return await $this->findStoredRow($updatedKeys);
-  }
 
-  private async function findStoredRow(
-    Lara\Sql $keys,
-  ): Awaitable<?Lara\RawRow> {
-    $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
-    $rows = (await $this->connection->execute($select))['rows'];
-    return $rows[0] ?? null;
-  }
+    protected function setKeysForSaveQuery(): Lara\Sql {
+        return $this->keysForAttributes($this->getRawOriginal());
+    }
 
-  public async function fresh(): Awaitable<?this> {
-    if (!$this->exists) return null;
-    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
-    if ($row is null) return null;
-    return await $this->newFromBuilder($row);
-  }
+    private function keysForAttributes(
+        dict<string, Lara\Scalar> $stored,
+    ): Lara\Sql {
+        $attributes = $this->getAttributes();
+        return Lara\Sql::allOf(vec[
+            Lara\Sql::compare(
+                'id',
+                Lara\Comparison::EQ,
+                $stored['id'] ?? $attributes['id'] ?? null,
+            ),
+        ]);
+    }
 
-  <<__NeedsConcrete>>
-  public static function query(Lara\Executor $db): SoftDeleteRecordQuery {
-    return (new static($db))->newQuery();
-  }
+    protected async function performInsert(): Awaitable<void> {
+        $attributes = $this->getAttributes();
+        await Lara\Writes::insert(
+            $this->connection,
+            'soft_delete_records',
+            vec[$attributes],
+        );
+        $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+        invariant($row is nonnull, 'Inserted model was not found');
+        $this->setRawAttributes($row);
+    }
+
+    <<__Override>>
+    protected async function performUpdate(
+        dict<string, Lara\Scalar> $attributes,
+    ): Awaitable<?Lara\RawRow> {
+        $keys = $this->setKeysForSaveQuery();
+        $updatedKeys = $this->keysForAttributes(
+            \HH\Lib\Dict\merge($this->getRawOriginal(), $attributes),
+        );
+        if (!\HH\Lib\C\is_empty($attributes)) {
+            $sql = Lara\Sql::raw('UPDATE ')
+                ->then(Lara\Sql::identifier('soft_delete_records'))
+                ->then(Lara\Sql::raw(' SET '))
+                ->then(Lara\Writes::assignments($attributes))
+                ->then(Lara\Sql::raw(' WHERE '))
+                ->then($keys);
+            await $this->connection->execute($sql);
+        }
+        return await $this->findStoredRow($updatedKeys);
+    }
+
+    private async function findStoredRow(
+        Lara\Sql $keys,
+    ): Awaitable<?Lara\RawRow> {
+        $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
+        $rows = (await $this->connection->execute($select))['rows'];
+        return $rows[0] ?? null;
+    }
+
+    public async function fresh(): Awaitable<?this> {
+        if (!$this->exists) return null;
+        $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+        if ($row is null) return null;
+        return await $this->newFromBuilder($row);
+    }
+
+    <<__NeedsConcrete>>
+    public static function query(Lara\Executor $db): SoftDeleteRecordQuery {
+        return (new static($db))->newQuery();
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Soft-deleting models forward the typed query controls. */
   <<__NeedsConcrete>>
-  public static function withTrashed(
-    Lara\Executor $db,
-    bool $withTrashed = true,
-  ): SoftDeleteRecordQuery {
-    return static::query($db)->withTrashed($withTrashed);
-  }
+    public static function withTrashed(
+        Lara\Executor $db,
+        bool $withTrashed = true,
+    ): SoftDeleteRecordQuery {
+        return static::query($db)->withTrashed($withTrashed);
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Soft-deleting models forward the typed query controls. */
   <<__NeedsConcrete>>
-  public static function withoutTrashed(
-    Lara\Executor $db,
-  ): SoftDeleteRecordQuery {
-    return static::query($db)->withoutTrashed();
-  }
+    public static function withoutTrashed(
+        Lara\Executor $db,
+    ): SoftDeleteRecordQuery {
+        return static::query($db)->withoutTrashed();
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Soft-deleting models forward the typed query controls. */
   <<__NeedsConcrete>>
-  public static function onlyTrashed(Lara\Executor $db): SoftDeleteRecordQuery {
-    return static::query($db)->onlyTrashed();
-  }
+    public static function onlyTrashed(
+        Lara\Executor $db,
+    ): SoftDeleteRecordQuery {
+        return static::query($db)->onlyTrashed();
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
   <<__NeedsConcrete>>
-  public static function findRow(
-    Lara\Executor $db,
-    int $id,
-  ): Awaitable<?SoftDeleteRecordRow> {
-    return Lara\EloquentRows::first(
-      static::query($db)->where(#id, $id),
-      $model ==> $model->toRow(),
-    );
-  }
+    public static function findRow(
+        Lara\Executor $db,
+        int $id,
+    ): Awaitable<?SoftDeleteRecordRow> {
+        return Lara\EloquentRows::first(
+            static::query($db)->where(#id, $id),
+            $model ==> $model->toRow(),
+        );
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
   <<__NeedsConcrete>>
-  public static function jobModel(): Lara\JobModel<SoftDeleteRecord, int> {
-    return new Lara\JobModel(
-      'soft_delete_records',
-      (SoftDeleteRecord $model) ==> $model->getAttribute(#id),
-      $value ==> $value as int,
-      ($db, $key) ==>
-        (new static($db))->newQueryForRestoration($key)->useWritePdo()->first(),
-    );
-  }
+    public static function jobModel(): Lara\JobModel<SoftDeleteRecord, int> {
+        return new Lara\JobModel(
+            'soft_delete_records',
+            (SoftDeleteRecord $model) ==> $model->getAttribute(#id),
+            $value ==> $value as int,
+            ($db, $key) ==> (new static($db))->newQueryForRestoration($key)
+                ->useWritePdo()
+                ->first(),
+        );
+    }
 
-  private static function fields(
-    SoftDeleteRecordInsert $row,
-  ): dict<string, Lara\Scalar> {
-    return
-      Lara\Writes::fields(Shapes::toDict($row), SoftDeleteRecordQuery::FIELDS);
-  }
+    private static function fields(
+        SoftDeleteRecordInsert $row,
+    ): dict<string, Lara\Scalar> {
+        return Lara\Writes::fields(
+            Shapes::toDict($row),
+            SoftDeleteRecordQuery::FIELDS,
+        );
+    }
 
-  public static function insert(
-    Lara\Executor $db,
-    SoftDeleteRecordInsert $row,
-  ): Awaitable<int> {
-    return Lara\Writes::insert(
-      $db,
-      SoftDeleteRecordQuery::TABLE,
-      vec[self::fields($row)],
-    );
-  }
+    public static function insert(
+        Lara\Executor $db,
+        SoftDeleteRecordInsert $row,
+    ): Awaitable<int> {
+        return Lara\Writes::insert(
+            $db,
+            SoftDeleteRecordQuery::TABLE,
+            vec[self::fields($row)],
+        );
+    }
 
-  public static function insertMany(
-    Lara\Executor $db,
-    vec<SoftDeleteRecordInsert> $rows,
-  ): Awaitable<int> {
-    $values = vec[];
-    foreach ($rows as $row)
-      $values[] = self::fields($row);
-    return Lara\Writes::insert($db, SoftDeleteRecordQuery::TABLE, $values);
-  }
+    public static function insertMany(
+        Lara\Executor $db,
+        vec<SoftDeleteRecordInsert> $rows,
+    ): Awaitable<int> {
+        $values = vec[];
+        foreach ($rows as $row)
+            $values[] = self::fields($row);
+        return Lara\Writes::insert($db, SoftDeleteRecordQuery::TABLE, $values);
+    }
 
-  public static function upsert(
-    Lara\Executor $db,
-    SoftDeleteRecordInsert $row,
-    SoftDeleteRecordUpdate $changes,
-  ): Awaitable<int> {
-    $update = Lara\Writes::fields(
-      Shapes::toDict($changes),
-      SoftDeleteRecordQuery::UPDATE_FIELDS,
-    );
-    return Lara\Writes::insert(
-      $db,
-      SoftDeleteRecordQuery::TABLE,
-      vec[self::fields($row)],
-      $update,
-    );
-  }
+    public static function upsert(
+        Lara\Executor $db,
+        SoftDeleteRecordInsert $row,
+        SoftDeleteRecordUpdate $changes,
+    ): Awaitable<int> {
+        $update = Lara\Writes::fields(
+            Shapes::toDict($changes),
+            SoftDeleteRecordQuery::UPDATE_FIELDS,
+        );
+        return Lara\Writes::insert(
+            $db,
+            SoftDeleteRecordQuery::TABLE,
+            vec[self::fields($row)],
+            $update,
+        );
+    }
 }

@@ -12,17 +12,17 @@ namespace Facebook\XHP\ChildValidation;
 use namespace HH\Lib\Str;
 
 final class Category extends LeafConstraint {
-  public function __construct(private string $category) {
-  }
+    public function __construct(private string $category) {
+    }
 
-  <<__Override>>
-  public function legacySerializeAsLeaf(): (LegacyConstraintType, string) {
-    return tuple(
-      LegacyConstraintType::CATEGORY,
-      $this->category
-        |> Str\strip_prefix($$, '%')
-        |> Str\replace($$, ':', '__')
-        |> Str\replace($$, '-', '_'),
-    );
-  }
+    <<__Override>>
+    public function legacySerializeAsLeaf(): (LegacyConstraintType, string) {
+        return tuple(
+            LegacyConstraintType::CATEGORY,
+            $this->category
+                |> Str\strip_prefix($$, '%')
+                |> Str\replace($$, ':', '__')
+                |> Str\replace($$, '-', '_'),
+        );
+    }
 }

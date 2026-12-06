@@ -12,15 +12,15 @@ namespace Facebook\XHP;
 use namespace Facebook\XHP\Core as x;
 
 class AttributeRequiredException extends namespace\Exception {
-  public function __construct(x\node $that, string $attr) {
-    parent::__construct(
-      'Required attribute `'.
-      $attr.
-      '` was not specified in element '.
-      '`'.
-      self::getElementName($that).
-      "`.\n\n".
-      $that->__getSourcePositionWithErrorDefaultForNull(),
-    );
-  }
+    public function __construct(x\node $that, string $attr) {
+        parent::__construct(
+            'Required attribute `'.
+            $attr.
+            '` was not specified in element '.
+            '`'.
+            self::getElementName($that).
+            "`.\n\n".
+            $that->__getSourcePositionWithErrorDefaultForNull(),
+        );
+    }
 }

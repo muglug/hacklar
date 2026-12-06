@@ -4,38 +4,43 @@ namespace App\Models;
 use namespace Lara;
 
 enum class SecretsFields: Lara\NamedColumn {
-  Lara\Column<string> secret_key =
-    new Lara\Column('secret_key', $v ==> $v as string);
-  Lara\Column<string> contents = new Lara\Column(
-    'contents',
-    ($v)[defaults] ==>
-      \Lara\EncryptionConfig::configured()->decryptString($v as string),
-    ($v)[defaults] ==> \Lara\EncryptionConfig::configured()->encryptString($v),
-  );
-  Lara\Column<?vec<mixed>> labels = new Lara\Column(
-    'labels',
-    ($v)[defaults] ==> $v is null
-      ? null
-      : Lara\EncryptedColumns::json(
-          \Lara\EncryptionConfig::configured()->decryptString($v as string),
-        ) as vec<_>,
-    ($v)[defaults] ==> $v is null
-      ? null
-      : \Lara\EncryptionConfig::configured()->encryptString((
-        \json_encode($v) as string
-      )),
-  );
-  Lara\Column<?dict<arraykey, mixed>> metadata = new Lara\Column(
-    'metadata',
-    ($v)[defaults] ==> $v is null
-      ? null
-      : Lara\EncryptedColumns::json(
-          \Lara\EncryptionConfig::configured()->decryptString($v as string),
-        ) as dict<_, _>,
-    ($v)[defaults] ==> $v is null
-      ? null
-      : \Lara\EncryptionConfig::configured()->encryptString((
-        \json_encode($v) as string
-      )),
-  );
+    Lara\Column<string> secret_key =
+        new Lara\Column('secret_key', $v ==> $v as string);
+    Lara\Column<string> contents = new Lara\Column(
+        'contents',
+        ($v)[defaults] ==>
+            \Lara\EncryptionConfig::configured()->decryptString($v as string),
+        ($v)[defaults] ==>
+            \Lara\EncryptionConfig::configured()->encryptString($v),
+    );
+    Lara\Column<?vec<mixed>> labels = new Lara\Column(
+        'labels',
+        ($v)[defaults] ==> $v is null
+            ? null
+            : Lara\EncryptedColumns::json(
+                \Lara\EncryptionConfig::configured()->decryptString(
+                    $v as string,
+                ),
+            ) as vec<_>,
+        ($v)[defaults] ==> $v is null
+            ? null
+            : \Lara\EncryptionConfig::configured()->encryptString((
+                \json_encode($v) as string
+            )),
+    );
+    Lara\Column<?dict<arraykey, mixed>> metadata = new Lara\Column(
+        'metadata',
+        ($v)[defaults] ==> $v is null
+            ? null
+            : Lara\EncryptedColumns::json(
+                \Lara\EncryptionConfig::configured()->decryptString(
+                    $v as string,
+                ),
+            ) as dict<_, _>,
+        ($v)[defaults] ==> $v is null
+            ? null
+            : \Lara\EncryptionConfig::configured()->encryptString((
+                \json_encode($v) as string
+            )),
+    );
 }

@@ -6,107 +6,111 @@ use namespace Lara;
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert, NotesUpdate, Notes> {
-  const dict<string, Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
-    'id' => 0,
-    'body' => '',
-    'subject_type' => null,
-    'subject_id' => null,
-  ];
-
-  <<__LateInit>> public int $id;
-  <<__LateInit>> public string $body;
-  <<__LateInit>> public ?string $subject_type;
-  <<__LateInit>> public ?int $subject_id;
-
-  <<__Override>>
-  protected function writePublicAttribute(
-    string $name,
-    Lara\RawRow $attributes,
-  )[write_props]: Lara\Scalar {
-    switch ($name) {
-      case 'id':
-        if (\HH\Lib\C\contains_key($attributes, 'id')) {
-          $v = $attributes['id'];
-          $this->id = Lara\Value::integer($v);
-        } else {
-          $this->id = 0;
-        }
-        return $this->id;
-      case 'body':
-        if (\HH\Lib\C\contains_key($attributes, 'body')) {
-          $v = $attributes['body'];
-          $this->body = $v as string;
-        } else {
-          $this->body = '';
-        }
-        return $this->body;
-      case 'subject_type':
-        if (\HH\Lib\C\contains_key($attributes, 'subject_type')) {
-          $v = $attributes['subject_type'];
-          $this->subject_type = $v is null ? null : $v as string;
-        } else {
-          $this->subject_type = null;
-        }
-        return $this->subject_type;
-      case 'subject_id':
-        if (\HH\Lib\C\contains_key($attributes, 'subject_id')) {
-          $v = $attributes['subject_id'];
-          $this->subject_id = $v is null ? null : Lara\Value::integer($v);
-        } else {
-          $this->subject_id = null;
-        }
-        return $this->subject_id;
-      default:
-        return null;
-    }
-  }
-
-  const vec<string> INSTANCE_PRIMARY_KEY = vec['id'];
-  const vec<string> INSTANCE_UPDATE_FIELDS =
-    vec['body', 'subject_type', 'subject_id'];
-
-  public function __construct(
-    Lara\Executor $db,
-    ?NotesInsert $attributes = null,
-  ) {
-    parent::__construct($db);
-    if ($attributes is nonnull) $this->assignAttributes($attributes);
-  }
-
-  protected function column<T>(
-    \HH\EnumClass\Label<NotesFields, Lara\Column<T>> $key,
-  ): Lara\Column<T> {
-    return NotesFields::valueOf($key);
-  }
-
-  public function getCasts(): dict<string, string> {
-    return dict[
-      'id' => 'int',
-      'body' => 'string',
-      'subject_type' => 'string',
-      'subject_id' => 'int',
+    const dict<string, Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
+        'id' => 0,
+        'body' => '',
+        'subject_type' => null,
+        'subject_id' => null,
     ];
-  }
 
-  protected function castAttribute(string $key, mixed $value): mixed {
-    if ($value is null) return null;
-    switch ($key) {
-      case 'id':
-        return NotesFields::id->read(dict['id' => $value]);
-      case 'body':
-        return NotesFields::body->read(dict['body' => $value]);
-      case 'subject_type':
-        return NotesFields::subject_type->read(dict['subject_type' => $value]);
-      case 'subject_id':
-        return NotesFields::subject_id->read(dict['subject_id' => $value]);
-      default:
-        return $value;
+    <<__LateInit>> public int $id;
+    <<__LateInit>> public string $body;
+    <<__LateInit>> public ?string $subject_type;
+    <<__LateInit>> public ?int $subject_id;
+
+    <<__Override>>
+    protected function writePublicAttribute(
+        string $name,
+        Lara\RawRow $attributes,
+    )[write_props]: Lara\Scalar {
+        switch ($name) {
+            case 'id':
+                if (\HH\Lib\C\contains_key($attributes, 'id')) {
+                    $v = $attributes['id'];
+                    $this->id = Lara\Value::integer($v);
+                } else {
+                    $this->id = 0;
+                }
+                return $this->id;
+            case 'body':
+                if (\HH\Lib\C\contains_key($attributes, 'body')) {
+                    $v = $attributes['body'];
+                    $this->body = $v as string;
+                } else {
+                    $this->body = '';
+                }
+                return $this->body;
+            case 'subject_type':
+                if (\HH\Lib\C\contains_key($attributes, 'subject_type')) {
+                    $v = $attributes['subject_type'];
+                    $this->subject_type = $v is null ? null : $v as string;
+                } else {
+                    $this->subject_type = null;
+                }
+                return $this->subject_type;
+            case 'subject_id':
+                if (\HH\Lib\C\contains_key($attributes, 'subject_id')) {
+                    $v = $attributes['subject_id'];
+                    $this->subject_id =
+                        $v is null ? null : Lara\Value::integer($v);
+                } else {
+                    $this->subject_id = null;
+                }
+                return $this->subject_id;
+            default:
+                return null;
+        }
     }
-  }
 
-  const bool TIMESTAMPS = false;
-  const ?string CREATED_AT = null;
-  const ?string UPDATED_AT = null;
+    const vec<string> INSTANCE_PRIMARY_KEY = vec['id'];
+    const vec<string> INSTANCE_UPDATE_FIELDS =
+        vec['body', 'subject_type', 'subject_id'];
+
+    public function __construct(
+        Lara\Executor $db,
+        ?NotesInsert $attributes = null,
+    ) {
+        parent::__construct($db);
+        if ($attributes is nonnull) $this->assignAttributes($attributes);
+    }
+
+    protected function column<T>(
+        \HH\EnumClass\Label<NotesFields, Lara\Column<T>> $key,
+    ): Lara\Column<T> {
+        return NotesFields::valueOf($key);
+    }
+
+    public function getCasts(): dict<string, string> {
+        return dict[
+            'id' => 'int',
+            'body' => 'string',
+            'subject_type' => 'string',
+            'subject_id' => 'int',
+        ];
+    }
+
+    protected function castAttribute(string $key, mixed $value): mixed {
+        if ($value is null) return null;
+        switch ($key) {
+            case 'id':
+                return NotesFields::id->read(dict['id' => $value]);
+            case 'body':
+                return NotesFields::body->read(dict['body' => $value]);
+            case 'subject_type':
+                return NotesFields::subject_type->read(
+                    dict['subject_type' => $value],
+                );
+            case 'subject_id':
+                return
+                    NotesFields::subject_id->read(dict['subject_id' => $value]);
+            default:
+                return $value;
+        }
+    }
+
+    const bool TIMESTAMPS = false;
+    const ?string CREATED_AT = null;
+    const ?string UPDATED_AT = null;
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getTable(): string { return 'notes'; }
@@ -116,539 +120,571 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getKey(): ?int {
-    $attributes = $this->getAttributes();
-    return
-      ($attributes['id'] ?? null) is null ? null : $this->getAttribute(#id);
-  }
+        $attributes = $this->getAttributes();
+        return ($attributes['id'] ?? null) is null
+            ? null
+            : $this->getAttribute(#id);
+    }
 
-  private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
-    Notes,
-  > $eventListeners = dict[];
+    private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+        Notes,
+    > $eventListeners = dict[];
 
-  <<__Override>>
-  protected static function getModelEventListeners(
-  ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Notes> {
-    return self::$eventListeners;
-  }
+    <<__Override>>
+    protected static function getModelEventListeners(
+    ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Notes> {
+        return self::$eventListeners;
+    }
 
-  <<__Override>>
-  protected static function setModelEventListeners(
-    \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Notes> $listeners,
-  ): void {
-    self::$eventListeners = $listeners;
-  }
+    <<__Override>>
+    protected static function setModelEventListeners(
+        \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Notes>
+            $listeners,
+    ): void {
+        self::$eventListeners = $listeners;
+    }
 
-  <<__Override>>
-  protected function modelForEvent(): Notes {
-    return $this;
-  }
+    <<__Override>>
+    protected function modelForEvent(): Notes {
+        return $this;
+    }
 
-  protected static dict<
-    string,
-    dict<string, \Illuminate\Database\Eloquent\GlobalScope<NotesFields, Notes>>,
-  > $globalScopes = dict[];
+    protected static dict<string, dict<
+        string,
+        \Illuminate\Database\Eloquent\GlobalScope<NotesFields, Notes>,
+    >> $globalScopes = dict[];
 
-  <<__Override>>
-  public static function getAllGlobalScopes(): dict<
-    string,
-    dict<string, \Illuminate\Database\Eloquent\GlobalScope<NotesFields, Notes>>,
-  > {
-    return static::$globalScopes;
-  }
+    <<__Override>>
+    public static function getAllGlobalScopes(): dict<string, dict<
+        string,
+        \Illuminate\Database\Eloquent\GlobalScope<NotesFields, Notes>,
+    >> {
+        return static::$globalScopes;
+    }
 
-  <<__Override>>
-  public static function setAllGlobalScopes(
-    dict<string, dict<
-      string,
-      \Illuminate\Database\Eloquent\GlobalScope<NotesFields, Notes>,
-    >> $scopes,
-  ): void {
-    static::$globalScopes = $scopes;
-  }
+    <<__Override>>
+    public static function setAllGlobalScopes(
+        dict<string, dict<
+            string,
+            \Illuminate\Database\Eloquent\GlobalScope<NotesFields, Notes>,
+        >> $scopes,
+    ): void {
+        static::$globalScopes = $scopes;
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQuery(): NotesQuery {
-    return $this->registerGlobalScopes($this->newQueryWithoutScopes());
-  }
+        return $this->registerGlobalScopes($this->newQueryWithoutScopes());
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newModelQuery(): NotesQuery {
-    return new NotesQuery($this->connection, $this);
-  }
+        return new NotesQuery($this->connection, $this);
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryWithoutScopes(): NotesQuery {
-    return $this->newModelQuery();
-  }
+        return $this->newModelQuery();
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<NotesFields, Notes> $scope): NotesQuery {
-    return $this->newQuery()->withoutGlobalScope($scope);
-  }
+        return $this->newQuery()->withoutGlobalScope($scope);
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryWithoutRelationships(): NotesQuery {
-    return $this->registerGlobalScopes($this->newModelQuery());
-  }
+        return $this->registerGlobalScopes($this->newModelQuery());
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function toRow(): NotesRow {
-    return shape(
-      'id' => $this->getAttribute(#id),
-      'body' => $this->getAttribute(#body),
-      'subject_type' => $this->getAttribute(#subject_type),
-      'subject_id' => $this->getAttribute(#subject_id),
-    );
-  }
+        return shape(
+            'id' => $this->getAttribute(#id),
+            'body' => $this->getAttribute(#body),
+            'subject_type' => $this->getAttribute(#subject_type),
+            'subject_id' => $this->getAttribute(#subject_id),
+        );
+    }
 
-  <<__Override>>
-  protected function defaultFillable(): vec<string> {
-    return vec['id', 'body', 'subject_type', 'subject_id'];
-  }
+    <<__Override>>
+    protected function defaultFillable(): vec<string> {
+        return vec['id', 'body', 'subject_type', 'subject_id'];
+    }
 
-  <<__Override>>
-  protected function isGuardableColumn(string $key): bool {
-    return \HH\Lib\C\contains(NotesQuery::FIELDS, $key);
-  }
+    <<__Override>>
+    protected function isGuardableColumn(string $key): bool {
+        return \HH\Lib\C\contains(NotesQuery::FIELDS, $key);
+    }
 
-  public function fill(NotesUpdate $attributes): this {
-    $this->assignAttributes($attributes);
-    return $this;
-  }
+    public function fill(NotesUpdate $attributes): this {
+        $this->assignAttributes($attributes);
+        return $this;
+    }
 
-  <<__Override>>
-  protected function fillForUpdate(NotesUpdate $attributes): keyset<string> {
-    return $this->assignAttributes($attributes);
-  }
+    <<__Override>>
+    protected function fillForUpdate(NotesUpdate $attributes): keyset<string> {
+        return $this->assignAttributes($attributes);
+    }
 
-  private function assignAttributes(
-    shape(
-      ?'id' => int,
-      ?'body' => string,
-      ?'subject_type' => ?string,
-      ?'subject_id' => ?int,
-    ) $attributes,
-  ): keyset<string> {
-    return $this->fillAttributes(
-      Shapes::toDict($attributes),
-      $key ==> {
-        switch ($key) {
-          case 'id':
-            invariant(
-              Shapes::keyExists($attributes, 'id'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#id, $attributes['id']);
-            break;
-          case 'body':
-            invariant(
-              Shapes::keyExists($attributes, 'body'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#body, $attributes['body']);
-            break;
-          case 'subject_type':
-            invariant(
-              Shapes::keyExists($attributes, 'subject_type'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#subject_type, $attributes['subject_type']);
-            break;
-          case 'subject_id':
-            invariant(
-              Shapes::keyExists($attributes, 'subject_id'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#subject_id, $attributes['subject_id']);
-            break;
-          default:
-            throw
-              new \InvalidArgumentException('Unknown model attribute '.$key);
-        }
-      },
-    );
-  }
+    private function assignAttributes(
+        shape(
+            ?'id' => int,
+            ?'body' => string,
+            ?'subject_type' => ?string,
+            ?'subject_id' => ?int,
+        ) $attributes,
+    ): keyset<string> {
+        return $this->fillAttributes(
+            Shapes::toDict($attributes),
+            $key ==> {
+                switch ($key) {
+                    case 'id':
+                        invariant(
+                            Shapes::keyExists($attributes, 'id'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(#id, $attributes['id']);
+                        break;
+                    case 'body':
+                        invariant(
+                            Shapes::keyExists($attributes, 'body'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(#body, $attributes['body']);
+                        break;
+                    case 'subject_type':
+                        invariant(
+                            Shapes::keyExists($attributes, 'subject_type'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(
+                            #subject_type,
+                            $attributes['subject_type'],
+                        );
+                        break;
+                    case 'subject_id':
+                        invariant(
+                            Shapes::keyExists($attributes, 'subject_id'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(
+                            #subject_id,
+                            $attributes['subject_id'],
+                        );
+                        break;
+                    default:
+                        throw new \InvalidArgumentException(
+                            'Unknown model attribute '.$key,
+                        );
+                }
+            },
+        );
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<int> $ids): NotesQuery {
-    $query = $this->newQueryWithoutScopes();
-    return
-      $ids is vec<_> ? $query->whereIn(#id, $ids) : $query->where(#id, $ids);
-  }
+        $query = $this->newQueryWithoutScopes();
+        return $ids is vec<_>
+            ? $query->whereIn(#id, $ids)
+            : $query->where(#id, $ids);
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
   <<__NeedsConcrete>>
-  public static async function create(
-    Lara\Executor $db,
-    NotesInsert $attributes,
-  ): Awaitable<Notes> {
-    $model = new static($db, $attributes);
-    await $model->save();
-    return $model;
-  }
+    public static async function create(
+        Lara\Executor $db,
+        NotesInsert $attributes,
+    ): Awaitable<Notes> {
+        $model = new static($db, $attributes);
+        await $model->save();
+        return $model;
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
   <<__NeedsConcrete>>
-  public static function find(Lara\Executor $db, int $id): Awaitable<?Notes> {
-    return static::query($db)->find($id);
-  }
-
-  protected function setKeysForSaveQuery(): Lara\Sql {
-    return $this->keysForAttributes($this->getRawOriginal());
-  }
-
-  private function keysForAttributes(
-    dict<string, Lara\Scalar> $stored,
-  ): Lara\Sql {
-    $attributes = $this->getAttributes();
-    return Lara\Sql::allOf(vec[
-      Lara\Sql::compare(
-        'id',
-        Lara\Comparison::EQ,
-        $stored['id'] ?? $attributes['id'] ?? null,
-      ),
-    ]);
-  }
-
-  protected async function performInsert(): Awaitable<void> {
-    $attributes = $this->getAttributes();
-    await Lara\Writes::insert($this->connection, 'notes', vec[$attributes]);
-    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
-    invariant($row is nonnull, 'Inserted model was not found');
-    $this->setRawAttributes($row);
-  }
-
-  <<__Override>>
-  protected async function performUpdate(
-    dict<string, Lara\Scalar> $attributes,
-  ): Awaitable<?Lara\RawRow> {
-    $keys = $this->setKeysForSaveQuery();
-    $updatedKeys = $this->keysForAttributes(
-      \HH\Lib\Dict\merge($this->getRawOriginal(), $attributes),
-    );
-    if (!\HH\Lib\C\is_empty($attributes)) {
-      $sql = Lara\Sql::raw('UPDATE ')->then(Lara\Sql::identifier('notes'))
-        ->then(Lara\Sql::raw(' SET '))
-        ->then(Lara\Writes::assignments($attributes))
-        ->then(Lara\Sql::raw(' WHERE '))
-        ->then($keys);
-      await $this->connection->execute($sql);
+    public static function find(Lara\Executor $db, int $id): Awaitable<?Notes> {
+        return static::query($db)->find($id);
     }
-    return await $this->findStoredRow($updatedKeys);
-  }
 
-  protected async function performDeleteOnModel(): Awaitable<void> {
-    await $this->newModelQuery()
-      ->whereRaw($this->setKeysForSaveQuery())
-      ->delete();
-  }
+    protected function setKeysForSaveQuery(): Lara\Sql {
+        return $this->keysForAttributes($this->getRawOriginal());
+    }
 
-  private async function findStoredRow(
-    Lara\Sql $keys,
-  ): Awaitable<?Lara\RawRow> {
-    $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
-    $rows = (await $this->connection->execute($select))['rows'];
-    return $rows[0] ?? null;
-  }
+    private function keysForAttributes(
+        dict<string, Lara\Scalar> $stored,
+    ): Lara\Sql {
+        $attributes = $this->getAttributes();
+        return Lara\Sql::allOf(vec[
+            Lara\Sql::compare(
+                'id',
+                Lara\Comparison::EQ,
+                $stored['id'] ?? $attributes['id'] ?? null,
+            ),
+        ]);
+    }
 
-  public async function fresh(): Awaitable<?this> {
-    if (!$this->exists) return null;
-    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
-    if ($row is null) return null;
-    return await $this->newFromBuilder($row);
-  }
+    protected async function performInsert(): Awaitable<void> {
+        $attributes = $this->getAttributes();
+        await Lara\Writes::insert($this->connection, 'notes', vec[$attributes]);
+        $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+        invariant($row is nonnull, 'Inserted model was not found');
+        $this->setRawAttributes($row);
+    }
 
-  <<__NeedsConcrete>>
-  public static function query(Lara\Executor $db): NotesQuery {
-    return (new static($db))->newQuery();
-  }
+    <<__Override>>
+    protected async function performUpdate(
+        dict<string, Lara\Scalar> $attributes,
+    ): Awaitable<?Lara\RawRow> {
+        $keys = $this->setKeysForSaveQuery();
+        $updatedKeys = $this->keysForAttributes(
+            \HH\Lib\Dict\merge($this->getRawOriginal(), $attributes),
+        );
+        if (!\HH\Lib\C\is_empty($attributes)) {
+            $sql = Lara\Sql::raw('UPDATE ')->then(Lara\Sql::identifier('notes'))
+                ->then(Lara\Sql::raw(' SET '))
+                ->then(Lara\Writes::assignments($attributes))
+                ->then(Lara\Sql::raw(' WHERE '))
+                ->then($keys);
+            await $this->connection->execute($sql);
+        }
+        return await $this->findStoredRow($updatedKeys);
+    }
+
+    protected async function performDeleteOnModel(): Awaitable<void> {
+        await $this->newModelQuery()
+            ->whereRaw($this->setKeysForSaveQuery())
+            ->delete();
+    }
+
+    private async function findStoredRow(
+        Lara\Sql $keys,
+    ): Awaitable<?Lara\RawRow> {
+        $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
+        $rows = (await $this->connection->execute($select))['rows'];
+        return $rows[0] ?? null;
+    }
+
+    public async function fresh(): Awaitable<?this> {
+        if (!$this->exists) return null;
+        $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+        if ($row is null) return null;
+        return await $this->newFromBuilder($row);
+    }
+
+    <<__NeedsConcrete>>
+    public static function query(Lara\Executor $db): NotesQuery {
+        return (new static($db))->newQuery();
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
   <<__NeedsConcrete>>
-  public static function findRow(
-    Lara\Executor $db,
-    int $id,
-  ): Awaitable<?NotesRow> {
-    return Lara\EloquentRows::first(
-      static::query($db)->where(#id, $id),
-      $model ==> $model->toRow(),
-    );
-  }
+    public static function findRow(
+        Lara\Executor $db,
+        int $id,
+    ): Awaitable<?NotesRow> {
+        return Lara\EloquentRows::first(
+            static::query($db)->where(#id, $id),
+            $model ==> $model->toRow(),
+        );
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
   <<__NeedsConcrete>>
-  public static function jobModel(): Lara\JobModel<Notes, int> {
-    return new Lara\JobModel(
-      'notes',
-      (Notes $model) ==> $model->getAttribute(#id),
-      $value ==> $value as int,
-      ($db, $key) ==>
-        (new static($db))->newQueryForRestoration($key)->useWritePdo()->first(),
-    );
-  }
-
-  private static function fields(NotesInsert $row): dict<string, Lara\Scalar> {
-    return Lara\Writes::fields(Shapes::toDict($row), NotesQuery::FIELDS);
-  }
-
-  public static function insert(
-    Lara\Executor $db,
-    NotesInsert $row,
-  ): Awaitable<int> {
-    return Lara\Writes::insert($db, NotesQuery::TABLE, vec[self::fields($row)]);
-  }
-
-  public static function insertMany(
-    Lara\Executor $db,
-    vec<NotesInsert> $rows,
-  ): Awaitable<int> {
-    $values = vec[];
-    foreach ($rows as $row)
-      $values[] = self::fields($row);
-    return Lara\Writes::insert($db, NotesQuery::TABLE, $values);
-  }
-
-  public static function upsert(
-    Lara\Executor $db,
-    NotesInsert $row,
-    NotesUpdate $changes,
-  ): Awaitable<int> {
-    $update =
-      Lara\Writes::fields(Shapes::toDict($changes), NotesQuery::UPDATE_FIELDS);
-    return Lara\Writes::insert(
-      $db,
-      NotesQuery::TABLE,
-      vec[self::fields($row)],
-      $update,
-    );
-  }
-
-  public static async function findSubject(
-    Lara\Executor $db,
-    string $type,
-    int $id,
-  ): Awaitable<?NotesSubject> {
-    switch ($type) {
-      case 'post':
-        $model = await Posts::query($db)->where(#id, $id)->first();
-        return $model is null ? null : new NotesSubjectPost($model);
-      case 'member':
-        $model = await Users::query($db)->where(#id, $id)->first();
-        return $model is null ? null : new NotesSubjectMember($model);
-      default:
-        invariant_violation('Unknown morph type %s', $type);
+    public static function jobModel(): Lara\JobModel<Notes, int> {
+        return new Lara\JobModel(
+            'notes',
+            (Notes $model) ==> $model->getAttribute(#id),
+            $value ==> $value as int,
+            ($db, $key) ==> (new static($db))->newQueryForRestoration($key)
+                ->useWritePdo()
+                ->first(),
+        );
     }
-  }
 
-  public async function subject(): Awaitable<?NotesSubject> {
-    $type = $this->getAttribute(#subject_type);
-    $id = $this->getAttribute(#subject_id);
-    if ($type is null && $id is null) return null;
-    invariant($type is nonnull && $id is nonnull, 'Incomplete polymorphic key');
-    return await self::findSubject($this->getConnection(), $type, $id);
-  }
-
-  public static async function loadSubject(
-    Lara\Executor $db,
-    vec<Notes> $models,
-  ): Awaitable<dict<int, ?NotesSubject>> {
-    $loaded = dict[];
-    $keys = dict[];
-    foreach ($models as $model) {
-      $loaded[$model->getAttribute(#id)] = null;
-      $type = $model->getAttribute(#subject_type);
-      $id = $model->getAttribute(#subject_id);
-      if ($type is null && $id is null) continue;
-      invariant(
-        $type is nonnull && $id is nonnull,
-        'Incomplete polymorphic key',
-      );
-      $keys[$type] ??= keyset[];
-      $keys[$type][] = $id;
+    private static function fields(
+        NotesInsert $row,
+    ): dict<string, Lara\Scalar> {
+        return Lara\Writes::fields(Shapes::toDict($row), NotesQuery::FIELDS);
     }
-    $related = dict[];
-    foreach ($keys as $type => $ids) {
-      switch ($type) {
-        case 'post':
-          $matches_post = dict[];
-          foreach (\HH\Lib\Vec\chunk(vec($ids), 250) as $batch)
-            foreach (
-              await Posts::query($db)->whereIn(#id, $batch)->get() as $parent
+
+    public static function insert(
+        Lara\Executor $db,
+        NotesInsert $row,
+    ): Awaitable<int> {
+        return Lara\Writes::insert(
+            $db,
+            NotesQuery::TABLE,
+            vec[self::fields($row)],
+        );
+    }
+
+    public static function insertMany(
+        Lara\Executor $db,
+        vec<NotesInsert> $rows,
+    ): Awaitable<int> {
+        $values = vec[];
+        foreach ($rows as $row)
+            $values[] = self::fields($row);
+        return Lara\Writes::insert($db, NotesQuery::TABLE, $values);
+    }
+
+    public static function upsert(
+        Lara\Executor $db,
+        NotesInsert $row,
+        NotesUpdate $changes,
+    ): Awaitable<int> {
+        $update = Lara\Writes::fields(
+            Shapes::toDict($changes),
+            NotesQuery::UPDATE_FIELDS,
+        );
+        return Lara\Writes::insert(
+            $db,
+            NotesQuery::TABLE,
+            vec[self::fields($row)],
+            $update,
+        );
+    }
+
+    public static async function findSubject(
+        Lara\Executor $db,
+        string $type,
+        int $id,
+    ): Awaitable<?NotesSubject> {
+        switch ($type) {
+            case 'post':
+                $model = await Posts::query($db)->where(#id, $id)->first();
+                return $model is null ? null : new NotesSubjectPost($model);
+            case 'member':
+                $model = await Users::query($db)->where(#id, $id)->first();
+                return $model is null ? null : new NotesSubjectMember($model);
+            default:
+                invariant_violation('Unknown morph type %s', $type);
+        }
+    }
+
+    public async function subject(): Awaitable<?NotesSubject> {
+        $type = $this->getAttribute(#subject_type);
+        $id = $this->getAttribute(#subject_id);
+        if ($type is null && $id is null) return null;
+        invariant(
+            $type is nonnull && $id is nonnull,
+            'Incomplete polymorphic key',
+        );
+        return await self::findSubject($this->getConnection(), $type, $id);
+    }
+
+    public static async function loadSubject(
+        Lara\Executor $db,
+        vec<Notes> $models,
+    ): Awaitable<dict<int, ?NotesSubject>> {
+        $loaded = dict[];
+        $keys = dict[];
+        foreach ($models as $model) {
+            $loaded[$model->getAttribute(#id)] = null;
+            $type = $model->getAttribute(#subject_type);
+            $id = $model->getAttribute(#subject_id);
+            if ($type is null && $id is null) continue;
+            invariant(
+                $type is nonnull && $id is nonnull,
+                'Incomplete polymorphic key',
+            );
+            $keys[$type] ??= keyset[];
+            $keys[$type][] = $id;
+        }
+        $related = dict[];
+        foreach ($keys as $type => $ids) {
+            switch ($type) {
+                case 'post':
+                    $matches_post = dict[];
+                    foreach (\HH\Lib\Vec\chunk(vec($ids), 250) as $batch)
+                        foreach (
+                            await Posts::query($db)->whereIn(#id, $batch)
+                                ->get() as $parent
+                        )
+                            $matches_post[$parent->getAttribute(#id)] =
+                                new NotesSubjectPost($parent);
+                    $related[$type] = $matches_post;
+                    break;
+                case 'member':
+                    $matches_member = dict[];
+                    foreach (\HH\Lib\Vec\chunk(vec($ids), 250) as $batch)
+                        foreach (
+                            await Users::query($db)->whereIn(#id, $batch)
+                                ->get() as $parent
+                        )
+                            $matches_member[$parent->getAttribute(#id)] =
+                                new NotesSubjectMember($parent);
+                    $related[$type] = $matches_member;
+                    break;
+                default:
+                    invariant_violation('Unknown morph type %s', $type);
+            }
+        }
+        foreach ($models as $model) {
+            $type = $model->getAttribute(#subject_type);
+            $id = $model->getAttribute(#subject_id);
+            if ($type is null || $id is null) continue;
+            $loaded[$model->getAttribute(#id)] = $related[$type][$id] ?? null;
+        }
+        return $loaded;
+    }
+
+    public static function subjectKeys(?NotesSubject $parent): (?string, ?int) {
+        if ($parent is null) return tuple(null, null);
+        if ($parent is NotesSubjectPost)
+            return tuple('post', $parent->model->getAttribute(#id));
+        return tuple('member', $parent->model->getAttribute(#id));
+    }
+
+    public static function withSubject(
+        NotesSubjectInsert $row,
+        ?NotesSubject $parent,
+    ): NotesInsert {
+        list($type, $key) = self::subjectKeys($parent);
+        $row['subject_type'] = $type;
+        $row['subject_id'] = $key;
+        return $row;
+    }
+
+    public static function subjectChanges(?NotesSubject $parent): NotesUpdate {
+        list($type, $key) = self::subjectKeys($parent);
+        return shape('subject_type' => $type, 'subject_id' => $key);
+    }
+
+    public function linkedPosts(): PostsQuery {
+        $ids = (
+            new \Illuminate\Database\Query\Builder(
+                'note_links',
+                vec[Lara\Sql::identifier('linked_id')],
             )
-              $matches_post[$parent->getAttribute(#id)] =
-                new NotesSubjectPost($parent);
-          $related[$type] = $matches_post;
-          break;
-        case 'member':
-          $matches_member = dict[];
-          foreach (\HH\Lib\Vec\chunk(vec($ids), 250) as $batch)
+        )
+            ->where(Lara\Sql::compare(
+                'note_id',
+                Lara\Comparison::EQ,
+                $this->getAttribute(#id),
+            ))
+            ->where(
+                Lara\Sql::compare('linked_type', Lara\Comparison::EQ, 'post'),
+            );
+        return Posts::query($this->getConnection())->whereInQuery(#id, $ids);
+    }
+
+    public static async function loadLinkedPosts(
+        Lara\Executor $db,
+        vec<Notes> $parents,
+    ): Awaitable<dict<int, vec<Posts>>> {
+        $groups = dict[];
+        foreach ($parents as $parent)
+            $groups[$parent->getAttribute(#id)] = vec[];
+        $links = vec[];
+        $keys = keyset[];
+        foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
             foreach (
-              await Users::query($db)->whereIn(#id, $batch)->get() as $parent
+                await NoteLinks::query($db)->where(#linked_type, 'post')
+                    ->whereIn(#note_id, $batch)
+                    ->get() as $link
+            ) {
+                $key = $link->getAttribute(#linked_id);
+                $links[] = tuple($link->getAttribute(#note_id), $key);
+                $keys[] = $key;
+            }
+        }
+        $related = dict[];
+        foreach (\HH\Lib\Vec\chunk(vec($keys), 250) as $batch)
+            foreach (
+                await Posts::query($db)->whereIn(#id, $batch)->get() as $item
+            ) {
+                $key = $item->getAttribute(#id);
+                $related[$key] ??= vec[];
+                $related[$key][] = $item;
+            }
+        foreach ($links as list($owner, $key)) {
+            foreach ($related[$key] ?? vec[] as $item)
+                $groups[$owner][] = $item;
+        }
+        return $groups;
+    }
+
+    public function linkedPostsLinks(
+    ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<int> {
+        return new \Illuminate\Database\Eloquent\Relations\BelongsToMany(
+            'notes',
+            'id',
+            $this->getAttribute(#id),
+            'note_links',
+            'note_id',
+            'linked_id',
+            Lara\Value::integer<>,
+            tuple('linked_type', 'post'),
+        );
+    }
+
+    public function linkedMembers(): UsersQuery {
+        $ids = (
+            new \Illuminate\Database\Query\Builder(
+                'note_links',
+                vec[Lara\Sql::identifier('linked_id')],
             )
-              $matches_member[$parent->getAttribute(#id)] =
-                new NotesSubjectMember($parent);
-          $related[$type] = $matches_member;
-          break;
-        default:
-          invariant_violation('Unknown morph type %s', $type);
-      }
+        )
+            ->where(Lara\Sql::compare(
+                'note_id',
+                Lara\Comparison::EQ,
+                $this->getAttribute(#id),
+            ))
+            ->where(
+                Lara\Sql::compare('linked_type', Lara\Comparison::EQ, 'member'),
+            );
+        return Users::query($this->getConnection())->whereInQuery(#id, $ids);
     }
-    foreach ($models as $model) {
-      $type = $model->getAttribute(#subject_type);
-      $id = $model->getAttribute(#subject_id);
-      if ($type is null || $id is null) continue;
-      $loaded[$model->getAttribute(#id)] = $related[$type][$id] ?? null;
+
+    public static async function loadLinkedMembers(
+        Lara\Executor $db,
+        vec<Notes> $parents,
+    ): Awaitable<dict<int, vec<Users>>> {
+        $groups = dict[];
+        foreach ($parents as $parent)
+            $groups[$parent->getAttribute(#id)] = vec[];
+        $links = vec[];
+        $keys = keyset[];
+        foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
+            foreach (
+                await NoteLinks::query($db)->where(#linked_type, 'member')
+                    ->whereIn(#note_id, $batch)
+                    ->get() as $link
+            ) {
+                $key = $link->getAttribute(#linked_id);
+                $links[] = tuple($link->getAttribute(#note_id), $key);
+                $keys[] = $key;
+            }
+        }
+        $related = dict[];
+        foreach (\HH\Lib\Vec\chunk(vec($keys), 250) as $batch)
+            foreach (
+                await Users::query($db)->whereIn(#id, $batch)->get() as $item
+            ) {
+                $key = $item->getAttribute(#id);
+                $related[$key] ??= vec[];
+                $related[$key][] = $item;
+            }
+        foreach ($links as list($owner, $key)) {
+            foreach ($related[$key] ?? vec[] as $item)
+                $groups[$owner][] = $item;
+        }
+        return $groups;
     }
-    return $loaded;
-  }
 
-  public static function subjectKeys(?NotesSubject $parent): (?string, ?int) {
-    if ($parent is null) return tuple(null, null);
-    if ($parent is NotesSubjectPost)
-      return tuple('post', $parent->model->getAttribute(#id));
-    return tuple('member', $parent->model->getAttribute(#id));
-  }
-
-  public static function withSubject(
-    NotesSubjectInsert $row,
-    ?NotesSubject $parent,
-  ): NotesInsert {
-    list($type, $key) = self::subjectKeys($parent);
-    $row['subject_type'] = $type;
-    $row['subject_id'] = $key;
-    return $row;
-  }
-
-  public static function subjectChanges(?NotesSubject $parent): NotesUpdate {
-    list($type, $key) = self::subjectKeys($parent);
-    return shape('subject_type' => $type, 'subject_id' => $key);
-  }
-
-  public function linkedPosts(): PostsQuery {
-    $ids = (
-      new \Illuminate\Database\Query\Builder(
-        'note_links',
-        vec[Lara\Sql::identifier('linked_id')],
-      )
-    )
-      ->where(Lara\Sql::compare(
-        'note_id',
-        Lara\Comparison::EQ,
-        $this->getAttribute(#id),
-      ))
-      ->where(Lara\Sql::compare('linked_type', Lara\Comparison::EQ, 'post'));
-    return Posts::query($this->getConnection())->whereInQuery(#id, $ids);
-  }
-
-  public static async function loadLinkedPosts(
-    Lara\Executor $db,
-    vec<Notes> $parents,
-  ): Awaitable<dict<int, vec<Posts>>> {
-    $groups = dict[];
-    foreach ($parents as $parent)
-      $groups[$parent->getAttribute(#id)] = vec[];
-    $links = vec[];
-    $keys = keyset[];
-    foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
-      foreach (
-        await NoteLinks::query($db)->where(#linked_type, 'post')
-          ->whereIn(#note_id, $batch)
-          ->get() as $link
-      ) {
-        $key = $link->getAttribute(#linked_id);
-        $links[] = tuple($link->getAttribute(#note_id), $key);
-        $keys[] = $key;
-      }
+    public function linkedMembersLinks(
+    ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<int> {
+        return new \Illuminate\Database\Eloquent\Relations\BelongsToMany(
+            'notes',
+            'id',
+            $this->getAttribute(#id),
+            'note_links',
+            'note_id',
+            'linked_id',
+            Lara\Value::integer<>,
+            tuple('linked_type', 'member'),
+        );
     }
-    $related = dict[];
-    foreach (\HH\Lib\Vec\chunk(vec($keys), 250) as $batch)
-      foreach (await Posts::query($db)->whereIn(#id, $batch)->get() as $item) {
-        $key = $item->getAttribute(#id);
-        $related[$key] ??= vec[];
-        $related[$key][] = $item;
-      }
-    foreach ($links as list($owner, $key)) {
-      foreach ($related[$key] ?? vec[] as $item)
-        $groups[$owner][] = $item;
-    }
-    return $groups;
-  }
-
-  public function linkedPostsLinks(
-  ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<int> {
-    return new \Illuminate\Database\Eloquent\Relations\BelongsToMany(
-      'notes',
-      'id',
-      $this->getAttribute(#id),
-      'note_links',
-      'note_id',
-      'linked_id',
-      Lara\Value::integer<>,
-      tuple('linked_type', 'post'),
-    );
-  }
-
-  public function linkedMembers(): UsersQuery {
-    $ids = (
-      new \Illuminate\Database\Query\Builder(
-        'note_links',
-        vec[Lara\Sql::identifier('linked_id')],
-      )
-    )
-      ->where(Lara\Sql::compare(
-        'note_id',
-        Lara\Comparison::EQ,
-        $this->getAttribute(#id),
-      ))
-      ->where(Lara\Sql::compare('linked_type', Lara\Comparison::EQ, 'member'));
-    return Users::query($this->getConnection())->whereInQuery(#id, $ids);
-  }
-
-  public static async function loadLinkedMembers(
-    Lara\Executor $db,
-    vec<Notes> $parents,
-  ): Awaitable<dict<int, vec<Users>>> {
-    $groups = dict[];
-    foreach ($parents as $parent)
-      $groups[$parent->getAttribute(#id)] = vec[];
-    $links = vec[];
-    $keys = keyset[];
-    foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
-      foreach (
-        await NoteLinks::query($db)->where(#linked_type, 'member')
-          ->whereIn(#note_id, $batch)
-          ->get() as $link
-      ) {
-        $key = $link->getAttribute(#linked_id);
-        $links[] = tuple($link->getAttribute(#note_id), $key);
-        $keys[] = $key;
-      }
-    }
-    $related = dict[];
-    foreach (\HH\Lib\Vec\chunk(vec($keys), 250) as $batch)
-      foreach (await Users::query($db)->whereIn(#id, $batch)->get() as $item) {
-        $key = $item->getAttribute(#id);
-        $related[$key] ??= vec[];
-        $related[$key][] = $item;
-      }
-    foreach ($links as list($owner, $key)) {
-      foreach ($related[$key] ?? vec[] as $item)
-        $groups[$owner][] = $item;
-    }
-    return $groups;
-  }
-
-  public function linkedMembersLinks(
-  ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<int> {
-    return new \Illuminate\Database\Eloquent\Relations\BelongsToMany(
-      'notes',
-      'id',
-      $this->getAttribute(#id),
-      'note_links',
-      'note_id',
-      'linked_id',
-      Lara\Value::integer<>,
-      tuple('linked_type', 'member'),
-    );
-  }
 }

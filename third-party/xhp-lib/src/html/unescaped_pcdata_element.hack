@@ -24,27 +24,30 @@ namespace Facebook\XHP\HTML;
  */
 <<__Sealed(script::class, style::class)>>
 abstract xhp class unescaped_pcdata_element
-  extends pcdata_element
-  implements \Facebook\XHP\UnsafeRenderable {
+    extends pcdata_element
+    implements \Facebook\XHP\UnsafeRenderable {
 
-  <<__Override>>
-  protected async function stringifyAsync(): Awaitable<string> {
-    $buf = $this->renderBaseAttrs().'>';
-    foreach ($this->getChildren() as $child) {
-      $buf .= $this->requireString($child);
+    <<__Override>>
+    protected async function stringifyAsync(): Awaitable<string> {
+        $buf = $this->renderBaseAttrs().'>';
+        foreach ($this->getChildren() as $child) {
+            $buf .= $this->requireString($child);
+        }
+        $buf .= '</'.$this->tagName.'>';
+        return $buf;
     }
-    $buf .= '</'.$this->tagName.'>';
-    return $buf;
-  }
 
-  private function requireString(mixed $child): string {
-    if (!($child is string)) {
-      throw new \Facebook\XHP\ClassException($this, 'Child must be a string');
+    private function requireString(mixed $child): string {
+        if (!($child is string)) {
+            throw new \Facebook\XHP\ClassException(
+                $this,
+                'Child must be a string',
+            );
+        }
+        return $child;
     }
-    return $child;
-  }
 
-  final public async function toHTMLStringAsync(): Awaitable<string> {
-    return await $this->stringifyAsync();
-  }
+    final public async function toHTMLStringAsync(): Awaitable<string> {
+        return await $this->stringifyAsync();
+    }
 }

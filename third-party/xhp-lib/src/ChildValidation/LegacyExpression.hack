@@ -10,5 +10,5 @@
 namespace Facebook\XHP\ChildValidation;
 
 interface LegacyExpression extends Constraint {
-  public function legacySerialize(): (LegacyExpressionType, mixed, mixed);
+    public function legacySerialize(): (LegacyExpressionType, mixed, mixed);
 }

@@ -10,14 +10,14 @@
 namespace Facebook\XHP\HTML;
 
 final xhp class menuitem extends singleton {
-  attribute
-    bool checked,
-    string command,
-    bool default,
-    bool disabled,
-    string label,
-    string icon,
-    string radiogroup,
-    enum {'checkbox', 'command', 'radio'} type;
-  protected string $tagName = 'menuitem';
+    attribute
+        bool checked,
+        string command,
+        bool default,
+        bool disabled,
+        string label,
+        string icon,
+        string radiogroup,
+        enum {'checkbox', 'command', 'radio'} type;
+    protected string $tagName = 'menuitem';
 }

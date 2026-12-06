@@ -10,6 +10,6 @@
 namespace Facebook\XHP\ChildValidation;
 
 final class AtLeastOneOf<T as Constraint> extends QuantifierConstraint<T> {
-  const LegacyExpressionType LEGACY_EXPRESSION_TYPE =
-    LegacyExpressionType::AT_LEAST_ONE;
+    const LegacyExpressionType LEGACY_EXPRESSION_TYPE =
+        LegacyExpressionType::AT_LEAST_ONE;
 }

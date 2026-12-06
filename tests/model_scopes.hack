@@ -6,277 +6,298 @@ use namespace Illuminate\Database\Eloquent;
 use namespace Lara;
 
 final class VisibleUserScope
-  implements Eloquent\Scope<Models\UsersFields, Models\Users> {
-  public function apply(
-    Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
-    Models\Users $model,
-  ): void {
-    invariant($model->getTable() === 'users', 'The scope receives its model');
-    $builder->anyOf(
-      $query ==> $query
-        ->where(#score, 9, Lara\Comparison::GT)
-        ->where(#name, 'Special'),
-    );
-  }
+    implements Eloquent\Scope<Models\UsersFields, Models\Users> {
+    public function apply(
+        Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
+        Models\Users $model,
+    ): void {
+        invariant(
+            $model->getTable() === 'users',
+            'The scope receives its model',
+        );
+        $builder->anyOf(
+            $query ==> $query
+                ->where(#score, 9, Lara\Comparison::GT)
+                ->where(#name, 'Special'),
+        );
+    }
 }
 
 final class OtherScopedUser extends Models\Users {}
 
 <<__EntryPoint>>
 async function model_scope_tests(): Awaitable<void> {
-  $db = await (
-    \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
-      ? \App\connect()
-      : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:')
-  );
-  $previousScopes = Models\Users::getAllGlobalScopes();
-  try {
-    await $db->execute(Lara\Sql::raw(
-      'CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, name VARCHAR(120) NOT NULL, email VARCHAR(255) NOT NULL, bio TEXT, score INTEGER NOT NULL DEFAULT 0)',
-    ));
-    await Models\Users::insertMany($db, vec[
-      shape(
-        'id' => 1,
-        'name' => 'Visible',
-        'email' => 'a@example.org',
-        'bio' => 'contact',
-        'score' => 20,
-      ),
-      shape(
-        'id' => 2,
-        'name' => 'Hidden',
-        'email' => 'b@example.org',
-        'bio' => 'contact',
-        'score' => 0,
-      ),
-      shape(
-        'id' => 3,
-        'name' => 'Special',
-        'email' => 'c@example.org',
-        'bio' => null,
-        'score' => 0,
-      ),
-      shape(
-        'id' => 4,
-        'name' => 'Special',
-        'email' => 'd@example.org',
-        'bio' => 'contact',
-        'score' => 0,
-      ),
-    ]);
-    await global_scope_reads($db);
-    await global_scope_restoration($db);
-    echo "Eloquent global scopes and unscoped restoration passed\n";
-  } finally {
-    Models\Users::setAllGlobalScopes($previousScopes);
-    await $db->close();
-  }
+    $db = await (
+        \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
+            ? \App\connect()
+            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
+                ':memory:',
+            )
+    );
+    $previousScopes = Models\Users::getAllGlobalScopes();
+    try {
+        await $db->execute(Lara\Sql::raw(
+            'CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, name VARCHAR(120) NOT NULL, email VARCHAR(255) NOT NULL, bio TEXT, score INTEGER NOT NULL DEFAULT 0)',
+        ));
+        await Models\Users::insertMany($db, vec[
+            shape(
+                'id' => 1,
+                'name' => 'Visible',
+                'email' => 'a@example.org',
+                'bio' => 'contact',
+                'score' => 20,
+            ),
+            shape(
+                'id' => 2,
+                'name' => 'Hidden',
+                'email' => 'b@example.org',
+                'bio' => 'contact',
+                'score' => 0,
+            ),
+            shape(
+                'id' => 3,
+                'name' => 'Special',
+                'email' => 'c@example.org',
+                'bio' => null,
+                'score' => 0,
+            ),
+            shape(
+                'id' => 4,
+                'name' => 'Special',
+                'email' => 'd@example.org',
+                'bio' => 'contact',
+                'score' => 0,
+            ),
+        ]);
+        await global_scope_reads($db);
+        await global_scope_restoration($db);
+        echo "Eloquent global scopes and unscoped restoration passed\n";
+    } finally {
+        Models\Users::setAllGlobalScopes($previousScopes);
+        await $db->close();
+    }
 }
 
 async function global_scope_reads(Lara\Executor $db): Awaitable<void> {
-  $visible = new VisibleUserScope();
-  $calls = new \HH\Lib\Ref(0);
-  $contactable = (
-    Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
-  ) ==> {
-    $calls->value++;
-    $builder->where(#bio, null, Lara\Comparison::NE);
-  };
-  $registered = Models\Users::addGlobalScope($visible);
-  Models\Users::addGlobalScopes(dict['contactable' => $contactable]);
-  invariant(
-    Models\Users::hasGlobalScope($visible) &&
-      Models\Users::hasGlobalScope('contactable') &&
-      \spl_object_hash($registered) === \spl_object_hash($visible) &&
-      !OtherScopedUser::hasGlobalScope($visible),
-    'Registrations belong to the concrete model even within the same generated hierarchy',
-  );
+    $visible = new VisibleUserScope();
+    $calls = new \HH\Lib\Ref(0);
+    $contactable = (
+        Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
+    ) ==> {
+        $calls->value++;
+        $builder->where(#bio, null, Lara\Comparison::NE);
+    };
+    $registered = Models\Users::addGlobalScope($visible);
+    Models\Users::addGlobalScopes(dict['contactable' => $contactable]);
+    invariant(
+        Models\Users::hasGlobalScope($visible) &&
+            Models\Users::hasGlobalScope('contactable') &&
+            \spl_object_hash($registered) === \spl_object_hash($visible) &&
+            !OtherScopedUser::hasGlobalScope($visible),
+        'Registrations belong to the concrete model even within the same generated hierarchy',
+    );
 
-  $query = Models\Users::query($db)->whereIn(#id, vec[1, 2, 3])->orderBy(#id);
-  $scoped = $query->applyScopes();
-  $manual = await $scoped->get();
-  invariant(
-    $calls->value === 1 &&
-      Vec\map($manual, $user ==> $user->getAttribute(#id)) === vec[1] &&
-      \spl_object_hash($query) !== \spl_object_hash($scoped),
-    'Scopes apply to a clone and one execution does not apply them twice',
-  );
-  $first = await $query->get();
-  $second = await $query->get();
-  $unscoped = await $query->getModels();
-  invariant(
-    $calls->value === 3 &&
-      Vec\map($first, $user ==> $user->getAttribute(#id)) === vec[1] &&
-      Vec\map($second, $user ==> $user->getAttribute(#id)) === vec[1] &&
-      Vec\map($unscoped, $user ==> $user->getAttribute(#id)) === vec[1, 2, 3],
-    'Scopes preserve the original constraints and getModels uses the current raw query',
-  );
-  $withoutObject = $query->withoutGlobalScope($visible);
-  $objectRemoved = await $withoutObject->pluck(#id);
-  invariant(
-    $objectRemoved === vec[1, 2] &&
-      $withoutObject->removedScopes() === vec[nameof VisibleUserScope],
-    'Removing a scope object records its identifier and retains other scopes and user constraints',
-  );
-  $onlyVisible = await Models\Users::query($db)
-    ->withoutGlobalScopesExcept(vec[nameof VisibleUserScope])
-    ->orderBy(#id)
-    ->pluck(#id);
-  $all = await Models\Users::query($db)->withoutGlobalScopes()->count();
-  $objectOnly = await Models\Users::query($db)
-    ->withoutGlobalScopes(vec['contactable'])
-    ->count();
-  $other = await OtherScopedUser::query($db)->count();
-  invariant(
-    $onlyVisible === vec[1, 3, 4] &&
-      $all === 4 &&
-      $objectOnly === 3 &&
-      $other === 4,
-    'Builders can remove all or selected scopes without changing the registry',
-  );
-  $model = new Models\Users($db);
-  $withoutContact = await $model->newQueryWithoutScope('contactable')->count();
-  $withoutRelationships = await $model->newQueryWithoutRelationships()->count();
-  $perBuilder =
-    $model->newModelQuery()->withGlobalScope('contactable', $contactable);
-  $local = await $perBuilder->count();
-  $summary = await Models\Users::query($db)->orderBy(#id)->getSummary();
-  $sum = await Models\Users::query($db)->sum(#score);
-  $hiddenExists = await Models\Users::query($db)->where(#id, 2)->exists();
-  invariant(
-    $withoutContact === 3 &&
-      $withoutRelationships === 2 &&
-      $local === 3 &&
-      Vec\map($summary, $user ==> $user['id']) === vec[1, 4] &&
-      $sum === 20 &&
-      !$hiddenExists,
-    'Model and per-builder scopes apply to projections, aggregates, and existence checks',
-  );
-  await global_scope_pagination($db, $calls, $visible);
+    $query = Models\Users::query($db)->whereIn(#id, vec[1, 2, 3])->orderBy(#id);
+    $scoped = $query->applyScopes();
+    $manual = await $scoped->get();
+    invariant(
+        $calls->value === 1 &&
+            Vec\map($manual, $user ==> $user->getAttribute(#id)) === vec[1] &&
+            \spl_object_hash($query) !== \spl_object_hash($scoped),
+        'Scopes apply to a clone and one execution does not apply them twice',
+    );
+    $first = await $query->get();
+    $second = await $query->get();
+    $unscoped = await $query->getModels();
+    invariant(
+        $calls->value === 3 &&
+            Vec\map($first, $user ==> $user->getAttribute(#id)) === vec[1] &&
+            Vec\map($second, $user ==> $user->getAttribute(#id)) === vec[1] &&
+            Vec\map($unscoped, $user ==> $user->getAttribute(#id)) ===
+                vec[1, 2, 3],
+        'Scopes preserve the original constraints and getModels uses the current raw query',
+    );
+    $withoutObject = $query->withoutGlobalScope($visible);
+    $objectRemoved = await $withoutObject->pluck(#id);
+    invariant(
+        $objectRemoved === vec[1, 2] &&
+            $withoutObject->removedScopes() === vec[nameof VisibleUserScope],
+        'Removing a scope object records its identifier and retains other scopes and user constraints',
+    );
+    $onlyVisible = await Models\Users::query($db)
+        ->withoutGlobalScopesExcept(vec[nameof VisibleUserScope])
+        ->orderBy(#id)
+        ->pluck(#id);
+    $all = await Models\Users::query($db)->withoutGlobalScopes()->count();
+    $objectOnly = await Models\Users::query($db)
+        ->withoutGlobalScopes(vec['contactable'])
+        ->count();
+    $other = await OtherScopedUser::query($db)->count();
+    invariant(
+        $onlyVisible === vec[1, 3, 4] &&
+            $all === 4 &&
+            $objectOnly === 3 &&
+            $other === 4,
+        'Builders can remove all or selected scopes without changing the registry',
+    );
+    $model = new Models\Users($db);
+    $withoutContact =
+        await $model->newQueryWithoutScope('contactable')->count();
+    $withoutRelationships = await $model->newQueryWithoutRelationships()
+        ->count();
+    $perBuilder =
+        $model->newModelQuery()->withGlobalScope('contactable', $contactable);
+    $local = await $perBuilder->count();
+    $summary = await Models\Users::query($db)->orderBy(#id)->getSummary();
+    $sum = await Models\Users::query($db)->sum(#score);
+    $hiddenExists = await Models\Users::query($db)->where(#id, 2)->exists();
+    invariant(
+        $withoutContact === 3 &&
+            $withoutRelationships === 2 &&
+            $local === 3 &&
+            Vec\map($summary, $user ==> $user['id']) === vec[1, 4] &&
+            $sum === 20 &&
+            !$hiddenExists,
+        'Model and per-builder scopes apply to projections, aggregates, and existence checks',
+    );
+    await global_scope_pagination($db, $calls, $visible);
 }
 
 async function global_scope_pagination(
-  Lara\Executor $db,
-  \HH\Lib\Ref<int> $calls,
-  VisibleUserScope $visible,
+    Lara\Executor $db,
+    \HH\Lib\Ref<int> $calls,
+    VisibleUserScope $visible,
 ): Awaitable<void> {
-  $before = $calls->value;
-  $page = await Models\Users::query($db)->orderBy(#id)->paginate(1, 'page', 2);
-  invariant(
-    $calls->value === $before + 1 &&
-      $page->total() === 2 &&
-      $page->lastPage() === 2 &&
-      Vec\map($page->items(), $user ==> $user->getAttribute(#id)) === vec[4],
-    'Length-aware pagination reuses one scope application for the total and second page',
-  );
-  $withoutVisible = await Models\Users::query($db)
-    ->withoutGlobalScope($visible)
-    ->orderBy(#id)
-    ->paginate(1, 'page', 2);
-  invariant(
-    $calls->value === $before + 2 &&
-      $withoutVisible->total() === 3 &&
-      Vec\map($withoutVisible->items(), $user ==> $user->getAttribute(#id)) ===
-        vec[2],
-    'Length-aware pagination retains the remaining scopes after removal',
-  );
-
-  $contactable = Models\Users::getGlobalScope('contactable');
-  invariant($contactable is nonnull, 'Expected the contactable scope');
-  $manual = (new Models\Users($db))->newModelQuery()
-    ->withGlobalScope('contactable', $contactable)
-    ->orderBy(#id);
-  $simple = await $manual->simplePaginate(1, 'page', 2);
-  $applied = $manual->applyScopes();
-  $preApplied = await $applied->simplePaginate(1, 'page', 2);
-  invariant(
-    $calls->value === $before + 4 &&
-      $simple->hasMorePages() &&
-      $preApplied->hasMorePages() &&
-      Vec\map($simple->items(), $user ==> $user->getAttribute(#id)) ===
-        vec[2] &&
-      Vec\map($preApplied->items(), $user ==> $user->getAttribute(#id)) ===
-        vec[2],
-    'Simple pagination applies manual scopes exactly once, including pre-applied scopes',
-  );
-
-  $scopes = Models\Users::getAllGlobalScopes();
-  $sortCalls = new \HH\Lib\Ref(0);
-  Models\Users::addGlobalScope('paging-order', (
-    Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
-  ) ==> {
-    $sortCalls->value++;
-    $builder->orderBy(#id, Lara\Direction::DESC);
-  });
-  try {
-    $cursorQuery = Models\Users::query($db);
-    $first = await $cursorQuery->cursorPaginate(1);
-    $next = $first->nextCursor();
-    invariant($next is nonnull, 'Expected a second cursor page');
-    $second = await $cursorQuery->cursorPaginate(1, 'cursor', $next);
-    $withoutSortOrContact = await (clone $cursorQuery)
-      ->withoutGlobalScopes(vec['paging-order', 'contactable'])
-      ->cursorPaginate(1);
+    $before = $calls->value;
+    $page =
+        await Models\Users::query($db)->orderBy(#id)->paginate(1, 'page', 2);
     invariant(
-      $calls->value === $before + 6 &&
-        $sortCalls->value === 2 &&
-        Vec\map($first->items(), $user ==> $user->getAttribute(#id)) ===
-          vec[4] &&
-        Vec\map($second->items(), $user ==> $user->getAttribute(#id)) ===
-          vec[1] &&
-        Vec\map(
-          $withoutSortOrContact->items(),
-          $user ==> $user->getAttribute(#id),
-        ) ===
-          vec[1] &&
-        $second->onLastPage() &&
-        $withoutSortOrContact->hasMorePages(),
-      'Cursor navigation uses scoped ordering and removes selected scopes without reapplying them',
+        $calls->value === $before + 1 &&
+            $page->total() === 2 &&
+            $page->lastPage() === 2 &&
+            Vec\map($page->items(), $user ==> $user->getAttribute(#id)) ===
+                vec[4],
+        'Length-aware pagination reuses one scope application for the total and second page',
     );
-  } finally {
-    Models\Users::setAllGlobalScopes($scopes);
-  }
+    $withoutVisible = await Models\Users::query($db)
+        ->withoutGlobalScope($visible)
+        ->orderBy(#id)
+        ->paginate(1, 'page', 2);
+    invariant(
+        $calls->value === $before + 2 &&
+            $withoutVisible->total() === 3 &&
+            Vec\map(
+                $withoutVisible->items(),
+                $user ==> $user->getAttribute(#id),
+            ) ===
+                vec[2],
+        'Length-aware pagination retains the remaining scopes after removal',
+    );
+
+    $contactable = Models\Users::getGlobalScope('contactable');
+    invariant($contactable is nonnull, 'Expected the contactable scope');
+    $manual = (new Models\Users($db))->newModelQuery()
+        ->withGlobalScope('contactable', $contactable)
+        ->orderBy(#id);
+    $simple = await $manual->simplePaginate(1, 'page', 2);
+    $applied = $manual->applyScopes();
+    $preApplied = await $applied->simplePaginate(1, 'page', 2);
+    invariant(
+        $calls->value === $before + 4 &&
+            $simple->hasMorePages() &&
+            $preApplied->hasMorePages() &&
+            Vec\map($simple->items(), $user ==> $user->getAttribute(#id)) ===
+                vec[2] &&
+            Vec\map(
+                $preApplied->items(),
+                $user ==> $user->getAttribute(#id),
+            ) ===
+                vec[2],
+        'Simple pagination applies manual scopes exactly once, including pre-applied scopes',
+    );
+
+    $scopes = Models\Users::getAllGlobalScopes();
+    $sortCalls = new \HH\Lib\Ref(0);
+    Models\Users::addGlobalScope('paging-order', (
+        Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
+    ) ==> {
+        $sortCalls->value++;
+        $builder->orderBy(#id, Lara\Direction::DESC);
+    });
+    try {
+        $cursorQuery = Models\Users::query($db);
+        $first = await $cursorQuery->cursorPaginate(1);
+        $next = $first->nextCursor();
+        invariant($next is nonnull, 'Expected a second cursor page');
+        $second = await $cursorQuery->cursorPaginate(1, 'cursor', $next);
+        $withoutSortOrContact = await (clone $cursorQuery)
+            ->withoutGlobalScopes(vec['paging-order', 'contactable'])
+            ->cursorPaginate(1);
+        invariant(
+            $calls->value === $before + 6 &&
+                $sortCalls->value === 2 &&
+                Vec\map($first->items(), $user ==> $user->getAttribute(#id)) ===
+                    vec[4] &&
+                Vec\map(
+                    $second->items(),
+                    $user ==> $user->getAttribute(#id),
+                ) ===
+                    vec[1] &&
+                Vec\map(
+                    $withoutSortOrContact->items(),
+                    $user ==> $user->getAttribute(#id),
+                ) ===
+                    vec[1] &&
+                $second->onLastPage() &&
+                $withoutSortOrContact->hasMorePages(),
+            'Cursor navigation uses scoped ordering and removes selected scopes without reapplying them',
+        );
+    } finally {
+        Models\Users::setAllGlobalScopes($scopes);
+    }
 }
 
 async function global_scope_restoration(Lara\Executor $db): Awaitable<void> {
-  $updated = await Models\Users::query($db)->whereIn(#id, vec[1, 2, 3])
-    ->update(shape('score' => 23));
-  $deleted = await Models\Users::query($db)->whereIn(#id, vec[2, 4])->delete();
-  $hidden = (await (new Models\Users($db))->newQueryWithoutScopes()->find(2))
-    as nonnull;
-  $notFound = await Models\Users::find($db, 2);
-  invariant(
-    $updated === 1 &&
-      $deleted === 1 &&
-      $hidden->getAttribute(#score) === 0 &&
-      $notFound is null,
-    'Bulk writes apply scopes and keep the caller filters',
-  );
-  $changed = await $hidden->update(shape('name' => 'Still hidden'));
-  await $hidden->refresh();
-  invariant(
-    $changed && $hidden->getAttribute(#name) === 'Still hidden',
-    'An attached model can save and refresh without global scopes',
-  );
-  $codec = Models\Users::jobModel()->required();
-  $restored = await $codec->hydrate($db, $codec->encode($hidden));
-  $many =
-    await $hidden->newQueryForRestoration(vec[2, 3])->orderBy(#id)->pluck(#id);
-  invariant(
-    $restored->exists &&
-      $restored->getAttribute(#name) === 'Still hidden' &&
-      $many === vec[2, 3],
-    'Queued identifiers restore hidden models without registering their global scopes',
-  );
-  $created = await Models\Users::create($db, shape(
-    'id' => 5,
-    'name' => 'New hidden',
-    'email' => 'e@example.org',
-  ));
-  $deletedHidden = await $created->delete();
-  $gone = await $created->newQueryForRestoration(5)->exists();
-  invariant(
-    $deletedHidden === true && !$gone,
-    'Hidden records can be created and deleted as attached model instances',
-  );
+    $updated = await Models\Users::query($db)->whereIn(#id, vec[1, 2, 3])
+        ->update(shape('score' => 23));
+    $deleted =
+        await Models\Users::query($db)->whereIn(#id, vec[2, 4])->delete();
+    $hidden = (await (new Models\Users($db))->newQueryWithoutScopes()->find(2))
+        as nonnull;
+    $notFound = await Models\Users::find($db, 2);
+    invariant(
+        $updated === 1 &&
+            $deleted === 1 &&
+            $hidden->getAttribute(#score) === 0 &&
+            $notFound is null,
+        'Bulk writes apply scopes and keep the caller filters',
+    );
+    $changed = await $hidden->update(shape('name' => 'Still hidden'));
+    await $hidden->refresh();
+    invariant(
+        $changed && $hidden->getAttribute(#name) === 'Still hidden',
+        'An attached model can save and refresh without global scopes',
+    );
+    $codec = Models\Users::jobModel()->required();
+    $restored = await $codec->hydrate($db, $codec->encode($hidden));
+    $many = await $hidden->newQueryForRestoration(vec[2, 3])
+        ->orderBy(#id)
+        ->pluck(#id);
+    invariant(
+        $restored->exists &&
+            $restored->getAttribute(#name) === 'Still hidden' &&
+            $many === vec[2, 3],
+        'Queued identifiers restore hidden models without registering their global scopes',
+    );
+    $created = await Models\Users::create($db, shape(
+        'id' => 5,
+        'name' => 'New hidden',
+        'email' => 'e@example.org',
+    ));
+    $deletedHidden = await $created->delete();
+    $gone = await $created->newQueryForRestoration(5)->exists();
+    invariant(
+        $deletedHidden === true && !$gone,
+        'Hidden records can be created and deleted as attached model instances',
+    );
 }

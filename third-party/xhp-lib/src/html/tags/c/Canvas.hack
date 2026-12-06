@@ -12,23 +12,26 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class canvas
-  extends element
-  implements
-    Category\Phrase,
-    Category\Flow,
-    Category\Embedded,
-    Category\Palpable {
-  use XHPChild\Validation;
-  attribute
-    int height,
-    int width;
+    extends element
+    implements
+        Category\Phrase,
+        Category\Flow,
+        Category\Embedded,
+        Category\Palpable {
+    use XHPChild\Validation;
+    attribute
+        int height,
+        int width;
 
-  // Should not contain :table
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(
-      XHPChild\any_of(XHPChild\pcdata(), XHPChild\of_type<Category\Flow>()),
-    );
-  }
+    // Should not contain :table
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(
+            XHPChild\any_of(
+                XHPChild\pcdata(),
+                XHPChild\of_type<Category\Flow>(),
+            ),
+        );
+    }
 
-  protected string $tagName = 'canvas';
+    protected string $tagName = 'canvas';
 }

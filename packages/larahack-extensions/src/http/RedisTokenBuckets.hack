@@ -2,7 +2,7 @@ namespace Lara;
 
 use namespace HH\Lib\{C, Str, Vec};
 abstract final class RedisTokenBuckets {
-  const string EVALUATE = <<<'LUA'
+    const string EVALUATE = <<<'LUA'
 local max_exact = 9007199254740991
 local max_buckets = 32
 
@@ -108,66 +108,70 @@ end
 return reply
 LUA;
 
-  public static async function evaluate(
-    \Lara\Redis $redis,
-    string $id,
-    vec<\Lara\TokenBucketSpec> $specs,
-    int $now,
-    bool $consume,
-  ): Awaitable<\Lara\TokenBucketDecision> {
-    $count = C\count($specs);
-    invariant($count > 0 && $count <= 32, 'Invalid Redis rate bucket group');
-    invariant(
-      $now >= 0 && $now <= \Lara\TokenBucketMath::MAX_EXACT,
-      'Invalid Redis rate bucket time',
-    );
-    $args = vec[
-      'EVAL',
-      self::EVALUATE,
-      '1',
-      self::key($redis, $id),
-      (string)$now,
-      $consume ? '1' : '0',
-      (string)$count,
-    ];
-    foreach ($specs as $spec) {
-      $args[] = (string)$spec['maximum'];
-      $args[] = (string)$spec['period'];
-      $args[] = (string)$spec['capacity'];
+    public static async function evaluate(
+        \Lara\Redis $redis,
+        string $id,
+        vec<\Lara\TokenBucketSpec> $specs,
+        int $now,
+        bool $consume,
+    ): Awaitable<\Lara\TokenBucketDecision> {
+        $count = C\count($specs);
+        invariant(
+            $count > 0 && $count <= 32,
+            'Invalid Redis rate bucket group',
+        );
+        invariant(
+            $now >= 0 && $now <= \Lara\TokenBucketMath::MAX_EXACT,
+            'Invalid Redis rate bucket time',
+        );
+        $args = vec[
+            'EVAL',
+            self::EVALUATE,
+            '1',
+            self::key($redis, $id),
+            (string)$now,
+            $consume ? '1' : '0',
+            (string)$count,
+        ];
+        foreach ($specs as $spec) {
+            $args[] = (string)$spec['maximum'];
+            $args[] = (string)$spec['period'];
+            $args[] = (string)$spec['capacity'];
+        }
+        $reply = (await $redis->request($args)) as vec<_>;
+        $size = C\count($reply);
+        invariant(
+            $size === 3 || ($consume && $size === $count + 4),
+            'Invalid Redis rate bucket response',
+        );
+        $next = null;
+        if ($size > 3) {
+            $next = shape(
+                'credits' =>
+                    Vec\map(Vec\drop($reply, 4), $value ==> $value as int),
+                'updated_at' => ($reply[3] ?? null) as int,
+            );
+        }
+        return shape(
+            'maximum' => ($reply[0] ?? null) as int,
+            'remaining' => ($reply[1] ?? null) as int,
+            'retry_after' => ($reply[2] ?? null) as int,
+            'next' => $next,
+        );
     }
-    $reply = (await $redis->request($args)) as vec<_>;
-    $size = C\count($reply);
-    invariant(
-      $size === 3 || ($consume && $size === $count + 4),
-      'Invalid Redis rate bucket response',
-    );
-    $next = null;
-    if ($size > 3) {
-      $next = shape(
-        'credits' => Vec\map(Vec\drop($reply, 4), $value ==> $value as int),
-        'updated_at' => ($reply[3] ?? null) as int,
-      );
+
+    public static async function clear(
+        \Lara\Redis $redis,
+        string $id,
+    ): Awaitable<void> {
+        await $redis->command(vec['DEL', self::key($redis, $id)]);
     }
-    return shape(
-      'maximum' => ($reply[0] ?? null) as int,
-      'remaining' => ($reply[1] ?? null) as int,
-      'retry_after' => ($reply[2] ?? null) as int,
-      'next' => $next,
-    );
-  }
 
-  public static async function clear(
-    \Lara\Redis $redis,
-    string $id,
-  ): Awaitable<void> {
-    await $redis->command(vec['DEL', self::key($redis, $id)]);
-  }
-
-  private static function key(\Lara\Redis $redis, string $id): string {
-    invariant(
-      $id !== '' && Str\length($id) <= 64,
-      'Invalid Redis rate bucket id',
-    );
-    return $redis->key('rate-buckets', $id);
-  }
+    private static function key(\Lara\Redis $redis, string $id): string {
+        invariant(
+            $id !== '' && Str\length($id) <= 64,
+            'Invalid Redis rate bucket id',
+        );
+        return $redis->key('rate-buckets', $id);
+    }
 }

@@ -2,102 +2,107 @@ namespace Illuminate\Routing;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
 final class UrlGenerator {
-  private string $authority;
-  private vec<string> $keys;
-  public function __construct(
-    private string $origin,
-    string $key,
-    vec<string> $previous = vec[],
-    private ?\Lara\Clock $clock = null,
-  ) {
-    $parts = Str\split($origin, '://', 2);
-    invariant(
-      C\count($parts) === 2 &&
-        ($parts[0] === 'http' || $parts[0] === 'https') &&
-        Regex\matches(
-          $parts[1],
-          re'/^(?:[A-Za-z0-9.-]+|\[[a-fA-F0-9:]+\])(?::[0-9]+)?$/D',
-        ),
-      'Expected absolute application origin',
-    );
-    $this->authority = Str\lowercase($parts[1]);
-    $this->keys = Vec\concat(vec[$key], $previous);
-    foreach ($this->keys as $secret)
-      invariant($secret !== '', 'A signing key is required');
-  }
-  private function mac(string $url, string $key): string {
-    return \hash_hmac('sha256', $url, $key) as string;
-  }
-  public function route(
-    \Illuminate\Routing\Router $router,
-    string $name,
-    dict<string, string> $parameters,
-    dict<string, string> $query = dict[],
-    ?int $expires = null,
-  ): string {
-    foreach ($query as $key => $_) {
-      invariant(
-        Regex\matches($key, re'/^[A-Za-z_][A-Za-z_0-9-]*$/D') &&
-          $key !== 'expires' &&
-          $key !== 'signature',
-        'Invalid signed URL parameter',
-      );
+    private string $authority;
+    private vec<string> $keys;
+    public function __construct(
+        private string $origin,
+        string $key,
+        vec<string> $previous = vec[],
+        private ?\Lara\Clock $clock = null,
+    ) {
+        $parts = Str\split($origin, '://', 2);
+        invariant(
+            C\count($parts) === 2 &&
+                ($parts[0] === 'http' || $parts[0] === 'https') &&
+                Regex\matches(
+                    $parts[1],
+                    re'/^(?:[A-Za-z0-9.-]+|\[[a-fA-F0-9:]+\])(?::[0-9]+)?$/D',
+                ),
+            'Expected absolute application origin',
+        );
+        $this->authority = Str\lowercase($parts[1]);
+        $this->keys = Vec\concat(vec[$key], $previous);
+        foreach ($this->keys as $secret)
+            invariant($secret !== '', 'A signing key is required');
     }
-    if ($expires is nonnull) $query['expires'] = (string)$expires;
-    $pairs = vec[];
-    foreach (Vec\sort(Vec\keys($query)) as $key)
-      $pairs[] = $key.'='.\rawurlencode($query[$key]);
-    $url = $this->origin.$router->url($name, $parameters);
-    if (!C\is_empty($pairs)) $url .= '?'.Str\join($pairs, '&');
-    return $url.
-      (C\is_empty($pairs) ? '?' : '&').
-      'signature='.
-      $this->mac($url, $this->keys[0]);
-  }
-  public function verify(
-    \Illuminate\Http\Request $request,
-    keyset<string> $ignore = keyset[],
-  ): void {
-    $invalid = new \Lara\HttpError(403, 'Invalid signature');
-    if (
-      Str\lowercase($request->headers['host'] ?? '') !== $this->authority ||
-      !Str\starts_with($this->origin, $request->scheme.'://')
-    ) throw $invalid;
-    $kept = vec[];
-    $signature = null;
-    $expiry = null;
-    foreach (Str\split($request->rawQuery, '&') as $pair) {
-      $parts = Str\split($pair, '=', 2);
-      $key = $parts[0];
-      $value = $parts[1] ?? '';
-      if ($key === 'signature') {
-        if (
-          $signature is nonnull || !Regex\matches($value, re'/^[a-f0-9]{64}$/D')
-        ) throw $invalid;
-        $signature = $value;
-      } else {
-        if ($key === 'expires') {
-          if ($expiry is nonnull || (string)(int)$value !== $value)
-            throw $invalid;
-          $expiry = (int)$value;
-        } else if (C\contains($ignore, $key)) {
-          // Only canonical scalar names may be ignored. PHP normalizes other
-          // spellings (such as dotted names) when populating request parameters.
-          if (!Regex\matches($key, re'/^[A-Za-z_][A-Za-z_0-9-]*$/D'))
-            throw $invalid;
-          continue;
+    private function mac(string $url, string $key): string {
+        return \hash_hmac('sha256', $url, $key) as string;
+    }
+    public function route(
+        \Illuminate\Routing\Router $router,
+        string $name,
+        dict<string, string> $parameters,
+        dict<string, string> $query = dict[],
+        ?int $expires = null,
+    ): string {
+        foreach ($query as $key => $_) {
+            invariant(
+                Regex\matches($key, re'/^[A-Za-z_][A-Za-z_0-9-]*$/D') &&
+                    $key !== 'expires' &&
+                    $key !== 'signature',
+                'Invalid signed URL parameter',
+            );
         }
-        $kept[] = $pair;
-      }
+        if ($expires is nonnull) $query['expires'] = (string)$expires;
+        $pairs = vec[];
+        foreach (Vec\sort(Vec\keys($query)) as $key)
+            $pairs[] = $key.'='.\rawurlencode($query[$key]);
+        $url = $this->origin.$router->url($name, $parameters);
+        if (!C\is_empty($pairs)) $url .= '?'.Str\join($pairs, '&');
+        return $url.
+            (C\is_empty($pairs) ? '?' : '&').
+            'signature='.
+            $this->mac($url, $this->keys[0]);
     }
-    if ($signature is null) throw $invalid;
-    $url = $this->origin.$request->path;
-    if (!C\is_empty($kept)) $url .= '?'.Str\join($kept, '&');
-    $valid = false;
-    foreach ($this->keys as $key)
-      if (\hash_equals($this->mac($url, $key), $signature)) $valid = true;
-    if (!$valid) throw $invalid;
-    if ($expiry is nonnull && $expiry < ($this->clock?->timestamp() ?? \time()))
-      throw new \Lara\HttpError(403, 'This link has expired');
-  }
+    public function verify(
+        \Illuminate\Http\Request $request,
+        keyset<string> $ignore = keyset[],
+    ): void {
+        $invalid = new \Lara\HttpError(403, 'Invalid signature');
+        if (
+            Str\lowercase($request->headers['host'] ?? '') !==
+                $this->authority ||
+            !Str\starts_with($this->origin, $request->scheme.'://')
+        ) throw $invalid;
+        $kept = vec[];
+        $signature = null;
+        $expiry = null;
+        foreach (Str\split($request->rawQuery, '&') as $pair) {
+            $parts = Str\split($pair, '=', 2);
+            $key = $parts[0];
+            $value = $parts[1] ?? '';
+            if ($key === 'signature') {
+                if (
+                    $signature is nonnull ||
+                    !Regex\matches($value, re'/^[a-f0-9]{64}$/D')
+                ) throw $invalid;
+                $signature = $value;
+            } else {
+                if ($key === 'expires') {
+                    if ($expiry is nonnull || (string)(int)$value !== $value)
+                        throw $invalid;
+                    $expiry = (int)$value;
+                } else if (C\contains($ignore, $key)) {
+                    // Only canonical scalar names may be ignored. PHP normalizes other
+                    // spellings (such as dotted names) when populating request parameters.
+                    if (!Regex\matches($key, re'/^[A-Za-z_][A-Za-z_0-9-]*$/D'))
+                        throw $invalid;
+                    continue;
+                }
+                $kept[] = $pair;
+            }
+        }
+        if ($signature is null) throw $invalid;
+        $url = $this->origin.$request->path;
+        if (!C\is_empty($kept)) $url .= '?'.Str\join($kept, '&');
+        $valid = false;
+        foreach ($this->keys as $key)
+            if (\hash_equals($this->mac($url, $key), $signature)) $valid = true;
+        if (!$valid) throw $invalid;
+        if (
+            $expiry is nonnull &&
+            $expiry < ($this->clock?->timestamp() ?? \time())
+        )
+            throw new \Lara\HttpError(403, 'This link has expired');
+    }
 }

@@ -10,12 +10,13 @@
 namespace Facebook\XHP\ChildValidation;
 
 abstract class LeafConstraint implements LegacyExpression {
-  abstract public function legacySerializeAsLeaf(
-  ): (LegacyConstraintType, mixed);
+    abstract public function legacySerializeAsLeaf(
+    ): (LegacyConstraintType, mixed);
 
-  final public function legacySerialize(
-  ): (LegacyExpressionType, LegacyConstraintType, mixed) {
-    $as_leaf = $this->legacySerializeAsLeaf();
-    return tuple(LegacyExpressionType::EXACTLY_ONE, $as_leaf[0], $as_leaf[1]);
-  }
+    final public function legacySerialize(
+    ): (LegacyExpressionType, LegacyConstraintType, mixed) {
+        $as_leaf = $this->legacySerializeAsLeaf();
+        return
+            tuple(LegacyExpressionType::EXACTLY_ONE, $as_leaf[0], $as_leaf[1]);
+    }
 }

@@ -12,16 +12,19 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class time
-  extends element
-  implements Category\Phrase, Category\Flow, Category\Palpable {
-  use XHPChild\Validation;
-  attribute string datetime;
+    extends element
+    implements Category\Phrase, Category\Flow, Category\Palpable {
+    use XHPChild\Validation;
+    attribute string datetime;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(
-      XHPChild\any_of(XHPChild\pcdata(), XHPChild\of_type<Category\Phrase>()),
-    );
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(
+            XHPChild\any_of(
+                XHPChild\pcdata(),
+                XHPChild\of_type<Category\Phrase>(),
+            ),
+        );
+    }
 
-  protected string $tagName = 'time';
+    protected string $tagName = 'time';
 }

@@ -10,35 +10,35 @@
 namespace Facebook\XHP\HTML;
 
 final xhp class iframe
-  extends pcdata_element
-  implements
-    Category\Phrase,
-    Category\Flow,
-    Category\Interactive,
-    Category\Embedded,
-    Category\Palpable {
-  attribute
-    string allow,
-    bool allowfullscreen,
-    bool allowpaymentrequest,
-    string name,
-    int height,
-    enum {
-      '',
-      'no-referrer',
-      'no-referrer-when-downgrade',
-      'same-origin',
-      'origin',
-      'strict-origin',
-      'origin-when-cross-origin',
-      'strict-origin-when-cross-origin',
-      'unsafe-url',
-    } referrerpolicy,
-    string sandbox,
-    bool seamless,
-    string src,
-    string srcdoc,
-    int width;
+    extends pcdata_element
+    implements
+        Category\Phrase,
+        Category\Flow,
+        Category\Interactive,
+        Category\Embedded,
+        Category\Palpable {
+    attribute
+        string allow,
+        bool allowfullscreen,
+        bool allowpaymentrequest,
+        string name,
+        int height,
+        enum {
+            '',
+            'no-referrer',
+            'no-referrer-when-downgrade',
+            'same-origin',
+            'origin',
+            'strict-origin',
+            'origin-when-cross-origin',
+            'strict-origin-when-cross-origin',
+            'unsafe-url',
+        } referrerpolicy,
+        string sandbox,
+        bool seamless,
+        string src,
+        string srcdoc,
+        int width;
 
-  protected string $tagName = 'iframe';
+    protected string $tagName = 'iframe';
 }

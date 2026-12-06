@@ -12,19 +12,22 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class progress
-  extends element
-  implements Category\Phrase, Category\Flow, Category\Palpable {
-  use XHPChild\Validation;
-  attribute
-    float max,
-    float value;
+    extends element
+    implements Category\Phrase, Category\Flow, Category\Palpable {
+    use XHPChild\Validation;
+    attribute
+        float max,
+        float value;
 
-  // Should not contain :progress
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(
-      XHPChild\any_of(XHPChild\pcdata(), XHPChild\of_type<Category\Phrase>()),
-    );
-  }
+    // Should not contain :progress
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(
+            XHPChild\any_of(
+                XHPChild\pcdata(),
+                XHPChild\of_type<Category\Phrase>(),
+            ),
+        );
+    }
 
-  protected string $tagName = 'progress';
+    protected string $tagName = 'progress';
 }

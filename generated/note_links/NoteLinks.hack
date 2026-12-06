@@ -6,376 +6,395 @@ use namespace Lara;
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, NoteLinksInsert, nothing, NoteLinks> {
-  const dict<string, Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
-    'note_id' => 0,
-    'linked_type' => '',
-    'linked_id' => 0,
-  ];
-
-  <<__LateInit>> public int $note_id;
-  <<__LateInit>> public string $linked_type;
-  <<__LateInit>> public int $linked_id;
-
-  <<__Override>>
-  protected function writePublicAttribute(
-    string $name,
-    Lara\RawRow $attributes,
-  )[write_props]: Lara\Scalar {
-    switch ($name) {
-      case 'note_id':
-        if (\HH\Lib\C\contains_key($attributes, 'note_id')) {
-          $v = $attributes['note_id'];
-          $this->note_id = Lara\Value::integer($v);
-        } else {
-          $this->note_id = 0;
-        }
-        return $this->note_id;
-      case 'linked_type':
-        if (\HH\Lib\C\contains_key($attributes, 'linked_type')) {
-          $v = $attributes['linked_type'];
-          $this->linked_type = $v as string;
-        } else {
-          $this->linked_type = '';
-        }
-        return $this->linked_type;
-      case 'linked_id':
-        if (\HH\Lib\C\contains_key($attributes, 'linked_id')) {
-          $v = $attributes['linked_id'];
-          $this->linked_id = Lara\Value::integer($v);
-        } else {
-          $this->linked_id = 0;
-        }
-        return $this->linked_id;
-      default:
-        return null;
-    }
-  }
-
-  public function __construct(
-    Lara\Executor $db,
-    ?NoteLinksInsert $attributes = null,
-  ) {
-    parent::__construct($db);
-    if ($attributes is nonnull) $this->assignAttributes($attributes);
-  }
-
-  protected function column<T>(
-    \HH\EnumClass\Label<NoteLinksFields, Lara\Column<T>> $key,
-  ): Lara\Column<T> {
-    return NoteLinksFields::valueOf($key);
-  }
-
-  public function getCasts(): dict<string, string> {
-    return dict[
-      'note_id' => 'int',
-      'linked_type' => 'string',
-      'linked_id' => 'int',
+    const dict<string, Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
+        'note_id' => 0,
+        'linked_type' => '',
+        'linked_id' => 0,
     ];
-  }
 
-  protected function castAttribute(string $key, mixed $value): mixed {
-    if ($value is null) return null;
-    switch ($key) {
-      case 'note_id':
-        return NoteLinksFields::note_id->read(dict['note_id' => $value]);
-      case 'linked_type':
-        return
-          NoteLinksFields::linked_type->read(dict['linked_type' => $value]);
-      case 'linked_id':
-        return NoteLinksFields::linked_id->read(dict['linked_id' => $value]);
-      default:
-        return $value;
+    <<__LateInit>> public int $note_id;
+    <<__LateInit>> public string $linked_type;
+    <<__LateInit>> public int $linked_id;
+
+    <<__Override>>
+    protected function writePublicAttribute(
+        string $name,
+        Lara\RawRow $attributes,
+    )[write_props]: Lara\Scalar {
+        switch ($name) {
+            case 'note_id':
+                if (\HH\Lib\C\contains_key($attributes, 'note_id')) {
+                    $v = $attributes['note_id'];
+                    $this->note_id = Lara\Value::integer($v);
+                } else {
+                    $this->note_id = 0;
+                }
+                return $this->note_id;
+            case 'linked_type':
+                if (\HH\Lib\C\contains_key($attributes, 'linked_type')) {
+                    $v = $attributes['linked_type'];
+                    $this->linked_type = $v as string;
+                } else {
+                    $this->linked_type = '';
+                }
+                return $this->linked_type;
+            case 'linked_id':
+                if (\HH\Lib\C\contains_key($attributes, 'linked_id')) {
+                    $v = $attributes['linked_id'];
+                    $this->linked_id = Lara\Value::integer($v);
+                } else {
+                    $this->linked_id = 0;
+                }
+                return $this->linked_id;
+            default:
+                return null;
+        }
     }
-  }
 
-  const bool TIMESTAMPS = false;
-  const ?string CREATED_AT = null;
-  const ?string UPDATED_AT = null;
+    public function __construct(
+        Lara\Executor $db,
+        ?NoteLinksInsert $attributes = null,
+    ) {
+        parent::__construct($db);
+        if ($attributes is nonnull) $this->assignAttributes($attributes);
+    }
+
+    protected function column<T>(
+        \HH\EnumClass\Label<NoteLinksFields, Lara\Column<T>> $key,
+    ): Lara\Column<T> {
+        return NoteLinksFields::valueOf($key);
+    }
+
+    public function getCasts(): dict<string, string> {
+        return dict[
+            'note_id' => 'int',
+            'linked_type' => 'string',
+            'linked_id' => 'int',
+        ];
+    }
+
+    protected function castAttribute(string $key, mixed $value): mixed {
+        if ($value is null) return null;
+        switch ($key) {
+            case 'note_id':
+                return
+                    NoteLinksFields::note_id->read(dict['note_id' => $value]);
+            case 'linked_type':
+                return NoteLinksFields::linked_type->read(
+                    dict['linked_type' => $value],
+                );
+            case 'linked_id':
+                return NoteLinksFields::linked_id->read(
+                    dict['linked_id' => $value],
+                );
+            default:
+                return $value;
+        }
+    }
+
+    const bool TIMESTAMPS = false;
+    const ?string CREATED_AT = null;
+    const ?string UPDATED_AT = null;
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getTable(): string { return 'note_links'; }
 
-  private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
-    NoteLinks,
-  > $eventListeners = dict[];
+    private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+        NoteLinks,
+    > $eventListeners = dict[];
 
-  <<__Override>>
-  protected static function getModelEventListeners(
-  ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<NoteLinks> {
-    return self::$eventListeners;
-  }
+    <<__Override>>
+    protected static function getModelEventListeners(
+    ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<NoteLinks> {
+        return self::$eventListeners;
+    }
 
-  <<__Override>>
-  protected static function setModelEventListeners(
-    \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<NoteLinks>
-      $listeners,
-  ): void {
-    self::$eventListeners = $listeners;
-  }
+    <<__Override>>
+    protected static function setModelEventListeners(
+        \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<NoteLinks>
+            $listeners,
+    ): void {
+        self::$eventListeners = $listeners;
+    }
 
-  <<__Override>>
-  protected function modelForEvent(): NoteLinks {
-    return $this;
-  }
+    <<__Override>>
+    protected function modelForEvent(): NoteLinks {
+        return $this;
+    }
 
-  protected static dict<string, dict<
-    string,
-    \Illuminate\Database\Eloquent\GlobalScope<NoteLinksFields, NoteLinks>,
-  >> $globalScopes = dict[];
+    protected static dict<string, dict<
+        string,
+        \Illuminate\Database\Eloquent\GlobalScope<NoteLinksFields, NoteLinks>,
+    >> $globalScopes = dict[];
 
-  <<__Override>>
-  public static function getAllGlobalScopes(): dict<string, dict<
-    string,
-    \Illuminate\Database\Eloquent\GlobalScope<NoteLinksFields, NoteLinks>,
-  >> {
-    return static::$globalScopes;
-  }
+    <<__Override>>
+    public static function getAllGlobalScopes(): dict<string, dict<
+        string,
+        \Illuminate\Database\Eloquent\GlobalScope<NoteLinksFields, NoteLinks>,
+    >> {
+        return static::$globalScopes;
+    }
 
-  <<__Override>>
-  public static function setAllGlobalScopes(
-    dict<string, dict<
-      string,
-      \Illuminate\Database\Eloquent\GlobalScope<NoteLinksFields, NoteLinks>,
-    >> $scopes,
-  ): void {
-    static::$globalScopes = $scopes;
-  }
+    <<__Override>>
+    public static function setAllGlobalScopes(
+        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
+            NoteLinksFields,
+            NoteLinks,
+        >>> $scopes,
+    ): void {
+        static::$globalScopes = $scopes;
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQuery(): NoteLinksQuery {
-    return $this->registerGlobalScopes($this->newQueryWithoutScopes());
-  }
+        return $this->registerGlobalScopes($this->newQueryWithoutScopes());
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newModelQuery(): NoteLinksQuery {
-    return new NoteLinksQuery($this->connection, $this);
-  }
+        return new NoteLinksQuery($this->connection, $this);
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryWithoutScopes(): NoteLinksQuery {
-    return $this->newModelQuery();
-  }
+        return $this->newModelQuery();
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<NoteLinksFields, NoteLinks> $scope): NoteLinksQuery {
-    return $this->newQuery()->withoutGlobalScope($scope);
-  }
+        return $this->newQuery()->withoutGlobalScope($scope);
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryWithoutRelationships(): NoteLinksQuery {
-    return $this->registerGlobalScopes($this->newModelQuery());
-  }
+        return $this->registerGlobalScopes($this->newModelQuery());
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function toRow(): NoteLinksRow {
-    return shape(
-      'note_id' => $this->getAttribute(#note_id),
-      'linked_type' => $this->getAttribute(#linked_type),
-      'linked_id' => $this->getAttribute(#linked_id),
-    );
-  }
+        return shape(
+            'note_id' => $this->getAttribute(#note_id),
+            'linked_type' => $this->getAttribute(#linked_type),
+            'linked_id' => $this->getAttribute(#linked_id),
+        );
+    }
 
-  <<__Override>>
-  protected function defaultFillable(): vec<string> {
-    return vec['note_id', 'linked_type', 'linked_id'];
-  }
+    <<__Override>>
+    protected function defaultFillable(): vec<string> {
+        return vec['note_id', 'linked_type', 'linked_id'];
+    }
 
-  <<__Override>>
-  protected function isGuardableColumn(string $key): bool {
-    return \HH\Lib\C\contains(NoteLinksQuery::FIELDS, $key);
-  }
+    <<__Override>>
+    protected function isGuardableColumn(string $key): bool {
+        return \HH\Lib\C\contains(NoteLinksQuery::FIELDS, $key);
+    }
 
-  private function assignAttributes(
-    shape(
-      ?'note_id' => int,
-      ?'linked_type' => string,
-      ?'linked_id' => int,
-    ) $attributes,
-  ): void {
-    $this->fillAttributes(
-      Shapes::toDict($attributes),
-      $key ==> {
-        switch ($key) {
-          case 'note_id':
-            invariant(
-              Shapes::keyExists($attributes, 'note_id'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#note_id, $attributes['note_id']);
-            break;
-          case 'linked_type':
-            invariant(
-              Shapes::keyExists($attributes, 'linked_type'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#linked_type, $attributes['linked_type']);
-            break;
-          case 'linked_id':
-            invariant(
-              Shapes::keyExists($attributes, 'linked_id'),
-              'Missing model attribute',
-            );
-            $this->setAttribute(#linked_id, $attributes['linked_id']);
-            break;
-          default:
-            throw
-              new \InvalidArgumentException('Unknown model attribute '.$key);
-        }
-      },
-    );
-  }
+    private function assignAttributes(
+        shape(
+            ?'note_id' => int,
+            ?'linked_type' => string,
+            ?'linked_id' => int,
+        ) $attributes,
+    ): void {
+        $this->fillAttributes(
+            Shapes::toDict($attributes),
+            $key ==> {
+                switch ($key) {
+                    case 'note_id':
+                        invariant(
+                            Shapes::keyExists($attributes, 'note_id'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(#note_id, $attributes['note_id']);
+                        break;
+                    case 'linked_type':
+                        invariant(
+                            Shapes::keyExists($attributes, 'linked_type'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(
+                            #linked_type,
+                            $attributes['linked_type'],
+                        );
+                        break;
+                    case 'linked_id':
+                        invariant(
+                            Shapes::keyExists($attributes, 'linked_id'),
+                            'Missing model attribute',
+                        );
+                        $this->setAttribute(
+                            #linked_id,
+                            $attributes['linked_id'],
+                        );
+                        break;
+                    default:
+                        throw new \InvalidArgumentException(
+                            'Unknown model attribute '.$key,
+                        );
+                }
+            },
+        );
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function newQueryForRestoration(int $note_id, string $linked_type, int $linked_id): NoteLinksQuery {
-    return $this->newQueryWithoutScopes()
-      ->where(#note_id, $note_id)
-      ->where(#linked_type, $linked_type)
-      ->where(#linked_id, $linked_id);
-  }
+        return $this->newQueryWithoutScopes()
+            ->where(#note_id, $note_id)
+            ->where(#linked_type, $linked_type)
+            ->where(#linked_id, $linked_id);
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
   <<__NeedsConcrete>>
-  public static async function create(
-    Lara\Executor $db,
-    NoteLinksInsert $attributes,
-  ): Awaitable<NoteLinks> {
-    $model = new static($db, $attributes);
-    await $model->save();
-    return $model;
-  }
+    public static async function create(
+        Lara\Executor $db,
+        NoteLinksInsert $attributes,
+    ): Awaitable<NoteLinks> {
+        $model = new static($db, $attributes);
+        await $model->save();
+        return $model;
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
   <<__NeedsConcrete>>
-  public static function find(
-    Lara\Executor $db,
-    int $note_id,
-    string $linked_type,
-    int $linked_id,
-  ): Awaitable<?NoteLinks> {
-    return static::query($db)->find($note_id, $linked_type, $linked_id);
-  }
+    public static function find(
+        Lara\Executor $db,
+        int $note_id,
+        string $linked_type,
+        int $linked_id,
+    ): Awaitable<?NoteLinks> {
+        return static::query($db)->find($note_id, $linked_type, $linked_id);
+    }
 
-  protected function setKeysForSaveQuery(): Lara\Sql {
-    return $this->keysForAttributes($this->getRawOriginal());
-  }
+    protected function setKeysForSaveQuery(): Lara\Sql {
+        return $this->keysForAttributes($this->getRawOriginal());
+    }
 
-  private function keysForAttributes(
-    dict<string, Lara\Scalar> $stored,
-  ): Lara\Sql {
-    $attributes = $this->getAttributes();
-    return Lara\Sql::allOf(vec[
-      Lara\Sql::compare(
-        'note_id',
-        Lara\Comparison::EQ,
-        $stored['note_id'] ?? $attributes['note_id'] ?? null,
-      ),
-      Lara\Sql::compare(
-        'linked_type',
-        Lara\Comparison::EQ,
-        $stored['linked_type'] ?? $attributes['linked_type'] ?? null,
-      ),
-      Lara\Sql::compare(
-        'linked_id',
-        Lara\Comparison::EQ,
-        $stored['linked_id'] ?? $attributes['linked_id'] ?? null,
-      ),
-    ]);
-  }
+    private function keysForAttributes(
+        dict<string, Lara\Scalar> $stored,
+    ): Lara\Sql {
+        $attributes = $this->getAttributes();
+        return Lara\Sql::allOf(vec[
+            Lara\Sql::compare(
+                'note_id',
+                Lara\Comparison::EQ,
+                $stored['note_id'] ?? $attributes['note_id'] ?? null,
+            ),
+            Lara\Sql::compare(
+                'linked_type',
+                Lara\Comparison::EQ,
+                $stored['linked_type'] ?? $attributes['linked_type'] ?? null,
+            ),
+            Lara\Sql::compare(
+                'linked_id',
+                Lara\Comparison::EQ,
+                $stored['linked_id'] ?? $attributes['linked_id'] ?? null,
+            ),
+        ]);
+    }
 
-  protected async function performInsert(): Awaitable<void> {
-    $attributes = $this->getAttributes();
-    await Lara\Writes::insert(
-      $this->connection,
-      'note_links',
-      vec[$attributes],
-    );
-    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
-    invariant($row is nonnull, 'Inserted model was not found');
-    $this->setRawAttributes($row);
-  }
+    protected async function performInsert(): Awaitable<void> {
+        $attributes = $this->getAttributes();
+        await Lara\Writes::insert(
+            $this->connection,
+            'note_links',
+            vec[$attributes],
+        );
+        $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+        invariant($row is nonnull, 'Inserted model was not found');
+        $this->setRawAttributes($row);
+    }
 
-  private async function findStoredRow(
-    Lara\Sql $keys,
-  ): Awaitable<?Lara\RawRow> {
-    $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
-    $rows = (await $this->connection->execute($select))['rows'];
-    return $rows[0] ?? null;
-  }
+    private async function findStoredRow(
+        Lara\Sql $keys,
+    ): Awaitable<?Lara\RawRow> {
+        $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
+        $rows = (await $this->connection->execute($select))['rows'];
+        return $rows[0] ?? null;
+    }
 
-  public async function fresh(): Awaitable<?this> {
-    if (!$this->exists) return null;
-    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
-    if ($row is null) return null;
-    return await $this->newFromBuilder($row);
-  }
+    public async function fresh(): Awaitable<?this> {
+        if (!$this->exists) return null;
+        $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+        if ($row is null) return null;
+        return await $this->newFromBuilder($row);
+    }
 
-  <<__NeedsConcrete>>
-  public static function query(Lara\Executor $db): NoteLinksQuery {
-    return (new static($db))->newQuery();
-  }
+    <<__NeedsConcrete>>
+    public static function query(Lara\Executor $db): NoteLinksQuery {
+        return (new static($db))->newQuery();
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
   <<__NeedsConcrete>>
-  public static function findRow(
-    Lara\Executor $db,
-    int $note_id,
-    string $linked_type,
-    int $linked_id,
-  ): Awaitable<?NoteLinksRow> {
-    return Lara\EloquentRows::first(
-      static::query($db)->where(#note_id, $note_id)
-        ->where(#linked_type, $linked_type)
-        ->where(#linked_id, $linked_id),
-      $model ==> $model->toRow(),
-    );
-  }
+    public static function findRow(
+        Lara\Executor $db,
+        int $note_id,
+        string $linked_type,
+        int $linked_id,
+    ): Awaitable<?NoteLinksRow> {
+        return Lara\EloquentRows::first(
+            static::query($db)->where(#note_id, $note_id)
+                ->where(#linked_type, $linked_type)
+                ->where(#linked_id, $linked_id),
+            $model ==> $model->toRow(),
+        );
+    }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
   <<__NeedsConcrete>>
-  public static function jobModel(
-  ): Lara\JobModel<NoteLinks, (int, string, int)> {
-    return new Lara\JobModel(
-      'note_links',
-      (NoteLinks $model) ==> tuple(
-        $model->getAttribute(#note_id),
-        $model->getAttribute(#linked_type),
-        $model->getAttribute(#linked_id),
-      ),
-      $value ==> {
-        invariant(
-          $value is vec<_> && \HH\Lib\C\count($value) === 3,
-          'Expected 3 primary key values',
+    public static function jobModel(
+    ): Lara\JobModel<NoteLinks, (int, string, int)> {
+        return new Lara\JobModel(
+            'note_links',
+            (NoteLinks $model) ==> tuple(
+                $model->getAttribute(#note_id),
+                $model->getAttribute(#linked_type),
+                $model->getAttribute(#linked_id),
+            ),
+            $value ==> {
+                invariant(
+                    $value is vec<_> && \HH\Lib\C\count($value) === 3,
+                    'Expected 3 primary key values',
+                );
+                return tuple(
+                    $value[0] as int,
+                    $value[1] as string,
+                    $value[2] as int,
+                );
+            },
+            ($db, $key) ==> (new static($db))
+                ->newQueryForRestoration($key[0], $key[1], $key[2])
+                ->useWritePdo()
+                ->first(),
         );
-        return tuple($value[0] as int, $value[1] as string, $value[2] as int);
-      },
-      ($db, $key) ==> (new static($db))
-        ->newQueryForRestoration($key[0], $key[1], $key[2])
-        ->useWritePdo()
-        ->first(),
-    );
-  }
+    }
 
-  private static function fields(
-    NoteLinksInsert $row,
-  ): dict<string, Lara\Scalar> {
-    return Lara\Writes::fields(Shapes::toDict($row), NoteLinksQuery::FIELDS);
-  }
+    private static function fields(
+        NoteLinksInsert $row,
+    ): dict<string, Lara\Scalar> {
+        return
+            Lara\Writes::fields(Shapes::toDict($row), NoteLinksQuery::FIELDS);
+    }
 
-  public static function insert(
-    Lara\Executor $db,
-    NoteLinksInsert $row,
-  ): Awaitable<int> {
-    return
-      Lara\Writes::insert($db, NoteLinksQuery::TABLE, vec[self::fields($row)]);
-  }
+    public static function insert(
+        Lara\Executor $db,
+        NoteLinksInsert $row,
+    ): Awaitable<int> {
+        return Lara\Writes::insert(
+            $db,
+            NoteLinksQuery::TABLE,
+            vec[self::fields($row)],
+        );
+    }
 
-  public static function insertMany(
-    Lara\Executor $db,
-    vec<NoteLinksInsert> $rows,
-  ): Awaitable<int> {
-    $values = vec[];
-    foreach ($rows as $row)
-      $values[] = self::fields($row);
-    return Lara\Writes::insert($db, NoteLinksQuery::TABLE, $values);
-  }
+    public static function insertMany(
+        Lara\Executor $db,
+        vec<NoteLinksInsert> $rows,
+    ): Awaitable<int> {
+        $values = vec[];
+        foreach ($rows as $row)
+            $values[] = self::fields($row);
+        return Lara\Writes::insert($db, NoteLinksQuery::TABLE, $values);
+    }
 }

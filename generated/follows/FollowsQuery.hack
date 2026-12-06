@@ -4,52 +4,54 @@ namespace App\Models;
 use namespace Lara;
 
 final class FollowsQuery
-  extends \Illuminate\Database\Eloquent\Builder<FollowsFields, Follows> {
-  const string TABLE = 'follows';
-  const vec<string> FIELDS = vec['follower_id', 'followed_id'];
-  const vec<string> UPDATE_FIELDS = vec['follower_id', 'followed_id'];
-  const vec<string> PRIMARY_KEY = vec['follower_id', 'followed_id'];
+    extends \Illuminate\Database\Eloquent\Builder<FollowsFields, Follows> {
+    const string TABLE = 'follows';
+    const vec<string> FIELDS = vec['follower_id', 'followed_id'];
+    const vec<string> UPDATE_FIELDS = vec['follower_id', 'followed_id'];
+    const vec<string> PRIMARY_KEY = vec['follower_id', 'followed_id'];
 
-  private Follows $model;
+    private Follows $model;
 
-  public function __construct(Lara\Executor $db, ?Follows $model = null) {
-    parent::__construct($db);
-    if ($model is nonnull) {
+    public function __construct(Lara\Executor $db, ?Follows $model = null) {
+        parent::__construct($db);
+        if ($model is nonnull) {
       /* HAKANA_IGNORE[StrictObjectEquality] Hydrated models must retain this query's executor instance. */
       $matches = $model->getConnection() === $db;
-      invariant($matches, 'Model and query connections must match');
+            invariant($matches, 'Model and query connections must match');
+        }
+        $this->model = $model ?? new Follows($db);
     }
-    $this->model = $model ?? new Follows($db);
-  }
 
-  public function getModel(): Follows {
-    return $this->model;
-  }
+    public function getModel(): Follows {
+        return $this->model;
+    }
 
-  protected function getDefaultPerPage(): int {
-    return $this->model->getPerPage();
-  }
+    protected function getDefaultPerPage(): int {
+        return $this->model->getPerPage();
+    }
 
-  protected function getModelAttributes(Follows $model): Lara\RawRow {
-    return $model->getAttributes();
-  }
+    protected function getModelAttributes(Follows $model): Lara\RawRow {
+        return $model->getAttributes();
+    }
 
-  protected function column<T>(
-    \HH\EnumClass\Label<FollowsFields, Lara\Column<T>> $key,
-  ): Lara\Column<T> {
-    return FollowsFields::valueOf($key);
-  }
+    protected function column<T>(
+        \HH\EnumClass\Label<FollowsFields, Lara\Column<T>> $key,
+    ): Lara\Column<T> {
+        return FollowsFields::valueOf($key);
+    }
 
-  protected function newModelFromBuilder(Lara\RawRow $row): Awaitable<Follows> {
-    return $this->model->newFromBuilder($row);
-  }
+    protected function newModelFromBuilder(
+        Lara\RawRow $row,
+    ): Awaitable<Follows> {
+        return $this->model->newFromBuilder($row);
+    }
 
-  public function find(
-    int $follower_id,
-    int $followed_id,
-  ): Awaitable<?Follows> {
-    return $this->where(#follower_id, $follower_id)
-      ->where(#followed_id, $followed_id)
-      ->first();
-  }
+    public function find(
+        int $follower_id,
+        int $followed_id,
+    ): Awaitable<?Follows> {
+        return $this->where(#follower_id, $follower_id)
+            ->where(#followed_id, $followed_id)
+            ->first();
+    }
 }

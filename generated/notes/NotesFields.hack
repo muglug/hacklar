@@ -4,12 +4,14 @@ namespace App\Models;
 use namespace Lara;
 
 enum class NotesFields: Lara\NamedColumn {
-  Lara\Column<int> id = new Lara\Column('id', $v ==> Lara\Value::integer($v));
-  Lara\Column<string> body = new Lara\Column('body', $v ==> $v as string);
-  Lara\Column<?string> subject_type =
-    new Lara\Column('subject_type', $v ==> $v is null ? null : $v as string);
-  Lara\Column<?int> subject_id = new Lara\Column(
-    'subject_id',
-    $v ==> $v is null ? null : Lara\Value::integer($v),
-  );
+    Lara\Column<int> id = new Lara\Column('id', $v ==> Lara\Value::integer($v));
+    Lara\Column<string> body = new Lara\Column('body', $v ==> $v as string);
+    Lara\Column<?string> subject_type = new Lara\Column(
+        'subject_type',
+        $v ==> $v is null ? null : $v as string,
+    );
+    Lara\Column<?int> subject_id = new Lara\Column(
+        'subject_id',
+        $v ==> $v is null ? null : Lara\Value::integer($v),
+    );
 }

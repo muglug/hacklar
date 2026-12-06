@@ -17,19 +17,24 @@ use namespace HH\Lib\{Str, Vec};
  * the conditional statement.
  */
 final xhp class conditional_comment extends x\primitive {
-	use XHPChild\Validation;
-	attribute string if @required;
+    use XHPChild\Validation;
+    attribute string if @required;
 
-	protected static function getChildrenDeclaration(): XHPChild\Constraint {
-		return XHPChild\any_number_of(XHPChild\any_of(XHPChild\pcdata(), XHPChild\of_type<x\node>()));
-	}
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(
+            XHPChild\any_of(XHPChild\pcdata(), XHPChild\of_type<x\node>()),
+        );
+    }
 
-	<<__Override>>
-	protected async function stringifyAsync(): Awaitable<string> {
-		$html = '<!--[if '.$this->:if.']>';
-		$html .= await Vec\map_async($this->getChildren(), async $child ==> await self::renderChildAsync($child))
-			|> Str\join($$, '');
-		$html .= '<![endif]-->';
-		return $html;
-	}
+    <<__Override>>
+    protected async function stringifyAsync(): Awaitable<string> {
+        $html = '<!--[if '.$this->:if.']>';
+        $html .= await Vec\map_async(
+            $this->getChildren(),
+            async $child ==> await self::renderChildAsync($child),
+        )
+            |> Str\join($$, '');
+        $html .= '<![endif]-->';
+        return $html;
+    }
 }

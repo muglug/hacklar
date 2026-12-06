@@ -10,9 +10,9 @@
 namespace Facebook\XHP\ChildValidation;
 
 enum LegacyConstraintType: int {
-  ANY = 1;
-  PCDATA = 2;
-  CLASSNAME = 3;
-  CATEGORY = 4;
-  EXPRESSION = 5;
+    ANY = 1;
+    PCDATA = 2;
+    CLASSNAME = 3;
+    CATEGORY = 4;
+    EXPRESSION = 5;
 }

@@ -27,9 +27,9 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `e9aafd3`: generated models can opt into soft deletion with a nullable timestamp column. Scoped reads hide deleted rows. Instance and bulk restore, force deletion, and queued restoration use the original key and the compatible query scope.
 - `b7e667f`: Gate and FormRequest accept typed authorization decisions. Access responses carry a denial message, reason code, and HTTP status through `AuthorizationException`.
 - `3fa39df`: generated models support ordered, typed lifecycle listeners and observer maps registered by model class. Quiet operations suppress lifecycle events within the current async scope.
-- Requests can merge and replace typed form, query, and decoded JSON input. Dotted paths preserve nested values, and `mergeIfMissing` checks query fallback and treats a present null as present.
+- `a0776a9`: requests can merge and replace typed form, query, and decoded JSON input. Dotted paths preserve nested values, and `mergeIfMissing` checks query fallback and treats a present null as present.
 
-All seven CI jobs passed through `b7e667f`. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `a0776a9`. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
@@ -70,7 +70,7 @@ make check-format check-hakana test-models
 make check-hh HH_BIN=../hhvm/hphp/hack/src/target/release/hh
 ```
 
-`test-models` includes 13 generator tests and 13 audit regression tests. Native Hack runs 14 shared plus three native-only negative fixtures. Hakana runs the shared fixtures. The checker revision is pinned in `.github/workflows/verify.yml`.
+`test-models` includes 13 generator tests and 14 audit regression tests. Native Hack runs 14 shared plus three native-only negative fixtures. Hakana runs the shared fixtures. The checker revision is pinned in `.github/workflows/verify.yml`.
 
 HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven jobs: SQLite/CLI, MySQL, HTTP, Redis, native Hack, Hakana and WebSocket gateways. The local Lima runtime is described in sibling `../hhvm`; its launcher is `/Users/matthewbrown/.local/share/hhvm-arm-bench/lima/bin/limactl`, VM `hhvm-arm-bench`. The VM is reachable in the desktop session. Its cached HHVM image has a different revision, so use Actions for pinned runtime validation.
 

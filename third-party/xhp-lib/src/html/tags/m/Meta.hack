@@ -10,21 +10,18 @@
 namespace Facebook\XHP\HTML;
 
 final xhp class meta
-  extends singleton
-  implements
-    Category\Phrase,
-    Category\Flow,
-    Category\Metadata {
-  attribute
-    // The correct definition of http-equiv is an enum, but there are legacy
-    // values still used and any strictness here would only be frustrating.
-    string charset,
-    string content,
-    string http-equiv,
-    string name,
-    // Facebook OG
-    string property;
-  // If itemprop is present, this element is allowed within the <body>.
+    extends singleton
+    implements Category\Phrase, Category\Flow, Category\Metadata {
+    attribute
+        // The correct definition of http-equiv is an enum, but there are legacy
+        // values still used and any strictness here would only be frustrating.
+        string charset,
+        string content,
+        string http-equiv,
+        string name,
+        // Facebook OG
+        string property;
+    // If itemprop is present, this element is allowed within the <body>.
 
-  protected string $tagName = 'meta';
+    protected string $tagName = 'meta';
 }

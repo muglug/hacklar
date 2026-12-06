@@ -12,22 +12,22 @@ namespace Facebook\XHP;
 use namespace Facebook\XHP\Core as x;
 
 class InvalidChildrenException extends namespace\Exception {
-  public function __construct(x\node $that, int $index) {
-    parent::__construct(
-      'Element `'.
-      self::getElementName($that).
-      '` was rendered with '.
-      "invalid children.\n\n".
-      $that->__getSourcePositionWithErrorDefaultForNull().
-      "\n\n".
-      'Verified '.
-      $index.
-      " children before failing.\n\n".
-      "Children expected:\n".
-      $that->__getChildrenDeclaration().
-      "\n\n".
-      "Children received:\n".
-      $that->__getChildrenDescription(),
-    );
-  }
+    public function __construct(x\node $that, int $index) {
+        parent::__construct(
+            'Element `'.
+            self::getElementName($that).
+            '` was rendered with '.
+            "invalid children.\n\n".
+            $that->__getSourcePositionWithErrorDefaultForNull().
+            "\n\n".
+            'Verified '.
+            $index.
+            " children before failing.\n\n".
+            "Children expected:\n".
+            $that->__getChildrenDeclaration().
+            "\n\n".
+            "Children received:\n".
+            $that->__getChildrenDescription(),
+        );
+    }
 }

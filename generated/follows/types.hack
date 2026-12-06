@@ -2,11 +2,11 @@
 namespace App\Models;
 
 type FollowsRow = shape(
-  'follower_id' => int,
-  'followed_id' => int,
+    'follower_id' => int,
+    'followed_id' => int,
 );
 
 type FollowsInsert = shape(
-  'follower_id' => int,
-  'followed_id' => int,
+    'follower_id' => int,
+    'followed_id' => int,
 );

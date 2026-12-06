@@ -4,11 +4,11 @@ namespace App\Models;
 use namespace Lara;
 
 enum class UsersFields: Lara\NamedColumn {
-  Lara\Column<int> id = new Lara\Column('id', $v ==> Lara\Value::integer($v));
-  Lara\Column<string> name = new Lara\Column('name', $v ==> $v as string);
-  Lara\Column<string> email = new Lara\Column('email', $v ==> $v as string);
-  Lara\Column<?string> bio =
-    new Lara\Column('bio', $v ==> $v is null ? null : $v as string);
-  Lara\Column<int> score =
-    new Lara\Column('score', $v ==> Lara\Value::integer($v));
+    Lara\Column<int> id = new Lara\Column('id', $v ==> Lara\Value::integer($v));
+    Lara\Column<string> name = new Lara\Column('name', $v ==> $v as string);
+    Lara\Column<string> email = new Lara\Column('email', $v ==> $v as string);
+    Lara\Column<?string> bio =
+        new Lara\Column('bio', $v ==> $v is null ? null : $v as string);
+    Lara\Column<int> score =
+        new Lara\Column('score', $v ==> Lara\Value::integer($v));
 }

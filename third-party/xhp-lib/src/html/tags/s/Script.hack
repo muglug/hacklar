@@ -10,33 +10,30 @@
 namespace Facebook\XHP\HTML;
 
 final xhp class script
-  extends unescaped_pcdata_element
-  implements
-    Category\Phrase,
-    Category\Metadata,
-    Category\Flow {
-  attribute
-    bool async,
-    string charset,
-    enum {'anonymous', 'use-credentials'} crossorigin,
-    bool defer,
-    bool nomodule,
-    enum {
-      '',
-      'no-referrer',
-      'no-referrer-when-downgrade',
-      'same-origin',
-      'origin',
-      'strict-origin',
-      'origin-when-cross-origin',
-      'strict-origin-when-cross-origin',
-      'unsafe-url',
-    } referrerpolicy,
-    string src,
-    string type,
-    string integrity,
-    // Legacy
-    string language;
+    extends unescaped_pcdata_element
+    implements Category\Phrase, Category\Metadata, Category\Flow {
+    attribute
+        bool async,
+        string charset,
+        enum {'anonymous', 'use-credentials'} crossorigin,
+        bool defer,
+        bool nomodule,
+        enum {
+            '',
+            'no-referrer',
+            'no-referrer-when-downgrade',
+            'same-origin',
+            'origin',
+            'strict-origin',
+            'origin-when-cross-origin',
+            'strict-origin-when-cross-origin',
+            'unsafe-url',
+        } referrerpolicy,
+        string src,
+        string type,
+        string integrity,
+        // Legacy
+        string language;
 
-  protected string $tagName = 'script';
+    protected string $tagName = 'script';
 }

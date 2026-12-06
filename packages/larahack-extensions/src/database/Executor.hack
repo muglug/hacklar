@@ -1,9 +1,9 @@
 namespace Lara;
 interface Executor {
-  public function dialect(): \Lara\Dialect;
-  public function execute(\Lara\Sql $sql): Awaitable<\Lara\QueryResult>;
+    public function dialect(): \Lara\Dialect;
+    public function execute(\Lara\Sql $sql): Awaitable<\Lara\QueryResult>;
 }
 
 interface ReadExecutor extends \Lara\Executor {
-  public function select(\Lara\Sql $sql): Awaitable<\Lara\QueryResult>;
+    public function select(\Lara\Sql $sql): Awaitable<\Lara\QueryResult>;
 }

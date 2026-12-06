@@ -10,11 +10,11 @@
 namespace Facebook\XHP\ChildValidation;
 
 final class OfType<<<__Enforceable>> reify T> extends LeafConstraint {
-  <<__Override>>
-  public function legacySerializeAsLeaf(): (LegacyConstraintType, string) {
-    return tuple(
-      LegacyConstraintType::CLASSNAME,
-      \HH\ReifiedGenerics\get_classname<T>(),
-    );
-  }
+    <<__Override>>
+    public function legacySerializeAsLeaf(): (LegacyConstraintType, string) {
+        return tuple(
+            LegacyConstraintType::CLASSNAME,
+            \HH\ReifiedGenerics\get_classname<T>(),
+        );
+    }
 }

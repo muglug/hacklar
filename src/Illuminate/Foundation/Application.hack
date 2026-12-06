@@ -9,336 +9,346 @@ use type Lara\Bootstrapper;
 case type Provider = ServiceProvider | class<ServiceProvider>;
 
 final class Application {
-  public \Illuminate\Foundation\Exceptions\Handler $errors;
-  private string $basePath;
-  private \Illuminate\Container\Container $services;
-  private \Illuminate\Routing\Router $routes;
-  private ?\Lara\Telemetry $telemetry = null;
-  private ?\Illuminate\Http\Middleware\HandleCors $cors = null;
-  private vec<\Lara\Middleware> $middleware = vec[];
-  private dict<string, ServiceProvider> $serviceProviders = dict[];
-  private vec<string> $providerOrder = vec[];
-  private vec<class<ServiceProvider>> $configuredProviders = vec[];
-  private int $nextConfiguredProvider = 0;
-  private bool $registeringConfiguredProviders = false;
-  private dict<string, vec<(function(Application): void)>>
-    $bootstrappingCallbacks = dict[];
-  private dict<string, vec<(function(Application): void)>>
-    $bootstrappedCallbacks = dict[];
-  private bool $hasBeenBootstrapped = false;
-  private bool $bootstrappingHttp = false;
-  private keyset<string> $bootedProviders = keyset[];
-  private vec<(function(Application): void)> $bootingCallbacks = vec[];
-  private vec<(function(Application): void)> $bootedCallbacks = vec[];
-  private int $nextBootingCallback = 0;
-  private bool $booting = false;
-  private bool $booted = false;
-  public function __construct(
-    ?string $basePath = null,
-    ?\Illuminate\Foundation\Exceptions\Handler $errors = null,
-  ) {
-    $this->basePath = Str\trim_right($basePath ?? self::inferBasePath(), '\\/');
-    $this->errors = $errors ?? new \Illuminate\Foundation\Exceptions\Handler();
-    $this->routes = new \Illuminate\Routing\Router();
-    $this->services = new \Illuminate\Container\Container();
-  }
-  public static function configure(
-    ?string $basePath = null,
-    ?\Illuminate\Foundation\Exceptions\Handler $errors = null,
-  ): ApplicationBuilder {
-    return new ApplicationBuilder(new self($basePath, $errors));
-  }
-
-  public static function inferBasePath(): string {
-    foreach (vec['_ENV', '_SERVER'] as $name) {
-      $global = \HH\global_get($name);
-      if ($global is dict<_, _>) {
-        $configured = $global['APP_BASE_PATH'] ?? null;
-        if ($configured is string) return $configured;
-      }
+    public \Illuminate\Foundation\Exceptions\Handler $errors;
+    private string $basePath;
+    private \Illuminate\Container\Container $services;
+    private \Illuminate\Routing\Router $routes;
+    private ?\Lara\Telemetry $telemetry = null;
+    private ?\Illuminate\Http\Middleware\HandleCors $cors = null;
+    private vec<\Lara\Middleware> $middleware = vec[];
+    private dict<string, ServiceProvider> $serviceProviders = dict[];
+    private vec<string> $providerOrder = vec[];
+    private vec<class<ServiceProvider>> $configuredProviders = vec[];
+    private int $nextConfiguredProvider = 0;
+    private bool $registeringConfiguredProviders = false;
+    private dict<string, vec<(function(Application): void)>>
+        $bootstrappingCallbacks = dict[];
+    private dict<string, vec<(function(Application): void)>>
+        $bootstrappedCallbacks = dict[];
+    private bool $hasBeenBootstrapped = false;
+    private bool $bootstrappingHttp = false;
+    private keyset<string> $bootedProviders = keyset[];
+    private vec<(function(Application): void)> $bootingCallbacks = vec[];
+    private vec<(function(Application): void)> $bootedCallbacks = vec[];
+    private int $nextBootingCallback = 0;
+    private bool $booting = false;
+    private bool $booted = false;
+    public function __construct(
+        ?string $basePath = null,
+        ?\Illuminate\Foundation\Exceptions\Handler $errors = null,
+    ) {
+        $this->basePath =
+            Str\trim_right($basePath ?? self::inferBasePath(), '\\/');
+        $this->errors =
+            $errors ?? new \Illuminate\Foundation\Exceptions\Handler();
+        $this->routes = new \Illuminate\Routing\Router();
+        $this->services = new \Illuminate\Container\Container();
     }
-    $configured = \getenv('APP_BASE_PATH');
-    if ($configured is string) return $configured;
-    $current = \getcwd();
-    return
-      $current is string ? $current : \dirname(\dirname(\dirname(__DIR__)));
-  }
+    public static function configure(
+        ?string $basePath = null,
+        ?\Illuminate\Foundation\Exceptions\Handler $errors = null,
+    ): ApplicationBuilder {
+        return new ApplicationBuilder(new self($basePath, $errors));
+    }
 
-  public function basePath(string $path = ''): string {
-    if ($path === '') return $this->basePath;
-    return $this->basePath.
-      \DIRECTORY_SEPARATOR.
-      Str\trim_left($path, \DIRECTORY_SEPARATOR);
-  }
+    public static function inferBasePath(): string {
+        foreach (vec['_ENV', '_SERVER'] as $name) {
+            $global = \HH\global_get($name);
+            if ($global is dict<_, _>) {
+                $configured = $global['APP_BASE_PATH'] ?? null;
+                if ($configured is string) return $configured;
+            }
+        }
+        $configured = \getenv('APP_BASE_PATH');
+        if ($configured is string) return $configured;
+        $current = \getcwd();
+        return $current is string
+            ? $current
+            : \dirname(\dirname(\dirname(__DIR__)));
+    }
+
+    public function basePath(string $path = ''): string {
+        if ($path === '') return $this->basePath;
+        return $this->basePath.
+            \DIRECTORY_SEPARATOR.
+            Str\trim_left($path, \DIRECTORY_SEPARATOR);
+    }
 
   /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
   public function withServices(
-    (function(\Illuminate\Container\Container): void) $register,
-  ): this {
-    $register($this->services);
-    return $this;
-  }
-
-  public function service<<<__Enforceable>> reify T as nonnull>(): T {
-    return $this->services->get<T>();
-  }
-
-  public function bootstrapWith(vec<class<Bootstrapper>> $bootstrappers): void {
-    $this->hasBeenBootstrapped = true;
-    foreach ($bootstrappers as $bootstrapper) {
-      $name = \HH\class_to_classname($bootstrapper);
-      foreach ($this->bootstrappingCallbacks[$name] ?? vec[] as $callback)
-        $callback($this);
-      (new $bootstrapper())->bootstrap($this);
-      foreach ($this->bootstrappedCallbacks[$name] ?? vec[] as $callback)
-        $callback($this);
+        (function(\Illuminate\Container\Container): void) $register,
+    ): this {
+        $register($this->services);
+        return $this;
     }
-  }
 
-  public function beforeBootstrapping(
-    class<Bootstrapper> $bootstrapper,
-    (function(Application): void) $callback,
-  ): void {
-    $name = \HH\class_to_classname($bootstrapper);
-    $this->bootstrappingCallbacks[$name] ??= vec[];
-    $this->bootstrappingCallbacks[$name][] = $callback;
-  }
+    public function service<<<__Enforceable>> reify T as nonnull>(): T {
+        return $this->services->get<T>();
+    }
 
-  public function afterBootstrapping(
-    class<Bootstrapper> $bootstrapper,
-    (function(Application): void) $callback,
-  ): void {
-    $name = \HH\class_to_classname($bootstrapper);
-    $this->bootstrappedCallbacks[$name] ??= vec[];
-    $this->bootstrappedCallbacks[$name][] = $callback;
-  }
+    public function bootstrapWith(
+        vec<class<Bootstrapper>> $bootstrappers,
+    ): void {
+        $this->hasBeenBootstrapped = true;
+        foreach ($bootstrappers as $bootstrapper) {
+            $name = \HH\class_to_classname($bootstrapper);
+            foreach ($this->bootstrappingCallbacks[$name] ?? vec[] as $callback)
+                $callback($this);
+            (new $bootstrapper())->bootstrap($this);
+            foreach ($this->bootstrappedCallbacks[$name] ?? vec[] as $callback)
+                $callback($this);
+        }
+    }
 
-  public function hasBeenBootstrapped(): bool {
-    return $this->hasBeenBootstrapped;
-  }
+    public function beforeBootstrapping(
+        class<Bootstrapper> $bootstrapper,
+        (function(Application): void) $callback,
+    ): void {
+        $name = \HH\class_to_classname($bootstrapper);
+        $this->bootstrappingCallbacks[$name] ??= vec[];
+        $this->bootstrappingCallbacks[$name][] = $callback;
+    }
 
-  public function configureProviders(
-    vec<class<ServiceProvider>> $providers,
-  ): void {
-    $this->configuredProviders =
-      Vec\concat($this->configuredProviders, $providers);
-  }
+    public function afterBootstrapping(
+        class<Bootstrapper> $bootstrapper,
+        (function(Application): void) $callback,
+    ): void {
+        $name = \HH\class_to_classname($bootstrapper);
+        $this->bootstrappedCallbacks[$name] ??= vec[];
+        $this->bootstrappedCallbacks[$name][] = $callback;
+    }
 
-  public function registerConfiguredProviders(): void {
-    if ($this->registeringConfiguredProviders) return;
-    $this->registeringConfiguredProviders = true;
-    try {
-      while (
-        $this->nextConfiguredProvider < C\count($this->configuredProviders)
-      ) {
-        $this->register(
-          $this->configuredProviders[$this->nextConfiguredProvider],
+    public function hasBeenBootstrapped(): bool {
+        return $this->hasBeenBootstrapped;
+    }
+
+    public function configureProviders(
+        vec<class<ServiceProvider>> $providers,
+    ): void {
+        $this->configuredProviders =
+            Vec\concat($this->configuredProviders, $providers);
+    }
+
+    public function registerConfiguredProviders(): void {
+        if ($this->registeringConfiguredProviders) return;
+        $this->registeringConfiguredProviders = true;
+        try {
+            while (
+                $this->nextConfiguredProvider <
+                    C\count($this->configuredProviders)
+            ) {
+                $this->register(
+                    $this->configuredProviders[$this->nextConfiguredProvider],
+                );
+                $this->nextConfiguredProvider++;
+            }
+        } finally {
+            $this->registeringConfiguredProviders = false;
+        }
+    }
+
+    public function register(
+        Provider $provider,
+        bool $force = false,
+    ): ServiceProvider {
+        $registered = $this->getProvider($provider);
+        if ($registered is nonnull && !$force) return $registered;
+
+        $instance = $provider is ServiceProvider
+            ? $provider
+            : $this->resolveProvider($provider);
+        $instance->register();
+        $name = \get_class($instance);
+        $this->serviceProviders[$name] = $instance;
+        if ($registered is null) $this->providerOrder[] = $name;
+        unset($this->bootedProviders[$name]);
+        if ($this->isBooted()) $this->bootProvider($instance);
+        return $instance;
+    }
+
+    public function getProvider(Provider $provider): ?ServiceProvider {
+        $name = $provider is ServiceProvider
+            ? \get_class($provider)
+            : \HH\class_to_classname($provider);
+        return $this->serviceProviders[$name] ?? null;
+    }
+
+    public function getProviders(
+        Provider $provider,
+    ): dict<string, ServiceProvider> {
+        $name = $provider is ServiceProvider
+            ? \get_class($provider)
+            : \HH\class_to_classname($provider);
+        return Dict\filter_with_key(
+            $this->serviceProviders,
+            ($registered, $instance) ==>
+                $registered === $name || \is_subclass_of($instance, $name),
         );
-        $this->nextConfiguredProvider++;
-      }
-    } finally {
-      $this->registeringConfiguredProviders = false;
     }
-  }
 
-  public function register(
-    Provider $provider,
-    bool $force = false,
-  ): ServiceProvider {
-    $registered = $this->getProvider($provider);
-    if ($registered is nonnull && !$force) return $registered;
-
-    $instance = $provider is ServiceProvider
-      ? $provider
-      : $this->resolveProvider($provider);
-    $instance->register();
-    $name = \get_class($instance);
-    $this->serviceProviders[$name] = $instance;
-    if ($registered is null) $this->providerOrder[] = $name;
-    unset($this->bootedProviders[$name]);
-    if ($this->isBooted()) $this->bootProvider($instance);
-    return $instance;
-  }
-
-  public function getProvider(Provider $provider): ?ServiceProvider {
-    $name = $provider is ServiceProvider
-      ? \get_class($provider)
-      : \HH\class_to_classname($provider);
-    return $this->serviceProviders[$name] ?? null;
-  }
-
-  public function getProviders(
-    Provider $provider,
-  ): dict<string, ServiceProvider> {
-    $name = $provider is ServiceProvider
-      ? \get_class($provider)
-      : \HH\class_to_classname($provider);
-    return Dict\filter_with_key(
-      $this->serviceProviders,
-      ($registered, $instance) ==>
-        $registered === $name || \is_subclass_of($instance, $name),
-    );
-  }
-
-  public function resolveProvider(
-    class<ServiceProvider> $provider,
-  ): ServiceProvider {
-    return new $provider($this);
-  }
-
-  public function isBooted(): bool {
-    return $this->booted;
-  }
-
-  public function booting((function(Application): void) $callback): void {
-    $this->bootingCallbacks[] = $callback;
-  }
-
-  public function booted((function(Application): void) $callback): void {
-    if ($this->isBooted()) $callback($this);
-    else $this->bootedCallbacks[] = $callback;
-  }
-
-  public function boot(): void {
-    if (
-      $this->isBooted() ||
-      $this->booting ||
-      $this->registeringConfiguredProviders
-    ) return;
-    $this->booting = true;
-    try {
-      $this->registerConfiguredProviders();
-      while ($this->nextBootingCallback < C\count($this->bootingCallbacks)) {
-        $callback = $this->bootingCallbacks[$this->nextBootingCallback];
-        $callback($this);
-        $this->nextBootingCallback++;
-        $this->registerConfiguredProviders();
-      }
-      for ($i = 0; $i < C\count($this->providerOrder); $i++) {
-        $name = $this->providerOrder[$i];
-        if (!C\contains($this->bootedProviders, $name))
-          $this->bootProvider($this->serviceProviders[$name]);
-      }
-      $this->booted = true;
-      foreach ($this->bootedCallbacks as $callback)
-        $callback($this);
-    } finally {
-      $this->booting = false;
+    public function resolveProvider(
+        class<ServiceProvider> $provider,
+    ): ServiceProvider {
+        return new $provider($this);
     }
-  }
 
-  protected function bootProvider(ServiceProvider $provider): void {
-    $provider->callBootingCallbacks();
-    $provider->boot();
-    $provider->callBootedCallbacks();
-    $this->bootedProviders[] = \get_class($provider);
-  }
+    public function isBooted(): bool {
+        return $this->booted;
+    }
+
+    public function booting((function(Application): void) $callback): void {
+        $this->bootingCallbacks[] = $callback;
+    }
+
+    public function booted((function(Application): void) $callback): void {
+        if ($this->isBooted()) $callback($this);
+        else $this->bootedCallbacks[] = $callback;
+    }
+
+    public function boot(): void {
+        if (
+            $this->isBooted() ||
+            $this->booting ||
+            $this->registeringConfiguredProviders
+        ) return;
+        $this->booting = true;
+        try {
+            $this->registerConfiguredProviders();
+            while (
+                $this->nextBootingCallback < C\count($this->bootingCallbacks)
+            ) {
+                $callback = $this->bootingCallbacks[$this->nextBootingCallback];
+                $callback($this);
+                $this->nextBootingCallback++;
+                $this->registerConfiguredProviders();
+            }
+            for ($i = 0; $i < C\count($this->providerOrder); $i++) {
+                $name = $this->providerOrder[$i];
+                if (!C\contains($this->bootedProviders, $name))
+                    $this->bootProvider($this->serviceProviders[$name]);
+            }
+            $this->booted = true;
+            foreach ($this->bootedCallbacks as $callback)
+                $callback($this);
+        } finally {
+            $this->booting = false;
+        }
+    }
+
+    protected function bootProvider(ServiceProvider $provider): void {
+        $provider->callBootingCallbacks();
+        $provider->boot();
+        $provider->callBootedCallbacks();
+        $this->bootedProviders[] = \get_class($provider);
+    }
 
   /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
   public function withRouting(
-    (function(
-      \Illuminate\Routing\Router,
-      \Illuminate\Container\Container,
-    ): void) $register,
-  ): this {
-    $register($this->routes, $this->services);
-    return $this;
-  }
+        (function(
+            \Illuminate\Routing\Router,
+            \Illuminate\Container\Container,
+        ): void) $register,
+    ): this {
+        $register($this->routes, $this->services);
+        return $this;
+    }
 
-  public function signedRoute(
-    string $name,
-    dict<string, string> $parameters,
-    int $expires,
-    dict<string, string> $query = dict[],
-  ): string {
-    return $this->services
-      ->get<\Illuminate\Routing\UrlGenerator>()
-      ->route($this->routes, $name, $parameters, $query, $expires);
-  }
+    public function signedRoute(
+        string $name,
+        dict<string, string> $parameters,
+        int $expires,
+        dict<string, string> $query = dict[],
+    ): string {
+        return $this->services
+            ->get<\Illuminate\Routing\UrlGenerator>()
+            ->route($this->routes, $name, $parameters, $query, $expires);
+    }
 
   /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
   public function withMiddleware(\Lara\Middleware $middleware): this {
-    $this->middleware[] = $middleware;
-    return $this;
-  }
+        $this->middleware[] = $middleware;
+        return $this;
+    }
 
   /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
   public function withCors(\Illuminate\Http\Middleware\HandleCors $cors): this {
-    $this->cors = $cors;
-    return $this;
-  }
+        $this->cors = $cors;
+        return $this;
+    }
 
   /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
   public function withTelemetry(\Lara\Telemetry $telemetry): this {
-    $this->telemetry = $telemetry;
-    return $this;
-  }
+        $this->telemetry = $telemetry;
+        return $this;
+    }
 
-  public function routes(): vec<\Illuminate\Routing\Route> {
-    return $this->routes->getRoutes();
-  }
-  public async function handle(
-    \Illuminate\Http\Request $request,
-  ): Awaitable<\Illuminate\Http\Response> {
-    try {
-      $this->bootstrapHttp();
-    } catch (\Throwable $error) {
-      return await $this->errors->handleAsync($request, $error);
+    public function routes(): vec<\Illuminate\Routing\Route> {
+        return $this->routes->getRoutes();
     }
-    if ($request->method === 'POST' && $request->isForm()) {
-      $method = $request->form['_method'] ?? null;
-      if (
-        $method is string &&
-        C\contains(
-          keyset['PUT', 'PATCH', 'DELETE'],
-          \HH\Lib\Str\uppercase($method),
-        )
-      ) $request->method = \HH\Lib\Str\uppercase($method);
+    public async function handle(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<\Illuminate\Http\Response> {
+        try {
+            $this->bootstrapHttp();
+        } catch (\Throwable $error) {
+            return await $this->errors->handleAsync($request, $error);
+        }
+        if ($request->method === 'POST' && $request->isForm()) {
+            $method = $request->form['_method'] ?? null;
+            if (
+                $method is string &&
+                C\contains(
+                    keyset['PUT', 'PATCH', 'DELETE'],
+                    \HH\Lib\Str\uppercase($method),
+                )
+            ) $request->method = \HH\Lib\Str\uppercase($method);
+        }
+        $telemetry = $this->telemetry;
+        $reply = $telemetry is null
+            ? $this->handleCors($request)
+            : $telemetry->handle($request, $r ==> $this->handleCors($r));
+        $response = await $reply;
+        if ($request->method === 'HEAD') $response->withoutBody();
+        return $response;
     }
-    $telemetry = $this->telemetry;
-    $reply = $telemetry is null
-      ? $this->handleCors($request)
-      : $telemetry->handle($request, $r ==> $this->handleCors($r));
-    $response = await $reply;
-    if ($request->method === 'HEAD') $response->withoutBody();
-    return $response;
-  }
 
-  private function bootstrapHttp(): void {
-    if (
-      $this->bootstrappingHttp ||
-      ($this->hasBeenBootstrapped() && $this->isBooted())
-    ) return;
-    $this->bootstrappingHttp = true;
-    try {
-      $this->bootstrapWith(vec[RegisterProviders::class, BootProviders::class]);
-    } finally {
-      $this->bootstrappingHttp = false;
+    private function bootstrapHttp(): void {
+        if (
+            $this->bootstrappingHttp ||
+            ($this->hasBeenBootstrapped() && $this->isBooted())
+        ) return;
+        $this->bootstrappingHttp = true;
+        try {
+            $this->bootstrapWith(
+                vec[RegisterProviders::class, BootProviders::class],
+            );
+        } finally {
+            $this->bootstrappingHttp = false;
+        }
     }
-  }
 
-  private function handleCors(
-    \Illuminate\Http\Request $request,
-  ): Awaitable<\Illuminate\Http\Response> {
-    $cors = $this->cors;
-    return $cors is null
-      ? $this->dispatch($request)
-      : $cors->handle($request, $r ==> $this->dispatch($r));
-  }
+    private function handleCors(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<\Illuminate\Http\Response> {
+        $cors = $this->cors;
+        return $cors is null
+            ? $this->dispatch($request)
+            : $cors->handle($request, $r ==> $this->dispatch($r));
+    }
 
-  private async function dispatch(
-    \Illuminate\Http\Request $request,
-  ): Awaitable<\Illuminate\Http\Response> {
-    $next = (\Illuminate\Http\Request $r) ==> $this->routes->dispatch($r);
-    for ($i = C\count($this->middleware) - 1; $i >= 0; $i--) {
-      $mw = $this->middleware[$i];
-      $inner = $next;
-      $next = (\Illuminate\Http\Request $r) ==> $mw($r, $inner);
+    private async function dispatch(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<\Illuminate\Http\Response> {
+        $next = (\Illuminate\Http\Request $r) ==> $this->routes->dispatch($r);
+        for ($i = C\count($this->middleware) - 1; $i >= 0; $i--) {
+            $mw = $this->middleware[$i];
+            $inner = $next;
+            $next = (\Illuminate\Http\Request $r) ==> $mw($r, $inner);
+        }
+        try {
+            return await $next($request);
+        } catch (\Throwable $error) {
+            return await $this->errors->handleAsync($request, $error);
+        }
     }
-    try {
-      return await $next($request);
-    } catch (\Throwable $error) {
-      return await $this->errors->handleAsync($request, $error);
-    }
-  }
 }

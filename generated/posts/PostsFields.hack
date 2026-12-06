@@ -4,14 +4,14 @@ namespace App\Models;
 use namespace Lara;
 
 enum class PostsFields: Lara\NamedColumn {
-  Lara\Column<int> id = new Lara\Column('id', $v ==> Lara\Value::integer($v));
-  Lara\Column<int> user_id =
-    new Lara\Column('user_id', $v ==> Lara\Value::integer($v));
-  Lara\Column<string> title = new Lara\Column('title', $v ==> $v as string);
-  Lara\Column<?float> rating = new Lara\Column(
-    'rating',
-    $v ==> $v is null ? null : Lara\Value::decimalFloat($v),
-  );
-  Lara\Column<?string> metadata =
-    new Lara\Column('metadata', $v ==> $v is null ? null : $v as string);
+    Lara\Column<int> id = new Lara\Column('id', $v ==> Lara\Value::integer($v));
+    Lara\Column<int> user_id =
+        new Lara\Column('user_id', $v ==> Lara\Value::integer($v));
+    Lara\Column<string> title = new Lara\Column('title', $v ==> $v as string);
+    Lara\Column<?float> rating = new Lara\Column(
+        'rating',
+        $v ==> $v is null ? null : Lara\Value::decimalFloat($v),
+    );
+    Lara\Column<?string> metadata =
+        new Lara\Column('metadata', $v ==> $v is null ? null : $v as string);
 }

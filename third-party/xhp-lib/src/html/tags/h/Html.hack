@@ -12,17 +12,17 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class html extends element {
-  use XHPChild\Validation;
-  attribute
-    string manifest,
-    string xmlns;
+    use XHPChild\Validation;
+    attribute
+        string manifest,
+        string xmlns;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\sequence(
-      XHPChild\of_type<head>(),
-      XHPChild\of_type<body>(),
-    );
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\sequence(
+            XHPChild\of_type<head>(),
+            XHPChild\of_type<body>(),
+        );
+    }
 
-  protected string $tagName = 'html';
+    protected string $tagName = 'html';
 }

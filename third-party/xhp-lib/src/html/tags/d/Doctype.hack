@@ -17,15 +17,15 @@ use namespace HH\Lib\C;
  * the HTML5 doctype.
  */
 final xhp class doctype extends x\primitive {
-  use XHPChild\Validation;
+    use XHPChild\Validation;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\of_type<html>();
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\of_type<html>();
+    }
 
-  <<__Override>>
-  protected async function stringifyAsync(): Awaitable<string> {
-    return '<!DOCTYPE html>'.
-      (await self::renderChildAsync(C\onlyx($this->getChildren())));
-  }
+    <<__Override>>
+    protected async function stringifyAsync(): Awaitable<string> {
+        return '<!DOCTYPE html>'.
+            (await self::renderChildAsync(C\onlyx($this->getChildren())));
+    }
 }

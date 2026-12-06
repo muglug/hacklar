@@ -12,15 +12,15 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class ol extends element implements Category\Flow, Category\Palpable {
-  use XHPChild\Validation;
-  attribute
-    bool reversed,
-    int start,
-    enum {'1', 'a', 'A', 'i', 'I'} type;
+    use XHPChild\Validation;
+    attribute
+        bool reversed,
+        int start,
+        enum {'1', 'a', 'A', 'i', 'I'} type;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(XHPChild\of_type<li>());
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(XHPChild\of_type<li>());
+    }
 
-  protected string $tagName = 'ol';
+    protected string $tagName = 'ol';
 }

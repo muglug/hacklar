@@ -4,91 +4,96 @@ namespace App\Models;
 use namespace Lara;
 
 final class SecretsQuery
-  extends \Illuminate\Database\Eloquent\Builder<SecretsFields, Secrets> {
-  const string TABLE = 'secrets';
-  const vec<string> FIELDS =
-    vec['secret_key', 'contents', 'labels', 'metadata'];
-  const vec<string> UPDATE_FIELDS = vec['contents', 'labels', 'metadata'];
-  const vec<string> PRIMARY_KEY = vec['secret_key'];
-  const dict<string, string> ENCRYPTED =
-    dict['contents' => 'string', 'labels' => 'list', 'metadata' => 'object'];
+    extends \Illuminate\Database\Eloquent\Builder<SecretsFields, Secrets> {
+    const string TABLE = 'secrets';
+    const vec<string> FIELDS =
+        vec['secret_key', 'contents', 'labels', 'metadata'];
+    const vec<string> UPDATE_FIELDS = vec['contents', 'labels', 'metadata'];
+    const vec<string> PRIMARY_KEY = vec['secret_key'];
+    const dict<string, string> ENCRYPTED = dict[
+        'contents' => 'string',
+        'labels' => 'list',
+        'metadata' => 'object',
+    ];
 
-  private Secrets $model;
+    private Secrets $model;
 
-  public function __construct(Lara\Executor $db, ?Secrets $model = null) {
-    parent::__construct($db);
-    if ($model is nonnull) {
+    public function __construct(Lara\Executor $db, ?Secrets $model = null) {
+        parent::__construct($db);
+        if ($model is nonnull) {
       /* HAKANA_IGNORE[StrictObjectEquality] Hydrated models must retain this query's executor instance. */
       $matches = $model->getConnection() === $db;
-      invariant($matches, 'Model and query connections must match');
+            invariant($matches, 'Model and query connections must match');
+        }
+        $this->model = $model ?? new Secrets($db);
     }
-    $this->model = $model ?? new Secrets($db);
-  }
 
-  public function getModel(): Secrets {
-    return $this->model;
-  }
+    public function getModel(): Secrets {
+        return $this->model;
+    }
 
-  protected function getDefaultPerPage(): int {
-    return $this->model->getPerPage();
-  }
+    protected function getDefaultPerPage(): int {
+        return $this->model->getPerPage();
+    }
 
-  protected function getModelAttributes(Secrets $model): Lara\RawRow {
-    return $model->getAttributes();
-  }
+    protected function getModelAttributes(Secrets $model): Lara\RawRow {
+        return $model->getAttributes();
+    }
 
-  protected function column<T>(
-    \HH\EnumClass\Label<SecretsFields, Lara\Column<T>> $key,
-  ): Lara\Column<T> {
-    return SecretsFields::valueOf($key);
-  }
+    protected function column<T>(
+        \HH\EnumClass\Label<SecretsFields, Lara\Column<T>> $key,
+    ): Lara\Column<T> {
+        return SecretsFields::valueOf($key);
+    }
 
-  protected function newModelFromBuilder(Lara\RawRow $row): Awaitable<Secrets> {
-    return $this->model->newFromBuilder($row);
-  }
+    protected function newModelFromBuilder(
+        Lara\RawRow $row,
+    ): Awaitable<Secrets> {
+        return $this->model->newFromBuilder($row);
+    }
 
-  public async function getSecretValue(): Awaitable<vec<SecretsSecretValue>> {
-    $raw = await $this->selectFields(vec['contents']);
-    $rows = vec[];
-    foreach ($raw as $row)
-      $rows[] = shape(
-        'contents' => SecretsFields::contents->read($row),
-      );
-    return $rows;
-  }
+    public async function getSecretValue(): Awaitable<vec<SecretsSecretValue>> {
+        $raw = await $this->selectFields(vec['contents']);
+        $rows = vec[];
+        foreach ($raw as $row)
+            $rows[] = shape(
+                'contents' => SecretsFields::contents->read($row),
+            );
+        return $rows;
+    }
 
-  public function update(SecretsUpdate $changes): Awaitable<int> {
-    return $this->updateFields(Lara\EncryptedColumns::fields(
-      Shapes::toDict($changes),
-      self::UPDATE_FIELDS,
-      SecretsQuery::ENCRYPTED,
-      \Lara\EncryptionConfig::configured(),
-    ));
-  }
+    public function update(SecretsUpdate $changes): Awaitable<int> {
+        return $this->updateFields(Lara\EncryptedColumns::fields(
+            Shapes::toDict($changes),
+            self::UPDATE_FIELDS,
+            SecretsQuery::ENCRYPTED,
+            \Lara\EncryptionConfig::configured(),
+        ));
+    }
 
-  public function delete(): Awaitable<int> {
-    return $this->deleteRows();
-  }
+    public function delete(): Awaitable<int> {
+        return $this->deleteRows();
+    }
 
-  public function pageAfter(?string $cursor, int $size): this {
-    return $this->pageBy(#secret_key, $cursor, $size);
-  }
+    public function pageAfter(?string $cursor, int $size): this {
+        return $this->pageBy(#secret_key, $cursor, $size);
+    }
 
-  public async function chunkById(
-    int $size,
-    (function(vec<Secrets>): Awaitable<void>) $consume,
-  ): Awaitable<void> {
-    $cursor = null;
-    do {
-      $models = await (clone $this)->pageAfter($cursor, $size)->get();
-      $n = \HH\Lib\C\count($models);
-      if ($n === 0) return;
-      await $consume($models);
-      $cursor = $models[$n - 1]->getAttribute(#secret_key);
-    } while ($n === $size);
-  }
+    public async function chunkById(
+        int $size,
+        (function(vec<Secrets>): Awaitable<void>) $consume,
+    ): Awaitable<void> {
+        $cursor = null;
+        do {
+            $models = await (clone $this)->pageAfter($cursor, $size)->get();
+            $n = \HH\Lib\C\count($models);
+            if ($n === 0) return;
+            await $consume($models);
+            $cursor = $models[$n - 1]->getAttribute(#secret_key);
+        } while ($n === $size);
+    }
 
-  public function find(string $secret_key): Awaitable<?Secrets> {
-    return $this->where(#secret_key, $secret_key)->first();
-  }
+    public function find(string $secret_key): Awaitable<?Secrets> {
+        return $this->where(#secret_key, $secret_key)->first();
+    }
 }

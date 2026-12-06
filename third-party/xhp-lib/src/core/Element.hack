@@ -19,79 +19,79 @@ use namespace Facebook\XHP\HTML;
  * of markup.
  */
 abstract xhp class element extends node {
-  abstract protected function renderAsync(): Awaitable<node>;
+    abstract protected function renderAsync(): Awaitable<node>;
 
-  /**
-   * @throws UseAfterRenderException
-   */
-  <<__Override>>
-  final public async function toStringAsync(): Awaitable<string> {
-    if ($this->__isRendered) {
-      throw new UseAfterRenderException(
-        'Attempted to render XHP element twice',
-      );
-    }
-    try {
-      $that = await $this->__flushRenderedRootElement();
-      return await $that->toStringAsync();
-    } catch (UseAfterRenderException $e) {
-      $e->__viaXHPPath(static::class);
-      throw $e;
-    }
-  }
-
-  /**
-   * @throws UseAfterRenderException
-   */
-  <<__Override>>
-  final protected async function __flushSubtree(): Awaitable<primitive> {
-    try {
-      $that = await $this->__flushRenderedRootElement();
-      return await $that->__flushSubtree();
-    } catch (UseAfterRenderException $e) {
-      $e->__viaXHPPath(static::class);
-      throw $e;
-    }
-  }
-
-  /**
-   * @throws UseAfterRenderException
-   */
-  protected async function __renderAndProcess(): Awaitable<node> {
-    if ($this->__isRendered) {
-      throw new UseAfterRenderException(
-        'Attempted to render XHP element twice',
-      );
-    }
-    if (\Facebook\XHP\ChildValidation\is_enabled()) {
-      $this->validateChildren();
+    /**
+     * @throws UseAfterRenderException
+     */
+    <<__Override>>
+    final public async function toStringAsync(): Awaitable<string> {
+        if ($this->__isRendered) {
+            throw new UseAfterRenderException(
+                'Attempted to render XHP element twice',
+            );
+        }
+        try {
+            $that = await $this->__flushRenderedRootElement();
+            return await $that->toStringAsync();
+        } catch (UseAfterRenderException $e) {
+            $e->__viaXHPPath(static::class);
+            throw $e;
+        }
     }
 
-    $composed = await $this->renderAsync();
-
-    $composed->__transferContext($this->getAllContexts());
-    $this->__isRendered = true;
-
-    return $composed;
-  }
-
-  /**
-   * @throws UseAfterRenderException
-   */
-  final protected async function __flushRenderedRootElement(
-  ): Awaitable<primitive> {
-    $that = $this;
-    // Flush root elements returned from render() to an primitive
-    while ($that is element) {
-      /* HHAST_IGNORE_ERROR[DontAwaitInALoop] */
-      $that = await $that->__renderAndProcess();
+    /**
+     * @throws UseAfterRenderException
+     */
+    <<__Override>>
+    final protected async function __flushSubtree(): Awaitable<primitive> {
+        try {
+            $that = await $this->__flushRenderedRootElement();
+            return await $that->__flushSubtree();
+        } catch (UseAfterRenderException $e) {
+            $e->__viaXHPPath(static::class);
+            throw $e;
+        }
     }
 
-    if ($that is primitive) {
-      return $that;
+    /**
+     * @throws UseAfterRenderException
+     */
+    protected async function __renderAndProcess(): Awaitable<node> {
+        if ($this->__isRendered) {
+            throw new UseAfterRenderException(
+                'Attempted to render XHP element twice',
+            );
+        }
+        if (\Facebook\XHP\ChildValidation\is_enabled()) {
+            $this->validateChildren();
+        }
+
+        $composed = await $this->renderAsync();
+
+        $composed->__transferContext($this->getAllContexts());
+        $this->__isRendered = true;
+
+        return $composed;
     }
 
-    // render() must always (eventually) return primitive
-    throw new \Facebook\XHP\CoreRenderException($this, $that);
-  }
+    /**
+     * @throws UseAfterRenderException
+     */
+    final protected async function __flushRenderedRootElement(
+    ): Awaitable<primitive> {
+        $that = $this;
+        // Flush root elements returned from render() to an primitive
+        while ($that is element) {
+            /* HHAST_IGNORE_ERROR[DontAwaitInALoop] */
+            $that = await $that->__renderAndProcess();
+        }
+
+        if ($that is primitive) {
+            return $that;
+        }
+
+        // render() must always (eventually) return primitive
+        throw new \Facebook\XHP\CoreRenderException($this, $that);
+    }
 }

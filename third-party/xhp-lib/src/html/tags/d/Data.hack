@@ -11,15 +11,13 @@ namespace Facebook\XHP\HTML;
 
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
-final xhp class data
-  extends element
-  implements Category\Phrase, Category\Flow {
-  use XHPChild\Validation;
-  attribute string value @required;
+final xhp class data extends element implements Category\Phrase, Category\Flow {
+    use XHPChild\Validation;
+    attribute string value @required;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(XHPChild\of_type<Category\Phrase>());
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(XHPChild\of_type<Category\Phrase>());
+    }
 
-  protected string $tagName = 'data';
+    protected string $tagName = 'data';
 }

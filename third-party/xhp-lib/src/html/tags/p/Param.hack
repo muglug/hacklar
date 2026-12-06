@@ -10,8 +10,8 @@
 namespace Facebook\XHP\HTML;
 
 final xhp class param extends pcdata_element {
-  attribute
-    string name,
-    string value;
-  protected string $tagName = 'param';
+    attribute
+        string name,
+        string value;
+    protected string $tagName = 'param';
 }

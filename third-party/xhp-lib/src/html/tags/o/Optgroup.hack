@@ -12,14 +12,14 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class optgroup extends element {
-  use XHPChild\Validation;
-  attribute
-    bool disabled,
-    string label;
+    use XHPChild\Validation;
+    attribute
+        bool disabled,
+        string label;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(XHPChild\of_type<option>());
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(XHPChild\of_type<option>());
+    }
 
-  protected string $tagName = 'optgroup';
+    protected string $tagName = 'optgroup';
 }

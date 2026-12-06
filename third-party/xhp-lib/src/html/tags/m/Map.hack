@@ -12,16 +12,19 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class map
-  extends element
-  implements Category\Phrase, Category\Flow, Category\Palpable {
-  use XHPChild\Validation;
-  attribute string name;
+    extends element
+    implements Category\Phrase, Category\Flow, Category\Palpable {
+    use XHPChild\Validation;
+    attribute string name;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(
-      XHPChild\any_of(XHPChild\pcdata(), XHPChild\of_type<Category\Flow>()),
-    );
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(
+            XHPChild\any_of(
+                XHPChild\pcdata(),
+                XHPChild\of_type<Category\Flow>(),
+            ),
+        );
+    }
 
-  protected string $tagName = 'map';
+    protected string $tagName = 'map';
 }

@@ -2,25 +2,25 @@
 namespace App\Models;
 
 type SecretsRow = shape(
-  'secret_key' => string,
-  'contents' => string,
-  'labels' => ?vec<mixed>,
-  'metadata' => ?dict<arraykey, mixed>,
+    'secret_key' => string,
+    'contents' => string,
+    'labels' => ?vec<mixed>,
+    'metadata' => ?dict<arraykey, mixed>,
 );
 
 type SecretsInsert = shape(
-  ?'secret_key' => string,
-  'contents' => string,
-  ?'labels' => ?vec<mixed>,
-  ?'metadata' => ?dict<arraykey, mixed>,
+    ?'secret_key' => string,
+    'contents' => string,
+    ?'labels' => ?vec<mixed>,
+    ?'metadata' => ?dict<arraykey, mixed>,
 );
 
 type SecretsUpdate = shape(
-  ?'contents' => string,
-  ?'labels' => ?vec<mixed>,
-  ?'metadata' => ?dict<arraykey, mixed>,
+    ?'contents' => string,
+    ?'labels' => ?vec<mixed>,
+    ?'metadata' => ?dict<arraykey, mixed>,
 );
 
 type SecretsSecretValue = shape(
-  'contents' => string,
+    'contents' => string,
 );

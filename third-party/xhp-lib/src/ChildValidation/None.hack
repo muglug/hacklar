@@ -10,11 +10,11 @@
 namespace Facebook\XHP\ChildValidation;
 
 final class None implements Constraint {
-  public function legacySerialize(): mixed {
-    return 0;
-  }
+    public function legacySerialize(): mixed {
+        return 0;
+    }
 
-  public function legacySerializeAsLeaf(): null {
-    return null;
-  }
+    public function legacySerializeAsLeaf(): null {
+        return null;
+    }
 }

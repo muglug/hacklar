@@ -10,11 +10,17 @@
 namespace Facebook\XHP\HTML;
 
 final xhp class track extends singleton {
-  attribute
-    bool default,
-    enum {'subtitles', 'captions', 'descriptions', 'chapters', 'metadata'} kind,
-    string label,
-    string src,
-    string srclang;
-  protected string $tagName = 'track';
+    attribute
+        bool default,
+        enum {
+            'subtitles',
+            'captions',
+            'descriptions',
+            'chapters',
+            'metadata',
+        } kind,
+        string label,
+        string src,
+        string srclang;
+    protected string $tagName = 'track';
 }

@@ -12,12 +12,12 @@ namespace Facebook\XHP\HTML;
 use namespace Facebook\XHP\ChildValidation as XHPChild;
 
 final xhp class colgroup extends element {
-  use XHPChild\Validation;
-  attribute int span;
+    use XHPChild\Validation;
+    attribute int span;
 
-  protected static function getChildrenDeclaration(): XHPChild\Constraint {
-    return XHPChild\any_number_of(XHPChild\of_type<col>());
-  }
+    protected static function getChildrenDeclaration(): XHPChild\Constraint {
+        return XHPChild\any_number_of(XHPChild\of_type<col>());
+    }
 
-  protected string $tagName = 'colgroup';
+    protected string $tagName = 'colgroup';
 }

@@ -4,56 +4,57 @@ namespace App\Models;
 use namespace Lara;
 
 final class NoteLinksQuery
-  extends \Illuminate\Database\Eloquent\Builder<NoteLinksFields, NoteLinks> {
-  const string TABLE = 'note_links';
-  const vec<string> FIELDS = vec['note_id', 'linked_type', 'linked_id'];
-  const vec<string> UPDATE_FIELDS = vec['note_id', 'linked_type', 'linked_id'];
-  const vec<string> PRIMARY_KEY = vec['note_id', 'linked_type', 'linked_id'];
+    extends \Illuminate\Database\Eloquent\Builder<NoteLinksFields, NoteLinks> {
+    const string TABLE = 'note_links';
+    const vec<string> FIELDS = vec['note_id', 'linked_type', 'linked_id'];
+    const vec<string> UPDATE_FIELDS =
+        vec['note_id', 'linked_type', 'linked_id'];
+    const vec<string> PRIMARY_KEY = vec['note_id', 'linked_type', 'linked_id'];
 
-  private NoteLinks $model;
+    private NoteLinks $model;
 
-  public function __construct(Lara\Executor $db, ?NoteLinks $model = null) {
-    parent::__construct($db);
-    if ($model is nonnull) {
+    public function __construct(Lara\Executor $db, ?NoteLinks $model = null) {
+        parent::__construct($db);
+        if ($model is nonnull) {
       /* HAKANA_IGNORE[StrictObjectEquality] Hydrated models must retain this query's executor instance. */
       $matches = $model->getConnection() === $db;
-      invariant($matches, 'Model and query connections must match');
+            invariant($matches, 'Model and query connections must match');
+        }
+        $this->model = $model ?? new NoteLinks($db);
     }
-    $this->model = $model ?? new NoteLinks($db);
-  }
 
-  public function getModel(): NoteLinks {
-    return $this->model;
-  }
+    public function getModel(): NoteLinks {
+        return $this->model;
+    }
 
-  protected function getDefaultPerPage(): int {
-    return $this->model->getPerPage();
-  }
+    protected function getDefaultPerPage(): int {
+        return $this->model->getPerPage();
+    }
 
-  protected function getModelAttributes(NoteLinks $model): Lara\RawRow {
-    return $model->getAttributes();
-  }
+    protected function getModelAttributes(NoteLinks $model): Lara\RawRow {
+        return $model->getAttributes();
+    }
 
-  protected function column<T>(
-    \HH\EnumClass\Label<NoteLinksFields, Lara\Column<T>> $key,
-  ): Lara\Column<T> {
-    return NoteLinksFields::valueOf($key);
-  }
+    protected function column<T>(
+        \HH\EnumClass\Label<NoteLinksFields, Lara\Column<T>> $key,
+    ): Lara\Column<T> {
+        return NoteLinksFields::valueOf($key);
+    }
 
-  protected function newModelFromBuilder(
-    Lara\RawRow $row,
-  ): Awaitable<NoteLinks> {
-    return $this->model->newFromBuilder($row);
-  }
+    protected function newModelFromBuilder(
+        Lara\RawRow $row,
+    ): Awaitable<NoteLinks> {
+        return $this->model->newFromBuilder($row);
+    }
 
-  public function find(
-    int $note_id,
-    string $linked_type,
-    int $linked_id,
-  ): Awaitable<?NoteLinks> {
-    return $this->where(#note_id, $note_id)
-      ->where(#linked_type, $linked_type)
-      ->where(#linked_id, $linked_id)
-      ->first();
-  }
+    public function find(
+        int $note_id,
+        string $linked_type,
+        int $linked_id,
+    ): Awaitable<?NoteLinks> {
+        return $this->where(#note_id, $note_id)
+            ->where(#linked_type, $linked_type)
+            ->where(#linked_id, $linked_id)
+            ->first();
+    }
 }
