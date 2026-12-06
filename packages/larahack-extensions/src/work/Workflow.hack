@@ -328,8 +328,8 @@ final class Workflow {
         return $values;
     }
 
-  /* HAKANA_IGNORE[UnusedOptionalParameter] Applications can bound portable step attempts. */
-  public function retryValueStep(
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Applications can bound portable step attempts. */
+    public function retryValueStep(
         string $name,
         (function(\Lara\StepAttempt): Awaitable<string>) $action,
         int $tries = 3,

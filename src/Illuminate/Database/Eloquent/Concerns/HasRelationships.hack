@@ -25,8 +25,8 @@ trait HasRelationships<TModel> {
         return C\contains_key($this->relations, $relation->name());
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Fluent model API. */
-  public function setRelation<TValue>(
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent model API. */
+    public function setRelation<TValue>(
         Lara\RelationLabel<TModel, TValue> $relation,
         TValue $value,
     ): this {
@@ -35,8 +35,8 @@ trait HasRelationships<TModel> {
         return $this;
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Fluent model API. */
-  public function unsetRelation(Lara\NamedRelation<TModel> $relation): this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent model API. */
+    public function unsetRelation(Lara\NamedRelation<TModel> $relation): this {
         unset($this->relations[$relation->name()]);
         return $this;
     }

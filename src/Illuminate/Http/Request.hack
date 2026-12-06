@@ -295,8 +295,8 @@ final class Request {
         return Str\contains($type, '/json') || Str\contains($type, '+json');
     }
 
-  /* HAKANA_IGNORE[UnusedOptionalParameter] Query consumers may supply a fallback. */
-  public function query(string $key, string $default = ''): string {
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Query consumers may supply a fallback. */
+    public function query(string $key, string $default = ''): string {
         $value = $this->query[$key] ?? null;
         return $value is string ? $value : $default;
     }

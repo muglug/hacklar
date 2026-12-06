@@ -217,8 +217,8 @@ final class Response {
 
     private static function defaultValue(mixed $default): mixed {
         if (!($default is \Closure)) return $default;
-    /* HH_FIXME[4009] The closure signature is erased by the mixed default. */
-    return $default();
+        /* HH_FIXME[4009] The closure signature is erased by the mixed default. */
+        return $default();
     }
 
     public static function flushState(): void {

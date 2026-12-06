@@ -15,8 +15,8 @@ final class FollowsQuery
     public function __construct(Lara\Executor $db, ?Follows $model = null) {
         parent::__construct($db);
         if ($model is nonnull) {
-      /* HAKANA_IGNORE[StrictObjectEquality] Hydrated models must retain this query's executor instance. */
-      $matches = $model->getConnection() === $db;
+            /* HAKANA_IGNORE[StrictObjectEquality] Hydrated models must retain this query's executor instance. */
+            $matches = $model->getConnection() === $db;
             invariant($matches, 'Model and query connections must match');
         }
         $this->model = $model ?? new Follows($db);

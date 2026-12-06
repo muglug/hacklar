@@ -9,8 +9,8 @@ final xhp class home extends Core\element {
         string title @required,
         string directory-url @required;
 
-  /* HAKANA_IGNORE[UnusedInheritedMethod] XHP calls this override during rendering. */
-  <<__Override>>
+    /* HAKANA_IGNORE[UnusedInheritedMethod] XHP calls this override during rendering. */
+    <<__Override>>
     protected async function renderAsync(): Awaitable<Core\node> {
         return
             <frag>

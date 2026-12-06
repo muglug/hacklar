@@ -67,8 +67,8 @@ function request_form_mutation(): void {
                 3 => 'numeric top-level',
                 'status' => 'new',
             ] &&
-      /* HAKANA_IGNORE[StrictObjectEquality] Verify the fluent methods return the mutated request. */
-      $request === $merged &&
+            /* HAKANA_IGNORE[StrictObjectEquality] Verify the fluent methods return the mutated request. */
+            $request === $merged &&
             ($request->input()['page'] ?? null) === '2' &&
             $request->body === 'raw form body',
         'Form merging uses nested input paths and preserves existing values and query fallback',

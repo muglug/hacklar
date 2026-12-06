@@ -131,14 +131,14 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
     }
     const ?string CREATED_AT = null;
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function getTable(): string { return 'soft_delete_records'; }
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function getTable(): string { return 'soft_delete_records'; }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function getKeyName(): string { return 'id'; }
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function getKeyName(): string { return 'id'; }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function getKey(): ?int {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function getKey(): ?int {
         $attributes = $this->getAttributes();
         return ($attributes['id'] ?? null) is null
             ? null
@@ -200,33 +200,33 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
         static::$globalScopes = $scopes;
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQuery(): SoftDeleteRecordQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQuery(): SoftDeleteRecordQuery {
         return $this->registerGlobalScopes($this->newQueryWithoutScopes());
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newModelQuery(): SoftDeleteRecordQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newModelQuery(): SoftDeleteRecordQuery {
         return new SoftDeleteRecordQuery($this->connection, $this);
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQueryWithoutScopes(): SoftDeleteRecordQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQueryWithoutScopes(): SoftDeleteRecordQuery {
         return $this->newModelQuery();
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<SoftDeleteRecordFields, SoftDeleteRecord> $scope): SoftDeleteRecordQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<SoftDeleteRecordFields, SoftDeleteRecord> $scope): SoftDeleteRecordQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQueryWithoutRelationships(): SoftDeleteRecordQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQueryWithoutRelationships(): SoftDeleteRecordQuery {
         return $this->registerGlobalScopes($this->newModelQuery());
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function toRow(): SoftDeleteRecordRow {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function toRow(): SoftDeleteRecordRow {
         return shape(
             'id' => $this->getAttribute(#id),
             'name' => $this->getAttribute(#name),
@@ -312,16 +312,16 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
         );
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<int> $ids): SoftDeleteRecordQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<int> $ids): SoftDeleteRecordQuery {
         $query = $this->newQueryWithoutScopes();
         return $ids is vec<_>
             ? $query->whereIn(#id, $ids)
             : $query->where(#id, $ids);
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
+    <<__NeedsConcrete>>
     public static async function create(
         Lara\Executor $db,
         SoftDeleteRecordInsert $attributes,
@@ -331,8 +331,8 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
         return $model;
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
+    <<__NeedsConcrete>>
     public static function find(
         Lara\Executor $db,
         int $id,
@@ -409,8 +409,8 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
         return (new static($db))->newQuery();
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Soft-deleting models forward the typed query controls. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Soft-deleting models forward the typed query controls. */
+    <<__NeedsConcrete>>
     public static function withTrashed(
         Lara\Executor $db,
         bool $withTrashed = true,
@@ -418,24 +418,24 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
         return static::query($db)->withTrashed($withTrashed);
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Soft-deleting models forward the typed query controls. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Soft-deleting models forward the typed query controls. */
+    <<__NeedsConcrete>>
     public static function withoutTrashed(
         Lara\Executor $db,
     ): SoftDeleteRecordQuery {
         return static::query($db)->withoutTrashed();
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Soft-deleting models forward the typed query controls. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Soft-deleting models forward the typed query controls. */
+    <<__NeedsConcrete>>
     public static function onlyTrashed(
         Lara\Executor $db,
     ): SoftDeleteRecordQuery {
         return static::query($db)->onlyTrashed();
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
+    <<__NeedsConcrete>>
     public static function findRow(
         Lara\Executor $db,
         int $id,
@@ -446,8 +446,8 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
         );
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
+    <<__NeedsConcrete>>
     public static function jobModel(): Lara\JobModel<SoftDeleteRecord, int> {
         return new Lara\JobModel(
             'soft_delete_records',

@@ -129,8 +129,8 @@ trait HasAttributes<TFields> {
         return \HH\Readonly\as_mut($this->original);
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent state API is available to callers. */
-  public function syncOriginal()[write_props]: this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent state API is available to callers. */
+    public function syncOriginal()[write_props]: this {
         $this->original = $this->getAttributes();
         return $this;
     }
@@ -144,8 +144,8 @@ trait HasAttributes<TFields> {
             $this->original[$name] = $value;
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public API for comparing an attribute with its persisted value. */
-  public function originalIsEquivalent(string $key): bool {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public API for comparing an attribute with its persisted value. */
+    public function originalIsEquivalent(string $key): bool {
         return $this->attributeMatchesOriginal(
             $key,
             $this->getAttributes()[$key] ?? null,
@@ -215,8 +215,8 @@ trait HasAttributes<TFields> {
         return \HH\Readonly\as_mut($this->previous);
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent state API is available to callers. */
-  public function syncChanges(): this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent state API is available to callers. */
+    public function syncChanges(): this {
         $this->syncWrittenChanges($this->getAttributes());
         return $this;
     }
@@ -236,8 +236,8 @@ trait HasAttributes<TFields> {
         $this->previous = $previous;
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent state API is available to callers. */
-  public function discardChanges()[write_props]: this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent state API is available to callers. */
+    public function discardChanges()[write_props]: this {
         $this->setRawAttributes($this->original);
         $this->changes = dict[];
         $this->previous = dict[];

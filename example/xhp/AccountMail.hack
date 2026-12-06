@@ -22,8 +22,8 @@ final xhp class account_mail extends Core\element {
                 </body>
             </html>;
     }
-  /* HAKANA_IGNORE[UnusedInheritedMethod] XHP calls this override during rendering. */
-  <<__Override>>
+    /* HAKANA_IGNORE[UnusedInheritedMethod] XHP calls this override during rendering. */
+    <<__Override>>
     protected async function renderAsync(): Awaitable<Core\node> {
         return
             <div>

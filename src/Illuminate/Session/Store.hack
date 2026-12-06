@@ -168,8 +168,8 @@ final class Store {
 
     private static function defaultValue(mixed $default): mixed {
         if (!($default is \Closure)) return $default;
-    /* HH_FIXME[4009] A runtime Closure is callable; Hack cannot recover its erased signature. */
-    return $default();
+        /* HH_FIXME[4009] A runtime Closure is callable; Hack cannot recover its erased signature. */
+        return $default();
     }
 
     public function getOldInput(
@@ -351,8 +351,8 @@ final class Store {
         }
         return $node;
     }
-  /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel pull accepts a fallback for missing values. */
-  public function pull(string $key, mixed $default = null): mixed {
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel pull accepts a fallback for missing values. */
+    public function pull(string $key, mixed $default = null): mixed {
         $value = $this->get($key, $default);
         $this->forget($key);
         return $value;
@@ -426,8 +426,8 @@ final class Store {
     public function regenerateToken(): void {
         $this->put('_token', self::token());
     }
-  /* HAKANA_IGNORE[UnusedOptionalParameter] Callers may destroy the previous session. */
-  public function regenerate(bool $destroy = false): void {
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Callers may destroy the previous session. */
+    public function regenerate(bool $destroy = false): void {
         if ($destroy) $this->destroyed = self::id($this->token);
         $this->token = self::token();
         $this->regenerateToken();

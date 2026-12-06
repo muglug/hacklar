@@ -122,14 +122,14 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     const ?string CREATED_AT = null;
     const ?string UPDATED_AT = null;
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function getTable(): string { return 'posts'; }
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function getTable(): string { return 'posts'; }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function getKeyName(): string { return 'id'; }
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function getKeyName(): string { return 'id'; }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function getKey(): ?int {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function getKey(): ?int {
         $attributes = $this->getAttributes();
         return ($attributes['id'] ?? null) is null
             ? null
@@ -182,33 +182,33 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         static::$globalScopes = $scopes;
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQuery(): PostsQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQuery(): PostsQuery {
         return $this->registerGlobalScopes($this->newQueryWithoutScopes());
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newModelQuery(): PostsQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newModelQuery(): PostsQuery {
         return new PostsQuery($this->connection, $this);
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQueryWithoutScopes(): PostsQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQueryWithoutScopes(): PostsQuery {
         return $this->newModelQuery();
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<PostsFields, Posts> $scope): PostsQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<PostsFields, Posts> $scope): PostsQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQueryWithoutRelationships(): PostsQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQueryWithoutRelationships(): PostsQuery {
         return $this->registerGlobalScopes($this->newModelQuery());
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function toRow(): PostsRow {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function toRow(): PostsRow {
         return shape(
             'id' => $this->getAttribute(#id),
             'user_id' => $this->getAttribute(#user_id),
@@ -295,16 +295,16 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         );
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<int> $ids): PostsQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<int> $ids): PostsQuery {
         $query = $this->newQueryWithoutScopes();
         return $ids is vec<_>
             ? $query->whereIn(#id, $ids)
             : $query->where(#id, $ids);
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
+    <<__NeedsConcrete>>
     public static async function create(
         Lara\Executor $db,
         PostsInsert $attributes,
@@ -314,8 +314,8 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         return $model;
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
+    <<__NeedsConcrete>>
     public static function find(Lara\Executor $db, int $id): Awaitable<?Posts> {
         return static::query($db)->find($id);
     }
@@ -390,8 +390,8 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         return (new static($db))->newQuery();
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
+    <<__NeedsConcrete>>
     public static function findRow(
         Lara\Executor $db,
         int $id,
@@ -402,8 +402,8 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         );
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
+    <<__NeedsConcrete>>
     public static function jobModel(): Lara\JobModel<Posts, int> {
         return new Lara\JobModel(
             'posts',

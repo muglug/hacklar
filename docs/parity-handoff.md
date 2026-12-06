@@ -31,9 +31,10 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 
 - `7d34da0`: tracked Hack sources and negative fixtures use the four-space `.hhconfig` format. The parity audit ignores signature trailing commas, and scaffold output uses the project indentation without requiring the formatter at runtime.
 - `d52530b`: generated direct relationship labels support typed relation caching, lazy reads, `load`, and `loadMissing`. Model refresh reloads the direct relations that are already cached.
-- Redis route throttling uses atomic fixed windows and tracks admission and response headers per request. It supports named, stacked, and response-dependent limits.
+- `31290a3`: Redis route throttling uses atomic fixed windows and tracks admission and response headers per request. It supports named, stacked, and response-dependent limits.
+- Authored and generated Hack declarations around checker suppressions use the four-space indentation too. Model templates apply indentation before formatting the protected lines.
 
-All seven CI jobs passed through `7d34da0`. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `d52530b`. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 

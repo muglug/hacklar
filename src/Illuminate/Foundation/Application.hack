@@ -74,8 +74,8 @@ final class Application {
             Str\trim_left($path, \DIRECTORY_SEPARATOR);
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
-  public function withServices(
+    /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
+    public function withServices(
         (function(\Illuminate\Container\Container): void) $register,
     ): this {
         $register($this->services);
@@ -242,8 +242,8 @@ final class Application {
         $this->bootedProviders[] = \get_class($provider);
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
-  public function withRouting(
+    /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
+    public function withRouting(
         (function(
             \Illuminate\Routing\Router,
             \Illuminate\Container\Container,
@@ -264,20 +264,20 @@ final class Application {
             ->route($this->routes, $name, $parameters, $query, $expires);
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
-  public function withMiddleware(\Lara\Middleware $middleware): this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
+    public function withMiddleware(\Lara\Middleware $middleware): this {
         $this->middleware[] = $middleware;
         return $this;
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
-  public function withCors(\Illuminate\Http\Middleware\HandleCors $cors): this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
+    public function withCors(\Illuminate\Http\Middleware\HandleCors $cors): this {
         $this->cors = $cors;
         return $this;
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
-  public function withTelemetry(\Lara\Telemetry $telemetry): this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
+    public function withTelemetry(\Lara\Telemetry $telemetry): this {
         $this->telemetry = $telemetry;
         return $this;
     }

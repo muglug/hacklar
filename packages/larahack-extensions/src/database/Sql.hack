@@ -21,8 +21,8 @@ final class Sql {
 
     public static function raw(\Lara\SqlLiteral $literal): \Lara\Sql {
         // The public format-string parameter already enforces a literal at the call site.
-    /* HH_FIXME[4027] Forward the checked format to the native constructor. */
-    $query = new SQL\Query($literal);
+        /* HH_FIXME[4027] Forward the checked format to the native constructor. */
+        $query = new SQL\Query($literal);
         return new \Lara\Sql(Str\replace($literal, '%%', '%'), vec[], $query);
     }
 

@@ -4,8 +4,8 @@ use namespace HH\Lib\Vec;
 use type Illuminate\Database\Eloquent\Builder;
 
 final class EloquentRows {
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row reads. */
-  public static async function get<TFields, TModel, TRow>(
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row reads. */
+    public static async function get<TFields, TModel, TRow>(
         Builder<TFields, TModel> $query,
         (function(TModel): TRow) $toRow,
     ): Awaitable<vec<TRow>> {
@@ -20,8 +20,8 @@ final class EloquentRows {
         return $model is null ? null : $toRow($model);
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy page row reads. */
-  public static async function paginate<TFields, TModel, TRow>(
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy page row reads. */
+    public static async function paginate<TFields, TModel, TRow>(
         Builder<TFields, TModel> $query,
         (function(TModel): TRow) $toRow,
         int $page,
@@ -37,8 +37,8 @@ final class EloquentRows {
         );
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy simple page row reads. */
-  public static async function simplePaginate<TFields, TModel, TRow>(
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy simple page row reads. */
+    public static async function simplePaginate<TFields, TModel, TRow>(
         Builder<TFields, TModel> $query,
         (function(TModel): TRow) $toRow,
         int $page,
@@ -51,8 +51,8 @@ final class EloquentRows {
         );
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy cursor page row reads. */
-  public static async function cursorPaginate<TFields, TModel, TRow>(
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy cursor page row reads. */
+    public static async function cursorPaginate<TFields, TModel, TRow>(
         Builder<TFields, TModel> $query,
         (function(TModel): TRow) $toRow,
         int $size,

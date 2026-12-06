@@ -82,14 +82,14 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     const ?string CREATED_AT = null;
     const ?string UPDATED_AT = null;
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function getTable(): string { return 'secrets'; }
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function getTable(): string { return 'secrets'; }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function getKeyName(): string { return 'secret_key'; }
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function getKeyName(): string { return 'secret_key'; }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function getKey(): ?string {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function getKey(): ?string {
         $attributes = $this->getAttributes();
         return ($attributes['secret_key'] ?? null) is null
             ? null
@@ -142,33 +142,33 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
         static::$globalScopes = $scopes;
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQuery(): SecretsQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQuery(): SecretsQuery {
         return $this->registerGlobalScopes($this->newQueryWithoutScopes());
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newModelQuery(): SecretsQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newModelQuery(): SecretsQuery {
         return new SecretsQuery($this->connection, $this);
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQueryWithoutScopes(): SecretsQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQueryWithoutScopes(): SecretsQuery {
         return $this->newModelQuery();
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<SecretsFields, Secrets> $scope): SecretsQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<SecretsFields, Secrets> $scope): SecretsQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQueryWithoutRelationships(): SecretsQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQueryWithoutRelationships(): SecretsQuery {
         return $this->registerGlobalScopes($this->newModelQuery());
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function toRow(): SecretsRow {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function toRow(): SecretsRow {
         return shape(
             'secret_key' => $this->getAttribute(#secret_key),
             'contents' => $this->getAttribute(#contents),
@@ -251,16 +251,16 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
         );
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<string> $ids): SecretsQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<string> $ids): SecretsQuery {
         $query = $this->newQueryWithoutScopes();
         return $ids is vec<_>
             ? $query->whereIn(#secret_key, $ids)
             : $query->where(#secret_key, $ids);
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
+    <<__NeedsConcrete>>
     public static async function create(
         Lara\Executor $db,
         SecretsInsert $attributes,
@@ -270,8 +270,8 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
         return $model;
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
+    <<__NeedsConcrete>>
     public static function find(
         Lara\Executor $db,
         string $secret_key,
@@ -358,8 +358,8 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
         return (new static($db))->newQuery();
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
+    <<__NeedsConcrete>>
     public static function findRow(
         Lara\Executor $db,
         string $secret_key,
@@ -370,8 +370,8 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
         );
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
+    <<__NeedsConcrete>>
     public static function jobModel(): Lara\JobModel<Secrets, string> {
         return new Lara\JobModel(
             'secrets',

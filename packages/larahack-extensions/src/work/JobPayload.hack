@@ -151,8 +151,8 @@ final class TypedJob<T as nonnull> {
         );
     }
 
-  /* HAKANA_IGNORE[UnusedOptionalParameter] Applications can delay typed jobs. */
-  public function push(
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Applications can delay typed jobs. */
+    public function push(
         \Lara\JobQueue $jobs,
         T $input,
         int $delay = 0,
@@ -160,8 +160,8 @@ final class TypedJob<T as nonnull> {
         return $jobs->push($this->name, $this->input->encode($input), $delay);
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Applications can use the delivery ID. */
-  public function enqueue(
+    /* HAKANA_IGNORE[UnusedReturnValue] Applications can use the delivery ID. */
+    public function enqueue(
         \Lara\JobQueue $jobs,
         \Lara\Executor $db,
         T $input,

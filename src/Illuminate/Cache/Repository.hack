@@ -21,8 +21,8 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
         }
         invariant_violation('Missing cache store');
     }
-  /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel cache reads accept a fallback. */
-  public async function get(string $key, mixed $default = null): Awaitable<mixed> {
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel cache reads accept a fallback. */
+    public async function get(string $key, mixed $default = null): Awaitable<mixed> {
         return (await $this->through($s ==> $s->get($key))) ?? $default;
     }
     public async function put(

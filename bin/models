@@ -25,6 +25,13 @@ KINDS = {
 }
 
 
+def indentation():
+    config = ROOT / ".hhconfig"
+    source = config.read_text() if config.is_file() else ""
+    width = re.search(r"(?m)^ *hackfmt\.indent_width *= *([0-9]+) *$", source)
+    return " " * (int(width[1]) if width else 2)
+
+
 def ident(name):
     if not isinstance(name, str) or not re.fullmatch(IDENT, name):
         raise ValueError(f"unsupported identifier {name!r}")
@@ -962,7 +969,13 @@ def render(path):
              "    return " + key_expr([v if k in skip else f"($changes['{k}'] ?? {v})" for k, v in zip(pk, key_fields)]) + ";", "  }",
              f"  protected async function deleteRecord(Lara\\Transaction $tx, {key_type} $key): Awaitable<void> {{",
              f"    await {cls}::query($tx){where}->delete();", "  }", "}")
-    return {name: "\n".join(body).rstrip() + "\n" for name, body in units.items()}
+    # Formatters retain the lines protected by type-checker suppressions.
+    indent = indentation()
+    return {
+        name: re.sub(r"(?m)^(?:  )+", lambda prefix: indent * (len(prefix[0]) // 2),
+                     "\n".join(body).rstrip() + "\n")
+        for name, body in units.items()
+    }
 
 
 def main():

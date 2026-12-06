@@ -78,8 +78,8 @@ final class Router {
         );
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
-  public function named(
+    /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
+    public function named(
         RouteMethods $method,
         string $name,
         string $path,
@@ -176,8 +176,8 @@ final class Router {
         return $result;
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
-  public function fallback(\Lara\Handler $handler): Route {
+    /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
+    public function fallback(\Lara\Handler $handler): Route {
         $route = new Route(
             vec[\Lara\Method::GET, \Lara\Method::HEAD],
             '/{fallbackPlaceholder...}',
@@ -313,8 +313,8 @@ final class Router {
         return $this->addRoute(\Lara\Method::GET, $path, $handler);
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
-  public function postForm<T>(
+    /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
+    public function postForm<T>(
         string $path,
         \Illuminate\Foundation\Http\FormRequest<T> $form,
         (function(

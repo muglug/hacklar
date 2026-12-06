@@ -112,6 +112,9 @@ class GeneratorTest(unittest.TestCase):
     def test_soft_deletes_configuration(self):
         fixture = ROOT / "tests/fixtures/soft_deletes"
         source = models["render"](fixture / "soft_delete_records.sql")
+        indent = models["indentation"]()
+        self.assertIn(f"\n{indent}/* HAKANA_IGNORE[UnusedPublicOrProtectedMethod]",
+                      source["SoftDeleteRecord.hack"])
         for name, contents in source.items():
             formatted = subprocess.run(
                 [models["HAKANA_BIN"], "format", "--root", ROOT],
@@ -178,7 +181,8 @@ class GeneratorTest(unittest.TestCase):
         code = models["render"](self.snapshot)
         self.assertNotIn("function update(", code["NotesViewQuery.hack"])
         self.assertNotIn("function insert(", code["NotesView.hack"])
-        self.assertIn("type NotesViewPreview = shape(\n  'id' => int,\n  'body' => string", code["types.hack"])
+        indent = models["indentation"]()
+        self.assertIn(f"type NotesViewPreview = shape(\n{indent}'id' => int,\n{indent}'body' => string", code["types.hack"])
         self.assertIn("function jobModel(", code["NotesView.hack"])
         self.snapshot.write_text("CREATE TABLE notes (id INT NOT NULL, body TEXT NOT NULL);")
         code = models["render"](self.snapshot)

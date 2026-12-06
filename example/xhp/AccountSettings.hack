@@ -8,8 +8,8 @@ final xhp class account_settings extends Core\element {
         string email @required,
         string csrf @required;
 
-  /* HAKANA_IGNORE[UnusedInheritedMethod] XHP calls this override during rendering. */
-  <<__Override>>
+    /* HAKANA_IGNORE[UnusedInheritedMethod] XHP calls this override during rendering. */
+    <<__Override>>
     protected async function renderAsync(): Awaitable<Core\node> {
         return
             <main>

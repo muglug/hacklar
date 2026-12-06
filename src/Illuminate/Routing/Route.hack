@@ -73,8 +73,8 @@ final class Route {
             C\contains_key($parameters, $name) ? $parameters[$name] : $default;
     }
 
-  /* HAKANA_IGNORE[UnusedOptionalParameter] Route parameter lookups accept explicit defaults. */
-  public function originalParameter(
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Route parameter lookups accept explicit defaults. */
+    public function originalParameter(
         string $name,
         ?string $default = null,
     ): ?string {

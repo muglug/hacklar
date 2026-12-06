@@ -11,8 +11,8 @@ final class TestAccessResponse extends Response {}
 function access_response_metadata(): void {
     $allowed = TestAccessResponse::allow('You may publish', 'editor');
     invariant(
-    /* HAKANA_IGNORE[StrictObjectEquality] Authorization returns this response instance. */
-    $allowed->authorize() === $allowed &&
+        /* HAKANA_IGNORE[StrictObjectEquality] Authorization returns this response instance. */
+        $allowed->authorize() === $allowed &&
             $allowed->toArray() ===
                 dict[
                     'allowed' => true,
@@ -80,8 +80,8 @@ function typed_gate_responses(): void {
     });
     $suspended = $gate->inspect('suspended', 12);
     invariant(
-    /* HAKANA_IGNORE[StrictObjectEquality] Inspection preserves the policy response. */
-    $gate->inspect('13', 12) === $denied &&
+        /* HAKANA_IGNORE[StrictObjectEquality] Inspection preserves the policy response. */
+        $gate->inspect('13', 12) === $denied &&
             $gate->authorize('12', 12)->message() === 'Owner' &&
             $suspended->denied() &&
             $suspended->status() === 423 &&

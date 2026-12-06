@@ -8,8 +8,8 @@ final xhp class login extends Core\element {
         string token @required,
         dict<string, string> providers @required;
 
-  /* HAKANA_IGNORE[UnusedInheritedMethod] XHP calls this override during rendering. */
-  <<__Override>>
+    /* HAKANA_IGNORE[UnusedInheritedMethod] XHP calls this override during rendering. */
+    <<__Override>>
     protected async function renderAsync(): Awaitable<Core\node> {
         $view =
             <main>

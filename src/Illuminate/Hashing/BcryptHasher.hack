@@ -89,8 +89,8 @@ class BcryptHasher
         return $cost is int && $cost <= $this->rounds;
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent setter is part of the public API. */
-  public function setRounds(int $rounds): this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent setter is part of the public API. */
+    public function setRounds(int $rounds): this {
         $this->rounds = $rounds;
         return $this;
     }

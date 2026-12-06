@@ -12,8 +12,8 @@ final xhp class recovery extends Core\element {
         ?string email,
         ?string email-code;
 
-  /* HAKANA_IGNORE[UnusedInheritedMethod] XHP calls this override during rendering. */
-  <<__Override>>
+    /* HAKANA_IGNORE[UnusedInheritedMethod] XHP calls this override during rendering. */
+    <<__Override>>
     protected async function renderAsync(): Awaitable<Core\node> {
         $request = $this->:request-code;
         $email = $this->:email;

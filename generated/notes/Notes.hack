@@ -112,14 +112,14 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     const ?string CREATED_AT = null;
     const ?string UPDATED_AT = null;
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function getTable(): string { return 'notes'; }
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function getTable(): string { return 'notes'; }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function getKeyName(): string { return 'id'; }
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function getKeyName(): string { return 'id'; }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function getKey(): ?int {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function getKey(): ?int {
         $attributes = $this->getAttributes();
         return ($attributes['id'] ?? null) is null
             ? null
@@ -172,33 +172,33 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         static::$globalScopes = $scopes;
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQuery(): NotesQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQuery(): NotesQuery {
         return $this->registerGlobalScopes($this->newQueryWithoutScopes());
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newModelQuery(): NotesQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newModelQuery(): NotesQuery {
         return new NotesQuery($this->connection, $this);
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQueryWithoutScopes(): NotesQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQueryWithoutScopes(): NotesQuery {
         return $this->newModelQuery();
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<NotesFields, Notes> $scope): NotesQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<NotesFields, Notes> $scope): NotesQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQueryWithoutRelationships(): NotesQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQueryWithoutRelationships(): NotesQuery {
         return $this->registerGlobalScopes($this->newModelQuery());
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function toRow(): NotesRow {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function toRow(): NotesRow {
         return shape(
             'id' => $this->getAttribute(#id),
             'body' => $this->getAttribute(#body),
@@ -282,16 +282,16 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         );
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<int> $ids): NotesQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+    public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<int> $ids): NotesQuery {
         $query = $this->newQueryWithoutScopes();
         return $ids is vec<_>
             ? $query->whereIn(#id, $ids)
             : $query->where(#id, $ids);
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
+    <<__NeedsConcrete>>
     public static async function create(
         Lara\Executor $db,
         NotesInsert $attributes,
@@ -301,8 +301,8 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         return $model;
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
+    <<__NeedsConcrete>>
     public static function find(Lara\Executor $db, int $id): Awaitable<?Notes> {
         return static::query($db)->find($id);
     }
@@ -377,8 +377,8 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         return (new static($db))->newQuery();
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
+    <<__NeedsConcrete>>
     public static function findRow(
         Lara\Executor $db,
         int $id,
@@ -389,8 +389,8 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         );
     }
 
-  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
-  <<__NeedsConcrete>>
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
+    <<__NeedsConcrete>>
     public static function jobModel(): Lara\JobModel<Notes, int> {
         return new Lara\JobModel(
             'notes',

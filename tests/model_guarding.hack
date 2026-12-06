@@ -44,8 +44,8 @@ async function model_guarding_tests(): Awaitable<void> {
         );
         $forced = $user->forceFill(shape('score' => 12));
         invariant(
-      /* HAKANA_IGNORE[StrictObjectEquality] This contract checks model identity. */
-      $forced === $user &&
+            /* HAKANA_IGNORE[StrictObjectEquality] This contract checks model identity. */
+            $forced === $user &&
                 $user->getAttribute(#score) === 12 &&
                 !$user->isFillable('score'),
             'Force fill writes rejected attributes in place and restores guarding',

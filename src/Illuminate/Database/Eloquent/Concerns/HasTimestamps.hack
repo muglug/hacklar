@@ -45,16 +45,16 @@ trait HasTimestamps {
         return $this;
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Timestamp setters support fluent calls. */
-  public function setCreatedAt(TimestampValue $value): this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Timestamp setters support fluent calls. */
+    public function setCreatedAt(TimestampValue $value): this {
         $column = $this->getCreatedAtColumn();
         if ($column is nonnull)
             $this->setRawAttribute($column, $this->fromDateTime($value));
         return $this;
     }
 
-  /* HAKANA_IGNORE[UnusedReturnValue] Timestamp setters support fluent calls. */
-  public function setUpdatedAt(TimestampValue $value): this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Timestamp setters support fluent calls. */
+    public function setUpdatedAt(TimestampValue $value): this {
         $column = $this->getUpdatedAtColumn();
         if ($column is nonnull)
             $this->setRawAttribute($column, $this->fromDateTime($value));
