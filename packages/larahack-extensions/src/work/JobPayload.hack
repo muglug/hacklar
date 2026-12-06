@@ -151,6 +151,23 @@ final class TypedJob<T as nonnull> {
         );
     }
 
+    public function command(
+        T $input,
+        ?string $connection = null,
+        ?string $queue = null,
+        int $delay = 0,
+    ): \Lara\QueuedCommand {
+        return new \Lara\QueuedCommand(
+            shape(
+                'name' => $this->name,
+                'payload' => $this->input->encode($input),
+                'delay' => $delay,
+            ),
+            $connection,
+            $queue,
+        );
+    }
+
     /* HAKANA_IGNORE[UnusedOptionalParameter] Applications can delay typed jobs. */
     public function push(
         \Lara\JobQueue $jobs,

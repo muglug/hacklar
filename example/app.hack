@@ -512,35 +512,50 @@ function application(
         $services->singleton<Lara\WorkflowEvents>(
             $_ ==> workflowEvents($packages, $logger),
         );
+        $openJobs = (
+            \Illuminate\Container\Container $s,
+            ?string $connection,
+            ?string $lane,
+        ) ==> jobs(
+            $db,
+            $lane,
+            $connection,
+            false,
+            $s->get<\Lara\QueueConnections>(),
+            $s->get<\Lara\WorkflowEvents>(),
+            $s->get<\Lara\MailDelivery>(),
+            $workflow,
+            $s->get<\Illuminate\Notifications\ChannelManager>(),
+        );
         $services->singleton<Lara\JobQueue>(
-            $s ==> jobs(
-                $db,
-                null,
-                null,
-                false,
-                $s->get<\Lara\QueueConnections>(),
-                $s->get<Lara\WorkflowEvents>(),
-                $s->get<Lara\MailDelivery>(),
-                $workflow,
-                $s->get<\Illuminate\Notifications\ChannelManager>(),
+            $s ==> $openJobs($s, null, null),
+        );
+        $resolveJobs = (
+            \Illuminate\Container\Container $s,
+            ?string $connection,
+            ?string $lane,
+        ) ==> $connection is null && $lane is null
+            ? $s->get<Lara\JobQueue>()
+            : $openJobs($s, $connection, $lane);
+        $services->singleton<\Illuminate\Bus\Dispatcher>(
+            $s ==> new \Illuminate\Bus\Dispatcher(
+                ($connection, $lane) ==> $resolveJobs($s, $connection, $lane),
             ),
+        );
+        $services->bind<\Illuminate\Contracts\Bus\Dispatcher>(
+            $s ==> $s->get<\Illuminate\Bus\Dispatcher>(),
+        );
+        $services->bind<\Illuminate\Contracts\Bus\QueueingDispatcher>(
+            $s ==> $s->get<\Illuminate\Bus\Dispatcher>(),
         );
         $services->singleton<Lara\EventBroadcasts>($s ==> {
             $lane = setting('BROADCAST_QUEUE', '');
             $connection = setting('BROADCAST_QUEUE_CONNECTION', '');
-            $queue = $lane === '' && $connection === ''
-                ? $s->get<Lara\JobQueue>()
-                : jobs(
-                    $db,
-                    $lane === '' ? null : $lane,
-                    $connection === '' ? null : $connection,
-                    false,
-                    $s->get<\Lara\QueueConnections>(),
-                    $s->get<Lara\WorkflowEvents>(),
-                    $s->get<Lara\MailDelivery>(),
-                    $workflow,
-                    $s->get<\Illuminate\Notifications\ChannelManager>(),
-                );
+            $queue = $resolveJobs(
+                $s,
+                $connection === '' ? null : $connection,
+                $lane === '' ? null : $lane,
+            );
             return new Lara\EventBroadcasts(
                 $queue,
                 $message ==> publishEventBroadcast($db, $logger, $message),

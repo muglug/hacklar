@@ -410,6 +410,8 @@ Use `Request::prefers` to choose between offered media types using the Accept he
 
 Workers support `queue:pause`, `queue:resume`, and `queue:restart` through the shared database. Restart asks long-running workers to exit after their current job. A process supervisor can then start workers running the new application version. `queue:work --stop-when-empty` drains available work, and `--max-jobs=N` exits after N deliveries. Job registration accepts ordered middleware that can call the next handler or throw `ReleaseJob` with a delay. Register a queue observer to receive started, released, completed, cancelled and failed attempt events.
 
+Resolve the bus dispatcher from the application container. Pass an async callable to `dispatchNow()` to keep its result type, or pass a named payload from `TypedJob::command()` to `dispatchToQueue()` for a delivery ID. `dispatchSync()` runs a queued command through the existing job middleware and accepts an optional transaction.
+
 
 Set `CACHE_STORE=failover` to try Redis first and SQL when an operation raises an exception. A healthy store's miss is returned directly. Use one shared backend when all clients must agree on a counter or lock during outages. `$cache->memo()` shares in-flight reads, including misses, for the lifetime of the memoized instance. Writes through that instance invalidate its local result. `FlexibleCache::remember` serves a fresh value, returns stale data while scheduling a refresh on `$request->deferred`, or rebuilds synchronously after expiry.
 

@@ -60,6 +60,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - Request headers and cookies expose typed lookup and presence methods. Header names are case-insensitive. Bearer token extraction follows the pinned PHP request API.
 - `Request::all()` includes multipart uploads while retaining nonempty input at the same paths. `allFiles()` returns a recursive case type with typed file leaves and nested lists or dictionaries.
 - `queue:work` uses `Illuminate\Queue\Worker` with typed `WorkerOptions`. The worker processes ordered lanes through asynchronous job callbacks and supports concurrency, job and time limits, pause, restart, and maintenance. Worker events, resource limits, and exit reasons remain open.
+- The typed bus dispatcher resolves through both bus contracts and uses the configured queue for named payloads. Automatic dispatch returns a shape containing the command result or queue delivery ID.
 - Eloquent local scopes run typed callbacks on the current concrete builder and group the filters added by each callback. Callbacks can capture arguments and retain fluent ordering and eager loading.
 
 ## Model attributes and Hack capabilities

@@ -51,6 +51,10 @@
       "git_blob": "690cf3d4aca2e63da927dc9ec74cb9d69900a365",
       "sha256": "87b778c3deed86ec104ac5a311a2bdb745cdb6e76a068c178caef0f873395334"
     },
+    "src/Illuminate/Bus/Dispatcher.php": {
+      "git_blob": "c6247846f6f66b1547bc95ff51e2ae8bdb4842a8",
+      "sha256": "564a161ed32fb722c93aab91a3c8276b55be650371a70821d124523ee7a74c82"
+    },
     "src/Illuminate/Cache/Lock.php": {
       "git_blob": "bfb753bac0ecb6b7ac96d645a58453a6e9ab6723",
       "sha256": "1ae00d47a87e5e416f81096ae68aece42a992cc2823e680cd927e0e0d537233a"
@@ -130,6 +134,14 @@
     "src/Illuminate/Contracts/Broadcasting/HasBroadcastChannel.php": {
       "git_blob": "3b2c4018e3892ae78088fde6b3317ae4bdd09c4d",
       "sha256": "4adf747bb1f0810b2a8aacd3ab55d59fe348bdb57a47130375264d5fc1002b43"
+    },
+    "src/Illuminate/Contracts/Bus/Dispatcher.php": {
+      "git_blob": "f12739900ba33941d926be3f4395e55713625552",
+      "sha256": "0e9d9599a5d335c3fa41f221423999fa1f54437ed47dc3a86f27431c40633999"
+    },
+    "src/Illuminate/Contracts/Bus/QueueingDispatcher.php": {
+      "git_blob": "ff84e2752faf0f2e222c32009ef10ca640acb698",
+      "sha256": "bcb4c9d3aab104606dbe6d5d2a7859bf76a6f4593ed370c57b97c8b697e8357b"
     },
     "src/Illuminate/Contracts/Cache/CanFlushLocks.php": {
       "git_blob": "71277973d49ed7aea4a4dd16f311f21c7c2958f2",
@@ -5688,6 +5700,456 @@
           "return_type": "",
           "doc_return": "string",
           "signature": "function normalizeChannelName($channel)"
+        }
+      }
+    },
+    "Illuminate\\Bus\\Dispatcher": {
+      "kind": "class",
+      "path": "src/Illuminate/Bus/Dispatcher.php",
+      "line": 22,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Bus\\QueueingDispatcher"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\ReadsClassAttributes",
+        "Illuminate\\Support\\Queue\\Concerns\\ResolvesQueueRoutes"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 71,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "queueResolver",
+              "type": "?Closure",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Container $container, ?Closure $queueResolver = null)"
+        },
+        "dispatch": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 84,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function dispatch($command)"
+        },
+        "dispatchSync": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 100,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "handler",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function dispatchSync($command, $handler = null)"
+        },
+        "dispatchNow": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 118,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "handler",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function dispatchNow($command, $handler = null)"
+        },
+        "bulk": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 149,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobs",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function bulk($jobs)"
+        },
+        "findBatch": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 185,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch|null",
+          "signature": "function findBatch(string $batchId)"
+        },
+        "batch": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 196,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobs",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection|mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\PendingBatch",
+          "signature": "function batch($jobs)"
+        },
+        "chain": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 207,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobs",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection|array|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Foundation\\Bus\\PendingChain",
+          "signature": "function chain($jobs = null)"
+        },
+        "hasCommandHandler": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 221,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasCommandHandler($command)"
+        },
+        "getCommandHandler": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 232,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function getCommandHandler($command)"
+        },
+        "commandShouldBeQueued": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 247,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function commandShouldBeQueued($command)"
+        },
+        "dispatchToQueue": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 260,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function dispatchToQueue($command)"
+        },
+        "pushCommandToQueue": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 286,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Queue"
+            },
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function pushCommandToQueue($queue, $command)"
+        },
+        "dispatchAfterResponse": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 308,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "handler",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function dispatchAfterResponse($command, $handler = null)"
+        },
+        "pipeThrough": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 328,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pipes",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function pipeThrough(array $pipes)"
+        },
+        "map": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 340,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "map",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function map(array $map)"
+        },
+        "withDispatchingAfterResponses": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 352,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withDispatchingAfterResponses()"
+        },
+        "withoutDispatchingAfterResponses": {
+          "origin": "Illuminate\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Bus/Dispatcher.php",
+          "line": 364,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withoutDispatchingAfterResponses()"
         }
       }
     },
@@ -13212,6 +13674,333 @@
           "return_type": "",
           "doc_return": "string",
           "signature": "function broadcastChannel()"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Bus\\Dispatcher": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Bus/Dispatcher.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "dispatch": {
+          "origin": "Illuminate\\Contracts\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Contracts/Bus/Dispatcher.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function dispatch($command)"
+        },
+        "dispatchSync": {
+          "origin": "Illuminate\\Contracts\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Contracts/Bus/Dispatcher.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "handler",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function dispatchSync($command, $handler = null)"
+        },
+        "dispatchNow": {
+          "origin": "Illuminate\\Contracts\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Contracts/Bus/Dispatcher.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "handler",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function dispatchNow($command, $handler = null)"
+        },
+        "dispatchAfterResponse": {
+          "origin": "Illuminate\\Contracts\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Contracts/Bus/Dispatcher.php",
+          "line": 42,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "handler",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function dispatchAfterResponse($command, $handler = null)"
+        },
+        "chain": {
+          "origin": "Illuminate\\Contracts\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Contracts/Bus/Dispatcher.php",
+          "line": 50,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobs",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection|array|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function chain($jobs = null)"
+        },
+        "hasCommandHandler": {
+          "origin": "Illuminate\\Contracts\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Contracts/Bus/Dispatcher.php",
+          "line": 58,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasCommandHandler($command)"
+        },
+        "getCommandHandler": {
+          "origin": "Illuminate\\Contracts\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Contracts/Bus/Dispatcher.php",
+          "line": 66,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function getCommandHandler($command)"
+        },
+        "pipeThrough": {
+          "origin": "Illuminate\\Contracts\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Contracts/Bus/Dispatcher.php",
+          "line": 74,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pipes",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function pipeThrough(array $pipes)"
+        },
+        "map": {
+          "origin": "Illuminate\\Contracts\\Bus\\Dispatcher",
+          "path": "src/Illuminate/Contracts/Bus/Dispatcher.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "map",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function map(array $map)"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Bus\\QueueingDispatcher": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Bus/QueueingDispatcher.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Bus\\Dispatcher"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "findBatch": {
+          "origin": "Illuminate\\Contracts\\Bus\\QueueingDispatcher",
+          "path": "src/Illuminate/Contracts/Bus/QueueingDispatcher.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "batchId",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\Batch|null",
+          "signature": "function findBatch(string $batchId)"
+        },
+        "batch": {
+          "origin": "Illuminate\\Contracts\\Bus\\QueueingDispatcher",
+          "path": "src/Illuminate/Contracts/Bus/QueueingDispatcher.php",
+          "line": 21,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jobs",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection|array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Bus\\PendingBatch",
+          "signature": "function batch($jobs)"
+        },
+        "dispatchToQueue": {
+          "origin": "Illuminate\\Contracts\\Bus\\QueueingDispatcher",
+          "path": "src/Illuminate/Contracts/Bus/QueueingDispatcher.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function dispatchToQueue($command)"
         }
       }
     },

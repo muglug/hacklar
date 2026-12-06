@@ -247,6 +247,18 @@
       "hack": "src/Illuminate/Events/Dispatcher.hack",
       "php": "src/Illuminate/Events/Dispatcher.php"
     },
+    "Illuminate\\Bus\\Dispatcher": {
+      "hack": "src/Illuminate/Bus/Dispatcher.hack",
+      "php": "src/Illuminate/Bus/Dispatcher.php"
+    },
+    "Illuminate\\Contracts\\Bus\\Dispatcher": {
+      "hack": "src/Illuminate/Contracts/Bus/Dispatcher.hack",
+      "php": "src/Illuminate/Contracts/Bus/Dispatcher.php"
+    },
+    "Illuminate\\Contracts\\Bus\\QueueingDispatcher": {
+      "hack": "src/Illuminate/Contracts/Bus/QueueingDispatcher.hack",
+      "php": "src/Illuminate/Contracts/Bus/QueueingDispatcher.php"
+    },
     "Illuminate\\Queue\\RedisQueue": {
       "hack": "src/Illuminate/Queue/RedisQueue.hack",
       "php": "src/Illuminate/Queue/RedisQueue.php"
@@ -566,6 +578,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "64528dac87e448f1a7c32e5fcba3a69274d0becf1462bc8976d5ef1d71ed8a27",
+  "upstream_snapshot_sha256": "97be80522b3eacd1137125c9319dcebbe23c0cabed42533dd00cb5af8b2886f9",
   "baseline": "laravel-parity-baseline.json"
 }
