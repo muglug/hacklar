@@ -325,10 +325,12 @@ final class Application {
     public async function handleRequest(
         \Illuminate\Http\Request $request,
     ): Awaitable<void> {
-        $kernel = $this->service<HttpKernel>();
-        $response = await $kernel->handle($request);
-        await $response->sendAsync();
-        await $kernel->terminate($request, $response);
+        await PaginationState::resolveUsing($request, async () ==> {
+            $kernel = $this->service<HttpKernel>();
+            $response = await $kernel->handle($request);
+            await $response->sendAsync();
+            await $kernel->terminate($request, $response);
+        });
     }
 
     public function handle(

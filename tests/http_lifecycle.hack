@@ -7,6 +7,7 @@ use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Events\Terminating;
 use type Illuminate\Foundation\Http\Events\RequestHandled;
 use type Illuminate\Http\{Request, Response};
+use type Illuminate\Pagination\{PaginationState, Paginator};
 use type Lara\{HttpError, HttpLifecycleEvents};
 
 <<__EntryPoint>>
@@ -14,6 +15,7 @@ async function http_lifecycle_test(): Awaitable<void> {
     await http_lifecycle_order_contract();
     await app_termination_snapshot_contract();
     await overlapping_http_lifecycles_contract();
+    await http_pagination_lifetime_contract();
     echo "HTTP lifecycle events and termination callbacks OK\n";
 }
 
@@ -121,8 +123,13 @@ async function overlapping_http_lifecycles_contract(): Awaitable<void> {
     $app->service<HttpLifecycleEvents>()
         ->dispatcher
         ->listen(async $event ==> {
-            if ($event is RequestHandled)
+            if ($event is RequestHandled) {
+                invariant(
+                    PaginationState::request() === $event->request,
+                    'The handled event inherits the request of its own kernel invocation',
+                );
                 $handled->value[$event->request->path] = $event;
+            }
             if ($event is Terminating) $terminationEvents->value++;
         });
     $app = $app->terminating(async () ==> {
@@ -155,5 +162,44 @@ async function overlapping_http_lifecycles_contract(): Awaitable<void> {
             $terminationEvents->value === 2 &&
             $appRuns->value === 2,
         'Both requests drain their own work and run application callbacks once',
+    );
+}
+
+async function http_pagination_lifetime_contract(): Awaitable<void> {
+    $deferredPage = new Ref<int>(0);
+    $terminationPage = new Ref<int>(0);
+    $app = Application::configure()->withRouting(($router, $_services) ==> {
+        $router->get('/stream', async $request ==> {
+            $request->deferred->push(async () ==> {
+                $deferredPage->value = Paginator::resolveCurrentPage();
+            });
+            return Response::stream(
+                'text/plain',
+                () ==> vec[
+                    (string)Paginator::resolveCurrentPage(),
+                ],
+            );
+        });
+    })
+        ->create()
+        ->terminating(async () ==> {
+            $terminationPage->value = Paginator::resolveCurrentPage();
+        });
+    $request =
+        new Request('GET', '/stream', '', dict[], dict[], dict['page' => '7']);
+
+    \ob_start();
+    try {
+        await $app->handleRequest($request);
+    } finally {
+        $body = \ob_get_clean();
+    }
+
+    invariant(
+        $body === '7' &&
+            $deferredPage->value === 7 &&
+            $terminationPage->value === 7 &&
+            PaginationState::request() is null,
+        'Streaming and termination share the request pagination context until the request ends',
     );
 }

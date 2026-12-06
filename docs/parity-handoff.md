@@ -62,9 +62,10 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `bc68f73`: each paginator exports its Laravel navigation fields with a typed item projection. JSON output uses the same metadata and projected items.
 - `cd2b979`: explicit model array export includes cached relations, respects visibility before relation key conversion, and handles cycles without new database queries.
 - `7746d2a`: Artisan and the console test helper share a typed console kernel over the existing command registry and preserve argument, output, status, and cleanup behavior.
-- The server response trait exposes typed response metadata and fluent headers, cookies, and exception handling. Repeated headers preserve the primary value and encrypted cookies keep wire order.
+- `5942912`: the server response trait exposes typed response metadata and fluent headers, cookies, and exception handling. Repeated headers preserve the primary value and encrypted cookies keep wire order.
+- The HTTP request pagination context remains active during response events, streaming, and termination. Separate kernel calls restore their own request context.
 
-All seven CI jobs passed through `cd2b979` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `7746d2a` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 

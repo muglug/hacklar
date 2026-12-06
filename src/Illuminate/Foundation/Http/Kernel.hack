@@ -5,6 +5,7 @@ use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Events\Terminating;
 use type Illuminate\Foundation\Http\Events\RequestHandled;
 use type Illuminate\Http\{Request, Response};
+use type Illuminate\Pagination\PaginationState;
 use type Lara\HttpLifecycleEvents;
 
 final class Kernel implements HttpKernel {
@@ -15,24 +16,28 @@ final class Kernel implements HttpKernel {
     }
 
     public async function handle(Request $request): Awaitable<Response> {
-        $response = await $this->app->handle($request);
-        await $this->app
-            ->service<HttpLifecycleEvents>()
-            ->dispatcher
-            ->dispatch(new RequestHandled($request, $response));
-        return $response;
+        return await PaginationState::resolveUsing($request, async () ==> {
+            $response = await $this->app->handle($request);
+            await $this->app
+                ->service<HttpLifecycleEvents>()
+                ->dispatcher
+                ->dispatch(new RequestHandled($request, $response));
+            return $response;
+        });
     }
 
     public async function terminate(
         Request $request,
         Response $response,
     ): Awaitable<void> {
-        await $this->app
-            ->service<HttpLifecycleEvents>()
-            ->dispatcher
-            ->dispatch(new Terminating());
-        await $request->deferred->run();
-        await $this->app->terminate();
+        await PaginationState::resolveUsing($request, async () ==> {
+            await $this->app
+                ->service<HttpLifecycleEvents>()
+                ->dispatcher
+                ->dispatch(new Terminating());
+            await $request->deferred->run();
+            await $this->app->terminate();
+        });
     }
 
     public function getApplication(): Application {
