@@ -1,6 +1,7 @@
 {
   "ignore_files": [
-    "node_modules/**"
+    "node_modules/**",
+    "bin/parity-tokenize.php"
   ],
   "ignore_issue_files": {
     "*": [

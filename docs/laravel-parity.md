@@ -2,7 +2,23 @@
 
 The PHP framework is the behavioral and naming reference. The approved material differences are SQL drivers (native async MySQL, PDO SQLite, no PostgreSQL), XHP views, and typed getters and setters in place of PHP Eloquent's dynamic property access, retaining instance persistence. Components without an upstream counterpart belong in `packages/larahack-extensions`.
 
-The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 78 current declarations with their PHP source paths and inventories their upstream methods. `bin/laravel-parity --check` verifies those paths and declarations. `--report` includes exact upstream links, public method names requiring review, and imports from the extension package. Its method comparison uses direct PHP declarations, so inherited, trait and forwarded methods require manual review.
+The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 78 current declarations with their PHP source paths. The source-backed snapshot in `laravel-parity-upstream.json` contains 189 PHP declarations, including the required parents, interfaces and traits. It records verified Git blob hashes, signatures, documented contracts, trait aliases and source locations. The manifest pins its checksum.
+
+`bin/laravel-parity --report` compares effective APIs rather than direct method-name lists. It reports missing and unexpected methods, visibility/staticness, required and total parameter counts, parameter names/defaults/types, variadic/reference behavior, return contracts and extension dependencies. Inherited and trait methods retain their declaring source. Explicit forwarding edges cover Eloquent's model/query forwarding; documented macro methods are included. Unresolved external dependencies remain visible. Static comparison still requires behavioral tests and review of dynamic dispatch, type adapters and callback semantics.
+
+`--check` rejects new or changed findings and stale baseline entries, along with source correspondence errors. `laravel-parity-baseline.json` records existing unresolved work; it is not a list of approved exceptions. `--strict` fails while any structural finding remains. Neither mode certifies behavioral parity.
+
+```sh
+bin/laravel-parity --check
+bin/laravel-parity --report --class 'Illuminate\Database\Eloquent\Model'
+bin/laravel-parity --strict
+# Refresh only from the exact pinned upstream checkout; requires PHP for tokenization.
+bin/laravel-parity --refresh-upstream /path/to/framework
+# Review the report/diff before recording the remaining debt after a change.
+bin/laravel-parity --write-baseline
+```
+
+The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits and CI consume the snapshot offline and require only Python. Audit regression tests verify inheritance/traits/forwarding, nested signatures, documented methods, signature drift, missing APIs, snapshot tampering and the debt gate.
 
 ## Changes implemented
 
@@ -53,4 +69,4 @@ This is an initial migration, not a completed PHP-compatible framework.
 
 CI runs seven jobs: HHVM SQLite/CLI, MySQL, HTTP, Redis, native Hack types, Hakana, and WebSocket gateways. Model regressions cover shared object identity, clone isolation, typed attributes, persistence, encrypted attributes, lifecycle ordering, partial writes, original-key updates and primary reads with a lagging replica. Runtime checks use the pinned HHVM v6 container.
 
-Local `make check-format check-hakana test-models` and `make check-hh` pass. The native checker verifies 13 shared and three native-specific negative fixtures; Hakana verifies the shared fixtures and four immutability fixtures. Generator checks include generated-file drift and 10 generator tests. These checks cover the implemented surface and selected regressions, not complete framework parity.
+Local `make check-format check-hakana test-models` and `make check-hh` pass. The native checker verifies 13 shared and three native-specific negative fixtures; Hakana verifies the shared fixtures and four immutability fixtures. Generator checks include generated-file drift and 10 generator tests; the audit has 13 regression tests. These checks cover the implemented surface and selected regressions, not complete framework parity.

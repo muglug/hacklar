@@ -1,0 +1,169 @@
+"""Regressions for missing APIs, inherited names and the parity debt gate."""
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "bin"))
+from parity_compare import compare, normalize_type
+from parity_source import effective_methods, parse
+
+
+class SourceTest(unittest.TestCase):
+    def test_type_normalization_preserves_union_alternatives(self):
+        self.assertEqual(normalize_type("array|string"), "array|string")
+        self.assertNotEqual(normalize_type("array|string"), normalize_type("dict<string,int>"))
+        self.assertEqual(normalize_type("?int"), normalize_type("int|null"))
+
+    def test_inheritance_trait_aliases_and_forwarding_keep_origins(self):
+        source = """
+            namespace Test;
+            class ParentType { public function inherited(int $a): int { return $a; } }
+            trait Shared { public function original(): string { return 'public function ghost()'; } }
+            class Query { public function where(string $column, mixed $value): this { return $this; } }
+            class Child extends ParentType {
+              use Shared { original as protected alternate; }
+              public function own(): void {}
+            }
+        """
+        symbols = parse(source, "source.php")
+        methods, missing = effective_methods("Test\\Child", symbols, {"Test\\Child": ["Test\\Query"]})
+        self.assertEqual(missing, [])
+        self.assertEqual(set(methods), {"inherited", "original", "alternate", "own", "where"})
+        self.assertEqual(methods["inherited"]["origin"], "Test\\ParentType")
+        self.assertEqual(methods["alternate"]["origin"], "Test\\Shared")
+        self.assertEqual(methods["alternate"]["visibility"], "protected")
+        self.assertEqual(methods["where"]["forwarded_from"], "Test\\Query")
+
+    def test_nested_generic_and_callback_parameters_do_not_split(self):
+        source = """namespace Test;
+          final class A {
+            public async function run<T>(
+              dict<string, vec<T>> $input,
+              (function(shape('a' => int, 'b' => string)): Awaitable<void>) $callback,
+              bool $flag = true,
+            ): Awaitable<dict<string, T>> { return dict[]; }
+          }
+        """
+        method = parse(source, "source.hack")["Test\\A"]["methods"]["run"]
+        self.assertEqual([p["name"] for p in method["parameters"]], ["input", "callback", "flag"])
+        self.assertEqual(method["required"], 2)
+        self.assertEqual(method["parameters"][2]["default"], "true")
+        self.assertEqual(method["return_type"], "Awaitable<dict<string,T>>")
+
+    def test_documented_macro_methods_are_not_lost(self):
+        symbols = parse("""namespace Test;
+          /** @method array validate(array $rules, ...$params) */
+          class Request {}
+        """, "source.php")
+        methods, _ = effective_methods("Test\\Request", symbols)
+        self.assertIn("validate", methods)
+        self.assertTrue(methods["validate"]["variadic"])
+
+    @unittest.skipUnless(shutil.which("php"), "PHP is only required to refresh upstream snapshots")
+    def test_php_tokenizer_ignores_heredoc_bodies_and_parameter_attributes(self):
+        source = '''<?php
+          namespace Test;
+          class A {
+            public function real(#[SensitiveParameter] string $key = 'x'): string {
+              return <<<TEXT
+                class Fake { public function ghost() {} }
+              TEXT;
+            }
+          }
+        '''
+        symbols = parse(source, "source.php", "php")
+        self.assertEqual(set(symbols), {"Test\\A"})
+        method = symbols["Test\\A"]["methods"]["real"]
+        self.assertEqual(method["parameters"][0]["name"], "key")
+        self.assertEqual(method["parameters"][0]["type"], "string")
+
+
+class GateTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        (self.root / "bin").mkdir()
+        for name in ["laravel-parity", "parity_source.py", "parity_snapshot.py", "parity_compare.py", "parity-tokenize.php"]:
+            shutil.copy(ROOT / "bin" / name, self.root / "bin" / name)
+        self.source = self.root / "src/Illuminate/A.hack"
+        self.source.parent.mkdir(parents=True)
+        self.source.write_text("namespace Illuminate; final class A { public function present(bool $flag = true): string { return 'ok'; } }")
+        php = "namespace Illuminate; class A { public function present(bool $flag = true): string {} public function missing(): void {} }"
+        snapshot = {"format": 1, "repository": "laravel/framework", "revision": "1" * 40,
+                    "files": {}, "symbols": parse(php, "src/Illuminate/A.php"), "missing_sources": []}
+        self.snapshot = self.root / "laravel-parity-upstream.json"
+        self.snapshot.write_text(json.dumps(snapshot))
+        self.manifest = {"repository": "laravel/framework", "revision": "1" * 40, "exceptions": [],
+            "upstream_snapshot_sha256": hashlib.sha256(self.snapshot.read_bytes()).hexdigest(),
+            "classes": {"Illuminate\\A": {"hack": "src/Illuminate/A.hack", "php": "src/Illuminate/A.php"}}}
+        (self.root / "laravel-parity.json").write_text(json.dumps(self.manifest))
+        self.assertEqual(self.run_audit("--write-baseline").returncode, 0)
+
+    def run_audit(self, *args):
+        return subprocess.run([sys.executable, self.root / "bin/laravel-parity", *args],
+                              text=True, capture_output=True)
+
+    def test_known_debt_is_visible_and_strict_check_fails(self):
+        run = self.run_audit("--check", "--report")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        report = json.loads(run.stdout)
+        self.assertFalse(report["summary"]["behavioral_parity_certified"])
+        self.assertEqual(report["mapped"][0]["missing_methods"], ["missing"])
+        self.assertEqual(self.run_audit("--strict").returncode, 1)
+
+    def test_default_change_is_a_regression(self):
+        self.source.write_text(self.source.read_text().replace("= true", "= false"))
+        run = self.run_audit("--check")
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("parameter_default:Illuminate\\A::present", run.stdout)
+
+    def test_return_type_and_staticness_are_checked(self):
+        self.source.write_text(self.source.read_text().replace("function present", "static function present").replace(": string", ": int"))
+        run = self.run_audit("--check")
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("return_type:Illuminate\\A::present", run.stdout)
+        self.assertIn("static:Illuminate\\A::present", run.stdout)
+
+    def test_missing_parameters_do_not_invent_reference_differences(self):
+        self.source.write_text("namespace Illuminate; final class A { public function present(): string {} }")
+        report = json.loads(self.run_audit("--report").stdout)
+        kinds = {x["kind"] for x in report["mapped"][0]["findings"]}
+        self.assertIn("parameter_count", kinds)
+        self.assertNotIn("parameter_by_reference", kinds)
+
+    def test_new_missing_method_is_a_regression(self):
+        self.source.write_text("namespace Illuminate; final class A {}")
+        run = self.run_audit("--check")
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("missing_method:Illuminate\\A::present", run.stdout)
+
+    def test_resolved_debt_must_be_removed_from_the_baseline(self):
+        self.source.write_text(self.source.read_text().replace("return 'ok';", "return 'ok';")[:-1] + " public function missing(): void {} }")
+        run = self.run_audit("--check")
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("Resolved; refresh the baseline", run.stdout)
+        self.assertEqual(self.run_audit("--write-baseline").returncode, 0)
+        self.assertEqual(self.run_audit("--check", "--strict").returncode, 0)
+
+    def test_extra_core_declaration_cannot_hide_in_a_mapped_file(self):
+        self.source.write_text(self.source.read_text() + " final class Hidden {}")
+        run = self.run_audit("--write-baseline")
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("unmapped core declaration Illuminate\\Hidden", run.stderr)
+
+    def test_tampered_snapshot_fails_before_comparing(self):
+        self.snapshot.write_text(self.snapshot.read_text() + " ")
+        run = self.run_audit("--check")
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("snapshot checksum differs", run.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

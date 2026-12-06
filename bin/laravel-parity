@@ -1,79 +1,158 @@
 #!/usr/bin/env python3
-"""Check canonical Laravel source paths and report remaining method-name differences.
-
-This checks source correspondence, not behavioral compatibility. Method reports
-compare direct declarations; PHP inheritance, traits and forwarding need review.
-"""
+"""Audit pinned PHP and Hack declarations, inherited APIs and known parity debt."""
 import argparse
+from collections import Counter
+import hashlib
 import json
 from pathlib import Path
 import re
 
+from parity_compare import NATIVE_PHP, compare, finding, fingerprints
+from parity_source import effective_methods, parse
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def inspect(manifest):
-    failures = []
-    report = []
-    mapped = set()
-    for name, entry in sorted(manifest['classes'].items()):
-        path = ROOT / entry['hack']
-        expected = Path('src') / Path(name.replace('\\', '/')).with_suffix('.hack')
-        mapped.add(entry['hack'])
-        if Path(entry['hack']) != expected:
-            failures.append(f'{name}: path must be {expected}')
-        if not path.is_file():
-            failures.append(f'{name}: missing {entry["hack"]}')
+def inspect(root, manifest, snapshot):
+    failures, report, findings = [], [], []
+    symbols, mapped = {}, set()
+    for folder in [root / "src", root / "packages/larahack-extensions/src"]:
+        for path in sorted(folder.rglob("*.hack")):
+            try:
+                symbols.update(parse(path.read_text(), str(path.relative_to(root))))
+            except (ValueError, IndexError) as error:
+                failures.append(f"{path.relative_to(root)}: cannot audit declarations: {error}")
+    php_symbols = snapshot["symbols"]
+    for name, entry in sorted(manifest["classes"].items()):
+        path = root / entry["hack"]
+        mapped.add(entry["hack"])
+        if Path(entry["hack"]) != Path(entry["php"]).with_suffix(".hack"):
+            failures.append(f"{name}: Hack path must match the PHP source path")
+        if name not in symbols or symbols[name]["path"] != entry["hack"]:
+            failures.append(f"{entry['hack']}: missing canonical declaration {name}")
             continue
+        if name not in php_symbols or php_symbols[name]["path"] != entry["php"]:
+            failures.append(f"{name}: no matching declaration in the pinned PHP snapshot")
+            continue
+        if symbols[name]["kind"] != php_symbols[name]["kind"]:
+            failures.append(f"{name}: declaration kind differs from PHP")
+        php, unresolved_php = effective_methods(name, php_symbols, manifest.get("php_forwarding"))
+        hack, unresolved_hack = effective_methods(name, symbols)
+        delta = compare(name, php, hack)
+        for dependency in unresolved_php:
+            if dependency not in NATIVE_PHP:
+                delta.append(finding("unresolved_php_dependency", name, dependency, dependency, None))
+        for dependency in unresolved_hack:
+            if dependency not in NATIVE_PHP and not dependency.startswith("HH\\"):
+                delta.append(finding("unresolved_hack_dependency", name, dependency, None, dependency))
+        for dependency in [name, *php_symbols[name]["traits"]]:
+            for adaptation in php_symbols.get(dependency, {}).get("unresolved_trait_adaptations", []):
+                delta.append(finding("unresolved_trait_adaptation", name, adaptation, adaptation, None))
         source = path.read_text()
-        namespace, short = name.rsplit('\\', 1)
-        if not re.search(r'\bnamespace\s+' + re.escape(namespace) + r'\s*;', source):
-            failures.append(f'{entry["hack"]}: incorrect namespace')
-        if not re.search(r'\b(?:class|interface|trait)\s+' + re.escape(short) + r'\b', source):
-            failures.append(f'{entry["hack"]}: missing canonical declaration {short}')
-        if entry['php'] != str(expected.with_suffix('.php')):
-            failures.append(f'{name}: PHP path differs from the Hack path')
-        methods = sorted(set(re.findall(r'\bpublic\s+(?:(?:static|async|readonly)\s+)*function\s+(\w+)', source)))
+        url = f"https://github.com/{manifest['repository']}/blob/{manifest['revision']}/{entry['php']}"
         report.append({
-            'class': name,
-            'hack': entry['hack'],
-            'php': f'https://github.com/{manifest["repository"]}/blob/{manifest["revision"]}/{entry["php"]}',
-            'public_methods_requiring_review': sorted(set(methods) - set(entry['methods'])),
-            'extension_dependencies': sorted(set(re.findall(r'\\Lara\\[A-Za-z_]\w*(?:\\[A-Za-z_]\w*)*', source))),
+            "class": name, "hack": entry["hack"], "php": url,
+            "php_method_count": sum(v["visibility"] != "private" for v in php.values()),
+            "hack_method_count": sum(v["visibility"] != "private" for v in hack.values()),
+            "missing_methods": [x["method"] for x in delta if x["kind"] == "missing_method"],
+            "public_methods_requiring_review": [x["method"] for x in delta if x["kind"] == "unexpected_method"],
+            "extension_dependencies": sorted(set(re.findall(r'\\Lara\\[A-Za-z_]\w*(?:\\[A-Za-z_]\w*)*', source))),
+            "unresolved_php_dependencies": unresolved_php,
+            "unresolved_hack_dependencies": unresolved_hack,
+            "signatures": {method: {"php": php.get(method), "hack": hack.get(method)}
+                           for method in sorted({x["method"] for x in delta if "dependency" not in x["kind"]})},
+            "findings": delta,
         })
-    unmapped = []
-    for path in sorted((ROOT / 'src').rglob('*.hack')):
-        relative = str(path.relative_to(ROOT))
-        if relative in mapped:
-            continue
-        declarations = re.findall(r'(?m)^(?:(?:abstract|final)\s+)*(?:class|interface|trait)\s+(\w+)', path.read_text())
-        if declarations:
-            unmapped.append({'hack': relative, 'declarations': declarations})
-    return failures, report, unmapped
+        findings.extend(delta)
+    unmapped = [{"hack": node["path"], "declaration": name} for name, node in sorted(symbols.items())
+                if node["path"].startswith("src/") and (name not in manifest["classes"] or node["path"] not in mapped)]
+    for item in unmapped:
+        failures.append(f"{item['hack']}: unmapped core declaration {item['declaration']}")
+    return failures, report, findings, unmapped
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check', action='store_true', help='validate mapped paths and declarations')
-    parser.add_argument('--report', action='store_true', help='emit the source and method audit as JSON')
+    parser.add_argument("--check", action="store_true", help="fail on source errors and new or changed unresolved findings")
+    parser.add_argument("--strict", action="store_true", help="fail on every unresolved finding; behavioral review is still required")
+    parser.add_argument("--report", action="store_true", help="emit source origins, signatures and findings as JSON")
+    parser.add_argument("--class", dest="classes", action="append", help="filter report classes; checks always inspect the full core")
+    parser.add_argument("--write-baseline", action="store_true", help="explicitly record existing structural debt without certifying parity")
+    parser.add_argument("--refresh-upstream", type=Path, help="build the snapshot from the pinned PHP checkout")
+    parser.add_argument("--source-index", type=Path, help="pinned Git blob index for connector-materialized upstream sources")
     args = parser.parse_args()
-    manifest = json.loads((ROOT / 'laravel-parity.json').read_text())
-    if not re.fullmatch(r'[a-f0-9]{40}', manifest['revision']):
-        parser.error('the PHP reference must be pinned to a commit')
-    failures, report, unmapped = inspect(manifest)
+    manifest_path = ROOT / "laravel-parity.json"
+    manifest = json.loads(manifest_path.read_text())
+    if not re.fullmatch(r"[a-f0-9]{40}", manifest["revision"]):
+        parser.error("the PHP reference must be pinned to a commit")
+    snapshot_path = ROOT / manifest.get("upstream_snapshot", "laravel-parity-upstream.json")
+    baseline_path = ROOT / manifest.get("baseline", "laravel-parity-baseline.json")
+    if args.refresh_upstream:
+        from parity_snapshot import build
+        try:
+            snapshot = build(args.refresh_upstream, manifest, args.source_index)
+        except (ValueError, OSError) as error:
+            parser.error(str(error))
+        if snapshot["missing_sources"]:
+            parser.error("missing pinned sources: " + ", ".join(snapshot["missing_sources"]))
+        snapshot_path.write_text(json.dumps(snapshot, indent=2) + "\n")
+        manifest["upstream_snapshot"] = str(snapshot_path.relative_to(ROOT))
+        manifest["upstream_snapshot_sha256"] = hashlib.sha256(snapshot_path.read_bytes()).hexdigest()
+        manifest["baseline"] = str(baseline_path.relative_to(ROOT))
+        # Names alone are superseded by the source-backed declarations.
+        for entry in manifest["classes"].values():
+            entry.pop("methods", None)
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+        print(f"Refreshed {len(snapshot['symbols'])} pinned PHP declarations from {len(snapshot['files'])} verified source files")
+        return
+    if not snapshot_path.is_file():
+        parser.error("missing upstream snapshot; use --refresh-upstream with the pinned PHP checkout")
+    if hashlib.sha256(snapshot_path.read_bytes()).hexdigest() != manifest.get("upstream_snapshot_sha256"):
+        parser.error("the upstream snapshot checksum differs from the manifest")
+    snapshot = json.loads(snapshot_path.read_text())
+    if (snapshot["repository"], snapshot["revision"]) != (manifest["repository"], manifest["revision"]):
+        parser.error("the upstream snapshot provenance differs from the manifest")
+    if snapshot.get("missing_sources"):
+        parser.error("the upstream snapshot has unresolved internal sources")
+    failures, report, findings, unmapped = inspect(ROOT, manifest, snapshot)
+    actual = fingerprints(findings)
+    baseline = json.loads(baseline_path.read_text()) if baseline_path.is_file() else {}
+    if baseline and baseline.get("revision") != manifest["revision"]:
+        failures.append("the parity baseline uses a different PHP revision")
+    previous = baseline.get("findings", {})
+    added = sorted(k for k in actual if actual[k] != previous.get(k))
+    stale = sorted(set(previous) - set(actual))
+    if args.write_baseline:
+        if failures:
+            parser.error("cannot baseline source errors: " + "; ".join(failures))
+        baseline_path.write_text(json.dumps({"format": 1, "revision": manifest["revision"],
+            "note": "Unresolved structural findings, not approved exceptions or proof of behavioral parity.",
+            "findings": dict(sorted(actual.items()))}, indent=2) + "\n")
+        print(f"Recorded {len(actual)} unresolved findings; behavioral parity is not certified")
+        return
+    summary = {"mapped_classes": len(report), "unmapped_core_declarations": len(unmapped),
+        "unresolved_findings": len(findings), "by_kind": dict(sorted(Counter(x["kind"] for x in findings).items())),
+        "new_or_changed_findings": len(added), "stale_baseline_findings": len(stale),
+        "behavioral_parity_certified": False}
     if args.report:
-        print(json.dumps({'repository': manifest['repository'], 'revision': manifest['revision'],
-                          'exceptions': manifest['exceptions'], 'mapped': report,
-                          'unmapped': unmapped, 'extension_package': 'packages/larahack-extensions', 'errors': failures}, indent=2))
+        selected = [r for r in report if not args.classes or r["class"] in args.classes]
+        print(json.dumps({"repository": manifest["repository"], "revision": manifest["revision"],
+            "exceptions": manifest["exceptions"], "summary": summary, "mapped": selected,
+            "unmapped": unmapped, "errors": failures}, indent=2))
     else:
-        print(f'{len(report)} canonical Laravel source mappings checked against {manifest["revision"]}')
-        print(f'{len(unmapped)} unmapped core files; extensions live in packages/larahack-extensions')
-        print('Method correspondence and extension imports still require review; use --report')
+        print(f"{len(report)} canonical mappings; {len(snapshot['symbols'])} pinned PHP declarations with inheritance and traits")
+        print(f"{len(findings)} unresolved structural findings ({len(added)} new/changed, {len(stale)} stale baseline entries)")
+        print("Behavioral parity is not certified; use --report for source origins and signature differences")
         for failure in failures:
             print(failure)
-    if failures:
+        if args.check:
+            for item in added[:20]:
+                print("New/changed: " + item)
+            for item in stale[:20]:
+                print("Resolved; refresh the baseline: " + item)
+    if failures or (args.check and (added or stale)) or (args.strict and findings):
         raise SystemExit(1)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
