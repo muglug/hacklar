@@ -26,6 +26,8 @@
       "third-party/xhp-lib/**"
     ],
     "UnusedPublicOrProtectedMethod": [
+      "generated/**",
+      "tests/fixtures/**/generated/**",
       "third-party/xhp-lib/**"
     ],
     "UnusedPublicOrProtectedProperty": [

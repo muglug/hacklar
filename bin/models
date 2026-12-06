@@ -240,12 +240,11 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
         if name != default:
             value = repr(name) if name is not None else "null"
             emit(f"  const ?string {constant} = {value};")
-    public_api = "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */"
-    emit("", public_api, f"  public function getTable(): string {{ return '{table}'; }}")
+    emit("", f"  public function getTable(): string {{ return '{table}'; }}")
     if len(pk) == 1:
         key = pk[0]
-        emit("", public_api, f"  public function getKeyName(): string {{ return '{key}'; }}", "",
-             public_api, f"  public function getKey(): ?{columns[key]} {{",
+        emit("", f"  public function getKeyName(): string {{ return '{key}'; }}", "",
+             f"  public function getKey(): ?{columns[key]} {{",
              "    $attributes = $this->getAttributes();",
              f"    return ($attributes['{key}'] ?? null) is null ? null : $this->getAttribute(#{key});", "  }")
     event_registry = rf"\Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<{cls}>"
@@ -264,17 +263,17 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
          "    return static::$globalScopes;", "  }",
          "", "  <<__Override>>", f"  public static function setAllGlobalScopes({registry} $scopes): void {{",
          "    static::$globalScopes = $scopes;", "  }",
-         "", public_api, f"  public function newQuery(): {cls}Query {{",
+         "", f"  public function newQuery(): {cls}Query {{",
          "    return $this->registerGlobalScopes($this->newQueryWithoutScopes());", "  }",
-         "", public_api, f"  public function newModelQuery(): {cls}Query {{",
+         "", f"  public function newModelQuery(): {cls}Query {{",
          f"    return new {cls}Query($this->connection, $this);", "  }",
-         "", public_api, f"  public function newQueryWithoutScopes(): {cls}Query {{",
+         "", f"  public function newQueryWithoutScopes(): {cls}Query {{",
          "    return $this->newModelQuery();", "  }",
-         "", public_api, f"  public function newQueryWithoutScope({scope_key} $scope): {cls}Query {{",
+         "", f"  public function newQueryWithoutScope({scope_key} $scope): {cls}Query {{",
          "    return $this->newQuery()->withoutGlobalScope($scope);", "  }",
-         "", public_api, f"  public function newQueryWithoutRelationships(): {cls}Query {{",
+         "", f"  public function newQueryWithoutRelationships(): {cls}Query {{",
          "    return $this->registerGlobalScopes($this->newModelQuery());", "  }",
-         "", public_api, f"  public function toRow(): {cls}Row {{", "    return shape(")
+         "", f"  public function toRow(): {cls}Row {{", "    return shape(")
     for name in columns:
         emit(f"      '{name}' => $this->getAttribute(#{name}),")
     emit("    );", "  }")
@@ -311,25 +310,24 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
     values = ", ".join("$" + k for k in pk)
     if len(pk) == 1:
         key = pk[0]
-        emit("", public_api,
+        emit("",
              rf"  public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<{columns[key]}> $ids): {cls}Query {{",
              "    $query = $this->newQueryWithoutScopes();",
              f"    return $ids is vec<_> ? $query->whereIn(#{key}, $ids) : $query->where(#{key}, $ids);", "  }")
     else:
         predicates = "".join(f"->where(#{key}, ${key})" for key in pk)
-        emit("", public_api, f"  public function newQueryForRestoration({args}): {cls}Query {{",
+        emit("", f"  public function newQueryForRestoration({args}): {cls}Query {{",
              f"    return $this->newQueryWithoutScopes(){predicates};", "  }")
     if insert:
-        emit("", "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */",
+        emit("",
              "  <<__NeedsConcrete>>",
              f"  public static async function create(Lara\\Executor $db, {create_type} $attributes): Awaitable<{cls}> {{",
              "    $model = new static($db, $attributes);",
              "    await $model->save();", "    return $model;", "  }")
-    emit("", "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */",
+    emit("",
          "  <<__NeedsConcrete>>",
          f"  public static function find(Lara\\Executor $db, {args}): Awaitable<?{cls}> {{",
          f"    return static::query($db)->find({values});", "  }", "",
-         "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */",
          "  <<__NeedsConcrete>>",
          rf"  public static function findOrFail(Lara\Executor $db, {args}): Awaitable<{cls}> {{",
          f"    return static::query($db)->findOrFail({values});", "  }", "",
@@ -645,13 +643,13 @@ def render(path):
         for method in ("withTrashed", "withoutTrashed", "onlyTrashed"):
             enabled = ", bool $withTrashed = true" if method == "withTrashed" else ""
             flag = "$withTrashed" if enabled else ""
-            emit("", "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Soft-deleting models forward the typed query controls. */",
+            emit("",
                  "  <<__NeedsConcrete>>", rf"  public static function {method}(Lara\Executor $db{enabled}): {cls}Query {{",
                  f"    return static::query($db)->{method}({flag});", "  }")
     if pk:
         args = ", ".join(f"{columns[k]} ${k}" for k in pk)
         filters = "".join(f"->where(#{k}, ${k})" for k in pk)
-        emit("", "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */",
+        emit("",
              "  <<__NeedsConcrete>>",
              f"  public static function findRow(Lara\\Executor $db, {args}): Awaitable<?{cls}Row> {{",
              f"    return Lara\\EloquentRows::first(static::query($db){filters}, $model ==> $model->toRow());", "  }")
@@ -673,7 +671,7 @@ def render(path):
                 "      },",
             ]
             arguments = ", ".join(f"$key[{i}]" for i in range(len(pk)))
-        emit("", "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */",
+        emit("",
              "  <<__NeedsConcrete>>",
              f"  public static function jobModel(): Lara\\JobModel<{cls}, {job_key}> {{",
              "    return new Lara\\JobModel(",

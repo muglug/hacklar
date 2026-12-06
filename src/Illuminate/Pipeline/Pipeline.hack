@@ -60,7 +60,6 @@ final class Pipeline<TPassable, TResult>
         TPassable as TResult {
         return $this->then(
             async (TPassable $passable): Awaitable<TResult> ==> {
-                /* HAKANA_IGNORE[InvalidReturnStatement] Hack checks the method's TPassable as TResult constraint. */
                 return $passable;
             },
         );

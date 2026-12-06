@@ -96,8 +96,9 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
     const ?string CREATED_AT = null;
     const ?string UPDATED_AT = null;
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-    public function getTable(): string { return 'note_links'; }
+    public function getTable(): string {
+        return 'note_links';
+    }
 
     private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
         NoteLinks,
@@ -145,32 +146,29 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
         static::$globalScopes = $scopes;
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
     public function newQuery(): NoteLinksQuery {
         return $this->registerGlobalScopes($this->newQueryWithoutScopes());
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
     public function newModelQuery(): NoteLinksQuery {
         return new NoteLinksQuery($this->connection, $this);
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
     public function newQueryWithoutScopes(): NoteLinksQuery {
         return $this->newModelQuery();
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-    public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<NoteLinksFields, NoteLinks> $scope): NoteLinksQuery {
+    public function newQueryWithoutScope(
+        \Illuminate\Database\Eloquent\GlobalScopeKey<NoteLinksFields, NoteLinks>
+            $scope,
+    ): NoteLinksQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
     public function newQueryWithoutRelationships(): NoteLinksQuery {
         return $this->registerGlobalScopes($this->newModelQuery());
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
     public function toRow(): NoteLinksRow {
         return shape(
             'note_id' => $this->getAttribute(#note_id),
@@ -236,15 +234,17 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
         );
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-    public function newQueryForRestoration(int $note_id, string $linked_type, int $linked_id): NoteLinksQuery {
+    public function newQueryForRestoration(
+        int $note_id,
+        string $linked_type,
+        int $linked_id,
+    ): NoteLinksQuery {
         return $this->newQueryWithoutScopes()
             ->where(#note_id, $note_id)
             ->where(#linked_type, $linked_type)
             ->where(#linked_id, $linked_id);
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
     <<__NeedsConcrete>>
     public static async function create(
         Lara\Executor $db,
@@ -255,7 +255,6 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
         return $model;
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
     <<__NeedsConcrete>>
     public static function find(
         Lara\Executor $db,
@@ -266,7 +265,6 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
         return static::query($db)->find($note_id, $linked_type, $linked_id);
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
     <<__NeedsConcrete>>
     public static function findOrFail(
         Lara\Executor $db,
@@ -337,7 +335,6 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
         return (new static($db))->newQuery();
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
     <<__NeedsConcrete>>
     public static function findRow(
         Lara\Executor $db,
@@ -353,7 +350,6 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
         );
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
     <<__NeedsConcrete>>
     public static function jobModel(
     ): Lara\JobModel<NoteLinks, (int, string, int)> {

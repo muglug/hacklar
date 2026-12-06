@@ -121,13 +121,14 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     const ?string CREATED_AT = null;
     const ?string UPDATED_AT = null;
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-    public function getTable(): string { return 'users'; }
+    public function getTable(): string {
+        return 'users';
+    }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-    public function getKeyName(): string { return 'id'; }
+    public function getKeyName(): string {
+        return 'id';
+    }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
     public function getKey(): ?int {
         $attributes = $this->getAttributes();
         return ($attributes['id'] ?? null) is null
@@ -181,32 +182,28 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         static::$globalScopes = $scopes;
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
     public function newQuery(): UsersQuery {
         return $this->registerGlobalScopes($this->newQueryWithoutScopes());
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
     public function newModelQuery(): UsersQuery {
         return new UsersQuery($this->connection, $this);
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
     public function newQueryWithoutScopes(): UsersQuery {
         return $this->newModelQuery();
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-    public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<UsersFields, Users> $scope): UsersQuery {
+    public function newQueryWithoutScope(
+        \Illuminate\Database\Eloquent\GlobalScopeKey<UsersFields, Users> $scope,
+    ): UsersQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
     public function newQueryWithoutRelationships(): UsersQuery {
         return $this->registerGlobalScopes($this->newModelQuery());
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
     public function toRow(): UsersRow {
         return shape(
             'id' => $this->getAttribute(#id),
@@ -294,15 +291,15 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         );
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-    public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<int> $ids): UsersQuery {
+    public function newQueryForRestoration(
+        \Illuminate\Database\Eloquent\RestorationKeys<int> $ids,
+    ): UsersQuery {
         $query = $this->newQueryWithoutScopes();
         return $ids is vec<_>
             ? $query->whereIn(#id, $ids)
             : $query->where(#id, $ids);
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
     <<__NeedsConcrete>>
     public static async function create(
         Lara\Executor $db,
@@ -313,13 +310,11 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         return $model;
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
     <<__NeedsConcrete>>
     public static function find(Lara\Executor $db, int $id): Awaitable<?Users> {
         return static::query($db)->find($id);
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
     <<__NeedsConcrete>>
     public static function findOrFail(
         Lara\Executor $db,
@@ -398,7 +393,6 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         return (new static($db))->newQuery();
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
     <<__NeedsConcrete>>
     public static function findRow(
         Lara\Executor $db,
@@ -410,7 +404,6 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         );
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
     <<__NeedsConcrete>>
     public static function jobModel(): Lara\JobModel<Users, int> {
         return new Lara\JobModel(

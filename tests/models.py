@@ -145,9 +145,10 @@ class GeneratorTest(unittest.TestCase):
         fixture = ROOT / "tests/fixtures/soft_deletes"
         source = models["render"](fixture / "soft_delete_records.sql")
         indent = models["indentation"]()
-        self.assertIn(f"\n{indent}/* HAKANA_IGNORE[UnusedPublicOrProtectedMethod]",
-                      source["SoftDeleteRecord.hack"])
+        self.assertIn(f"\n{indent * 3}/* HAKANA_IGNORE[StrictObjectEquality]",
+                      source["SoftDeleteRecordQuery.hack"])
         for name, contents in source.items():
+            self.assertNotIn("HAKANA_IGNORE[Unused", contents, name)
             formatted = subprocess.run(
                 [models["HAKANA_BIN"], "format", "--root", ROOT],
                 input=contents, text=True, capture_output=True, check=True,

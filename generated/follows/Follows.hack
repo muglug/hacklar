@@ -82,8 +82,9 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
     const ?string CREATED_AT = null;
     const ?string UPDATED_AT = null;
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-    public function getTable(): string { return 'follows'; }
+    public function getTable(): string {
+        return 'follows';
+    }
 
     private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
         Follows,
@@ -131,32 +132,29 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
         static::$globalScopes = $scopes;
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
     public function newQuery(): FollowsQuery {
         return $this->registerGlobalScopes($this->newQueryWithoutScopes());
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
     public function newModelQuery(): FollowsQuery {
         return new FollowsQuery($this->connection, $this);
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
     public function newQueryWithoutScopes(): FollowsQuery {
         return $this->newModelQuery();
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-    public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<FollowsFields, Follows> $scope): FollowsQuery {
+    public function newQueryWithoutScope(
+        \Illuminate\Database\Eloquent\GlobalScopeKey<FollowsFields, Follows>
+            $scope,
+    ): FollowsQuery {
         return $this->newQuery()->withoutGlobalScope($scope);
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
     public function newQueryWithoutRelationships(): FollowsQuery {
         return $this->registerGlobalScopes($this->newModelQuery());
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
     public function toRow(): FollowsRow {
         return shape(
             'follower_id' => $this->getAttribute(#follower_id),
@@ -213,14 +211,15 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
         );
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-    public function newQueryForRestoration(int $follower_id, int $followed_id): FollowsQuery {
+    public function newQueryForRestoration(
+        int $follower_id,
+        int $followed_id,
+    ): FollowsQuery {
         return $this->newQueryWithoutScopes()
             ->where(#follower_id, $follower_id)
             ->where(#followed_id, $followed_id);
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
     <<__NeedsConcrete>>
     public static async function create(
         Lara\Executor $db,
@@ -231,7 +230,6 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
         return $model;
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
     <<__NeedsConcrete>>
     public static function find(
         Lara\Executor $db,
@@ -241,7 +239,6 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
         return static::query($db)->find($follower_id, $followed_id);
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
     <<__NeedsConcrete>>
     public static function findOrFail(
         Lara\Executor $db,
@@ -305,7 +302,6 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
         return (new static($db))->newQuery();
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
     <<__NeedsConcrete>>
     public static function findRow(
         Lara\Executor $db,
@@ -319,7 +315,6 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
         );
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
     <<__NeedsConcrete>>
     public static function jobModel(): Lara\JobModel<Follows, (int, int)> {
         return new Lara\JobModel(
