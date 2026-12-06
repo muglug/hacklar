@@ -494,7 +494,10 @@ def render(path):
             raise ValueError(f"{method} aliases must generate different names")
         emit(f"case type {family} = {' | '.join(variants)};", "")
         for variant, (_, _, model, _) in zip(variants, targets):
-            emit(f"final class {variant} {{", f"  public function __construct(public {model} $model) {{}}",
+            emit(f"final class {variant} implements \\Hacklar\\MorphTarget {{",
+                 f"  public function __construct(public {model} $model) {{}}",
+                 "",
+                 f"  public function relatedModel(): {model} {{ return $this->model; }}",
                  "}", "")
         if insert:
             optional = {n for n, _, nullable, default in fields if nullable or default or (generated_key and n == pk[0])}
@@ -717,9 +720,16 @@ def render(path):
                  "    invariant($type is nonnull && $id is nonnull, 'Incomplete polymorphic key');")
         emit(f"    return await self::find{name}($this->getConnection(), $type, $id);", "  }",
              "", f"  public static async function load{name}(Hacklar\\Executor $db, vec<{cls}> $models):",
-             f"    Awaitable<dict<{columns[pk[0]]}, ?{family}>> {{", "    $loaded = dict[]; $keys = dict[];",
-             "    foreach ($models as $model) {", f"      $loaded[$model->getAttribute(#{pk[0]})] = null;",
-             f"      $type = $model->getAttribute(#{kind}); $id = $model->getAttribute(#{key});")
+             f"    Awaitable<dict<{columns[pk[0]]}, ?{family}>> {{",
+             f"    $values = await self::load{name}Values($db, $models);",
+             "    $loaded = dict[];",
+             f"    foreach ($models as $index => $model) $loaded[$model->getAttribute(#{pk[0]})] = $values[$index];",
+             "    return $loaded;", "  }", "",
+             f"  public static async function load{name}Values(Hacklar\\Executor $db, vec<{cls}> $models):",
+             f"    Awaitable<vec<?{family}>> {{", "    $references = vec[]; $keys = dict[];",
+             "    foreach ($models as $model) {",
+             f"      $type = $model->getAttribute(#{kind}); $id = $model->getAttribute(#{key});",
+             "      $references[] = tuple($type, $id);")
         if nullable:
             emit("      if ($type is null && $id is null) continue;",
                  "      invariant($type is nonnull && $id is nonnull, 'Incomplete polymorphic key');")
@@ -732,10 +742,9 @@ def render(path):
                  f"              $matches_{alias}[$parent->getAttribute(#{target_key})] = new {family}{camel(alias)}($parent);",
                  f"          $related[$type] = $matches_{alias};", "          break;")
         emit("        default: invariant_violation('Unknown morph type %s', $type);", "      }", "    }",
-             "    foreach ($models as $model) {", f"      $type = $model->getAttribute(#{kind}); $id = $model->getAttribute(#{key});")
-        if nullable:
-            emit("      if ($type is null || $id is null) continue;")
-        emit(f"      $loaded[$model->getAttribute(#{pk[0]})] = $related[$type][$id] ?? null;", "    }", "    return $loaded;", "  }")
+             "    $loaded = vec[];", "    foreach ($references as list($type, $id)) {",
+             "      $loaded[] = " + ("$type is null || $id is null ? null : " if nullable else "") + "($related[$type][$id] ?? null);",
+             "    }", "    return $loaded;", "  }")
         can_update = update and kind not in skip and key not in skip
         parent_type = '?' + family if nullable else family
         emit("", f"  public static function {method}Keys({parent_type} $parent): ({columns[kind]}, {columns[key]}) {{")
@@ -827,6 +836,8 @@ def render(path):
                     filter_sql = f"->where(Hacklar\\Sql::compare('{kind}', Hacklar\\Comparison::EQ, '{alias}'))"
                     discriminator = f", tuple('{kind}', '{alias}')"
                 one = mode == "has_one_through"
+                if discriminator:
+                    relation_labels.append((method, target_cls, local, True, "get"))
                 result_type = f"Awaitable<?{target_cls}>" if one else f"{target_cls}Query"
                 finish = "->first()" if one else ""
                 emit("", f"  public function {method}(): {result_type} {{",
@@ -839,7 +850,12 @@ def render(path):
                 empty = "null" if one else "vec[]"
                 emit("", f"  public static async function load{camel(method)}(Hacklar\\Executor $db, vec<{cls}> $parents):",
                      f"    Awaitable<dict<{columns[local]}, {eager_type}>> {{",
-                     "    $groups = dict[];", f"    foreach ($parents as $parent) $groups[$parent->getAttribute(#{local})] = {empty};",
+                     "    $groups = dict[];",
+                     *([
+                         "    foreach ($parents as $parent) {",
+                         f"      if (($parent->getAttributes()['{local}'] ?? null) is nonnull) $groups[$parent->getAttribute(#{local})] = {empty};",
+                         "    }",
+                     ] if discriminator else [f"    foreach ($parents as $parent) $groups[$parent->getAttribute(#{local})] = {empty};"]),
                      "    $links = vec[]; $keys = keyset[];",
                      "    foreach (\\HH\\Lib\\Vec\\chunk(\\HH\\Lib\\Vec\\keys($groups), 250) as $batch) {",
                      f"      foreach (await {pivot_cls}::query($db){filter_query}->whereIn(#{pivot_local}, $batch)->get() as $link) {{",
@@ -868,6 +884,8 @@ def render(path):
             related = f"{target_cls}::query($this->getConnection())"
             related_key = f"$item->getAttribute(#{foreign})" + (f" as {key_type}" if nullable_foreign else "")
             if morph:
+                many = mode == "morph_many"
+                relation_labels.append((method, target_cls, local, many, "get" if many else "direct"))
                 query = f"{related}{filter_query}->where(#{foreign}, $this->getAttribute(#{local})){order}"
                 if mode == "morph_one":
                     emit("", f"  public function {method}(): Awaitable<?{target_cls}> {{",
@@ -876,7 +894,7 @@ def render(path):
                     emit("", f"  public function {method}(): {target_cls}Query {{",
                          f"    return {query};", "  }")
             else:
-                relation_labels.append((method, target_cls, local, mode == "has_many"))
+                relation_labels.append((method, target_cls, local, mode == "has_many", "getResults"))
                 relation_class = "BelongsTo" if belongs_to else "HasMany" if mode == "has_many" else "HasOne"
                 relation_type = f"\\Illuminate\\Database\\Eloquent\\Relations\\{relation_class}"
                 related_type = ("?" if nullable_foreign else "") + key_type
@@ -897,12 +915,10 @@ def render(path):
                 emit("", f"  public static async function load{camel(method)}(Hacklar\\Executor $db, vec<{cls}> $parents):",
                      f"    Awaitable<dict<{key_type}, ?{target_cls}>> {{",
                      "    $byKey = dict[];",
-                     *([
-                         "    foreach ($parents as $parent) {",
-                         f"      $key = ($parent->getAttributes()['{local}'] ?? null) is null ? null : $parent->getAttribute(#{local});",
-                         "      if ($key is nonnull) $byKey[$key] = null;",
-                         "    }",
-                     ] if not morph else [f"    foreach ($parents as $parent) $byKey[$parent->getAttribute(#{local})] = null;"]),
+                     "    foreach ($parents as $parent) {",
+                     f"      $key = ($parent->getAttributes()['{local}'] ?? null) is null ? null : $parent->getAttribute(#{local});",
+                     "      if ($key is nonnull) $byKey[$key] = null;",
+                     "    }",
                      "    foreach (\\HH\\Lib\\Vec\\chunk(\\HH\\Lib\\Vec\\keys($byKey), 250) as $batch) {",
                      f"      $related = await {target_cls}::query($db){eager}",
                      f"      foreach ($related as $item) $byKey[{related_key}] ??= $item;",
@@ -952,10 +968,26 @@ def render(path):
                          "      foreach ($batch as $key) $stats[$key] = $grouped[$key] ?? $stats[$key];",
                          "    }", "    return $stats;", "  }")
     emit("}", "")
-    if relation_labels:
+    if relation_labels or morphs:
         lines = unit(cls + "Relations", "use namespace Hacklar;")
         emit(f"enum class {cls}Relations: Hacklar\\NamedRelation<{cls}> {{")
-        for method, target_cls, local, many in relation_labels:
+        for method, (_, _, targets) in morphs.items():
+            family, name = cls + camel(method), camel(method)
+            variants = [family + camel(alias) for alias, _, _, _ in targets]
+            label = f"Hacklar\\MorphToRelationLabel<{cls}, ?{family}>"
+            emit(f"  {label} {method} = new {label}(",
+                 f"    '{method}',",
+                 f"    ($model)[defaults] ==> $model->{method}(),",
+                 f"    ($db, $models)[defaults] ==> {cls}::load{name}Values($db, $models),",
+                 "    ($model, $relation, $value)[defaults] ==> { $model->setRelation($relation, $value); },",
+                 "    $value ==> {",
+                 "      if ($value is null) return null;",
+                 *(f"      if ($value is {variant}) return $value;" for variant in variants[:-1]),
+                 f"      return $value as {variants[-1]};",
+                 "    },",
+                 "    ($model, $relation)[defaults] ==> $model->getRelation($relation),",
+                 "  );")
+        for method, target_cls, local, many, load in relation_labels:
             result = f"vec<{target_cls}>" if many else f"?{target_cls}"
             empty = "vec[]" if many else "null"
             decode = (f"\\HH\\Lib\\Vec\\map($value as vec<_>, $item ==> $item as {target_cls})"
@@ -970,9 +1002,16 @@ def render(path):
                     "      return $related is null ? vec[] : vec[$related];",
                     "    },",
                 ]
+            if load == "getResults":
+                lazy = [f"    ($model)[defaults] ==> $model->{method}()->getResults(),"]
+            else:
+                related = f"$model->{method}()" + ("->get()" if load == "get" else "")
+                lazy = ["    async ($model)[defaults] ==> {",
+                        f"      if (($model->getAttributes()['{local}'] ?? null) is null) return {empty};",
+                        f"      return await {related};", "    },"]
             emit(f"  {label} {method} = new {label}(",
                  f"    '{method}',",
-                 f"    ($model)[defaults] ==> $model->{method}()->getResults(),",
+                 *lazy,
                  "    async ($db, $models)[defaults] ==> {",
                  f"      $loaded = await {cls}::load{camel(method)}($db, $models);",
                  "      return \\HH\\Lib\\Vec\\map($models, ($model)[defaults] ==> {",

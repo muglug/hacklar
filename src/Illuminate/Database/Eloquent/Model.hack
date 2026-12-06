@@ -282,6 +282,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         mixed $value,
         keyset<string> $ancestors,
     ): ?dict<arraykey, mixed> {
+        if ($value is \Hacklar\MorphTarget) $value = $value->relatedModel();
         if ($value is Model<_, _, _, _>)
             return $value->arrayWithAncestors($ancestors);
         return $value is Arrayable<_, _> ? $value->toArray() : null;

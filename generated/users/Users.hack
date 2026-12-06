@@ -751,8 +751,12 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         vec<Users> $parents,
     ): Awaitable<dict<int, ?Notes>> {
         $byKey = dict[];
-        foreach ($parents as $parent)
-            $byKey[$parent->getAttribute(#id)] = null;
+        foreach ($parents as $parent) {
+            $key = ($parent->getAttributes()['id'] ?? null) is null
+                ? null
+                : $parent->getAttribute(#id);
+            if ($key is nonnull) $byKey[$key] = null;
+        }
         foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($byKey), 250) as $batch) {
             $related = await Notes::query($db)->where(#subject_type, 'member')
                 ->whereIn(#subject_id, $batch)
@@ -789,8 +793,10 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         vec<Users> $parents,
     ): Awaitable<dict<int, vec<Notes>>> {
         $groups = dict[];
-        foreach ($parents as $parent)
-            $groups[$parent->getAttribute(#id)] = vec[];
+        foreach ($parents as $parent) {
+            if (($parent->getAttributes()['id'] ?? null) is nonnull)
+                $groups[$parent->getAttribute(#id)] = vec[];
+        }
         $links = vec[];
         $keys = keyset[];
         foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {

@@ -488,12 +488,23 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         Hacklar\Executor $db,
         vec<Notes> $models,
     ): Awaitable<dict<int, ?NotesSubject>> {
+        $values = await self::loadSubjectValues($db, $models);
         $loaded = dict[];
+        foreach ($models as $index => $model)
+            $loaded[$model->getAttribute(#id)] = $values[$index];
+        return $loaded;
+    }
+
+    public static async function loadSubjectValues(
+        Hacklar\Executor $db,
+        vec<Notes> $models,
+    ): Awaitable<vec<?NotesSubject>> {
+        $references = vec[];
         $keys = dict[];
         foreach ($models as $model) {
-            $loaded[$model->getAttribute(#id)] = null;
             $type = $model->getAttribute(#subject_type);
             $id = $model->getAttribute(#subject_id);
+            $references[] = tuple($type, $id);
             if ($type is null && $id is null) continue;
             invariant(
                 $type is nonnull && $id is nonnull,
@@ -531,11 +542,11 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
                     invariant_violation('Unknown morph type %s', $type);
             }
         }
-        foreach ($models as $model) {
-            $type = $model->getAttribute(#subject_type);
-            $id = $model->getAttribute(#subject_id);
-            if ($type is null || $id is null) continue;
-            $loaded[$model->getAttribute(#id)] = $related[$type][$id] ?? null;
+        $loaded = vec[];
+        foreach ($references as list($type, $id)) {
+            $loaded[] = $type is null || $id is null
+                ? null
+                : ($related[$type][$id] ?? null);
         }
         return $loaded;
     }
@@ -592,8 +603,10 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         vec<Notes> $parents,
     ): Awaitable<dict<int, vec<Posts>>> {
         $groups = dict[];
-        foreach ($parents as $parent)
-            $groups[$parent->getAttribute(#id)] = vec[];
+        foreach ($parents as $parent) {
+            if (($parent->getAttributes()['id'] ?? null) is nonnull)
+                $groups[$parent->getAttribute(#id)] = vec[];
+        }
         $links = vec[];
         $keys = keyset[];
         foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
@@ -662,8 +675,10 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         vec<Notes> $parents,
     ): Awaitable<dict<int, vec<Users>>> {
         $groups = dict[];
-        foreach ($parents as $parent)
-            $groups[$parent->getAttribute(#id)] = vec[];
+        foreach ($parents as $parent) {
+            if (($parent->getAttributes()['id'] ?? null) is nonnull)
+                $groups[$parent->getAttribute(#id)] = vec[];
+        }
         $links = vec[];
         $keys = keyset[];
         foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {

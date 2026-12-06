@@ -17,7 +17,11 @@ final class RelatedRelationLabel<TModel, TRelated, TValue>
     }
 
     public function with(EagerLoad<TRelated> ...$relations): EagerLoad<TModel> {
-        return new NestedEagerLoad($this, $relations);
+        return new NestedEagerLoad(
+            $this,
+            $relations,
+            $model ==> $this->relatedModels($model),
+        );
     }
 
     public function relatedModels(TModel $model): vec<TRelated> {

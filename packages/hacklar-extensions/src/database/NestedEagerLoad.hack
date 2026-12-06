@@ -2,11 +2,11 @@ namespace Hacklar;
 
 use namespace HH\Lib\C;
 
-final class NestedEagerLoad<TModel, TRelated, TValue>
-    implements EagerLoad<TModel> {
+final class NestedEagerLoad<TModel, TRelated> implements EagerLoad<TModel> {
     public function __construct(
-        private RelatedRelationLabel<TModel, TRelated, TValue> $relation,
+        private NamedRelation<TModel> $relation,
         private vec<EagerLoad<TRelated>> $nested,
+        private (function(TModel): vec<TRelated>) $relatedModels,
     ) {}
 
     public function name(): string {
@@ -21,7 +21,7 @@ final class NestedEagerLoad<TModel, TRelated, TValue>
         await $this->relation->eagerLoad($db, $models, $state);
         $related = vec[];
         foreach ($models as $model)
-            foreach ($this->relation->relatedModels($model) as $item)
+            foreach (($this->relatedModels)($model) as $item)
                 $related[] = $item;
         if (C\is_empty($related)) return;
         foreach ($this->nested as $selection)

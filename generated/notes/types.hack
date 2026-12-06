@@ -23,12 +23,20 @@ type NotesUpdate = shape(
 
 case type NotesSubject = NotesSubjectPost | NotesSubjectMember;
 
-final class NotesSubjectPost {
+final class NotesSubjectPost implements \Hacklar\MorphTarget {
     public function __construct(public Posts $model) {}
+
+    public function relatedModel(): Posts {
+        return $this->model;
+    }
 }
 
-final class NotesSubjectMember {
+final class NotesSubjectMember implements \Hacklar\MorphTarget {
     public function __construct(public Users $model) {}
+
+    public function relatedModel(): Users {
+        return $this->model;
+    }
 }
 
 type NotesSubjectInsert = shape(

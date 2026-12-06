@@ -25,4 +25,52 @@ enum class PostsRelations: Hacklar\NamedRelation<Posts> {
                 return $related is null ? vec[] : vec[$related];
             },
         );
+    Hacklar\RelatedRelationLabel<
+        Posts,
+        Notes,
+        vec<Notes>,
+    > notes = new Hacklar\RelatedRelationLabel<Posts, Notes, vec<Notes>>(
+        'notes',
+        async ($model)[defaults] ==> {
+            if (($model->getAttributes()['id'] ?? null) is null) return vec[];
+            return await $model->notes()->get();
+        },
+        async ($db, $models)[defaults] ==> {
+            $loaded = await Posts::loadNotes($db, $models);
+            return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
+                if (($model->getAttributes()['id'] ?? null) is null)
+                    return vec[];
+                return $loaded[$model->getAttribute(#id)] ?? vec[];
+            });
+        },
+        ($model, $relation, $value)[defaults] ==> {
+            $model->setRelation($relation, $value);
+        },
+        $value ==> \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as Notes),
+        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+    );
+    Hacklar\RelatedRelationLabel<
+        Posts,
+        Notes,
+        vec<Notes>,
+    > linkedNotes = new Hacklar\RelatedRelationLabel<Posts, Notes, vec<Notes>>(
+        'linkedNotes',
+        async ($model)[defaults] ==> {
+            if (($model->getAttributes()['id'] ?? null) is null) return vec[];
+            return await $model->linkedNotes()->get();
+        },
+        async ($db, $models)[defaults] ==> {
+            $loaded = await Posts::loadLinkedNotes($db, $models);
+            return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
+                if (($model->getAttributes()['id'] ?? null) is null)
+                    return vec[];
+                return $loaded[$model->getAttribute(#id)] ?? vec[];
+            });
+        },
+        ($model, $relation, $value)[defaults] ==> {
+            $model->setRelation($relation, $value);
+        },
+        $value ==> \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as Notes),
+        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+    );
 }

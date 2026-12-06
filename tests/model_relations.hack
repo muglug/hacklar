@@ -150,6 +150,7 @@ async function model_relationship_tests(): Awaitable<void> {
         model_relation_array_cycles($db);
         await nested_instance_relationship_loads($db);
         await nested_missing_load_preserves_concurrent_cache($db);
+        await polymorphic_relationship_loads($db);
         echo "model relationships ok\n";
     } finally {
         await $db->close();
@@ -338,6 +339,158 @@ final class EagerQueryCounter implements Hacklar\Executor {
         $this->queries++;
         return $this->connection->execute($sql);
     }
+}
+
+async function polymorphic_relationship_loads(
+    Hacklar\Executor $connection,
+): Awaitable<void> {
+    await $connection->execute(Hacklar\Sql::raw(
+        'CREATE TEMPORARY TABLE notes (id BIGINT PRIMARY KEY, body TEXT NOT NULL, subject_type VARCHAR(40), subject_id BIGINT)',
+    ));
+    await $connection->execute(Hacklar\Sql::raw(
+        'CREATE TEMPORARY TABLE note_links (note_id BIGINT NOT NULL, linked_type VARCHAR(40) NOT NULL, linked_id BIGINT NOT NULL, PRIMARY KEY (note_id, linked_type, linked_id))',
+    ));
+    await Models\Users::insert($connection, shape(
+        'id' => 101,
+        'name' => 'Member',
+        'email' => 'morph-member@example.test',
+    ));
+    await Models\Posts::insert($connection, shape(
+        'id' => 101,
+        'user_id' => 101,
+        'title' => 'Post',
+    ));
+    await Models\Notes::insertMany($connection, vec[
+        shape(
+            'id' => 1,
+            'body' => 'post',
+            'subject_type' => 'post',
+            'subject_id' => 101,
+        ),
+        shape(
+            'id' => 2,
+            'body' => 'member',
+            'subject_type' => 'member',
+            'subject_id' => 101,
+        ),
+        shape(
+            'id' => 3,
+            'body' => 'same post',
+            'subject_type' => 'post',
+            'subject_id' => 101,
+        ),
+        shape(
+            'id' => 4,
+            'body' => 'orphan',
+            'subject_type' => 'post',
+            'subject_id' => 199,
+        ),
+        shape(
+            'id' => 5,
+            'body' => 'empty',
+            'subject_type' => null,
+            'subject_id' => null,
+        ),
+    ]);
+    await Models\NoteLinks::insertMany($connection, vec[
+        shape('note_id' => 1, 'linked_type' => 'post', 'linked_id' => 101),
+        shape('note_id' => 2, 'linked_type' => 'member', 'linked_id' => 101),
+    ]);
+
+    $db = new EagerQueryCounter($connection);
+    $subject = Models\NotesRelations::subject;
+    $author = Models\PostsRelations::author;
+    $profile = Models\UsersRelations::profileNote;
+    $notes = Models\PostsRelations::notes;
+    $postTarget = (?Models\NotesSubject $value) ==>
+        $value is Models\NotesSubjectPost ? $value->model : null;
+    $memberTarget = (?Models\NotesSubject $value) ==>
+        $value is Models\NotesSubjectMember ? $value->model : null;
+    $loaded = await Models\Notes::query($db)->orderBy(#id)
+        ->with(
+            $subject,
+            $subject->morphWith($postTarget, $author),
+            $subject->morphWith($memberTarget, $profile),
+        )
+        ->get();
+    $post = $postTarget($loaded[0]->getRelation($subject)) as nonnull;
+    $member = $memberTarget($loaded[1]->getRelation($subject)) as nonnull;
+    $samePost = $postTarget($loaded[2]->getRelation($subject)) as nonnull;
+    invariant(
+        $db->queries === 5 &&
+            $post->title === 'Post' &&
+            $post->getRelation($author)?->name === 'Member' &&
+            \spl_object_hash($post) === \spl_object_hash($samePost) &&
+            \spl_object_hash($post->getConnection()) ===
+                \spl_object_hash($db) &&
+            $member->name === 'Member' &&
+            $member->getRelation($profile)?->id === 2 &&
+            $loaded[3]->relationLoaded($subject) &&
+            $loaded[3]->getRelation($subject) is null &&
+            $loaded[4]->relationLoaded($subject) &&
+            $loaded[4]->getRelation($subject) is null,
+        'Polymorphic loading batches by discriminator, shares targets and applies typed nesting independently',
+    );
+
+    await $loaded[0]->loadMissing($subject->morphWith($postTarget, $notes));
+    invariant(
+        $db->queries === 6 &&
+            Vec\sort(
+                Vec\map($post->getRelation($notes), $note ==> $note->id),
+            ) ===
+                vec[1, 3],
+        'Missing nested loads traverse the cached morph and retain reverse alias filtering',
+    );
+    $post->setRelation($notes, vec[$loaded[0]]);
+    $array = $loaded[0]->toArray();
+    $subjectArray = ($array['subject'] ?? null) as dict<_, _>;
+    $reverseArray = ($subjectArray['notes'] ?? null) as vec<_>;
+    $emptyArray = $loaded[4]->relationsToArray();
+    invariant(
+        ($subjectArray['id'] ?? null) === 101 &&
+            $reverseArray === vec[$loaded[0]->attributesToArray()] &&
+            C\contains_key($emptyArray, 'subject') &&
+            $emptyArray['subject'] is null,
+        'Array export includes the underlying morph and handles cached cycles',
+    );
+
+    $record = await Models\Notes::query($db)->findOrFail(1);
+    $linkedPosts = Models\NotesRelations::linkedPosts;
+    $linkedMembers = Models\NotesRelations::linkedMembers;
+    $pivots = await Models\Notes::query($db)->orderBy(#id)
+        ->with($linkedPosts->with($author), $linkedMembers)
+        ->get();
+    $pivotPost = $pivots[0]->getRelation($linkedPosts)[0];
+    invariant(
+        $db->queries === 13 &&
+            $pivotPost->id === 101 &&
+            $pivotPost->getRelation($author)?->name === 'Member' &&
+            $pivots[0]->getRelation($linkedMembers) === vec[] &&
+            $pivots[1]->getRelation($linkedPosts) === vec[] &&
+            $pivots[1]->getRelation($linkedMembers)[0]->id === 101,
+        'Polymorphic pivot batches isolate shared target keys and support nested loading',
+    );
+
+    $lazy = await $record->getRelationValue($subject);
+    $same = await $record->getRelationValue($subject);
+    $empty = await (new Models\Posts($db))->getRelationValue($notes);
+    invariant(
+        $db->queries === 14 &&
+            $lazy is Models\NotesSubjectPost &&
+            $same is Models\NotesSubjectPost &&
+            \spl_object_hash($lazy) === \spl_object_hash($same) &&
+            $empty === vec[],
+        'Lazy labels cache the typed wrapper and skip queries for an unset parent key',
+    );
+    $unsaved = new Models\Notes($db);
+    $unsaved->subject_type = 'member';
+    $unsaved->subject_id = 101;
+    await $unsaved->load($subject);
+    invariant(
+        $memberTarget($unsaved->getRelation($subject))?->id === 101 &&
+            $db->queries === 15,
+        'Morph matching uses the references of an unsaved declaring model',
+    );
 }
 
 async function builder_relationship_loads(

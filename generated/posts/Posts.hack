@@ -659,8 +659,10 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         vec<Posts> $parents,
     ): Awaitable<dict<int, vec<Notes>>> {
         $groups = dict[];
-        foreach ($parents as $parent)
-            $groups[$parent->getAttribute(#id)] = vec[];
+        foreach ($parents as $parent) {
+            if (($parent->getAttributes()['id'] ?? null) is nonnull)
+                $groups[$parent->getAttribute(#id)] = vec[];
+        }
         $links = vec[];
         $keys = keyset[];
         foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
