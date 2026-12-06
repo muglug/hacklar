@@ -1,6 +1,6 @@
 namespace Illuminate\Foundation\Exceptions;
 
-use namespace HH\Lib\Str;
+use namespace HH\Lib\{Keyset, Str};
 use type Facebook\XHP\HTML\{h1, main, p};
 use type Illuminate\Auth\Access\AuthorizationException;
 use type Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -9,12 +9,15 @@ use type Illuminate\Http\Exceptions\{
     HttpResponseException,
     ThrottleRequestsException,
 };
+use type Illuminate\Support\Traits\DataKeys;
 use type Illuminate\Validation\ValidationException;
 
 final class Handler {
     private vec<\Lara\ErrorRenderer> $renderers = vec[];
     private vec<\Lara\AsyncErrorRenderer> $asyncRenderers = vec[];
     private vec<\Lara\ErrorReporter> $reporters = vec[];
+    private keyset<arraykey> $dontFlash =
+        keyset['current_password', 'password', 'password_confirmation'];
     public function __construct(
         private bool $debug = false,
         private ?\Illuminate\Log\Logger $logger = null,
@@ -27,6 +30,14 @@ final class Handler {
     }
     public function reportUsing(\Lara\ErrorReporter $report): void {
         $this->reporters[] = $report;
+    }
+
+    public function dontFlash(DataKeys $attributes): this {
+        $this->dontFlash = Keyset\union(
+            $this->dontFlash,
+            $attributes is vec<_> ? $attributes : vec[$attributes],
+        );
+        return $this;
     }
 
     public function isDebugging(): bool {
@@ -185,6 +196,7 @@ final class Handler {
         );
         $session = $request->session;
         if ($session is nonnull) {
+            $request->flashExcept(vec($this->dontFlash));
             $stored = $session->get('errors');
             $bags = $stored is dict<_, _> ? $stored : dict[];
             $bag = $request->inputValue('_error_bag');

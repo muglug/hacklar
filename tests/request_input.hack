@@ -383,6 +383,60 @@ function request_scalar_data(): void {
     );
 }
 
+function request_date_data(): void {
+    $request = new Request(
+        'POST',
+        '/',
+        '{"range":{"start":"29/02/2024 12:30","rollover":"2024-02-30","invalid":"broken date","blank":"  ","nil":null,"list":[]}}',
+        dict['content-type' => 'application/json'],
+        dict[],
+        dict['end' => '2024-03-01T15:00:00+02:00'],
+    );
+    invariant(
+        $request
+            ->date(
+                'range.start',
+                '!d/m/Y H:i',
+                new \DateTimeZone('America/New_York'),
+            )
+            ?->format('Y-m-d H:i:s P e') ===
+            '2024-02-29 12:30:00 -05:00 America/New_York' &&
+            $request->date('end', null, 'UTC')?->format('Y-m-d H:i:s P') ===
+                '2024-03-01 15:00:00 +02:00' &&
+            $request->date('end', 'c')?->format('Y-m-d H:i:s P') ===
+                '2024-03-01 15:00:00 +02:00' &&
+            $request->date('range.rollover', '!Y-m-d', 'UTC')
+                ?->format('Y-m-d') ===
+                '2024-03-01',
+        'Date input uses the selected format and timezone, query fallback, and native rollover',
+    );
+    invariant(
+        $request->date('range.blank') is null &&
+            $request->date('range.nil', '!Y-m-d') is null &&
+            $request->date('range.missing') is null,
+        'Missing, null, and whitespace-only dates return null',
+    );
+    foreach (
+        vec[
+            tuple('range.invalid', null, null),
+            tuple('range.start', '!Y-m-d', null),
+            tuple('range.list', null, null),
+            tuple('end', null, 'Invalid/Timezone'),
+        ] as list($key, $format, $zone)
+    ) {
+        $rejected = false;
+        try {
+            invariant(
+                $request->date($key, $format, $zone) is null,
+                'Expected an invalid date',
+            );
+        } catch (\InvalidArgumentException $_) {
+            $rejected = true;
+        }
+        invariant($rejected, 'Invalid date input throws');
+    }
+}
+
 <<__EntryPoint>>
 function test_request_input(): void {
     request_form_mutation();
@@ -391,5 +445,6 @@ function test_request_input(): void {
     request_input_collection();
     request_keyed_data();
     request_scalar_data();
+    request_date_data();
     echo "Request input mutation passed\n";
 }

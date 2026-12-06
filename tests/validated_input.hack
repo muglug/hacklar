@@ -7,8 +7,25 @@ use type Illuminate\Validation\{ValidationException, Validator};
 function validated_input_tests(): void {
     project_declared_input();
     project_sparse_input();
+    project_date_input();
     reject_invalid_projection();
     echo "Validated input projection passed\n";
+}
+
+function project_date_input(): void {
+    $validator = new Validator(dict[
+        'report' =>
+            dict['published' => '2024-12-20', 'internal' => '2024-01-01'],
+    ]);
+    $validator->field('report.published', vec[Validator::text(10)]);
+    $safe = $validator->safe();
+    invariant(
+        $safe->date('report.published', '!Y-m-d', 'UTC')
+            ?->format('Y-m-d H:i:s e') ===
+            '2024-12-20 00:00:00 UTC' &&
+            $safe->date('report.internal') is null,
+        'Date input reads only from the validated projection',
+    );
 }
 
 function project_declared_input(): void {

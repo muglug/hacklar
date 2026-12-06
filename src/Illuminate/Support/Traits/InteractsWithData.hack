@@ -1,10 +1,11 @@
 namespace Illuminate\Support\Traits;
 
-use namespace HH\Lib\{C, Legacy_FIXME, Math, Str, Vec};
+use namespace HH\Lib\{C, Legacy_FIXME, Math, Regex, Str, Vec};
 use type Illuminate\Contracts\Support\Arrayable;
 use type Lara\DataPath;
 
 case type DataKeys = arraykey | vec<arraykey>;
+case type InputDateTimezone = string | \DateTimeZone;
 
 trait InteractsWithData {
     abstract public function all(
@@ -127,6 +128,83 @@ trait InteractsWithData {
                     : $default
             );
         return Math\minva(Math\maxva($number, $min), $max);
+    }
+
+    public function date(
+        arraykey $key,
+        ?string $format = null,
+        ?InputDateTimezone $tz = null,
+    ): ?\DateTimeImmutable {
+        $value = $this->data($key);
+        if ($value is null || ($value is string && Str\trim($value) === '')) {
+            return null;
+        }
+        if ($format is null) {
+            if ($value is \DateTimeImmutable) return $value;
+            if ($value is \DateTime) {
+                return \DateTimeImmutable::createFromMutable($value)
+                    as \DateTimeImmutable;
+            }
+        }
+        if (!($value is string || $value is num)) {
+            throw new \InvalidArgumentException(
+                'A date requires text or a number.',
+            );
+        }
+
+        try {
+            $zone = $tz is string ? new \DateTimeZone($tz) : $tz;
+            if ($format is nonnull) {
+                // Expand the unescaped ISO 8601 shorthand accepted by Carbon.
+                $format = Regex\replace(
+                    $format,
+                    re'/(?<!\\\\)((?:\\\\{2})*)c/',
+                    '$1Y-m-d\\TH:i:sP',
+                );
+                $date = \DateTimeImmutable::createFromFormat(
+                    $format,
+                    (string)$value,
+                    $zone,
+                );
+            } else {
+                if ($value is string) {
+                    $timestamp = Str\starts_with($value, '@')
+                        ? Str\slice($value, 1)
+                        : $value;
+                    if (
+                        \is_numeric($timestamp) &&
+                        (
+                            $timestamp !== $value ||
+                            !Regex\matches($value, re'/^[0-9]{1,14}$/D')
+                        )
+                    ) {
+                        $value = Legacy_FIXME\cast_for_arithmetic($timestamp)
+                            as num;
+                    }
+                }
+                if ($value is int)
+                    return new \DateTimeImmutable('@'.(string)$value);
+                if ($value is string)
+                    return new \DateTimeImmutable($value, $zone);
+
+                // U.u expects floored seconds followed by positive microseconds.
+                $seconds = Math\floor($value);
+                $micros = (int)Math\round(($value - $seconds) * 1000000);
+                if ($micros === 1000000) {
+                    $seconds++;
+                    $micros = 0;
+                }
+                $date = \DateTimeImmutable::createFromFormat(
+                    'U.u',
+                    Str\format('%.0F.%06d', $seconds, $micros),
+                );
+            }
+        } catch (\Exception $error) {
+            throw
+                new \InvalidArgumentException('Invalid date input.', 0, $error);
+        }
+        if ($date is \DateTimeImmutable) return $date;
+        throw new \InvalidArgumentException('Invalid date input.');
     }
 
     public function array(?DataKeys $key = null): dict<arraykey, mixed> {

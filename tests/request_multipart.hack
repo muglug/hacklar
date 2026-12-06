@@ -2,10 +2,11 @@ namespace Lara\Test;
 
 use namespace HH\Lib\C;
 use type Illuminate\Http\{Request, Response, UploadedFile};
+use type Illuminate\Session\{ArraySessionHandler, Store};
 use type Illuminate\Validation\Validator;
 
 <<__EntryPoint>>
-function test_request_multipart(): void {
+async function test_request_multipart(): Awaitable<void> {
     $request = Request::capture();
     $blank = $request->file('rows.blank') as nonnull;
     $kept = $request->file('rows.kept') as nonnull;
@@ -82,6 +83,28 @@ function test_request_multipart(): void {
             $safe->file('rows.blank') is null &&
             $safe->file('rows.kept', $blank) === $blank,
         'Validated files retain the upload and use the fallback for non-files',
+    );
+    $store = new ArraySessionHandler();
+    $session = await Store::open($store, 60, $request);
+    $request->session = $session;
+    $request->merge(dict['embedded' => vec[$list, 'retained']]);
+    $request->flashExcept(vec[]);
+    $saved = new Response(200, '');
+    await $session->save($saved);
+    $cookie = \HH\Lib\Str\split(
+        \HH\Lib\Str\split($saved->headers['Set-Cookie'] ?? '', ';', 2)[0],
+        '=',
+        2,
+    );
+    $reloaded =
+        new Request('GET', '/', '', dict[], dict[Store::COOKIE => $cookie[1]]);
+    $reloaded->session = await Store::open($store, 60, $reloaded);
+    invariant(
+        $reloaded->old('rows.kept') === 'typed value' &&
+            $reloaded->old('rows.blank') === '  ' &&
+            $reloaded->old('list.0', 'fallback') === 'fallback' &&
+            $reloaded->old('embedded') === dict[1 => 'retained'],
+        'Old-input persistence drops native and embedded uploaded files without renumbering',
     );
     Response::json(dict['ok' => true])->send();
 }

@@ -117,7 +117,35 @@ async function http_client_parity_tests(): Awaitable<void> {
     fluent_data_projections();
     await http_client_response_contract();
     verify_fluent_response();
+    fluent_date_data();
     echo "HTTP client Laravel parity passed\n";
+}
+
+function fluent_date_data(): void {
+    $mutable = new \DateTime('2024-11-03T01:30:00.123456-05:00');
+    $mutable->setTimezone(new \DateTimeZone('America/New_York'));
+    $data = new Fluent(dict[
+        'mutable' => $mutable,
+        'epoch' => 0,
+        'fraction' => -1.25,
+        'numericText' => '@1.125',
+        'typedFormat' => 1975,
+    ]);
+    $snapshot = $data->date('mutable', null, 'UTC');
+    $mutable->setDate(2025, 1, 1);
+    invariant(
+        $snapshot?->format('Y-m-d H:i:s.u P e') ===
+            '2024-11-03 01:30:00.123456 -05:00 America/New_York' &&
+            $data->date('epoch', null, 'Europe/Paris')
+                ?->format('Y-m-d H:i:s P') ===
+                '1970-01-01 00:00:00 +00:00' &&
+            $data->date('fraction')?->format('Y-m-d H:i:s.u') ===
+                '1969-12-31 23:59:58.750000' &&
+            $data->date('numericText')?->format('U.u') === '1.125000' &&
+            $data->date('typedFormat', '!Y', 'UTC')?->format('Y-m-d') ===
+                '1975-01-01',
+        'Fluent dates snapshot mutable dates and accept numeric epoch values and formats',
+    );
 }
 
 function verify_fluent_response(): void {

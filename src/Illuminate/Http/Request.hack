@@ -143,6 +143,43 @@ final class Request {
         return $source;
     }
 
+    public function old(?string $key = null, mixed $default = null): mixed {
+        $session = $this->session;
+        return $session is nonnull
+            ? $session->getOldInput($key, $default)
+            : $default;
+    }
+
+    public function flashExcept(vec<arraykey> $keys): void {
+        $session = $this->session;
+        invariant($session is nonnull, 'Flashing input requires a session');
+        $input = $this->input();
+        foreach ($keys as $key) {
+            unset($input[$key]);
+            if ($key is string && Str\contains($key, '.')) {
+                self::removeInputPath(inout $input, $key);
+            }
+        }
+        $session->flashInput(self::withoutUploadedFiles($input));
+    }
+
+    private static function withoutUploadedFiles(
+        KeyedContainer<arraykey, mixed> $input,
+    ): dict<arraykey, mixed> {
+        $filtered = dict[];
+        foreach ($input as $key => $value) {
+            if ($value is UploadedFile) continue;
+            if ($value is dict<_, _> || $value is vec<_>) {
+                $children = self::withoutUploadedFiles($value);
+                $value = $value is vec<_> && \HH\is_list_like($children)
+                    ? vec($children)
+                    : $children;
+            }
+            $filtered[$key] = $value;
+        }
+        return $filtered;
+    }
+
     public function merge(dict<arraykey, mixed> $input): this {
         $source = $this->getInputSource();
         foreach ($input as $key => $value) {

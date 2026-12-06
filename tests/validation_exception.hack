@@ -1,6 +1,6 @@
 namespace Lara\Test;
 
-use namespace HH\Lib\Str;
+use namespace HH\Lib\{C, Str};
 use type HH\Lib\Ref;
 use type Illuminate\Cookie\CookieValuePrefix;
 use type Illuminate\Cookie\Middleware\EncryptCookies;
@@ -19,6 +19,13 @@ use type Lara\Testing\Client;
 final class ValidationResponseForm extends FormRequest<string> {
     protected ?string $redirect = '/validation/retry';
     protected ?string $errorBag = 'account';
+
+    <<__Override>>
+    protected function prepareForValidation(Request $request): void {
+        if ($request->inputValue('numeric_keys') === true) {
+            $request->merge(dict[7 => 'integer key', 8 => 'omit-integer']);
+        }
+    }
 
     <<__Override>>
     public async function authorize(Request $request): Awaitable<bool> {
@@ -56,7 +63,8 @@ function validation_response_application(
     $cookies = new EncryptCookies($encrypter);
     $startSession = (Request $request, MiddlewareNext $next) ==>
         $session->handle($request, $next);
-    $errors = new Handler();
+    $errors = (new Handler())->dontFlash('profile.secret')
+        ->dontFlash(vec['one_time_code', 'rows.0.secret', 'numeric_keys', 8]);
     $errors->renderUsing((Request $_request, \Throwable $error): ?Response ==> {
         if ($error is ValidationException) $renders->value++;
         return null;
@@ -82,9 +90,17 @@ function validation_response_application(
                 );
             }
             $routes->get('/validation/retry', async $request ==> {
-                return Response::json(
-                    $request->session?->get('errors', dict[]) ?? dict[],
-                );
+                $old = $request->old(null, dict[]);
+                return Response::json(dict[
+                    'errors' =>
+                        $request->session?->get('errors', dict[]) ?? dict[],
+                    'old' => $old,
+                    'name' => $request->old('name', 'fallback'),
+                    'numeric' => $request->old('7', 'fallback'),
+                    'integer_key' => $old is dict<_, _> &&
+                        C\contains_key($old, 7) &&
+                        !C\contains_key($old, 8),
+                ]);
             });
             $routes->addRoute(
                 \Lara\Method::POST,
@@ -114,8 +130,20 @@ async function validation_redirect_round_trip(
     $before = $renders->value;
     $redirect = await $client->request(
         'POST',
-        '/validation',
-        dict[],
+        '/validation?priority=query&from_query=retained',
+        dict[
+            'name' => null,
+            'priority' => 'body',
+            'current_password' => 'omit-current',
+            'password' => 'omit-password',
+            'password_confirmation' => 'omit-confirmation',
+            'profile' => dict['secret' => 'omit-nested', 'keep' => 'retained'],
+            'profile.secret' => 'omit-literal',
+            'one_time_code' => 'omit-code',
+            'rows' => vec[dict['secret' => 'omit-row', 'keep' => 'retained']],
+            'numeric_keys' => true,
+            '07' => 'string key',
+        ],
         dict['Accept' => 'text/html'],
     );
     $cookie = Str\split($redirect->headers['Set-Cookie'] ?? '', ';', 2)[0];
@@ -142,9 +170,31 @@ async function validation_redirect_round_trip(
     $retried = await $client->request('GET', '/validation/retry');
     $expired = await $client->request('GET', '/validation/retry');
     invariant(
-        Client::jsonObject($retried) === dict['account' => $expected] &&
-            Client::jsonObject($expired) === dict[],
-        'The named error bag survives exactly one encrypted session round trip',
+        Client::jsonObject($retried) ===
+            dict[
+                'errors' => dict['account' => $expected],
+                'old' => dict[
+                    'name' => null,
+                    'priority' => 'body',
+                    'profile' => dict['keep' => 'retained'],
+                    'rows' => vec[dict['keep' => 'retained']],
+                    '07' => 'string key',
+                    '7' => 'integer key',
+                    'from_query' => 'retained',
+                ],
+                'name' => null,
+                'numeric' => 'integer key',
+                'integer_key' => true,
+            ] &&
+            Client::jsonObject($expired) ===
+                dict[
+                    'errors' => dict[],
+                    'old' => dict[],
+                    'name' => 'fallback',
+                    'numeric' => 'fallback',
+                    'integer_key' => false,
+                ],
+        'Filtered old input and errors survive exactly one encrypted session round trip',
     );
 }
 
@@ -163,7 +213,18 @@ async function validation_exception_tests(): Awaitable<void> {
     );
 
     try {
-        $json = await $client->request('POST', '/validation');
+        $initial = await $client->request('GET', '/validation/retry');
+        invariant(
+            ($initial->headers['Set-Cookie'] ?? null) is nonnull &&
+                (new Request('GET', '/'))->old('missing', 'fallback') ===
+                    'fallback',
+            'A request without a session returns its old-input fallback',
+        );
+        $json = await $client->request(
+            'POST',
+            '/validation',
+            dict['name' => 'json input'],
+        );
         invariant(
             $json->status === 409 &&
                 Client::jsonObject($json) ===
@@ -175,17 +236,22 @@ async function validation_exception_tests(): Awaitable<void> {
             'JSON validation preserves its payload and uses the custom status',
         );
         $html = dict['Accept' => 'text/html'];
-        $api = await $client->request('POST', '/api/validation', dict[], $html);
+        $api = await $client->request(
+            'POST',
+            '/api/validation',
+            dict['name' => 'api input'],
+            $html,
+        );
         $denied = await $client->request(
             'POST',
             '/validation',
-            dict['deny' => true],
+            dict['deny' => true, 'name' => 'denied input'],
             $html,
         );
         $response = await $client->request(
             'POST',
             '/validation',
-            dict['response' => true],
+            dict['response' => true, 'name' => 'explicit response input'],
             $html,
         );
         invariant(
@@ -197,6 +263,12 @@ async function validation_exception_tests(): Awaitable<void> {
                 $response->body === 'Chosen response' &&
                 ($response->headers['X-Explicit'] ?? null) === 'yes',
             'API negotiation, authorization and an explicit response precede redirect handling',
+        );
+
+        $unflashed = await $client->request('GET', '/validation/retry');
+        invariant(
+            (Client::jsonObject($unflashed)['old'] ?? null) === dict[],
+            'JSON failures, authorization failures, and supplied responses do not flash input',
         );
 
         await validation_redirect_round_trip(
@@ -215,7 +287,8 @@ async function validation_exception_tests(): Awaitable<void> {
         $custom = await $client->request('GET', '/validation/retry');
         invariant(
             $overridden->status === 302 &&
-                Client::jsonObject($custom) === dict['custom.bag' => $expected],
+                (Client::jsonObject($custom)['errors'] ?? null) ===
+                    dict['custom.bag' => $expected],
             'A string error bag override is a literal bag name',
         );
 
@@ -225,7 +298,7 @@ async function validation_exception_tests(): Awaitable<void> {
         invariant(
             $inside->status === 302 &&
                 $inside->additionalCookies === vec[] &&
-                Client::jsonObject($insideErrors) ===
+                (Client::jsonObject($insideErrors)['errors'] ?? null) ===
                     dict['inside' => dict['nickname' => vec['Already taken.']]],
             'Rendering inside session middleware lets normal session persistence save once',
         );
