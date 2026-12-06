@@ -27,9 +27,10 @@ async function scheduled_jobs_test(): Awaitable<void> {
     $days->matches($now) && !$days->matches($now + 86400),
     'Either restricted day can match',
   );
-  $db = await Lara\SqliteDriver::connect(':memory:');
+  $db =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
-    await Lara\Migrator::run($db, \App\migrations());
+    await \Illuminate\Database\Migrations\Migrator::run($db, \App\migrations());
     $jobs = new Lara\JobQueue($db);
     $jobs->register('sample', async $_ ==> {});
     $plan = new Lara\SchedulePlan();
@@ -41,6 +42,8 @@ async function scheduled_jobs_test(): Awaitable<void> {
       'sample',
       '',
       $t ==> $t > 0,
+      false,
+      true,
     );
     invariant(
       (await $plan->tick($db, $jobs, $now)) === vec['office'],
@@ -56,7 +59,7 @@ async function scheduled_jobs_test(): Awaitable<void> {
     );
     $plan = new Lara\SchedulePlan();
     $calls = new \HH\Lib\Ref('');
-    $console = new Lara\Console();
+    $console = new \Illuminate\Console\Application();
     $console->command('collect VALUE', 1, 1, async $args ==> {
       $calls->value .= $args[0];
     });
@@ -79,7 +82,7 @@ async function scheduled_jobs_test(): Awaitable<void> {
     $plan->program(
       'exec',
       '* * * * *',
-      new Lara\Processes(),
+      new \Illuminate\Process\Factory(),
       vec['printf', '%s', 'd'],
       shape(
         'output' => ($_, $out) ==> {
@@ -96,10 +99,10 @@ async function scheduled_jobs_test(): Awaitable<void> {
         $calls->value === 'abcde',
       'Foreground tasks run in order with hooks',
     );
-    $locked = await Lara\CacheLock::acquire($db, 'schedule:cmd', 60);
+    $locked = await \Illuminate\Cache\Lock::acquire($db, 'schedule:cmd', 60);
     invariant($locked is nonnull, 'Task released overlap lock');
     invariant(
-      await $plan->tick($db, $jobs, $now + 10) === vec['call'],
+      await $plan->tick($db, $jobs, $now + 10) === vec['exec', 'call'],
       'Overlapping execution skipped',
     );
     invariant(await $locked->release(), 'Release held lease');

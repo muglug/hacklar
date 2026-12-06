@@ -4,7 +4,12 @@ namespace App\Models;
 use namespace Lara;
 
 final class UsersRecords
-  extends Lara\Records<int, UsersRow, UsersInsert, UsersUpdate> {
+  extends \Illuminate\Database\Eloquent\Model<
+    int,
+    UsersRow,
+    UsersInsert,
+    UsersUpdate,
+  > {
   protected async function insertRecord(
     Lara\Transaction $tx,
     UsersInsert $values,
@@ -16,8 +21,9 @@ final class UsersRecords
     Lara\Transaction $tx,
     int $key,
   ): Awaitable<?UsersRow> {
-    $query = Users::query($tx)->eq(#id, $key);
-    if ($tx->dialect() === Lara\Dialect::MYSQL) $query = $query->forUpdate();
+    $query = Users::query($tx)->where(#id, $key);
+    if ($tx->dialect() === Lara\Dialect::MYSQL)
+      $query = $query->lockForUpdate();
     return await $query->first();
   }
   protected async function updateRecord(
@@ -25,13 +31,13 @@ final class UsersRecords
     int $key,
     UsersUpdate $changes,
   ): Awaitable<int> {
-    await Users::query($tx)->eq(#id, $key)->update($changes);
+    await Users::query($tx)->where(#id, $key)->update($changes);
     return $key;
   }
   protected async function deleteRecord(
     Lara\Transaction $tx,
     int $key,
   ): Awaitable<void> {
-    await Users::query($tx)->eq(#id, $key)->delete();
+    await Users::query($tx)->where(#id, $key)->delete();
   }
 }

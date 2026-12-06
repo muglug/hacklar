@@ -168,8 +168,8 @@ def render(path):
     def encode(value, allowed):
         args = f"Shapes::toDict(${value}), {allowed}"
         if encrypted:
-            return rf"Lara\EncryptedColumns::fields({args}, {cls}Query::ENCRYPTED, Lara\Encrypter::configured())"
-        return f"Lara\Writes::fields({args})"
+            return rf"Lara\EncryptedColumns::fields({args}, {cls}Query::ENCRYPTED, \Illuminate\Encryption\Encrypter::configured())"
+        return rf"Lara\Writes::fields({args})"
     units = {}
     def unit(name, imports=""):
         lines = [HEADER.rstrip(), "namespace App\\Models;", ""]
@@ -214,7 +214,7 @@ def render(path):
     for name, typ, nullable, _ in fields:
         decode = {"string": "$v as string", "int": "Lara\\Value::integer($v)", "float": "Lara\\Value::decimalFloat($v)"}[typ]
         if name in encrypted:
-            decode = "Lara\\Encrypter::configured()->decrypt($v as string)"
+            decode = "\\Illuminate\\Encryption\\Encrypter::configured()->decrypt($v as string)"
             if encrypted[name] != "string":
                 decode = f"Lara\\EncryptedColumns::json({decode}) as {formats[encrypted[name]].replace('mixed', '_').replace('arraykey', '_')}"
         if nullable:
@@ -223,7 +223,7 @@ def render(path):
         emit(f"  Lara\\Column<{columns[name]}> {name} = new Lara\\Column('{name}', {argument} ==> {decode});")
     emit("}")
     lines = unit(cls + "Query", "use namespace Lara;")
-    emit(f"final class {cls}Query extends Lara\\ModelQuery<{cls}Fields, {cls}Row> {{",
+    emit(f"final class {cls}Query extends \\Illuminate\\Database\\Eloquent\\Builder<{cls}Fields, {cls}Row> {{",
          f"  const string TABLE = '{table}';", f"  const vec<string> FIELDS = vec[{', '.join(map(repr, names))}];",
          f"  const vec<string> UPDATE_FIELDS = vec[{', '.join(repr(n) for n in names if n not in skip)}];",
          f"  const vec<string> PRIMARY_KEY = vec[{', '.join(map(repr, pk))}];",
@@ -252,7 +252,7 @@ def render(path):
         parent_type = ("?" if columns[key].startswith("?") else "") + cls + name
         emit("", f"  public function where{name}({parent_type} $parent): this {{",
              f"    list($type, $key) = {cls}::{method}Keys($parent);",
-             f"    return $this->allOf($q ==> $q->eq(#{kind}, $type)->eq(#{key}, $key));",
+             f"    return $this->allOf($q ==> $q->where(#{kind}, $type)->where(#{key}, $key));",
              "  }", "", f"  public function has{name}(): this {{",
              "    return $this->anyOf($q ==> $q")
         for alias, _, _, _ in targets:
@@ -263,7 +263,7 @@ def render(path):
             emit("", f"  public function where{name}{camel(alias)}(?(function({model}Query): {model}Query) $filter = null): this {{",
                  f"    $target = {model}::query($this->db);",
                  "    if ($filter is nonnull) $target = $filter($target);",
-                 f"    return $this->allOf($q ==> $q->eq(#{kind}, '{alias}')->whereInSubquery(#{key}, $target->relatedKeys(#{target_key})));", "  }")
+                 f"    return $this->allOf($q ==> $q->where(#{kind}, '{alias}')->whereInSubquery(#{key}, $target->relatedKeys(#{target_key})));", "  }")
     if update:
         emit("", f"  public function update({cls}Update $changes): Awaitable<int> {{",
              f"    return $this->updateFields({encode('changes', 'self::UPDATE_FIELDS')});", "  }", "",
@@ -273,7 +273,7 @@ def render(path):
         emit("", f"  public function pageAfter(?{columns[key]} $cursor, int $size): this {{",
              f"    return $this->pageBy(#{key}, $cursor, $size);", "  }", "",
              f"  public async function chunkById(int $size, (function(vec<{cls}Row>): Awaitable<void>) $consume): Awaitable<void> {{",
-             "    $cursor = null;", "    do {", "      $rows = await $this->pageAfter($cursor, $size)->get();",
+             "    $cursor = null;", "    do {", "      $rows = await (clone $this)->pageAfter($cursor, $size)->get();",
              "      $n = \\HH\\Lib\\C\\count($rows);", "      if ($n === 0) return;", "      await $consume($rows);",
              f"      $cursor = $rows[$n - 1]['{key}'];", "    } while ($n === $size);", "  }")
     emit("}")
@@ -282,7 +282,7 @@ def render(path):
          f"    return new {cls}Query($db);", "  }")
     if pk:
         args = ", ".join(f"{columns[k]} ${k}" for k in pk)
-        filters = "".join(f"->eq(#{k}, ${k})" for k in pk)
+        filters = "".join(f"->where(#{k}, ${k})" for k in pk)
         emit("", f"  public static function find(Lara\\Executor $db, {args}): Awaitable<?{cls}Row> {{",
              f"    return self::query($db){filters}->first();", "  }")
         if len(pk) == 1:
@@ -312,8 +312,8 @@ def render(path):
              *decode_key, load_key, "    );", "  }")
         if encrypted and update:
             key_values = ", ".join(f"'{key}' => ${key}" for key in pk)
-            emit("", rf"  public static function rotateEncryption(Lara\Database $db, {args}): Awaitable<bool> {{",
-                 rf"    return Lara\EncryptedColumns::rotate($db, Lara\Encrypter::configured(), {cls}Query::TABLE, dict[{key_values}], \HH\Lib\Vec\keys({cls}Query::ENCRYPTED));", "  }")
+            emit("", rf"  public static function rotateEncryption(\Illuminate\Database\Connection $db, {args}): Awaitable<bool> {{",
+                 rf"    return Lara\EncryptedColumns::rotate($db, \Illuminate\Encryption\Encrypter::configured(), {cls}Query::TABLE, dict[{key_values}], \HH\Lib\Vec\keys({cls}Query::ENCRYPTED));", "  }")
     if insert:
         emit("", f"  private static function fields({cls}Insert $row): dict<string, Lara\\Scalar> {{",
              *([f"    $row['{pk[0]}'] ??= Lara\\Identifiers::{generated_key}();"] if generated_key else []),
@@ -402,7 +402,7 @@ def render(path):
                 local = next((key for label, owner, _, key in candidates if label == alias and owner == table), None)
                 if local is None:
                     raise ValueError(f"{method} alias must identify {table} in {target}.{inverse}")
-                filter_query = f"->eq(#{kind}, '{alias}')"
+                filter_query = f"->where(#{kind}, '{alias}')"
                 filter_sql = f"->where(Lara\\Sql::compare('{kind}', Lara\\Comparison::EQ, '{alias}'))"
                 if not target_options.get("skip_insert"):
                     parent_family = target_cls + camel(inverse)
@@ -445,14 +445,14 @@ def render(path):
                     if kind in pivot_keys or kind in pivot_encrypted or pivot_types.get(kind) != ("string", False):
                         raise ValueError(f"{method} needs a distinct non-null string pivot discriminator")
                     pivot_keys.add(kind)
-                    filter_query = f"->eq(#{kind}, '{alias}')"
+                    filter_query = f"->where(#{kind}, '{alias}')"
                     filter_sql = f"->where(Lara\\Sql::compare('{kind}', Lara\\Comparison::EQ, '{alias}'))"
                     discriminator = f", tuple('{kind}', '{alias}')"
                 one = mode == "has_one_through"
                 result_type = f"Awaitable<?{target_cls}Row>" if one else f"{target_cls}Query"
                 finish = "->first()" if one else ""
                 emit("", f"  public static function {method}(Lara\\Executor $db, {cls}Row $row): {result_type} {{",
-                     f"    $ids = (new Lara\\SelectQuery('{pivot}', vec[Lara\\Sql::identifier('{pivot_foreign}')]))",
+                     f"    $ids = (new \\Illuminate\\Database\\Query\\Builder('{pivot}', vec[Lara\\Sql::identifier('{pivot_foreign}')]))",
                      f"      ->where(Lara\\Sql::compare('{pivot_local}', Lara\\Comparison::EQ, $row['{local}'])){filter_sql};",
                      f"    return {target_cls}::query($db)->whereInQuery(#{foreign}, $ids){finish};", "  }")
                 pivot_cls = ident(pivot_options.get("class_name", camel(pivot)))
@@ -476,14 +476,14 @@ def render(path):
                 if (not through and not pivot_options.get("skip_insert") and set(pivot_pk) == pivot_keys
                         and all(n in pivot_pk or nullable or default for n, _, nullable, default in pivot_fields)):
                     decode = "Lara\\Value::integer<>" if target_key == "int" else "$v ==> $v as string"
-                    emit("", f"  public static function {method}Links({cls}Row $row): Lara\\Pivot<{target_key}> {{",
-                         f"    return new Lara\\Pivot('{table}', '{local}', $row['{local}'], '{pivot}', '{pivot_local}', '{pivot_foreign}', {decode}{discriminator});", "  }")
+                    emit("", f"  public static function {method}Links({cls}Row $row): \\Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany<{target_key}> {{",
+                         f"    return new \\Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany('{table}', '{local}', $row['{local}'], '{pivot}', '{pivot_local}', '{pivot_foreign}', {decode}{discriminator});", "  }")
                 continue
             if local not in columns or columns[local] not in {"string", "int"} or (
                 other.get(foreign) != (columns[local], False) and not (morph and other.get(foreign) == (columns[local], True))
             ):
                 raise ValueError(f"{method} needs matching non-null array keys")
-            query = f"{target_cls}::query($db){filter_query}->eq(#{foreign}, $row['{local}']){order}"
+            query = f"{target_cls}::query($db){filter_query}->where(#{foreign}, $row['{local}']){order}"
             row_key = f"$item['{foreign}']" + (f" as {columns[local]}" if other[foreign][1] else "")
             if mode in {"belongs_to", "has_one", "has_one_of_many", "morph_one"}:
                 emit("", f"  public static function {method}(Lara\\Executor $db, {cls}Row $row): Awaitable<?{target_cls}Row> {{",
@@ -514,7 +514,7 @@ def render(path):
                      f"    foreach ($parents as $row) $counts[$row['{local}']] = 0;",
                      "    if (\\HH\\Lib\\C\\is_empty($counts)) return $counts;",
                      f"    $foreign = Lara\\Sql::identifier('{foreign}');",
-                     f"    $query = (new Lara\\SelectQuery('{target}', vec[$foreign->then(Lara\\Sql::raw(' AS relation_key')), Lara\\Sql::raw('COUNT(*) AS total')]))",
+                     f"    $query = (new \\Illuminate\\Database\\Query\\Builder('{target}', vec[$foreign->then(Lara\\Sql::raw(' AS relation_key')), Lara\\Sql::raw('COUNT(*) AS total')]))",
                      f"      ->where(Lara\\Sql::inList('{foreign}', \\HH\\Lib\\Vec\\keys($counts))){filter_sql}->groupBy($foreign);",
                      "    foreach (await $query->get($db) as $item) {",
                      f"      $counts[{key_value}] = Lara\\Value::integer($item['total'] ?? null);",
@@ -531,7 +531,7 @@ def render(path):
                          "    if ($filter is nonnull) $query = $filter($query);",
                          *([f"    $query = $query{filter_query};"] if filter_query else []),
                          "    foreach (\\HH\\Lib\\Vec\\chunk(\\HH\\Lib\\Vec\\keys($stats), 250) as $batch) {",
-                         f"      $grouped = await $query->whereIn(#{foreign}, $batch)->numericStats(#{foreign}, $field);",
+                         f"      $grouped = await (clone $query)->whereIn(#{foreign}, $batch)->numericStats(#{foreign}, $field);",
                          "      foreach ($batch as $key) $stats[$key] = $grouped[$key] ?? $stats[$key];",
                          "    }", "    return $stats;", "  }")
     emit("}", "")
@@ -543,9 +543,9 @@ def render(path):
         def key_expr(values):
             return values[0] if single else "shape(" + ", ".join(f"'{k}' => {v}" for k, v in zip(pk, values)) + ")"
         key_fields = ["$key" if single else f"$key['{k}']" for k in pk]
-        where = "".join(f"->eq(#{k}, {v})" for k, v in zip(pk, key_fields))
+        where = "".join(f"->where(#{k}, {v})" for k, v in zip(pk, key_fields))
         lines = unit(cls + "Records", "use namespace Lara;")
-        emit(f"final class {cls}Records extends Lara\\Records<{key_type}, {cls}Row, {cls}Insert, {cls}Update> {{",
+        emit(f"final class {cls}Records extends \\Illuminate\\Database\\Eloquent\\Model<{key_type}, {cls}Row, {cls}Insert, {cls}Update> {{",
              f"  protected async function insertRecord(Lara\\Transaction $tx, {cls}Insert $values): Awaitable<{key_type}> {{",
              *([f"    $values['{pk[0]}'] ??= Lara\\Identifiers::{generated_key}();"] if generated_key else []),
              f"    await {cls}::insert($tx, $values);")
@@ -566,7 +566,7 @@ def render(path):
         emit(f"    return {key_expr(inserted)};", "  }",
              f"  protected async function fetch(Lara\\Transaction $tx, {key_type} $key): Awaitable<?{cls}Row> {{",
              f"    $query = {cls}::query($tx){where};",
-             "    if ($tx->dialect() === Lara\\Dialect::MYSQL) $query = $query->forUpdate();",
+             "    if ($tx->dialect() === Lara\\Dialect::MYSQL) $query = $query->lockForUpdate();",
              "    return await $query->first();", "  }",
              f"  protected async function updateRecord(Lara\\Transaction $tx, {key_type} $key, {cls}Update $changes): Awaitable<{key_type}> {{",
              f"    await {cls}::query($tx){where}->update($changes);",

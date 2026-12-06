@@ -98,11 +98,14 @@ async function verify_inertia_testing(): Awaitable<void> {
 }
 
 function inertia_testing_application(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Ref<vec<dict<string, string>>> $visits,
-): Lara\Application {
+): \Illuminate\Foundation\Application {
   $auth = new Lara\BrowserAuth($db);
-  $sessions = new Lara\Sessions(new Lara\SqlSessionStore($db), 60);
+  $sessions = new \Illuminate\Session\Middleware\StartSession(
+    new \Illuminate\Session\DatabaseSessionHandler($db),
+    60,
+  );
   $inertia = new Lara\Inertia(
     __DIR__,
     true,
@@ -111,7 +114,10 @@ function inertia_testing_application(
     dict[],
     shape('version' => $_ ==> 'report-v1'),
   );
-  return Lara\Application::configure()->withRouting(($router, $_) ==> {
+  return \Illuminate\Foundation\Application::configure()->withRouting((
+    $router,
+    $_,
+  ) ==> {
     $router->get(
       '/report',
       $request ==> $sessions->handle($request, async $r ==> {
@@ -144,7 +150,8 @@ function inertia_testing_application(
     );
     $router->get(
       '/plain-json',
-      async $_ ==> Lara\Response::json(dict['component' => 'Reports/Index']),
+      async $_ ==>
+        \Illuminate\Http\Response::json(dict['component' => 'Reports/Index']),
     );
   });
 }

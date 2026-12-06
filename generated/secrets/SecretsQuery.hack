@@ -3,7 +3,8 @@ namespace App\Models;
 
 use namespace Lara;
 
-final class SecretsQuery extends Lara\ModelQuery<SecretsFields, SecretsRow> {
+final class SecretsQuery
+  extends \Illuminate\Database\Eloquent\Builder<SecretsFields, SecretsRow> {
   const string TABLE = 'secrets';
   const vec<string> FIELDS =
     vec['secret_key', 'contents', 'labels', 'metadata'];
@@ -42,7 +43,7 @@ final class SecretsQuery extends Lara\ModelQuery<SecretsFields, SecretsRow> {
       Shapes::toDict($changes),
       self::UPDATE_FIELDS,
       SecretsQuery::ENCRYPTED,
-      Lara\Encrypter::configured(),
+      \Illuminate\Encryption\Encrypter::configured(),
     ));
   }
 
@@ -60,7 +61,7 @@ final class SecretsQuery extends Lara\ModelQuery<SecretsFields, SecretsRow> {
   ): Awaitable<void> {
     $cursor = null;
     do {
-      $rows = await $this->pageAfter($cursor, $size)->get();
+      $rows = await (clone $this)->pageAfter($cursor, $size)->get();
       $n = \HH\Lib\C\count($rows);
       if ($n === 0) return;
       await $consume($rows);

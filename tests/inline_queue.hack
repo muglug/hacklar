@@ -4,7 +4,8 @@ use namespace Lara;
 
 <<__EntryPoint>>
 async function inline_queue_test(): Awaitable<void> {
-  $db = await Lara\SqliteDriver::connect(':memory:');
+  $db =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
     await $db->execute(
       Lara\Sql::raw('CREATE TABLE effects (id TEXT PRIMARY KEY)'),
@@ -44,7 +45,7 @@ async function inline_queue_test(): Awaitable<void> {
       $rows === vec[dict['id' => 'committed'], dict['id' => 'immediate']],
       'Only committed synchronous jobs run',
     );
-    $events = new Lara\Events<string>();
+    $events = new \Illuminate\Events\Dispatcher<string>();
     $queue = new Lara\JobQueue($db, null, null, Lara\ImmediateQueue::SYNC);
     $events->listenQueued(
       $queue,
@@ -78,7 +79,9 @@ async function inline_queue_test(): Awaitable<void> {
         vec['after-commit', 'committed', 'immediate', 'queued'],
       'Queued and after-commit listener effects',
     );
-    $captured = new Lara\Testing\FakeEvents<string>($s ==> $s === 'fake');
+    $captured = new \Illuminate\Support\Testing\Fakes\EventFake<string>(
+      $s ==> $s === 'fake',
+    );
     $calls = new \HH\Lib\Ref<vec<string>>(vec[]);
     $captured->listenAtDispatch(async ($s, $tx) ==> {
       $calls->value[] = $s.($tx is null ? '-outside' : '-inside');
@@ -86,7 +89,7 @@ async function inline_queue_test(): Awaitable<void> {
     $captured->listenAfterCommit(async $s ==> {
       $calls->value[] = $s.'-commit';
     });
-    $later = new Lara\Deferred();
+    $later = new \Illuminate\Support\Defer\DeferredCallbackCollection();
     await $db->transaction(async $tx ==> {
       await $captured->dispatch('live', $tx);
       invariant(
@@ -102,7 +105,7 @@ async function inline_queue_test(): Awaitable<void> {
         $calls->value === vec['live-inside', 'live-commit'],
       'Selected events faked and deferred dispatch preserves duplicates',
     );
-    $ctx = (new Lara\Request('GET', '/'))->context;
+    $ctx = (new \Illuminate\Http\Request('GET', '/'))->context;
     $ctx->set('tenant', 'team');
     $ctx->set('internal', 42, true);
     $count = new \HH\Lib\Ref(0);
@@ -155,7 +158,7 @@ async function inline_queue_test(): Awaitable<void> {
       $phases->value === vec['started', 'released', 'started', 'completed'],
       'Middleware release and lifecycle',
     );
-    await Lara\Migrator::run($db, \App\migrations());
+    await \Illuminate\Database\Migrations\Migrator::run($db, \App\migrations());
     await fake_queue_contract($db);
     await fake_queue_groups_contract($db);
     await fake_queue_plans_contract($db);
@@ -192,6 +195,7 @@ async function inline_queue_test(): Awaitable<void> {
     foreach (vec['old', 'new'] as $payload)
       await $db->transaction(
         $tx ==> $debounced->debounce($tx, 'search', 'record', $payload, 1, 4),
+        1,
         true,
       );
     await $db->execute(Lara\Sql::raw('UPDATE lara_jobs SET available=0'));
@@ -316,7 +320,9 @@ async function inline_queue_test(): Awaitable<void> {
   }
 }
 
-async function inline_group_growth(Lara\Database $db): Awaitable<void> {
+async function inline_group_growth(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $queue = new Lara\JobQueue($db, null, null, Lara\ImmediateQueue::SYNC);
   $seen = new \HH\Lib\Ref<vec<string>>(vec[]);
   $entry = (string $value): Lara\GroupEntry ==>
@@ -363,7 +369,9 @@ async function inline_group_growth(Lara\Database $db): Awaitable<void> {
   );
 }
 
-async function sync_job_continuation(Lara\Database $db): Awaitable<void> {
+async function sync_job_continuation(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $queue = new Lara\JobQueue($db);
   $seen = new \HH\Lib\Ref<vec<string>>(vec[]);
   $queue->register('sync.tail', async $value ==> {
@@ -406,7 +414,9 @@ async function sync_job_continuation(Lara\Database $db): Awaitable<void> {
   );
 }
 
-async function fake_queue_contract(Lara\Database $db): Awaitable<void> {
+async function fake_queue_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $queue = new Lara\JobQueue($db, null, null, null, 'fake-test');
   $live = new \HH\Lib\Ref<vec<string>>(vec[]);
   $queue->register(
@@ -418,7 +428,10 @@ async function fake_queue_contract(Lara\Database $db): Awaitable<void> {
   $queue->register('live.notice', async $message ==> {
     $live->value[] = $message;
   });
-  $fake = new Lara\Testing\FakeQueue($queue, keyset['fake.notice']);
+  $fake = new \Illuminate\Support\Testing\Fakes\QueueFake(
+    $queue,
+    keyset['fake.notice'],
+  );
   $fake->assertNothingPushed();
   $binary = "\0\xffjob\npayload";
   $at = \time() + 60;
@@ -453,6 +466,7 @@ async function fake_queue_contract(Lara\Database $db): Awaitable<void> {
       await \HH\Asio\usleep(1100000);
       return $ids;
     },
+    1,
     true,
   );
   $captured_batch = $fake->jobs();
@@ -473,6 +487,7 @@ async function fake_queue_contract(Lara\Database $db): Awaitable<void> {
         await $queue->enqueue($tx, 'live.notice', 'rolled back live', 0);
         throw new \DomainException('Rollback dispatch');
       },
+      1,
       true,
     );
   } catch (\DomainException $_) {
@@ -494,7 +509,11 @@ async function fake_queue_contract(Lara\Database $db): Awaitable<void> {
   $sync->register('live.notice', async $message ==> {
     $live->value[] = $message;
   });
-  $except = new Lara\Testing\FakeQueue($sync, null, keyset['live.notice']);
+  $except = new \Illuminate\Support\Testing\Fakes\QueueFake(
+    $sync,
+    null,
+    keyset['live.notice'],
+  );
   await $sync->pushMany(vec[
     shape('name' => 'fake.notice', 'payload' => 'captured before sync run'),
     shape('name' => 'live.notice', 'payload' => 'live sync'),
@@ -518,7 +537,9 @@ async function fake_queue_contract(Lara\Database $db): Awaitable<void> {
   );
 }
 
-async function fake_queue_groups_contract(Lara\Database $db): Awaitable<void> {
+async function fake_queue_groups_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $queue = new Lara\JobQueue($db, null, null, Lara\ImmediateQueue::SYNC);
   $calls = new \HH\Lib\Ref<vec<string>>(vec[]);
   $handle = async (string $body) ==> {
@@ -527,7 +548,8 @@ async function fake_queue_groups_contract(Lara\Database $db): Awaitable<void> {
   $queue->register('captured', $handle);
   $queue->register('live', $handle);
   $groups = $queue->groups();
-  $fake = new Lara\Testing\FakeQueue($queue, keyset['captured']);
+  $fake =
+    new \Illuminate\Support\Testing\Fakes\QueueFake($queue, keyset['captured']);
   $head = shape('name' => 'captured', 'payload' => "head\0");
   $tail = shape('name' => 'live', 'payload' => "tail\xff");
   $completion = shape('name' => 'live', 'payload' => 'callback');
@@ -543,6 +565,7 @@ async function fake_queue_groups_contract(Lara\Database $db): Awaitable<void> {
       $fake->assertNothingPushed();
       return $id;
     },
+    1,
     true,
   );
   $fake->assertChained('captured', vec['live']);
@@ -570,6 +593,7 @@ async function fake_queue_groups_contract(Lara\Database $db): Awaitable<void> {
         );
         throw new \DomainException('Rollback captured batch');
       },
+      1,
       true,
     );
   } catch (\DomainException $_) {
@@ -619,7 +643,9 @@ async function fake_queue_groups_contract(Lara\Database $db): Awaitable<void> {
   $fake->assertPushed('captured');
 }
 
-async function fake_queue_plans_contract(Lara\Database $db): Awaitable<void> {
+async function fake_queue_plans_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $queue =
     new Lara\JobQueue($db, null, null, Lara\ImmediateQueue::SYNC, 'plans');
   $calls = new \HH\Lib\Ref<vec<string>>(vec[]);
@@ -627,7 +653,7 @@ async function fake_queue_plans_contract(Lara\Database $db): Awaitable<void> {
     $queue->register($name, async $message ==> {
       $calls->value[] = $message;
     });
-  $fake = new Lara\Testing\FakeQueue(
+  $fake = new \Illuminate\Support\Testing\Fakes\QueueFake(
     $queue,
     keyset['captured', 'excluded'],
     keyset['excluded'],
@@ -656,6 +682,7 @@ async function fake_queue_plans_contract(Lara\Database $db): Awaitable<void> {
         await $groups->dispatchPlan($chain, $tx);
         throw new \DomainException('Roll back nested queue plan');
       },
+      1,
       true,
     );
   } catch (\DomainException $_) {
@@ -667,6 +694,7 @@ async function fake_queue_plans_contract(Lara\Database $db): Awaitable<void> {
       invariant($fake->plans() === vec[], 'Plan is absent before outer commit');
       return $capture;
     },
+    1,
     true,
   );
   $metadata = \HH\Lib\C\firstx($fake->plans());

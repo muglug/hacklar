@@ -7,8 +7,9 @@ use type HH\Lib\Ref;
 <<__EntryPoint>>
 async function group_tests(): Awaitable<void> {
   $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
-  $connection =
-    $mysql ? \App\connect() : Lara\SqliteDriver::connect(':memory:');
+  $connection = $mysql
+    ? \App\connect()
+    : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   $db = await $connection;
   try {
     if ($mysql) {
@@ -36,7 +37,11 @@ async function group_tests(): Awaitable<void> {
         await $db->execute($sql);
       foreach (\App\Migrations\m_045_job_group_order($db->dialect()) as $sql)
         await $db->execute($sql);
-    } else await Lara\Migrator::run($db, \App\migrations());
+    } else
+      await \Illuminate\Database\Migrations\Migrator::run(
+        $db,
+        \App\migrations(),
+      );
     $seen = new \HH\Lib\Ref<vec<string>>(vec[]);
     $fail = new \HH\Lib\Ref(true);
     $worker = () ==> {
@@ -162,7 +167,9 @@ async function group_tests(): Awaitable<void> {
   }
 }
 
-async function direct_group_lane_contract(Lara\Database $db): Awaitable<void> {
+async function direct_group_lane_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $seen = new Ref<vec<(string, string)>>(vec[]);
   $registeredLane = new Ref('direct-policy');
   $entry = (string $name): Lara\GroupEntry ==>
@@ -323,7 +330,9 @@ async function direct_group_lane_contract(Lara\Database $db): Awaitable<void> {
   );
 }
 
-async function terminal_release_contract(Lara\Database $db): Awaitable<void> {
+async function terminal_release_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $jobs = new Lara\JobQueue($db);
   $releases = new Ref(0);
   $callbacks = new Ref<vec<string>>(vec[]);
@@ -401,7 +410,7 @@ async function terminal_release_contract(Lara\Database $db): Awaitable<void> {
 }
 
 async function allowed_failure_batch_contract(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
   $jobs = new Lara\JobQueue($db);
   $callbacks = new Ref<vec<string>>(vec[]);
@@ -610,7 +619,7 @@ async function drain_batch(Lara\JobQueue $jobs): Awaitable<int> {
 }
 
 async function missing_group_model_contract(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
   await $db->execute(Lara\Sql::raw(
     'CREATE TEMPORARY TABLE lara_group_model_fixture (id INTEGER PRIMARY KEY)',
@@ -795,7 +804,9 @@ async function missing_group_model_contract(
   );
 }
 
-async function group_chain_policy_contract(Lara\Database $db): Awaitable<void> {
+async function group_chain_policy_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $jobs = new Lara\JobQueue($db, null, null, null, 'chain-policy');
   $calls = new Ref<vec<int>>(vec[]);
   $ids = new Ref<keyset<string>>(keyset[]);
@@ -891,7 +902,9 @@ async function group_chain_policy_contract(Lara\Database $db): Awaitable<void> {
   );
 }
 
-async function group_batch_policy_contract(Lara\Database $db): Awaitable<void> {
+async function group_batch_policy_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $jobs = new Lara\JobQueue($db, null, null, null, 'batch-policy');
   $recover = new Ref(false);
   $calls = new Ref<vec<Lara\JobAttempt>>(vec[]);
@@ -978,7 +991,9 @@ async function group_batch_policy_contract(Lara\Database $db): Awaitable<void> {
   );
 }
 
-async function group_retry_window_contract(Lara\Database $db): Awaitable<void> {
+async function group_retry_window_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $jobs = new Lara\JobQueue($db, null, null, null, 'batch-window');
   $runs = new Ref<vec<int>>(vec[]);
   $failures = new Ref<vec<(string, int)>>(vec[]);
@@ -1047,7 +1062,9 @@ async function group_retry_window_contract(Lara\Database $db): Awaitable<void> {
   );
 }
 
-async function batch_growth_contract(Lara\Database $db): Awaitable<void> {
+async function batch_growth_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $jobs = new Lara\JobQueue($db, null, null, null, 'batch-growth');
   $batch = new Ref<?string>(null);
   $children = new Ref<vec<string>>(vec[]);
@@ -1149,7 +1166,7 @@ async function batch_growth_contract(Lara\Database $db): Awaitable<void> {
 }
 
 async function batch_attempt_cancellation_contract(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
   $jobs = new Lara\JobQueue($db, null, null, null, 'batch-attempt-cancel');
   $batch = new Ref<?string>(null);
@@ -1221,7 +1238,7 @@ async function batch_attempt_cancellation_contract(
 }
 
 async function group_workflow_retry_contract(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
   $jobs = new Lara\JobQueue($db);
   $canFinish = new Ref(false);

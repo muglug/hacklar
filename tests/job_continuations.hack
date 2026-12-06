@@ -4,7 +4,7 @@ use namespace HH\Lib\Str;
 use namespace Lara;
 
 async function standalone_job_continuations(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   NestedGroupFixture $queue,
 ): Awaitable<void> {
   await standalone_nested_continuation($queue);
@@ -193,7 +193,7 @@ async function deleted_standalone_continuation(
 }
 
 async function invalid_standalone_continuation(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   NestedGroupFixture $queue,
   bool $fromOrigin,
 ): Awaitable<void> {
@@ -277,7 +277,7 @@ final class ContinuationRedelivery extends Lara\QueueTransport {
 
   public function outbox(): Lara\QueueOutbox {
     return new Lara\QueueOutbox(
-      Lara\RedisQueue::OUTBOX,
+      \Illuminate\Queue\RedisQueue::OUTBOX,
       null,
       'continuation-replay',
     );
@@ -345,7 +345,9 @@ final class ContinuationRedelivery extends Lara\QueueTransport {
   }
 }
 
-async function broker_continuation_replay(Lara\Database $db): Awaitable<void> {
+async function broker_continuation_replay(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $transport = new ContinuationRedelivery();
   $seen = new \HH\Lib\Ref<vec<string>>(vec[]);
   $queue = new Lara\JobQueue(

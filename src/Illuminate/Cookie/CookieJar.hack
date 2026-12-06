@@ -1,0 +1,59 @@
+namespace Illuminate\Cookie;
+
+use namespace HH\Lib\{C, Regex, Str};
+abstract final class CookieJar {
+  public static function set(
+    \Illuminate\Http\Response $response,
+    string $name,
+    string $value,
+    \Lara\CookieOptions $options = shape(),
+  ): void {
+    $secure = $options['secure'] ?? true;
+    $site = $options['same_site'] ?? \Lara\SameSite::LAX;
+    $path = $options['path'] ?? '/';
+    $domain = Str\lowercase($options['domain'] ?? '');
+    invariant(
+      Regex\matches($name, re'/^[A-Za-z0-9!#$%&\x27*+.^_\x60|~-]+$/D'),
+      'Invalid cookie name',
+    );
+    invariant(
+      Regex\matches($path, re'~^/[\x20-\x3a\x3c-\x7e]*$~D') &&
+        ($domain === '' || Regex\matches($domain, re'/^\.?[a-z0-9.-]+$/D')),
+      'Invalid cookie scope',
+    );
+    invariant(
+      $secure ||
+        (
+          $site !== \Lara\SameSite::NONE &&
+          !Str\starts_with($name, '__Host-') &&
+          !Str\starts_with($name, '__Secure-')
+        ),
+      'Cookie requires HTTPS',
+    );
+    invariant(
+      !Str\starts_with($name, '__Host-') || ($domain === '' && $path === '/'),
+      'Invalid host cookie scope',
+    );
+    $line = $name.'='.\rawurlencode($value).'; Path='.$path;
+    if ($domain !== '') $line .= '; Domain='.$domain;
+    if ($secure) $line .= '; Secure';
+    if ($options['http_only'] ?? true) $line .= '; HttpOnly';
+    $line .= '; SameSite='.$site;
+    $age = $options['max_age'] ?? null;
+    if ($age is nonnull)
+      $line .= '; Max-Age='.(string)$age;
+    $expires = $options['expires'] ?? null;
+    if ($expires is nonnull)
+      $line .= '; Expires='.\gmdate('D, d M Y H:i:s', $expires).' GMT';
+    $response->cookie($line);
+  }
+  public static function forget(
+    \Illuminate\Http\Response $response,
+    string $name,
+    \Lara\CookieOptions $options = shape(),
+  ): void {
+    $options['max_age'] = 0;
+    $options['expires'] = 1;
+    self::set($response, $name, '', $options);
+  }
+}

@@ -12,7 +12,10 @@ type TypedApproval = shape(
 async function verify_typed_workflow_tokens(): Awaitable<void> {
   $db = await \App\connect(null, ':memory:');
   try {
-    await Lara\Migrator::run($db, \App\migrations($db->dialect()));
+    await \Illuminate\Database\Migrations\Migrator::run(
+      $db,
+      \App\migrations($db->dialect()),
+    );
     await typed_token_contract($db, false);
     await typed_token_contract($db, true);
     echo "Typed workflow tokens passed on SQL and memory\n";
@@ -22,7 +25,7 @@ async function verify_typed_workflow_tokens(): Awaitable<void> {
 }
 
 async function typed_token_contract(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   bool $memory,
 ): Awaitable<void> {
   $prefix = $memory ? 'typed-memory' : 'typed-sql';
@@ -151,6 +154,7 @@ async function typed_token_contract(
         );
         return $id;
       },
+      1,
       $db->dialect() === Lara\Dialect::SQLITE,
     );
   }

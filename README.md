@@ -1,5 +1,9 @@
 # LaraHack
 
+PHP Laravel is the compatibility target. Framework ports must use the upstream `src/Illuminate` directories, namespaces, class names, and method names so implementations can be audited side by side. The permitted material differences are the SQL drivers (native asynchronous MySQL and PDO SQLite, without PostgreSQL) and the XHP view layer. Matching names alone does not establish behavioral compatibility.
+
+`laravel-parity.json` pins the PHP reference to a commit and records source and method inventories. Run `bin/laravel-parity --check` to verify canonical paths and declarations, or `bin/laravel-parity --report` to inspect source links, unmatched method names, and framework files that still need mappings. The migration is incomplete; unmatched methods and dependencies on extension helpers remain visible in that report.
+
 LaraHack is a Laravel-style HTTP and database framework for Hack. It includes application bootstrapping, typed singleton services, middleware, form requests, route model binding, migrations, and schema-generated models. The example exposes JSON endpoints for creating, listing, and fetching users.
 
 ## Run the example
@@ -23,7 +27,7 @@ The default database is `example/app.sqlite`. Set `DB_DATABASE` to choose anothe
 
 ## Typed queries
 
-The example assumes `$db` is a `Lara\Database`. Import `App\Models\Users` and `Lara\Direction`.
+The example assumes `$db` is a `\Illuminate\Database\Connection`. Import `App\Models\Users` and `Lara\Direction`.
 
 ```hack
 $users = Users::query($db);
@@ -45,9 +49,9 @@ if ($ada is nonnull) {
 $postsByUser = await Users::loadPosts($db, await $users->get());
 ```
 
-For a single string primary key, set `generated_key` to `uuid4`, `uuid7` or `ulid` in the model configuration to generate a key when the insert omits it. Supplying a key preserves its value. Column labels carry the table and value type. Builders return clones, so two queries can branch from the same base. Read APIs include typed projections, counts, offset pagination, and primary-key chunks. `chunkById` awaits the consumer once per page in ascending primary-key order. `paginate` runs a count and a select. Use `simplePaginate` for offset pages without a count, or `cursorPaginate` for forward and backward navigation over indexed, non-null columns. Finish a compound cursor order with a unique key. `Pagination` reads a named page parameter and builds links with optional query-string preservation. Bind the query to a transaction when the two reads need a shared database snapshot.
+For a single string primary key, set `generated_key` to `uuid4`, `uuid7` or `ulid` in the model configuration to generate a key when the insert omits it. Supplying a key preserves its value. Column labels carry the table and value type. Builders mutate the current query, as in PHP Laravel. Clone a query explicitly before branching from it. Read APIs include typed projections, counts, offset pagination, and primary-key chunks. `chunkById` awaits the consumer once per page in ascending primary-key order. `paginate` runs a count and a select. Use `simplePaginate` for offset pages without a count, or `cursorPaginate` for forward and backward navigation over indexed, non-null columns. Finish a compound cursor order with a unique key. `Pagination` reads a named page parameter and builds links with optional query-string preservation. Bind the query to a transaction when the two reads need a shared database snapshot.
 
-Generated writes accept separate insert and update shapes. Updates and deletes require a predicate. Bulk inserts use one multi-row statement and require matching field sets across rows. Upserts use the driver's conflict syntax. A has-many relationship returns a composable typed query. Its generated loader fetches children for a set of parents in one query and includes empty groups.
+Generated writes accept separate insert and update shapes. Updates and deletes accept unfiltered queries, as in PHP Laravel. Bulk inserts use one multi-row statement and require matching field sets across rows. Upserts use the driver's conflict syntax. A has-many relationship returns a composable typed query. Its generated loader fetches children for a set of parents in one query and includes empty groups.
 
 Use `SelectQuery` for reports with joins, grouping, `HAVING`, or unions. Selections and predicates are composed from the same checked SQL fragments as model queries. The integration suite runs a grouped post-count report with a left join and union on both database drivers.
 
@@ -57,7 +61,7 @@ A `belongs_to_many` relation specifies the pivot table and both pivot keys along
 
 MySQL uses `AsyncMysqlClient::connect` and `AsyncMysqlConnection::queryAsync`. Each statement builds a native query tree with typed value and identifier placeholders. SQLite prepares and executes statements on a request-local PDO connection. Its query API is awaitable, and PDO executes each statement synchronously on the request thread. File-backed SQLite and `:memory:` both retain connection state between statements.
 
-Each `Database` serializes its connection's commands. A transaction holds its queue position through commit or rollback. Use the supplied `$tx` for every operation in the callback. A failed statement rolls back the transaction even when the callback catches its exception. Scoped executors expire when the callback returns. Await `close()` in a `finally` block to release the connection. SQLite yields while waiting for a lock on a standalone statement or transaction boundary (up to 60 seconds). A busy statement inside a managed transaction rolls back through the usual transaction error path.
+Each `Illuminate\Database\Connection` serializes its connection's commands. A transaction holds its queue position through commit or rollback. The supplied `$tx` and ordinary calls on the same connection join the current asynchronous transaction scope. Nested transactions use savepoints. Only an exception escaping the callback causes rollback; caught statement errors may be followed by a commit. The second transaction argument is the number of attempts for concurrency errors. Scoped executors expire when the callback returns. Await `close()` in a `finally` block to release the connection. SQLite yields while waiting for a lock on a standalone statement or transaction boundary (up to 60 seconds). A busy statement inside a managed transaction rolls back through the usual transaction error path.
 
 The query builder renders predicates as checked MySQL format strings and SQLite prepared statements. Use `Sql::raw` for literal SQL syntax, `Sql::identifier` for identifiers and `Sql::value` for data. MySQL's native format parser expects data, including quoted string literals, to come through value placeholders. One localized Hack suppression forwards an already checked literal format string to HHVM's native query constructor. Hakana checks for PHP standard-library calls with HSL equivalents.
 
@@ -96,6 +100,8 @@ Each runtime job assumes the repository's dedicated ECR pull role using GitHub O
 
 ## Design references
 
+The PHP source pinned in `laravel-parity.json` is authoritative for framework behavior and naming. The Go and Rust comparisons below describe feature coverage and do not define compatibility.
+
 The feature comparison covers Laravel Go and Rust v0.2.0 and their application skeletons. LaraHack exposes the features through Hack types, HHVM entry points, and explicit SQL migrations. [Laravel Go](https://github.com/laravel/go) · [Laravel Rust](https://github.com/laravel/rust)
 
 | Area | Available in LaraHack | Where to exercise it |
@@ -120,7 +126,7 @@ For local file storage, point `STORAGE_ROOT` at an existing application-owned di
 
 The session implementation draws on [Ted Huffman's authentication code](https://github.com/muglug/tedhuffman.com/blob/HEAD/src/Auth.hack), the page and mail layout structure draws on [mattbrown.dev's article renderer](https://github.com/muglug/mattbrown.dev/blob/HEAD/build/render.hack), and atomic file publication follows [We Are Multicolored](https://github.com/muglug/flags/blob/HEAD/app/flags.hack).
 
-Register application CLI commands with `Console::command` in `App\commands`. The registry supplies help and checks positional argument counts. Run `schedule:run` from cron once a minute to evaluate the example hourly announcement. Use `Services::bind` to construct a fresh service on each resolution, `singleton` to share one, or `instance` to install a prebuilt implementation. Each schedule name has a persistent interval marker. The marker advances in the same transaction that enqueues the job. A missed interval is skipped when the scheduler returns. Use `queue:failed` to list exhausted jobs after their lease expires and `queue:retry ID` to requeue one.
+Register application CLI commands with `Console::command` in `App\commands`. The registry supplies help and checks positional argument counts. Run `schedule:run` from cron once a minute to evaluate the example hourly announcement. Use `Illuminate\Container\Container::bind` to construct a fresh service on each resolution, `singleton` to share one, or `instance` to install a prebuilt implementation. Scheduling runs on each invocation by default. Set `on_one_server` for callback schedules, or the final `oneServer` argument for queued schedules, to opt into a persistent interval claim. That claim advances in the same transaction that enqueues the job. A missed interval is skipped when the scheduler returns. Use `queue:failed` to list exhausted jobs after their lease expires and `queue:retry ID` to requeue one.
 
 `Testing\ConsoleCommand::run` executes the same command registry in process. Pass an argument vector and optional scripted input. The result captures stdout and stderr separately and supports exit-code and output assertions. Scripted secrets use HSL memory handles so tests can supply input without a terminal.
 
@@ -230,7 +236,7 @@ Configure `OTEL_SERVICE_NAME` and a `TRACE_SAMPLE_RATE` from zero to one. Incomi
 
 Attach `Sessions::handle` as route middleware to use `$request->session`. The directory uses it to show a confirmation on the first page after a successful browser submission. `put`, `get`, and `forget` work with JSON-encodable values. `flash` makes a value available for the next session-enabled request. `regenerate` rotates the cookie while retaining data. `invalidate` rotates it and clears the stored values.
 
-Set `SESSION_DRIVER=database` or `redis` and `SESSION_TTL` in seconds (default 7200). Run migrations for the SQL store. Both drivers compare revisions when saving, merge changes to distinct keys across concurrent requests, and reject stale writes after rotation. The browser receives an opaque secure, HTTP-only cookie. Applications can implement `SessionStore` to supply their own backend. Account authentication and password-reset revocation continue to use the SQL identity store.
+Set `SESSION_DRIVER=database` or `redis` and `SESSION_TTL` in seconds (default 7200). Run migrations for the SQL store. Sessions save their request snapshot, so the last concurrent writer wins. Flash data ages when saving. `regenerate()` retains the old session by default; `regenerate(true)` destroys it, and `invalidate()` clears data and destroys the old session. The browser receives an opaque secure, HTTP-only cookie. Applications can implement `SessionStore` to supply their own backend. Account authentication and password-reset revocation continue to use the SQL identity store.
 
 ## Amazon SQS
 

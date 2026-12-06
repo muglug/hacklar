@@ -3,7 +3,8 @@ namespace App\Models;
 
 use namespace Lara;
 
-final class NotesQuery extends Lara\ModelQuery<NotesFields, NotesRow> {
+final class NotesQuery
+  extends \Illuminate\Database\Eloquent\Builder<NotesFields, NotesRow> {
   const string TABLE = 'notes';
   const vec<string> FIELDS = vec['id', 'body', 'subject_type', 'subject_id'];
   const vec<string> UPDATE_FIELDS = vec['body', 'subject_type', 'subject_id'];
@@ -26,8 +27,9 @@ final class NotesQuery extends Lara\ModelQuery<NotesFields, NotesRow> {
 
   public function whereSubject(?NotesSubject $parent): this {
     list($type, $key) = Notes::subjectKeys($parent);
-    return
-      $this->allOf($q ==> $q->eq(#subject_type, $type)->eq(#subject_id, $key));
+    return $this->allOf(
+      $q ==> $q->where(#subject_type, $type)->where(#subject_id, $key),
+    );
   }
 
   public function hasSubject(): this {
@@ -48,7 +50,7 @@ final class NotesQuery extends Lara\ModelQuery<NotesFields, NotesRow> {
     $target = Posts::query($this->db);
     if ($filter is nonnull) $target = $filter($target);
     return $this->allOf(
-      $q ==> $q->eq(#subject_type, 'post')
+      $q ==> $q->where(#subject_type, 'post')
         ->whereInSubquery(#subject_id, $target->relatedKeys(#id)),
     );
   }
@@ -59,7 +61,7 @@ final class NotesQuery extends Lara\ModelQuery<NotesFields, NotesRow> {
     $target = Users::query($this->db);
     if ($filter is nonnull) $target = $filter($target);
     return $this->allOf(
-      $q ==> $q->eq(#subject_type, 'member')
+      $q ==> $q->where(#subject_type, 'member')
         ->whereInSubquery(#subject_id, $target->relatedKeys(#id)),
     );
   }
@@ -84,7 +86,7 @@ final class NotesQuery extends Lara\ModelQuery<NotesFields, NotesRow> {
   ): Awaitable<void> {
     $cursor = null;
     do {
-      $rows = await $this->pageAfter($cursor, $size)->get();
+      $rows = await (clone $this)->pageAfter($cursor, $size)->get();
       $n = \HH\Lib\C\count($rows);
       if ($n === 0) return;
       await $consume($rows);

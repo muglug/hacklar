@@ -19,8 +19,8 @@ function encryption_tests(): void {
   foreach ($fixtures as $cipher => $payload) {
     $length = Str\contains($cipher, '128') ? 16 : 32;
     $old = Str\repeat("\x07", $length);
-    $key = Lara\Encrypter::generate($cipher);
-    $enc = new Lara\Encrypter($cipher, $key, vec[$old]);
+    $key = \Illuminate\Encryption\Encrypter::generate($cipher);
+    $enc = new \Illuminate\Encryption\Encrypter($cipher, $key, vec[$old]);
     invariant(
       $enc->decrypt($payload) ===
         'Hello from Laravel, with ünïcödé & </script>',
@@ -31,7 +31,7 @@ function encryption_tests(): void {
       invariant($enc->decrypt($sealed) === $original, 'Binary round trip');
       invariant($enc->encrypt($original) !== $sealed, 'Fresh IV');
     }
-    $wrong = new Lara\Encrypter($cipher, $key);
+    $wrong = new \Illuminate\Encryption\Encrypter($cipher, $key);
     try {
       $wrong->decrypt($payload);
       throw new \LogicException('Accepted ciphertext under wrong key');

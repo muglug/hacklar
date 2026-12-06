@@ -27,7 +27,7 @@ function awsCredentials(
 }
 
 function awsRegion(): string {
-  return Lara\AwsCredentialChain::region(Lara\Environment::get<>);
+  return Lara\AwsCredentialChain::region(\Illuminate\Support\Env::get<>);
 }
 
 function maintenance(): Lara\Maintenance {
@@ -35,7 +35,7 @@ function maintenance(): Lara\Maintenance {
 }
 
 function reverbCommands(
-  Lara\Console $console,
+  \Illuminate\Console\Application $console,
   dict<string, string> $settings,
 ): void {
   $console->options(
@@ -116,20 +116,20 @@ function announcementGroupEntries(
 }
 
 function commands(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   ?WorkflowStoreSelection $workflow = null,
-): Lara\Console {
+): \Illuminate\Console\Application {
   $log = logger();
   $queueRegistry = $workflow['connections'] ?? queueConnections();
   $defaultJobs = () ==>
     jobs($db, null, null, false, $queueRegistry, null, null, $workflow);
-  $services = new Lara\Services();
-  $services->instance<Lara\Database>($db);
-  $services->instance<Lara\Logger>($log);
+  $services = new \Illuminate\Container\Container();
+  $services->instance<\Illuminate\Database\Connection>($db);
+  $services->instance<\Illuminate\Log\Logger>($log);
   $ticks = new Lara\Ticks($services, $log);
   $packages = packages();
   $packages->ticks($ticks);
-  $console = (new Lara\Console($log))->withTicks($ticks);
+  $console = (new \Illuminate\Console\Application($log))->withTicks($ticks);
   maintenance()->commands($console);
   $packages->commands($console, $db);
   foreach (vec['job', 'command'] as $kind)
@@ -140,7 +140,7 @@ function commands(
       async ($args, $io) ==> {
         $class = $args[0] ?? null;
         if ($class is null) $class = await $io->ask('Class name');
-        $result = await (new Lara\Processes())->run(
+        $result = await (new \Illuminate\Process\Factory())->run(
           vec[__DIR__.'/../bin/scaffold', $kind, $class],
         );
         invariant($result['code'] === 0, '%s', $result['stderr']);
@@ -162,7 +162,7 @@ function commands(
       );
       $name = $input->option('disk');
       $disk = disk($name);
-      if ($disk is Lara\S3Disk)
+      if ($disk is \Illuminate\Filesystem\AwsS3V3Adapter)
         $url = await $disk->temporaryUrl($args[0], $method, $ttl);
       else
         $url = application($db)->signedRoute(
@@ -191,7 +191,10 @@ function commands(
   });
   $console->interactive('key:generate', 0, 0, async ($_, $io) ==> {
     await $io->out(
-      Lara\Encrypter::generate(Lara\Encrypter::configuredCipher())."\n",
+      \Illuminate\Encryption\Encrypter::generate(
+        \Illuminate\Encryption\Encrypter::configuredCipher(),
+      ).
+      "\n",
     );
   });
   $console->command(
@@ -300,9 +303,14 @@ function commands(
     await $io->out((\json_encode($schedule->listing()) as string)."\n");
   });
   $clock = new Lara\Clock(setting('APP_TIMEZONE', 'UTC'));
-  $runner = new Lara\ScheduleRunner($clock, new Lara\Cache($db));
-  $concurrent = Lara\Environment::flag('SCHEDULE_CONCURRENT', false);
-  $tick = async (Lara\ConsoleIO $io, int $now, bool $repeating) ==> {
+  $runner =
+    new Lara\ScheduleRunner($clock, new \Illuminate\Cache\Repository($db));
+  $concurrent = \Illuminate\Support\Env::flag('SCHEDULE_CONCURRENT', false);
+  $tick = async (
+    \Illuminate\Console\OutputStyle $io,
+    int $now,
+    bool $repeating,
+  ) ==> {
     if (maintenance()->response() is nonnull) return null;
     $report = await $schedule->tickReport(
       $db,
@@ -360,7 +368,7 @@ function commands(
     'connection' => Lara\OptionType::VALUE,
   ];
   $workflowEvents = workflowEvents($packages, $log);
-  $selectedQueue = (Lara\CommandInput $input) ==> jobs(
+  $selectedQueue = (\Illuminate\Console\CommandInput $input) ==> jobs(
     $db,
     $input->option('queue'),
     $input->option('connection'),
@@ -633,7 +641,7 @@ function commands(
         \JSON_FB_HACK_ARRAYS,
       );
       invariant($error is null, 'Expected JSON event data');
-      await broadcaster()->publish(
+      await broadcaster()->broadcast(
         vec[$args[0]],
         $args[1],
         $data,
@@ -766,7 +774,7 @@ function commands(
   );
   $controls = new Lara\FeatureFlags($db);
   $scope = (string $connection, string $name) ==> $connection.':'.$name;
-  $operatingScope = (Lara\CommandInput $input) ==> {
+  $operatingScope = (\Illuminate\Console\CommandInput $input) ==> {
     $name = $input->option('queue');
     $connection = $input->option('connection');
     if ($name is null && $connection is null) return null;
@@ -1061,7 +1069,7 @@ function commands(
     );
   });
   $console->interactive('rate-limit:prune', 0, 0, async ($_, $io) ==> {
-    $removed = await (new Lara\RateLimiter($db))->prune();
+    $removed = await (new \Illuminate\Cache\RateLimiter($db))->prune();
     await $io->line((string)$removed);
   });
   $console->command('auth:prune', 0, 0, async $_ ==> {
@@ -1095,19 +1103,22 @@ function commands(
           if ($name is null || $name === $key) await $run($tx);
         }
       },
+      1,
       $db->dialect() === Lara\Dialect::SQLITE,
     );
   });
   $console->interactive('migrate:status', 0, 0, async ($_, $io) ==> {
     foreach (
-      await Lara\Migrator::status($db, migrations($db->dialect())) as
-        $id => $applied
+      await \Illuminate\Database\Migrations\Migrator::status(
+        $db,
+        migrations($db->dialect()),
+      ) as $id => $applied
     )
       await $io->out(($applied ? 'Applied ' : 'Pending ').$id."\n");
     $store = $workflow['database'] ?? null;
     if ($store is nonnull) {
       foreach (
-        await Lara\Migrator::status(
+        await \Illuminate\Database\Migrations\Migrator::status(
           $store,
           workflowMigrations($store->dialect()),
         ) as $id => $applied
@@ -1118,14 +1129,19 @@ function commands(
     }
   });
   $console->interactive('migrate', 0, 0, async ($_, $io) ==> {
-    $ids = await Lara\Migrator::run($db, migrations($db->dialect()));
+    $ids = await \Illuminate\Database\Migrations\Migrator::run(
+      $db,
+      migrations($db->dialect()),
+    );
     await $io->out(
       C\is_empty($ids) ? "Already migrated\n" : Str\join($ids, "\n")."\n",
     );
     $store = $workflow['database'] ?? null;
     if ($store is nonnull) {
-      $ids =
-        await Lara\Migrator::run($store, workflowMigrations($store->dialect()));
+      $ids = await \Illuminate\Database\Migrations\Migrator::run(
+        $store,
+        workflowMigrations($store->dialect()),
+      );
       if (C\is_empty($ids)) await $io->line('Workflow store already migrated');
       else
         foreach ($ids as $id)

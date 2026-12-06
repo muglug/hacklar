@@ -7,7 +7,7 @@ use namespace App\Models;
 async function encrypted_models_test(): Awaitable<void> {
   $connection = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
     ? \App\connect()
-    : Lara\SqliteDriver::connect(':memory:');
+    : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   $db = await $connection;
   try {
     await $db->execute(Lara\Sql::raw(
@@ -47,19 +47,20 @@ async function encrypted_models_test(): Awaitable<void> {
       shape('contents' => 'changed'),
     );
     invariant($written >= 1, "Expected affected rows");
-    $query = Models\Secrets::query($db)->eq(#secret_key, 'one');
+    $query = Models\Secrets::query($db)->where(#secret_key, 'one');
     invariant(
-      (await $query->getSecretValue())[0]['contents'] === 'changed',
+      (await (clone $query)->getSecretValue())[0]['contents'] === 'changed',
       'Projection after upsert',
     );
-    $changed =
-      await $query->update(shape('contents' => 'updated', 'metadata' => null));
+    $changed = await (clone $query)->update(
+      shape('contents' => 'updated', 'metadata' => null),
+    );
     invariant($changed === 1, 'Updated one row');
     invariant(
-      (await $query->pluck(#contents)) === vec['updated'],
+      (await (clone $query)->pluck(#contents)) === vec['updated'],
       'Encrypted pluck',
     );
-    $old = new Lara\Encrypter(
+    $old = new \Illuminate\Encryption\Encrypter(
       Lara\Cipher::AES256CBC,
       'fedcba9876543210fedcba9876543210',
     );
@@ -83,7 +84,7 @@ async function encrypted_models_test(): Awaitable<void> {
         ($rotated['metadata'] ?? null) is null,
       'Rotation preserves current values and NULL',
     );
-    $current = new Lara\Encrypter(
+    $current = new \Illuminate\Encryption\Encrypter(
       Lara\Cipher::AES256CBC,
       '0123456789abcdef0123456789abcdef',
     );
@@ -94,7 +95,7 @@ async function encrypted_models_test(): Awaitable<void> {
     await Models\Secrets::query($db)->chunkById(1, async $rows ==> {
       invariant($rows[0]['contents'] !== '', 'Decrypted chunk');
     });
-    invariant((await $query->delete()) === 1, 'Delete selected secret');
+    invariant((await (clone $query)->delete()) === 1, 'Delete selected secret');
     await Models\Secrets::insert($db, shape('contents' => 'generated'));
     $keys = await Models\Secrets::query($db)->pluck(#secret_key);
     invariant(

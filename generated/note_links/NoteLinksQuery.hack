@@ -4,7 +4,7 @@ namespace App\Models;
 use namespace Lara;
 
 final class NoteLinksQuery
-  extends Lara\ModelQuery<NoteLinksFields, NoteLinksRow> {
+  extends \Illuminate\Database\Eloquent\Builder<NoteLinksFields, NoteLinksRow> {
   const string TABLE = 'note_links';
   const vec<string> FIELDS = vec['note_id', 'linked_type', 'linked_id'];
   const vec<string> UPDATE_FIELDS = vec['note_id', 'linked_type', 'linked_id'];

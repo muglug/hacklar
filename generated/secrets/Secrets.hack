@@ -12,7 +12,7 @@ abstract final class Secrets {
     Lara\Executor $db,
     string $secret_key,
   ): Awaitable<?SecretsRow> {
-    return self::query($db)->eq(#secret_key, $secret_key)->first();
+    return self::query($db)->where(#secret_key, $secret_key)->first();
   }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
@@ -26,12 +26,12 @@ abstract final class Secrets {
   }
 
   public static function rotateEncryption(
-    Lara\Database $db,
+    \Illuminate\Database\Connection $db,
     string $secret_key,
   ): Awaitable<bool> {
     return Lara\EncryptedColumns::rotate(
       $db,
-      Lara\Encrypter::configured(),
+      \Illuminate\Encryption\Encrypter::configured(),
       SecretsQuery::TABLE,
       dict['secret_key' => $secret_key],
       \HH\Lib\Vec\keys(SecretsQuery::ENCRYPTED),
@@ -46,7 +46,7 @@ abstract final class Secrets {
       Shapes::toDict($row),
       SecretsQuery::FIELDS,
       SecretsQuery::ENCRYPTED,
-      Lara\Encrypter::configured(),
+      \Illuminate\Encryption\Encrypter::configured(),
     );
   }
 
@@ -77,7 +77,7 @@ abstract final class Secrets {
       Shapes::toDict($changes),
       SecretsQuery::UPDATE_FIELDS,
       SecretsQuery::ENCRYPTED,
-      Lara\Encrypter::configured(),
+      \Illuminate\Encryption\Encrypter::configured(),
     );
     return Lara\Writes::insert(
       $db,

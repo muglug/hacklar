@@ -6,9 +6,10 @@ use type HH\Lib\Ref;
 
 <<__EntryPoint>>
 async function social_test(): Awaitable<void> {
-  $db = await Lara\SqliteDriver::connect(':memory:');
+  $db =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
-    await Lara\Migrator::run($db, \App\migrations());
+    await \Illuminate\Database\Migrations\Migrator::run($db, \App\migrations());
     $http = new Lara\Testing\FakeHttpClient(
       $r ==> shape(
         'status' => 200,
@@ -55,7 +56,7 @@ async function social_test(): Awaitable<void> {
       '=',
       2,
     );
-    $request = new Lara\Request(
+    $request = new \Illuminate\Http\Request(
       'GET',
       '/auth/fixture/callback',
       '',
@@ -143,7 +144,7 @@ function select_fixture_principal(
 }
 
 async function assert_social_principal(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\SocialLogin $login,
   string $expected,
 ): Awaitable<void> {
@@ -153,7 +154,7 @@ async function assert_social_principal(
 
 async function social_callback_request(
   Lara\SocialLogin $login,
-): Awaitable<Lara\Request> {
+): Awaitable<\Illuminate\Http\Request> {
   $start = await $login->redirect();
   $location = $start->headers['Location'] ?? '';
   $query = dict['code' => 'fixture-code'];
@@ -166,15 +167,22 @@ async function social_callback_request(
     '=',
     2,
   );
-  $request = new Lara\Request('GET', '/callback', '', dict[], dict[], $query);
+  $request = new \Illuminate\Http\Request(
+    'GET',
+    '/callback',
+    '',
+    dict[],
+    dict[],
+    $query,
+  );
   $request->cookies[$cookie[0]] = $cookie[1];
   return $request;
 }
 
 async function assert_social_callback(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\SocialLogin $login,
-  Lara\Request $request,
+  \Illuminate\Http\Request $request,
   string $expected,
 ): Awaitable<void> {
   $response = await $login->callback($request);
@@ -191,7 +199,9 @@ async function assert_social_callback(
   );
 }
 
-async function google_verified_email_tests(Lara\Database $db): Awaitable<void> {
+async function google_verified_email_tests(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $provider = social_email_fixture('google', tuple(
     'https://accounts.google.com/o/oauth2/v2/auth',
     'https://oauth2.googleapis.com/token',
@@ -238,7 +248,9 @@ async function google_verified_email_tests(Lara\Database $db): Awaitable<void> {
   }
 }
 
-async function github_verified_email_tests(Lara\Database $db): Awaitable<void> {
+async function github_verified_email_tests(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $provider = social_email_fixture('github', tuple(
     'https://github.com/login/oauth/authorize',
     'https://github.com/login/oauth/access_token',
@@ -359,7 +371,7 @@ function microsoft_fixture_segment(dict<string, mixed> $data): string {
 }
 
 async function microsoft_verified_email_tests(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
   $personal = '9188040d-6c67-4c5b-b112-36a304b66dad';
   $organization = '50123060-e802-462a-8879-3d93dbec975c';
@@ -538,8 +550,8 @@ async function microsoft_verified_email_tests(
     });
     $login = new Lara\SocialLogin($db, $http, $provider);
     $request = await social_callback_request($login);
-    $nonce->value = $request->query['nonce'] ?? '';
-    $scopes = Str\split($request->query['scope'] ?? '', ' ');
+    $nonce->value = $request->query('nonce');
+    $scopes = Str\split($request->query('scope'), ' ');
     invariant(
       Str\length($nonce->value) === 64 &&
         $nonce->value !== ($request->query['state'] ?? '') &&
@@ -578,7 +590,9 @@ async function microsoft_verified_email_tests(
   }
 }
 
-async function custom_verified_email_tests(Lara\Database $db): Awaitable<void> {
+async function custom_verified_email_tests(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $microsoft = social_email_fixture('microsoft', tuple(
     'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
     'https://login.microsoftonline.com/common/oauth2/v2.0/token',

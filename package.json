@@ -16,7 +16,7 @@
     "ssr": "node build/ssr/ssr.js",
     "types:check": "tsc --noEmit",
     "dev": "concurrently --kill-others --names backend,vite \"npm:dev:backend\" \"npm:dev:vite\"",
-    "dev:backend": "nodemon --watch src --watch example --watch generated --watch artisan.hack --ext hack,php --signal SIGTERM --exec \"make dev-backend\"",
+    "dev:backend": "nodemon --watch src --watch packages --watch example --watch generated --watch artisan.hack --ext hack,php --signal SIGTERM --exec \"make dev-backend\"",
     "dev:serve": "make serve-built",
     "dev:worker": "make worker-built"
   },

@@ -5,9 +5,9 @@ use namespace App\Models;
 
 type WorkflowStoreSelection = shape(
   'name' => string,
-  ?'database' => Lara\Database,
+  ?'database' => \Illuminate\Database\Connection,
   ?'driver' => Lara\WorkflowDriver,
-  ?'connections' => Lara\QueueConnections,
+  ?'connections' => \Illuminate\Queue\QueueManager,
 );
 
 function cacheTable(): Lara\Sql {
@@ -159,7 +159,7 @@ function workflowMigrations(Lara\Dialect $dialect): vec<Lara\Migration> {
 }
 
 function setting(string $name, string $fallback): string {
-  return Lara\Environment::get($name, $fallback);
+  return \Illuminate\Support\Env::get($name, $fallback);
 }
 
 function redis(?string $prefix = null, string $name = 'default'): Lara\Redis {
@@ -167,11 +167,11 @@ function redis(?string $prefix = null, string $name = 'default'): Lara\Redis {
     $name === 'default' || $name === 'cache',
     'Unknown example Redis connection',
   );
-  $database = Lara\Environment::integer('REDIS_DB', 0);
+  $database = \Illuminate\Support\Env::integer('REDIS_DB', 0);
   $url = setting('REDIS_URL', '');
   $cluster = setting('REDIS_CLUSTER', '');
   if ($name === 'cache') {
-    $database = Lara\Environment::integer('REDIS_CACHE_DB', $database);
+    $database = \Illuminate\Support\Env::integer('REDIS_CACHE_DB', $database);
     $url = setting('REDIS_CACHE_URL', $url);
     $cluster = setting(
       'REDIS_CACHE_CLUSTER',
@@ -190,7 +190,7 @@ function redis(?string $prefix = null, string $name = 'default'): Lara\Redis {
   if ($url !== '') return Lara\Redis::fromUrl($url, $database, $prefix);
   return new Lara\Redis(
     setting('REDIS_HOST', '127.0.0.1'),
-    Lara\Environment::integer('REDIS_PORT', 6379),
+    \Illuminate\Support\Env::integer('REDIS_PORT', 6379),
     setting('REDIS_PASSWORD', ''),
     setting('REDIS_USERNAME', ''),
     $database,
@@ -198,49 +198,56 @@ function redis(?string $prefix = null, string $name = 'default'): Lara\Redis {
   );
 }
 
-function redisConnections(): Lara\RedisConnections {
-  $connections = new Lara\RedisConnections(redis());
+function redisConnections(): \Illuminate\Redis\RedisManager {
+  $connections = new \Illuminate\Redis\RedisManager(redis());
   $connections->add('cache', redis(null, 'cache'));
   return $connections;
 }
 
 function cache(
-  Lara\Database $db,
-  ?Lara\RedisConnections $redis = null,
-): Lara\Cache {
+  \Illuminate\Database\Connection $db,
+  ?\Illuminate\Redis\RedisManager $redis = null,
+): \Illuminate\Cache\Repository {
   $store = setting('CACHE_STORE', 'database');
   invariant(
     \HH\Lib\C\contains(keyset['database', 'redis', 'failover'], $store),
     'Unknown CACHE_STORE',
   );
-  if ($store === 'database') return new Lara\Cache($db);
-  $connection = $redis is null ? redis(null, 'cache') : $redis->get('cache');
+  if ($store === 'database') return new \Illuminate\Cache\Repository($db);
+  $connection =
+    $redis is null ? redis(null, 'cache') : $redis->connection('cache');
   return $store === 'failover'
-    ? new Lara\Cache($connection, 'lara_cache', vec[new Lara\Cache($db)])
-    : new Lara\Cache($connection);
+    ? new \Illuminate\Cache\Repository(
+        $connection,
+        'lara_cache',
+        vec[new \Illuminate\Cache\Repository($db)],
+      )
+    : new \Illuminate\Cache\Repository($connection);
 }
 
 async function connect(
   ?string $host = null,
   ?string $file = null,
-): Awaitable<Lara\Database> {
+): Awaitable<\Illuminate\Database\Connection> {
   $driver = setting('DB_CONNECTION', 'sqlite');
   if ($driver === 'mysql') {
-    return await Lara\MysqlDriver::connect(
+    return await \Illuminate\Database\Connectors\MySqlConnector::connect(
       $host ?? setting('DB_HOST', '127.0.0.1'),
-      Lara\Environment::integer('DB_PORT', 3306),
+      \Illuminate\Support\Env::integer('DB_PORT', 3306),
       setting('DB_DATABASE', 'larahack'),
       setting('DB_USERNAME', ''),
       setting('DB_PASSWORD', ''),
     );
   }
   invariant($driver === 'sqlite', 'Unknown DB_CONNECTION %s', $driver);
-  return await Lara\SqliteDriver::connect(
+  return await \Illuminate\Database\Connectors\SQLiteConnector::connect(
     $file ?? setting('DB_DATABASE', __DIR__.'/app.sqlite'),
   );
 }
 
-async function workflowStoreIdentity(Lara\Database $db): Awaitable<string> {
+async function workflowStoreIdentity(
+  \Illuminate\Database\Connection $db,
+): Awaitable<string> {
   if ($db->dialect() === Lara\Dialect::MYSQL) {
     $rows = (
       await $db->execute(Lara\Sql::raw(
@@ -264,7 +271,7 @@ async function workflowStoreIdentity(Lara\Database $db): Awaitable<string> {
 }
 
 async function openWorkflowStore(
-  Lara\Database $primary,
+  \Illuminate\Database\Connection $primary,
 ): Awaitable<?WorkflowStoreSelection> {
   $store = setting('WORKFLOW_STORE', 'database');
   if ($store === 'database') return null;
@@ -277,7 +284,7 @@ async function openWorkflowStore(
     );
   }
   $name = setting('WORKFLOW_STORE_NAME', 'sql');
-  Lara\QueueConnections::validateName($name);
+  \Illuminate\Queue\QueueManager::validateName($name);
   invariant(
     $name !== 'database',
     'The workflow store name database is reserved',
@@ -290,11 +297,11 @@ async function openWorkflowStore(
     'Set DB_WORKFLOW_DATABASE for the SQL workflow store',
   );
   if ($driver === 'mysql') {
-    $db = await Lara\MysqlDriver::connect(
+    $db = await \Illuminate\Database\Connectors\MySqlConnector::connect(
       setting('DB_WORKFLOW_HOST', setting('DB_HOST', '127.0.0.1')),
-      Lara\Environment::integer(
+      \Illuminate\Support\Env::integer(
         'DB_WORKFLOW_PORT',
-        Lara\Environment::integer('DB_PORT', 3306),
+        \Illuminate\Support\Env::integer('DB_PORT', 3306),
       ),
       $database,
       setting('DB_WORKFLOW_USERNAME', setting('DB_USERNAME', '')),
@@ -310,7 +317,8 @@ async function openWorkflowStore(
       $database !== ':memory:',
       'Set a SQLite file for the SQL workflow store',
     );
-    $db = await Lara\SqliteDriver::connect($database);
+    $db =
+      await \Illuminate\Database\Connectors\SQLiteConnector::connect($database);
   }
   try {
     $target = await workflowStoreIdentity($db);
@@ -332,7 +340,7 @@ async function openWorkflowStore(
   return shape('database' => $db, 'name' => $name);
 }
 
-async function readReplica(): Awaitable<?Lara\Database> {
+async function readReplica(): Awaitable<?\Illuminate\Database\Connection> {
   if (setting('DB_CONNECTION', 'sqlite') === 'mysql') {
     $hosts = \HH\Lib\Vec\filter(
       \HH\Lib\Vec\map(
@@ -351,25 +359,28 @@ async function readReplica(): Awaitable<?Lara\Database> {
   return await connect(null, $file);
 }
 
-function logger(): Lara\Logger {
-  return
-    Lara\Logger::configured(setting('LOG_DIRECTORY', __DIR__.'/storage/logs'));
+function logger(): \Illuminate\Log\Logger {
+  return \Illuminate\Log\Logger::configured(
+    setting('LOG_DIRECTORY', __DIR__.'/storage/logs'),
+  );
 }
 
 function application(
-  Lara\Database $db,
-  ?Lara\Database $reader = null,
+  \Illuminate\Database\Connection $db,
+  ?\Illuminate\Database\Connection $reader = null,
   ?WorkflowStoreSelection $workflow = null,
-): Lara\Application {
-  $connections = new Lara\Connections();
+): \Illuminate\Foundation\Application {
+  $connections = new \Illuminate\Database\DatabaseManager();
   $connections->add('default', $db, $reader, setting('DB_STICKY', '1') !== '0');
   $logger = logger();
   $packages = packages();
-  $debug = Lara\Environment::flag('APP_DEBUG', false);
-  $app = Lara\Application::configure(new Lara\ErrorHandler($debug, $logger));
+  $debug = \Illuminate\Support\Env::flag('APP_DEBUG', false);
+  $app = \Illuminate\Foundation\Application::configure(
+    new \Illuminate\Foundation\Exceptions\Handler($debug, $logger),
+  );
   inertiaErrors(frontendInertia(), $app->errors, $debug);
   $endpoint = setting('OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', '');
-  if ($endpoint !== '' || Lara\Environment::flag('LOG_REQUESTS', false))
+  if ($endpoint !== '' || \Illuminate\Support\Env::flag('LOG_REQUESTS', false))
     $app = $app->withTelemetry(new Lara\Telemetry(
       $logger,
       new Lara\CurlClient(),
@@ -379,13 +390,15 @@ function application(
     ));
   $trusted = setting('TRUSTED_PROXIES', '');
   if ($trusted !== '') {
-    $proxies = new Lara\TrustedProxies(\HH\Lib\Str\split($trusted, ','));
+    $proxies = new \Illuminate\Http\Middleware\TrustProxies(
+      \HH\Lib\Str\split($trusted, ','),
+    );
     $app->withMiddleware(($r, $next) ==> $proxies->handle($r, $next));
   }
-  if (Lara\Environment::flag('ENCRYPT_COOKIES', false)) {
+  if (\Illuminate\Support\Env::flag('ENCRYPT_COOKIES', false)) {
     $except = setting('COOKIE_ENCRYPT_EXCEPT', '');
-    $cookies = new Lara\EncryptCookies(
-      Lara\Encrypter::configured(),
+    $cookies = new \Illuminate\Cookie\Middleware\EncryptCookies(
+      \Illuminate\Encryption\Encrypter::configured(),
       $except === ''
         ? keyset[]
         : keyset(\HH\Lib\Vec\map(
@@ -399,7 +412,7 @@ function application(
   $app->withMiddleware(($r, $next) ==> $rememberLogin->handle($r, $next));
   $origins = setting('CORS_ORIGINS', '');
   if ($origins !== '') {
-    $app->withCors(new Lara\Cors(
+    $app->withCors(new \Illuminate\Http\Middleware\HandleCors(
       keyset(\HH\Lib\Vec\map(
         \HH\Lib\Str\split($origins, ','),
         $value ==> \HH\Lib\Str\trim($value),
@@ -415,49 +428,51 @@ function application(
     'Unknown SESSION_DRIVER',
   );
   $store = $driver === 'redis'
-    ? new Lara\RedisSessionStore(redis())
-    : new Lara\SqlSessionStore($db);
-  $sessions =
-    new Lara\Sessions($store, Lara\Environment::integer('SESSION_TTL', 7200));
+    ? new \Illuminate\Session\CacheBasedSessionHandler(redis())
+    : new \Illuminate\Session\DatabaseSessionHandler($db);
+  $sessions = new \Illuminate\Session\Middleware\StartSession(
+    $store,
+    \Illuminate\Support\Env::integer('SESSION_TTL', 7200),
+  );
 
   $app->withServices($services ==> {
     $services->singleton<Lara\Clock>(
       $_ ==> new Lara\Clock(setting('APP_TIMEZONE', 'UTC')),
     );
-    $services->singleton<Lara\RateLimiter>($s ==> {
+    $services->singleton<\Illuminate\Cache\RateLimiter>($s ==> {
       $driver = setting('RATE_LIMIT_STORE', 'database');
       invariant($driver === 'database' || $driver === 'redis', 'Unknown rate limit store');
-      return new Lara\RateLimiter($driver === 'redis' ? redis() : $db, $s->get<Lara\Clock>());
+      return new \Illuminate\Cache\RateLimiter($driver === 'redis' ? redis() : $db, $s->get<Lara\Clock>());
     });
-    $services->singleton<Lara\ProcessRunner>($_ ==> new Lara\Processes());
-    $services->singleton<Lara\Logger>($_ ==> $logger);
-    $services->singleton<Lara\SignedUrls>($s ==> {
+    $services->singleton<Lara\ProcessRunner>($_ ==> new \Illuminate\Process\Factory());
+    $services->singleton<\Illuminate\Log\Logger>($_ ==> $logger);
+    $services->singleton<\Illuminate\Routing\UrlGenerator>($s ==> {
       $previous = setting('APP_PREVIOUS_KEYS', '');
-      return new Lara\SignedUrls(
+      return new \Illuminate\Routing\UrlGenerator(
         setting('APP_URL', 'http://localhost:8080'),
         setting('APP_KEY', ''),
         $previous === '' ? vec[] : \HH\Lib\Str\split($previous, ','),
         $s->get<Lara\Clock>(),
       );
     });
-    $services->singleton<Lara\Encrypter>($_ ==> Lara\Encrypter::configured());
-    $services->singleton<Lara\StorageDisks>($_ ==> storageDisks());
-    $services->singleton<Lara\StorageDisk>($s ==> storageDisk($s->get<Lara\StorageDisks>()));
+    $services->singleton<\Illuminate\Encryption\Encrypter>($_ ==> \Illuminate\Encryption\Encrypter::configured());
+    $services->singleton<\Illuminate\Filesystem\FilesystemManager>($_ ==> storageDisks());
+    $services->singleton<Lara\StorageDisk>($s ==> storageDisk($s->get<\Illuminate\Filesystem\FilesystemManager>()));
     $services->singleton<Lara\Mailer>($_ ==> mailer());
     $services->singleton<Lara\MailDelivery>(
       $s ==> new Lara\MailDelivery(
         () ==> $s->get<Lara\Mailer>(),
-        () ==> $s->get<Lara\StorageDisks>(),
-        () ==> $s->get<Lara\Encrypter>(),
+        () ==> $s->get<\Illuminate\Filesystem\FilesystemManager>(),
+        () ==> $s->get<\Illuminate\Encryption\Encrypter>(),
       ),
     );
-    $services->singleton<Lara\Notifications>(
+    $services->singleton<\Illuminate\Notifications\ChannelManager>(
       $s ==> notifications(
         () ==> $s->get<Lara\MailDelivery>(),
-        () ==> $s->get<Lara\Encrypter>(),
+        () ==> $s->get<\Illuminate\Encryption\Encrypter>(),
       ),
     );
-    $services->singleton<Lara\QueueConnections>(
+    $services->singleton<\Illuminate\Queue\QueueManager>(
       $_ ==> $workflow['connections'] ?? queueConnections(),
     );
     $services->singleton<Lara\WorkflowEvents>(
@@ -469,11 +484,11 @@ function application(
         null,
         null,
         false,
-        $s->get<Lara\QueueConnections>(),
+        $s->get<\Illuminate\Queue\QueueManager>(),
         $s->get<Lara\WorkflowEvents>(),
         $s->get<Lara\MailDelivery>(),
         $workflow,
-        $s->get<Lara\Notifications>(),
+        $s->get<\Illuminate\Notifications\ChannelManager>(),
       ),
     );
     $services->singleton<Lara\EventBroadcasts>($s ==> {
@@ -486,50 +501,50 @@ function application(
             $lane === '' ? null : $lane,
             $connection === '' ? null : $connection,
             false,
-            $s->get<Lara\QueueConnections>(),
+            $s->get<\Illuminate\Queue\QueueManager>(),
             $s->get<Lara\WorkflowEvents>(),
             $s->get<Lara\MailDelivery>(),
             $workflow,
-            $s->get<Lara\Notifications>(),
+            $s->get<\Illuminate\Notifications\ChannelManager>(),
           );
       return new Lara\EventBroadcasts(
         $queue,
         $message ==> publishEventBroadcast($db, $logger, $message),
       );
     });
-    $services->singleton<Lara\Sessions>($_ ==> $sessions);
+    $services->singleton<\Illuminate\Session\Middleware\StartSession>($_ ==> $sessions);
     $services->singleton<Lara\BrowserForm>(
       $_ ==> new Lara\BrowserForm($db, '/app', keyset['id', 'name', 'email']),
     );
-    $services->singleton<Lara\RedisConnections>($_ ==> redisConnections());
-    $services->singleton<Lara\Cache>($s ==> cache($db, $s->get<Lara\RedisConnections>()));
+    $services->singleton<\Illuminate\Redis\RedisManager>($_ ==> redisConnections());
+    $services->singleton<\Illuminate\Cache\Repository>($s ==> cache($db, $s->get<\Illuminate\Redis\RedisManager>()));
     $services->singleton<Lara\BrowserAuth>(
-      $s ==> new Lara\BrowserAuth($s->get<Lara\Database>()),
+      $s ==> new Lara\BrowserAuth($s->get<\Illuminate\Database\Connection>()),
     );
-    $services->singleton<Lara\SessionGuard<BrowserUser>>($s ==> {
-      $accounts = new Lara\Accounts($s->get<Lara\Database>());
-      return new Lara\SessionGuard<BrowserUser>(
+    $services->singleton<\Illuminate\Auth\SessionGuard<BrowserUser>>($s ==> {
+      $accounts = new Lara\Accounts($s->get<\Illuminate\Database\Connection>());
+      return new \Illuminate\Auth\SessionGuard<BrowserUser>(
         $s->get<Lara\BrowserAuth>(),
         $identity ==> BrowserUser::find($accounts, $identity),
       );
     });
-    $services->singleton<Lara\Connections>($_ ==> $connections);
+    $services->singleton<\Illuminate\Database\DatabaseManager>($_ ==> $connections);
     $services->singleton<Models\UsersRecords>(
       $s ==> searchableUsers(
         $db,
-        $connections->get('default'),
+        $connections->connection('default'),
         () ==> $s->get<Lara\JobQueue>(),
       ),
     );
-    $services->singleton<Lara\Database>($_ ==> $db);
+    $services->singleton<\Illuminate\Database\Connection>($_ ==> $db);
   })
     ->withRouting(($routes, $services) ==> {
       runtimeRoutes($routes, $services);
-      $db = $services->get<Lara\Database>();
-      $models = $connections->get('default');
+      $db = $services->get<\Illuminate\Database\Connection>();
+      $models = $connections->connection('default');
       $routes->get(
         '/up',
-        async $_ ==> Lara\Response::json(shape('status' => 'ok')),
+        async $_ ==> \Illuminate\Http\Response::json(shape('status' => 'ok')),
       );
       $routes->get('/users', async $r ==> {
         $rows = await Models\Users::query(
@@ -537,22 +552,22 @@ function application(
         )->orderBy(#id)
           ->limit(100)
           ->getSummary();
-        return Lara\Response::json($rows);
+        return \Illuminate\Http\Response::json($rows);
       });
       $routes->getModel(
         '/users/{id}',
         $id ==> Models\Users::find($models, $id),
-        async ($_, $user) ==> Lara\Response::json($user),
+        async ($_, $user) ==> \Illuminate\Http\Response::json($user),
       );
       $form = $services->get<Lara\BrowserForm>();
-      $sessions = $services->get<Lara\Sessions>();
+      $sessions = $services->get<\Illuminate\Session\Middleware\StartSession>();
       $routes->group(
         '',
         '',
         vec[
-          (Lara\Request $r, Lara\Handler $next) ==>
+          (\Illuminate\Http\Request $r, Lara\Handler $next) ==>
             $sessions->handle($r, $next),
-          (Lara\Request $r, Lara\Handler $next) ==> $form->submit($r, $next),
+          (\Illuminate\Http\Request $r, Lara\Handler $next) ==> $form->submit($r, $next),
         ],
         $routes ==> {
           $routes->postForm(
@@ -568,7 +583,7 @@ function application(
                 )
               )
                 Lara\Inertia::flash($request, 'notice', 'Person added.');
-              return Lara\Response::json($row, 201);
+              return \Illuminate\Http\Response::json($row, 201);
             },
           );
         },
@@ -583,7 +598,7 @@ function application(
       if ($request->path === '/logout' && ($request->headers['x-inertia'] ?? '') === 'true')
         return await $sessions->handle($request, $next);
       if (
-        ($request->cookies[Lara\Session::COOKIE] ?? '') !== '' &&
+        ($request->cookies[\Illuminate\Session\Store::COOKIE] ?? '') !== '' &&
         (
           $request->path === '/login' ||
           $request->path === '/logout' ||

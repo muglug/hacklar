@@ -5,7 +5,7 @@ use namespace HH\Lib\Str;
 
 <<__EntryPoint>>
 async function process_test(): Awaitable<void> {
-  $runner = new Lara\Processes();
+  $runner = new \Illuminate\Process\Factory();
   $expected = Str\repeat('test', 40000);
   $arg = "' multi word $;()";
   $observed = new \HH\Lib\Ref('');

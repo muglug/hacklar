@@ -23,7 +23,9 @@ function worker_reference_model(
 async function job_model_queue_tests(): Awaitable<void> {
   $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
   $db = await (
-    $mysql ? \App\connect() : Lara\SqliteDriver::connect(':memory:')
+    $mysql
+      ? \App\connect()
+      : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:')
   );
   try {
     if ($mysql) {
@@ -34,7 +36,10 @@ async function job_model_queue_tests(): Awaitable<void> {
         'CREATE TEMPORARY TABLE lara_jobs (id CHAR(48) PRIMARY KEY, queue_name VARCHAR(100) NOT NULL, name VARCHAR(160) NOT NULL, payload TEXT NOT NULL, available BIGINT NOT NULL, attempts INTEGER NOT NULL, reserved INTEGER NOT NULL DEFAULT 0, queued_at BIGINT, failed_at BIGINT)',
       ));
     } else {
-      await Lara\Migrator::run($db, \App\migrations());
+      await \Illuminate\Database\Migrations\Migrator::run(
+        $db,
+        \App\migrations(),
+      );
     }
     await typed_model_worker_contract($db);
     if (!$mysql) {
@@ -47,7 +52,9 @@ async function job_model_queue_tests(): Awaitable<void> {
   }
 }
 
-async function typed_model_worker_contract(Lara\Database $db): Awaitable<void> {
+async function typed_model_worker_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $jobName = 'typed.users.refresh';
   $jobs = new Lara\JobQueue($db, null, null, null, 'models');
   $unavailable = new Ref(false);
@@ -68,7 +75,11 @@ async function typed_model_worker_contract(Lara\Database $db): Awaitable<void> {
     async ($attempt, $user) ==> {
       $handled->value[] = tuple($attempt->number, $user['name']);
     },
-    $_ ==> shape('tries' => 2, 'backoff' => vec[0]),
+    $_ ==> shape(
+      'tries' => 2,
+      'backoff' => vec[0],
+      'fail_when_missing_models' => false,
+    ),
     async ($_attempt, $user, $error) ==> {
       $reported->value[] = tuple($user['name'], \get_class($error));
     },
@@ -92,7 +103,7 @@ async function typed_model_worker_contract(Lara\Database $db): Awaitable<void> {
     ($stored['rows'][0]['payload'] ?? null) === '85001',
     'The persisted payload contains only the model key',
   );
-  await Models\Users::query($db)->eq(#id, $user['id'])
+  await Models\Users::query($db)->where(#id, $user['id'])
     ->update(shape('name' => 'Fresh row'));
   $unavailable->value = true;
   await expect_job_failure<ModelLookupUnavailable>($jobs);
@@ -132,10 +143,10 @@ async function typed_model_worker_contract(Lara\Database $db): Awaitable<void> {
   );
 
   await $job->push($jobs, $user);
-  await Models\Users::query($db)->eq(#id, $user['id'])->delete();
+  await Models\Users::query($db)->where(#id, $user['id'])->delete();
   invariant(
     await $jobs->workOne(),
-    'The default decision consumes a missing model',
+    'An explicit opt-in consumes a missing model',
   );
   await $job->dispatchSync($jobs, $user);
   $failed = await $jobs->failed();
@@ -161,7 +172,7 @@ async function typed_model_worker_contract(Lara\Database $db): Awaitable<void> {
   $jobs->manageTyped(
     $failing,
     async ($_attempt, $input) ==> {
-      await Models\Users::query($db)->eq(#id, $input['id'])
+      await Models\Users::query($db)->where(#id, $input['id'])
         ->update(shape('name' => 'Updated after failure'));
       throw new \DomainException('Expected job error');
     },
@@ -184,9 +195,13 @@ async function typed_model_worker_contract(Lara\Database $db): Awaitable<void> {
 
   $sync = new Lara\JobQueue($db, null, null, Lara\ImmediateQueue::SYNC);
   $syncJob = new Lara\TypedJob($jobName, Models\Users::jobModel()->required());
-  $sync->manageTyped($syncJob, async ($_attempt, $input) ==> {
-    $handled->value[] = tuple(1, $input['name']);
-  });
+  $sync->manageTyped(
+    $syncJob,
+    async ($_attempt, $input) ==> {
+      $handled->value[] = tuple(1, $input['name']);
+    },
+    $_ ==> shape('fail_when_missing_models' => false),
+  );
   await $syncJob->push($sync, $user);
   invariant(
     C\count($handled->value) === 2,
@@ -215,18 +230,22 @@ async function created_worker_user(
 }
 
 async function typed_job_missing_provider_contract(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\JobQueue $jobs,
 ): Awaitable<void> {
   $row = await created_worker_user($db, 85101, 'Provider fixture');
-  await Models\Users::query($db)->eq(#id, $row['id'])->delete();
+  await Models\Users::query($db)->where(#id, $row['id'])->delete();
   $job = new Lara\TypedJob(
     'typed.provider.model',
     Models\Users::jobModel()->required(),
   );
-  $jobs->manageTyped($job, async ($_attempt, $_input) ==> {
-    invariant_violation('A deleted model reached the job handler');
-  });
+  $jobs->manageTyped(
+    $job,
+    async ($_attempt, $_input) ==> {
+      invariant_violation('A deleted model reached the job handler');
+    },
+    $_ ==> shape('fail_when_missing_models' => false),
+  );
   $seen = new Ref<vec<string>>(vec[]);
   $jobs->register('typed.provider.observe', async $value ==> {
     $seen->value[] = $value;

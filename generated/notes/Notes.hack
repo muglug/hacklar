@@ -12,7 +12,7 @@ abstract final class Notes {
     Lara\Executor $db,
     int $id,
   ): Awaitable<?NotesRow> {
-    return self::query($db)->eq(#id, $id)->first();
+    return self::query($db)->where(#id, $id)->first();
   }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
@@ -167,7 +167,10 @@ abstract final class Notes {
     NotesRow $row,
   ): PostsQuery {
     $ids = (
-      new Lara\SelectQuery('note_links', vec[Lara\Sql::identifier('linked_id')])
+      new \Illuminate\Database\Query\Builder(
+        'note_links',
+        vec[Lara\Sql::identifier('linked_id')],
+      )
     )
       ->where(Lara\Sql::compare('note_id', Lara\Comparison::EQ, $row['id']))
       ->where(Lara\Sql::compare('linked_type', Lara\Comparison::EQ, 'post'));
@@ -185,7 +188,7 @@ abstract final class Notes {
     $keys = keyset[];
     foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
       foreach (
-        await NoteLinks::query($db)->eq(#linked_type, 'post')
+        await NoteLinks::query($db)->where(#linked_type, 'post')
           ->whereIn(#note_id, $batch)
           ->get() as $link
       ) {
@@ -207,8 +210,10 @@ abstract final class Notes {
     return $groups;
   }
 
-  public static function linkedPostsLinks(NotesRow $row): Lara\Pivot<int> {
-    return new Lara\Pivot(
+  public static function linkedPostsLinks(
+    NotesRow $row,
+  ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<int> {
+    return new \Illuminate\Database\Eloquent\Relations\BelongsToMany(
       'notes',
       'id',
       $row['id'],
@@ -225,7 +230,10 @@ abstract final class Notes {
     NotesRow $row,
   ): UsersQuery {
     $ids = (
-      new Lara\SelectQuery('note_links', vec[Lara\Sql::identifier('linked_id')])
+      new \Illuminate\Database\Query\Builder(
+        'note_links',
+        vec[Lara\Sql::identifier('linked_id')],
+      )
     )
       ->where(Lara\Sql::compare('note_id', Lara\Comparison::EQ, $row['id']))
       ->where(Lara\Sql::compare('linked_type', Lara\Comparison::EQ, 'member'));
@@ -243,7 +251,7 @@ abstract final class Notes {
     $keys = keyset[];
     foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
       foreach (
-        await NoteLinks::query($db)->eq(#linked_type, 'member')
+        await NoteLinks::query($db)->where(#linked_type, 'member')
           ->whereIn(#note_id, $batch)
           ->get() as $link
       ) {
@@ -265,8 +273,10 @@ abstract final class Notes {
     return $groups;
   }
 
-  public static function linkedMembersLinks(NotesRow $row): Lara\Pivot<int> {
-    return new Lara\Pivot(
+  public static function linkedMembersLinks(
+    NotesRow $row,
+  ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<int> {
+    return new \Illuminate\Database\Eloquent\Relations\BelongsToMany(
       'notes',
       'id',
       $row['id'],

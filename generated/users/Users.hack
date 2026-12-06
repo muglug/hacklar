@@ -12,7 +12,7 @@ abstract final class Users {
     Lara\Executor $db,
     int $id,
   ): Awaitable<?UsersRow> {
-    return self::query($db)->eq(#id, $id)->first();
+    return self::query($db)->where(#id, $id)->first();
   }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
@@ -62,7 +62,7 @@ abstract final class Users {
   }
 
   public static function posts(Lara\Executor $db, UsersRow $row): PostsQuery {
-    return Posts::query($db)->eq(#user_id, $row['id']);
+    return Posts::query($db)->where(#user_id, $row['id']);
   }
 
   public static async function loadPosts(
@@ -90,7 +90,7 @@ abstract final class Users {
     if (\HH\Lib\C\is_empty($counts)) return $counts;
     $foreign = Lara\Sql::identifier('user_id');
     $query = (
-      new Lara\SelectQuery('posts', vec[
+      new \Illuminate\Database\Query\Builder('posts', vec[
         $foreign->then(Lara\Sql::raw(' AS relation_key')),
         Lara\Sql::raw('COUNT(*) AS total'),
       ])
@@ -116,8 +116,8 @@ abstract final class Users {
     $query = Posts::query($db);
     if ($filter is nonnull) $query = $filter($query);
     foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($stats), 250) as $batch) {
-      $grouped =
-        await $query->whereIn(#user_id, $batch)->numericStats(#user_id, $field);
+      $grouped = await (clone $query)->whereIn(#user_id, $batch)
+        ->numericStats(#user_id, $field);
       foreach ($batch as $key)
         $stats[$key] = $grouped[$key] ?? $stats[$key];
     }
@@ -128,7 +128,7 @@ abstract final class Users {
     Lara\Executor $db,
     UsersRow $row,
   ): Awaitable<?PostsRow> {
-    return Posts::query($db)->eq(#user_id, $row['id'])
+    return Posts::query($db)->where(#user_id, $row['id'])
       ->orderBy(#rating, Lara\Direction::DESC)
       ->orderBy(#id, Lara\Direction::DESC)
       ->first();
@@ -157,7 +157,10 @@ abstract final class Users {
     UsersRow $row,
   ): PostsQuery {
     $ids = (
-      new Lara\SelectQuery('follows', vec[Lara\Sql::identifier('followed_id')])
+      new \Illuminate\Database\Query\Builder(
+        'follows',
+        vec[Lara\Sql::identifier('followed_id')],
+      )
     )
       ->where(
         Lara\Sql::compare('follower_id', Lara\Comparison::EQ, $row['id']),
@@ -203,7 +206,10 @@ abstract final class Users {
     UsersRow $row,
   ): UsersQuery {
     $ids = (
-      new Lara\SelectQuery('follows', vec[Lara\Sql::identifier('followed_id')])
+      new \Illuminate\Database\Query\Builder(
+        'follows',
+        vec[Lara\Sql::identifier('followed_id')],
+      )
     )
       ->where(
         Lara\Sql::compare('follower_id', Lara\Comparison::EQ, $row['id']),
@@ -242,8 +248,10 @@ abstract final class Users {
     return $groups;
   }
 
-  public static function followingLinks(UsersRow $row): Lara\Pivot<int> {
-    return new Lara\Pivot(
+  public static function followingLinks(
+    UsersRow $row,
+  ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<int> {
+    return new \Illuminate\Database\Eloquent\Relations\BelongsToMany(
       'users',
       'id',
       $row['id'],
@@ -269,8 +277,8 @@ abstract final class Users {
     Lara\Executor $db,
     UsersRow $row,
   ): Awaitable<?NotesRow> {
-    return Notes::query($db)->eq(#subject_type, 'member')
-      ->eq(#subject_id, $row['id'])
+    return Notes::query($db)->where(#subject_type, 'member')
+      ->where(#subject_id, $row['id'])
       ->orderBy(#id)
       ->first();
   }
@@ -283,7 +291,7 @@ abstract final class Users {
     foreach ($rows as $row)
       $byKey[$row['id']] = null;
     foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($byKey), 250) as $batch) {
-      $related = await Notes::query($db)->eq(#subject_type, 'member')
+      $related = await Notes::query($db)->where(#subject_type, 'member')
         ->whereIn(#subject_id, $batch)
         ->orderBy(#id)
         ->firstPerGroup(#subject_id);
@@ -298,7 +306,10 @@ abstract final class Users {
     UsersRow $row,
   ): NotesQuery {
     $ids = (
-      new Lara\SelectQuery('note_links', vec[Lara\Sql::identifier('note_id')])
+      new \Illuminate\Database\Query\Builder(
+        'note_links',
+        vec[Lara\Sql::identifier('note_id')],
+      )
     )
       ->where(Lara\Sql::compare('linked_id', Lara\Comparison::EQ, $row['id']))
       ->where(Lara\Sql::compare('linked_type', Lara\Comparison::EQ, 'member'));
@@ -316,7 +327,7 @@ abstract final class Users {
     $keys = keyset[];
     foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
       foreach (
-        await NoteLinks::query($db)->eq(#linked_type, 'member')
+        await NoteLinks::query($db)->where(#linked_type, 'member')
           ->whereIn(#linked_id, $batch)
           ->get() as $link
       ) {
@@ -338,8 +349,10 @@ abstract final class Users {
     return $groups;
   }
 
-  public static function linkedNotesLinks(UsersRow $row): Lara\Pivot<int> {
-    return new Lara\Pivot(
+  public static function linkedNotesLinks(
+    UsersRow $row,
+  ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<int> {
+    return new \Illuminate\Database\Eloquent\Relations\BelongsToMany(
       'users',
       'id',
       $row['id'],

@@ -9,7 +9,9 @@ function check(bool $ok, string $message): void {
   if (!$ok) throw new \RuntimeException($message);
 }
 
-async function integration(Lara\Database $db): Awaitable<void> {
+async function integration(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   await $db->execute(Lara\Sql::raw(
     'CREATE TEMPORARY TABLE lara_accounts (id CHAR(64) PRIMARY KEY, password_hash VARCHAR(255), token_hash CHAR(64), expires BIGINT)',
   ));
@@ -36,20 +38,22 @@ async function integration(Lara\Database $db): Awaitable<void> {
     'original fixture password',
   );
   $session = await $accounts->login(
-    new Lara\Request('POST', '/login'),
+    new \Illuminate\Http\Request('POST', '/login'),
     $email,
     'original fixture password',
     true,
   );
   check($session->status === 200, 'Verified user login');
-  $obsolete = (new Lara\PasswordHasher(4))->make('original fixture password');
+  $obsolete = (new \Illuminate\Hashing\BcryptHasher(4))->make(
+    'original fixture password',
+  );
   await $db->execute(
     Lara\Sql::raw('UPDATE lara_accounts SET password_hash = ')->then(
       Lara\Sql::value($obsolete),
     ),
   );
   await $accounts->login(
-    new Lara\Request('POST', '/login'),
+    new \Illuminate\Http\Request('POST', '/login'),
     $email,
     'original fixture password',
   );
@@ -57,7 +61,7 @@ async function integration(Lara\Database $db): Awaitable<void> {
     await $db->execute(Lara\Sql::raw('SELECT password_hash FROM lara_accounts'))
   )['rows'][0];
   check(
-    !Lara\PasswordHasher::configured()->needsRehash(
+    !\Illuminate\Hashing\BcryptHasher::configured()->needsRehash(
       ($changed['password_hash'] ?? null) as string,
     ),
     'Rehashed after login',
@@ -79,13 +83,13 @@ async function integration(Lara\Database $db): Awaitable<void> {
     'Password reset invalidates sessions',
   );
   $current = await $accounts->login(
-    new Lara\Request('POST', '/login'),
+    new \Illuminate\Http\Request('POST', '/login'),
     $email,
     'replacement fixture password',
   );
   $cookie = session_request($current)->cookies;
   $csrf = (Lara\Testing\Client::jsonObject($current)['csrf'] ?? null) as string;
-  $request = new Lara\Request(
+  $request = new \Illuminate\Http\Request(
     'POST',
     '/account/email',
     '',
@@ -160,21 +164,21 @@ async function integration(Lara\Database $db): Awaitable<void> {
     'Shape hydration and defaults',
   );
   check(
-    await $users->search("O'Brien")->pluck(#id) === vec[1],
+    await (clone $users)->search("O'Brien")->pluck(#id) === vec[1],
     'Search handles literal quotes',
   );
   check(
-    await $users->search('%_!')->count() === 0,
+    await (clone $users)->search('%_!')->count() === 0,
     'Search treats LIKE metacharacters literally',
   );
   await $db->transaction(async $tx ==> {
-    await Models\Users::query($tx)->eq(#id, 2)
+    await Models\Users::query($tx)->where(#id, 2)
       ->update(shape('bio' => 'Contains %_!'));
     check(
       await Models\Users::query($tx)->search('Two %_!')->pluck(#id) === vec[2],
       'Search reads transaction writes and matches terms across fields',
     );
-    await Models\Users::query($tx)->eq(#id, 2)->update(shape('bio' => null));
+    await Models\Users::query($tx)->where(#id, 2)->update(shape('bio' => null));
   });
   $records = new Models\UsersRecords($db);
   $records->creating(async ($_, $values) ==> {
@@ -216,29 +220,24 @@ async function integration(Lara\Database $db): Awaitable<void> {
   check($updated['score'] === 1, 'Updating hook sees locked original');
   await $records->delete(9);
   check(
-    await $users->search('Revised')->count() === 0,
+    await (clone $users)->search('Revised')->count() === 0,
     'Deleted model disappears from search',
   );
-  try {
-    await $db->transaction(async $tx ==> {
-      $inner = new Models\UsersRecords($tx);
-      $inner->listen(async ($_, $_event, $_old, $_new) ==> {
-        throw new \DomainException('Abort');
-      });
-      try {
-        await $inner->create($draft);
-      } catch (\DomainException $_) {
-      }
+  await $db->transaction(async $tx ==> {
+    $inner = new Models\UsersRecords($tx);
+    $inner->listen(async ($_, $_event, $_old, $_new) ==> {
+      throw new \DomainException('Abort');
     });
-    invariant_violation(
-      'Caught listener failure must roll back outer transaction',
-    );
-  } catch (\DomainException $_) {
-  }
+    try {
+      await $inner->create($draft);
+    } catch (\DomainException $_) {
+    }
+  });
   check(
-    await Models\Users::find($db, 9) is null,
-    'Outer transaction was rolled back',
+    await Models\Users::find($db, 9) is nonnull,
+    'Caught listener exception permits the outer transaction to commit',
   );
+  await Models\Users::query($db)->where(#id, 9)->delete();
   $post = shape(
     'id' => 21,
     'user_id' => 1,
@@ -246,9 +245,9 @@ async function integration(Lara\Database $db): Awaitable<void> {
     'rating' => 1.25,
   );
   check(await Models\Posts::insert($db, $post) === 1, 'Post insert');
-  $owner = Lara\SelectQuery::column('users', 'id');
+  $owner = \Illuminate\Database\Query\Builder::column('users', 'id');
   $report = (
-    new Lara\SelectQuery(
+    new \Illuminate\Database\Query\Builder(
       'users',
       vec[$owner, Lara\Sql::raw('COUNT(posts.id) AS post_count')],
     )
@@ -256,7 +255,7 @@ async function integration(Lara\Database $db): Awaitable<void> {
     ->join(
       'posts',
       $owner->then(Lara\Sql::raw(' = '))
-        ->then(Lara\SelectQuery::column('posts', 'user_id')),
+        ->then(\Illuminate\Database\Query\Builder::column('posts', 'user_id')),
       true,
     )
     ->groupBy($owner)
@@ -266,13 +265,13 @@ async function integration(Lara\Database $db): Awaitable<void> {
   ));
   await $db->execute(Lara\Sql::raw('INSERT INTO archived_users VALUES (2)'));
   $extra = (
-    new Lara\SelectQuery(
+    new \Illuminate\Database\Query\Builder(
       'archived_users',
       vec[Lara\Sql::identifier('id'), Lara\Sql::raw('0 AS post_count')],
     )
   )
     ->where(Lara\Sql::compare('id', Lara\Comparison::EQ, 2));
-  $summary = await $report->union($extra, true)
+  $summary = await (clone $report)->union($extra, true)
     ->orderBy(Lara\Sql::identifier('id'))
     ->get($db);
   check(
@@ -308,8 +307,10 @@ async function integration(Lara\Database $db): Awaitable<void> {
   $links = Models\Users::followingLinks($row);
   await $links->attach($db, keyset[2, 3]);
   await $links->detach($db, keyset[2]);
-  $loaded =
-    await Models\Users::loadFollowing($db, await $users->orderBy(#id)->get());
+  $loaded = await Models\Users::loadFollowing(
+    $db,
+    await (clone $users)->orderBy(#id)->get(),
+  );
   check(
     ($loaded[1][0]['id'] ?? 0) === 3 &&
       ($loaded[2][0]['id'] ?? 0) === 1 &&
@@ -327,7 +328,8 @@ async function integration(Lara\Database $db): Awaitable<void> {
     ($follower['id'] ?? 0) === 2 && ($followers[1] ?? null) === $follower,
     'Single through relationship',
   );
-  $feed = await Models\Users::loadFollowingPosts($db, await $users->get());
+  $feed =
+    await Models\Users::loadFollowingPosts($db, await (clone $users)->get());
   check(
     ($feed[2][0]['id'] ?? 0) === 21 && ($feed[1] ?? null) === vec[],
     'Eager through relationship',
@@ -346,16 +348,16 @@ async function integration(Lara\Database $db): Awaitable<void> {
   );
   $authors = await Models\Posts::loadAuthor($db, vec[$postRow]);
   check(($authors[1] ?? null) === $row, 'Batch belongs-to');
-  $byRating = Models\Posts::query($db)->eq(#rating, 1.25)
-    ->notEq(#rating, null)
-    ->between(#rating, 1.0, 2.0)
+  $byRating = Models\Posts::query($db)->where(#rating, 1.25)
+    ->where(#rating, null, \Lara\Comparison::NE)
+    ->whereBetween(#rating, 1.0, 2.0)
     ->whereIn(#rating, vec[null, 1.25]);
-  $ratingSql = $byRating->toSql();
+  $ratingSql = (clone $byRating)->toSql();
   check(
-    $ratingSql->bindings() === vec[1.25, 1.0, 2.0, null, 1.25],
+    (clone $ratingSql)->bindings() === vec[1.25, 1.0, 2.0, null, 1.25],
     'Nullable float bindings',
   );
-  check(await $byRating->count() === 1, 'Nullable float predicates');
+  check(await (clone $byRating)->count() === 1, 'Nullable float predicates');
   $author = await Models\Posts::author($db, $postRow);
   check(
     $postRow['rating'] === 1.25 && $author === $row,
@@ -366,7 +368,7 @@ async function integration(Lara\Database $db): Awaitable<void> {
       vec['First post'],
     'Has-many with typed filtering',
   );
-  $grouped = await Models\Users::loadPosts($db, await $users->get());
+  $grouped = await Models\Users::loadPosts($db, await (clone $users)->get());
   check(
     ($grouped[1] ?? null) === vec[$postRow] && ($grouped[2] ?? null) === vec[],
     'Eager-loaded relationships',
@@ -382,16 +384,16 @@ async function integration(Lara\Database $db): Awaitable<void> {
     'Post upsert',
   );
   check(
-    await Models\Posts::query($db)->eq(#id, 21)
+    await Models\Posts::query($db)->where(#id, 21)
       ->update(shape('rating' => null)) ===
       1,
     'Nullable update',
   );
   check(
-    await Models\Posts::query($db)->eq(#id, 21)->delete() === 1,
+    await Models\Posts::query($db)->where(#id, 21)->delete() === 1,
     'Delete post',
   );
-  $page = await $users->orderBy(#id)->paginate(2, 2);
+  $page = await (clone $users)->orderBy(#id)->paginate(2, 2);
   check(
     $page['total'] === 3 &&
       $page['last_page'] === 2 &&
@@ -399,7 +401,7 @@ async function integration(Lara\Database $db): Awaitable<void> {
     'Pagination',
   );
   $nav = new Lara\Pagination(
-    new Lara\Request(
+    new \Illuminate\Http\Request(
       'GET',
       '/users',
       '',
@@ -410,17 +412,19 @@ async function integration(Lara\Database $db): Awaitable<void> {
     'p',
     true,
   );
-  $simple = await $users->orderBy(#id)->simplePaginate($nav->number(), 2);
+  $simple =
+    await (clone $users)->orderBy(#id)->simplePaginate($nav->number(), 2);
   check(
     !$simple['has_more'] &&
       $simple['data'][0]['id'] === 3 &&
       $nav->url(1) === '/users?sort=id&p=1',
     'Simple page and query links',
   );
-  $ordered = $users->orderBy(#name)->orderBy(#id, Lara\Direction::DESC);
-  $first = await $ordered->cursorPaginate(2);
-  $second = await $ordered->cursorPaginate(2, $first['next_cursor']);
-  $again = await $ordered->cursorPaginate(2, $second['previous_cursor']);
+  $ordered = (clone $users)->orderBy(#name)->orderBy(#id, Lara\Direction::DESC);
+  $first = await (clone $ordered)->cursorPaginate(2);
+  $second = await (clone $ordered)->cursorPaginate(2, $first['next_cursor']);
+  $again =
+    await (clone $ordered)->cursorPaginate(2, $second['previous_cursor']);
   check(
     $first['previous_cursor'] is null &&
       $second['next_cursor'] is null &&
@@ -429,7 +433,7 @@ async function integration(Lara\Database $db): Awaitable<void> {
     'Bidirectional compound cursor',
   );
   $ids = new Vector<int>(vec[]);
-  await $users->orderBy(#name)
+  await (clone $users)->orderBy(#name)
     ->chunkById(1, async $chunk ==> {
       $ids->add($chunk[0]['id']);
     });
@@ -437,66 +441,90 @@ async function integration(Lara\Database $db): Awaitable<void> {
     vec($ids) === vec[1, 2, 3],
     'Keyset iteration takes precedence over prior order',
   );
-  $branch = $users->whereIn(#id, vec[2, 3])
-    ->between(#score, 0, 5)
-    ->anyOf($q ==> $q->like(#name, 'Tw%')->eq(#name, 'Three'))
+  $branch = (clone $users)->whereIn(#id, vec[2, 3])
+    ->whereBetween(#score, 0, 5)
+    ->anyOf($q ==> (clone $q)->whereLike(#name, 'Tw%')->where(#name, 'Three'))
     ->orderBy(#id, Lara\Direction::DESC);
-  $sql = $branch->limit(1)->toSql();
+  $sql = (clone $branch)->limit(1)->toSql();
   check(
-    $sql->bindings() === vec[2, 3, 0, 5, 'Tw%', 'Three', 1] &&
-      Str\contains($sql->text(), '(`name` LIKE ? OR `name` = ?)'),
+    (clone $sql)->bindings() === vec[2, 3, 0, 5, 'Tw%', 'Three', 1] &&
+      Str\contains((clone $sql)->text(), '(`name` LIKE ? OR `name` = ?)'),
     'SQL and bindings',
   );
   check(
-    await $branch->pluck(#id) === vec[3, 2],
+    await (clone $branch)->pluck(#id) === vec[3, 2],
     'Typed pluck, grouping and ordering',
   );
-  check(await $users->whereIn(#id, vec[])->count() === 0, 'Empty IN');
+  check(await (clone $users)->whereIn(#id, vec[])->count() === 0, 'Empty IN');
   check(
-    await $users->eq(#name, "O'Brien")->count() === 1,
+    await (clone $users)->where(#name, "O'Brien")->count() === 1,
     'Quoted string equality',
   );
-  check(await $users->eq(#bio, null)->count() === 3, 'NULL equality');
-  check(await $users->eq(#name, "x' OR 1=1 --")->count() === 0, 'Bound value');
   check(
-    await $users->notEq(#name, 'Two')->lt(#id, 3)->count() === 1,
+    await (clone $users)->where(#bio, null)->count() === 3,
+    'NULL equality',
+  );
+  check(
+    await (clone $users)->where(#name, "x' OR 1=1 --")->count() === 0,
+    'Bound value',
+  );
+  check(
+    await (clone $users)->where(#name, 'Two', \Lara\Comparison::NE)
+      ->where(#id, 3, \Lara\Comparison::LT)
+      ->count() ===
+      1,
     'Comparison',
   );
   check(
-    await $users->pageAfter(1, 1)->getSummary() ===
+    await (clone $users)->pageAfter(1, 1)->getSummary() ===
       vec[shape('id' => 2, 'name' => 'Two')],
     'Keyset projection',
   );
-  check(await $users->limit(0)->first() is null, 'Empty first');
-  check(await $users->eq(#id, 1)->update(shape('score' => 7)) === 1, 'Update');
+  check(
+    await (clone $users)->limit(0)->first() is nonnull,
+    'First applies its own limit',
+  );
+  check(
+    await (clone $users)->where(#id, 1)->update(shape('score' => 7)) === 1,
+    'Update',
+  );
   check(
     await Models\Users::upsert($db, $alice, shape('score' => 9)) > 0,
     'Upsert',
   );
   check(
-    await $users->eq(#score, 9)->pluck(#name) === vec["O'Brien"],
+    await (clone $users)->where(#score, 9)->pluck(#name) === vec["O'Brien"],
     'Conflict payload',
   );
   try {
-    await $users->delete();
-    throw new \RuntimeException('Expected unfiltered delete to fail');
-  } catch (\HH\InvariantException $_) {
+    await $db->transaction(async $tx ==> {
+      check(
+        await Models\Users::query($tx)->delete() === 3,
+        'Unfiltered deletes are allowed',
+      );
+      throw new \DomainException('Restore fixture');
+    });
+  } catch (\DomainException $_) {
   }
   try {
     await $db->transaction(async $tx ==> {
-      await Models\Users::query($tx)->eq(#id, 1)
+      await Models\Users::query($tx)->where(#id, 1)
         ->update(shape('name' => 'rolled back'));
       throw new \DomainException('rollback');
     });
     throw new \RuntimeException('Expected rollback');
   } catch (\DomainException $_) {
   }
-  check(await $users->eq(#id, 1)->pluck(#name) === vec["O'Brien"], 'Rollback');
-  // A statement failure poisons the transaction even if the callback catches it.
+  check(
+    await (clone $users)->where(#id, 1)->pluck(#name) === vec["O'Brien"],
+    'Rollback',
+  );
+  // A caught statement failure does not prevent a successful callback from committing.
   $failed = false;
   try {
     await $db->transaction(async $tx ==> {
-      await Models\Users::query($tx)->eq(#id, 1)->update(shape('score' => 99));
+      await Models\Users::query($tx)->where(#id, 1)
+        ->update(shape('score' => 99));
       try {
         await Models\Users::insert($tx, $alice);
       } catch (\Exception $_) {
@@ -505,8 +533,12 @@ async function integration(Lara\Database $db): Awaitable<void> {
   } catch (\Exception $_) {
     $failed = true;
   }
-  $afterFailure = await $users->eq(#id, 1)->pluck(#score);
-  check($failed && $afterFailure === vec[9], 'Failed statement must roll back');
+  $afterFailure = await (clone $users)->where(#id, 1)->pluck(#score);
+  check(
+    !$failed && $afterFailure === vec[99],
+    'Caught statement error permits commit',
+  );
+  await Models\Users::query($db)->where(#id, 1)->update(shape('score' => 9));
   $expired = await $db->transaction(async $tx ==> $tx);
   try {
     await Models\Users::find($expired, 1);
@@ -527,18 +559,24 @@ async function integration(Lara\Database $db): Awaitable<void> {
     throw new \LogicException('Expected bulk field mismatch');
   } catch (\HH\InvariantException $_) {
   }
-  check(await $users->count() === 3, 'Rejected batch must leave no rows');
+  check(
+    await (clone $users)->count() === 3,
+    'Rejected batch must leave no rows',
+  );
   // The outside query must queue behind the whole transaction.
   concurrent {
     $affected = await $db->transaction(async $tx ==> {
-      $q = Models\Users::query($tx)->eq(#id, 2);
+      $q = Models\Users::query($tx)->where(#id, 2);
       if ($tx->dialect() === Lara\Dialect::MYSQL) {
-        check(await $q->forUpdate()->first() is nonnull, 'Locking read');
+        check(
+          await (clone $q)->lockForUpdate()->first() is nonnull,
+          'Locking read',
+        );
       }
       await \HH\Asio\usleep(10000);
-      return await $q->update(shape('score' => 15));
+      return await (clone $q)->update(shape('score' => 15));
     });
-    $scores = await $users->eq(#id, 2)->pluck(#score);
+    $scores = await (clone $users)->where(#id, 2)->pluck(#score);
   }
   check(
     $affected === 1 && $scores === vec[15],
@@ -562,13 +600,14 @@ async function integration(Lara\Database $db): Awaitable<void> {
     );
     await $query;
   }
-  check(await $users->eq(#id, 3)->delete() === 1, 'Delete');
+  check(await (clone $users)->where(#id, 3)->delete() === 1, 'Delete');
   $app = \App\application($db);
   $r = await $app->handle(
-    new Lara\Request(
+    new \Illuminate\Http\Request(
       'POST',
       '/users',
       '{"id":4,"name":"Four","email":"four@example.org"}',
+      dict['content-type' => 'application/json'],
     ),
   );
   check(
@@ -576,7 +615,7 @@ async function integration(Lara\Database $db): Awaitable<void> {
       ($r->headers['X-Content-Type-Options'] ?? null) === 'nosniff',
     'Form and middleware',
   );
-  $found = await $app->handle(new Lara\Request('GET', '/users/4'));
+  $found = await $app->handle(new \Illuminate\Http\Request('GET', '/users/4'));
   check(
     $found->status === 200 && $found->body === $r->body,
     'Typed route model binding',
@@ -591,7 +630,8 @@ async function integration(Lara\Database $db): Awaitable<void> {
       tuple('GET', '/users', '', 200),
     ] as list($method, $path, $body, $status)
   ) {
-    $response = await $app->handle(new Lara\Request($method, $path, $body));
+    $response =
+      await $app->handle(new \Illuminate\Http\Request($method, $path, $body));
     check(
       $response->status === $status,
       $method.' '.$path.' expected '.(string)$status,
@@ -599,7 +639,9 @@ async function integration(Lara\Database $db): Awaitable<void> {
   }
 }
 
-async function morph_contract(Lara\Database $db): Awaitable<void> {
+async function morph_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   await $db->execute(Lara\Sql::raw(
     'CREATE TEMPORARY TABLE notes (id BIGINT NOT NULL PRIMARY KEY, body VARCHAR(255) NOT NULL, subject_type VARCHAR(40), subject_id BIGINT, CHECK ((subject_type IS NULL) = (subject_id IS NULL)))',
   ));
@@ -644,36 +686,36 @@ async function morph_contract(Lara\Database $db): Awaitable<void> {
       $top_posts === dict[1 => $top_post, 2 => null],
     'One-of-many selects one ordered row per parent with stable tie-breaking',
   );
-  $post_query = Models\Posts::query($db)->eq(#user_id, 1);
+  $post_query = Models\Posts::query($db)->where(#user_id, 1);
   check(
-    await $post_query->countDistinct(#rating) === 1,
+    await (clone $post_query)->countDistinct(#rating) === 1,
     'Distinct non-null ratings',
   );
   check(
-    (float)(await $post_query->sum(#rating)) === 9.0,
+    (float)(await (clone $post_query)->sum(#rating)) === 9.0,
     'Sum nullable rating',
   );
   check(
-    await $post_query->average(#rating) === 4.5,
+    await (clone $post_query)->average(#rating) === 4.5,
     'Average excludes NULL values',
   );
   check(
-    await $post_query->min(#title) === 'Highest rated',
+    await (clone $post_query)->min(#title) === 'Highest rated',
     'Typed textual minimum',
   );
-  check(await $post_query->max(#id) === 22, 'Typed integer maximum');
-  $exists = await $post_query->exists();
-  $zero_exists = await $post_query->limit(0)->exists();
+  check(await (clone $post_query)->max(#id) === 22, 'Typed integer maximum');
+  $exists = await (clone $post_query)->exists();
+  $zero_exists = await (clone $post_query)->limit(0)->exists();
   check($exists && !$zero_exists, 'Existence obeys zero limit');
-  $empty_query = $post_query->eq(#id, -1);
-  $empty_sum = await $empty_query->sum(#rating);
-  $empty_average = await $empty_query->average(#rating);
+  $empty_query = (clone $post_query)->where(#id, -1);
+  $empty_sum = await (clone $empty_query)->sum(#rating);
+  $empty_average = await (clone $empty_query)->average(#rating);
   check($empty_sum === 0 && $empty_average is null, 'Empty aggregate defaults');
   $stats = await Models\Users::summarizePosts(
     $db,
     vec[$author, $user],
     Models\PostsFields#rating,
-    $query ==> $query->gt(#id, 2),
+    $query ==> (clone $query)->where(#id, 2, \Lara\Comparison::GT),
   );
   $author_stats = $stats[1] ?? null;
   $user_stats = $stats[2] ?? null;
@@ -756,36 +798,36 @@ async function morph_contract(Lara\Database $db): Awaitable<void> {
   );
   $query = Models\Notes::query($db)->orderBy(#id);
   check(
-    await $query->hasSubject()->pluck(#id) === vec[1, 2],
+    await (clone $query)->hasSubject()->pluck(#id) === vec[1, 2],
     'Filter to notes with existing parents',
   );
   check(
-    await $query->doesntHaveSubject()->pluck(#id) === vec[3, 4],
+    await (clone $query)->doesntHaveSubject()->pluck(#id) === vec[3, 4],
     'Orphaned and unassigned notes both have missing parents',
   );
   check(
-    await $query->whereSubject($member_parent)->pluck(#id) === vec[2],
+    await (clone $query)->whereSubject($member_parent)->pluck(#id) === vec[2],
     'Match a specific parent and alias',
   );
   check(
-    await $query->whereSubject(null)->pluck(#id) === vec[4],
+    await (clone $query)->whereSubject(null)->pluck(#id) === vec[4],
     'Match unassigned notes',
   );
   check(
-    await $query->whereSubjectPost(
-      $parent_query ==> $parent_query->eq(#title, 'Shared key')->limit(1),
+    await (clone $query)->whereSubjectPost(
+      $parent_query ==> $parent_query->where(#title, 'Shared key')->limit(1),
     )
       ->pluck(#id) ===
       vec[1],
     'Filter by typed parent fields with a limited related query',
   );
-  $combined = $query->anyOf(
+  $combined = (clone $query)->anyOf(
     $branch ==> $branch
-      ->whereSubjectPost($p ==> $p->eq(#title, 'No matching post'))
-      ->whereSubjectMember($m ==> $m->eq(#name, 'Two')),
+      ->whereSubjectPost($p ==> $p->where(#title, 'No matching post'))
+      ->whereSubjectMember($m ==> $m->where(#name, 'Two')),
   );
   check(
-    await $combined->pluck(#id) === vec[2],
+    await (clone $combined)->pluck(#id) === vec[2],
     'Combining aliases preserves filters on each branch',
   );
   check(
@@ -806,7 +848,7 @@ async function morph_contract(Lara\Database $db): Awaitable<void> {
     'One-to-one eager query matches single lookup',
   );
   check(
-    await Models\Notes::query($db)->eq(#id, 2)
+    await Models\Notes::query($db)->where(#id, 2)
       ->update(Models\Notes::subjectChanges($post_parent)) ===
       1,
     'Associate notes with a new subject',
@@ -817,7 +859,7 @@ async function morph_contract(Lara\Database $db): Awaitable<void> {
     'Reassign typed parent',
   );
   check(
-    await Models\Notes::query($db)->eq(#id, 2)
+    await Models\Notes::query($db)->where(#id, 2)
       ->update(Models\Notes::subjectChanges(null)) ===
       1,
     'Dissociate note',
@@ -839,14 +881,16 @@ async function morph_contract(Lara\Database $db): Awaitable<void> {
   });
   check($ids->value === vec[1, 2, 3, 4], 'All notes in primary-key batches');
   check(
-    await Models\Notes::query($db)->gt(#id, 0)->delete() === 4,
+    await Models\Notes::query($db)->where(#id, 0, \Lara\Comparison::GT)
+      ->delete() ===
+      4,
     'Delete notes',
   );
   await json_query_contract($db);
 }
 
 async function morph_links(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Models\NotesRow $note,
   Models\PostsRow $post,
   Models\UsersRow $user,
@@ -917,10 +961,12 @@ async function morph_links(
   );
 }
 
-async function json_query_contract(Lara\Database $db): Awaitable<void> {
+async function json_query_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $posts = Models\Posts::query($db);
   check(
-    await $posts->eq(#id, 2)
+    await (clone $posts)->where(#id, 2)
       ->update(shape(
         'metadata' =>
           '{"active":true,"size":3,"codes":["en","de",false,null,3],"some.key":{"flag":null}}',
@@ -929,54 +975,59 @@ async function json_query_contract(Lara\Database $db): Awaitable<void> {
     'Store JSON metadata',
   );
   check(
-    await $posts->eq(#id, 21)
+    await (clone $posts)->where(#id, 21)
       ->update(shape(
         'metadata' => '{"active":false,"size":"3","codes":"en","other":null}',
       )) ===
       1,
     'Store string-typed JSON values',
   );
-  $ordered = $posts->orderBy(#id);
+  $ordered = (clone $posts)->orderBy(#id);
   check(
-    await $ordered->whereJsonEq(#metadata, vec['size'], 3)->pluck(#id) ===
+    await (clone $ordered)->whereJsonEq(#metadata, vec['size'], 3)
+      ->pluck(#id) ===
       vec[2],
     'JSON numbers differ from text',
   );
   check(
-    await $ordered->whereJsonEq(#metadata, vec['size'], '3')->pluck(#id) ===
+    await (clone $ordered)->whereJsonEq(#metadata, vec['size'], '3')
+      ->pluck(#id) ===
       vec[21],
     'JSON text differs from numbers',
   );
   check(
-    await $ordered->whereJsonEq(#metadata, vec['active'], true)->pluck(#id) ===
+    await (clone $ordered)->whereJsonEq(#metadata, vec['active'], true)
+      ->pluck(#id) ===
       vec[2],
     'JSON booleans compare by type',
   );
   check(
-    await $ordered->whereJsonEq(#metadata, vec['codes', 1], 'de')
+    await (clone $ordered)->whereJsonEq(#metadata, vec['codes', 1], 'de')
       ->pluck(#id) ===
       vec[2],
     'Extract an array member by index',
   );
   check(
-    await $ordered->whereJsonEq(#metadata, vec['some.key', 'flag'], null)
+    await (clone $ordered)
+      ->whereJsonEq(#metadata, vec['some.key', 'flag'], null)
       ->pluck(#id) ===
       vec[2],
     'JSON null differs from a missing key and dots in names remain literal',
   );
   check(
-    await $ordered->whereJsonHasKey(#metadata, vec['other'])->pluck(#id) ===
+    await (clone $ordered)->whereJsonHasKey(#metadata, vec['other'])
+      ->pluck(#id) ===
       vec[21],
     'Present JSON null counts as a present key',
   );
   check(
-    await $ordered->whereJsonHasKey(#metadata, vec['other'], false)
+    await (clone $ordered)->whereJsonHasKey(#metadata, vec['other'], false)
       ->pluck(#id) ===
       vec[2, 22],
     'Detect missing keys in values and SQL NULL columns',
   );
   check(
-    await $ordered->whereJsonContains(
+    await (clone $ordered)->whereJsonContains(
       #metadata,
       vec['codes'],
       vec['en', 'de', false, null, 3],
@@ -986,7 +1037,8 @@ async function json_query_contract(Lara\Database $db): Awaitable<void> {
     'Require all scalar values in a JSON array',
   );
   check(
-    await $ordered->whereJsonContains(#metadata, vec['codes'], vec['en'], false)
+    await (clone $ordered)
+      ->whereJsonContains(#metadata, vec['codes'], vec['en'], false)
       ->pluck(#id) ===
       vec[21, 22],
     'Exclude matches without dropping non-arrays or SQL NULL',
@@ -999,27 +1051,29 @@ async function json_query_contract(Lara\Database $db): Awaitable<void> {
     'Array length filter',
   );
   check(
-    await $ordered->pluckJson(#metadata, vec['active']) ===
+    await (clone $ordered)->pluckJson(#metadata, vec['active']) ===
       vec[true, false, null],
     'Projected booleans and absent JSON values retain their native types',
   );
   check(
-    await $ordered->pluckJson(#metadata, vec['codes']) ===
+    await (clone $ordered)->pluckJson(#metadata, vec['codes']) ===
       vec[vec['en', 'de', false, null, 3], 'en', null],
     'Project structured JSON and strings',
   );
   check(
-    await $ordered->whereJsonIn(#metadata, vec['size'], vec[3, '3'])
+    await (clone $ordered)->whereJsonIn(#metadata, vec['size'], vec[3, '3'])
       ->pluck(#id) ===
       vec[2, 21],
     'Match JSON values from a type-aware list',
   );
   check(
-    await $posts->eq(#id, 22)->update(shape('metadata' => '{"size":10}')) === 1,
+    await (clone $posts)->where(#id, 22)
+      ->update(shape('metadata' => '{"size":10}')) ===
+      1,
     'Create another numeric JSON sort value',
   );
   check(
-    await $posts->whereJsonIn(#metadata, vec['size'], vec[3, 10])
+    await (clone $posts)->whereJsonIn(#metadata, vec['size'], vec[3, 10])
       ->orderByJson(#metadata, vec['size'], Lara\Direction::DESC)
       ->orderBy(#id)
       ->pluck(#id) ===
@@ -1033,8 +1087,10 @@ async function run_integration(): Awaitable<void> {
   if (\App\setting('DB_CONNECTION', 'sqlite') === 'mysql')
     $db = await \App\connect();
   else
-    $db =
-      await Lara\SqliteDriver::connect(':memory:', '/unused/no-hhvm-worker');
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+      ':memory:',
+      '/unused/no-hhvm-worker',
+    );
   try {
     await integration($db);
     await morph_contract($db);

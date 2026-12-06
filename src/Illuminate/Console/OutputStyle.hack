@@ -1,0 +1,394 @@
+namespace Illuminate\Console;
+
+use namespace HH\Lib\{C, IO, OS, Str, Vec};
+final class OutputStyle {
+  private IO\BufferedReader $input;
+  private \Lara\SerialQueue $writes;
+  private \Illuminate\Support\Defer\DeferredCallbackCollection $deferred;
+  private ?\Lara\ConsoleProgress $progress = null;
+  private ?\Lara\TickScope $scope = null;
+  private bool $drawn = false;
+  private bool $scripted = false;
+  public function __construct(
+    IO\ReadHandle $input,
+    private IO\WriteHandle $output,
+    private IO\WriteHandle $errors,
+    public bool $interactive,
+    public int $verbosity = 0,
+    private bool $terminalOutput = false,
+    private ?OS\FileDescriptor $terminalInput = null,
+  ) {
+    $this->input = new IO\BufferedReader($input);
+    $this->writes = new \Lara\SerialQueue();
+    $this->deferred =
+      new \Illuminate\Support\Defer\DeferredCallbackCollection();
+  }
+  public static function terminal(): \Illuminate\Console\OutputStyle {
+    $terminalInput = self::isTerminal(OS\stdin<>) ? OS\stdin() : null;
+    return new \Illuminate\Console\OutputStyle(
+      IO\request_input(),
+      IO\request_output(),
+      IO\request_errorx(),
+      $terminalInput is nonnull,
+      0,
+      self::isTerminal(OS\stdout<>) && \getenv('TERM') !== 'dumb',
+      $terminalInput,
+    );
+  }
+
+  public static function scripted(
+    IO\MemoryHandle $input,
+    IO\MemoryHandle $output,
+    IO\MemoryHandle $errors,
+    bool $interactive,
+  ): \Illuminate\Console\OutputStyle {
+    $io = new \Illuminate\Console\OutputStyle(
+      $input,
+      $output,
+      $errors,
+      $interactive,
+    );
+    $io->scripted = true;
+    return $io;
+  }
+
+  private static function isTerminal(
+    (function(): OS\FileDescriptor) $descriptor,
+  ): bool {
+    try {
+      return OS\isatty($descriptor());
+    } catch (OS\ErrnoException $error) {
+      if ($error->getErrno() !== OS\Errno::EBADF) throw $error;
+      return false;
+    }
+  }
+  public function settings(
+    bool $unattended,
+    int $verbosity,
+  ): \Illuminate\Console\OutputStyle {
+    $next = clone $this;
+    if ($unattended) $next->interactive = false;
+    $next->verbosity = $verbosity;
+    $next->deferred =
+      new \Illuminate\Support\Defer\DeferredCallbackCollection();
+    return $next;
+  }
+  public function deferred(
+  ): \Illuminate\Support\Defer\DeferredCallbackCollection {
+    return $this->deferred;
+  }
+  public function withScope(\Lara\TickScope $scope): this {
+    $next = clone $this;
+    $next->scope = $scope;
+    return $next;
+  }
+  public async function out(string $bytes, int $minimum = 0): Awaitable<void> {
+    if ($this->verbosity >= $minimum)
+      await $this->writes->run(async () ==> {
+        $active = $this->progress;
+        if (!$this->drawn || $active is null) {
+          await $this->output->writeAllAsync($bytes);
+          return;
+        }
+        $line = Str\ends_with($bytes, "\n") ? $bytes : $bytes."\n";
+        await $this->output->writeAllAsync("\r\x1b[K".$line.$active->frame());
+      });
+  }
+  public function line(string $message, int $minimum = 0): Awaitable<void> {
+    return $this->out($message."\n", $minimum);
+  }
+  public function error(string $message): Awaitable<void> {
+    return $this->writes->run(async () ==> {
+      $active = $this->progress;
+      if ($this->drawn) await $this->output->writeAllAsync("\r\x1b[K");
+      await $this->errors->writeAllAsync($message."\n");
+      if ($this->drawn && $active is nonnull)
+        await $this->output->writeAllAsync($active->frame());
+    });
+  }
+
+  private function redrawProgress(): Awaitable<void> {
+    return $this->writes->run(async () ==> {
+      $active = $this->progress;
+      if (!$this->terminalOutput || $this->verbosity < 0 || $active is null)
+        return;
+      await $this->output->writeAllAsync("\r\x1b[K".$active->frame());
+      $this->drawn = true;
+    });
+  }
+
+  private function finishProgress(string $message): Awaitable<void> {
+    return $this->writes->run(async () ==> {
+      $prefix = $this->drawn ? "\r\x1b[K" : '';
+      $this->drawn = false;
+      $this->progress = null;
+      if ($this->verbosity >= 0)
+        await $this->output->writeAllAsync($prefix.$message."\n");
+    });
+  }
+
+  private async function beginProgress(
+    ?int $total,
+    string $label,
+  ): Awaitable<\Lara\ConsoleProgress> {
+    invariant($this->progress is null, 'A progress display is already active');
+    $progress = new \Lara\ConsoleProgress(
+      $total,
+      $label,
+      () ==> $this->redrawProgress(),
+      (string $message) ==> $this->finishProgress($message),
+    );
+    $this->progress = $progress;
+    await $this->redrawProgress();
+    return $progress;
+  }
+
+  public function progress(
+    int $total,
+    string $label,
+  ): Awaitable<\Lara\ConsoleProgress> {
+    return $this->beginProgress($total, $label);
+  }
+
+  public function spinner(string $label): Awaitable<\Lara\ConsoleProgress> {
+    return $this->beginProgress(null, $label);
+  }
+
+  public async function progressEach<T>(
+    vec<T> $items,
+    string $label,
+    (function(T, \Lara\ConsoleProgress): Awaitable<void>) $work,
+  ): Awaitable<void> {
+    $display = await $this->progress(C\count($items), $label);
+    try {
+      foreach ($items as $item) {
+        await $work($item, $display);
+        await $display->advance(1);
+      }
+    } catch (\Throwable $error) {
+      await $display->finish($label.' failed');
+      throw $error;
+    }
+    await $display->finish($label.' complete');
+  }
+
+  public async function spin<T>(
+    string $label,
+    (function(): Awaitable<T>) $work,
+  ): Awaitable<T> {
+    $display = await $this->spinner($label);
+    $timer = new \Lara\TaskContext();
+    $animation = async {
+      if (!$this->terminalOutput || $this->verbosity < 0) return;
+      try {
+        while (true) {
+          await $timer->pause(90);
+          await $display->advance(0);
+        }
+      } catch (\Lara\TaskCancelled $_) {
+      }
+    };
+    $invocation = async {
+      return await $work();
+    };
+    $outcome = null;
+    try {
+      $outcome = await \HH\Asio\wrap($invocation);
+    } finally {
+      $timer->cancel();
+      try {
+        await $animation;
+      } finally {
+        $state = $outcome?->isSucceeded() === true ? ' complete' : ' failed';
+        await $display->finish($label.$state);
+      }
+    }
+    return $outcome->getResult();
+  }
+
+  public async function readLine(): Awaitable<?string> {
+    $line = await $this->input->readLineAsync();
+    return $line is null ? null : Str\strip_suffix($line, "\r");
+  }
+  public function ask(
+    string $question,
+    ?string $default = null,
+    ?(function(string): ?string) $validate = null,
+  ): Awaitable<string> {
+    return $this->prompt($question, $default, $validate, false);
+  }
+
+  public async function secret(
+    string $question,
+    ?string $default = null,
+    ?(function(string): ?string) $validate = null,
+  ): Awaitable<string> {
+    if (!$this->interactive || $this->scripted)
+      return await $this->prompt($question, $default, $validate, true);
+    $terminal = $this->terminalInput;
+    if ($terminal is null || !OS\isatty($terminal))
+      throw
+        new \Lara\CommandUsageError('A terminal is required to enter a secret');
+    return await \Lara\TerminalSecret::read(
+      $terminal,
+      () ==> $this->prompt($question, $default, $validate, true),
+    );
+  }
+
+  private async function prompt(
+    string $question,
+    ?string $default,
+    ?(function(string): ?string) $validate,
+    bool $hidden,
+  ): Awaitable<string> {
+    while (true) {
+      $answer = $default;
+      if ($this->interactive) {
+        if ($hidden) {
+          await $this->output->writeAllAsync($question.' ');
+          $line = await $this->readSecret();
+          await $this->output->writeAllAsync("\n");
+        } else {
+          await $this->output->writeAllAsync(
+            $question.($default is null ? '' : ' ['.$default.']').' ',
+          );
+          $line = await $this->readLine();
+        }
+        if ($line is null)
+          throw new \Lara\CommandUsageError('Input ended at '.$question);
+        if ($line !== '') $answer = $line;
+      }
+      $error = $answer is null
+        ? 'An answer is required'
+        : ($validate is null ? null : $validate($answer));
+      if ($error is null && $answer is nonnull) return $answer;
+      if (!$this->interactive)
+        throw new \Lara\CommandUsageError(
+          $question.' '.($error ?? 'Invalid answer'),
+        );
+      await $this->error($error ?? 'Invalid answer');
+    }
+  }
+
+  private async function readSecret(): Awaitable<?string> {
+    $scope = $this->scope;
+    $timeout = $scope is null ? null : 250000000;
+    $line = '';
+    while ($scope is null || $scope->running()) {
+      try {
+        $byte = await $this->input->readByteAsync($timeout);
+        if ($scope is nonnull && !$scope->running()) break;
+        if ($byte === "\n") return Str\strip_suffix($line, "\r");
+        $line .= $byte;
+      } catch (OS\ErrnoException $error) {
+        if ($error->getErrno() === OS\Errno::EPIPE)
+          return $line === '' ? null : Str\strip_suffix($line, "\r");
+        if (
+          $error->getErrno() !== OS\Errno::ETIMEDOUT &&
+          $error->getErrno() !== OS\Errno::EAGAIN
+        ) throw $error;
+      }
+    }
+    throw new \Lara\ConsolePromptCancelled();
+  }
+  public function choice(
+    string $question,
+    vec<string> $choices,
+    ?string $default = null,
+  ): Awaitable<string> {
+    invariant(!C\is_empty($choices), 'Empty choice list');
+    return $this->ask(
+      $question.' ('.Str\join($choices, '/').')',
+      $default,
+      $answer ==>
+        C\contains($choices, $answer) ? null : 'Select a listed value',
+    );
+  }
+  public async function select<T as arraykey>(
+    string $question,
+    vec<\Lara\ConsoleItem<T>> $items,
+    ?T $default = null,
+  ): Awaitable<T> {
+    return C\firstx(
+      await $this->selectItems(
+        $question,
+        $items,
+        $default is null ? keyset[] : keyset[$default],
+        false,
+        true,
+      ),
+    );
+  }
+
+  public function multiSelect<T as arraykey>(
+    string $question,
+    vec<\Lara\ConsoleItem<T>> $items,
+    keyset<T> $defaults,
+    bool $required,
+  ): Awaitable<vec<T>> {
+    return $this->selectItems($question, $items, $defaults, true, $required);
+  }
+
+  private async function selectItems<T as arraykey>(
+    string $question,
+    vec<\Lara\ConsoleItem<T>> $items,
+    keyset<T> $defaults,
+    bool $multiple,
+    bool $required,
+  ): Awaitable<vec<T>> {
+    invariant($items !== vec[], 'Empty choice list');
+    $options = dict[];
+    $allowed = keyset[];
+    $marked = vec[];
+    $lines = vec[$question];
+    foreach ($items as $position => $item) {
+      $number = (string)($position + 1);
+      $value = $item['value'];
+      invariant(!C\contains($allowed, $value), 'Duplicate menu value');
+      $allowed[] = $value;
+      $options[$number] = $value;
+      if (C\contains($defaults, $value)) $marked[] = $number;
+      $hint = $item['hint'] ?? '';
+      $lines[] = $number.'. '.$item['label'].($hint === '' ? '' : ' - '.$hint);
+    }
+    invariant(
+      C\count($marked) === C\count($defaults),
+      'Menu defaults must be listed values',
+    );
+    $entry = $multiple ? 'Enter comma-separated numbers' : 'Enter a number';
+    $lines[] = $required ? $entry : $entry.' (enter - to select none)';
+    $fallback =
+      $marked !== vec[] ? Str\join($marked, ',') : ($required ? null : '-');
+    $decode = (string $text): ?vec<T> ==> {
+      if ($text === '-') return $required ? null : vec[];
+      $parts = Str\split($text, ',');
+      if (!$multiple && C\count($parts) !== 1) return null;
+      $selected = keyset[];
+      foreach ($parts as $part) {
+        $number = Str\trim($part);
+        if (!C\contains_key($options, $number)) return null;
+        $selected[] = $options[$number];
+      }
+      return Vec\filter($options, $value ==> C\contains($selected, $value));
+    };
+    $answer = await $this->ask(
+      Str\join($lines, "\n"),
+      $fallback,
+      (string $input) ==>
+        $decode($input) is nonnull ? null : 'Select a listed number',
+    );
+    return $decode($answer) as nonnull;
+  }
+
+  public async function confirm(
+    string $question,
+    bool $default = false,
+  ): Awaitable<bool> {
+    return await $this->choice(
+      $question,
+      vec['yes', 'no'],
+      $default ? 'yes' : 'no',
+    ) ===
+      'yes';
+  }
+}

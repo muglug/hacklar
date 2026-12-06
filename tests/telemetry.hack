@@ -5,10 +5,11 @@ use namespace Lara;
 
 <<__EntryPoint>>
 async function telemetry_tests(): Awaitable<void> {
-  $db = await Lara\SqliteDriver::connect(':memory:');
+  $db =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
     $lines = new \HH\Lib\Ref<vec<string>>(vec[]);
-    $logger = new Lara\Logger(Lara\LogLevel::INFO, $line ==> {
+    $logger = new \Illuminate\Log\Logger(Lara\LogLevel::INFO, $line ==> {
       $lines->value[] = $line;
     });
     $capture = new Lara\Testing\FakeHttpClient(
@@ -23,7 +24,8 @@ async function telemetry_tests(): Awaitable<void> {
       'larahack-integration',
       1.0,
     );
-    $app = Lara\Application::configure()->withTelemetry($telemetry)
+    $app = \Illuminate\Foundation\Application::configure()
+      ->withTelemetry($telemetry)
       ->withRouting(($routes, $_) ==> {
         $routes->get('/items/{id}', async $r ==> {
           $logger = $r->logger as nonnull;
@@ -36,7 +38,7 @@ async function telemetry_tests(): Awaitable<void> {
             $response = await (
               new Lara\TracedHttpClient($capture, $span)
             )->request('GET', 'https://example.org', dict[], null);
-            return new Lara\Response($response['status'], '');
+            return new \Illuminate\Http\Response($response['status'], '');
           } finally {
             $span->finish(dict[], false);
           }
@@ -49,7 +51,7 @@ async function telemetry_tests(): Awaitable<void> {
       'x-request-id' => 'request-42',
     ];
     $reply = await $app->handle(
-      new Lara\Request('GET', '/items/private-value', '', $headers),
+      new \Illuminate\Http\Request('GET', '/items/private-value', '', $headers),
     );
     invariant(
       ($reply->headers['X-Request-ID'] ?? null) === 'request-42',
@@ -79,7 +81,9 @@ async function telemetry_tests(): Awaitable<void> {
       );
     }
     $headers['traceparent'] = '00-'.$trace.'-'.$parent.'-00';
-    await $app->handle(new Lara\Request('GET', '/items/2', '', $headers));
+    await $app->handle(
+      new \Illuminate\Http\Request('GET', '/items/2', '', $headers),
+    );
     invariant(
       C\count($capture->sent()) === C\count($sent) + 1,
       'Unsampled parent propagates without export',

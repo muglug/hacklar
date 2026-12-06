@@ -18,15 +18,15 @@ function frontendInertia(): Lara\Inertia {
 }
 
 function frontendRoutes(
-  Lara\Router $routes,
+  \Illuminate\Routing\Router $routes,
   Lara\Executor $db,
   Lara\BrowserForm $form,
-  Lara\Sessions $sessions,
-  Lara\SessionGuard<BrowserUser> $browser,
-  Lara\Cache $cache,
+  \Illuminate\Session\Middleware\StartSession $sessions,
+  \Illuminate\Auth\SessionGuard<BrowserUser> $browser,
+  \Illuminate\Cache\Repository $cache,
 ): void {
   $inertia = frontendInertia();
-  $routes->on(
+  $routes->addRoute(
     Lara\Method::GET,
     '/build/{asset...}',
     async $r ==> $inertia->asset($r->parameters['asset'] ?? ''),
@@ -35,12 +35,13 @@ function frontendRoutes(
     '/app',
     'app.',
     vec[
-      (Lara\Request $r, Lara\Handler $next) ==> $sessions->handle($r, $next),
+      (\Illuminate\Http\Request $r, Lara\Handler $next) ==>
+        $sessions->handle($r, $next),
       Lara\Inertia::redirects<>,
     ],
     $routes ==> {
       $routes->get('/', async $r ==> {
-        $terms = $r->query['q'] ?? '';
+        $terms = $r->query('q');
         if (\HH\Lib\Str\length($terms) > 256)
           throw new Lara\HttpError(422, 'Search is limited to 256 bytes');
         $people = new Lara\InertiaProp(async () ==> {
@@ -73,7 +74,7 @@ function frontendRoutes(
         }
         return await $inertia->page($r, 'Directory', $props, 200, $form);
       });
-      $routes->on(Lara\Method::GET, '/users/{id}', async $r ==> {
+      $routes->addRoute(Lara\Method::GET, '/users/{id}', async $r ==> {
         $id = $r->parameters['id'] ?? '';
         $row = null;
         if ((string)(int)$id === $id)
@@ -94,7 +95,7 @@ function frontendRoutes(
 
 function inertiaErrors(
   Lara\Inertia $inertia,
-  Lara\ErrorHandler $errors,
+  \Illuminate\Foundation\Exceptions\Handler $errors,
   bool $debug,
 ): void {
   $errors->renderAsyncUsing(async ($r, $error, $status) ==> {

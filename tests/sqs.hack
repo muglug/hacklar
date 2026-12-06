@@ -5,9 +5,10 @@ use namespace Lara;
 
 <<__EntryPoint>>
 async function sqs_tests(): Awaitable<void> {
-  $db = await Lara\SqliteDriver::connect(':memory:');
+  $db =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
-    await Lara\Migrator::run($db, \App\migrations());
+    await \Illuminate\Database\Migrations\Migrator::run($db, \App\migrations());
     $jobs = \App\queueConnections()->open($db, 'sqs');
     $seen = new \HH\Lib\Ref<vec<string>>(vec[]);
     $fail = new \HH\Lib\Ref(true);
@@ -107,7 +108,7 @@ async function sqs_tests(): Awaitable<void> {
           '{"Successful":[{"Id":"a"}],"Failed":[{"Id":"b","Code":"BadEntry"}]}',
       );
     });
-    $batchFailure = new Lara\SqsQueue(
+    $batchFailure = new \Illuminate\Queue\SqsQueue(
       $db,
       $fake,
       'https://sqs.example',
@@ -150,7 +151,7 @@ async function sqs_tests(): Awaitable<void> {
       );
       return shape('status' => 200, 'body' => '');
     });
-    $purge = new Lara\SqsQueue(
+    $purge = new \Illuminate\Queue\SqsQueue(
       $db,
       $purgePeer,
       'https://sqs.example',

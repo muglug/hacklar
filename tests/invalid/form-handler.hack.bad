@@ -1,7 +1,8 @@
-function wrong_form(\Lara\Router $router): void {
+function wrong_form(\Illuminate\Routing\Router $router): void {
   $router->postForm(
     '/users',
     new \App\CreateUser(),
-    async (\Lara\Request $_, int $id) ==> \Lara\Response::json($id),
+    async (\Illuminate\Http\Request $_, int $id) ==>
+      \Illuminate\Http\Response::json($id),
   );
 }

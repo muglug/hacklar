@@ -8,7 +8,10 @@ use type HH\Lib\Ref;
 async function schedule_lifecycle_tests(): Awaitable<void> {
   $db = await \App\connect(null, ':memory:');
   try {
-    await Lara\Migrator::run($db, \App\migrations($db->dialect()));
+    await \Illuminate\Database\Migrations\Migrator::run(
+      $db,
+      \App\migrations($db->dialect()),
+    );
     await lifecycle_contract($db);
     await legacy_schedule_tick($db);
     if ($db->dialect() === Lara\Dialect::SQLITE)
@@ -18,9 +21,11 @@ async function schedule_lifecycle_tests(): Awaitable<void> {
   }
 }
 
-async function lifecycle_contract(Lara\Database $db): Awaitable<void> {
+async function lifecycle_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $now = 1704725100;
-  $events = new Lara\Events<Lara\ScheduleEvent>();
+  $events = new \Illuminate\Events\Dispatcher<Lara\ScheduleEvent>();
   $plan = new Lara\SchedulePlan($events);
   $jobs = new Lara\JobQueue($db);
   $journal = new Ref(vec[]);
@@ -192,7 +197,11 @@ async function lifecycle_contract(Lara\Database $db): Awaitable<void> {
     },
     shape('overlap_ttl' => 60),
   );
-  $lock = await Lara\CacheLock::acquire($db, 'schedule:lifecycle-overlap', 60);
+  $lock = await \Illuminate\Cache\Lock::acquire(
+    $db,
+    'schedule:lifecycle-overlap',
+    60,
+  );
   invariant($lock is nonnull, 'Fixture has an active overlap lock');
   $program = new Lara\Testing\FakeProcesses(
     ($_, $_options) ==> shape(
@@ -203,16 +212,35 @@ async function lifecycle_contract(Lara\Database $db): Awaitable<void> {
     ),
   );
   $plan->program('lifecycle-program', 60, $program, vec['fixture']);
-  $console = new Lara\Console(null, new Lara\ConsoleIO(
-    new IO\MemoryHandle(),
-    new IO\MemoryHandle(),
-    new IO\MemoryHandle(),
-    false,
-  ));
+  $console = new \Illuminate\Console\Application(
+    null,
+    new \Illuminate\Console\OutputStyle(
+      new IO\MemoryHandle(),
+      new IO\MemoryHandle(),
+      new IO\MemoryHandle(),
+      false,
+    ),
+  );
   $console->command('fixture VALUE', 1, 1, async $_ ==> {});
   $plan->command('lifecycle-command', 60, $console, vec['fixture']);
-  $plan->every('lifecycle-dispatch-failed', 60, 'scheduled.unknown', 'retry');
-  $plan->every('lifecycle-dispatch', 60, 'scheduled.fixture', 'once');
+  $plan->every(
+    'lifecycle-dispatch-failed',
+    60,
+    'scheduled.unknown',
+    'retry',
+    null,
+    false,
+    true,
+  );
+  $plan->every(
+    'lifecycle-dispatch',
+    60,
+    'scheduled.fixture',
+    'once',
+    null,
+    false,
+    true,
+  );
   $plan->call('lifecycle-tail', 60, async () ==> {
     $journal->value[] = 'tail';
   });
@@ -306,15 +334,43 @@ async function lifecycle_contract(Lara\Database $db): Awaitable<void> {
         ],
       'Lifecycle ordering distinguishes a skip, admission error and failed task',
     );
-    $released =
-      await Lara\CacheLock::acquire($db, 'schedule:lifecycle-before', 60);
+    $released = await \Illuminate\Cache\Lock::acquire(
+      $db,
+      'schedule:lifecycle-before',
+      60,
+    );
     invariant($released is nonnull, 'Failures release the overlap lock');
     await $released->release();
     $jobs->register('scheduled.unknown', async $payload ==> {
       $receipt->value[] = $payload;
     });
     $journal->value = vec[];
-    $repeat = await $plan->tickReport($db, $jobs, $now);
+    $retryPlan = new Lara\SchedulePlan();
+    $retryPlan->every(
+      'lifecycle-dispatch-failed',
+      60,
+      'scheduled.unknown',
+      'retry',
+      null,
+      false,
+      true,
+    );
+    $retryPlan->every(
+      'lifecycle-dispatch',
+      60,
+      'scheduled.fixture',
+      'once',
+      null,
+      false,
+      true,
+    );
+    $retryPlan->events()->listen(async $event ==> {
+      $journal->value[] = $event->name.
+        ':'.
+        (string)$event->kind.
+        ($event->reason is null ? '' : ':'.(string)$event->reason);
+    });
+    $repeat = await $retryPlan->tickReport($db, $jobs, $now);
     invariant(
       $repeat->ran === vec['lifecycle-dispatch-failed'] &&
         C\contains($journal->value, 'lifecycle-dispatch:skipped:claimed'),
@@ -334,7 +390,9 @@ async function lifecycle_contract(Lara\Database $db): Awaitable<void> {
   }
 }
 
-async function legacy_schedule_tick(Lara\Database $db): Awaitable<void> {
+async function legacy_schedule_tick(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $jobs = new Lara\JobQueue($db);
   $plan = new Lara\SchedulePlan();
   $run = new Ref(false);
@@ -398,7 +456,9 @@ final class ScheduleTestGate {
   }
 }
 
-async function concurrent_schedule_tick(Lara\Database $db): Awaitable<void> {
+async function concurrent_schedule_tick(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $jobs = new Lara\JobQueue($db);
   $plan = new Lara\SchedulePlan();
   $journal = new Ref(vec[]);

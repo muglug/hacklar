@@ -1,0 +1,77 @@
+namespace Lara;
+
+use namespace HH\Lib\{IO, SecureRandom, Str, Vec};
+enum Cipher: string as string {
+  AES128CBC = 'aes-128-cbc';
+  AES256CBC = 'aes-256-cbc';
+  AES128GCM = 'aes-128-gcm';
+  AES256GCM = 'aes-256-gcm';
+}
+
+final class EncryptedDisk implements \Lara\StorageDisk {
+  public function __construct(
+    private \Lara\StorageDisk $disk,
+    private \Illuminate\Encryption\Encrypter $crypt,
+  ) {}
+  public async function read(string $key): Awaitable<?string> {
+    $value = await $this->disk->read($key);
+    return $value is null ? null : $this->crypt->decrypt($value);
+  }
+  public async function stat(string $key): Awaitable<?\Lara\FileMetadata> {
+    $meta = await $this->disk->stat($key);
+    if ($meta is null) return null;
+    $plain = await $this->read($key);
+    if ($plain is null) return null;
+    $meta['size'] = Str\length($plain);
+    $info = \finfo_open(\FILEINFO_MIME_TYPE) as resource;
+    try {
+      $meta['type'] = \finfo_buffer($info, $plain);
+    } finally {
+      \finfo_close($info);
+    }
+    return $meta;
+  }
+  public function files(
+    string $directory,
+    bool $recursive,
+  ): Awaitable<vec<string>> {
+    return $this->disk->files($directory, $recursive);
+  }
+  public function directories(
+    string $directory,
+    bool $recursive,
+  ): Awaitable<vec<string>> {
+    return $this->disk->directories($directory, $recursive);
+  }
+  public function makeDirectory(string $key): Awaitable<void> {
+    return $this->disk->makeDirectory($key);
+  }
+  public function directoryExists(string $key): Awaitable<bool> {
+    return $this->disk->directoryExists($key);
+  }
+  public function deleteDirectory(string $key): Awaitable<void> {
+    return $this->disk->deleteDirectory($key);
+  }
+  public async function readStream(
+    string $key,
+  ): Awaitable<?IO\CloseableReadHandle> {
+    // The existing envelope authenticates the complete object before any bytes are exposed.
+    $plaintext = await $this->read($key);
+    return $plaintext is null ? null : new IO\MemoryHandle($plaintext);
+  }
+  public async function writeStream(
+    string $key,
+    IO\ReadHandle $source,
+    ?int $limit = null,
+  ): Awaitable<void> {
+    $buffer = new IO\MemoryHandle();
+    await \Lara\FileTransfer::pipe($source, $buffer, $limit);
+    await $this->write($key, $buffer->getBuffer());
+  }
+  public function write(string $key, string $contents): Awaitable<void> {
+    return $this->disk->write($key, $this->crypt->encrypt($contents));
+  }
+  public function delete(string $key): Awaitable<void> {
+    return $this->disk->delete($key);
+  }
+}

@@ -6,9 +6,10 @@ use type HH\Lib\Ref;
 
 <<__EntryPoint>>
 async function event_broadcast_tests(): Awaitable<void> {
-  $db = await Lara\SqliteDriver::connect(':memory:');
+  $db =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
-    await Lara\Migrator::run($db, \App\migrations());
+    await \Illuminate\Database\Migrations\Migrator::run($db, \App\migrations());
     $queue = new Lara\JobQueue($db);
     $published = new Ref<vec<Lara\BroadcastMessage>>(vec[]);
     $broadcasts = new Lara\EventBroadcasts($queue, async $message ==> {
@@ -18,7 +19,7 @@ async function event_broadcast_tests(): Awaitable<void> {
     });
     $broadcasts->register();
 
-    $events = new Lara\Events<string>();
+    $events = new \Illuminate\Events\Dispatcher<string>();
     $ordinary = new Ref<vec<string>>(vec[]);
     $events->listen(async $event ==> {
       $ordinary->value[] = $event;
@@ -60,8 +61,12 @@ async function event_broadcast_tests(): Awaitable<void> {
       'Rollback suppresses both queued and immediate broadcasts',
     );
 
-    $request =
-      new Lara\Request('POST', '/orders', '', dict['x-socket-id' => '123.456']);
+    $request = new \Illuminate\Http\Request(
+      'POST',
+      '/orders',
+      '',
+      dict['x-socket-id' => '123.456'],
+    );
     await $db->transaction(async $tx ==> {
       await $broadcasts->sendNow(
         Lara\EventBroadcasts::toOthers(
@@ -82,7 +87,7 @@ async function event_broadcast_tests(): Awaitable<void> {
       'Echo can exclude the request socket',
     );
 
-    $immediate = new Lara\Events<string>();
+    $immediate = new \Illuminate\Events\Dispatcher<string>();
     $broadcasts->listen($immediate, test_broadcast_message<>, true);
     $immediate->listen(async $event ==> {
       $ordinary->value[] = $event;
@@ -94,8 +99,8 @@ async function event_broadcast_tests(): Awaitable<void> {
       invariant($error->status === 403, 'The provider status is preserved');
     }
     invariant(
-      C\lastx($ordinary->value) === 'rejected',
-      'Ordinary listeners still run when a broadcast fails',
+      C\lastx($ordinary->value) !== 'rejected',
+      'A broadcast failure stops ordinary listeners',
     );
 
     $fake = new Lara\Testing\FakeBroadcasts($broadcasts);

@@ -5,39 +5,49 @@ use namespace Lara;
 function packages(): Lara\Packages {
   $packages = new Lara\Packages();
   $packages->add('application', shape(
-    'commands' => (Lara\Console $registry, Lara\Database $_db) ==>
-      registerCommands($registry),
-    'jobs' => (Lara\JobQueue $registry, Lara\Database $_db) ==>
-      registerJobs($registry),
+    'commands' => (
+      \Illuminate\Console\Application $registry,
+      \Illuminate\Database\Connection $_db,
+    ) ==> registerCommands($registry),
+    'jobs' => (
+      Lara\JobQueue $registry,
+      \Illuminate\Database\Connection $_db,
+    ) ==> registerJobs($registry),
   ));
   $packages->add('accounts', shape(
-    'routes' => (Lara\Router $router, Lara\Services $services) ==>
-      accountRoutes(
-        $router,
-        $services->get<Lara\Database>(),
-        $services->get<Lara\SessionGuard<BrowserUser>>(),
-        $services->get<Lara\Sessions>(),
-        () ==> $services->get<Lara\JobQueue>(),
-        () ==> $services->get<Lara\MailDelivery>(),
-      ),
+    'routes' => (
+      \Illuminate\Routing\Router $router,
+      \Illuminate\Container\Container $services,
+    ) ==> accountRoutes(
+      $router,
+      $services->get<\Illuminate\Database\Connection>(),
+      $services->get<\Illuminate\Auth\SessionGuard<BrowserUser>>(),
+      $services->get<\Illuminate\Session\Middleware\StartSession>(),
+      () ==> $services->get<Lara\JobQueue>(),
+      () ==> $services->get<Lara\MailDelivery>(),
+    ),
     'jobs' => registerAccountMail<>,
     'commands' => accountCommands<>,
   ));
   $packages->add('search', shape(
     'commands' => searchCommands<>,
-    'jobs' => (Lara\JobQueue $queue, Lara\Database $db) ==> $queue->register(
-      'search.users',
-      async $value ==> {
-        $index = directoryIndex($db);
-        if ($index is nonnull)
-          await syncDirectory($db, $index, Lara\Value::integer($value));
-      },
-    ),
+    'jobs' => (Lara\JobQueue $queue, \Illuminate\Database\Connection $db) ==>
+      $queue->register(
+        'search.users',
+        async $value ==> {
+          $index = directoryIndex($db);
+          if ($index is nonnull)
+            await syncDirectory($db, $index, Lara\Value::integer($value));
+        },
+      ),
   ));
   return $packages;
 }
 
-function accountCommands(Lara\Console $console, Lara\Database $db): void {
+function accountCommands(
+  \Illuminate\Console\Application $console,
+  \Illuminate\Database\Connection $db,
+): void {
   $console->interactive('token:issue PRINCIPAL TTL_SECONDS', 2, 2, async (
     $args,
     $io,

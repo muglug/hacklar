@@ -5,9 +5,10 @@ use namespace Lara;
 
 <<__EntryPoint>>
 async function workflow_fakes_tests(): Awaitable<void> {
-  $db = await Lara\SqliteDriver::connect(':memory:');
+  $db =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
-    await Lara\Migrator::run($db, \App\migrations());
+    await \Illuminate\Database\Migrations\Migrator::run($db, \App\migrations());
     await fake_workflow_http_and_transactions($db);
     await fake_workflow_driver_starts($db);
     echo
@@ -18,7 +19,7 @@ async function workflow_fakes_tests(): Awaitable<void> {
 }
 
 async function fake_workflow_http_and_transactions(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
   $queue = new Lara\JobQueue($db, null, null, null, 'workflow-fakes');
   $queue->workflowResult('fake.notice', async ($_run, $_input) ==> {
@@ -29,14 +30,14 @@ async function fake_workflow_http_and_transactions(
   $queue->register('plain.notice', async $_input ==> {
     invariant_violation('A captured job executed');
   });
-  $app = Lara\Application::configure()
+  $app = \Illuminate\Foundation\Application::configure()
     ->withServices($services ==> $services->instance<Lara\JobQueue>($queue))
     ->withRouting(($router, $services) ==> {
-      $router->on(Lara\Method::POST, '/notify', async $request ==> {
-        $payload = ($request->jsonObject()['recipient'] ?? null) as string;
+      $router->addRoute(Lara\Method::POST, '/notify', async $request ==> {
+        $payload = ($request->json()['recipient'] ?? null) as string;
         $id = await $services->get<Lara\JobQueue>()
           ->startWorkflow('fake.notice', $payload, null);
-        return new Lara\Response(202, $id);
+        return new \Illuminate\Http\Response(202, $id);
       });
     });
   $fake = new Lara\Testing\FakeWorkflows(
@@ -44,9 +45,12 @@ async function fake_workflow_http_and_transactions(
     keyset['fake.notice', 'live.notice'],
     keyset['live.notice'],
   );
-  $jobs = new Lara\Testing\FakeQueue($queue, keyset['plain.notice']);
+  $jobs = new \Illuminate\Support\Testing\Fakes\QueueFake(
+    $queue,
+    keyset['plain.notice'],
+  );
   $fake->assertNothingStarted();
-  $response = await $app->handle(new Lara\Request(
+  $response = await $app->handle(new \Illuminate\Http\Request(
     'POST',
     '/notify',
     '{"recipient":"new@example.test"}',
@@ -62,7 +66,7 @@ async function fake_workflow_http_and_transactions(
       $start['id'] === $response->body,
   );
 
-  $context = new Lara\WorkContext();
+  $context = new \Illuminate\Log\Context\Repository();
   $context->set('request', 'original');
   $binary = "email\0\xff";
   $ids = await $db->transaction(
@@ -107,6 +111,7 @@ async function fake_workflow_http_and_transactions(
       $jobs->assertNothingPushed();
       return Vec\concat(vec[$id], $batch);
     },
+    1,
     true,
   );
   try {
@@ -125,6 +130,7 @@ async function fake_workflow_http_and_transactions(
         );
         throw new \DomainException('Rollback transaction');
       },
+      1,
       true,
     );
   } catch (\DomainException $_) {
@@ -137,7 +143,7 @@ async function fake_workflow_http_and_transactions(
   $jobs->assertPushed('plain.notice');
   $record = $fake->starts()[1];
   list($savedContext, $_input) =
-    Lara\WorkContext::decode($record['context'] as nonnull);
+    \Illuminate\Log\Context\Repository::decode($record['context'] as nonnull);
   invariant(
     $record['id'] === $ids[0] &&
       $record['payload'] === $binary &&
@@ -254,7 +260,9 @@ async function fake_workflow_http_and_transactions(
   invariant(!await $queue->workOne(), 'No captured workflow left a queue row');
 }
 
-async function fake_workflow_driver_starts(Lara\Database $db): Awaitable<void> {
+async function fake_workflow_driver_starts(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $clock = new Lara\Clock('UTC', 100);
   $driver = new Lara\MemoryWorkflowDriver($clock);
   $queue = (new Lara\JobQueue($db, null, null, null, 'memory-fakes'))

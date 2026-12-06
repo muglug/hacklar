@@ -14,9 +14,9 @@ abstract final class NoteLinks {
     string $linked_type,
     int $linked_id,
   ): Awaitable<?NoteLinksRow> {
-    return self::query($db)->eq(#note_id, $note_id)
-      ->eq(#linked_type, $linked_type)
-      ->eq(#linked_id, $linked_id)
+    return self::query($db)->where(#note_id, $note_id)
+      ->where(#linked_type, $linked_type)
+      ->where(#linked_id, $linked_id)
       ->first();
   }
 

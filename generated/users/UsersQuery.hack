@@ -3,7 +3,8 @@ namespace App\Models;
 
 use namespace Lara;
 
-final class UsersQuery extends Lara\ModelQuery<UsersFields, UsersRow> {
+final class UsersQuery
+  extends \Illuminate\Database\Eloquent\Builder<UsersFields, UsersRow> {
   const string TABLE = 'users';
   const vec<string> FIELDS = vec['id', 'name', 'email', 'bio', 'score'];
   const vec<string> UPDATE_FIELDS = vec['name', 'email', 'bio', 'score'];
@@ -60,7 +61,7 @@ final class UsersQuery extends Lara\ModelQuery<UsersFields, UsersRow> {
   ): Awaitable<void> {
     $cursor = null;
     do {
-      $rows = await $this->pageAfter($cursor, $size)->get();
+      $rows = await (clone $this)->pageAfter($cursor, $size)->get();
       $n = \HH\Lib\C\count($rows);
       if ($n === 0) return;
       await $consume($rows);

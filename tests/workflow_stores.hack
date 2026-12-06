@@ -16,8 +16,14 @@ async function verify_workflow_stores(): Awaitable<void> {
   try {
     $state = await connect_workflow_test_store($statePath);
     try {
-      await Lara\Migrator::run($app, \App\migrations($app->dialect()));
-      await Lara\Migrator::run($state, \App\migrations($state->dialect()));
+      await \Illuminate\Database\Migrations\Migrator::run(
+        $app,
+        \App\migrations($app->dialect()),
+      );
+      await \Illuminate\Database\Migrations\Migrator::run(
+        $state,
+        \App\migrations($state->dialect()),
+      );
       $appWorker = await \App\connect(null, $appPath);
       try {
         $stateWorker = await connect_workflow_test_store($statePath);
@@ -46,11 +52,15 @@ async function verify_workflow_stores(): Awaitable<void> {
 }
 
 async function in_process_memory_workflow_store(
-  Lara\Database $app,
+  \Illuminate\Database\Connection $app,
 ): Awaitable<void> {
-  $memory = await Lara\SqliteDriver::connect(':memory:');
+  $memory =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
-    await Lara\Migrator::run($memory, \App\migrations());
+    await \Illuminate\Database\Migrations\Migrator::run(
+      $memory,
+      \App\migrations(),
+    );
     $worker = (new Lara\JobQueue($app, null, null, null, 'memory-workflows'))
       ->withWorkflowStore($memory, 'memory');
     $worker->workflowResult('memory.wait', async ($flow, $token) ==> {
@@ -88,13 +98,14 @@ async function in_process_memory_workflow_store(
 
 async function connect_workflow_test_store(
   string $path,
-): Awaitable<Lara\Database> {
+): Awaitable<\Illuminate\Database\Connection> {
   if (\App\setting('DB_CONNECTION', 'sqlite') !== 'mysql') {
-    return await Lara\SqliteDriver::connect($path);
+    return
+      await \Illuminate\Database\Connectors\SQLiteConnector::connect($path);
   }
-  return await Lara\MysqlDriver::connect(
+  return await \Illuminate\Database\Connectors\MySqlConnector::connect(
     \App\setting('DB_HOST', '127.0.0.1'),
-    Lara\Environment::integer('DB_PORT', 3306),
+    \Illuminate\Support\Env::integer('DB_PORT', 3306),
     \App\setting('LARA_TEST_WORKFLOW_DATABASE', 'larahack_workflow_test'),
     \App\setting('DB_USERNAME', ''),
     \App\setting('DB_PASSWORD', ''),
@@ -102,7 +113,7 @@ async function connect_workflow_test_store(
 }
 
 async function split_store_queue_size(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   string $lane,
 ): Awaitable<int> {
   $data = await $db->execute(
@@ -115,10 +126,10 @@ async function split_store_queue_size(
 }
 
 async function alternate_workflow_store_contract(
-  Lara\Database $app,
-  Lara\Database $state,
-  Lara\Database $appWorker,
-  Lara\Database $stateWorker,
+  \Illuminate\Database\Connection $app,
+  \Illuminate\Database\Connection $state,
+  \Illuminate\Database\Connection $appWorker,
+  \Illuminate\Database\Connection $stateWorker,
 ): Awaitable<void> {
   $lane = 'alternate-workflows';
   $producer = (new Lara\JobQueue($app, null, null, null, $lane))
@@ -257,8 +268,8 @@ async function alternate_workflow_store_contract(
 }
 
 async function alternate_store_rollback(
-  Lara\Database $app,
-  Lara\Database $state,
+  \Illuminate\Database\Connection $app,
+  \Illuminate\Database\Connection $state,
   Lara\JobQueue $producer,
   Lara\JobQueue $worker,
 ): Awaitable<void> {
@@ -329,8 +340,8 @@ async function drain_split_workflow_queue(
 }
 
 async function alternate_store_recovery(
-  Lara\Database $app,
-  Lara\Database $state,
+  \Illuminate\Database\Connection $app,
+  \Illuminate\Database\Connection $state,
   Lara\JobQueue $producer,
   Lara\JobQueue $worker,
 ): Awaitable<void> {
@@ -383,7 +394,7 @@ async function alternate_store_recovery(
 }
 
 async function alternate_store_cancel_and_prune(
-  Lara\Database $state,
+  \Illuminate\Database\Connection $state,
   Lara\JobQueue $producer,
   Lara\JobQueue $worker,
 ): Awaitable<void> {
@@ -431,10 +442,10 @@ async function alternate_store_cancel_and_prune(
 }
 
 async function alternate_store_relay_after_ack_failure(
-  Lara\Database $app,
-  Lara\Database $state,
-  Lara\Database $appWorker,
-  Lara\Database $stateWorker,
+  \Illuminate\Database\Connection $app,
+  \Illuminate\Database\Connection $state,
+  \Illuminate\Database\Connection $appWorker,
+  \Illuminate\Database\Connection $stateWorker,
 ): Awaitable<void> {
   $lane = 'relay-after-failure';
   $producer = (new Lara\JobQueue($app, null, null, null, $lane))

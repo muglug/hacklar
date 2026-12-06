@@ -34,18 +34,22 @@ final class TestMobileNotifications implements Lara\NotificationChannel {
 
 <<__EntryPoint>>
 async function notification_fanout_test(): Awaitable<void> {
-  $db = await Lara\SqliteDriver::connect(':memory:');
+  $db =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
-    await Lara\Migrator::run($db, \App\migrations());
+    await \Illuminate\Database\Migrations\Migrator::run($db, \App\migrations());
     $app = \App\application($db);
-    $mailbox = new Lara\Testing\FakeMailer();
-    $crypt = new Lara\Encrypter(Lara\Cipher::AES256GCM, Str\repeat('n', 32));
+    $mailbox = new \Illuminate\Support\Testing\Fakes\MailFake();
+    $crypt = new \Illuminate\Encryption\Encrypter(
+      Lara\Cipher::AES256GCM,
+      Str\repeat('n', 32),
+    );
     $app->withServices($s ==> {
       $s->instance<Lara\Mailer>($mailbox);
-      $s->instance<Lara\Encrypter>($crypt);
+      $s->instance<\Illuminate\Encryption\Encrypter>($crypt);
     });
     $mail = $app->service<Lara\MailDelivery>();
-    $notifications = $app->service<Lara\Notifications>();
+    $notifications = $app->service<\Illuminate\Notifications\ChannelManager>();
     $mobile = new TestMobileNotifications();
     $notifications->channel('mobile', () ==> $mobile);
     $mailQueue = new Lara\JobQueue($db, null, null, null, 'notify-mail');
@@ -166,7 +170,8 @@ async function notification_fanout_test(): Awaitable<void> {
         ($rows[1]['queue_name'] ?? null) === 'notify-mail' &&
         ($rows[2]['queue_name'] ?? null) === 'notify-mobile' &&
         ($rows[0]['name'] ?? null) === Lara\MailDelivery::JOB &&
-        ($rows[2]['name'] ?? null) === Lara\Notifications::JOB &&
+        ($rows[2]['name'] ?? null) ===
+          \Illuminate\Notifications\ChannelManager::JOB &&
         C\every(
           $rows,
           $row ==> Str\starts_with(
@@ -232,10 +237,10 @@ async function notification_fanout_test(): Awaitable<void> {
 }
 
 async function notification_sms_retry_test(
-  Lara\Database $db,
-  Lara\Encrypter $crypt,
+  \Illuminate\Database\Connection $db,
+  \Illuminate\Encryption\Encrypter $crypt,
 ): Awaitable<void> {
-  $key = new Ref<?Lara\Encrypter>(null);
+  $key = new Ref<?\Illuminate\Encryption\Encrypter>(null);
   $fail = new Ref(false);
   $http = new Lara\Testing\FakeHttpClient(
     $_ ==> shape(
@@ -243,7 +248,7 @@ async function notification_sms_retry_test(
       'body' => '{}',
     ),
   );
-  $dispatcher = new Lara\Notifications(null, () ==> {
+  $dispatcher = new \Illuminate\Notifications\ChannelManager(null, () ==> {
     $configured = $key->value;
     if ($configured is null)
       throw new \InvalidArgumentException('Missing test key');
@@ -280,7 +285,7 @@ async function notification_sms_retry_test(
   invariant($count['rows'] === vec[], 'A missing encryption key leaves no job');
 
   $old = await $queue->push(
-    Lara\Notifications::JOB,
+    \Illuminate\Notifications\ChannelManager::JOB,
     \json_encode($message) as string,
   );
   $legacyKey =
@@ -320,7 +325,7 @@ async function notification_sms_retry_test(
 }
 
 async function notification_sms_retry_delivery(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\JobQueue $queue,
   Lara\Testing\FakeHttpClient $http,
   Ref<bool> $fail,

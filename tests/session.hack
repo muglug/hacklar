@@ -3,66 +3,98 @@ namespace Lara\Test;
 use namespace Lara;
 use namespace HH\Lib\Str;
 
-function session_request(Lara\Response $response): Lara\Request {
+function session_request(
+  \Illuminate\Http\Response $response,
+): \Illuminate\Http\Request {
   $header = $response->headers['Set-Cookie'] ?? '';
   $pair = Str\split(Str\split($header, ';', 2)[0], '=', 2);
-  return new Lara\Request('GET', '/', '', dict[], dict[$pair[0] => $pair[1]]);
+  return new \Illuminate\Http\Request(
+    'GET',
+    '/',
+    '',
+    dict[],
+    dict[$pair[0] => $pair[1]],
+  );
 }
 async function sessions_contract(Lara\SessionStore $store): Awaitable<void> {
-  $guest = await Lara\Session::open($store, 60, new Lara\Request('GET', '/'));
+  $guest = await \Illuminate\Session\Store::open(
+    $store,
+    60,
+    new \Illuminate\Http\Request('GET', '/'),
+  );
   $guest->put('cart', vec['one']);
   $guest->flash('success', 'Saved');
-  $response = new Lara\Response(200, '');
+  $response = new \Illuminate\Http\Response(200, '');
   await $guest->save($response);
   $r = session_request($response);
-  $first = await Lara\Session::open($store, 60, $r);
+  $first = await \Illuminate\Session\Store::open($store, 60, $r);
   invariant(
     $first->get('success') === 'Saved' && $first->get('cart') === vec['one'],
     'Session and flash',
   );
-  $other = await Lara\Session::open($store, 60, $r);
-  invariant($other->get('success') is null, 'Flash consumed only once');
+  $other = await \Illuminate\Session\Store::open($store, 60, $r);
+  invariant(
+    $other->get('success') === 'Saved',
+    'Opening a session does not age flash data',
+  );
   $first->put('left', 1);
   $other->put('right', 2);
   concurrent {
-    await $first->save(new Lara\Response(200, ''));
-    await $other->save(new Lara\Response(200, ''));
+    await $first->save(new \Illuminate\Http\Response(200, ''));
+    await $other->save(new \Illuminate\Http\Response(200, ''));
   }
-  $merged = await Lara\Session::open($store, 60, $r);
+  $merged = await \Illuminate\Session\Store::open($store, 60, $r);
   invariant(
-    $merged->get('left') === 1 && $merged->get('right') === 2,
-    'Concurrent writes merge',
+    $merged->get('left') is null && $merged->get('right') === 2,
+    'The last session writer wins',
   );
   $merged->forget('left');
   $merged->regenerate();
-  $rotated = new Lara\Response(200, '');
+  $rotated = new \Illuminate\Http\Response(200, '');
   await $merged->save($rotated);
-  $next = await Lara\Session::open($store, 60, session_request($rotated));
+  $next = await \Illuminate\Session\Store::open(
+    $store,
+    60,
+    session_request($rotated),
+  );
   invariant(
     $next->get('right') === 2 && $next->get('left') is null,
     'Rotation preserves values',
   );
   $other->put('outdated', 'request');
-  try {
-    await $other->save(new Lara\Response(200, ''));
-    throw new \LogicException('Stale writer revived rotated session');
-  } catch (Lara\HttpError $error) {
-    invariant($error->status === 409, 'Old session rejected');
-  }
-  $revoked = await Lara\Session::open($store, 60, $r);
-  invariant($revoked->get('cart') is null, 'Old cookie revoked');
+  await $other->save(new \Illuminate\Http\Response(200, ''));
+  $retained = await \Illuminate\Session\Store::open($store, 60, $r);
+  invariant(
+    $retained->get('cart') === vec['one'] &&
+      $retained->get('outdated') === 'request',
+    'Regenerate retains the old session unless destruction is requested',
+  );
+  $retained->regenerate(true);
+  await $retained->save(new \Illuminate\Http\Response(200, ''));
+  $revoked = await \Illuminate\Session\Store::open($store, 60, $r);
+  invariant(
+    $revoked->get('cart') is null,
+    'Explicit destruction revokes the old session',
+  );
   $next->invalidate();
-  $fresh = new Lara\Response(200, '');
+  $fresh = new \Illuminate\Http\Response(200, '');
   await $next->save($fresh);
-  $empty = await Lara\Session::open($store, 60, session_request($fresh));
+  $empty =
+    await \Illuminate\Session\Store::open($store, 60, session_request($fresh));
   invariant($empty->get('cart') is null, 'Invalidation clears data');
 }
 async function csrf_contract(Lara\SessionStore $store): Awaitable<void> {
-  $sessions = new Lara\Sessions($store, 60);
-  $csrf = new Lara\CsrfProtection(vec['/signed/*'], true);
+  $sessions = new \Illuminate\Session\Middleware\StartSession($store, 60);
+  $csrf = new \Illuminate\Foundation\Http\Middleware\PreventRequestForgery(
+    vec['/signed/*'],
+    true,
+  );
   $response = await $sessions->handle(
-    new Lara\Request('GET', '/form'),
-    $r ==> $csrf->handle($r, async $_ ==> new Lara\Response(200, 'form')),
+    new \Illuminate\Http\Request('GET', '/form'),
+    $r ==> $csrf->handle(
+      $r,
+      async $_ ==> new \Illuminate\Http\Response(200, 'form'),
+    ),
   );
   $csrfCookie = $response->headers['Set-Cookie'] ?? '';
   $parts = Str\split(Str\split($csrfCookie, ';', 2)[0], '=', 2);
@@ -73,8 +105,9 @@ async function csrf_contract(Lara\SessionStore $store): Awaitable<void> {
   $session =
     Str\split(Str\split($response->additionalCookies[0], ';', 2)[0], '=', 2);
   $cookies = dict[$session[0] => $session[1]];
-  $ok = async (Lara\Request $_) ==> new Lara\Response(204, '');
-  $withToken = new Lara\Request(
+  $ok = async (\Illuminate\Http\Request $_) ==>
+    new \Illuminate\Http\Response(204, '');
+  $withToken = new \Illuminate\Http\Request(
     'POST',
     '/form',
     '',
@@ -88,7 +121,7 @@ async function csrf_contract(Lara\SessionStore $store): Awaitable<void> {
       204,
     'Session-bound XSRF header allows the write',
   );
-  $secure = new Lara\Request(
+  $secure = new \Illuminate\Http\Request(
     'POST',
     '/form',
     '',
@@ -104,16 +137,14 @@ async function csrf_contract(Lara\SessionStore $store): Awaitable<void> {
     'HTTPS same-site request accepted by an opted-in application',
   );
   $secure->scheme = 'http';
-  try {
-    await $sessions->handle($secure, $r ==> $csrf->handle($r, $ok));
-    invariant_violation('Plain HTTP Fetch Metadata bypassed CSRF');
-  } catch (Lara\HttpError $error) {
-    invariant(
-      $error->status === 419,
-      'CSRF token required without secure Fetch Metadata',
-    );
-  }
-  $excluded = new Lara\Request('POST', '/signed/webhook');
+  invariant(
+    (
+      await $sessions->handle($secure, $r ==> $csrf->handle($r, $ok))
+    )->status ===
+      204,
+    'Fetch Metadata uses the configured origin policy on HTTP too',
+  );
+  $excluded = new \Illuminate\Http\Request('POST', '/signed/webhook');
   $reply = await $csrf->handle($excluded, $ok);
   invariant(
     $reply->status === 204 && !isset($reply->headers['Set-Cookie']),
@@ -122,27 +153,29 @@ async function csrf_contract(Lara\SessionStore $store): Awaitable<void> {
 }
 
 async function request_guard_contract(): Awaitable<void> {
-  $guard = new Lara\RequestGuard(
+  $guard = new \Illuminate\Auth\RequestGuard(
     async $r ==> ($r->headers['x-service-key'] ?? '') === 'demo-key'
       ? 'service-account'
       : null,
     null,
   );
-  $app = Lara\Application::configure()->withMiddleware(
+  $app = \Illuminate\Foundation\Application::configure()->withMiddleware(
     ($r, $next) ==> $guard->handle($r, $next),
   );
   $app->withRouting(
     ($routes, $_) ==> $routes->get(
       '/identity',
-      async $r ==> Lara\Response::json(shape('user' => $r->principal)),
+      async $r ==>
+        \Illuminate\Http\Response::json(shape('user' => $r->principal)),
     ),
   );
-  $missing = await $app->handle(new Lara\Request('GET', '/identity'));
+  $missing =
+    await $app->handle(new \Illuminate\Http\Request('GET', '/identity'));
   invariant(
     $missing->status === 401 && !isset($missing->headers['WWW-Authenticate']),
     'An absent custom credential returns 401',
   );
-  $good = await $app->handle(new Lara\Request(
+  $good = await $app->handle(new \Illuminate\Http\Request(
     'GET',
     '/identity',
     '',
@@ -155,7 +188,7 @@ async function request_guard_contract(): Awaitable<void> {
     'Custom stateless guard supplies the principal',
   );
 
-  $typed = Lara\TokenGuard::forUser(
+  $typed = \Illuminate\Auth\TokenGuard::forUser(
     async $token ==> $token === 'demo-user-token'
       ? new SessionTestUser('service-account')
       : null,
@@ -165,7 +198,7 @@ async function request_guard_contract(): Awaitable<void> {
     async ($user, $owner) ==>
       $user?->id === $owner ? null : new Lara\HttpError(403, 'Wrong owner'),
   );
-  $typedApp = Lara\Application::configure()
+  $typedApp = \Illuminate\Foundation\Application::configure()
     ->withMiddleware(($r, $next) ==> $typed->handle($r, $next))
     ->withRouting(($routes, $_) ==> {
       $routes->get('/owned/{owner}', async $r ==> {
@@ -175,18 +208,20 @@ async function request_guard_contract(): Awaitable<void> {
           $user?->id === $r->principal && $r->user<string>() is null,
           'The typed user and principal agree in the handler',
         );
-        return new Lara\Response(204, '');
+        return new \Illuminate\Http\Response(204, '');
       });
     });
-  $anonymous =
-    await $typedApp->handle(new Lara\Request('GET', '/owned/service-account'));
+  $anonymous = await $typedApp->handle(
+    new \Illuminate\Http\Request('GET', '/owned/service-account'),
+  );
   invariant(
     $anonymous->status === 401 &&
       ($anonymous->headers['WWW-Authenticate'] ?? null) === 'Bearer',
     'Missing typed bearer credential includes its challenge',
   );
   $headers = dict['authorization' => 'Bearer demo-user-token'];
-  $request = new Lara\Request('GET', '/owned/service-account', '', $headers);
+  $request =
+    new \Illuminate\Http\Request('GET', '/owned/service-account', '', $headers);
   $response = await $typedApp->handle($request);
   invariant(
     $response->status === 204 &&
@@ -196,7 +231,7 @@ async function request_guard_contract(): Awaitable<void> {
     'Typed stateless authentication passes the user to a policy',
   );
   $forbidden = await $typedApp->handle(
-    new Lara\Request('GET', '/owned/another-account', '', $headers),
+    new \Illuminate\Http\Request('GET', '/owned/another-account', '', $headers),
   );
   invariant($forbidden->status === 403, 'The policy can deny a typed user');
 }
@@ -205,14 +240,16 @@ final class SessionTestUser {
   public function __construct(public string $id) {}
 }
 
-async function typed_session_contract(Lara\Database $db): Awaitable<void> {
+async function typed_session_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $auth = new Lara\BrowserAuth($db);
   $token = Str\repeat('a', 64);
   $csrf = await Lara\BrowserAuth::issue($db, 'customer-42', $token, 60);
   $cookie = dict['__Host-lara' => $token];
   $lookups = new \HH\Lib\Ref(0);
   $active = new \HH\Lib\Ref(true);
-  $guard = new Lara\SessionGuard<SessionTestUser>(
+  $guard = new \Illuminate\Auth\SessionGuard<SessionTestUser>(
     $auth,
     async $principal ==> {
       $lookups->value++;
@@ -221,11 +258,12 @@ async function typed_session_contract(Lara\Database $db): Awaitable<void> {
     },
     '/sign-in',
   );
-  $read = new Lara\Request('GET', '/settings', '', dict[], $cookie);
+  $read = new \Illuminate\Http\Request('GET', '/settings', '', dict[], $cookie);
   $legacy = await $auth->authenticate(
-    new Lara\Request('GET', '/settings', '', dict[], $cookie),
-    async $request ==>
-      Lara\Response::json(shape('principal' => $request->principal)),
+    new \Illuminate\Http\Request('GET', '/settings', '', dict[], $cookie),
+    async $request ==> \Illuminate\Http\Response::json(
+      shape('principal' => $request->principal),
+    ),
   );
   $legacyJson = Lara\Testing\Client::jsonObject($legacy);
   invariant(
@@ -247,8 +285,10 @@ async function typed_session_contract(Lara\Database $db): Awaitable<void> {
       $lookups->value === 1,
     'Typed auth resolves a session user once across concurrent readers',
   );
-  $ok = async (Lara\Request $_) ==> new Lara\Response(200, '');
-  $write = new Lara\Request('POST', '/settings', '', dict[], $cookie);
+  $ok = async (\Illuminate\Http\Request $_) ==>
+    new \Illuminate\Http\Response(200, '');
+  $write =
+    new \Illuminate\Http\Request('POST', '/settings', '', dict[], $cookie);
   try {
     await $guard->authenticate($write, $ok);
     invariant_violation('A browser write bypassed CSRF');
@@ -260,7 +300,7 @@ async function typed_session_contract(Lara\Database $db): Awaitable<void> {
   }
 
   $active->value = false;
-  $guest = new Lara\Request(
+  $guest = new \Illuminate\Http\Request(
     'GET',
     '/settings',
     '',
@@ -268,8 +308,11 @@ async function typed_session_contract(Lara\Database $db): Awaitable<void> {
     $cookie,
   );
   $guest->rawQuery = 'tab=security';
-  $guest->session =
-    await Lara\Session::open(new Lara\SqlSessionStore($db), 60, $guest);
+  $guest->session = await \Illuminate\Session\Store::open(
+    new \Illuminate\Session\DatabaseSessionHandler($db),
+    60,
+    $guest,
+  );
   $response = await $guard->authenticate($guest, $ok);
   $guestPage = await $guard->guest($guest, $ok, '/settings');
   invariant(
@@ -283,7 +326,7 @@ async function typed_session_contract(Lara\Database $db): Awaitable<void> {
     'A missing user is a memoized guest on the next request',
   );
   $active->value = true;
-  $logout = new Lara\Request(
+  $logout = new \Illuminate\Http\Request(
     'POST',
     '/logout',
     '',
@@ -306,8 +349,9 @@ async function typed_session_contract(Lara\Database $db): Awaitable<void> {
 async function session_tests(): Awaitable<void> {
   await request_guard_contract();
   $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
-  $connection =
-    $mysql ? \App\connect() : Lara\SqliteDriver::connect(':memory:');
+  $connection = $mysql
+    ? \App\connect()
+    : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   $db = await $connection;
   try {
     if ($mysql) {
@@ -315,10 +359,13 @@ async function session_tests(): Awaitable<void> {
         'CREATE TEMPORARY TABLE lara_session_data (id CHAR(64) PRIMARY KEY, revision CHAR(32) NOT NULL, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
       ));
     } else {
-      await Lara\Migrator::run($db, \App\migrations());
+      await \Illuminate\Database\Migrations\Migrator::run(
+        $db,
+        \App\migrations(),
+      );
       await typed_session_contract($db);
     }
-    $store = new Lara\SqlSessionStore($db);
+    $store = new \Illuminate\Session\DatabaseSessionHandler($db);
     await sessions_contract($store);
     await csrf_contract($store);
   } finally {

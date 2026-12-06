@@ -78,7 +78,8 @@ function directoryIndex(Lara\Executor $db): ?Lara\SearchIndex {
 function directoryVectors(
   Lara\SearchDriver $driver,
 ): ?Lara\RemoteSearchVectors {
-  $dimensions = Lara\Environment::integer('SEARCH_EMBEDDING_DIMENSIONS', 0);
+  $dimensions =
+    \Illuminate\Support\Env::integer('SEARCH_EMBEDDING_DIMENSIONS', 0);
   if ($dimensions !== 0) {
     $url = setting('SEARCH_EMBEDDING_URL', '');
     $model = setting('SEARCH_EMBEDDING_MODEL', '');
@@ -152,11 +153,11 @@ async function directorySearch(
 }
 
 async function syncDirectory(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\SearchIndex $index,
   int $id,
 ): Awaitable<void> {
-  $lock = await Lara\CacheLock::acquire(
+  $lock = await \Illuminate\Cache\Lock::acquire(
     $db,
     'search:'.setting('SEARCH_PREFIX', '').'users:'.(string)$id,
     120,
@@ -176,7 +177,7 @@ async function syncDirectory(
 }
 
 function searchableUsers(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\ReadWriteConnection $models,
   ?(function(): Lara\JobQueue) $resolveQueue = null,
 ): Models\UsersRecords {
@@ -188,9 +189,10 @@ function searchableUsers(
       if ($old is nonnull) $ids[] = $old['id'];
       if ($new is nonnull) $ids[] = $new['id'];
       foreach ($ids as $id) {
-        if (Lara\Environment::flag('SEARCH_QUEUE', true)) {
+        if (\Illuminate\Support\Env::flag('SEARCH_QUEUE', true)) {
           $queue = $resolveQueue is null ? jobs($db) : $resolveQueue();
-          $seconds = Lara\Environment::integer('SEARCH_DEBOUNCE_SECONDS', 0);
+          $seconds =
+            \Illuminate\Support\Env::integer('SEARCH_DEBOUNCE_SECONDS', 0);
           if ($seconds > 0)
             await $queue->debounce(
               $tx,
@@ -207,7 +209,10 @@ function searchableUsers(
   return $records;
 }
 
-function searchCommands(Lara\Console $console, Lara\Database $db): void {
+function searchCommands(
+  \Illuminate\Console\Application $console,
+  \Illuminate\Database\Connection $db,
+): void {
   $console->command('search:flush', 0, 0, async $_ ==> {
     $index = directoryIndex($db);
     if ($index is nonnull) await $index->flush();

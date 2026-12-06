@@ -5,19 +5,25 @@ use namespace HH\Lib\{C, Str};
 
 final class MailWorkerFixture {
   public ?Lara\JobQueue $queue = null;
-  public ?Lara\Services $services = null;
+  public ?\Illuminate\Container\Container $services = null;
 }
 
 <<__EntryPoint>>
 async function mail_delivery_test(): Awaitable<void> {
   await using ($disk = Lara\Testing\FakeDisk::create()) {
-    $storage = new Lara\StorageDisks('private', 'https://example.test');
+    $storage = new \Illuminate\Filesystem\FilesystemManager(
+      'private',
+      'https://example.test',
+    );
     $underlying = $disk->disk;
     $storage->add('private', $_ ==> $underlying);
     $worker = new MailWorkerFixture();
     $previousKey = Str\repeat('p', 32);
-    $original = new Lara\Encrypter(Lara\Cipher::AES256CBC, $previousKey);
-    $rotated = new Lara\Encrypter(
+    $original = new \Illuminate\Encryption\Encrypter(
+      Lara\Cipher::AES256CBC,
+      $previousKey,
+    );
+    $rotated = new \Illuminate\Encryption\Encrypter(
       Lara\Cipher::AES256CBC,
       Str\repeat('k', 32),
       vec[$previousKey],
@@ -63,19 +69,25 @@ async function mail_delivery_test(): Awaitable<void> {
         $app = \App\application($db);
         $app->withServices($services ==> {
           $worker->services = $services;
-          $services->instance<Lara\Encrypter>($original);
-          $services->instance<Lara\StorageDisks>($storage);
+          $services->instance<\Illuminate\Encryption\Encrypter>($original);
+          $services->instance<\Illuminate\Filesystem\FilesystemManager>(
+            $storage,
+          );
         });
         $app->withRouting(($router, $services) ==> {
           $queue = $services->get<Lara\JobQueue>();
           $worker->queue = $queue;
           $delivery = $services->get<Lara\MailDelivery>();
-          $router->on(Lara\Method::POST, '/_test/mail/send', async $_ ==> {
-            await $delivery->send($message, $stored);
-            return Lara\Response::json(dict['sent' => true]);
-          });
+          $router->addRoute(
+            Lara\Method::POST,
+            '/_test/mail/send',
+            async $_ ==> {
+              await $delivery->send($message, $stored);
+              return \Illuminate\Http\Response::json(dict['sent' => true]);
+            },
+          );
           foreach (vec['queue', 'rollback'] as $action) {
-            $router->on(
+            $router->addRoute(
               Lara\Method::POST,
               '/_test/mail/'.$action,
               async $_ ==> {
@@ -91,16 +103,20 @@ async function mail_delivery_test(): Awaitable<void> {
                     throw new Lara\HttpError(409, 'Discard transaction');
                   return $id;
                 });
-                return Lara\Response::json(dict['id' => $id]);
+                return \Illuminate\Http\Response::json(dict['id' => $id]);
               },
             );
           }
-          $router->on(Lara\Method::POST, '/_test/mail/template', async $_ ==> {
-            $id = await $db->transaction(
-              $tx ==> $delivery->enqueue($queue, $tx, $template, \time()),
-            );
-            return Lara\Response::json(dict['id' => $id]);
-          });
+          $router->addRoute(
+            Lara\Method::POST,
+            '/_test/mail/template',
+            async $_ ==> {
+              $id = await $db->transaction(
+                $tx ==> $delivery->enqueue($queue, $tx, $template, \time()),
+              );
+              return \Illuminate\Http\Response::json(dict['id' => $id]);
+            },
+          );
         });
         return $app;
       },
@@ -143,7 +159,9 @@ async function mail_delivery_test(): Awaitable<void> {
           !Str\contains($payload, 'Delivery notice'),
         'Only committed mail is queued and the store cannot see its contents',
       );
-      ($worker->services as nonnull)->instance<Lara\Encrypter>($rotated);
+      ($worker->services as nonnull)->instance<
+        \Illuminate\Encryption\Encrypter,
+      >($rotated);
       await $disk->disk->write('notices/report.txt', 'created before delivery');
       $queue = $worker->queue as nonnull;
       invariant(
@@ -196,8 +214,8 @@ async function mail_delivery_test(): Awaitable<void> {
 
 async function mail_queue_rollout_test(
   Lara\JobQueue $jobs,
-  Lara\Encrypter $crypt,
-  Lara\Testing\FakeMailer $fake,
+  \Illuminate\Encryption\Encrypter $crypt,
+  \Illuminate\Support\Testing\Fakes\MailFake $fake,
   Lara\MailMessage $template,
 ): Awaitable<void> {
   $legacy = \json_encode(shape('message' => $template, 'stored' => vec[]))
@@ -217,7 +235,10 @@ async function mail_queue_rollout_test(
     Lara\QueuedDelivery::PREFIX.$legacy,
   );
   await expect_job_failure<Lara\InvalidJobPayload>($jobs);
-  $other = new Lara\QueuedDelivery(Lara\Notifications::JOB, () ==> $crypt);
+  $other = new Lara\QueuedDelivery(
+    \Illuminate\Notifications\ChannelManager::JOB,
+    () ==> $crypt,
+  );
   await $jobs->push(Lara\MailDelivery::JOB, $other->seal($legacy));
   await expect_job_failure<Lara\InvalidJobPayload>($jobs);
   $failed = await $jobs->failed();
@@ -228,7 +249,7 @@ async function mail_queue_rollout_test(
 }
 
 async function mail_metadata_transport_test(
-  Lara\LocalDisk $disk,
+  \Illuminate\Filesystem\LocalFilesystemAdapter $disk,
   Lara\MailMessage $message,
   Lara\MailMessage $template,
 ): Awaitable<void> {

@@ -3,8 +3,8 @@ namespace App;
 use namespace HH\Lib\Str;
 use namespace Lara;
 
-function storageDisks(): Lara\StorageDisks {
-  $disks = new Lara\StorageDisks(
+function storageDisks(): \Illuminate\Filesystem\FilesystemManager {
+  $disks = new \Illuminate\Filesystem\FilesystemManager(
     setting('FILESYSTEM_DISK', 'local'),
     setting('APP_URL', 'http://localhost:8080'),
   );
@@ -34,7 +34,7 @@ function storageDisks(): Lara\StorageDisks {
       \spl_object_hash($primary) !== \spl_object_hash($fallback),
       'Select two different storage disks',
     );
-    return new Lara\ReadThroughDisk(
+    return new \Illuminate\Filesystem\ReadThroughFilesystemAdapter(
       $primary,
       $fallback,
       Lara\Promotion::assert(setting('FILESYSTEM_PROMOTION', 'best-effort')),
@@ -45,16 +45,18 @@ function storageDisks(): Lara\StorageDisks {
   return $disks;
 }
 
-function storageLocal(string $root): Lara\LocalDisk {
+function storageLocal(
+  string $root,
+): \Illuminate\Filesystem\LocalFilesystemAdapter {
   if (!\is_dir($root))
     invariant(
       \mkdir($root, 0700, true) || \is_dir($root),
       'Cannot create storage root',
     );
-  return new Lara\LocalDisk($root);
+  return new \Illuminate\Filesystem\LocalFilesystemAdapter($root);
 }
 
-function storageS3(): Lara\S3Disk {
+function storageS3(): \Illuminate\Filesystem\AwsS3V3Adapter {
   $region = awsRegion();
   $bucket = setting('AWS_BUCKET', '');
   $custom = setting('AWS_ENDPOINT', '');
@@ -63,7 +65,7 @@ function storageS3(): Lara\S3Disk {
     : Str\trim_right($custom, '/');
   // Existing custom endpoints default to path-style URLs. Standard AWS
   // endpoints use virtual-hosted buckets unless configured otherwise.
-  $pathStyle = Lara\Environment::flag(
+  $pathStyle = \Illuminate\Support\Env::flag(
     'AWS_USE_PATH_STYLE_ENDPOINT',
     $custom !== '' || Str\contains($bucket, '.'),
   );
@@ -72,7 +74,7 @@ function storageS3(): Lara\S3Disk {
     $endpoint = $parts[0].'://'.$bucket.'.'.($parts[1] ?? '');
   }
   $sign = awsCredentials($endpoint, $region, 's3');
-  return new Lara\S3Disk(
+  return new \Illuminate\Filesystem\AwsS3V3Adapter(
     new Lara\CurlClient($sign),
     $endpoint,
     $bucket,
@@ -83,12 +85,15 @@ function storageS3(): Lara\S3Disk {
 }
 
 function storageDisk(
-  Lara\StorageDisks $disks,
+  \Illuminate\Filesystem\FilesystemManager $disks,
   ?string $name = null,
 ): Lara\StorageDisk {
   $disk = $disks->get($name);
   return setting('FILESYSTEM_ENCRYPT', '0') === '1'
-    ? new Lara\EncryptedDisk($disk, Lara\Encrypter::configured())
+    ? new Lara\EncryptedDisk(
+        $disk,
+        \Illuminate\Encryption\Encrypter::configured(),
+      )
     : $disk;
 }
 

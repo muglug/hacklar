@@ -6,10 +6,11 @@ use type HH\Lib\Ref;
 
 <<__EntryPoint>>
 async function schedule_runner_tests(): Awaitable<void> {
-  $db = await Lara\SqliteDriver::connect(':memory:');
+  $db =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
-    await Lara\Migrator::run($db, \App\migrations());
-    $cache = new Lara\Cache($db);
+    await \Illuminate\Database\Migrations\Migrator::run($db, \App\migrations());
+    $cache = new \Illuminate\Cache\Repository($db);
     $jobs = new Lara\JobQueue($db);
     $clock = new Lara\Clock('UTC', 117);
     $called = new Ref(vec[]);
@@ -81,7 +82,7 @@ async function schedule_runner_tests(): Awaitable<void> {
 async function run_schedule_window(
   Lara\ScheduleRunner $runner,
   Lara\SchedulePlan $plan,
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\JobQueue $jobs,
 ): Awaitable<void> {
   await $runner->runMinute(

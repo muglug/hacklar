@@ -7,10 +7,17 @@ use namespace Lara;
 async function verify_workflow_retry(): Awaitable<void> {
   $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
   if ($mysql) $db = await \App\connect();
-  else $db = await Lara\SqliteDriver::connect(':memory:');
+  else
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+      ':memory:',
+    );
   try {
     if ($mysql) await temporary_workflow_tables($db);
-    else await Lara\Migrator::run($db, \App\migrations());
+    else
+      await \Illuminate\Database\Migrations\Migrator::run(
+        $db,
+        \App\migrations(),
+      );
     await workflow_retry_contract($db);
     await workflow_wake_contract($db);
     if (!$mysql) await stale_wake_delivery_contract($db);
@@ -26,7 +33,7 @@ async function verify_workflow_retry(): Awaitable<void> {
 }
 
 async function cancelled_workflow_inbox_contract(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
   $queue = new Lara\JobQueue($db, null, null, null, 'cancelled-inbox');
   $queue->workflowResult('buffered-inbox', async ($_flow, $input) ==> $input);
@@ -62,7 +69,7 @@ async function cancelled_workflow_inbox_contract(
 }
 
 async function workflow_recovery_respects_lease(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
   $queue = new Lara\JobQueue($db, null, null, null, 'active-lease-recovery');
   $queue->workflowResult('leased-recovery', async ($_flow, $input) ==> $input);
@@ -130,7 +137,7 @@ async function workflow_recovery_respects_lease(
 }
 
 async function workflow_redelivery_after_lease_loss(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
   $queue = new Lara\JobQueue($db, null, null, null, 'lease-recovery');
   $runs = new Ref(0);
@@ -175,7 +182,9 @@ async function workflow_redelivery_after_lease_loss(
   );
 }
 
-async function temporary_workflow_tables(Lara\Database $db): Awaitable<void> {
+async function temporary_workflow_tables(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   // The MySQL target can run against an existing database.
   $tables = vec[
     Lara\Sql::raw(
@@ -228,7 +237,9 @@ async function temporary_workflow_tables(Lara\Database $db): Awaitable<void> {
     await $db->execute($sql);
 }
 
-async function workflow_lifecycle_contract(Lara\Database $db): Awaitable<void> {
+async function workflow_lifecycle_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $history = new Ref<vec<(string, string, int)>>(vec[]);
   $reentry = new Ref(0);
   $recovered = new Ref(false);
@@ -309,7 +320,7 @@ async function workflow_lifecycle_contract(Lara\Database $db): Awaitable<void> {
       throw new \RuntimeException('Failed hook does not suppress the event');
     },
   );
-  $context = new Lara\WorkContext();
+  $context = new \Illuminate\Log\Context\Repository();
   $context->set('tenant', 'original');
   $context->set('hidden', 7, true);
   $failed = await $queue->startWorkflow(
@@ -375,7 +386,9 @@ async function workflow_lifecycle_contract(Lara\Database $db): Awaitable<void> {
   );
 }
 
-async function workflow_retry_contract(Lara\Database $db): Awaitable<void> {
+async function workflow_retry_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $run = await Lara\WorkflowRuns::create(
     $db,
     Lara\Identifiers::uuid4(),
@@ -472,6 +485,7 @@ async function workflow_retry_contract(Lara\Database $db): Awaitable<void> {
         );
         throw new \DomainException('Wake-up staging rolled back');
       },
+      1,
       $db->dialect() === Lara\Dialect::SQLITE,
     );
   } catch (\DomainException $_) {
@@ -484,6 +498,7 @@ async function workflow_retry_contract(Lara\Database $db): Awaitable<void> {
 
   $retry = () ==> $db->transaction(
     $tx ==> Lara\WorkflowRuns::prepareRetry($tx, $run, 'isolated-route', false),
+    1,
     $db->dialect() === Lara\Dialect::SQLITE,
   );
   concurrent {
@@ -587,6 +602,7 @@ async function workflow_retry_contract(Lara\Database $db): Awaitable<void> {
   $prepared = await $db->transaction(
     $tx ==>
       Lara\WorkflowRuns::prepareRetry($tx, $legacy, 'isolated-route', false),
+    1,
     $db->dialect() === Lara\Dialect::SQLITE,
   );
   invariant($prepared === 'legacy', 'Retry legacy run with retained input');
@@ -644,12 +660,15 @@ async function workflow_retry_contract(Lara\Database $db): Awaitable<void> {
   $unavailable = await $db->transaction(
     $tx ==>
       Lara\WorkflowRuns::prepareRetry($tx, $purged, 'isolated-route', false),
+    1,
     $db->dialect() === Lara\Dialect::SQLITE,
   );
   invariant($unavailable is null, 'A purged input cannot restart');
 }
 
-async function workflow_wake_contract(Lara\Database $db): Awaitable<void> {
+async function workflow_wake_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $route = 'signal-queue';
   $id = await Lara\WorkflowRuns::create(
     $db,
@@ -728,6 +747,7 @@ async function workflow_wake_contract(Lara\Database $db): Awaitable<void> {
         await Lara\WorkflowRuns::setWakeDelivery($tx, $id, $delivery);
       return $wake;
     },
+    1,
     $db->dialect() === Lara\Dialect::SQLITE,
   );
   try {
@@ -739,6 +759,7 @@ async function workflow_wake_contract(Lara\Database $db): Awaitable<void> {
         );
         throw new \DomainException('Could not stage wake');
       },
+      1,
       $db->dialect() === Lara\Dialect::SQLITE,
     );
   } catch (\DomainException $_) {
@@ -830,7 +851,7 @@ async function workflow_wake_contract(Lara\Database $db): Awaitable<void> {
 }
 
 async function stale_wake_delivery_contract(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
   $queue = new Lara\JobQueue($db);
   $entries = new Ref(0);

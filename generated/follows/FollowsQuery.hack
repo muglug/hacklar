@@ -3,7 +3,8 @@ namespace App\Models;
 
 use namespace Lara;
 
-final class FollowsQuery extends Lara\ModelQuery<FollowsFields, FollowsRow> {
+final class FollowsQuery
+  extends \Illuminate\Database\Eloquent\Builder<FollowsFields, FollowsRow> {
   const string TABLE = 'follows';
   const vec<string> FIELDS = vec['follower_id', 'followed_id'];
   const vec<string> UPDATE_FIELDS = vec['follower_id', 'followed_id'];

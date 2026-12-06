@@ -1,0 +1,149 @@
+namespace Lara\Testing;
+
+use namespace HH\Lib\{C, Dict, Str};
+use namespace Lara;
+// Each instance owns its migrated in-memory database and application container.
+final class Client {
+  private dict<string, string> $cookies = dict[];
+  private dict<string, string> $headers = dict[];
+  private function __construct(
+    public \Illuminate\Database\Connection $db,
+    private \Illuminate\Foundation\Application $app,
+  ) {}
+
+  public static async function create(
+    vec<\Lara\Migration> $migrations,
+    (function(
+      \Illuminate\Database\Connection,
+    ): \Illuminate\Foundation\Application) $build,
+  ): Awaitable<\Lara\Testing\Client> {
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+      ':memory:',
+    );
+    try {
+      await \Illuminate\Database\Migrations\Migrator::run($db, $migrations);
+      return new \Lara\Testing\Client($db, $build($db));
+    } catch (\Throwable $error) {
+      await $db->close();
+      throw $error;
+    }
+  }
+
+  public async function actingAs(
+    \Lara\BrowserAuth $auth,
+    string $identity,
+  ): Awaitable<void> {
+    $login = await $auth->login(
+      new \Illuminate\Http\Request('POST', '/', '', dict[], $this->cookies),
+      $identity,
+    );
+    $this->captureCookie($login);
+    $body = self::jsonObject($login);
+    $this->headers['x-csrf-token'] = ($body['csrf'] ?? null) as string;
+  }
+
+  public function fakeQueue(
+    ?keyset<string> $only = null,
+    keyset<string> $except = keyset[],
+  ): \Illuminate\Support\Testing\Fakes\QueueFake {
+    return new \Illuminate\Support\Testing\Fakes\QueueFake(
+      $this->app->service<\Lara\JobQueue>(),
+      $only,
+      $except,
+    );
+  }
+
+  public function fakeMailer(): \Illuminate\Support\Testing\Fakes\MailFake {
+    $mailer = new \Illuminate\Support\Testing\Fakes\MailFake();
+    $this->app
+      ->withServices($services ==> $services->instance<\Lara\Mailer>($mailer));
+    return $mailer;
+  }
+
+  public static function jsonObject(
+    \Illuminate\Http\Response $response,
+  ): dict<arraykey, mixed> {
+    $body = \json_decode($response->body, true, 512, \JSON_FB_HACK_ARRAYS);
+    invariant($body is dict<_, _>, 'Expected a JSON response object');
+    return $body;
+  }
+
+  private function captureCookie(\Illuminate\Http\Response $response): void {
+    $cookie = $response->headers['Set-Cookie'] ?? null;
+    if ($cookie is nonnull) $this->rememberCookie($cookie);
+    foreach ($response->additionalCookies as $value)
+      $this->rememberCookie($value);
+  }
+  private function rememberCookie(string $cookie): void {
+    $pair = Str\split(Str\split($cookie, ';', 2)[0], '=', 2);
+    if (C\count($pair) !== 2) return;
+    if ($pair[1] === '') unset($this->cookies[$pair[0]]);
+    else $this->cookies[$pair[0]] = $pair[1];
+  }
+
+  public async function request(
+    string $method,
+    string $path,
+    dict<arraykey, mixed> $json = dict[],
+    dict<string, string> $withHeaders = dict[],
+  ): Awaitable<\Illuminate\Http\Response> {
+    $headers = $this->headers;
+    $headers['content-type'] = 'application/json';
+    $headers['accept'] = 'application/json';
+    foreach ($withHeaders as $key => $value)
+      $headers[Str\lowercase($key)] = $value;
+    $parts = Str\split($path, '?', 2);
+    $query = dict[];
+    foreach (Str\split($parts[1] ?? '', '&') as $item) {
+      if ($item === '') continue;
+      $kv = Str\split($item, '=', 2);
+      $query[\urldecode($kv[0])] = \urldecode($kv[1] ?? '');
+    }
+    $request = new \Illuminate\Http\Request(
+      $method,
+      $parts[0],
+      \json_encode($json) as string,
+      $headers,
+      $this->cookies,
+      $query,
+      '',
+      dict[],
+      $parts[1] ?? '',
+    );
+    $response = await $this->app->handle($request);
+    await $request->deferred->run();
+    $this->captureCookie($response);
+    return $response;
+  }
+
+  public async function inertia(
+    string $path,
+    dict<string, string> $headers = dict[],
+  ): Awaitable<\Lara\Testing\InertiaPage> {
+    $headers = Dict\merge(dict['accept' => 'text/html'], $headers);
+    $response = await $this->request('GET', $path, dict[], $headers);
+    return new \Lara\Testing\InertiaPage($this, $path, $response, $headers);
+  }
+
+  public async function assertDatabaseHas(
+    string $table,
+    dict<string, \Lara\Scalar> $fields,
+  ): Awaitable<void> {
+    invariant(!C\is_empty($fields), 'Expected at least one field to match');
+    $where = vec[];
+    foreach ($fields as $name => $value)
+      $where[] = \Lara\Sql::compare($name, \Lara\Comparison::EQ, $value);
+    $result = await $this->db->execute(
+      \Lara\Sql::raw('SELECT 1 AS present FROM ')
+        ->then(\Lara\Sql::identifier($table))
+        ->then(\Lara\Sql::raw(' WHERE '))
+        ->then(\Lara\Sql::allOf($where))
+        ->then(\Lara\Sql::raw(' LIMIT 1')),
+    );
+    invariant(
+      !C\is_empty($result['rows']),
+      'Expected a matching row in %s',
+      $table,
+    );
+  }
+}

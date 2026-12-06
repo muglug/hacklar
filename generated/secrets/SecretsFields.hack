@@ -8,14 +8,15 @@ enum class SecretsFields: Lara\NamedColumn {
     new Lara\Column('secret_key', $v ==> $v as string);
   Lara\Column<string> contents = new Lara\Column(
     'contents',
-    ($v)[defaults] ==> Lara\Encrypter::configured()->decrypt($v as string),
+    ($v)[defaults] ==>
+      \Illuminate\Encryption\Encrypter::configured()->decrypt($v as string),
   );
   Lara\Column<?vec<mixed>> labels = new Lara\Column(
     'labels',
     ($v)[defaults] ==> $v is null
       ? null
       : Lara\EncryptedColumns::json(
-          Lara\Encrypter::configured()->decrypt($v as string),
+          \Illuminate\Encryption\Encrypter::configured()->decrypt($v as string),
         ) as vec<_>,
   );
   Lara\Column<?dict<arraykey, mixed>> metadata = new Lara\Column(
@@ -23,7 +24,7 @@ enum class SecretsFields: Lara\NamedColumn {
     ($v)[defaults] ==> $v is null
       ? null
       : Lara\EncryptedColumns::json(
-          Lara\Encrypter::configured()->decrypt($v as string),
+          \Illuminate\Encryption\Encrypter::configured()->decrypt($v as string),
         ) as dict<_, _>,
   );
 }

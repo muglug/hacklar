@@ -11,11 +11,11 @@ final class WorkflowEventObservations {
 <<__EntryPoint>>
 async function workflow_events_test(): Awaitable<void> {
   $observations = new WorkflowEventObservations();
-  $context = new Lara\WorkContext();
+  $context = new \Illuminate\Log\Context\Repository();
   $context->set('tenant', 'north');
   $context->set('internal', 'hidden tenant detail', true);
   $run = new Lara\WorkflowRunInfo('run-9', 'users.onboard', 2, $context);
-  $events = new Lara\WorkflowEvents(new Lara\Logger(
+  $events = new Lara\WorkflowEvents(new \Illuminate\Log\Logger(
     Lara\LogLevel::ERROR,
     $line ==> {
       $observations->messages[] = $line;

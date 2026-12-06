@@ -14,7 +14,7 @@ models:
 
 hhbc:
 	mkdir -p build
-	"$(HHVM_BIN)" --hphp --input-dir . --output-dir build --dir third-party/xhp-lib/src --dir src --dir generated --dir example --dir tests --inputs artisan.hack
+	"$(HHVM_BIN)" --hphp --input-dir . --output-dir build --dir third-party/xhp-lib/src --dir src --dir packages/larahack-extensions/src --dir generated --dir example --dir tests --inputs artisan.hack
 
 migrate: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) artisan.hack migrate
@@ -34,7 +34,7 @@ dev-backend: hhbc
 
 check-format:
 	@# Hakana prints unformatted paths and exits successfully when it finds them.
-	@files=$$("$(HAKANA_BIN)" format --check-formatting src generated example tests artisan.hack) && \
+	@files=$$("$(HAKANA_BIN)" format --check-formatting src packages generated example tests artisan.hack) && \
 		if [ -n "$$files" ]; then printf 'Files needing hakana format:\n%s\n' "$$files"; exit 1; fi
 	@for fixture in tests/invalid/*.hack.bad; do \
 		"$(HAKANA_BIN)" format < "$$fixture" | diff -u "$$fixture" - || exit 1; \
@@ -51,6 +51,7 @@ check-hakana:
 test: test-models test-runtime
 
 test-models:
+	bin/laravel-parity --check
 	bin/scaffold --check
 	bin/migration --check
 	bin/models --check
@@ -59,6 +60,7 @@ test-models:
 test-runtime: test-sqlite test-http
 
 test-sqlite: hhbc
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel_parity.hack
 	DB_CONNECTION=sqlite APP_KEY=0123456789abcdef0123456789abcdef APP_PREVIOUS_KEYS=fedcba9876543210fedcba9876543210 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/encrypted_models.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/encryption.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/signed.hack

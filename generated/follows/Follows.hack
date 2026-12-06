@@ -13,8 +13,8 @@ abstract final class Follows {
     int $follower_id,
     int $followed_id,
   ): Awaitable<?FollowsRow> {
-    return self::query($db)->eq(#follower_id, $follower_id)
-      ->eq(#followed_id, $followed_id)
+    return self::query($db)->where(#follower_id, $follower_id)
+      ->where(#followed_id, $followed_id)
       ->first();
   }
 

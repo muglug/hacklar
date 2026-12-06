@@ -3,4 +3,4 @@ namespace App;
 
 function registerJobs(\Lara\JobQueue $_registry): void {}
 
-function registerCommands(\Lara\Console $_registry): void {}
+function registerCommands(\Illuminate\Console\Application $_registry): void {}

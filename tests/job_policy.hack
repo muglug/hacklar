@@ -5,9 +5,10 @@ use namespace HH\Lib\C;
 
 <<__EntryPoint>>
 async function job_policy_tests(): Awaitable<void> {
-  $db = await Lara\SqliteDriver::connect(':memory:');
+  $db =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
-    await Lara\Migrator::run($db, \App\migrations());
+    await \Illuminate\Database\Migrations\Migrator::run($db, \App\migrations());
     $jobs = new Lara\JobQueue($db, null, null, null, 'priority');
     $attempts = new \HH\Lib\Ref(vec[]);
     $reported = new \HH\Lib\Ref(vec[]);
@@ -181,15 +182,17 @@ async function job_policy_tests(): Awaitable<void> {
   }
 }
 
-async function attempt_middleware_contract(Lara\Database $db): Awaitable<void> {
-  $registry = new Lara\QueueConnections('reporting');
+async function attempt_middleware_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
+  $registry = new \Illuminate\Queue\QueueManager('reporting');
   $packages = new Lara\Packages();
   $opened = new \HH\Lib\Ref(vec[]);
   $packages->add('vendor/reporting', shape(
-    'queue_connections' => (Lara\QueueConnections $connections) ==> {
+    'queue_connections' => (\Illuminate\Queue\QueueManager $connections) ==> {
       $connections->add(
         'reporting',
-        (Lara\Database $_db, string $queue, bool $short) ==> {
+        (\Illuminate\Database\Connection $_db, string $queue, bool $short) ==> {
           $opened->value[] = tuple($queue, $short);
           return null;
         },
@@ -239,7 +242,8 @@ async function attempt_middleware_contract(Lara\Database $db): Awaitable<void> {
       Lara\JobLocks::withoutOverlapping($db, $v ==> $v, 60, 25),
     ],
   );
-  $held = (await Lara\CacheLock::acquire($db, 'job:report', 60)) as nonnull;
+  $held = (await \Illuminate\Cache\Lock::acquire($db, 'job:report', 60))
+    as nonnull;
   $result = await $jobs->attempt('render', 'report', 5);
   invariant(
     $result ===
@@ -265,7 +269,7 @@ async function attempt_middleware_contract(Lara\Database $db): Awaitable<void> {
       $status['failed'] === 0,
     'A single attempt reports a failure without settling a delivery',
   );
-  $releasedLock = (await Lara\CacheLock::acquire($db, 'job:broken', 60))
+  $releasedLock = (await \Illuminate\Cache\Lock::acquire($db, 'job:broken', 60))
     as nonnull;
   await $releasedLock->release();
   await $jobs->push('render', 'working');
@@ -289,7 +293,9 @@ async function attempt_middleware_contract(Lara\Database $db): Awaitable<void> {
   );
 }
 
-async function sync_dispatch_contract(Lara\Database $db): Awaitable<void> {
+async function sync_dispatch_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $jobs = new Lara\JobQueue($db);
   $notified = new \HH\Lib\Ref(0);
   $executed = new \HH\Lib\Ref(0);
@@ -302,7 +308,7 @@ async function sync_dispatch_contract(Lara\Database $db): Awaitable<void> {
         'Direct dispatch has synchronous attempt metadata',
       );
       $tx = $attempt->transaction as nonnull;
-      $cache = new Lara\Cache($tx);
+      $cache = new \Illuminate\Cache\Repository($tx);
       invariant(
         await $cache->get('sync-payload') === $payload,
         'Synchronous dispatch reads the caller’s uncommitted transaction',
@@ -313,7 +319,7 @@ async function sync_dispatch_contract(Lara\Database $db): Awaitable<void> {
   );
   try {
     await $db->transaction(async $tx ==> {
-      $cache = new Lara\Cache($tx);
+      $cache = new \Illuminate\Cache\Repository($tx);
       await $cache->put('sync-payload', 'pending', 60);
       await $jobs->dispatchSync('transactional', 'pending', $tx);
       invariant(
@@ -324,7 +330,8 @@ async function sync_dispatch_contract(Lara\Database $db): Awaitable<void> {
     });
   } catch (\DomainException $_) {
   }
-  $persisted = await (new Lara\Cache($db))->get('sync-written');
+  $persisted =
+    await (new \Illuminate\Cache\Repository($db))->get('sync-written');
   invariant(
     $executed->value === 1 && $persisted is null,
     'Rolling back the caller rolls back synchronous job writes',
@@ -346,7 +353,7 @@ async function sync_dispatch_contract(Lara\Database $db): Awaitable<void> {
   } catch (\DomainException $failure) {
     invariant($failure->getMessage() === 'testing', 'Return the handler error');
   }
-  $fake = new Lara\Testing\FakeQueue($jobs);
+  $fake = new \Illuminate\Support\Testing\Fakes\QueueFake($jobs);
   await $jobs->dispatchSync('transactional', 'captured');
   $record = \HH\Lib\C\firstx($fake->jobs());
   invariant(
@@ -370,7 +377,7 @@ async function expect_job_failure<<<__Enforceable>> reify T as \Throwable>(
 }
 
 async function wake_delivery_contract(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\JobQueue $queue,
 ): Awaitable<void> {
   $runs = new \HH\Lib\Ref(0);
@@ -605,7 +612,7 @@ async function durable_group_member_policy_contract(
 }
 
 async function retry_delivery_contract(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\JobQueue $queue,
 ): Awaitable<void> {
   $runs = new \HH\Lib\Ref(0);

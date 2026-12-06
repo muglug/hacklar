@@ -52,7 +52,7 @@ class GeneratorTest(unittest.TestCase):
         code = models["render"](self.snapshot)
         self.assertEqual(set(code), {"Notes.hack", "NotesFields.hack", "NotesQuery.hack", "types.hack"})
         self.assertIn("?'id' => int", code["types.hack"])
-        self.assertIn("->eq(#id, $id)->eq(#owner_id, $owner_id)", code["Notes.hack"])
+        self.assertIn("->where(#id, $id)->where(#owner_id, $owner_id)", code["Notes.hack"])
         self.assertIn("Lara\\JobModel<NotesRow, (int, int)>", code["Notes.hack"])
         self.assertIn("tuple($row['id'], $row['owner_id'])", code["Notes.hack"])
         self.assertIn("C\\count($value) === 2", code["Notes.hack"])
@@ -75,7 +75,7 @@ class GeneratorTest(unittest.TestCase):
         code = models["render"](self.snapshot)
         self.assertIn("LAST_INSERT_ID()", code["NotesRecords.hack"])
         self.assertIn("last_insert_rowid()", code["NotesRecords.hack"])
-        self.assertIn("->eq(#id, $key['id'])->eq(#owner_id, $key['owner_id'])", code["NotesRecords.hack"])
+        self.assertIn("->where(#id, $key['id'])->where(#owner_id, $key['owner_id'])", code["NotesRecords.hack"])
         self.assertIn("searchColumns(vec['body']", code["NotesQuery.hack"])
         for invalid in ["id", "missing", {}]:
             config.write_text(json.dumps({"searchable": [invalid]}))

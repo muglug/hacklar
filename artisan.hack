@@ -3,16 +3,16 @@ use namespace HH\Lib\Vec;
 <<__EntryPoint>>
 async function artisan(): Awaitable<void> {
   $args = \HH\global_get('argv') as vec<_>;
-  $settings = \Lara\Environment::load(__DIR__.'/.env');
+  $settings = \Illuminate\Support\Env::load(__DIR__.'/.env');
   $arguments = Vec\map(Vec\drop($args, 1), $arg ==> $arg as string);
   $command = $arguments[0] ?? null;
   if ($command === 'reverb:start') {
-    $console = new \Lara\Console(\App\logger());
+    $console = new \Illuminate\Console\Application(\App\logger());
     \App\reverbCommands($console, $settings);
     exit(await $console->run($arguments));
   }
   if ($command === 'up' || $command === 'down') {
-    $console = new \Lara\Console(\App\logger());
+    $console = new \Illuminate\Console\Application(\App\logger());
     \App\maintenance()->commands($console);
     exit(await $console->run($arguments));
   }

@@ -43,16 +43,17 @@ async function feature_tests(): Awaitable<void> {
   await flags_contract(
     new Lara\FeatureFlags(null, new Lara\MemoryFeatureStore()),
   );
-  $db = await Lara\SqliteDriver::connect(':memory:');
+  $db =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
-    await Lara\Migrator::run($db, \App\migrations());
+    await \Illuminate\Database\Migrations\Migrator::run($db, \App\migrations());
     await flags_contract(new Lara\FeatureFlags($db));
   } finally {
     await $db->close();
   }
-  $lottery = new Lara\Lottery($max ==> $max);
+  $lottery = new \Illuminate\Support\Lottery($max ==> $max);
   invariant(
-    !$lottery->wins(1, 10) && (new Lara\Lottery())->wins(1, 1),
+    !$lottery->wins(1, 10) && (new \Illuminate\Support\Lottery())->wins(1, 1),
     'Lottery odds',
   );
 }

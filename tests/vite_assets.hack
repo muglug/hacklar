@@ -13,7 +13,7 @@ async function vite_assets_tests(): Awaitable<void> {
     'assets/model.testformat' => 'test-packet',
   ];
   try {
-    $vite = new Lara\ViteAssets($root);
+    $vite = new \Illuminate\Foundation\Vite($root);
     try {
       $vite->render(vec['resources/js/app.tsx']);
       invariant_violation('Missing production manifest accepted');
@@ -158,7 +158,8 @@ async function vite_assets_tests(): Awaitable<void> {
       'Flat manifest takes precedence and an existing instance sees a new build',
     );
 
-    $development = new Lara\ViteAssets($root, true, 'https://[::1]:5173/');
+    $development =
+      new \Illuminate\Foundation\Vite($root, true, 'https://[::1]:5173/');
     $dev = $development->render(
       vec[
         'resources/js/app.tsx',
@@ -182,7 +183,9 @@ async function vite_assets_tests(): Awaitable<void> {
       'Explicit development origin emits HMR and deduplicated source tags',
     );
     $relative = await vite_markup(
-      (new Lara\ViteAssets($root, true))->render(vec['resources/js/app.tsx']),
+      (new \Illuminate\Foundation\Vite($root, true))->render(
+        vec['resources/js/app.tsx'],
+      ),
     );
     invariant(
       Str\contains($relative, 'src="/@vite/client"') &&
@@ -197,7 +200,7 @@ async function vite_assets_tests(): Awaitable<void> {
       ] as $origin
     ) {
       try {
-        new Lara\ViteAssets($root, true, $origin);
+        new \Illuminate\Foundation\Vite($root, true, $origin);
         invariant_violation('Unexpected development origin');
       } catch (\HH\InvariantException $error) {
         invariant(

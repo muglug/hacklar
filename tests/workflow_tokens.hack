@@ -12,7 +12,10 @@ async function verify_workflow_tokens(): Awaitable<void> {
   $path = $file->getHandle()->getPath();
   $db = await \App\connect(null, $path);
   try {
-    await Lara\Migrator::run($db, \App\migrations($db->dialect()));
+    await \Illuminate\Database\Migrations\Migrator::run(
+      $db,
+      \App\migrations($db->dialect()),
+    );
     $queue = new Lara\JobQueue($db, null, null, null, 'token-workflows');
     $queue->workflowResult('token.once', async ($flow, $token) ==> {
       return await $flow->waitForToken($token);
@@ -53,7 +56,7 @@ function assert_token_resume(
 }
 
 async function transactional_workflow_token_claims(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\JobQueue $queue,
 ): Awaitable<void> {
   $token = 'rollback approval';
@@ -114,7 +117,7 @@ async function transactional_workflow_token_claims(
 }
 
 async function workflow_token_ownership(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\JobQueue $queue,
 ): Awaitable<void> {
   $token = 'expenses.42.approval';
@@ -231,7 +234,7 @@ async function workflow_token_ownership(
 }
 
 async function ordered_workflow_token_inbox(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\JobQueue $queue,
 ): Awaitable<void> {
   $queue->workflowResult('token.inbox', async ($flow, $token) ==> {
@@ -298,7 +301,7 @@ async function ordered_workflow_token_inbox(
 }
 
 async function workflow_token_deadline(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\JobQueue $queue,
 ): Awaitable<void> {
   $queue->workflowResult('token.deadline', async ($flow, $name) ==> {
@@ -341,7 +344,7 @@ async function workflow_token_deadline(
 }
 
 async function retry_retains_workflow_token_values(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\JobQueue $queue,
 ): Awaitable<void> {
   $fail = new Ref(true);
@@ -417,9 +420,9 @@ async function retry_retains_workflow_token_values(
 }
 
 async function concurrent_workflow_token_deliveries(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\JobQueue $queue,
-  Lara\Database $peer,
+  \Illuminate\Database\Connection $peer,
 ): Awaitable<void> {
   $other = new Lara\JobQueue($peer, null, null, null, 'token-workflows');
   $queue->workflowResult('token.parallel', async ($flow, $token) ==> {
@@ -462,9 +465,9 @@ async function concurrent_workflow_token_deliveries(
 }
 
 async function concurrent_first_token_deliveries(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\JobQueue $queue,
-  Lara\Database $peer,
+  \Illuminate\Database\Connection $peer,
 ): Awaitable<void> {
   $other = new Lara\JobQueue($peer, null, null, null, 'token-workflows');
   for ($round = 0; $round < 24; $round++) {
@@ -526,9 +529,9 @@ async function concurrent_first_token_deliveries(
 }
 
 async function active_workflow_start_keys(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\JobQueue $queue,
-  Lara\Database $peer,
+  \Illuminate\Database\Connection $peer,
 ): Awaitable<void> {
   $other = new Lara\JobQueue($peer, null, null, null, 'token-workflows');
   foreach (vec[$queue, $other] as $worker) {

@@ -10,7 +10,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "example"
 MANIFEST = APP / "extensions.hack"
-KINDS = {"job": ("Jobs", "JobQueue"), "command": ("Commands", "Console")}
+KINDS = {"job": ("Jobs", r"Lara\JobQueue"), "command": ("Commands", r"Illuminate\Console\Application")}
 
 
 def manifest():
@@ -21,7 +21,7 @@ def manifest():
             if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", path.stem):
                 raise ValueError(f"Invalid class filename {path.name}")
         arg = "$registry" if paths else "$_registry"
-        lines.append(f"function register{namespace}(\\Lara\\{service} {arg}): void {{")
+        lines.append(f"function register{namespace}(\\{service} {arg}): void {{")
         lines.extend(f"  {namespace}\\{path.stem}::register($registry);" for path in paths)
         if paths:
             lines.append("}")
@@ -54,7 +54,7 @@ def scaffold(kind, name):
     if any(p.stem.casefold() == name.casefold() for p in directory.glob("*.hack")):
         raise ValueError(f"{path.name} already exists")
     prefix = f"namespace App\\{namespace};\n\nfinal class {name} {{\n"
-    register = f"  public static function register(\\Lara\\{service} $registry): void {{\n"
+    register = f"  public static function register(\\{service} $registry): void {{\n"
     if kind == "job":
         body = f"    $registry->register('{key}', self::handle<>);\n  }}\n\n  public static async function handle(string $_payload): Awaitable<void> {{}}\n"
     else:

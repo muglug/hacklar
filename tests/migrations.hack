@@ -8,13 +8,20 @@ use namespace Lara;
 async function migration_tests(): Awaitable<void> {
   using $temporary = File\temporary_file('lara-test-');
   $file = $temporary->getHandle()->getPath();
-  $left = await Lara\SqliteDriver::connect($file);
+  $left = await \Illuminate\Database\Connectors\SQLiteConnector::connect($file);
   try {
-    $right = await Lara\SqliteDriver::connect($file);
+    $right =
+      await \Illuminate\Database\Connectors\SQLiteConnector::connect($file);
     try {
       concurrent {
-        $a = await Lara\Migrator::run($left, \App\migrations());
-        $b = await Lara\Migrator::run($right, \App\migrations());
+        $a = await \Illuminate\Database\Migrations\Migrator::run(
+          $left,
+          \App\migrations(),
+        );
+        $b = await \Illuminate\Database\Migrations\Migrator::run(
+          $right,
+          \App\migrations(),
+        );
       }
       invariant(
         C\count($a) + C\count($b) === C\count(\App\migrations()),
@@ -37,6 +44,7 @@ async function migration_tests(): Awaitable<void> {
           );
           return shape('insert' => $pending);
         },
+        1,
         true,
       );
       $write = await $waiting['insert'];
@@ -55,13 +63,14 @@ async function migration_tests(): Awaitable<void> {
         ],
       );
       try {
-        await Lara\Migrator::run($right, vec[$bad]);
+        await \Illuminate\Database\Migrations\Migrator::run($right, vec[$bad]);
         throw new \LogicException('Expected migration failure');
       } catch (\RuntimeException $_) {
       }
       $good =
         shape('id' => $bad['id'], 'statements' => vec[$bad['statements'][0]]);
-      $retry = await Lara\Migrator::run($left, vec[$good]);
+      $retry =
+        await \Illuminate\Database\Migrations\Migrator::run($left, vec[$good]);
       invariant(
         $retry === vec[$good['id']],
         'Failed migration must roll back schema and ledger',

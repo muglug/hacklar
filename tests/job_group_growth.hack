@@ -4,7 +4,7 @@ use namespace App\Models;
 use namespace Lara;
 
 async function nested_job_group_growth(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   NestedGroupFixture $queue,
 ): Awaitable<void> {
   await append_nested_group($db, $queue, true);
@@ -24,7 +24,7 @@ function inherited_growth_job(string $value): Lara\GroupStep {
 }
 
 async function stored_growth_item(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   string $group,
   string $payload,
 ): Awaitable<(int, ?string)> {
@@ -44,7 +44,7 @@ async function stored_growth_item(
 }
 
 async function append_nested_group(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   NestedGroupFixture $queue,
   bool $flat,
 ): Awaitable<void> {
@@ -144,7 +144,7 @@ async function append_nested_group(
 }
 
 async function extend_managed_chain(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   NestedGroupFixture $queue,
 ): Awaitable<void> {
   $queue->calls = vec[];
@@ -477,7 +477,7 @@ async function grow_and_cancel_batch(
 }
 
 async function settle_prepended_group_tail(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   NestedGroupFixture $queue,
   bool $missing,
 ): Awaitable<void> {
@@ -486,7 +486,7 @@ async function settle_prepended_group_tail(
   $inserted = nested_entry('prepended failure', NESTED_MEMBERS);
   if ($missing) {
     $row = await created_worker_user($db, 85129, 'Prepended model fixture');
-    await Models\Users::query($db)->eq(#id, $row['id'])->delete();
+    await Models\Users::query($db)->where(#id, $row['id'])->delete();
     $inserted = $queue->missing->entry($row);
     $inserted['queue'] = NESTED_MEMBERS;
     $inserted['connection'] = nested_member_connection();

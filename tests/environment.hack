@@ -17,21 +17,22 @@ LARA_TEST_LITERAL='${LARA_TEST_N}'
 LARA_TEST_FRAGMENT=part#name # ignored
 ENV
     );
-    Lara\Environment::load($path);
+    \Illuminate\Support\Env::load($path);
     invariant(
-      Lara\Environment::integer('LARA_TEST_N', 0) === 42 &&
-        Lara\Environment::flag('LARA_TEST_FLAG', false),
+      \Illuminate\Support\Env::integer('LARA_TEST_N', 0) === 42 &&
+        \Illuminate\Support\Env::flag('LARA_TEST_FLAG', false),
       'Typed configuration',
     );
     invariant(
       \getenv('LARA_TEST_TEXT') === "server 42\nend" &&
-        Lara\Environment::get('LARA_TEST_LITERAL', '') === '${LARA_TEST_N}' &&
-        Lara\Environment::get('LARA_TEST_FRAGMENT', '') === 'part#name',
+        \Illuminate\Support\Env::get('LARA_TEST_LITERAL', '') ===
+          '${LARA_TEST_N}' &&
+        \Illuminate\Support\Env::get('LARA_TEST_FRAGMENT', '') === 'part#name',
       'Environment precedence, escapes, comments and interpolation',
     );
     \file_put_contents($path, "LARA_TEST_PARTIAL=value\nINVALID ENTRY");
     try {
-      Lara\Environment::load($path);
+      \Illuminate\Support\Env::load($path);
       throw new \LogicException('Malformed file accepted');
     } catch (\HH\InvariantException $_) {
     }

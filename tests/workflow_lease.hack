@@ -8,11 +8,17 @@ use namespace Lara;
 async function verify_workflow_leases(): Awaitable<void> {
   $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
   $db = await (
-    $mysql ? \App\connect() : Lara\SqliteDriver::connect(':memory:')
+    $mysql
+      ? \App\connect()
+      : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:')
   );
   try {
     if ($mysql) await temporary_workflow_tables($db);
-    else await Lara\Migrator::run($db, \App\migrations());
+    else
+      await \Illuminate\Database\Migrations\Migrator::run(
+        $db,
+        \App\migrations(),
+      );
     await workflow_lease_renewal_contract($db);
     await workflow_lease_handoff_contract($db);
     await workflow_lease_rollback_contract($db);
@@ -23,7 +29,7 @@ async function verify_workflow_leases(): Awaitable<void> {
 }
 
 async function workflow_lease_renewal_contract(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
   $id = 'lease-renewal';
   $lease = (await Lara\WorkflowLease::acquire($db, $id, 2)) as nonnull;
@@ -31,6 +37,7 @@ async function workflow_lease_renewal_contract(
     await \HH\Asio\usleep(2300000);
     $owned = await $db->transaction(
       $tx ==> $lease->owns($tx),
+      1,
       $db->dialect() === Lara\Dialect::SQLITE,
     );
     invariant($owned, 'Renewal keeps ownership past the initial two seconds');
@@ -63,7 +70,7 @@ async function with_stale_lease(
 }
 
 async function workflow_lease_handoff_contract(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
   $id = SecureRandom\string(48, '0123456789abcdef');
   await Lara\WorkflowRuns::create($db, $id, 'lease-handoff', null, false);
@@ -108,7 +115,7 @@ async function workflow_lease_handoff_contract(
 }
 
 async function workflow_lease_rollback_contract(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
   $id = SecureRandom\string(48, '0123456789abcdef');
   await Lara\WorkflowRuns::create($db, $id, 'lease-rollback', null, false);

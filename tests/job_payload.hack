@@ -10,9 +10,10 @@ type JobPayloadFixture = shape(
 
 <<__EntryPoint>>
 async function verify_job_payload(): Awaitable<void> {
-  $db = await Lara\SqliteDriver::connect(':memory:');
+  $db =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
-    await Lara\Migrator::run($db, \App\migrations());
+    await \Illuminate\Database\Migrations\Migrator::run($db, \App\migrations());
     await Models\Users::insertMany($db, vec[
       shape('id' => 1, 'name' => 'Original', 'email' => 'original@example.org'),
       shape('id' => 2, 'name' => 'Deleted', 'email' => 'deleted@example.org'),
@@ -56,9 +57,9 @@ async function verify_job_payload(): Awaitable<void> {
       $payload === '{"optional":null,"recipients":[3,2,1,3]}',
       'Nested codecs use only references without nested JSON strings',
     );
-    await Models\Users::query($db)->eq(#id, 1)
+    await Models\Users::query($db)->where(#id, 1)
       ->update(shape('name' => 'Fresh'));
-    await Models\Users::query($db)->eq(#id, 2)->delete();
+    await Models\Users::query($db)->where(#id, 2)->delete();
     $fresh = await $required->hydrate($db, $entry['payload']);
     $decoded = await $composition->hydrate($db, $payload);
     invariant(
@@ -103,7 +104,9 @@ async function expect_invalid_job_payload(
   invariant_violation('Expected invalid job payload');
 }
 
-async function model_payload_key_contract(Lara\Database $db): Awaitable<void> {
+async function model_payload_key_contract(
+  \Illuminate\Database\Connection $db,
+): Awaitable<void> {
   $link = shape('follower_id' => 1, 'followed_id' => 3);
   await Models\Follows::insert($db, $link);
   $composite = Models\Follows::jobModel()->required();

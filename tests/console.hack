@@ -5,7 +5,7 @@ use namespace HH\Lib\Vec;
 
 <<__EntryPoint>>
 async function console_test(): Awaitable<void> {
-  $cli = new Lara\Console();
+  $cli = new \Illuminate\Console\Application();
   $cli->interactive('filter', 0, 0, async ($_, $io) ==> {
     while (true) {
       $line = await $io->readLine();
@@ -34,8 +34,8 @@ async function console_test(): Awaitable<void> {
     await $io->secret('Passphrase?');
   });
   $cli->withTicks(new Lara\Ticks(
-    new Lara\Services(),
-    new Lara\Logger(Lara\LogLevel::ERROR, $_ ==> {}),
+    new \Illuminate\Container\Container(),
+    new \Illuminate\Log\Logger(Lara\LogLevel::ERROR, $_ ==> {}),
   ));
   $cli->longRunning('secret-worker', 0, 0, async ($_, $io, $_scope) ==> {
     await $io->secret('Passphrase?');

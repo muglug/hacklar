@@ -67,9 +67,10 @@ async function search_test(): Awaitable<void> {
       vec['three', 'one'],
     'Hydration preserves search rank and omits stale or unrequested rows',
   );
-  $db = await Lara\SqliteDriver::connect(':memory:');
+  $db =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
-    await Lara\Migrator::run($db, \App\migrations());
+    await \Illuminate\Database\Migrations\Migrator::run($db, \App\migrations());
     $semantic = new Lara\VectorSearchIndex(
       $db,
       'places',

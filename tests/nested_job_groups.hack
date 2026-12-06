@@ -21,8 +21,8 @@ final class NestedGroupFixture {
   public dict<string, Lara\JobOptions> $policy = dict[];
   public Lara\TypedJob<Models\UsersRow> $missing;
 
-  public function __construct(Lara\Database $db) {
-    $registry = new Lara\QueueConnections('database', NESTED_ORIGIN);
+  public function __construct(\Illuminate\Database\Connection $db) {
+    $registry = new \Illuminate\Queue\QueueManager('database', NESTED_ORIGIN);
     $connection = nested_member_connection();
     switch ($connection) {
       case 'database':
@@ -33,7 +33,8 @@ final class NestedGroupFixture {
         $peer = \App\redis($prefix);
         $registry->add(
           $connection,
-          ($_db, $lane, $_short) ==> new Lara\RedisQueue($peer, $lane),
+          ($_db, $lane, $_short) ==>
+            new \Illuminate\Queue\RedisQueue($peer, $lane),
           NESTED_MEMBERS,
         );
         break;
@@ -115,10 +116,15 @@ async function nested_child_id(
 async function nested_job_group_tests(): Awaitable<void> {
   $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
   $db = await (
-    $mysql ? \App\connect() : Lara\SqliteDriver::connect(':memory:')
+    $mysql
+      ? \App\connect()
+      : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:')
   );
   try {
-    await Lara\Migrator::run($db, \App\migrations($db->dialect()));
+    await \Illuminate\Database\Migrations\Migrator::run(
+      $db,
+      \App\migrations($db->dialect()),
+    );
     $queue = new NestedGroupFixture($db);
     await nested_group_rollback($db, $queue);
     await recursive_nested_group($queue);
@@ -150,9 +156,10 @@ async function routed_workflow_token(
   $queue->origin->workflowResult('nested.token', $receive);
   $queue->members->workflowResult('nested.token', $receive);
   await complete_routed_workflow($queue, 'nested.token.member');
-  $state = await Lara\SqliteDriver::connect(':memory:');
+  $state =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
-    await Lara\Migrator::run(
+    await \Illuminate\Database\Migrations\Migrator::run(
       $state,
       \App\workflowMigrations($state->dialect()),
     );
@@ -204,7 +211,7 @@ async function complete_routed_workflow(
 }
 
 async function nested_group_rollback(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   NestedGroupFixture $queue,
 ): Awaitable<void> {
   $groups = $queue->origin->groups();
@@ -552,12 +559,12 @@ async function nested_group_callback_failure(
 }
 
 async function nested_group_missing_model(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   NestedGroupFixture $queue,
 ): Awaitable<void> {
   $queue->calls = vec[];
   $row = await created_worker_user($db, 85127, 'Nested model fixture');
-  await Models\Users::query($db)->eq(#id, $row['id'])->delete();
+  await Models\Users::query($db)->where(#id, $row['id'])->delete();
   $missing = $queue->missing->entry($row);
   $missing['connection'] = nested_member_connection();
   $missing['queue'] = NESTED_MEMBERS;
@@ -861,7 +868,7 @@ async function nested_group_cancel_from_branch(
 }
 
 async function nested_group_prune(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   NestedGroupFixture $queue,
 ): Awaitable<void> {
   $queue->calls = vec[];

@@ -10,25 +10,25 @@ async function redis_tests(): Awaitable<void> {
   await redis_subscriptions($redis, $key);
   $cluster = \App\setting('TEST_REDIS_CLUSTER', '');
   if ($cluster !== '') await redis_cluster($cluster, $key);
-  $connections = new Lara\RedisConnections($redis);
+  $connections = new \Illuminate\Redis\RedisManager($redis);
   $named = \App\redis('reports:'.$key.':', 'cache');
   $connections->add('reports', $named);
   invariant(
-    $connections->get()->key('cache', 'report') !==
-      $connections->get('reports')->key('cache', 'report'),
+    $connections->connection()->key('cache', 'report') !==
+      $connections->connection('reports')->key('cache', 'report'),
     'Named connection selects its configured prefix',
   );
-  $report = $connections->get('reports')->key('cache', 'report');
-  await $connections->get('reports')
+  $report = $connections->connection('reports')->key('cache', 'report');
+  await $connections->connection('reports')
     ->command(vec['SET', $report, 'ready', 'EX', '60']);
   invariant(
-    await $connections->get('reports')->command(vec['GET', $report]) ===
+    await $connections->connection('reports')->command(vec['GET', $report]) ===
       'ready',
     'Named connection command',
   );
   $connections->add('reports', $redis);
   invariant(
-    $connections->get('reports')->key('cache', 'report') !== $report,
+    $connections->connection('reports')->key('cache', 'report') !== $report,
     'Runtime redis replacement',
   );
   $connections->remove('reports');
@@ -66,27 +66,29 @@ async function redis_tests(): Awaitable<void> {
     'Redis array response',
   );
   await $redis->command(vec['DEL', $batchKey]);
-  $cache = new Lara\Cache($redis);
+  $cache = new \Illuminate\Cache\Repository($redis);
   await cache_contract($cache);
   $clock = new Lara\Clock('UTC', 120);
-  $quota = new Lara\RateLimiter($redis, $clock);
+  $quota = new \Illuminate\Cache\RateLimiter($redis, $clock);
   invariant(await $quota->allow('limited', 1, 60), 'First Redis quota slot');
   invariant(!(await $quota->allow('limited', 1, 60)), 'Redis quota exhausted');
   $clock->advance(60);
   invariant(await $quota->allow('limited', 1, 60), 'New Redis quota window');
-  await sessions_contract(new Lara\RedisSessionStore($redis));
+  await sessions_contract(
+    new \Illuminate\Session\CacheBasedSessionHandler($redis),
+  );
   $bytes = "\x00\xffpayload\r\n";
   await $cache->put($key, $bytes, 1);
   invariant(await $cache->get($key) === $bytes, 'Binary-safe cache');
-  $lock = await Lara\CacheLock::acquire($redis, $key, 1);
+  $lock = await \Illuminate\Cache\Lock::acquire($redis, $key, 1);
   invariant($lock is nonnull, 'Cache and lock use separate keys');
   invariant(
-    await Lara\CacheLock::acquire($redis, $key, 30) is null,
+    await \Illuminate\Cache\Lock::acquire($redis, $key, 30) is null,
     'Locks contend',
   );
   await \HH\Asio\usleep(1100000);
   invariant(await $cache->get($key) is null, 'Redis TTL');
-  $new = await Lara\CacheLock::acquire($redis, $key, 30);
+  $new = await \Illuminate\Cache\Lock::acquire($redis, $key, 30);
   invariant($new is nonnull, 'Expired lock can be reacquired');
   invariant(!await $lock->release(), 'Stale owner cannot unlock successor');
   invariant(await $new->release(), 'Owner releases');
@@ -94,9 +96,9 @@ async function redis_tests(): Awaitable<void> {
   invariant(await $cache->get($key) === '', 'Empty string cache hit');
   await $cache->forget($key);
   invariant(await $cache->get($key) is null, 'Forget');
-  $lane = new Lara\RedisQueue($redis, 'high');
+  $lane = new \Illuminate\Queue\RedisQueue($redis, 'high');
   await $lane->publish($key, 'high', 'priority', 0);
-  $transport = new Lara\RedisQueue($redis);
+  $transport = new \Illuminate\Queue\RedisQueue($redis);
   invariant(
     await $transport->claim() is null,
     'Named queues do not consume each other',
@@ -177,9 +179,10 @@ async function redis_tests(): Awaitable<void> {
   invariant($resumed is nonnull, 'Resumed job');
   await $transport->finish($resumed, null);
 
-  $db = await Lara\SqliteDriver::connect(':memory:');
+  $db =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
-    await Lara\Migrator::run($db, \App\migrations());
+    await \Illuminate\Database\Migrations\Migrator::run($db, \App\migrations());
     await redis_outbox_connections(
       $db,
       $redis,
@@ -217,7 +220,10 @@ async function redis_tests(): Awaitable<void> {
     $jobs->register('captured.echo', async $_ ==> {
       throw new \RuntimeException('Fake job reached Redis worker');
     });
-    $fake = new Lara\Testing\FakeQueue($jobs, keyset['captured.echo']);
+    $fake = new \Illuminate\Support\Testing\Fakes\QueueFake(
+      $jobs,
+      keyset['captured.echo'],
+    );
     $payload = "\x00\xffredis";
     $batch_ids = await $jobs->pushMany(vec[
       shape('name' => 'captured.echo', 'payload' => $payload, 'delay' => 33),
@@ -245,29 +251,32 @@ async function redis_tests(): Awaitable<void> {
 }
 
 async function redis_outbox_connections(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\Redis $redis,
   Lara\Redis $reportsRedis,
   Lara\Redis $importsRedis,
 ): Awaitable<void> {
-  $connections = new Lara\QueueConnections('redis', 'high');
+  $connections = new \Illuminate\Queue\QueueManager('redis', 'high');
   $connections->add(
     'redis',
-    ($_db, $lane, $_short) ==> new Lara\RedisQueue($redis, $lane),
+    ($_db, $lane, $_short) ==> new \Illuminate\Queue\RedisQueue($redis, $lane),
   );
   $connections->add(
     'reports',
-    ($_db, $lane, $_short) ==> new Lara\RedisQueue($reportsRedis, $lane),
+    ($_db, $lane, $_short) ==>
+      new \Illuminate\Queue\RedisQueue($reportsRedis, $lane),
     'high',
   );
   $connections->add(
     'imports',
-    ($_db, $lane, $_short) ==> new Lara\RedisQueue($importsRedis, $lane),
+    ($_db, $lane, $_short) ==>
+      new \Illuminate\Queue\RedisQueue($importsRedis, $lane),
     'high',
   );
   $connections->add(
     'reports-alias',
-    ($_db, $lane, $_short) ==> new Lara\RedisQueue($reportsRedis, $lane),
+    ($_db, $lane, $_short) ==>
+      new \Illuminate\Queue\RedisQueue($reportsRedis, $lane),
     'high',
   );
   $legacy = $connections->open($db);
@@ -332,7 +341,7 @@ async function redis_outbox_connections(
     'The broker for each connection received its own original payload',
   );
   await redis_legacy_batch($db, $reports, $reportsLow, $imports);
-  await (new Lara\RedisQueue($reportsRedis, 'high'))->forgetFailed(
+  await (new \Illuminate\Queue\RedisQueue($reportsRedis, 'high'))->forgetFailed(
     null,
     \time(),
   );
@@ -340,7 +349,7 @@ async function redis_outbox_connections(
 }
 
 async function redis_legacy_batch(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\JobQueue $reports,
   Lara\JobQueue $reportsLow,
   Lara\JobQueue $imports,
@@ -391,7 +400,7 @@ async function redis_legacy_batch(
 }
 
 async function redis_misrouted_batch(
-  Lara\Database $db,
+  \Illuminate\Database\Connection $db,
   Lara\JobQueue $reports,
   Lara\Redis $broker,
 ): Awaitable<void> {
@@ -404,7 +413,7 @@ async function redis_misrouted_batch(
     Lara\JobGroupMode::BATCH,
     vec[shape('name' => 'alias.batch', 'payload' => '')],
   );
-  $transport = new Lara\RedisQueue($broker, 'high', 'reports');
+  $transport = new \Illuminate\Queue\RedisQueue($broker, 'high', 'reports');
   await $transport->outbox()->relay($db, $transport);
   $alias = $reports->forGroupRoute('reports-alias', null);
   invariant(
@@ -561,7 +570,7 @@ async function redis_cluster(string $hosts, string $id): Awaitable<void> {
     } finally {
       $connection->close();
     }
-    $queue = new Lara\RedisQueue($cluster);
+    $queue = new \Illuminate\Queue\RedisQueue($cluster);
     await $queue->publish($id, 'cluster-test', 'contents', 0);
     $job = await $queue->claim();
     invariant(

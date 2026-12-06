@@ -4,7 +4,7 @@ use namespace Lara;
 
 <<__EntryPoint>>
 async function dashboard_test(): Awaitable<void> {
-  $crypt = new Lara\Encrypter(
+  $crypt = new \Illuminate\Encryption\Encrypter(
     Lara\Cipher::AES256CBC,
     '0123456789abcdef0123456789abcdef',
   );

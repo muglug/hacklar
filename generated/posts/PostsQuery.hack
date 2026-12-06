@@ -3,7 +3,8 @@ namespace App\Models;
 
 use namespace Lara;
 
-final class PostsQuery extends Lara\ModelQuery<PostsFields, PostsRow> {
+final class PostsQuery
+  extends \Illuminate\Database\Eloquent\Builder<PostsFields, PostsRow> {
   const string TABLE = 'posts';
   const vec<string> FIELDS =
     vec['id', 'user_id', 'title', 'rating', 'metadata'];
@@ -46,7 +47,7 @@ final class PostsQuery extends Lara\ModelQuery<PostsFields, PostsRow> {
   ): Awaitable<void> {
     $cursor = null;
     do {
-      $rows = await $this->pageAfter($cursor, $size)->get();
+      $rows = await (clone $this)->pageAfter($cursor, $size)->get();
       $n = \HH\Lib\C\count($rows);
       if ($n === 0) return;
       await $consume($rows);

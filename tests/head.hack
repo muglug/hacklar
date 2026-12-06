@@ -45,7 +45,7 @@ async function head_test(): Awaitable<void> {
     'The XHP document composes a doctype, metadata and content',
   );
   $withAssets = $page->withAssets(
-    new Lara\ViteAssets(__DIR__, true),
+    new \Illuminate\Foundation\Vite(__DIR__, true),
     vec['resources/css/site.css', 'resources/js/site.ts'],
     'opaque-nonce',
   );

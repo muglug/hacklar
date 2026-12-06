@@ -24,8 +24,8 @@ async function network_client_test(): Awaitable<void> {
   $trace = new Lara\Trace('', 1.0);
   $parent = new Lara\Span($trace, null, 'request', 1);
   $traced = new Lara\TracedHttpClient($client, $parent);
-  $posted = await (new Lara\PendingRequest($traced, $url))
-    ->headers(dict['X-Test' => 'posted'])
+  $posted = await (new \Illuminate\Http\Client\PendingRequest($traced, $url))
+    ->withHeaders(dict['X-Test' => 'posted'])
     ->open('POST', '/echo', 'stream response');
   $postedBody = $posted['body'];
   using ($postedBody->closeWhenDisposed()) {
@@ -75,7 +75,8 @@ async function network_client_test(): Awaitable<void> {
         vec[shape('event' => 'chunk', 'id' => 'test', 'data' => "one\ntwo")],
     'Incremental SSE response',
   );
-  $pending = (new Lara\PendingRequest($client, $url))->bearer('client-key')
+  $pending = (new \Illuminate\Http\Client\PendingRequest($client, $url))
+    ->withToken('client-key')
     ->ensureSuccessful();
   $reply = await $pending->open('GET', '/stream');
   invariant(
@@ -109,7 +110,7 @@ async function network_client_test(): Awaitable<void> {
   try {
     await $pending->open('GET', '/missing');
     invariant_violation('Unsuccessful stream status accepted');
-  } catch (Lara\HttpStatusError $error) {
+  } catch (\Illuminate\Http\Client\RequestException $error) {
     invariant(
       $error->response['status'] === 404,
       'Stream status error captures headers',
@@ -118,7 +119,7 @@ async function network_client_test(): Awaitable<void> {
   try {
     await $pending->get('/missing');
     invariant_violation('Unsuccessful status accepted');
-  } catch (Lara\HttpStatusError $error) {
+  } catch (\Illuminate\Http\Client\RequestException $error) {
     invariant(
       $error->response['body'] === 'missing',
       'Buffered status error captures the response body',
@@ -130,7 +131,7 @@ async function network_client_test(): Awaitable<void> {
     try {
       await $body->readAllAsync();
       invariant_violation('Incomplete stream accepted');
-    } catch (Lara\HttpTransportError $error) {
+    } catch (\Illuminate\Http\Client\ConnectionException $error) {
       invariant(!$error->timedOut(), 'Truncation differs from a timeout');
     }
   }
@@ -140,7 +141,7 @@ async function network_client_test(): Awaitable<void> {
     try {
       await $body->readAllowPartialSuccessAsync(1, 50000000);
       invariant_violation('Idle read ignored deadline');
-    } catch (Lara\HttpTransportError $error) {
+    } catch (\Illuminate\Http\Client\ConnectionException $error) {
       invariant($error->timedOut(), 'Idle stream has a typed timeout');
     }
   }
@@ -159,7 +160,8 @@ async function network_client_test(): Awaitable<void> {
           );
     },
   );
-  $opened = await (new Lara\PendingRequest($fake, $url))->retry(2, 0)
+  $opened = await (new \Illuminate\Http\Client\PendingRequest($fake, $url))
+    ->retry(2, 0)
     ->open('GET', '/fixture');
   try {
     await $firstAttempt->readAllAsync();
@@ -197,7 +199,8 @@ async function test_retry_deadline(
   Lara\CurlClient $client,
   string $url,
 ): Awaitable<void> {
-  $pending = (new Lara\PendingRequest($client, $url))->retry(4, 0);
+  $pending =
+    (new \Illuminate\Http\Client\PendingRequest($client, $url))->retry(4, 0);
   await expect_deadline(
     $pending->totalTimeout(150)->get('/deadline/body'),
     650,
@@ -208,7 +211,7 @@ async function test_retry_deadline(
     new Lara\Span($trace, null, 'request', 1),
   );
   await expect_deadline(
-    (new Lara\PendingRequest($traced, $url))->retry(2, 0)
+    (new \Illuminate\Http\Client\PendingRequest($traced, $url))->retry(2, 0)
       ->totalTimeout(150)
       ->open('GET', '/deadline/headers'),
     650,
@@ -231,7 +234,10 @@ async function test_retry_deadline(
     650,
   );
 
-  $slowRetry = new Lara\PendingRequest(new Lara\CurlClient(null, 1), $url);
+  $slowRetry = new \Illuminate\Http\Client\PendingRequest(
+    new Lara\CurlClient(null, 1),
+    $url,
+  );
   $reply = await $slowRetry->retry(2, 0)
     ->totalTimeout(3500)
     ->get('/deadline/retry-after');
@@ -264,7 +270,7 @@ async function test_retry_deadline(
   $metadata = new Lara\AwsCredentialChain(
     $client,
     $client,
-    new Lara\Processes(),
+    new \Illuminate\Process\Factory(),
     new Lara\Clock(),
     ($name, $default) ==> $name === 'AWS_CONTAINER_CREDENTIALS_FULL_URI'
       ? $url.'/deadline/credentials'
@@ -277,7 +283,8 @@ async function test_retry_deadline(
     'credentials' => $metadata,
   ));
   await expect_deadline(
-    (new Lara\PendingRequest($signed, $url))->totalTimeout(160)
+    (new \Illuminate\Http\Client\PendingRequest($signed, $url))
+      ->totalTimeout(160)
       ->get('/deadline/signed'),
     650,
   );
@@ -291,7 +298,7 @@ async function expect_deadline<T>(
   try {
     await $attempt;
     invariant_violation('Expected an HTTP transport deadline');
-  } catch (Lara\HttpTransportError $error) {
+  } catch (\Illuminate\Http\Client\ConnectionException $error) {
     invariant($error->timedOut(), 'HTTP deadline has a typed timeout');
   }
   invariant(
@@ -304,7 +311,8 @@ async function test_retry_policy(
   Lara\CurlClient $client,
   string $url,
 ): Awaitable<void> {
-  $pending = (new Lara\PendingRequest($client, $url))->retry(4, 0);
+  $pending =
+    (new \Illuminate\Http\Client\PendingRequest($client, $url))->retry(4, 0);
   $scheduled = await $pending->retry(4, 20, 60)->get('/retry/schedule');
   $seconds = await $pending->get('/retry/seconds');
   invariant(
@@ -327,7 +335,10 @@ async function test_retry_policy(
     $long['status'] === 503 && $conflict['status'] === 409,
     'Oversized Retry-After and unmapped statuses return the original failure',
   );
-  $limited = new Lara\PendingRequest(new Lara\CurlClient(null, 1), $url);
+  $limited = new \Illuminate\Http\Client\PendingRequest(
+    new Lara\CurlClient(null, 1),
+    $url,
+  );
   $shortLimit = await $limited->retry(2, 0)->get('/retry/short-limit');
   invariant(
     $shortLimit['status'] === 503,
@@ -336,11 +347,11 @@ async function test_retry_policy(
 
   $custom = $pending->retryWhen(
     ($error, $attempt) ==> $attempt === 1 &&
-      $error is Lara\HttpStatusError &&
+      $error is \Illuminate\Http\Client\RequestException &&
       $error->response['status'] === 409,
   );
   $unkeyed = await $custom->send('POST', '/retry/unkeyed', 'purchase');
-  $keyed = await $custom->headers(dict['Idempotency-Key' => 'test-request'])
+  $keyed = await $custom->withHeaders(dict['Idempotency-Key' => 'test-request'])
     ->send('POST', '/retry/keyed', 'purchase');
   invariant(
     $unkeyed['status'] === 409 &&
@@ -350,7 +361,9 @@ async function test_retry_policy(
   );
 
   $transport = await $pending
-    ->retryWhen(($error, $_) ==> $error is Lara\HttpTransportError)
+    ->retryWhen(
+      ($error, $_) ==> $error is \Illuminate\Http\Client\ConnectionException,
+    )
     ->get('/retry/transport');
   invariant($transport['status'] === 200, 'Retry typed connection failure');
 
@@ -360,7 +373,7 @@ async function test_retry_policy(
     try {
       await $body->readAllAsync();
       invariant_violation('Incomplete stream accepted');
-    } catch (Lara\HttpTransportError $error) {
+    } catch (\Illuminate\Http\Client\ConnectionException $error) {
       invariant(!$error->timedOut(), 'Reading a stream exposes truncation');
     }
   }

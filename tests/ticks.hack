@@ -19,15 +19,15 @@ async function tick_tests(): Awaitable<void> {
     return;
   }
   $logs = new \HH\Lib\Ref<vec<string>>(vec[]);
-  $logger = new Lara\Logger(Lara\LogLevel::ERROR, $line ==> {
+  $logger = new \Illuminate\Log\Logger(Lara\LogLevel::ERROR, $line ==> {
     $logs->value[] = $line;
   });
-  $services = new Lara\Services();
+  $services = new \Illuminate\Container\Container();
   $ticks = new Lara\Ticks($services, $logger);
   $probe = new TickProbe();
   $packages = new Lara\Packages();
   $packages->add('probe', shape(
-    'services' => (Lara\Services $registry) ==>
+    'services' => (\Illuminate\Container\Container $registry) ==>
       $registry->instance<TickProbe>($probe),
     'ticks' => (Lara\Ticks $registry) ==> {
       $registry->register(
@@ -76,7 +76,7 @@ async function tick_tests(): Awaitable<void> {
     },
   ));
   $packages->ticks($ticks);
-  $console = (new Lara\Console())->withTicks($ticks);
+  $console = (new \Illuminate\Console\Application())->withTicks($ticks);
   $console->command('once', 0, 0, async $_ ==> {});
   $console->longRunning('watch', 0, 0, async ($_, $_io, $scope) ==> {
     $state = $scope->services->get<TickProbe>();
@@ -125,8 +125,8 @@ async function tick_tests(): Awaitable<void> {
 
 async function tick_signal_fixture(): Awaitable<void> {
   $ticks = new Lara\Ticks(
-    new Lara\Services(),
-    new Lara\Logger(Lara\LogLevel::ERROR, $_ ==> {}),
+    new \Illuminate\Container\Container(),
+    new \Illuminate\Log\Logger(Lara\LogLevel::ERROR, $_ ==> {}),
   );
   $ticks->register(
     'flush',

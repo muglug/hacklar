@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Check canonical Laravel source paths and report remaining method-name differences.
+
+This checks source correspondence, not behavioral compatibility. Method reports
+compare direct declarations; PHP inheritance, traits and forwarding need review.
+"""
+import argparse
+import json
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def inspect(manifest):
+    failures = []
+    report = []
+    mapped = set()
+    for name, entry in sorted(manifest['classes'].items()):
+        path = ROOT / entry['hack']
+        expected = Path('src') / Path(name.replace('\\', '/')).with_suffix('.hack')
+        mapped.add(entry['hack'])
+        if Path(entry['hack']) != expected:
+            failures.append(f'{name}: path must be {expected}')
+        if not path.is_file():
+            failures.append(f'{name}: missing {entry["hack"]}')
+            continue
+        source = path.read_text()
+        namespace, short = name.rsplit('\\', 1)
+        if not re.search(r'\bnamespace\s+' + re.escape(namespace) + r'\s*;', source):
+            failures.append(f'{entry["hack"]}: incorrect namespace')
+        if not re.search(r'\b(?:class|interface|trait)\s+' + re.escape(short) + r'\b', source):
+            failures.append(f'{entry["hack"]}: missing canonical declaration {short}')
+        if entry['php'] != str(expected.with_suffix('.php')):
+            failures.append(f'{name}: PHP path differs from the Hack path')
+        methods = sorted(set(re.findall(r'\bpublic\s+(?:(?:static|async)\s+)*function\s+(\w+)', source)))
+        report.append({
+            'class': name,
+            'hack': entry['hack'],
+            'php': f'https://github.com/{manifest["repository"]}/blob/{manifest["revision"]}/{entry["php"]}',
+            'public_methods_requiring_review': sorted(set(methods) - set(entry['methods'])),
+            'extension_dependencies': sorted(set(re.findall(r'\\Lara\\[A-Za-z_]\w*(?:\\[A-Za-z_]\w*)*', source))),
+        })
+    unmapped = []
+    for path in sorted((ROOT / 'src').rglob('*.hack')):
+        relative = str(path.relative_to(ROOT))
+        if relative in mapped:
+            continue
+        declarations = re.findall(r'(?m)^(?:(?:abstract|final)\s+)*(?:class|interface|trait)\s+(\w+)', path.read_text())
+        if declarations:
+            unmapped.append({'hack': relative, 'declarations': declarations})
+    return failures, report, unmapped
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true', help='validate mapped paths and declarations')
+    parser.add_argument('--report', action='store_true', help='emit the source and method audit as JSON')
+    args = parser.parse_args()
+    manifest = json.loads((ROOT / 'laravel-parity.json').read_text())
+    if not re.fullmatch(r'[a-f0-9]{40}', manifest['revision']):
+        parser.error('the PHP reference must be pinned to a commit')
+    failures, report, unmapped = inspect(manifest)
+    if args.report:
+        print(json.dumps({'repository': manifest['repository'], 'revision': manifest['revision'],
+                          'exceptions': manifest['exceptions'], 'mapped': report,
+                          'unmapped': unmapped, 'extension_package': 'packages/larahack-extensions', 'errors': failures}, indent=2))
+    else:
+        print(f'{len(report)} canonical Laravel source mappings checked against {manifest["revision"]}')
+        print(f'{len(unmapped)} unmapped core files; extensions live in packages/larahack-extensions')
+        print('Method correspondence and extension imports still require review; use --report')
+        for failure in failures:
+            print(failure)
+    if failures:
+        raise SystemExit(1)
+
+
+if __name__ == '__main__':
+    main()

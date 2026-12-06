@@ -4,15 +4,16 @@ use namespace Lara;
 
 <<__EntryPoint>>
 async function search_engine_test(): Awaitable<void> {
-  $db = await Lara\SqliteDriver::connect(':memory:');
+  $db =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
   try {
-    await Lara\Migrator::run($db, \App\migrations());
+    await \Illuminate\Database\Migrations\Migrator::run($db, \App\migrations());
     $index = \App\directoryIndex($db) as nonnull;
     await $index->configure();
     await $index->configure();
-    $connections = new Lara\Connections();
+    $connections = new \Illuminate\Database\DatabaseManager();
     $connections->add('default', $db, null);
-    $records = \App\searchableUsers($db, $connections->get('default'));
+    $records = \App\searchableUsers($db, $connections->connection('default'));
     await $records->create(shape(
       'id' => 761,
       'name' => 'Blue heron',

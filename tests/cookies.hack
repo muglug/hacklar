@@ -5,17 +5,18 @@ use namespace HH\Lib\Str;
 
 <<__EntryPoint>>
 async function cookies_test(): Awaitable<void> {
-  $key = Lara\Encrypter::generate(Lara\Cipher::AES256CBC);
-  $old = new Lara\Encrypter(Lara\Cipher::AES256CBC, $key);
-  $crypt = new Lara\Encrypter(
+  $key = \Illuminate\Encryption\Encrypter::generate(Lara\Cipher::AES256CBC);
+  $old = new \Illuminate\Encryption\Encrypter(Lara\Cipher::AES256CBC, $key);
+  $crypt = new \Illuminate\Encryption\Encrypter(
     Lara\Cipher::AES256CBC,
-    Lara\Encrypter::generate(Lara\Cipher::AES256CBC),
+    \Illuminate\Encryption\Encrypter::generate(Lara\Cipher::AES256CBC),
     vec[$key],
   );
-  $middleware = new Lara\EncryptCookies($crypt, keyset['clear']);
+  $middleware =
+    new \Illuminate\Cookie\Middleware\EncryptCookies($crypt, keyset['clear']);
   $token = $old->sealCookie('theme', 'blue');
   $xsrf = $old->sealCookie('XSRF-TOKEN', 'csrf-fixture');
-  $request = new Lara\Request(
+  $request = new \Illuminate\Http\Request(
     'GET',
     '/',
     '',
@@ -36,10 +37,19 @@ async function cookies_test(): Awaitable<void> {
       ($r->headers['x-xsrf-token'] ?? '') === 'csrf-fixture',
       'Encrypted XSRF-TOKEN echoed in a header',
     );
-    $out = new Lara\Response(200, '');
-    Lara\Cookies::set($out, 'theme', 'black; blue', shape('max_age' => 60));
-    Lara\Cookies::set($out, 'clear', 'ok');
-    Lara\Cookies::forget($out, 'removed', shape('path' => '/specific'));
+    $out = new \Illuminate\Http\Response(200, '');
+    \Illuminate\Cookie\CookieJar::set(
+      $out,
+      'theme',
+      'black; blue',
+      shape('max_age' => 60),
+    );
+    \Illuminate\Cookie\CookieJar::set($out, 'clear', 'ok');
+    \Illuminate\Cookie\CookieJar::forget(
+      $out,
+      'removed',
+      shape('path' => '/specific'),
+    );
     return $out;
   });
   $line = $response->headers['Set-Cookie'] ?? '';

@@ -15,11 +15,16 @@ async function group_route_tests(): Awaitable<void> {
   $driver = \App\setting('LARA_GROUP_ROUTE_TRANSPORT', 'database');
   $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
   $db = await (
-    $mysql ? \App\connect() : Lara\SqliteDriver::connect(':memory:')
+    $mysql
+      ? \App\connect()
+      : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:')
   );
   try {
-    await Lara\Migrator::run($db, \App\migrations($db->dialect()));
-    $routes = new Lara\QueueConnections('database', GROUP_ORIGIN);
+    await \Illuminate\Database\Migrations\Migrator::run(
+      $db,
+      \App\migrations($db->dialect()),
+    );
+    $routes = new \Illuminate\Queue\QueueManager('database', GROUP_ORIGIN);
     switch ($driver) {
       case 'database':
         $routes->add(
@@ -34,7 +39,8 @@ async function group_route_tests(): Awaitable<void> {
         $peer = \App\redis($prefix);
         $routes->add(
           GROUP_MEMBER_CONNECTION,
-          ($_db, $lane, $_short) ==> new Lara\RedisQueue($peer, $lane),
+          ($_db, $lane, $_short) ==>
+            new \Illuminate\Queue\RedisQueue($peer, $lane),
           GROUP_DEFAULT_LANE,
         );
         break;
@@ -74,8 +80,8 @@ function group_route_entry(
 }
 
 async function group_routing_contract(
-  Lara\Database $db,
-  Lara\QueueConnections $routes,
+  \Illuminate\Database\Connection $db,
+  \Illuminate\Queue\QueueManager $routes,
 ): Awaitable<void> {
   $origin = $routes->open($db, 'database', GROUP_ORIGIN, null, true);
   $default = $routes->open($db, GROUP_MEMBER_CONNECTION, null, null, true);
@@ -196,7 +202,7 @@ async function group_routing_contract(
 
   $seen->value = vec[];
   $row = await created_worker_user($db, 85124, 'Routed group lookup');
-  await Models\Users::query($db)->eq(#id, $row['id'])->delete();
+  await Models\Users::query($db)->where(#id, $row['id'])->delete();
   $entry = $missing->entry($row);
   $entry['connection'] = GROUP_MEMBER_CONNECTION;
   $typedId = await $groups->dispatch(

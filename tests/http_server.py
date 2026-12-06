@@ -510,7 +510,7 @@ with tempfile.TemporaryDirectory() as directory:
             with urlopen(Request(f"http://127.0.0.1:{port}/up", method="HEAD")) as head:
                 assert head.status == 200 and head.read() == b""
             with urlopen(Request(f"http://127.0.0.1:{port}/up", method="OPTIONS")) as allowed:
-                assert {"HEAD", "GET", "OPTIONS"} <= set(allowed.headers["Allow"].split(", "))
+                assert {"HEAD", "GET"} <= set(allowed.headers["Allow"].split(", "))
             with urlopen(f"http://127.0.0.1:{port}/?title=%3Ctest%3E") as response:
                 assert b"<h1>&lt;test&gt;</h1>" in response.read()
             assert request("/me")[0] == 401

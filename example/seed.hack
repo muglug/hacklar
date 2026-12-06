@@ -3,8 +3,11 @@ namespace App;
 use namespace Lara;
 use namespace App\Models;
 
-function userFactory(): Lara\Factory<Models\UsersInsert, Models\UsersRow> {
-  return new Lara\Factory(
+function userFactory(): \Illuminate\Database\Eloquent\Factories\Factory<
+  Models\UsersInsert,
+  Models\UsersRow,
+> {
+  return new \Illuminate\Database\Eloquent\Factories\Factory(
     $id ==> shape(
       'id' => $id,
       'name' => 'Example '.$id,

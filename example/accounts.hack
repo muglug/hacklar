@@ -61,19 +61,21 @@ function mailTransport(string $driver): Lara\MessageMailer {
     $driver === 'file' && $root !== '',
     'Configure a private MAIL_DIRECTORY or the Resend mailer',
   );
-  return new Lara\FileMailer(new Lara\LocalDisk($root));
+  return new Lara\FileMailer(
+    new \Illuminate\Filesystem\LocalFilesystemAdapter($root),
+  );
 }
 
 function accountRoutes(
-  Lara\Router $routes,
-  Lara\Database $db,
-  Lara\SessionGuard<BrowserUser> $browser,
-  Lara\Sessions $sessions,
+  \Illuminate\Routing\Router $routes,
+  \Illuminate\Database\Connection $db,
+  \Illuminate\Auth\SessionGuard<BrowserUser> $browser,
+  \Illuminate\Session\Middleware\StartSession $sessions,
   (function(): Lara\JobQueue) $resolveQueue,
   (function(): Lara\MailDelivery) $resolveMail,
 ): void {
   $accounts = new Lara\Accounts($db);
-  $verification = new Lara\RequireVerifiedEmail(
+  $verification = new \Illuminate\Auth\Middleware\EnsureEmailIsVerified(
     $identity ==> $accounts->verified($identity),
     '/account/verify/request',
   );
@@ -89,21 +91,23 @@ function accountRoutes(
           <account_settings email={$email} csrf={$r->csrfToken as nonnull} />,
         );
       } else {
-        $response =
-          Lara\Response::json(shape('email' => $email, 'verified' => true));
+        $response = \Illuminate\Http\Response::json(
+          shape('email' => $email, 'verified' => true),
+        );
       }
       $response->headers['Cache-Control'] = 'private, no-store';
       return $response;
     },
     vec[
-      (Lara\Request $r, Lara\Handler $next) ==> $sessions->handle($r, $next),
-      (Lara\Request $r, Lara\Handler $next) ==>
+      (\Illuminate\Http\Request $r, Lara\Handler $next) ==>
+        $sessions->handle($r, $next),
+      (\Illuminate\Http\Request $r, Lara\Handler $next) ==>
         $browser->authenticate($r, $next),
-      (Lara\Request $r, Lara\Handler $next) ==>
+      (\Illuminate\Http\Request $r, Lara\Handler $next) ==>
         $verification->handle($r, $next),
     ],
   );
-  $routes->on(Lara\Method::POST, '/account/email', async $r ==> {
+  $routes->addRoute(Lara\Method::POST, '/account/email', async $r ==> {
     $input = $r->input();
     $email = Lara\Accounts::email($input['email'] ?? null);
     $password = $input['current_password'] ?? null;
@@ -123,12 +127,12 @@ function accountRoutes(
       await $resolveMail()->enqueue($queue, $tx, $message, \time());
     });
     if ($r->isForm())
-      return new Lara\Response(
+      return new \Illuminate\Http\Response(
         303,
         '',
         dict['Location' => '/account', 'Cache-Control' => 'no-store'],
       );
-    return Lara\Response::json(
+    return \Illuminate\Http\Response::json(
       shape('message' => 'Check your new address for a confirmation link'),
       202,
     );
@@ -156,7 +160,7 @@ function accountRoutes(
       return $page;
     }),
   );
-  $routes->on(Lara\Method::POST, '/account/email/confirm', async $r ==> {
+  $routes->addRoute(Lara\Method::POST, '/account/email/confirm', async $r ==> {
     $input = $r->input();
     $response = await $accounts->confirmEmailChange(
       $r,
@@ -170,7 +174,7 @@ function accountRoutes(
     }
     return $response;
   });
-  $routes->on(
+  $routes->addRoute(
     Lara\Method::POST,
     '/account/sessions/logout-others',
     async $r ==> {
@@ -179,15 +183,17 @@ function accountRoutes(
         throw new Lara\HttpError(422, 'Current password required');
       await (new Lara\Accounts($db))->logoutOtherDevices($r, $current);
       if ($r->isForm())
-        return new Lara\Response(
+        return new \Illuminate\Http\Response(
           303,
           '',
           dict['Location' => '/account', 'Cache-Control' => 'no-store'],
         );
-      return Lara\Response::json(shape('message' => 'Other sessions revoked'));
+      return \Illuminate\Http\Response::json(
+        shape('message' => 'Other sessions revoked'),
+      );
     },
   );
-  $routes->on(Lara\Method::POST, '/account/password', async $r ==> {
+  $routes->addRoute(Lara\Method::POST, '/account/password', async $r ==> {
     $input = $r->input();
     $current = $input['current_password'] ?? null;
     if (!($current is string))
@@ -198,13 +204,13 @@ function accountRoutes(
       $input['password'] ?? null,
     );
   });
-  $routes->on(
+  $routes->addRoute(
     Lara\Method::GET,
     '/auth/{provider}',
     async $r ==>
       await socialLogin($db, $r->parameters['provider'] ?? '')->redirect(),
   );
-  $routes->on(
+  $routes->addRoute(
     Lara\Method::GET,
     '/auth/{provider}/callback',
     async $r ==>
@@ -241,7 +247,7 @@ function accountRoutes(
         $page->headers['Referrer-Policy'] = 'no-referrer';
         return $page;
       });
-    $routes->on(
+    $routes->addRoute(
       Lara\Method::POST,
       $path.'/request',
       async $request ==> {
@@ -249,7 +255,7 @@ function accountRoutes(
         else if (($request->headers['x-lara-login'] ?? '') !== '1')
           throw new Lara\HttpError(403, 'Login header required');
         $email = Lara\Accounts::email($request->input()['email'] ?? null);
-        $limiter = new Lara\RateLimiter($db);
+        $limiter = new \Illuminate\Cache\RateLimiter($db);
         if (
           !await $limiter->allow(
             'account-request:'.$request->remoteAddress,
@@ -268,18 +274,18 @@ function accountRoutes(
           await $resolveQueue()->push('account.'.(string)$action, $email);
         }
         if ($request->isForm())
-          return new Lara\Response(
+          return new \Illuminate\Http\Response(
             303,
             '',
             dict['Location' => $path, 'Cache-Control' => 'no-store'],
           );
-        return Lara\Response::json(
+        return \Illuminate\Http\Response::json(
           shape('message' => 'If eligible, you will receive an email.'),
           202,
         );
       },
     );
-    $routes->on(Lara\Method::POST, $path, async $request ==> {
+    $routes->addRoute(Lara\Method::POST, $path, async $request ==> {
       if ($request->isForm()) Lara\FormToken::verify($request);
       $input = $request->input();
       await (new Lara\Accounts($db))->finish(
@@ -289,19 +295,22 @@ function accountRoutes(
         $input['password'] ?? null,
       );
       if ($request->isForm())
-        return new Lara\Response(
+        return new \Illuminate\Http\Response(
           303,
           '',
           dict['Location' => '/login', 'Cache-Control' => 'no-store'],
         );
-      return Lara\Response::json(
+      return \Illuminate\Http\Response::json(
         shape('message' => 'Password saved. You can now sign in.'),
       );
     });
   }
 }
 
-function registerAccountMail(Lara\JobQueue $queue, Lara\Database $db): void {
+function registerAccountMail(
+  Lara\JobQueue $queue,
+  \Illuminate\Database\Connection $db,
+): void {
   $queue->register('account.email-change', async $payload ==> {
     $fields = \HH\Lib\Str\split($payload, "\n", 2);
     invariant(\HH\Lib\C\count($fields) === 2, 'Malformed email change notice');
@@ -371,9 +380,12 @@ async function accountMail(
 
 function notifications(
   ?(function(): Lara\MailDelivery) $resolveMail = null,
-  ?(function(): Lara\Encrypter) $queueEncryption = null,
-): Lara\Notifications {
-  $dispatcher = new Lara\Notifications($resolveMail, $queueEncryption);
+  ?(function(): \Illuminate\Encryption\Encrypter) $queueEncryption = null,
+): \Illuminate\Notifications\ChannelManager {
+  $dispatcher = new \Illuminate\Notifications\ChannelManager(
+    $resolveMail,
+    $queueEncryption,
+  );
   foreach (vec['mail', 'sms', 'slack'] as $channel)
     $dispatcher->channel($channel, () ==> notificationChannel($channel));
   return $dispatcher;
@@ -396,7 +408,10 @@ function notificationChannel(string $name): Lara\NotificationChannel {
   return new Lara\SmsChannel($http, $key, $from);
 }
 
-function socialLogin(Lara\Database $db, string $name): Lara\SocialLogin {
+function socialLogin(
+  \Illuminate\Database\Connection $db,
+  string $name,
+): Lara\SocialLogin {
   switch ($name) {
     case 'github':
       $urls = tuple(
@@ -461,7 +476,7 @@ function socialLogin(Lara\Database $db, string $name): Lara\SocialLogin {
     $provider['verified_email_source'] = Lara\SocialEmailSource::GITHUB;
   else if ($name === 'google')
     $provider['verified_email_source'] = Lara\SocialEmailSource::GOOGLE;
-  else if (Lara\Environment::flag('MICROSOFT_VERIFIED_EMAIL', false))
+  else if (\Illuminate\Support\Env::flag('MICROSOFT_VERIFIED_EMAIL', false))
     $provider['verified_email_source'] = Lara\SocialEmailSource::MICROSOFT;
   return new Lara\SocialLogin($db, new Lara\CurlClient(), $provider);
 }

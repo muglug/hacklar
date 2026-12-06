@@ -5,7 +5,7 @@ use namespace Lara;
 
 <<__EntryPoint>>
 async function console_testing_tests(): Awaitable<void> {
-  $console = new Lara\Console();
+  $console = new \Illuminate\Console\Application();
   $console->interactive('greet [LABEL]', 0, 1, async ($args, $io) ==> {
     $name = await $io->ask(
       'Name?',

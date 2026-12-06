@@ -10,7 +10,10 @@ async function verify_workflow_memory_driver(): Awaitable<void> {
   $path = $file->getHandle()->getPath();
   $app = await \App\connect(null, $path);
   try {
-    await Lara\Migrator::run($app, \App\migrations($app->dialect()));
+    await \Illuminate\Database\Migrations\Migrator::run(
+      $app,
+      \App\migrations($app->dialect()),
+    );
     if ($app->dialect() === Lara\Dialect::SQLITE) {
       // This SQLite file belongs to the fixture. Remove state tables to make
       // even accidental reads through the SQL workflow backend fail.
@@ -24,7 +27,7 @@ async function verify_workflow_memory_driver(): Awaitable<void> {
     try {
       $driver = new Lara\MemoryWorkflowDriver();
       $lane = 'portable-workflows';
-      $connections = new Lara\QueueConnections('database', $lane);
+      $connections = new \Illuminate\Queue\QueueManager('database', $lane);
       $connections->addWorkflowDriver('portable', $driver);
       $producer = $connections->open($app)
         ->withWorkflowDriver(
@@ -85,7 +88,7 @@ function portable_workflow_sql_state_tables(): vec<string> {
 }
 
 async function memory_driver_replays_values(
-  Lara\Database $app,
+  \Illuminate\Database\Connection $app,
   Lara\JobQueue $producer,
   Lara\JobQueue $worker,
   string $lane,
@@ -193,8 +196,8 @@ async function memory_driver_replays_values(
 }
 
 async function memory_driver_recovers_timer(
-  Lara\Database $app,
-  Lara\Database $appWorker,
+  \Illuminate\Database\Connection $app,
+  \Illuminate\Database\Connection $appWorker,
 ): Awaitable<void> {
   $clock = new Lara\Clock('UTC', \time());
   $driver = new Lara\MemoryWorkflowDriver($clock);
@@ -376,8 +379,8 @@ async function memory_driver_retires_broker_delivery(
 }
 
 async function memory_driver_fences_expired_lease(
-  Lara\Database $app,
-  Lara\Database $appWorker,
+  \Illuminate\Database\Connection $app,
+  \Illuminate\Database\Connection $appWorker,
 ): Awaitable<void> {
   $clock = new Lara\Clock('UTC', \time());
   $driver = new Lara\MemoryWorkflowDriver($clock);

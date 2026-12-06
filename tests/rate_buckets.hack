@@ -8,8 +8,9 @@ async function rate_bucket_tests(): Awaitable<void> {
   $prefix = 'buckets-'.SecureRandom\string(16, '0123456789abcdef');
   $clock = new Lara\Clock('UTC', 1000);
   if (\App\setting('TEST_RATE_BUCKETS_REDIS', '') === '1') {
-    $first = new Lara\RateLimiter(\App\redis($prefix.':'), $clock);
-    $second = new Lara\RateLimiter(\App\redis($prefix.':'), $clock);
+    $first = new \Illuminate\Cache\RateLimiter(\App\redis($prefix.':'), $clock);
+    $second =
+      new \Illuminate\Cache\RateLimiter(\App\redis($prefix.':'), $clock);
     await rate_bucket_contract($first, $second, $clock, $prefix);
     echo "Redis token buckets passed\n";
     return;
@@ -19,11 +20,14 @@ async function rate_bucket_tests(): Awaitable<void> {
   $path = $file->getHandle()->getPath();
   $db = await \App\connect(null, $path);
   try {
-    await Lara\Migrator::run($db, \App\migrations($db->dialect()));
+    await \Illuminate\Database\Migrations\Migrator::run(
+      $db,
+      \App\migrations($db->dialect()),
+    );
     $peer = await \App\connect(null, $path);
     try {
-      $first = new Lara\RateLimiter($db, $clock);
-      $second = new Lara\RateLimiter($peer, $clock);
+      $first = new \Illuminate\Cache\RateLimiter($db, $clock);
+      $second = new \Illuminate\Cache\RateLimiter($peer, $clock);
       $quotas = vec[shape('maximum' => 1, 'seconds' => 3)];
       $count =
         Lara\Sql::raw('SELECT count(*) AS count FROM lara_token_buckets');
@@ -58,8 +62,8 @@ async function rate_bucket_tests(): Awaitable<void> {
 }
 
 async function rate_bucket_contract(
-  Lara\RateLimiter $first,
-  Lara\RateLimiter $second,
+  \Illuminate\Cache\RateLimiter $first,
+  \Illuminate\Cache\RateLimiter $second,
   Lara\Clock $clock,
   string $prefix,
 ): Awaitable<void> {
@@ -130,8 +134,9 @@ async function rate_bucket_contract(
 
   $guard =
     $first->throttleBuckets($request ==> $prefix.$request->path, $limits);
-  $request = new Lara\Request('GET', '/limited');
-  $respond = async (Lara\Request $_request) ==> new Lara\Response(204, '');
+  $request = new \Illuminate\Http\Request('GET', '/limited');
+  $respond = async (\Illuminate\Http\Request $_request) ==>
+    new \Illuminate\Http\Response(204, '');
   $response = await $guard($request, $respond);
   invariant(
     $response->status === 204 &&

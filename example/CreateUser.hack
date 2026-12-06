@@ -3,16 +3,17 @@ namespace App;
 use namespace Lara;
 use namespace App\Models;
 
-final class CreateUser extends Lara\FormRequest<Models\UsersInsert> {
+final class CreateUser
+  extends \Illuminate\Foundation\Http\FormRequest<Models\UsersInsert> {
   public function __construct(private ?Lara\Executor $db = null) {}
   <<__Override>>
   public async function validated(
-    Lara\Request $request,
+    \Illuminate\Http\Request $request,
   ): Awaitable<Models\UsersInsert> {
     $value = $this->validate($request);
     $db = $this->db;
     if ($db is nonnull) {
-      $validation = new Lara\Validation(dict[]);
+      $validation = new \Illuminate\Validation\Validator(dict[]);
       await $validation->presence(
         $db,
         'email',
@@ -33,21 +34,33 @@ final class CreateUser extends Lara\FormRequest<Models\UsersInsert> {
     }
     return $value;
   }
-  public function validate(Lara\Request $request): Models\UsersInsert {
+  public function validate(
+    \Illuminate\Http\Request $request,
+  ): Models\UsersInsert {
     $data = $request->input();
     $id = $data['id'] ?? null;
     if ($request->isForm() && $id is string && (string)(int)$id === $id)
       $data['id'] = (int)$id;
-    $validation = new Lara\Validation($data);
-    $validation->field('id', vec[Lara\Validation::positiveInteger()]);
-    $validation->field('name', vec[Lara\Validation::text(120)]);
+    $validation = new \Illuminate\Validation\Validator($data);
+    $validation->field('id', vec[
+      \Illuminate\Validation\Validator::required(),
+      \Illuminate\Validation\Validator::positiveInteger(),
+    ]);
+    $validation->field('name', vec[
+      \Illuminate\Validation\Validator::required(),
+      \Illuminate\Validation\Validator::text(120),
+    ]);
     $validation->field(
       'email',
-      vec[Lara\Validation::text(255), Lara\Validation::email()],
+      vec[
+        \Illuminate\Validation\Validator::required(),
+        \Illuminate\Validation\Validator::text(255),
+        \Illuminate\Validation\Validator::email(),
+      ],
     );
     $validation->check();
     return shape(
-      'id' => ($data['id'] ?? null) as int,
+      'id' => (int)($data['id'] ?? null),
       'name' => ($data['name'] ?? null) as string,
       'email' => ($data['email'] ?? null) as string,
     );

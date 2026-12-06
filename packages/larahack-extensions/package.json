@@ -1,0 +1,6 @@
+{
+  "name": "@larahack/extensions",
+  "private": true,
+  "description": "Hack extensions that are outside the PHP Laravel framework port",
+  "files": ["src", "README.md"]
+}
