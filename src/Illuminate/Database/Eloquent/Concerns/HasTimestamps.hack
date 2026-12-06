@@ -2,7 +2,6 @@ namespace Illuminate\Database\Eloquent\Concerns;
 
 case type TimestampValue = null | string | \DateTimeInterface;
 
-<<\Hakana\Immutable>>
 trait HasTimestamps {
   const ?string CREATED_AT = 'created_at';
   const ?string UPDATED_AT = 'updated_at';
@@ -26,7 +25,6 @@ trait HasTimestamps {
 
   public function initializeHasTimestamps()[write_props]: void {
     if ($this->timestamps) {
-      /* HAKANA_IGNORE[ImmutablePropertyWrite] Model timestamp settings are initialized from the generated schema. */
       $this->timestamps = static::TIMESTAMPS;
     }
   }
@@ -47,6 +45,7 @@ trait HasTimestamps {
     return $this;
   }
 
+  /* HAKANA_IGNORE[UnusedReturnValue] Timestamp setters support fluent calls. */
   public function setCreatedAt(TimestampValue $value): this {
     $column = $this->getCreatedAtColumn();
     if ($column is nonnull)
@@ -54,6 +53,7 @@ trait HasTimestamps {
     return $this;
   }
 
+  /* HAKANA_IGNORE[UnusedReturnValue] Timestamp setters support fluent calls. */
   public function setUpdatedAt(TimestampValue $value): this {
     $column = $this->getUpdatedAtColumn();
     if ($column is nonnull)

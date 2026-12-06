@@ -3,9 +3,38 @@ namespace App\Models;
 
 use namespace Lara;
 
-<<__ConsistentConstruct, \Hakana\Immutable>>
+<<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, SecretsInsert, SecretsUpdate, Secrets> {
+  const dict<string, Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
+    'secret_key' => '',
+  ];
+
+  <<__LateInit>> public string $secret_key;
+
+  <<__Override>>
+  protected function writePublicAttribute(
+    string $name,
+    Lara\RawRow $attributes,
+  )[write_props]: Lara\Scalar {
+    switch ($name) {
+      case 'secret_key':
+        if (\HH\Lib\C\contains_key($attributes, 'secret_key')) {
+          $v = $attributes['secret_key'];
+          $this->secret_key = $v as string;
+        } else {
+          $this->secret_key = '';
+        }
+        return $this->secret_key;
+      default:
+        return null;
+    }
+  }
+
+  const vec<string> INSTANCE_PRIMARY_KEY = vec['secret_key'];
+  const vec<string> INSTANCE_UPDATE_FIELDS =
+    vec['contents', 'labels', 'metadata'];
+
   public function __construct(
     Lara\Executor $db,
     ?SecretsInsert $attributes = null,
@@ -136,6 +165,11 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     return $this;
   }
 
+  <<__Override>>
+  protected function fillForUpdate(SecretsUpdate $attributes): keyset<string> {
+    return $this->assignAttributes($attributes);
+  }
+
   private function assignAttributes(
     shape(
       ?'secret_key' => string,
@@ -143,8 +177,8 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
       ?'labels' => ?vec<mixed>,
       ?'metadata' => ?dict<arraykey, mixed>,
     ) $attributes,
-  ): void {
-    $this->fillAttributes(
+  ): keyset<string> {
+    return $this->fillAttributes(
       Shapes::toDict($attributes),
       $key ==> {
         switch ($key) {
@@ -213,13 +247,18 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
   }
 
   protected function setKeysForSaveQuery(): Lara\Sql {
+    return $this->keysForAttributes($this->getRawOriginal());
+  }
+
+  private function keysForAttributes(
+    dict<string, Lara\Scalar> $stored,
+  ): Lara\Sql {
     $attributes = $this->getAttributes();
-    $original = $this->getRawOriginal();
     return Lara\Sql::allOf(vec[
       Lara\Sql::compare(
         'secret_key',
         Lara\Comparison::EQ,
-        $original['secret_key'] ?? $attributes['secret_key'] ?? null,
+        $stored['secret_key'] ?? $attributes['secret_key'] ?? null,
       ),
     ]);
   }
@@ -231,23 +270,28 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
       $attributes = $this->getAttributes();
     }
     await Lara\Writes::insert($this->connection, 'secrets', vec[$attributes]);
-    $select = $this->newModelQuery()
-      ->whereRaw($this->setKeysForSaveQuery())
-      ->limit(1)
-      ->toSql();
-    $rows = (await $this->connection->execute($select))['rows'];
-    invariant(!\HH\Lib\C\is_empty($rows), 'Inserted model was not found');
-    $this->setRawAttributes($rows[0]);
+    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+    invariant($row is nonnull, 'Inserted model was not found');
+    $this->setRawAttributes($row);
   }
 
-  protected async function performUpdate(): Awaitable<void> {
-    $dirty = $this->getDirtyForUpdate();
-    $sql = Lara\Sql::raw('UPDATE ')->then(Lara\Sql::identifier('secrets'))
-      ->then(Lara\Sql::raw(' SET '))
-      ->then(Lara\Writes::assignments($dirty))
-      ->then(Lara\Sql::raw(' WHERE '))
-      ->then($this->setKeysForSaveQuery());
-    await $this->connection->execute($sql);
+  <<__Override>>
+  protected async function performUpdate(
+    dict<string, Lara\Scalar> $attributes,
+  ): Awaitable<?Lara\RawRow> {
+    $keys = $this->setKeysForSaveQuery();
+    $updatedKeys = $this->keysForAttributes(
+      \HH\Lib\Dict\merge($this->getRawOriginal(), $attributes),
+    );
+    if (!\HH\Lib\C\is_empty($attributes)) {
+      $sql = Lara\Sql::raw('UPDATE ')->then(Lara\Sql::identifier('secrets'))
+        ->then(Lara\Sql::raw(' SET '))
+        ->then(Lara\Writes::assignments($attributes))
+        ->then(Lara\Sql::raw(' WHERE '))
+        ->then($keys);
+      await $this->connection->execute($sql);
+    }
+    return await $this->findStoredRow($updatedKeys);
   }
 
   protected async function performDeleteOnModel(): Awaitable<void> {
@@ -256,15 +300,19 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
       ->delete();
   }
 
+  private async function findStoredRow(
+    Lara\Sql $keys,
+  ): Awaitable<?Lara\RawRow> {
+    $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
+    $rows = (await $this->connection->execute($select))['rows'];
+    return $rows[0] ?? null;
+  }
+
   public async function fresh(): Awaitable<?this> {
     if (!$this->exists) return null;
-    $select = $this->newModelQuery()
-      ->whereRaw($this->setKeysForSaveQuery())
-      ->limit(1)
-      ->toSql();
-    $rows = (await $this->connection->execute($select))['rows'];
-    if (\HH\Lib\C\is_empty($rows)) return null;
-    return await $this->newFromBuilder($rows[0]);
+    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+    if ($row is null) return null;
+    return await $this->newFromBuilder($row);
   }
 
   <<__NeedsConcrete>>

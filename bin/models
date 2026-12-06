@@ -145,12 +145,56 @@ def morph_relation(path, name, source_fields, config, relation):
     return kind, key, targets
 
 
+def scalar_decode(typ):
+    return {"string": "$v as string", "int": "Lara\\Value::integer($v)",
+            "float": "Lara\\Value::decimalFloat($v)"}[typ]
+
+
 def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encrypted, insert, update, skip,
                  timestamps, timestamp_fields, fillable, guarded, create_type):
     """Generate the typed implementation behind Laravel's instance model API."""
     lines = []
     def emit(*values):
         lines.extend(values)
+    reserved_properties = {
+        "this", "connection", "exists", "timestamps", "wasRecentlyCreated", "perPage", "attributes",
+        "original", "changes", "previous", "resetPublicAttributes", "decodedPublicAttributes", "fillable", "guarded", "unguarded",
+        "globalScopes", "modelsShouldPreventSilentlyDiscardingAttributes", "discardedAttributeViolationCallback",
+    }
+    public_attributes = [name for name in columns if name not in encrypted and name not in reserved_properties]
+    if public_attributes:
+        empty = {"int": "0", "float": "0.0", "string": "''"}
+        emit("  const dict<string, Lara\\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[")
+        for name in public_attributes:
+            typ = columns[name]
+            fallback = "null" if typ.startswith("?") else empty[typ]
+            emit(f"    '{name}' => {fallback},")
+        emit("  ];", "")
+        for name in public_attributes:
+            emit(f"  <<__LateInit>> public {columns[name]} ${name};")
+        emit("", "  <<__Override>>", "  protected function writePublicAttribute(string $name, Lara\\RawRow $attributes)[write_props]: Lara\\Scalar {",
+             "    switch ($name) {")
+        for name in public_attributes:
+            typ = columns[name]
+            nullable = typ.startswith("?")
+            fallback = "null" if nullable else empty[typ]
+            decode = scalar_decode(typ.lstrip("?"))
+            if nullable:
+                decode = f"$v is null ? null : {decode}"
+            emit(f"      case '{name}':",
+                 f"        if (\\HH\\Lib\\C\\contains_key($attributes, '{name}')) {{",
+                 f"          $v = $attributes['{name}'];",
+                 f"          $this->{name} = {decode};",
+                 "        } else {",
+                 f"          $this->{name} = {fallback};",
+                 "        }",
+                 f"        return $this->{name};")
+        emit("      default: return null;", "    }", "  }", "")
+    if pk and update:
+        keys = ', '.join(map(repr, pk))
+        writable = ', '.join(repr(name) for name in columns if name not in skip)
+        emit(f"  const vec<string> INSTANCE_PRIMARY_KEY = vec[{keys}];",
+             f"  const vec<string> INSTANCE_UPDATE_FIELDS = vec[{writable}];", "")
     if insert:
         emit(f"  public function __construct(Lara\\Executor $db, ?{create_type} $attributes = null) {{",
              "    parent::__construct($db);",
@@ -216,13 +260,15 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
          f"    return \\HH\\Lib\\C\\contains({cls}Query::FIELDS, $key);", "  }")
     if update:
         emit("", f"  public function fill({cls}Update $attributes): this {{",
-             "    $this->assignAttributes($attributes);", "    return $this;", "  }")
+             "    $this->assignAttributes($attributes);", "    return $this;", "  }", "",
+             "  <<__Override>>", f"  protected function fillForUpdate({cls}Update $attributes): keyset<string> {{",
+             "    return $this->assignAttributes($attributes);", "  }")
     if insert or update:
         assignable = [name for name in columns if insert or name not in skip]
         emit("", "  private function assignAttributes(shape(",
              *(f"    ?'{name}' => {columns[name]}," for name in assignable),
-             "  ) $attributes): void {",
-             "    $this->fillAttributes(Shapes::toDict($attributes), $key ==> {",
+             f"  ) $attributes): {'keyset<string>' if update else 'void'} {{",
+             f"    {'return ' if update else ''}$this->fillAttributes(Shapes::toDict($attributes), $key ==> {{",
              "      switch ($key) {")
         for name in assignable:
             emit(f"        case '{name}':",
@@ -256,11 +302,12 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
          f"  public static function find(Lara\\Executor $db, {args}): Awaitable<?{cls}> {{",
          f"    return static::query($db)->find({values});", "  }", "",
          "  protected function setKeysForSaveQuery(): Lara\\Sql {",
+         "    return $this->keysForAttributes($this->getRawOriginal());", "  }", "",
+         "  private function keysForAttributes(dict<string, Lara\\Scalar> $stored): Lara\\Sql {",
          "    $attributes = $this->getAttributes();",
-         "    $original = $this->getRawOriginal();",
          "    return Lara\\Sql::allOf(vec[")
     for key in pk:
-        emit(f"      Lara\\Sql::compare('{key}', Lara\\Comparison::EQ, $original['{key}'] ?? $attributes['{key}'] ?? null),")
+        emit(f"      Lara\\Sql::compare('{key}', Lara\\Comparison::EQ, $stored['{key}'] ?? $attributes['{key}'] ?? null),")
     emit("    ]);", "  }")
     if insert:
         emit("", "  protected async function performInsert(): Awaitable<void> {",
@@ -275,24 +322,30 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
                 emit(f"    if (!\\HH\\Lib\\C\\contains_key($attributes, '{key}')) {{",
                      "      $last = await $this->connection->execute($this->connection->dialect() === Lara\\Dialect::MYSQL ? Lara\\Sql::raw('SELECT LAST_INSERT_ID() AS id') : Lara\\Sql::raw('SELECT last_insert_rowid() AS id'));",
                      f"      $this->setAttribute(#{key}, Lara\\Value::integer($last['rows'][0]['id'] ?? null));", "    }")
-        emit("    $select = $this->newModelQuery()->whereRaw($this->setKeysForSaveQuery())->limit(1)->toSql();",
-             "    $rows = (await $this->connection->execute($select))['rows'];",
-             "    invariant(!\\HH\\Lib\\C\\is_empty($rows), 'Inserted model was not found');",
-             "    $this->setRawAttributes($rows[0]);", "  }")
+        emit("    $row = await $this->findStoredRow($this->setKeysForSaveQuery());",
+             "    invariant($row is nonnull, 'Inserted model was not found');",
+             "    $this->setRawAttributes($row);", "  }")
     if update:
-        emit("", "  protected async function performUpdate(): Awaitable<void> {",
-             "    $dirty = $this->getDirtyForUpdate();",
-             f"    $sql = Lara\\Sql::raw('UPDATE ')->then(Lara\\Sql::identifier('{table}'))->then(Lara\\Sql::raw(' SET '))",
-             "      ->then(Lara\\Writes::assignments($dirty))->then(Lara\\Sql::raw(' WHERE '))->then($this->setKeysForSaveQuery());",
-             "    await $this->connection->execute($sql);", "  }", "",
+        emit("", "  <<__Override>>",
+             "  protected async function performUpdate(dict<string, Lara\\Scalar> $attributes): Awaitable<?Lara\\RawRow> {",
+             "    $keys = $this->setKeysForSaveQuery();",
+             "    $updatedKeys = $this->keysForAttributes(\\HH\\Lib\\Dict\\merge($this->getRawOriginal(), $attributes));",
+             "    if (!\\HH\\Lib\\C\\is_empty($attributes)) {",
+             f"      $sql = Lara\\Sql::raw('UPDATE ')->then(Lara\\Sql::identifier('{table}'))->then(Lara\\Sql::raw(' SET '))",
+             "        ->then(Lara\\Writes::assignments($attributes))->then(Lara\\Sql::raw(' WHERE '))->then($keys);",
+             "      await $this->connection->execute($sql);", "    }",
+             "    return await $this->findStoredRow($updatedKeys);", "  }", "",
              "  protected async function performDeleteOnModel(): Awaitable<void> {",
              "    await $this->newModelQuery()->whereRaw($this->setKeysForSaveQuery())->delete();", "  }")
-    emit("", "  public async function fresh(): Awaitable<?this> {",
-         "    if (!$this->exists) return null;",
-         "    $select = $this->newModelQuery()->whereRaw($this->setKeysForSaveQuery())->limit(1)->toSql();",
+    emit("", "  private async function findStoredRow(Lara\\Sql $keys): Awaitable<?Lara\\RawRow> {",
+         "    $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();",
          "    $rows = (await $this->connection->execute($select))['rows'];",
-         "    if (\\HH\\Lib\\C\\is_empty($rows)) return null;",
-         "    return await $this->newFromBuilder($rows[0]);", "  }", "")
+         "    return $rows[0] ?? null;", "  }", "",
+         "  public async function fresh(): Awaitable<?this> {",
+         "    if (!$this->exists) return null;",
+         "    $row = await $this->findStoredRow($this->setKeysForSaveQuery());",
+         "    if ($row is null) return null;",
+         "    return await $this->newFromBuilder($row);", "  }", "")
     return lines
 
 
@@ -400,7 +453,7 @@ def render(path):
     lines = unit(cls + "Fields", "use namespace Lara;")
     emit(f"enum class {cls}Fields: Lara\\NamedColumn {{")
     for name, typ, nullable, _ in fields:
-        decode = {"string": "$v as string", "int": "Lara\\Value::integer($v)", "float": "Lara\\Value::decimalFloat($v)"}[typ]
+        decode = scalar_decode(typ)
         if name in encrypted:
             decode = "\\Lara\\EncryptionConfig::configured()->decryptString($v as string)"
             if encrypted[name] != "string":
@@ -490,7 +543,7 @@ def render(path):
     lines = unit(cls, "use namespace Lara;")
     insert_type = cls + "Insert" if insert else "nothing"
     update_type = cls + "Update" if update else "nothing"
-    emit("<<__ConsistentConstruct, \\Hakana\\Immutable>>",
+    emit("<<__ConsistentConstruct>>",
          "/* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */",
          f"class {cls} extends \\Illuminate\\Database\\Eloquent\\Model<{cls}Fields, {insert_type}, {update_type}, {cls}> {{")
     emit(*instance_api(cls, table, fields, columns, pk, automatic, generated_key, encrypted, insert, update, skip,

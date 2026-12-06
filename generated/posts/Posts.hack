@@ -3,9 +3,77 @@ namespace App\Models;
 
 use namespace Lara;
 
-<<__ConsistentConstruct, \Hakana\Immutable>>
+<<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert, PostsUpdate, Posts> {
+  const dict<string, Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
+    'id' => 0,
+    'user_id' => 0,
+    'title' => '',
+    'rating' => null,
+    'metadata' => null,
+  ];
+
+  <<__LateInit>> public int $id;
+  <<__LateInit>> public int $user_id;
+  <<__LateInit>> public string $title;
+  <<__LateInit>> public ?float $rating;
+  <<__LateInit>> public ?string $metadata;
+
+  <<__Override>>
+  protected function writePublicAttribute(
+    string $name,
+    Lara\RawRow $attributes,
+  )[write_props]: Lara\Scalar {
+    switch ($name) {
+      case 'id':
+        if (\HH\Lib\C\contains_key($attributes, 'id')) {
+          $v = $attributes['id'];
+          $this->id = Lara\Value::integer($v);
+        } else {
+          $this->id = 0;
+        }
+        return $this->id;
+      case 'user_id':
+        if (\HH\Lib\C\contains_key($attributes, 'user_id')) {
+          $v = $attributes['user_id'];
+          $this->user_id = Lara\Value::integer($v);
+        } else {
+          $this->user_id = 0;
+        }
+        return $this->user_id;
+      case 'title':
+        if (\HH\Lib\C\contains_key($attributes, 'title')) {
+          $v = $attributes['title'];
+          $this->title = $v as string;
+        } else {
+          $this->title = '';
+        }
+        return $this->title;
+      case 'rating':
+        if (\HH\Lib\C\contains_key($attributes, 'rating')) {
+          $v = $attributes['rating'];
+          $this->rating = $v is null ? null : Lara\Value::decimalFloat($v);
+        } else {
+          $this->rating = null;
+        }
+        return $this->rating;
+      case 'metadata':
+        if (\HH\Lib\C\contains_key($attributes, 'metadata')) {
+          $v = $attributes['metadata'];
+          $this->metadata = $v is null ? null : $v as string;
+        } else {
+          $this->metadata = null;
+        }
+        return $this->metadata;
+      default:
+        return null;
+    }
+  }
+
+  const vec<string> INSTANCE_PRIMARY_KEY = vec['id'];
+  const vec<string> INSTANCE_UPDATE_FIELDS = vec['title', 'rating', 'metadata'];
+
   public function __construct(
     Lara\Executor $db,
     ?PostsInsert $attributes = null,
@@ -139,6 +207,11 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     return $this;
   }
 
+  <<__Override>>
+  protected function fillForUpdate(PostsUpdate $attributes): keyset<string> {
+    return $this->assignAttributes($attributes);
+  }
+
   private function assignAttributes(
     shape(
       ?'id' => int,
@@ -147,8 +220,8 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
       ?'rating' => ?float,
       ?'metadata' => ?string,
     ) $attributes,
-  ): void {
-    $this->fillAttributes(
+  ): keyset<string> {
+    return $this->fillAttributes(
       Shapes::toDict($attributes),
       $key ==> {
         switch ($key) {
@@ -220,13 +293,18 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
   }
 
   protected function setKeysForSaveQuery(): Lara\Sql {
+    return $this->keysForAttributes($this->getRawOriginal());
+  }
+
+  private function keysForAttributes(
+    dict<string, Lara\Scalar> $stored,
+  ): Lara\Sql {
     $attributes = $this->getAttributes();
-    $original = $this->getRawOriginal();
     return Lara\Sql::allOf(vec[
       Lara\Sql::compare(
         'id',
         Lara\Comparison::EQ,
-        $original['id'] ?? $attributes['id'] ?? null,
+        $stored['id'] ?? $attributes['id'] ?? null,
       ),
     ]);
   }
@@ -234,23 +312,28 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
   protected async function performInsert(): Awaitable<void> {
     $attributes = $this->getAttributes();
     await Lara\Writes::insert($this->connection, 'posts', vec[$attributes]);
-    $select = $this->newModelQuery()
-      ->whereRaw($this->setKeysForSaveQuery())
-      ->limit(1)
-      ->toSql();
-    $rows = (await $this->connection->execute($select))['rows'];
-    invariant(!\HH\Lib\C\is_empty($rows), 'Inserted model was not found');
-    $this->setRawAttributes($rows[0]);
+    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+    invariant($row is nonnull, 'Inserted model was not found');
+    $this->setRawAttributes($row);
   }
 
-  protected async function performUpdate(): Awaitable<void> {
-    $dirty = $this->getDirtyForUpdate();
-    $sql = Lara\Sql::raw('UPDATE ')->then(Lara\Sql::identifier('posts'))
-      ->then(Lara\Sql::raw(' SET '))
-      ->then(Lara\Writes::assignments($dirty))
-      ->then(Lara\Sql::raw(' WHERE '))
-      ->then($this->setKeysForSaveQuery());
-    await $this->connection->execute($sql);
+  <<__Override>>
+  protected async function performUpdate(
+    dict<string, Lara\Scalar> $attributes,
+  ): Awaitable<?Lara\RawRow> {
+    $keys = $this->setKeysForSaveQuery();
+    $updatedKeys = $this->keysForAttributes(
+      \HH\Lib\Dict\merge($this->getRawOriginal(), $attributes),
+    );
+    if (!\HH\Lib\C\is_empty($attributes)) {
+      $sql = Lara\Sql::raw('UPDATE ')->then(Lara\Sql::identifier('posts'))
+        ->then(Lara\Sql::raw(' SET '))
+        ->then(Lara\Writes::assignments($attributes))
+        ->then(Lara\Sql::raw(' WHERE '))
+        ->then($keys);
+      await $this->connection->execute($sql);
+    }
+    return await $this->findStoredRow($updatedKeys);
   }
 
   protected async function performDeleteOnModel(): Awaitable<void> {
@@ -259,15 +342,19 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
       ->delete();
   }
 
+  private async function findStoredRow(
+    Lara\Sql $keys,
+  ): Awaitable<?Lara\RawRow> {
+    $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
+    $rows = (await $this->connection->execute($select))['rows'];
+    return $rows[0] ?? null;
+  }
+
   public async function fresh(): Awaitable<?this> {
     if (!$this->exists) return null;
-    $select = $this->newModelQuery()
-      ->whereRaw($this->setKeysForSaveQuery())
-      ->limit(1)
-      ->toSql();
-    $rows = (await $this->connection->execute($select))['rows'];
-    if (\HH\Lib\C\is_empty($rows)) return null;
-    return await $this->newFromBuilder($rows[0]);
+    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+    if ($row is null) return null;
+    return await $this->newFromBuilder($row);
   }
 
   <<__NeedsConcrete>>

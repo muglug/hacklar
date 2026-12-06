@@ -3,9 +3,54 @@ namespace App\Models;
 
 use namespace Lara;
 
-<<__ConsistentConstruct, \Hakana\Immutable>>
+<<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, NoteLinksInsert, nothing, NoteLinks> {
+  const dict<string, Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
+    'note_id' => 0,
+    'linked_type' => '',
+    'linked_id' => 0,
+  ];
+
+  <<__LateInit>> public int $note_id;
+  <<__LateInit>> public string $linked_type;
+  <<__LateInit>> public int $linked_id;
+
+  <<__Override>>
+  protected function writePublicAttribute(
+    string $name,
+    Lara\RawRow $attributes,
+  )[write_props]: Lara\Scalar {
+    switch ($name) {
+      case 'note_id':
+        if (\HH\Lib\C\contains_key($attributes, 'note_id')) {
+          $v = $attributes['note_id'];
+          $this->note_id = Lara\Value::integer($v);
+        } else {
+          $this->note_id = 0;
+        }
+        return $this->note_id;
+      case 'linked_type':
+        if (\HH\Lib\C\contains_key($attributes, 'linked_type')) {
+          $v = $attributes['linked_type'];
+          $this->linked_type = $v as string;
+        } else {
+          $this->linked_type = '';
+        }
+        return $this->linked_type;
+      case 'linked_id':
+        if (\HH\Lib\C\contains_key($attributes, 'linked_id')) {
+          $v = $attributes['linked_id'];
+          $this->linked_id = Lara\Value::integer($v);
+        } else {
+          $this->linked_id = 0;
+        }
+        return $this->linked_id;
+      default:
+        return null;
+    }
+  }
+
   public function __construct(
     Lara\Executor $db,
     ?NoteLinksInsert $attributes = null,
@@ -188,23 +233,28 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
   }
 
   protected function setKeysForSaveQuery(): Lara\Sql {
+    return $this->keysForAttributes($this->getRawOriginal());
+  }
+
+  private function keysForAttributes(
+    dict<string, Lara\Scalar> $stored,
+  ): Lara\Sql {
     $attributes = $this->getAttributes();
-    $original = $this->getRawOriginal();
     return Lara\Sql::allOf(vec[
       Lara\Sql::compare(
         'note_id',
         Lara\Comparison::EQ,
-        $original['note_id'] ?? $attributes['note_id'] ?? null,
+        $stored['note_id'] ?? $attributes['note_id'] ?? null,
       ),
       Lara\Sql::compare(
         'linked_type',
         Lara\Comparison::EQ,
-        $original['linked_type'] ?? $attributes['linked_type'] ?? null,
+        $stored['linked_type'] ?? $attributes['linked_type'] ?? null,
       ),
       Lara\Sql::compare(
         'linked_id',
         Lara\Comparison::EQ,
-        $original['linked_id'] ?? $attributes['linked_id'] ?? null,
+        $stored['linked_id'] ?? $attributes['linked_id'] ?? null,
       ),
     ]);
   }
@@ -216,24 +266,24 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
       'note_links',
       vec[$attributes],
     );
-    $select = $this->newModelQuery()
-      ->whereRaw($this->setKeysForSaveQuery())
-      ->limit(1)
-      ->toSql();
+    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+    invariant($row is nonnull, 'Inserted model was not found');
+    $this->setRawAttributes($row);
+  }
+
+  private async function findStoredRow(
+    Lara\Sql $keys,
+  ): Awaitable<?Lara\RawRow> {
+    $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
     $rows = (await $this->connection->execute($select))['rows'];
-    invariant(!\HH\Lib\C\is_empty($rows), 'Inserted model was not found');
-    $this->setRawAttributes($rows[0]);
+    return $rows[0] ?? null;
   }
 
   public async function fresh(): Awaitable<?this> {
     if (!$this->exists) return null;
-    $select = $this->newModelQuery()
-      ->whereRaw($this->setKeysForSaveQuery())
-      ->limit(1)
-      ->toSql();
-    $rows = (await $this->connection->execute($select))['rows'];
-    if (\HH\Lib\C\is_empty($rows)) return null;
-    return await $this->newFromBuilder($rows[0]);
+    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+    if ($row is null) return null;
+    return await $this->newFromBuilder($row);
   }
 
   <<__NeedsConcrete>>

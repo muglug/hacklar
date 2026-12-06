@@ -2,7 +2,6 @@ namespace Illuminate\Database\Eloquent\Concerns;
 
 use namespace HH\Lib\{C, Dict, Str, Vec};
 
-<<\Hakana\Immutable>>
 trait GuardsAttributes {
   private ?vec<string> $fillable = null;
   private ?vec<string> $guarded = null;
@@ -21,7 +20,6 @@ trait GuardsAttributes {
   }
 
   public function fillable(vec<string> $fillable): this {
-    /* HAKANA_IGNORE[ImmutablePropertyWrite] Laravel updates the model's assignment policy in place. */
     $this->fillable = $fillable;
     return $this;
   }
@@ -39,7 +37,6 @@ trait GuardsAttributes {
   }
 
   public function guard(vec<string> $guarded): this {
-    /* HAKANA_IGNORE[ImmutablePropertyWrite] Laravel updates the model's assignment policy in place. */
     $this->guarded = $guarded;
     return $this;
   }

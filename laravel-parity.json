@@ -4,7 +4,7 @@
   "exceptions": [
     "SQL drivers: native async MySQL, PDO SQLite; no PostgreSQL",
     "Views: XHP",
-    "Models: explicit typed getters/setters instead of dynamic property access; retain ActiveRecord instance behavior"
+    "Models: typed public scalar fields and column labels, whole-row save for existing models, explicit partial update"
   ],
   "classes": {
     "Illuminate\\Database\\Eloquent\\Concerns\\HasAttributes": {

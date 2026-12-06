@@ -2,11 +2,11 @@
 
 The user wants continued PHP Laravel behavioral parity, with canonical file, folder, class and method names so comparisons are auditable. Commit and push tested checkpoints. Do not interpret a green regression suite or a clean naming check as completed parity.
 
-Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, XHP views, and typed model attribute access in place of PHP magic properties. Respect Hack/HHVM types and asynchronous I/O. Components without a PHP counterpart belong in `packages/larahack-extensions`.
+Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, XHP views, typed model attributes, and whole-row `save()` for existing models. Respect Hack/HHVM types and asynchronous I/O. Components without a PHP counterpart belong in `packages/larahack-extensions`.
 
 ## Completed checkpoints
 
-- `db95496`: model-owned state uses `Hakana\Immutable`, with narrow suppressions inside framework mutators. `fill`, `setAttribute`, `save`, `update`, `refresh`, and deletion retain the same object. Aliases see changes; explicit clones retain independent value snapshots. Do not change save/update to return replacement models. No per-field accessors are generated.
+- `db95496`: model writes retain the original object and explicit clones retain independent scalar snapshots. The model write checkpoint below replaces the earlier immutability policy.
 - `131bcd8`: encryption contracts, constructor/key management, PHP-compatible serialization defaults and explicit string methods; session dotted lookup/write/removal, defaults and pull; canonical cache-backed rate-limit counters and callback gating. The old quota/token-bucket API is now `Lara\RateLimiter` in the extension package. Existing encrypted storage uses string methods to preserve its wire format.
 - `6897c90`: pending-request configuration mutates in place. Retry arguments, callbacks, delay arrays/functions, POST replay, HTTP-error eligibility and response-exception defaults follow the pinned PHP implementation. Automatic Retry-After delays and the unkeyed-POST replay restriction were removed. Transport failures still throw.
 - `ea5d30c`: the audit uses source-backed declarations, inheritance, traits/aliases, documented methods, explicit Eloquent forwarding and signature comparisons. All seven CI jobs passed.
@@ -21,9 +21,10 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `b2a483d`: `Lara\QueueConnections` owns workflow driver registration and opens extension job queues. The core queue manager selects the transport and exposes its default driver.
 - `700d134`: route registration creates typed `Illuminate\Routing\Route` objects. Matching binds a request-owned instance, middleware runs through the router, and `route:list` projects the route objects to compatibility rows.
 - `051d6a6`: model global scopes apply to query clones, with an explicit unscoped path for queued restoration and instance refresh. Eloquent pagination returns typed paginator objects, retains earlier cursor token compatibility, and has extension adapters for row shapes.
-- The typed container tracks registered and resolved services, restores a shadowed factory when an instance is forgotten, and detects circular dependencies. Form requests run preparation, async authorization, typed validation, and completion hooks before dispatching the route action.
+- `e17d1a2`: the typed container tracks registered and resolved services, restores a shadowed factory when an instance is forgotten, and detects circular dependencies. Form requests run preparation, async authorization, typed validation, and completion hooks before dispatching the route action.
+- Generated model scalar properties are mutable and support readonly parameters. `save()` writes every schema-writable field except identity and creation columns, refreshes the update timestamp, and reloads the same instance from the primary. `update(shape(...))` writes and reloads only the accepted fields plus the update timestamp, with other edits still pending in memory.
 
-All seven CI jobs passed through `051d6a6`. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `e17d1a2`. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
@@ -31,7 +32,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 111 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 227 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,035 unresolved structural findings**. The relation, paginator and FormRequest mappings expose inherited and forwarded APIs. Each finding still needs review.
+- `laravel-parity-baseline.json` records **9,044 unresolved structural findings**. The relation, paginator and FormRequest mappings expose inherited and forwarded APIs. Each finding still needs review.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -64,7 +65,7 @@ make check-format check-hakana test-models
 make check-hh HH_BIN=../hhvm/hphp/hack/src/target/release/hh
 ```
 
-`test-models` includes 12 generator tests and 13 audit regression tests. Native Hack runs 13 shared plus three native-only negative fixtures. Hakana runs the shared fixtures plus four immutability fixtures. The checker revision is pinned in `.github/workflows/verify.yml`.
+`test-models` includes 12 generator tests and 13 audit regression tests. Native Hack runs 14 shared plus three native-only negative fixtures. Hakana runs the shared fixtures. The checker revision is pinned in `.github/workflows/verify.yml`.
 
 HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven jobs: SQLite/CLI, MySQL, HTTP, Redis, native Hack, Hakana and WebSocket gateways. The local Lima runtime is described in sibling `../hhvm`; its launcher is `/Users/matthewbrown/.local/share/hhvm-arm-bench/lima/bin/limactl`, VM `hhvm-arm-bench`. The VM is reachable in the desktop session. Its cached HHVM image has a different revision, so use Actions for pinned runtime validation.
 

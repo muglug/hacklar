@@ -3,9 +3,44 @@ namespace App\Models;
 
 use namespace Lara;
 
-<<__ConsistentConstruct, \Hakana\Immutable>>
+<<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, FollowsInsert, nothing, Follows> {
+  const dict<string, Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
+    'follower_id' => 0,
+    'followed_id' => 0,
+  ];
+
+  <<__LateInit>> public int $follower_id;
+  <<__LateInit>> public int $followed_id;
+
+  <<__Override>>
+  protected function writePublicAttribute(
+    string $name,
+    Lara\RawRow $attributes,
+  )[write_props]: Lara\Scalar {
+    switch ($name) {
+      case 'follower_id':
+        if (\HH\Lib\C\contains_key($attributes, 'follower_id')) {
+          $v = $attributes['follower_id'];
+          $this->follower_id = Lara\Value::integer($v);
+        } else {
+          $this->follower_id = 0;
+        }
+        return $this->follower_id;
+      case 'followed_id':
+        if (\HH\Lib\C\contains_key($attributes, 'followed_id')) {
+          $v = $attributes['followed_id'];
+          $this->followed_id = Lara\Value::integer($v);
+        } else {
+          $this->followed_id = 0;
+        }
+        return $this->followed_id;
+      default:
+        return null;
+    }
+  }
+
   public function __construct(
     Lara\Executor $db,
     ?FollowsInsert $attributes = null,
@@ -173,18 +208,23 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
   }
 
   protected function setKeysForSaveQuery(): Lara\Sql {
+    return $this->keysForAttributes($this->getRawOriginal());
+  }
+
+  private function keysForAttributes(
+    dict<string, Lara\Scalar> $stored,
+  ): Lara\Sql {
     $attributes = $this->getAttributes();
-    $original = $this->getRawOriginal();
     return Lara\Sql::allOf(vec[
       Lara\Sql::compare(
         'follower_id',
         Lara\Comparison::EQ,
-        $original['follower_id'] ?? $attributes['follower_id'] ?? null,
+        $stored['follower_id'] ?? $attributes['follower_id'] ?? null,
       ),
       Lara\Sql::compare(
         'followed_id',
         Lara\Comparison::EQ,
-        $original['followed_id'] ?? $attributes['followed_id'] ?? null,
+        $stored['followed_id'] ?? $attributes['followed_id'] ?? null,
       ),
     ]);
   }
@@ -192,24 +232,24 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
   protected async function performInsert(): Awaitable<void> {
     $attributes = $this->getAttributes();
     await Lara\Writes::insert($this->connection, 'follows', vec[$attributes]);
-    $select = $this->newModelQuery()
-      ->whereRaw($this->setKeysForSaveQuery())
-      ->limit(1)
-      ->toSql();
+    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+    invariant($row is nonnull, 'Inserted model was not found');
+    $this->setRawAttributes($row);
+  }
+
+  private async function findStoredRow(
+    Lara\Sql $keys,
+  ): Awaitable<?Lara\RawRow> {
+    $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
     $rows = (await $this->connection->execute($select))['rows'];
-    invariant(!\HH\Lib\C\is_empty($rows), 'Inserted model was not found');
-    $this->setRawAttributes($rows[0]);
+    return $rows[0] ?? null;
   }
 
   public async function fresh(): Awaitable<?this> {
     if (!$this->exists) return null;
-    $select = $this->newModelQuery()
-      ->whereRaw($this->setKeysForSaveQuery())
-      ->limit(1)
-      ->toSql();
-    $rows = (await $this->connection->execute($select))['rows'];
-    if (\HH\Lib\C\is_empty($rows)) return null;
-    return await $this->newFromBuilder($rows[0]);
+    $row = await $this->findStoredRow($this->setKeysForSaveQuery());
+    if ($row is null) return null;
+    return await $this->newFromBuilder($row);
   }
 
   <<__NeedsConcrete>>

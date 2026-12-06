@@ -36,7 +36,7 @@ check-format:
 	@# Hakana prints unformatted paths and exits successfully when it finds them.
 	@files=$$("$(HAKANA_BIN)" format --check-formatting src packages generated example tests artisan.hack) && \
 		if [ -n "$$files" ]; then printf 'Files needing hakana format:\n%s\n' "$$files"; exit 1; fi
-	@for fixture in tests/invalid/*.hack.bad tests/invalid-hh/*.hack.bad tests/invalid-hakana/*.hack.bad; do \
+	@for fixture in tests/invalid/*.hack.bad tests/invalid-hh/*.hack.bad; do \
 		"$(HAKANA_BIN)" format < "$$fixture" | diff -u "$$fixture" - || exit 1; \
 	done
 
@@ -65,6 +65,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/container.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/hashing.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_instances.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_whole_writes.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_scopes.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_guarding.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_timestamps.hack

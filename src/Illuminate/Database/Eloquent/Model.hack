@@ -2,8 +2,7 @@ namespace Illuminate\Database\Eloquent;
 
 use namespace HH\Lib\{C, Str, Vec};
 
-// Framework mutators preserve object identity; application snapshots use clone.
-<<__ConsistentConstruct, \Hakana\Immutable>>
+<<__ConsistentConstruct>>
 abstract class Model<TFields, TInsert, TUpdate, TModel> {
   use \Illuminate\Database\Eloquent\Concerns\GuardsAttributes;
   use \Illuminate\Database\Eloquent\Concerns\HasAttributes<TFields>;
@@ -20,6 +19,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
 
   public bool $wasRecentlyCreated = false;
   protected int $perPage = 15;
+  const vec<string> INSTANCE_UPDATE_FIELDS = vec[];
+  const vec<string> INSTANCE_PRIMARY_KEY = vec[];
 
   public function __construct(protected \Lara\Executor $connection) {
     $this->initializeHasTimestamps();
@@ -27,6 +28,10 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
 
   public function fill(TUpdate $_attributes): this {
     throw new \LogicException('Model does not support mass assignment');
+  }
+
+  protected function fillForUpdate(TUpdate $_attributes): keyset<string> {
+    throw new \LogicException('Model does not support instance updates');
   }
 
   public function forceFill(TUpdate $attributes): this {
@@ -52,13 +57,15 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
   protected function fillAttributes(
     dict<arraykey, mixed> $attributes,
     (function(string): void) $assign,
-  ): void {
+  ): keyset<string> {
     $totallyGuarded = $this->totallyGuarded();
     $fillable = $this->fillableFromArray($attributes);
+    $assigned = keyset[];
     foreach ($fillable as $name => $_) {
       $key = $name as string;
       if ($this->isFillable($key)) {
         $assign($key);
+        $assigned[] = $key;
       } else if (
         $totallyGuarded || static::preventsSilentlyDiscardingAttributes()
       ) {
@@ -90,6 +97,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
         '].',
       );
     }
+    return $assigned;
   }
 
   private function handleDiscardedAttributeViolation(
@@ -106,7 +114,9 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
     throw new \LogicException('Model does not support instance inserts');
   }
 
-  protected async function performUpdate(): Awaitable<void> {
+  protected async function performUpdate(
+    dict<string, \Lara\Scalar> $_attributes,
+  ): Awaitable<?\Lara\RawRow> {
     throw new \LogicException('Model does not support instance updates');
   }
 
@@ -132,7 +142,6 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
   }
 
   public function setPerPage(int $perPage)[write_props]: this {
-    /* HAKANA_IGNORE[ImmutablePropertyWrite] Laravel configures the query model in place. */
     $this->perPage = $perPage;
     return $this;
   }
@@ -151,7 +160,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
     return $model;
   }
 
-  // The event integration can be overridden without exposing mutable attributes.
+  // Subclasses can participate in the model lifecycle.
   protected async function fireModelEvent(
     string $_event,
     bool $_halt = true,
@@ -160,45 +169,89 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
   }
 
   public async function save(): Awaitable<bool> {
+    if ($this->exists) return await $this->saveExisting(null);
     if (!await $this->fireModelEvent('saving')) return false;
-    if ($this->exists) {
-      if ($this->isDirty()) {
-        if (!await $this->fireModelEvent('updating')) return false;
-        if ($this->usesTimestamps()) $this->updateTimestamps();
-        if (!C\is_empty($this->getDirtyForUpdate())) {
-          await $this->performUpdate();
-          $this->syncChanges();
-          await $this->fireModelEvent('updated', false);
-        }
-      }
-    } else {
-      if (!await $this->fireModelEvent('creating')) return false;
-      if ($this->usesTimestamps()) $this->updateTimestamps();
-      await $this->performInsert();
-      /* HAKANA_IGNORE[ImmutablePropertyWrite] Laravel save updates the shared model in place. */
-      $this->exists = true;
-      /* HAKANA_IGNORE[ImmutablePropertyWrite] Laravel save updates the shared model in place. */
-      $this->wasRecentlyCreated = true;
-      await $this->fireModelEvent('created', false);
-    }
+    if (!await $this->fireModelEvent('creating')) return false;
+    if ($this->usesTimestamps()) $this->updateTimestamps();
+    await $this->performInsert();
+    $this->exists = true;
+    $this->wasRecentlyCreated = true;
+    await $this->fireModelEvent('created', false);
     await $this->fireModelEvent('saved', false);
     $this->syncOriginal();
     return true;
   }
 
-  public function update(TUpdate $attributes): Awaitable<bool> {
-    if (!$this->exists)
-      return async {
-        return false;
-      };
-    return $this->fill($attributes)->save();
+  public async function update(TUpdate $attributes): Awaitable<bool> {
+    if (!$this->exists) return false;
+    return await $this->saveExisting($this->fillForUpdate($attributes));
+  }
+
+  private async function saveExisting(
+    ?keyset<string> $selected,
+  ): Awaitable<bool> {
+    if (!await $this->fireModelEvent('saving')) return false;
+    $whole = $selected is null;
+    $writable = keyset(static::INSTANCE_UPDATE_FIELDS);
+    if ($selected is null) {
+      $selected = $writable;
+      foreach (static::INSTANCE_PRIMARY_KEY as $key)
+        unset($selected[$key]);
+      unset($selected['id']);
+      unset($selected['created_at']);
+      $created = $this->getCreatedAtColumn();
+      if ($created is nonnull) unset($selected[$created]);
+    }
+    if (C\is_empty($writable) && $this->isDirty())
+      throw new \LogicException('Model does not support instance updates');
+    $persisted = null;
+    if (!C\is_empty($selected)) {
+      if (!await $this->fireModelEvent('updating')) return false;
+      $updated = $this->getUpdatedAtColumn();
+      if (
+        $updated is nonnull &&
+        C\contains($writable, $updated) &&
+        (!$whole || C\contains($selected, $updated)) &&
+        $this->usesTimestamps() &&
+        ($whole || !C\contains($selected, $updated))
+      ) {
+        $this->setUpdatedAt($this->freshTimestamp());
+        $selected[] = $updated;
+      }
+      $attributes = $this->getAttributes();
+      $persisted = dict[];
+      foreach ($writable as $key) {
+        if (C\contains($selected, $key) && C\contains_key($attributes, $key))
+          $persisted[$key] = $attributes[$key];
+      }
+      $row = await $this->performUpdate($persisted);
+      if ($row is null)
+        throw new \OutOfBoundsException('Model record does not exist');
+      if ($whole) {
+        $this->setRawAttributes($row);
+        $persisted = $this->getAttributes();
+        $this->syncChanges();
+      } else {
+        foreach ($persisted as $key => $_) {
+          invariant(C\contains_key($row, $key), 'Stored row omitted %s', $key);
+          $value = \Lara\Value::scalar($row[$key]);
+          $this->setRawAttribute($key, $value);
+          $persisted[$key] = $value;
+        }
+        $this->syncWrittenChanges($persisted);
+      }
+      await $this->fireModelEvent('updated', false);
+    }
+    await $this->fireModelEvent('saved', false);
+    if ($persisted is nonnull)
+      $this->syncPersistedAttributes($persisted, $whole);
+    return true;
   }
 
   public async function delete(): Awaitable<?bool> {
     if (!$this->exists) return null;
     if (!await $this->fireModelEvent('deleting')) return false;
     await $this->performDeleteOnModel();
-    /* HAKANA_IGNORE[ImmutablePropertyWrite] Laravel delete updates the shared model in place. */
     $this->exists = false;
     await $this->fireModelEvent('deleted', false);
     return true;

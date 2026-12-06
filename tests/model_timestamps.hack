@@ -4,7 +4,6 @@ use namespace App\Models;
 use namespace Lara;
 use type HH\Lib\Ref;
 
-<<\Hakana\Immutable>>
 final class TimestampedUser extends Models\Users {
   const bool TIMESTAMPS = true;
   const ?string CREATED_AT = 'bio';
@@ -61,7 +60,8 @@ async function model_timestamp_tests(): Awaitable<void> {
       'Generated tables without timestamp columns disable automatic writes',
     );
     $user = new TimestampedUser($db);
-    $user->setAttribute(#id, 1)->setAttribute(#email, 'stamped@example.test');
+    $user->id = 1;
+    $user->email = 'stamped@example.test';
     $initial = '2024-01-01 00:00:00';
     invariant(
       $user->getQualifiedCreatedAtColumn() === 'users.bio' &&
@@ -84,55 +84,76 @@ async function model_timestamp_tests(): Awaitable<void> {
     );
     $user->clock->advance(60);
     $user->events->value = vec[];
+    $cleanTime = '2024-01-01 00:01:00';
     invariant(
       await $user->save() &&
-        $user->getAttribute(#name) === $initial &&
-        $user->events->value ===
-          vec[tuple('saving', $initial), tuple('saved', $initial)],
-      'A clean save leaves the updated timestamp alone',
-    );
-    $user->events->value = vec[];
-    $updated = '2024-01-01 00:01:00';
-    invariant(
-      await $user->update(shape('score' => 5)) &&
-        $user->getAttribute(#bio) === $initial &&
-        $user->getAttribute(#name) === $updated &&
-        $user->getChanges() === dict['name' => $updated, 'score' => 5] &&
+        $user->name === $cleanTime &&
+        $user->bio === $initial &&
         $user->events->value ===
           vec[
             tuple('saving', $initial),
             tuple('updating', $initial),
+            tuple('updated', $cleanTime),
+            tuple('saved', $cleanTime),
+          ],
+      'Saving an attached model advances its updated timestamp even when clean',
+    );
+    $user->clock->advance(60);
+    $user->events->value = vec[];
+    $updated = '2024-01-01 00:02:00';
+    invariant(
+      await $user->update(shape('score' => 5)) &&
+        $user->getAttribute(#bio) === $initial &&
+        $user->getAttribute(#name) === $updated &&
+        \HH\Lib\C\count($user->getChanges()) === 2 &&
+        ($user->getChanges()['name'] ?? null) === $updated &&
+        Lara\Value::integer($user->getChanges()['score'] ?? null) === 5 &&
+        $user->events->value ===
+          vec[
+            tuple('saving', $cleanTime),
+            tuple('updating', $cleanTime),
             tuple('updated', $updated),
             tuple('saved', $updated),
           ],
-      'Dirty saves timestamp the write after the updating event',
+      'A partial update timestamps the write after the updating event',
     );
     $user->clock->advance(60);
     $user->scoreOnUpdate->value = 5;
-    $touched = '2024-01-01 00:02:00';
+    $afterHook = '2024-01-01 00:03:00';
     invariant(
       await $user->update(shape('score' => 99)) &&
         $user->getAttribute(#score) === 5 &&
-        $user->getChanges() === dict['name' => $touched],
+        $user->getChanges() === dict['name' => $afterHook],
       'Timestamping precedes the final check for changes after updating hooks',
     );
     $user->scoreOnUpdate->value = null;
-    $withExplicitTime =
-      $user->setUpdatedAt(new \DateTimeImmutable('2020-01-01T00:00:00Z'));
+    $user->clock->advance(60);
     $explicit = '2020-01-01 00:00:00';
+    $user->setCreatedAt('2010-03-04');
+    $user->setUpdatedAt($explicit);
+    $savedTime = '2024-01-01 00:04:00';
     invariant(
-      await $withExplicitTime->save() &&
-        $user->getAttribute(#name) === $explicit,
-      'An explicit dirty timestamp takes precedence over the clock',
+      await $user->save() &&
+        $user->name === $savedTime &&
+        $user->getAttribute(#name) === $savedTime &&
+        $user->bio === $initial,
+      'Save uses the clock for updated_at and reloads the unchanged created_at',
+    );
+    invariant(
+      await $user->update(shape('name' => $explicit)) &&
+        $user->name === $explicit,
+      'A partial update honors its explicitly supplied updated_at',
     );
     $backdated = new TimestampedUser($db);
-    $backdated->setAttribute(#id, 2)
-      ->setAttribute(#email, 'backdated@example.test');
+    $backdated->id = 2;
+    $backdated->email = 'backdated@example.test';
+    $backdated->setCreatedAt('2010-03-04');
+    $backdated->setUpdatedAt(new \DateTimeImmutable('2011-04-05T00:00:00Z'));
     invariant(
-      await $backdated->setCreatedAt('2010-03-04')->save() &&
-        $backdated->getAttribute(#bio) === '2010-03-04 00:00:00' &&
-        $backdated->getAttribute(#name) === $initial,
-      'Explicit creation dates are formatted and preserved on insert',
+      await $backdated->save() &&
+        $backdated->bio === '2010-03-04 00:00:00' &&
+        $backdated->name === '2011-04-05 00:00:00',
+      'Insert formats and preserves explicitly supplied creation and update dates',
     );
     concurrent {
       $inside = await Models\Users::withoutTimestamps(async () ==> {
@@ -169,7 +190,7 @@ async function model_timestamp_tests(): Awaitable<void> {
     invariant(
       $persisted is nonnull &&
         $persisted->getAttribute(#bio) === $initial &&
-        $persisted->getAttribute(#name) === $touched &&
+        $persisted->getAttribute(#name) === $savedTime &&
         $persisted->getAttribute(#score) === 6,
       'Timestamp and suppressed writes persist on the database',
     );

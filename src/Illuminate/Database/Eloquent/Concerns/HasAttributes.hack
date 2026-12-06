@@ -5,12 +5,15 @@ use type HH\EnumClass\Label;
 
 case type AttributeSelection = null | string | vec<string>;
 
-<<\Hakana\Immutable>>
 trait HasAttributes<TFields> {
   private dict<string, \Lara\Scalar> $attributes = dict[];
   private dict<string, \Lara\Scalar> $original = dict[];
   private dict<string, \Lara\Scalar> $changes = dict[];
   private dict<string, \Lara\Scalar> $previous = dict[];
+  private dict<string, \Lara\Scalar> $decodedPublicAttributes = dict[];
+  private keyset<string> $resetPublicAttributes = keyset[];
+
+  const dict<string, \Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[];
 
   abstract protected function column<T>(
     Label<TFields, \Lara\Column<T>> $key,
@@ -18,8 +21,27 @@ trait HasAttributes<TFields> {
   abstract public function getCasts(): dict<string, string>;
   abstract protected function castAttribute(string $key, mixed $value): mixed;
 
+  protected function writePublicAttribute(
+    string $_name,
+    \Lara\RawRow $_attributes,
+  )[write_props]: \Lara\Scalar {
+    return null;
+  }
+
   public function getAttribute<T>(Label<TFields, \Lara\Column<T>> $key): T {
-    return $this->column($key)->read($this->attributes);
+    $column = $this->column($key);
+    $name = $column->name();
+    if (C\contains_key(static::PUBLIC_ATTRIBUTE_DEFAULTS, $name)) {
+      $properties = \HH\object_prop_array($this, true);
+      if (C\contains_key($properties, $name)) {
+        $value = $properties[$name];
+        if (
+          !C\contains($this->resetPublicAttributes, $name) ||
+          $value !== static::PUBLIC_ATTRIBUTE_DEFAULTS[$name]
+        ) return $column->read(dict[$name => $value]);
+      }
+    }
+    return $column->read($this->attributes);
   }
 
   public function setAttribute<T>(
@@ -35,12 +57,29 @@ trait HasAttributes<TFields> {
     string $name,
     \Lara\Scalar $value,
   )[write_props]: void {
-    /* HAKANA_IGNORE[ImmutablePropertyWrite] Explicit Laravel mutators update the shared model in place. */
+    if (C\contains_key(static::PUBLIC_ATTRIBUTE_DEFAULTS, $name))
+      $this->decodedPublicAttributes[$name] =
+        $this->writePublicAttribute($name, dict[$name => $value]);
     $this->attributes[$name] = $value;
+    unset($this->resetPublicAttributes[$name]);
   }
 
-  public function getAttributes(): dict<string, \Lara\Scalar> {
-    return $this->attributes;
+  public function getAttributes()[]: dict<string, \Lara\Scalar> {
+    $attributes = $this->attributes;
+    $properties = \HH\object_prop_array($this, true);
+    foreach (static::PUBLIC_ATTRIBUTE_DEFAULTS as $name => $default) {
+      if (!C\contains_key($properties, $name)) continue;
+      $value = \Lara\Value::scalar($properties[$name]);
+      if (
+        C\contains($this->resetPublicAttributes, $name) && $value === $default
+      )
+        continue;
+      if (
+        !C\contains_key($attributes, $name) ||
+        $value !== ($this->decodedPublicAttributes[$name] ?? null)
+      ) $attributes[$name] = $value;
+    }
+    return $attributes;
   }
 
   public function getDateFormat(): string {
@@ -64,7 +103,20 @@ trait HasAttributes<TFields> {
     $raw = dict[];
     foreach ($attributes as $name => $value)
       $raw[$name] = \Lara\Value::scalar($value);
-    /* HAKANA_IGNORE[ImmutablePropertyWrite] Hydration and refresh retain the shared model's identity. */
+    $initialized = \HH\object_prop_array($this, true);
+    $reset = keyset[];
+    $decoded = dict[];
+    foreach (static::PUBLIC_ATTRIBUTE_DEFAULTS as $name => $_) {
+      if (C\contains_key($raw, $name)) {
+        $decoded[$name] = $this->writePublicAttribute($name, $raw);
+      } else if (C\contains_key($initialized, $name)) {
+        // Hack cannot unset a property after initialization.
+        $this->writePublicAttribute($name, dict[]);
+        $reset[] = $name;
+      }
+    }
+    $this->resetPublicAttributes = $reset;
+    $this->decodedPublicAttributes = $decoded;
     $this->attributes = $raw;
     if ($sync) $this->syncOriginal();
     return $this;
@@ -76,14 +128,32 @@ trait HasAttributes<TFields> {
 
   /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent state API is available to callers. */
   public function syncOriginal()[write_props]: this {
-    /* HAKANA_IGNORE[ImmutablePropertyWrite] Snapshot bookkeeping follows in-place Laravel mutations. */
-    $this->original = $this->attributes;
+    $this->original = $this->getAttributes();
     return $this;
   }
 
+  protected function syncPersistedAttributes(
+    dict<string, \Lara\Scalar> $attributes,
+    bool $replace,
+  ): void {
+    if ($replace) $this->original = dict[];
+    foreach ($attributes as $name => $value)
+      $this->original[$name] = $value;
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public API for comparing an attribute with its persisted value. */
   public function originalIsEquivalent(string $key): bool {
+    return $this->attributeMatchesOriginal(
+      $key,
+      $this->getAttributes()[$key] ?? null,
+    );
+  }
+
+  private function attributeMatchesOriginal(
+    string $key,
+    \Lara\Scalar $attribute,
+  ): bool {
     if (!C\contains_key($this->original, $key)) return false;
-    $attribute = $this->attributes[$key] ?? null;
     $original = $this->original[$key];
     if ($attribute === $original) return true;
     if ($attribute is null || $original is null) return false;
@@ -110,13 +180,9 @@ trait HasAttributes<TFields> {
 
   public function getDirty(): dict<string, \Lara\Scalar> {
     $dirty = dict[];
-    foreach ($this->attributes as $key => $value)
-      if (!$this->originalIsEquivalent($key)) $dirty[$key] = $value;
+    foreach ($this->getAttributes() as $key => $value)
+      if (!$this->attributeMatchesOriginal($key, $value)) $dirty[$key] = $value;
     return $dirty;
-  }
-
-  protected function getDirtyForUpdate(): dict<string, \Lara\Scalar> {
-    return $this->getDirty();
   }
 
   public function isDirty(
@@ -146,25 +212,29 @@ trait HasAttributes<TFields> {
 
   /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent state API is available to callers. */
   public function syncChanges(): this {
-    $changes = $this->getDirty();
+    $this->syncWrittenChanges($this->getAttributes());
+    return $this;
+  }
+
+  protected function syncWrittenChanges(
+    dict<string, \Lara\Scalar> $written,
+  ): void {
+    $changes = dict[];
     $previous = dict[];
-    foreach ($changes as $key => $_)
+    foreach ($written as $key => $value) {
+      if ($this->attributeMatchesOriginal($key, $value)) continue;
+      $changes[$key] = $value;
       if (C\contains_key($this->original, $key))
         $previous[$key] = $this->original[$key];
-    /* HAKANA_IGNORE[ImmutablePropertyWrite] Saved change history belongs to the shared model. */
+    }
     $this->changes = $changes;
-    /* HAKANA_IGNORE[ImmutablePropertyWrite] Saved change history belongs to the shared model. */
     $this->previous = $previous;
-    return $this;
   }
 
   /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent state API is available to callers. */
   public function discardChanges()[write_props]: this {
-    /* HAKANA_IGNORE[ImmutablePropertyWrite] Laravel discardChanges restores this model in place. */
-    $this->attributes = $this->original;
-    /* HAKANA_IGNORE[ImmutablePropertyWrite] Laravel discardChanges clears this model's history. */
+    $this->setRawAttributes($this->original);
     $this->changes = dict[];
-    /* HAKANA_IGNORE[ImmutablePropertyWrite] Laravel discardChanges clears this model's history. */
     $this->previous = dict[];
     return $this;
   }

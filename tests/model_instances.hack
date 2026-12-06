@@ -24,7 +24,6 @@ final class ObservedUser extends Models\Users {
   }
 }
 
-<<\Hakana\Immutable>>
 final class SnapshotUser extends Models\Users {
   public string $note = 'original';
   public vec<string> $tags = vec['original'];
@@ -42,6 +41,13 @@ function inspect_model_state(
   readonly Models\Users $model,
 )[]: dict<string, Lara\Scalar> {
   return $model->getRawOriginal();
+}
+
+function model_has_name(
+  readonly Models\Users $model,
+  string $expected,
+)[]: bool {
+  return $model->name === $expected;
 }
 
 function discard_model_edits(Models\Users $model)[write_props]: void {
@@ -80,6 +86,14 @@ async function model_instance_tests(): Awaitable<void> {
         ($post->getCasts()['rating'] ?? '') === 'float',
       'Generated instance factories work across model schemas',
     );
+    $post->user_id = 2;
+    $post->title = 'Revised post';
+    invariant(
+      await $post->save() &&
+        $post->getAttribute(#user_id) === 1 &&
+        $post->title === 'Revised post',
+      'Whole-model saves write exposed mutable fields and restore schema-skipped columns',
+    );
     $post->setAttribute(#rating, 0.1);
     await $post->save();
     $post->setAttribute(#rating, 0.1 + 1.0e-16);
@@ -103,7 +117,7 @@ async function model_instance_tests(): Awaitable<void> {
         $snapshotUser->tags === vec['original'] &&
         $draftUser->note === 'draft' &&
         $draftUser->tags === vec['original', 'draft'],
-      'Immutable model properties and value arrays can be edited on a clone',
+      'Ordinary mutable model properties and their value arrays copy on clone',
     );
     $existed = $user->exists;
     $connection = $user->getConnection();
@@ -130,7 +144,7 @@ async function model_instance_tests(): Awaitable<void> {
     $user->events = vec[];
     $beforeUpdate = clone $user;
     $draft = clone $user;
-    $draft->setAttribute(#name, 'Changed');
+    $draft->name = 'Changed';
     invariant(
       $alias->getAttribute(#name) === 'Original' &&
         $beforeUpdate->getAttribute(#name) === 'Original' &&
@@ -166,22 +180,23 @@ async function model_instance_tests(): Awaitable<void> {
         $user->getPrevious() === dict['name' => 'Original'] &&
         $user->wasChanged(vec[]) &&
         $user->events === vec['saving', 'updating', 'updated', 'saved'],
-      'Saving writes dirty fields and records the last update',
+      'Whole-model save refreshes the original snapshot and records the changed name',
     );
     $snapshot = inspect_model_state(readonly $user);
     $snapshot['name'] = 'Copy only';
     invariant(
       $snapshot['name'] === 'Copy only' &&
+        model_has_name(readonly $user, 'Changed') &&
         ($user->getRawOriginal()['name'] ?? null) === 'Changed',
       'Readonly inspection returns a value snapshot without exposing model mutation',
     );
     $loaded = (await Models\Users::find($db, 1)) as nonnull;
     invariant(
-      $loaded->getAttribute(#score) === 17 &&
+      $loaded->getAttribute(#score) === 0 &&
         $loaded->getAttribute(#name) === 'Changed' &&
         !$loaded->wasRecentlyCreated &&
         $loaded->isClean(),
-      'find returns an attached model and unrelated database changes survive save',
+      'Whole-model save restores stored writable fields to the model values',
     );
     $retrieved = await $user->newQuery()->where(#id, 1)->first();
     invariant(
@@ -209,14 +224,15 @@ async function model_instance_tests(): Awaitable<void> {
       $refreshed->getAttribute(#name) === 'Changed' &&
         \spl_object_hash($refreshed) === \spl_object_hash($user) &&
         $alias->getAttribute(#name) === 'Changed' &&
-        $user->getAttribute(#score) === 17 &&
+        $user->getAttribute(#score) === 0 &&
         $user->isClean(),
       'refresh replaces current attributes and synchronizes the original values',
     );
     $user->events = vec[];
     invariant(
-      await $user->save() && $user->events === vec['saving', 'saved'],
-      'A clean save skips updating and updated events',
+      await $user->save() &&
+        $user->events === vec['saving', 'updating', 'updated', 'saved'],
+      'A clean attached model still runs the whole-write lifecycle',
     );
     $user->events = vec[];
     $user->restoreNameOnUpdate = true;
@@ -225,8 +241,8 @@ async function model_instance_tests(): Awaitable<void> {
       await $user->save() &&
         $user->isClean() &&
         $user->getAttribute(#name) === 'Changed' &&
-        $user->events === vec['saving', 'updating', 'saved'],
-      'An updating hook that restores original values skips the empty SQL update',
+        $user->events === vec['saving', 'updating', 'updated', 'saved'],
+      'Whole-model save runs even when an updating hook restores the original name',
     );
     $user->restoreNameOnUpdate = false;
     invariant(
@@ -235,19 +251,22 @@ async function model_instance_tests(): Awaitable<void> {
         $beforeUpdate->getAttribute(#name) === 'Original',
       'Instance update fills typed attributes and saves',
     );
-    $user->setAttribute(#id, 2);
-    invariant(await $user->save(), 'Changing a primary key can be saved');
+    $user->id = 2;
+    invariant(
+      await $user->save(),
+      'An attempted identity change still saves the original row',
+    );
     $oldKey = await Models\Users::find($db, 1);
     $newKey = await Models\Users::find($db, 2);
     invariant(
-      $oldKey is null && $newKey is nonnull,
-      'Updates locate the row using its original primary key',
+      $oldKey is nonnull && $newKey is null && $user->id === 1,
+      'Save uses and reloads the original identity without writing it',
     );
     $user->events = vec[];
     $user->veto = 'updating';
     $user->setAttribute(#name, 'Vetoed');
     $saved = await $user->save();
-    $persisted = (await Models\Users::find($db, 2)) as nonnull;
+    $persisted = (await Models\Users::find($db, 1)) as nonnull;
     invariant(
       !$saved &&
         $user->isDirty() &&
@@ -293,7 +312,7 @@ async function model_instance_tests(): Awaitable<void> {
     );
     $models = await Models\Users::query($db)->orderBy(#id)->getModels();
     invariant(
-      C\count($models) === 2 && $models[0]->getAttribute(#id) === 2,
+      C\count($models) === 2 && $models[0]->getAttribute(#id) === 1,
       'getModels hydrates independent attached instances',
     );
     $read = await Models\Users::query($db)->orderBy(#id)->get();
@@ -345,7 +364,7 @@ async function model_instance_tests(): Awaitable<void> {
     );
     $user->events = vec[];
     $deleted = await $user->delete();
-    $missing = await Models\Users::find($db, 2);
+    $missing = await Models\Users::find($db, 1);
     invariant(
       $deleted === true &&
         !$user->exists &&

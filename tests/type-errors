@@ -25,9 +25,6 @@ with tempfile.TemporaryDirectory() as tmp:
         # The pinned Hakana checker does not diagnose readonly/coeffects or
         # trait-private visibility; retain those regressions in the native gate.
         sources.extend((root / "tests/invalid-hh").glob("*.bad"))
-    else:
-        # Hakana's Immutable attribute is intentionally opaque to native Hack.
-        sources.extend((root / "tests/invalid-hakana").glob("*.bad"))
     for source in sorted(sources):
         dest = project / "invalid_fixture.hack"
         dest.write_text(source.read_text())
@@ -37,15 +34,17 @@ with tempfile.TemporaryDirectory() as tmp:
             errors = [line for line in errors if any(x in line for x in (
                 "InvalidArgument", "TypeVariable", "ReturnStatement", "InvalidReturn", "ShapeField",
                 "LessSpecific", "IncompatibleTypeParameters", "ImpossibleTypeComparison", "MissingRequiredXhpAttribute",
-                "InaccessibleProperty", "NonExistentProperty", "ImmutablePropertyWrite",
+                "InaccessibleProperty", "NonExistentProperty", "InvalidPropertyAssignmentValue",
             ))]
         if source.name == "runtime-sql.hack.bad":
             expected = ("This argument must be a literal format string (Typing[4027])"
                         if args.checker == "hh" else "expects literal-string, parent type string provided")
             if expected not in run.stdout:
                 raise SystemExit(f"{source.name}: missing literal-string diagnostic\n{run.stdout}")
-        if source.parent.name == "invalid-hakana" and not any("ImmutablePropertyWrite" in line for line in errors):
-            raise SystemExit(f"{source.name}: missing immutability diagnostic\n{run.stdout}")
+        if source.name == "model-property-value.hack.bad":
+            expected = "Typing[4110]" if args.checker == "hh" else "InvalidPropertyAssignmentValue"
+            if expected not in run.stdout:
+                raise SystemExit(f"{source.name}: missing property type diagnostic\n{run.stdout}")
         if run.returncode != 1 or not errors:
             raise SystemExit(f"{source.name}: missing expected type error\n{run.stdout}")
         print(f"{args.checker} rejected {source.name}")

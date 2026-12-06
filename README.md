@@ -1,6 +1,6 @@
 # LaraHack
 
-PHP Laravel is the compatibility target. Framework ports must use the upstream `src/Illuminate` directories, namespaces, class names, and method names so implementations can be audited side by side. The permitted material differences are the SQL drivers (native asynchronous MySQL and PDO SQLite, without PostgreSQL), the XHP view layer, and typed getters and setters in place of PHP Eloquent's dynamic property access, retaining instance persistence. Model persistence, lifecycle, timestamps, casts and relationships must otherwise follow PHP. Matching names alone does not establish behavioral compatibility.
+PHP Laravel is the compatibility target. Framework ports use upstream `src/Illuminate` directories, namespaces, class names, and method names for source comparison. Approved adaptations include native asynchronous MySQL, PDO SQLite, XHP views, typed model fields, and whole-row `save()` for existing mutable models. Matching names alone does not establish behavioral compatibility.
 
 `laravel-parity.json` pins the PHP reference to a commit and records source and method inventories. Run `bin/laravel-parity --check` to verify canonical paths and declarations, or `bin/laravel-parity --report` to inspect source links, unmatched method names, and framework files that still need mappings. The migration is incomplete; unmatched methods and dependencies on extension helpers remain visible in that report.
 
@@ -44,11 +44,11 @@ await $db->transaction(async $tx ==> {
 
 $ada = await Users::find($db, 1);
 if ($ada is nonnull) {
-  $ada->setAttribute(#name, 'Ada Lovelace');
+  $ada->name = 'Ada Lovelace';
   await $ada->save();
   await $ada->update(shape('score' => 12));
   await $ada->refresh();
-  $name = $ada->getAttribute(#name); // string
+  $name = $ada->name; // string
 }
 $postsByUser = await Users::loadPosts($db, await $users->get());
 ```
@@ -59,7 +59,9 @@ Eloquent pagination returns Laravel-style paginator objects. Call `items()` for 
 
 Generated writes accept separate insert and update shapes. Updates and deletes accept unfiltered queries, as in PHP Laravel. Bulk inserts use one multi-row statement and require matching field sets across rows. Upserts use the driver's conflict syntax. Direct relationships return typed objects such as `HasMany` and `BelongsTo`. Use `getResults()` for the relation's result and `getQuery()` to add typed filters. Batched loaders collect results for keyed parents and include empty groups for missing children.
 
-Generated models extend `Illuminate\Database\Eloquent\Model`. Ordinary reads, including `find`, `get`, `first`, and the items in pagination results, return attached models. `create` returns an attached model for tables that support instance inserts. Attributes are private; `getAttribute(#name)` and `setAttribute(#name, $value)` use typed column labels. Models and attribute storage use `<<Hakana\Immutable>>`; framework mutators have narrow suppressions to retain Laravel's in-place updates. References to the same model see those updates, while explicit clones retain independent attribute snapshots. Custom properties need the annotation on their declaring class. Schemas with primary keys support `fresh` and `refresh`. Instance writes follow the schema’s write settings and use the original primary key for updates. For a shape-based caller, use a generated model’s `toRow()`, the compatible `findRow` lookup, or the `Lara\EloquentRows` extension adapter with a typed projection such as `$user ==> $user->toRow()`.
+Generated models extend `Illuminate\Database\Eloquent\Model`. Ordinary reads, including `find`, `get`, `first`, and pagination items, return attached models. `create` returns an attached model for tables that support instance inserts. Scalar columns use mutable, typed public properties named after their SQL columns. Typed `getAttribute(#name)` and `setAttribute(#name, $value)` also work with property-backed columns and provide access to encrypted attributes and schema names reserved by the framework. Use a `readonly Users` parameter when a function only inspects a model. References share in-place edits, and an explicit `clone` gives you a separate model with its own column values.
+
+For an existing model, `save()` writes all schema-writable columns except primary keys, `id`, and the creation timestamp. It refreshes the configured update timestamp and reloads the saved row from the primary into the same object. `update(shape(...))` writes the accepted supplied fields and the update timestamp. It refreshes those fields from the primary and keeps other pending property edits dirty. For tables with a primary key, `fresh()` loads a separate model and `refresh()` reloads the same instance. Use `toRow()`, `findRow()`, or `Lara\EloquentRows` when a caller needs a shape.
 
 Use `SelectQuery` for reports with joins, grouping, `HAVING`, or unions. Selections and predicates are composed from the same checked SQL fragments as model queries. The integration suite runs a grouped post-count report with a left join and union on both database drivers.
 
@@ -79,9 +81,9 @@ Register a global scope with `Model::addGlobalScope('name', $callback)` or a typ
 
 Put one CREATE TABLE snapshot in each `database/schema/<table>.sql` file. A same-named JSON sidecar accepts `class_name`, `update_skip_fields`, `skip_insert`, `skip_update`, `column_sets`, `belongs_to`, `has_one`, `has_many`, and `belongs_to_many`. The generator reads column order, defaults, nullability, auto-increment markers, and single or compound primary keys. It accepts common SQLite and MySQL declarations, including backticked identifiers and MySQL index annotations. It handles a defined DDL subset and rejects unknown column types. Each table has a directory under `generated/` containing its model, query, field enum, and a `types.hack` for its row and write shapes. The generator formats these files with `hakana format`.
 
-Generated models use their schema write fields as the default mass-assignment allowlist. Set `fillable` to replace the allowlist, or configure `guarded` to start with an empty allowlist and deny selected columns. Constructors, `create`, `fill`, and instance `update` apply those rules. Explicit `setAttribute` calls use typed column labels and bypass mass-assignment restrictions. Enable `preventSilentlyDiscardingAttributes` to receive an exception when a model discards input.
+Generated models use their schema write fields as the default mass-assignment allowlist. Set `fillable` to replace the allowlist, or configure `guarded` to start with an empty allowlist and deny selected columns. Constructors, `create`, `fill`, and instance `update` apply those rules. Direct property assignments and typed `setAttribute` calls bypass mass-assignment restrictions. Enable `preventSilentlyDiscardingAttributes` to receive an exception when a model discards input.
 
-Model saves populate conventional `created_at` and `updated_at` string columns when the schema defines them. Set `timestamps` to `false` to disable automatic writes or map `created_at` and `updated_at` to custom columns. Instance saves preserve explicitly supplied timestamps. Raw inserts retain the SQL schema's required fields.
+Model inserts fill omitted `created_at` and `updated_at` string columns when the schema defines them. On an attached model, `save()` replaces the update timestamp with the current time and preserves the stored creation timestamp. A partial `update()` can explicitly supply the update timestamp. Set `timestamps` to `false` to disable automatic writes or map `created_at` and `updated_at` to custom columns. Raw inserts retain the SQL schema's required fields.
 
 ```sh
 bin/models
