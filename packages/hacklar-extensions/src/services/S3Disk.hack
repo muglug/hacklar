@@ -1,9 +1,9 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{File, IO, OS, Regex, Str, Vec};
 type FileMetadata = shape('size' => int, 'modified' => int, 'type' => string);
 interface StorageDisk {
-    public function stat(string $key): Awaitable<?\Lara\FileMetadata>;
+    public function stat(string $key): Awaitable<?\Hacklar\FileMetadata>;
     public function files(
         string $directory,
         bool $recursive,
@@ -26,7 +26,7 @@ interface StorageDisk {
     public function write(string $key, string $contents): Awaitable<void>;
     public function delete(string $key): Awaitable<void>;
 }
-interface ConditionalDisk extends \Lara\StorageDisk {
+interface ConditionalDisk extends \Hacklar\StorageDisk {
     public function writeMissingStream(
         string $key,
         IO\ReadHandle $source,

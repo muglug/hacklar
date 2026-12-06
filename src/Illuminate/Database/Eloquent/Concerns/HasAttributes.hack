@@ -6,19 +6,19 @@ use type HH\EnumClass\Label;
 case type AttributeSelection = null | string | vec<string>;
 
 trait HasAttributes<TFields> {
-    private dict<string, \Lara\Scalar> $attributes = dict[];
-    private dict<string, \Lara\Scalar> $original = dict[];
-    private dict<string, \Lara\Scalar> $changes = dict[];
-    private dict<string, \Lara\Scalar> $previous = dict[];
-    private dict<string, \Lara\Scalar> $decodedPublicAttributes = dict[];
+    private dict<string, \Hacklar\Scalar> $attributes = dict[];
+    private dict<string, \Hacklar\Scalar> $original = dict[];
+    private dict<string, \Hacklar\Scalar> $changes = dict[];
+    private dict<string, \Hacklar\Scalar> $previous = dict[];
+    private dict<string, \Hacklar\Scalar> $decodedPublicAttributes = dict[];
     private keyset<string> $resetPublicAttributes = keyset[];
 
-    const dict<string, \Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[];
+    const dict<string, \Hacklar\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[];
     public static bool $snakeAttributes = true;
 
     abstract protected function column<T>(
-        Label<TFields, \Lara\Column<T>> $key,
-    ): \Lara\Column<T>;
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): \Hacklar\Column<T>;
     abstract public function getCasts(): dict<string, string>;
     abstract protected function castAttribute(string $key, mixed $value): mixed;
     abstract public function getHidden()[]: vec<string>;
@@ -26,12 +26,14 @@ trait HasAttributes<TFields> {
 
     protected function writePublicAttribute(
         string $_name,
-        \Lara\RawRow $_attributes,
-    )[write_props]: \Lara\Scalar {
+        \Hacklar\RawRow $_attributes,
+    )[write_props]: \Hacklar\Scalar {
         return null;
     }
 
-    public function getAttribute<T>(Label<TFields, \Lara\Column<T>> $key): T {
+    public function getAttribute<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): T {
         $column = $this->column($key);
         $name = $column->name();
         if (C\contains_key(static::PUBLIC_ATTRIBUTE_DEFAULTS, $name)) {
@@ -48,7 +50,7 @@ trait HasAttributes<TFields> {
     }
 
     public function setAttribute<T>(
-        Label<TFields, \Lara\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $key,
         T $value,
     ): this {
         $column = $this->column($key);
@@ -58,7 +60,7 @@ trait HasAttributes<TFields> {
 
     protected function setRawAttribute(
         string $name,
-        \Lara\Scalar $value,
+        \Hacklar\Scalar $value,
     )[write_props]: void {
         if (C\contains_key(static::PUBLIC_ATTRIBUTE_DEFAULTS, $name))
             $this->decodedPublicAttributes[$name] =
@@ -67,12 +69,12 @@ trait HasAttributes<TFields> {
         unset($this->resetPublicAttributes[$name]);
     }
 
-    public function getAttributes()[]: dict<string, \Lara\Scalar> {
+    public function getAttributes()[]: dict<string, \Hacklar\Scalar> {
         $attributes = $this->attributes;
         $properties = \HH\object_prop_array($this, true);
         foreach (static::PUBLIC_ATTRIBUTE_DEFAULTS as $name => $default) {
             if (!C\contains_key($properties, $name)) continue;
-            $value = \Lara\Value::scalar($properties[$name]);
+            $value = \Hacklar\Value::scalar($properties[$name]);
             if (
                 C\contains($this->resetPublicAttributes, $name) &&
                 $value === $default
@@ -97,7 +99,8 @@ trait HasAttributes<TFields> {
         return $attributes;
     }
 
-    protected function getArrayableAttributes()[]: dict<string, \Lara\Scalar> {
+    protected function getArrayableAttributes(
+    )[]: dict<string, \Hacklar\Scalar> {
         return $this->getArrayableItems($this->getAttributes());
     }
 
@@ -133,12 +136,12 @@ trait HasAttributes<TFields> {
     }
 
     public function setRawAttributes(
-        \Lara\RawRow $attributes,
+        \Hacklar\RawRow $attributes,
         bool $sync = false,
     )[write_props]: this {
         $raw = dict[];
         foreach ($attributes as $name => $value)
-            $raw[$name] = \Lara\Value::scalar($value);
+            $raw[$name] = \Hacklar\Value::scalar($value);
         $initialized = \HH\object_prop_array($this, true);
         $reset = keyset[];
         $decoded = dict[];
@@ -158,7 +161,7 @@ trait HasAttributes<TFields> {
         return $this;
     }
 
-    public readonly function getRawOriginal()[]: dict<string, \Lara\Scalar> {
+    public readonly function getRawOriginal()[]: dict<string, \Hacklar\Scalar> {
         return \HH\Readonly\as_mut($this->original);
     }
 
@@ -169,7 +172,7 @@ trait HasAttributes<TFields> {
     }
 
     protected function syncPersistedAttributes(
-        dict<string, \Lara\Scalar> $attributes,
+        dict<string, \Hacklar\Scalar> $attributes,
         bool $replace,
     ): void {
         if ($replace) $this->original = dict[];
@@ -187,7 +190,7 @@ trait HasAttributes<TFields> {
 
     private function attributeMatchesOriginal(
         string $key,
-        \Lara\Scalar $attribute,
+        \Hacklar\Scalar $attribute,
     ): bool {
         if (!C\contains_key($this->original, $key)) return false;
         $original = $this->original[$key];
@@ -204,7 +207,9 @@ trait HasAttributes<TFields> {
         if (
             $cast is nonnull &&
             Str\starts_with($cast, 'encrypted') &&
-            !C\is_empty(\Lara\EncryptionConfig::configured()->getPreviousKeys())
+            !C\is_empty(
+                \Hacklar\EncryptionConfig::configured()->getPreviousKeys(),
+            )
         ) return false;
         if ($cast is nonnull)
             return $this->castAttribute($key, $attribute) ===
@@ -214,7 +219,7 @@ trait HasAttributes<TFields> {
             (string)$attribute === (string)$original;
     }
 
-    public function getDirty(): dict<string, \Lara\Scalar> {
+    public function getDirty(): dict<string, \Hacklar\Scalar> {
         $dirty = dict[];
         foreach ($this->getAttributes() as $key => $value)
             if (!$this->attributeMatchesOriginal($key, $value))
@@ -240,11 +245,11 @@ trait HasAttributes<TFields> {
         return !$this->isDirty($attributes, ...$more);
     }
 
-    public readonly function getChanges()[]: dict<string, \Lara\Scalar> {
+    public readonly function getChanges()[]: dict<string, \Hacklar\Scalar> {
         return \HH\Readonly\as_mut($this->changes);
     }
 
-    public readonly function getPrevious()[]: dict<string, \Lara\Scalar> {
+    public readonly function getPrevious()[]: dict<string, \Hacklar\Scalar> {
         return \HH\Readonly\as_mut($this->previous);
     }
 
@@ -255,7 +260,7 @@ trait HasAttributes<TFields> {
     }
 
     protected function syncWrittenChanges(
-        dict<string, \Lara\Scalar> $written,
+        dict<string, \Hacklar\Scalar> $written,
     ): void {
         $changes = dict[];
         $previous = dict[];
@@ -288,7 +293,7 @@ trait HasAttributes<TFields> {
     }
 
     protected function hasChanges(
-        dict<string, \Lara\Scalar> $changes,
+        dict<string, \Hacklar\Scalar> $changes,
         vec<string> $attributes,
     )[]: bool {
         if (C\is_empty($attributes)) return !C\is_empty($changes);

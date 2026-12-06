@@ -1,6 +1,6 @@
 namespace Illuminate\Database\Eloquent\Attributes;
 
-use type Lara\ModelObserverProvider;
+use type Hacklar\ModelObserverProvider;
 
 final class ObservedBy implements \HH\ClassAttribute {
     public vec<class<ModelObserverProvider>> $classes;

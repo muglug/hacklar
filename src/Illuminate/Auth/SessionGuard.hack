@@ -3,11 +3,11 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull> {
     private string $memo;
 
     public function __construct(
-        private \Lara\BrowserAuth $auth,
+        private \Hacklar\BrowserAuth $auth,
         private (function(string): Awaitable<?TUser>) $findUser,
         private ?string $login = '/login',
     ) {
-        $this->memo = 'auth.session.'.\Lara\Identifiers::uuid4();
+        $this->memo = 'auth.session.'.\Hacklar\Identifiers::uuid4();
     }
 
     public function user(\Illuminate\Http\Request $request): Awaitable<?TUser> {
@@ -30,10 +30,11 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull> {
 
     public async function authenticate(
         \Illuminate\Http\Request $request,
-        \Lara\Handler $next,
+        \Hacklar\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         if ((await $this->user($request)) is null)
-            return \Lara\BrowserAuth::unauthenticated($request, $this->login);
+            return
+                \Hacklar\BrowserAuth::unauthenticated($request, $this->login);
         return await $next($request);
     }
 
@@ -42,13 +43,13 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull> {
     ): Awaitable<TUser> {
         $user = await $this->user($request);
         if ($user is null)
-            throw new \Lara\HttpError(401, 'Authentication required');
+            throw new \Hacklar\HttpError(401, 'Authentication required');
         return $user;
     }
 
     public async function guest(
         \Illuminate\Http\Request $request,
-        \Lara\Handler $next,
+        \Hacklar\Handler $next,
         string $destination,
     ): Awaitable<\Illuminate\Http\Response> {
         $user = await $this->user($request);

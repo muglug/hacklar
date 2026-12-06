@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\Str;
 use type HH\Lib\Ref;
@@ -9,7 +9,7 @@ use type Illuminate\Contracts\Console\Kernel as ConsoleKernelContract;
 use type Illuminate\Foundation\Application;
 use type Illuminate\Support\ServiceProvider;
 use type Illuminate\Foundation\Console\Kernel;
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function console_testing_tests(): Awaitable<void> {
@@ -26,14 +26,14 @@ async function console_testing_tests(): Awaitable<void> {
             await $io->error('Used supplied passphrase');
     });
     $console->command('fail', 0, 0, async $_ ==> {
-        throw new Lara\CommandFailed('Unable to complete command');
+        throw new Hacklar\CommandFailed('Unable to complete command');
     });
     $console->interactive('deferred', 0, 0, async ($_, $io) ==> {
         $io->deferred()->push(() ==> $io->line('second'));
         await $io->line('first');
     });
 
-    $scripted = await Lara\Testing\ConsoleCommand::run(
+    $scripted = await Hacklar\Testing\ConsoleCommand::run(
         $console,
         vec['greet', 'Hello there'],
         "x\nOperator\ntest-secret\n",
@@ -49,21 +49,21 @@ async function console_testing_tests(): Awaitable<void> {
         'Test handles keep password input out of output',
     );
 
-    $again = await Lara\Testing\ConsoleCommand::run(
+    $again = await Hacklar\Testing\ConsoleCommand::run(
         $console,
         vec['greet', '--quiet'],
     );
     $again->assertNoOutput()->assertSuccessful();
-    $usage = await Lara\Testing\ConsoleCommand::run(
+    $usage = await Hacklar\Testing\ConsoleCommand::run(
         $console,
         vec['greet', 'one', 'two'],
     );
     $usage->assertExitCode(2)->assertErrorContains('Usage: greet');
-    $failure = await Lara\Testing\ConsoleCommand::run($console, vec['fail']);
+    $failure = await Hacklar\Testing\ConsoleCommand::run($console, vec['fail']);
     $failure->assertExitCode(1)
         ->assertErrorContains('Unable to complete command');
     $pending =
-        await Lara\Testing\ConsoleCommand::run($console, vec['deferred']);
+        await Hacklar\Testing\ConsoleCommand::run($console, vec['deferred']);
     $pending->assertSuccessful()->assertOutputContains("first\nsecond\n");
     await console_kernel_contract();
     await configured_console_routes_contract();
@@ -97,7 +97,7 @@ function console_primary_route(
         'file:inspect [--workers=N] TOKEN',
         1,
         1,
-        dict['workers' => Lara\OptionType::VALUE],
+        dict['workers' => Hacklar\OptionType::VALUE],
         async $input ==> {
             $workers = $input->integer('workers', 1, 1, 4);
             await $input->io
@@ -119,7 +119,7 @@ function console_retry_route(
             0,
             0,
             dict[
-                'other' => Lara\OptionType::FLAG,
+                'other' => Hacklar\OptionType::FLAG,
             ],
             async $_ ==> {},
         );
@@ -173,23 +173,26 @@ async function configured_console_routes_contract(): Awaitable<void> {
     }
 
     $registry = $app->service<ConsoleApplication>();
-    $partial =
-        await Lara\Testing\ConsoleCommand::run($registry, vec['file:partial']);
+    $partial = await Hacklar\Testing\ConsoleCommand::run(
+        $registry,
+        vec['file:partial'],
+    );
     $partial->assertExitCode(2);
-    $base = await Lara\Testing\ConsoleCommand::run(
+    $base = await Hacklar\Testing\ConsoleCommand::run(
         $registry,
         vec['base', '--', '--literal'],
     );
     $base->assertSuccessful()->assertOutputContains("--literal
 ");
 
-    $parsed = await Lara\Testing\ConsoleCommand::run(
+    $parsed = await Hacklar\Testing\ConsoleCommand::run(
         $kernel,
         vec['-v', 'file:inspect', '--workers=2', '--', '--literal'],
     );
     $parsed->assertSuccessful()->assertOutputContains("2 --literal
 ");
-    $retry = await Lara\Testing\ConsoleCommand::run($kernel, vec['file:retry']);
+    $retry =
+        await Hacklar\Testing\ConsoleCommand::run($kernel, vec['file:retry']);
     $retry->assertSuccessful()->assertOutputContains("recovered
 ");
 
@@ -201,7 +204,8 @@ async function configured_console_routes_contract(): Awaitable<void> {
     };
     $builder->withRouting(null, shape('commands' => vec[$primary, $late]))
         ->withCommands(vec[$late, console_retry_route<>]);
-    $result = await Lara\Testing\ConsoleCommand::run($kernel, vec['file:late']);
+    $result =
+        await Hacklar\Testing\ConsoleCommand::run($kernel, vec['file:late']);
     $result->assertSuccessful()->assertOutputContains("late
 ");
     $kernel->bootstrap();
@@ -232,7 +236,7 @@ async function console_kernel_contract(): Awaitable<void> {
                 'check [--workers=N] [VALUE]',
                 0,
                 1,
-                dict['workers' => Lara\OptionType::VALUE],
+                dict['workers' => Hacklar\OptionType::VALUE],
                 async $input ==> {
                     $workers = $input->integer('workers', 1, 1, 4);
                     $trace->value[] = 'handler';
@@ -256,10 +260,10 @@ async function console_kernel_contract(): Awaitable<void> {
     $kernel->bootstrap();
 
     $arguments = vec['-v', 'check', '--workers=2', '--', '--literal'];
-    $success = await Lara\Testing\ConsoleCommand::run($kernel, $arguments);
+    $success = await Hacklar\Testing\ConsoleCommand::run($kernel, $arguments);
     $success->assertSuccessful()->assertOutputContains("2 --literal\n");
     $invalid = vec['check', '--workers=0'];
-    $failure = await Lara\Testing\ConsoleCommand::run($kernel, $invalid);
+    $failure = await Hacklar\Testing\ConsoleCommand::run($kernel, $invalid);
     $failure->assertExitCode(2)->assertErrorContains('Invalid --workers value');
     invariant(
         $trace->value ===
@@ -290,7 +294,7 @@ async function console_command_event_output(): Awaitable<void> {
         'inspect [--count=N] [VALUE]',
         0,
         1,
-        dict['count' => Lara\OptionType::VALUE],
+        dict['count' => Hacklar\OptionType::VALUE],
         async $input ==> {
             $event = $started->value as nonnull;
             invariant(
@@ -317,8 +321,11 @@ async function console_command_event_output(): Awaitable<void> {
     );
 
     $arguments = vec['-v', 'inspect', '--count=2', '-n', '--', '--literal'];
-    $result =
-        await Lara\Testing\ConsoleCommand::run($kernel, $arguments, 'scripted');
+    $result = await Hacklar\Testing\ConsoleCommand::run(
+        $kernel,
+        $arguments,
+        'scripted',
+    );
     $start = $started->value as nonnull;
     $finish = $finished->value as nonnull;
     invariant(
@@ -352,27 +359,29 @@ async function console_command_event_statuses(): Awaitable<void> {
         'option [--known]',
         0,
         0,
-        dict['known' => Lara\OptionType::FLAG],
+        dict['known' => Hacklar\OptionType::FLAG],
         async $_ ==> {
             invariant_violation('Unknown options must not reach the handler');
         },
     );
     $console->command('cancel', 0, 0, async $_ ==> {
-        throw new Lara\ConsolePromptCancelled();
+        throw new Hacklar\ConsolePromptCancelled();
     });
     $console->command('failure', 0, 0, async $_ ==> {
-        throw new Lara\CommandFailed('command failed');
+        throw new Hacklar\CommandFailed('command failed');
     });
-    $usage = await Lara\Testing\ConsoleCommand::run($console, vec['arity']);
+    $usage = await Hacklar\Testing\ConsoleCommand::run($console, vec['arity']);
     $usage->assertExitCode(2)->assertErrorContains('Usage: arity');
-    $option = await Lara\Testing\ConsoleCommand::run(
+    $option = await Hacklar\Testing\ConsoleCommand::run(
         $console,
         vec['option', '--unknown'],
     );
     $option->assertExitCode(2)->assertErrorContains('Unknown option --unknown');
-    $cancel = await Lara\Testing\ConsoleCommand::run($console, vec['cancel']);
+    $cancel =
+        await Hacklar\Testing\ConsoleCommand::run($console, vec['cancel']);
     $cancel->assertExitCode(130);
-    $failure = await Lara\Testing\ConsoleCommand::run($console, vec['failure']);
+    $failure =
+        await Hacklar\Testing\ConsoleCommand::run($console, vec['failure']);
     $failure->assertExitCode(1)->assertErrorContains('command failed');
 
     foreach (vec[0, 17] as $code) {
@@ -382,7 +391,7 @@ async function console_command_event_statuses(): Awaitable<void> {
             throw $exception;
         });
         try {
-            await Lara\Testing\ConsoleCommand::run($console, vec[$name]);
+            await Hacklar\Testing\ConsoleCommand::run($console, vec[$name]);
             invariant_violation('Unexpected exceptions must propagate');
         } catch (\DomainException $failure) {
             invariant(
@@ -392,10 +401,13 @@ async function console_command_event_statuses(): Awaitable<void> {
         }
     }
 
-    $help =
-        await Lara\Testing\ConsoleCommand::run($console, vec['help', 'arity']);
+    $help = await Hacklar\Testing\ConsoleCommand::run(
+        $console,
+        vec['help', 'arity'],
+    );
     $help->assertSuccessful()->assertOutputContains('Usage: arity');
-    $unknown = await Lara\Testing\ConsoleCommand::run($console, vec['missing']);
+    $unknown =
+        await Hacklar\Testing\ConsoleCommand::run($console, vec['missing']);
     $unknown->assertExitCode(2);
     invariant(
         $events->value ===

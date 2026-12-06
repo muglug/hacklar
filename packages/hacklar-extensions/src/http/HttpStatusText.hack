@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 abstract final class HttpStatusText {
     const dict<int, string> TEXT = dict[

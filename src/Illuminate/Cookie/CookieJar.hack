@@ -6,10 +6,10 @@ abstract final class CookieJar {
         \Illuminate\Http\Response $response,
         string $name,
         string $value,
-        \Lara\CookieOptions $options = shape(),
+        \Hacklar\CookieOptions $options = shape(),
     ): void {
         $secure = $options['secure'] ?? true;
-        $site = $options['same_site'] ?? \Lara\SameSite::LAX;
+        $site = $options['same_site'] ?? \Hacklar\SameSite::LAX;
         $path = $options['path'] ?? '/';
         $domain = Str\lowercase($options['domain'] ?? '');
         invariant(
@@ -27,7 +27,7 @@ abstract final class CookieJar {
         invariant(
             $secure ||
                 (
-                    $site !== \Lara\SameSite::NONE &&
+                    $site !== \Hacklar\SameSite::NONE &&
                     !Str\starts_with($name, '__Host-') &&
                     !Str\starts_with($name, '__Secure-')
                 ),
@@ -54,7 +54,7 @@ abstract final class CookieJar {
     public static function forget(
         \Illuminate\Http\Response $response,
         string $name,
-        \Lara\CookieOptions $options = shape(),
+        \Hacklar\CookieOptions $options = shape(),
     ): void {
         $options['max_age'] = 0;
         $options['expires'] = 1;

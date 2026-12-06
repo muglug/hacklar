@@ -1,15 +1,15 @@
 namespace Illuminate\Session;
 
 use namespace HH\Lib\Str;
-final class DatabaseSessionHandler implements \Lara\SessionStore {
+final class DatabaseSessionHandler implements \Hacklar\SessionStore {
     public function __construct(private \Illuminate\Database\Connection $db) {}
-    public async function read(string $id): Awaitable<?\Lara\SessionEntry> {
+    public async function read(string $id): Awaitable<?\Hacklar\SessionEntry> {
         $result = await $this->db->execute(
-            \Lara\Sql::raw(
+            \Hacklar\Sql::raw(
                 'SELECT revision, contents FROM lara_session_data WHERE id = ',
-            )->then(\Lara\Sql::value($id))
-                ->then(\Lara\Sql::raw(' AND expires > '))
-                ->then(\Lara\Sql::value(\time())),
+            )->then(\Hacklar\Sql::value($id))
+                ->then(\Hacklar\Sql::raw(' AND expires > '))
+                ->then(\Hacklar\Sql::value(\time())),
         );
         $row = $result['rows'][0] ?? null;
         return $row is null
@@ -21,7 +21,7 @@ final class DatabaseSessionHandler implements \Lara\SessionStore {
     }
     public async function write(
         string $id,
-        \Lara\SessionEntry $entry,
+        \Hacklar\SessionEntry $entry,
         int $ttl,
     ): Awaitable<void> {
         $fields = dict[
@@ -31,7 +31,7 @@ final class DatabaseSessionHandler implements \Lara\SessionStore {
         ];
         $row = $fields;
         $row['id'] = $id;
-        await \Lara\Writes::insert(
+        await \Hacklar\Writes::insert(
             $this->db,
             'lara_session_data',
             vec[$row],
@@ -40,9 +40,8 @@ final class DatabaseSessionHandler implements \Lara\SessionStore {
     }
     public async function destroy(string $id): Awaitable<void> {
         await $this->db->execute(
-            \Lara\Sql::raw('DELETE FROM lara_session_data WHERE id = ')->then(
-                \Lara\Sql::value($id),
-            ),
+            \Hacklar\Sql::raw('DELETE FROM lara_session_data WHERE id = ')
+                ->then(\Hacklar\Sql::value($id)),
         );
     }
 }

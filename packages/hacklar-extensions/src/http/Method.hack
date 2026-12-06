@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 enum Method: string as string {
     GET = 'GET';
     HEAD = 'HEAD';

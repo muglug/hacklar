@@ -52,7 +52,7 @@ final class Vite {
     public function render(
         vec<string> $entries,
         ?string $nonce = null,
-    ): \Lara\VitePageAssets {
+    ): \Hacklar\VitePageAssets {
         if ($this->development)
             return shape(
                 'tags' => $this->developmentTags($entries, $nonce),
@@ -109,17 +109,17 @@ final class Vite {
 
     public function serve(string $path): \Illuminate\Http\Response {
         if (!self::assetPath($path))
-            throw new \Lara\HttpError(404, 'Asset not found');
+            throw new \Hacklar\HttpError(404, 'Asset not found');
         try {
             $build = $this->manifest();
-        } catch (\Lara\HttpError $error) {
+        } catch (\Hacklar\HttpError $error) {
             if ($error->status !== 503) throw $error;
-            throw new \Lara\HttpError(404, 'Asset not found');
+            throw new \Hacklar\HttpError(404, 'Asset not found');
         }
         if (!C\contains($build['files'], $path))
-            throw new \Lara\HttpError(404, 'Asset not found');
+            throw new \Hacklar\HttpError(404, 'Asset not found');
         $file = $this->insideRoot($path, true);
-        if ($file is null) throw new \Lara\HttpError(404, 'Asset not found');
+        if ($file is null) throw new \Hacklar\HttpError(404, 'Asset not found');
         $response = \Illuminate\Http\Response::file(
             $file,
             self::contentType($path) ?? 'application/octet-stream',
@@ -154,7 +154,7 @@ final class Vite {
     }
 
     private static function collect(
-        \Lara\ViteBuild $build,
+        \Hacklar\ViteBuild $build,
         string $key,
         inout keyset<string> $seen,
         inout keyset<string> $css,
@@ -182,7 +182,7 @@ final class Vite {
     private static function link(
         string $rel,
         string $file,
-        \Lara\ViteBuild $build,
+        \Hacklar\ViteBuild $build,
         ?string $nonce,
     ): link {
         $integrity = $build['integrity'][$file] ?? null;
@@ -251,9 +251,9 @@ final class Vite {
     }
 
     private static function entry(
-        \Lara\ViteBuild $build,
+        \Hacklar\ViteBuild $build,
         string $source,
-    ): \Lara\ViteChunk {
+    ): \Hacklar\ViteChunk {
         $chunk = $build['entries'][$source] ?? null;
         invariant($chunk is nonnull, 'Vite manifest is missing %s', $source);
         return $chunk;
@@ -277,11 +277,11 @@ final class Vite {
         return $result;
     }
 
-    private function manifest(): \Lara\ViteBuild {
+    private function manifest(): \Hacklar\ViteBuild {
         $path = $this->insideRoot('manifest.json') ??
             $this->insideRoot('.vite/manifest.json');
         if ($path is null)
-            throw new \Lara\HttpError(
+            throw new \Hacklar\HttpError(
                 503,
                 'Build the browser app with npm run build',
             );

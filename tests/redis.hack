@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function redis_tests(): Awaitable<void> {
@@ -36,7 +36,7 @@ async function redis_tests(): Awaitable<void> {
     await $named->command(vec['DEL', $report]);
     $url = \App\setting('TEST_REDIS_URL', '');
     if ($url !== '') {
-        $configured = Lara\Redis::fromUrl($url, 0, 'fixture:');
+        $configured = Hacklar\Redis::fromUrl($url, 0, 'fixture:');
         invariant(
             await $configured->command(vec['PING']) === 'PONG' &&
                 $configured->key('cache', 'x') === 'fixture:cache:x',
@@ -44,7 +44,7 @@ async function redis_tests(): Awaitable<void> {
         );
         $separator = \HH\Lib\Str\contains($url, '?') ? '&' : '?';
         $label = 'subscription-'.$key;
-        $sub = Lara\Redis::fromUrl(
+        $sub = Hacklar\Redis::fromUrl(
             $url.$separator.'client_name='.$label,
             0,
             'fixture:',
@@ -72,8 +72,8 @@ async function redis_tests(): Awaitable<void> {
     await $redis->command(vec['DEL', $batchKey]);
     $cache = new \Illuminate\Cache\Repository($redis);
     await cache_contract($cache);
-    $clock = new Lara\Clock('UTC', 120);
-    $quota = new \Lara\RateLimiter($redis, $clock);
+    $clock = new Hacklar\Clock('UTC', 120);
+    $quota = new \Hacklar\RateLimiter($redis, $clock);
     invariant(await $quota->allow('limited', 1, 1), 'First Redis quota slot');
     invariant(!(await $quota->allow('limited', 1, 1)), 'Redis quota exhausted');
     await \HH\Asio\usleep(1100000);
@@ -207,7 +207,7 @@ async function redis_tests(): Awaitable<void> {
             $named,
             \App\redis('imports:'.$key.':'),
         );
-        $jobs = new Lara\JobQueue($db, $transport);
+        $jobs = new Hacklar\JobQueue($db, $transport);
         await retry_delivery_contract($db, $jobs);
         await retry_policy_transport_contract($jobs);
         $received = new \HH\Lib\Ref<vec<string>>(vec[]);
@@ -277,11 +277,11 @@ async function redis_tests(): Awaitable<void> {
 
 async function redis_outbox_connections(
     \Illuminate\Database\Connection $db,
-    Lara\Redis $redis,
-    Lara\Redis $reportsRedis,
-    Lara\Redis $importsRedis,
+    Hacklar\Redis $redis,
+    Hacklar\Redis $reportsRedis,
+    Hacklar\Redis $importsRedis,
 ): Awaitable<void> {
-    $connections = new \Lara\QueueConnections('redis', 'high');
+    $connections = new \Hacklar\QueueConnections('redis', 'high');
     $connections->add(
         'redis',
         ($_db, $lane, $_short) ==>
@@ -324,7 +324,7 @@ async function redis_outbox_connections(
     }
 
     // This is the persisted representation that existed before named isolation.
-    await Lara\Writes::insert($db, 'lara_queue_outbox', vec[dict[
+    await Hacklar\Writes::insert($db, 'lara_queue_outbox', vec[dict[
         'id' => \HH\Lib\SecureRandom\string(48, '0123456789abcdef'),
         'queue_name' => 'high',
         'name' => 'scoped.echo',
@@ -386,17 +386,18 @@ async function redis_outbox_connections(
 
 async function redis_legacy_batch(
     \Illuminate\Database\Connection $db,
-    Lara\JobQueue $reports,
-    Lara\JobQueue $reportsLow,
-    Lara\JobQueue $imports,
+    Hacklar\JobQueue $reports,
+    Hacklar\JobQueue $reportsLow,
+    Hacklar\JobQueue $imports,
 ): Awaitable<void> {
     $rejected = new \HH\Lib\Ref(true);
     $reports->register('legacy.batch', async $_ ==> {
-        if ($rejected->value) throw new Lara\FailJob('First delivery failed');
+        if ($rejected->value)
+            throw new Hacklar\FailJob('First delivery failed');
     });
     $groups = $reports->groups();
     $id = await $groups->dispatch(
-        Lara\JobGroupMode::BATCH,
+        Hacklar\JobGroupMode::BATCH,
         vec[shape('name' => 'legacy.batch', 'payload' => '')],
         null,
         null,
@@ -404,8 +405,10 @@ async function redis_legacy_batch(
     );
     $row = (
         await $db->execute(
-            Lara\Sql::raw('SELECT queue_route FROM lara_job_groups WHERE id = ')
-                ->then(Lara\Sql::value($id)),
+            Hacklar\Sql::raw(
+                'SELECT queue_route FROM lara_job_groups WHERE id = ',
+            )
+                ->then(Hacklar\Sql::value($id)),
         )
     )['rows'][0] ??
         null;
@@ -415,7 +418,7 @@ async function redis_legacy_batch(
             \hash('sha256', $legacyRoute.':reports'),
         'Named batch fingerprints still match pre-isolation group history',
     );
-    await expect_job_failure<Lara\FailJob>($reports);
+    await expect_job_failure<Hacklar\FailJob>($reports);
     $rejected->value = false;
     invariant(
         await $imports->groups()->retryFailed($id) === 0,
@@ -438,8 +441,8 @@ async function redis_legacy_batch(
 
 async function redis_misrouted_batch(
     \Illuminate\Database\Connection $db,
-    Lara\JobQueue $reports,
-    Lara\Redis $broker,
+    Hacklar\JobQueue $reports,
+    Hacklar\Redis $broker,
 ): Awaitable<void> {
     $handled = new \HH\Lib\Ref(0);
     $reports->register('alias.batch', async $_ ==> {
@@ -447,7 +450,7 @@ async function redis_misrouted_batch(
     });
     $groups = $reports->groups();
     $id = await $groups->dispatch(
-        Lara\JobGroupMode::BATCH,
+        Hacklar\JobGroupMode::BATCH,
         vec[shape('name' => 'alias.batch', 'payload' => '')],
     );
     $transport = new \Illuminate\Queue\RedisQueue($broker, 'high', 'reports');
@@ -477,7 +480,7 @@ async function redis_misrouted_batch(
 }
 
 async function redis_subscriptions(
-    Lara\Redis $redis,
+    Hacklar\Redis $redis,
     string $id,
 ): Awaitable<void> {
     $channel = $redis->key('events', $id.':created');
@@ -549,7 +552,7 @@ async function redis_subscriptions(
 
 async function redis_cluster(string $hosts, string $id): Awaitable<void> {
     $cluster =
-        Lara\Redis::cluster(\HH\Lib\Str\split($hosts, ','), 'test:'.$id.':');
+        Hacklar\Redis::cluster(\HH\Lib\Str\split($hosts, ','), 'test:'.$id.':');
     $left = $cluster->key('{group-a}', 'counter');
     $right = $cluster->key('{group-a}', 'other');
     $different = $cluster->key('{group-b}', 'counter');
@@ -629,8 +632,8 @@ async function redis_cluster(string $hosts, string $id): Awaitable<void> {
 }
 
 async function redis_subscription_reconnect(
-    Lara\Redis $control,
-    Lara\Redis $client,
+    Hacklar\Redis $control,
+    Hacklar\Redis $client,
     string $label,
 ): Awaitable<void> {
     $subscriber = await $client->subscribe(vec[$label], false);

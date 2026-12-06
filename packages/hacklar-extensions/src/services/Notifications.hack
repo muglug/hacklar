@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, Vec};
 interface NotificationChannel {
@@ -9,9 +9,9 @@ interface NotificationChannel {
     ): Awaitable<void>;
 }
 
-final class SlackChannel implements \Lara\NotificationChannel {
+final class SlackChannel implements \Hacklar\NotificationChannel {
     public function __construct(
-        private \Lara\HttpClient $http,
+        private \Hacklar\HttpClient $http,
         private string $token,
     ) {}
     private static function decode(string $body): mixed {
@@ -52,9 +52,9 @@ final class SlackChannel implements \Lara\NotificationChannel {
     }
 }
 
-final class SmsChannel implements \Lara\NotificationChannel {
+final class SmsChannel implements \Hacklar\NotificationChannel {
     public function __construct(
-        private \Lara\HttpClient $http,
+        private \Hacklar\HttpClient $http,
         private string $token,
         private string $sender,
     ) {}
@@ -118,20 +118,20 @@ type NotificationMessage = shape(
 
 type NotificationContent = shape('subject' => string, 'text' => string);
 type NotificationMail = shape(
-    'message' => \Lara\MailMessage,
-    ?'stored' => vec<\Lara\StoredMailAttachment>,
+    'message' => \Hacklar\MailMessage,
+    ?'stored' => vec<\Hacklar\StoredMailAttachment>,
 );
 type NotificationMessages = shape(
-    ?'mail' => \Lara\NotificationMail,
-    ?'channels' => dict<string, \Lara\NotificationContent>,
+    ?'mail' => \Hacklar\NotificationMail,
+    ?'channels' => dict<string, \Hacklar\NotificationContent>,
 );
 type NotificationPlan<T> = shape(
     'recipients' => vec<T>,
     'routes' => (function(T): dict<string, string>),
-    'messages' => (function(T): Awaitable<\Lara\NotificationMessages>),
+    'messages' => (function(T): Awaitable<\Hacklar\NotificationMessages>),
 );
 
 type PreparedNotification = shape(
-    'mail' => ?\Lara\NotificationMail,
-    'channels' => vec<\Lara\NotificationMessage>,
+    'mail' => ?\Hacklar\NotificationMail,
+    'channels' => vec<\Hacklar\NotificationMessage>,
 );

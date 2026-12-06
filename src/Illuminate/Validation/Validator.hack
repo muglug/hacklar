@@ -2,7 +2,7 @@ namespace Illuminate\Validation;
 
 use namespace HH\Lib\{C, Str, Vec};
 use type Illuminate\Support\ValidatedInput;
-use type Lara\{DataPath, ValidationSelection};
+use type Hacklar\{DataPath, ValidationSelection};
 
 final class Validator {
     private dict<string, vec<string>> $errors = dict[];
@@ -12,31 +12,31 @@ final class Validator {
         $this->selection = new ValidationSelection();
     }
 
-    public static function text(int $max): \Lara\Rule {
-        return new \Lara\ValidationRule(
+    public static function text(int $max): \Hacklar\Rule {
+        return new \Hacklar\ValidationRule(
             $v ==> $v is string && \mb_strlen($v, 'UTF-8') <= $max
                 ? null
                 : 'Enter text of at most '.(string)$max.' characters.',
         );
     }
-    public static function email(): \Lara\Rule {
-        return new \Lara\ValidationRule(
+    public static function email(): \Hacklar\Rule {
+        return new \Hacklar\ValidationRule(
             $v ==> $v is string &&
                 \filter_var($v, \FILTER_VALIDATE_EMAIL) !== false
                 ? null
                 : 'Enter a valid email address.',
         );
     }
-    public static function positiveInteger(): \Lara\Rule {
-        return new \Lara\ValidationRule(
+    public static function positiveInteger(): \Hacklar\Rule {
+        return new \Hacklar\ValidationRule(
             $v ==>
                 \filter_var($v, \FILTER_VALIDATE_INT) !== false && (int)$v > 0
                     ? null
                     : 'Enter a positive integer.',
         );
     }
-    public static function required(): \Lara\Rule {
-        return new \Lara\ValidationRule(
+    public static function required(): \Hacklar\Rule {
+        return new \Hacklar\ValidationRule(
             $v ==> $v is null ||
                 ($v is string && Str\trim($v) === '') ||
                 (($v is vec<_> || $v is dict<_, _>) && C\is_empty($v))
@@ -45,12 +45,12 @@ final class Validator {
             true,
         );
     }
-    public static function nullable(\Lara\Rule $rule): \Lara\Rule {
-        return new \Lara\ValidationRule(
+    public static function nullable(\Hacklar\Rule $rule): \Hacklar\Rule {
+        return new \Hacklar\ValidationRule(
             $v ==> $v is null
                 ? null
                 : (
-                    $rule is \Lara\ValidationRule
+                    $rule is \Hacklar\ValidationRule
                         ? ($rule->validate)($v)
                         : $rule($v)
                 ),
@@ -58,17 +58,17 @@ final class Validator {
             true,
         );
     }
-    public static function oneOf(keyset<arraykey> $allowed): \Lara\Rule {
-        return new \Lara\ValidationRule(
+    public static function oneOf(keyset<arraykey> $allowed): \Hacklar\Rule {
+        return new \Hacklar\ValidationRule(
             $v ==> ($v is string || $v is num || $v is bool) &&
                 C\any($allowed, $a ==> (string)$a === (string)$v)
                 ? null
                 : 'Select a supported value.',
         );
     }
-    public static function number(num $min, num $max): \Lara\Rule {
+    public static function number(num $min, num $max): \Hacklar\Rule {
         invariant($min <= $max, 'Invalid numeric range');
-        return new \Lara\ValidationRule(
+        return new \Hacklar\ValidationRule(
             $v ==> ($v is num || $v is string) &&
                 \is_numeric($v) &&
                 (float)$v >= $min &&
@@ -77,16 +77,16 @@ final class Validator {
                 : 'Enter a number in the allowed range.',
         );
     }
-    public static function listOf(int $min, int $max): \Lara\Rule {
+    public static function listOf(int $min, int $max): \Hacklar\Rule {
         invariant($min >= 0 && $min <= $max, 'Invalid list size');
-        return new \Lara\ValidationRule(
+        return new \Hacklar\ValidationRule(
             $v ==> $v is vec<_> && C\count($v) >= $min && C\count($v) <= $max
                 ? null
                 : 'Provide a list of the allowed size.',
         );
     }
-    public static function distinct(): \Lara\Rule {
-        return new \Lara\ValidationRule($v ==> {
+    public static function distinct(): \Hacklar\Rule {
+        return new \Hacklar\ValidationRule($v ==> {
             if (!($v is vec<_>)) return 'Expected a list.';
             $seen = vec[];
             foreach ($v as $item) {
@@ -99,15 +99,15 @@ final class Validator {
     }
     public static function pattern(
         \HH\Lib\Regex\Pattern<\HH\Lib\Regex\Match> $pattern,
-    ): \Lara\Rule {
-        return new \Lara\ValidationRule(
+    ): \Hacklar\Rule {
+        return new \Hacklar\ValidationRule(
             $v ==> $v is string && \HH\Lib\Regex\matches($v, $pattern)
                 ? null
                 : 'The format is invalid.',
         );
     }
-    public static function accepted(): \Lara\Rule {
-        return new \Lara\ValidationRule(
+    public static function accepted(): \Hacklar\Rule {
+        return new \Hacklar\ValidationRule(
             $v ==> $v === true ||
                 $v === 1 ||
                 (
@@ -119,8 +119,8 @@ final class Validator {
             true,
         );
     }
-    public static function date(): \Lara\Rule {
-        return new \Lara\ValidationRule($v ==> {
+    public static function date(): \Hacklar\Rule {
+        return new \Hacklar\ValidationRule($v ==> {
             if ($v is \DateTimeInterface) return null;
             if (!($v is string || $v is num)) return 'Enter a valid date.';
             try {
@@ -153,11 +153,11 @@ final class Validator {
     public function sometimes(
         string $field,
         (function(dict<arraykey, mixed>): bool) $when,
-        vec<\Lara\Rule> $rules,
+        vec<\Hacklar\Rule> $rules,
     ): void {
         if ($when($this->input)) $this->field($field, $rules);
     }
-    public function field(string $path, vec<\Lara\Rule> $rules): void {
+    public function field(string $path, vec<\Hacklar\Rule> $rules): void {
         $this->walk(
             $this->input,
             Str\split($path, '.'),
@@ -173,7 +173,7 @@ final class Validator {
         vec<string> $path,
         int $i,
         vec<arraykey> $concrete,
-        vec<\Lara\Rule> $rules,
+        vec<\Hacklar\Rule> $rules,
         bool $present,
     ): void {
         if ($i === C\count($path)) {
@@ -181,10 +181,10 @@ final class Validator {
             $selection->selected = false;
             $nullable = C\any(
                 $rules,
-                $rule ==> $rule is \Lara\ValidationRule && $rule->nullable,
+                $rule ==> $rule is \Hacklar\ValidationRule && $rule->nullable,
             );
             foreach ($rules as $rule) {
-                $implicit = $rule is \Lara\ValidationRule && $rule->implicit;
+                $implicit = $rule is \Hacklar\ValidationRule && $rule->implicit;
                 if (
                     !$implicit &&
                     (
@@ -193,7 +193,7 @@ final class Validator {
                         ($nullable && $node is null)
                     )
                 ) continue;
-                $error = $rule is \Lara\ValidationRule
+                $error = $rule is \Hacklar\ValidationRule
                     ? ($rule->validate)($node)
                     : $rule($node);
                 if ($error is nonnull) {
@@ -290,21 +290,25 @@ final class Validator {
     }
     // Pass application-defined table and column names. Values are parameterized.
     public async function presence(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $field,
         string $table,
         string $column,
-        \Lara\Scalar $value,
+        \Hacklar\Scalar $value,
         bool $mustExist,
     ): Awaitable<void> {
         $result = await $db->execute(
-            \Lara\Sql::raw('SELECT 1 AS present FROM ')
-                ->then(\Lara\Sql::identifier($table))
-                ->then(\Lara\Sql::raw(' WHERE '))
+            \Hacklar\Sql::raw('SELECT 1 AS present FROM ')
+                ->then(\Hacklar\Sql::identifier($table))
+                ->then(\Hacklar\Sql::raw(' WHERE '))
                 ->then(
-                    \Lara\Sql::compare($column, \Lara\Comparison::EQ, $value),
+                    \Hacklar\Sql::compare(
+                        $column,
+                        \Hacklar\Comparison::EQ,
+                        $value,
+                    ),
                 )
-                ->then(\Lara\Sql::raw(' LIMIT 1')),
+                ->then(\Hacklar\Sql::raw(' LIMIT 1')),
         );
         if ($mustExist === C\is_empty($result['rows'])) {
             $this->add(

@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function inline_queue_test(): Awaitable<void> {
@@ -9,15 +9,17 @@ async function inline_queue_test(): Awaitable<void> {
     );
     try {
         await $db->execute(
-            Lara\Sql::raw('CREATE TABLE effects (id TEXT PRIMARY KEY)'),
+            Hacklar\Sql::raw('CREATE TABLE effects (id TEXT PRIMARY KEY)'),
         );
         foreach (
-            vec[Lara\ImmediateQueue::SYNC, Lara\ImmediateQueue::DISCARD] as
-                $mode
+            vec[
+                Hacklar\ImmediateQueue::SYNC,
+                Hacklar\ImmediateQueue::DISCARD,
+            ] as $mode
         ) {
-            $queue = new Lara\JobQueue($db, null, null, $mode);
+            $queue = new Hacklar\JobQueue($db, null, null, $mode);
             $queue->register('write', async $id ==> {
-                await Lara\Writes::insert(
+                await Hacklar\Writes::insert(
                     $db,
                     'effects',
                     vec[dict['id' => $id]],
@@ -27,11 +29,13 @@ async function inline_queue_test(): Awaitable<void> {
             await $db->transaction(async $tx ==> {
                 await $queue->enqueue($tx, 'write', 'committed', 0);
                 $count = (
-                    await $tx->execute(Lara\Sql::raw('SELECT id FROM effects'))
+                    await $tx->execute(
+                        Hacklar\Sql::raw('SELECT id FROM effects'),
+                    )
                 )['rows'];
                 invariant(
                     \HH\Lib\C\count($count) ===
-                        ($mode === Lara\ImmediateQueue::SYNC ? 1 : 2),
+                        ($mode === Hacklar\ImmediateQueue::SYNC ? 1 : 2),
                     'Wait for commit',
                 );
             });
@@ -46,7 +50,7 @@ async function inline_queue_test(): Awaitable<void> {
         }
         $rows = (
             await $db->execute(
-                Lara\Sql::raw('SELECT id FROM effects ORDER BY id'),
+                Hacklar\Sql::raw('SELECT id FROM effects ORDER BY id'),
             )
         )['rows'];
         invariant(
@@ -54,14 +58,15 @@ async function inline_queue_test(): Awaitable<void> {
             'Only committed synchronous jobs run',
         );
         $events = new \Illuminate\Events\Dispatcher<string>();
-        $queue = new Lara\JobQueue($db, null, null, Lara\ImmediateQueue::SYNC);
+        $queue =
+            new Hacklar\JobQueue($db, null, null, Hacklar\ImmediateQueue::SYNC);
         $events->listenQueued(
             $queue,
             'example',
             $v ==> $v,
             $v ==> $v,
             async $id ==> {
-                await Lara\Writes::insert(
+                await Hacklar\Writes::insert(
                     $db,
                     'effects',
                     vec[dict['id' => $id]],
@@ -85,7 +90,7 @@ async function inline_queue_test(): Awaitable<void> {
         }
         $effects = (
             await $db->execute(
-                Lara\Sql::raw('SELECT id FROM effects ORDER BY id'),
+                Hacklar\Sql::raw('SELECT id FROM effects ORDER BY id'),
             )
         )['rows'];
         invariant(
@@ -166,7 +171,7 @@ async function inline_queue_test(): Awaitable<void> {
             vec[async ($v, $next) ==> {
                 $attempts->value++;
                 if ($v === 'payload' && $attempts->value === 1)
-                    throw new Lara\ReleaseJob(0);
+                    throw new Hacklar\ReleaseJob(0);
                 await $next($v);
             }],
         );
@@ -185,14 +190,14 @@ async function inline_queue_test(): Awaitable<void> {
         await fake_queue_plans_contract($db);
         await inline_group_growth($db);
         await sync_job_continuation($db);
-        $run = await Lara\WorkflowRuns::create(
+        $run = await Hacklar\WorkflowRuns::create(
             $db,
             'run',
             'approval',
             'sample',
             false,
         );
-        $debounced = new Lara\JobQueue($db);
+        $debounced = new Hacklar\JobQueue($db);
         $seen = new \HH\Lib\Ref<vec<string>>(vec[]);
         $debounced->register('fanout', async $value ==> {
             $seen->value[] = $value;
@@ -231,15 +236,17 @@ async function inline_queue_test(): Awaitable<void> {
                 1,
                 true,
             );
-        await $db->execute(Lara\Sql::raw('UPDATE lara_jobs SET available=0'));
+        await $db->execute(
+            Hacklar\Sql::raw('UPDATE lara_jobs SET available=0'),
+        );
         do {
             $ran = await $debounced->workOne();
         } while ($ran);
         invariant($seen->value === vec['new'], 'Latest dispatch wins');
-        $workflow = new Lara\Workflow($db, $run, true);
+        $workflow = new Hacklar\Workflow($db, $run, true);
         await $workflow->attribute('phase', 'received');
         await $workflow->attribute('phase', 'running');
-        $tagged = await Lara\WorkflowRuns::recent(
+        $tagged = await Hacklar\WorkflowRuns::recent(
             $db,
             10,
             dict['phase' => 'running'],
@@ -260,19 +267,20 @@ async function inline_queue_test(): Awaitable<void> {
         $tries = new \HH\Lib\Ref(0);
         $commits = new \HH\Lib\Ref(0);
         $action = async (
-            Lara\Transaction $inner,
-            Lara\StepAttempt $attempt,
+            Hacklar\Transaction $inner,
+            Hacklar\StepAttempt $attempt,
         ) ==> {
             $tries->value++;
             $inner->afterCommit(async () ==> {
                 $commits->value++;
             });
-            await Lara\Writes::insert(
+            await Hacklar\Writes::insert(
                 $inner,
                 'effects',
                 vec[dict['id' => 'retry-write']],
             );
-            if ($attempt['attempt'] === 1) throw new Lara\RetryAfter(0, 'busy');
+            if ($attempt['attempt'] === 1)
+                throw new Hacklar\RetryAfter(0, 'busy');
             return $attempt['key'];
         };
         $completed =
@@ -349,7 +357,7 @@ async function inline_queue_test(): Awaitable<void> {
         try {
             await $inbox->next();
             invariant_violation('Expected inbox to suspend');
-        } catch (Lara\WorkflowSuspended $_) {
+        } catch (Hacklar\WorkflowSuspended $_) {
         }
         invariant(
             (await $workflow->inbox('votes')->next()) === 'yes',
@@ -363,11 +371,12 @@ async function inline_queue_test(): Awaitable<void> {
 async function inline_group_growth(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $queue = new Lara\JobQueue($db, null, null, Lara\ImmediateQueue::SYNC);
+    $queue =
+        new Hacklar\JobQueue($db, null, null, Hacklar\ImmediateQueue::SYNC);
     $seen = new \HH\Lib\Ref<vec<string>>(vec[]);
-    $entry = (string $value): Lara\GroupEntry ==>
+    $entry = (string $value): Hacklar\GroupEntry ==>
         shape('name' => 'inline.growth', 'payload' => $value);
-    $load = async (Lara\JobAttempt $attempt, string $value) ==> {
+    $load = async (Hacklar\JobAttempt $attempt, string $value) ==> {
         $seen->value[] = $value;
         if ($value !== 'load' && $value !== 'standalone') return;
         invariant(
@@ -375,8 +384,8 @@ async function inline_group_growth(
             'Inline job sees its membership before requesting a continuation',
         );
         $attempt->prependToChain(vec[shape(
-            'group' => new Lara\JobGroupPlan(
-                Lara\JobGroupMode::BATCH,
+            'group' => new Hacklar\JobGroupPlan(
+                Hacklar\JobGroupMode::BATCH,
                 vec[shape('job' => $entry('parallel'))],
                 $entry('barrier'),
             ),
@@ -387,8 +396,8 @@ async function inline_group_growth(
     $groups = $queue->groups();
     await $db->transaction(async $tx ==> {
         await $groups->dispatchPlan(
-            new Lara\JobGroupPlan(
-                Lara\JobGroupMode::CHAIN,
+            new Hacklar\JobGroupPlan(
+                Hacklar\JobGroupMode::CHAIN,
                 vec[
                     shape('job' => $entry('load')),
                     shape('job' => $entry('old tail')),
@@ -415,7 +424,7 @@ async function inline_group_growth(
 async function sync_job_continuation(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $queue = new Lara\JobQueue($db);
+    $queue = new Hacklar\JobQueue($db);
     $seen = new \HH\Lib\Ref<vec<string>>(vec[]);
     $queue->register('sync.tail', async $value ==> {
         $seen->value[] = $value;
@@ -460,7 +469,7 @@ async function sync_job_continuation(
 async function fake_queue_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $queue = new Lara\JobQueue($db, null, null, null, 'fake-test');
+    $queue = new Hacklar\JobQueue($db, null, null, null, 'fake-test');
     $live = new \HH\Lib\Ref<vec<string>>(vec[]);
     $queue->register(
         'fake.notice',
@@ -552,7 +561,7 @@ async function fake_queue_contract(
         'Worker sees only the committed unfaked job',
     );
 
-    $sync = new Lara\JobQueue($db, null, null, Lara\ImmediateQueue::SYNC);
+    $sync = new Hacklar\JobQueue($db, null, null, Hacklar\ImmediateQueue::SYNC);
     $sync->register(
         'fake.notice',
         async $_ ==> {
@@ -593,7 +602,8 @@ async function fake_queue_contract(
 async function fake_queue_groups_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $queue = new Lara\JobQueue($db, null, null, Lara\ImmediateQueue::SYNC);
+    $queue =
+        new Hacklar\JobQueue($db, null, null, Hacklar\ImmediateQueue::SYNC);
     $calls = new \HH\Lib\Ref<vec<string>>(vec[]);
     $handle = async (string $body) ==> {
         $calls->value[] = $body;
@@ -611,7 +621,7 @@ async function fake_queue_groups_contract(
     $chain = await $db->transaction(
         async $tx ==> {
             $id = await $groups->dispatch(
-                Lara\JobGroupMode::CHAIN,
+                Hacklar\JobGroupMode::CHAIN,
                 vec[$head, $tail],
                 $completion,
                 $tx,
@@ -641,7 +651,7 @@ async function fake_queue_groups_contract(
         await $db->transaction(
             async $tx ==> {
                 await $groups->dispatch(
-                    Lara\JobGroupMode::BATCH,
+                    Hacklar\JobGroupMode::BATCH,
                     vec[$tail],
                     null,
                     $tx,
@@ -655,7 +665,7 @@ async function fake_queue_groups_contract(
     }
     $fake->assertBatchCount(0);
     $batch = await $groups->dispatch(
-        Lara\JobGroupMode::BATCH,
+        Hacklar\JobGroupMode::BATCH,
         vec[$tail, $head],
         $completion,
         null,
@@ -669,7 +679,7 @@ async function fake_queue_groups_contract(
             $metadata['on_complete'] === $completion &&
             $metadata['delay'] === 0 &&
             $metadata['options'] === shape('allow_failures' => true) &&
-            $metadata['mode'] === Lara\JobGroupMode::BATCH,
+            $metadata['mode'] === Hacklar\JobGroupMode::BATCH,
         'Batch fake captures mixed entries and the callback in dispatch order',
     );
     $chain_progress = await $groups->progress($chain);
@@ -682,7 +692,7 @@ async function fake_queue_groups_contract(
     );
 
     $unfaked = await $groups->dispatch(
-        Lara\JobGroupMode::CHAIN,
+        Hacklar\JobGroupMode::CHAIN,
         vec[
             shape('name' => 'live', 'payload' => 'live head'),
             shape('name' => 'captured', 'payload' => 'live tail'),
@@ -701,8 +711,13 @@ async function fake_queue_groups_contract(
 async function fake_queue_plans_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $queue =
-        new Lara\JobQueue($db, null, null, Lara\ImmediateQueue::SYNC, 'plans');
+    $queue = new Hacklar\JobQueue(
+        $db,
+        null,
+        null,
+        Hacklar\ImmediateQueue::SYNC,
+        'plans',
+    );
     $calls = new \HH\Lib\Ref<vec<string>>(vec[]);
     foreach (vec['captured', 'live', 'excluded'] as $name)
         $queue->register($name, async $message ==> {
@@ -716,18 +731,20 @@ async function fake_queue_plans_contract(
     $head = shape('name' => 'captured', 'payload' => "binary\x00");
     $childJob = shape('name' => 'live', 'payload' => "child\xff");
     $complete = shape('name' => 'live', 'payload' => 'child completed');
-    $child = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $child = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[shape('job' => $childJob)],
         $complete,
         shape('allow_failures' => true),
     );
-    $chain = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::CHAIN,
+    $chain = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::CHAIN,
         vec[
             shape(
-                'group' =>
-                    new Lara\JobGroupPlan(Lara\JobGroupMode::BATCH, vec[]),
+                'group' => new Hacklar\JobGroupPlan(
+                    Hacklar\JobGroupMode::BATCH,
+                    vec[],
+                ),
             ),
             shape('job' => $head),
             shape('group' => $child),
@@ -765,10 +782,10 @@ async function fake_queue_plans_contract(
         $metadata['id'] === $id &&
             $metadata['connection'] === 'sync' &&
             $metadata['queue'] === 'plans' &&
-            $recorded->mode === Lara\JobGroupMode::CHAIN &&
+            $recorded->mode === Hacklar\JobGroupMode::CHAIN &&
             ($recorded->steps[0]['job'] ?? null) === $head &&
             $batch is nonnull &&
-            $batch->mode === Lara\JobGroupMode::BATCH &&
+            $batch->mode === Hacklar\JobGroupMode::BATCH &&
             $batch->steps === vec[shape('job' => $childJob)] &&
             $batch->onComplete === $complete &&
             $batch->options === shape('allow_failures' => true),
@@ -779,8 +796,8 @@ async function fake_queue_plans_contract(
         ($fake->plans()[1]['id'] ?? null) === $fakeBatch,
         'Plan batches capture independently of the job name filter',
     );
-    $startsWithBatch = await $groups->dispatchPlan(new Lara\JobGroupPlan(
-        Lara\JobGroupMode::CHAIN,
+    $startsWithBatch = await $groups->dispatchPlan(new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::CHAIN,
         vec[shape('group' => $child)],
     ));
     invariant(
@@ -798,8 +815,8 @@ async function fake_queue_plans_contract(
         'Captured plans do not stage rows, execute handlers, or change flat fakes',
     );
 
-    $live = await $groups->dispatchPlan(new Lara\JobGroupPlan(
-        Lara\JobGroupMode::CHAIN,
+    $live = await $groups->dispatchPlan(new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::CHAIN,
         vec[
             shape(
                 'job' => shape('name' => 'excluded', 'payload' => 'live head'),

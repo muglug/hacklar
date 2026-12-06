@@ -1,18 +1,18 @@
-namespace Lara\Testing;
+namespace Hacklar\Testing;
 
-use namespace Lara;
-final class FakeProcesses implements \Lara\ProcessRunner {
+use namespace Hacklar;
+final class FakeProcesses implements \Hacklar\ProcessRunner {
     private vec<vec<string>> $calls = vec[];
     public function __construct(
         private (function(
             vec<string>,
-            \Lara\ProcessOptions,
-        ): \Lara\ProcessResult) $respond,
+            \Hacklar\ProcessOptions,
+        ): \Hacklar\ProcessResult) $respond,
     ) {}
     public async function run(
         vec<string> $argv,
-        \Lara\ProcessOptions $options = shape(),
-    ): Awaitable<\Lara\ProcessResult> {
+        \Hacklar\ProcessOptions $options = shape(),
+    ): Awaitable<\Hacklar\ProcessResult> {
         $this->calls[] = $argv;
         return ($this->respond)($argv, $options);
     }

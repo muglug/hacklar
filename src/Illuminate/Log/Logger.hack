@@ -5,22 +5,22 @@ final class Logger {
     const dict<string, int> PRIORITY =
         dict['debug' => 10, 'info' => 20, 'warning' => 30, 'error' => 40];
     private ?\Illuminate\Log\Context\Repository $scope = null;
-    private vec<\Lara\LogChannel> $channels;
+    private vec<\Hacklar\LogChannel> $channels;
     public function __construct(
-        \Lara\LogLevel $minimum,
+        \Hacklar\LogLevel $minimum,
         (function(string): void) $sink,
         private dict<string, mixed> $context = dict[],
     ) {
         $this->channels = vec[
             shape(
                 'level' => $minimum,
-                'format' => \Lara\LogFormat::JSON,
+                'format' => \Hacklar\LogFormat::JSON,
                 'write' => $sink,
             ),
         ];
     }
     public static function channels(
-        vec<\Lara\LogChannel> $channels,
+        vec<\Hacklar\LogChannel> $channels,
     ): \Illuminate\Log\Logger {
         $first = C\firstx($channels);
         $instance = new \Illuminate\Log\Logger(
@@ -46,7 +46,7 @@ final class Logger {
         return $next;
     }
     public function log(
-        \Lara\LogLevel $level,
+        \Hacklar\LogLevel $level,
         string $message,
         dict<string, mixed> $fields = dict[],
     ): void {
@@ -63,7 +63,7 @@ final class Logger {
         foreach ($this->channels as $channel) {
             if (self::PRIORITY[$level] < self::PRIORITY[$channel['level']])
                 continue;
-            $line = $channel['format'] === \Lara\LogFormat::JSON
+            $line = $channel['format'] === \Hacklar\LogFormat::JSON
                 ? \json_encode($record, \JSON_PARTIAL_OUTPUT_ON_ERROR) as string
                 : 'time='.
                 $record['time'].
@@ -98,7 +98,7 @@ final class Logger {
         ) {
             $name = Str\trim($channel);
             $prefix = 'LOG_'.Str\uppercase($name).'_';
-            $output = \Lara\LogFormat::assert(
+            $output = \Hacklar\LogFormat::assert(
                 \Illuminate\Support\Env::get($prefix.'FORMAT', $format),
             );
             switch ($name) {
@@ -136,14 +136,14 @@ final class Logger {
                     };
                     break;
                 case 'laravel-cloud-socket':
-                    $output = \Lara\LogFormat::JSON;
+                    $output = \Hacklar\LogFormat::JSON;
                     $socket = \Illuminate\Support\Env::get(
                         'LARAVEL_CLOUD_LOG_SOCKET',
                         'unix:///tmp/cloud-init.sock',
                     );
                     $write = (string $line) ==> {
                         try {
-                            \Lara\LineSocket::send($socket, $line);
+                            \Hacklar\LineSocket::send($socket, $line);
                         } catch (\Throwable $failure) {
                             \error_log(
                                 'Cloud log delivery failed: '.
@@ -158,7 +158,7 @@ final class Logger {
                     );
             }
             $channels[] = shape(
-                'level' => \Lara\LogLevel::assert(
+                'level' => \Hacklar\LogLevel::assert(
                     \Illuminate\Support\Env::get($prefix.'LEVEL', $level),
                 ),
                 'format' => $output,

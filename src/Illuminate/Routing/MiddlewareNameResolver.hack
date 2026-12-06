@@ -1,7 +1,7 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\C;
-use type Lara\{MiddlewareEntry, MiddlewareReference};
+use type Hacklar\{MiddlewareEntry, MiddlewareReference};
 
 case type RouteMiddleware = MiddlewareEntry | MiddlewareReference;
 case type RouteMiddlewareList = RouteMiddleware | vec<RouteMiddleware>;

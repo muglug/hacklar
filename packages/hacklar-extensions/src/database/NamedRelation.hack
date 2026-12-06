@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 abstract class NamedRelation<TModel> implements EagerLoad<TModel> {
     public function __construct(private string $name)[write_props] {}

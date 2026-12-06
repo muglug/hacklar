@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, Str};
 final class BroadcastRejected extends \RuntimeException {

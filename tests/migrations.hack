@@ -1,8 +1,8 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, File};
 
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function migration_tests(): Awaitable<void> {
@@ -30,17 +30,17 @@ async function migration_tests(): Awaitable<void> {
                 'Migration ledger must apply each ID once',
             );
             await $left->execute(
-                Lara\Sql::raw(
+                Hacklar\Sql::raw(
                     'CREATE TABLE lock_test (id INTEGER PRIMARY KEY)',
                 ),
             );
             $waiting = await $left->transaction(
                 async $tx ==> {
                     await $tx->execute(
-                        Lara\Sql::raw('INSERT INTO lock_test VALUES (1)'),
+                        Hacklar\Sql::raw('INSERT INTO lock_test VALUES (1)'),
                     );
-                    $insert = Lara\Sql::raw('INSERT INTO lock_test VALUES ')
-                        ->then(Lara\Sql::value(2)->parens());
+                    $insert = Hacklar\Sql::raw('INSERT INTO lock_test VALUES ')
+                        ->then(Hacklar\Sql::value(2)->parens());
                     $pending = $right->execute($insert);
                     await \HH\Asio\usleep(30000);
                     invariant(
@@ -54,7 +54,7 @@ async function migration_tests(): Awaitable<void> {
             );
             $write = await $waiting['insert'];
             $rows = await $left->execute(
-                Lara\Sql::raw('SELECT id FROM lock_test ORDER BY id'),
+                Hacklar\Sql::raw('SELECT id FROM lock_test ORDER BY id'),
             );
             invariant(
                 $write['affected'] === 1 && C\count($rows['rows']) === 2,
@@ -63,10 +63,12 @@ async function migration_tests(): Awaitable<void> {
             $bad = shape(
                 'id' => '003_test_retry',
                 'statements' => vec[
-                    Lara\Sql::raw(
+                    Hacklar\Sql::raw(
                         'CREATE TABLE pending_test (id INTEGER PRIMARY KEY)',
                     ),
-                    Lara\Sql::raw('INSERT INTO no_such_table (id) VALUES (1)'),
+                    Hacklar\Sql::raw(
+                        'INSERT INTO no_such_table (id) VALUES (1)',
+                    ),
                 ],
             );
             try {

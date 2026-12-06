@@ -1,6 +1,6 @@
 namespace Illuminate\Database\Eloquent\Attributes;
 
-use type Lara\ModelScopeProvider;
+use type Hacklar\ModelScopeProvider;
 
 final class ScopedBy implements \HH\ClassAttribute {
     public vec<class<ModelScopeProvider>> $classes;

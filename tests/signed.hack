@@ -1,13 +1,13 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace HH\Lib\Str;
 
 <<__EntryPoint>>
 async function signed_url_tests(): Awaitable<void> {
     $router = new \Illuminate\Routing\Router();
     $router->named(
-        Lara\Method::GET,
+        Hacklar\Method::GET,
         'invoice',
         '/invoices/{invoice}',
         async $_ ==> new \Illuminate\Http\Response(200, ''),
@@ -45,7 +45,7 @@ async function signed_url_tests(): Awaitable<void> {
     try {
         $validator->verify($request);
         throw new \LogicException('Expired URL accepted');
-    } catch (Lara\HttpError $error) {
+    } catch (Hacklar\HttpError $error) {
         invariant($error->status === 403, 'Expired signature');
     }
     $proxies = new \Illuminate\Http\Middleware\TrustProxies(

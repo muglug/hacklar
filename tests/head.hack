@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace HH\Lib\Str;
 use type Facebook\XHP\HTML\a;
 
@@ -8,7 +8,7 @@ use type Facebook\XHP\HTML\a;
 async function head_test(): Awaitable<void> {
     $text = '<Ada & co>';
     $href = '/people?a=1&b=2';
-    $response = await Lara\View::render(<a href={$href}>{$text}</a>);
+    $response = await Hacklar\View::render(<a href={$href}>{$text}</a>);
     invariant(
         $response->body ===
             '<a href="/people?a=1&amp;b=2">&lt;Ada &amp; co&gt;</a>' &&
@@ -17,7 +17,7 @@ async function head_test(): Awaitable<void> {
             ($response->headers['Content-Security-Policy'] ?? '') !== '',
         'XHP escapes attributes and content and uses regular view headers',
     );
-    $defaults = (new Lara\Head('Website'))->meta('description', 'Default');
+    $defaults = (new Hacklar\Head('Website'))->meta('description', 'Default');
     $page = $defaults->titled('A < B')
         ->meta('description', '"one"')
         ->meta('og:title', 'A < B', true)
@@ -38,7 +38,7 @@ async function head_test(): Awaitable<void> {
             Str\contains($defaultHtml, 'Default'),
         'Independent page overrides',
     );
-    $document = await Lara\View::page($page, <a href={$href}>{$text}</a>);
+    $document = await Hacklar\View::page($page, <a href={$href}>{$text}</a>);
     invariant(
         Str\starts_with($document->body, '<!DOCTYPE html><html lang="en">') &&
             Str\contains($document->body, '<title>A &lt; B</title>') &&

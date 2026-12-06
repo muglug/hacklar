@@ -3,9 +3,9 @@ namespace Illuminate\Routing;
 use namespace HH\Lib\{C, Regex, Str, Vec};
 use type Illuminate\Pipeline\Pipeline;
 use type Illuminate\Validation\ValidationException;
-use type Lara\HttpMiddlewareStack;
+use type Hacklar\HttpMiddlewareStack;
 
-case type RouteMethods = \Lara\Method | vec<\Lara\Method>;
+case type RouteMethods = \Hacklar\Method | vec<\Hacklar\Method>;
 
 type ValidationRedirectRenderer = (function(
     \Illuminate\Http\Request,
@@ -15,13 +15,13 @@ type ValidationRedirectRenderer = (function(
 final class Router {
     private dict<
         string,
-        shape('method' => \Lara\Method, 'route' => Route, 'model' => bool),
+        shape('method' => \Hacklar\Method, 'route' => Route, 'model' => bool),
     > $registration = dict[];
     private dict<string, dict<string, (function(string): bool)>> $constraints =
         dict[];
     private dict<string, string> $names = dict[];
     private ?Route $fallback = null;
-    private dict<string, \Lara\MiddlewareEntry> $middleware = dict[];
+    private dict<string, \Hacklar\MiddlewareEntry> $middleware = dict[];
     private dict<string, vec<RouteMiddleware>> $middlewareGroups = dict[];
 
     private vec<RouteMiddleware> $middlewarePriority = vec[];
@@ -74,12 +74,12 @@ final class Router {
         }
     }
 
-    public function getMiddleware(): dict<string, \Lara\MiddlewareEntry> {
+    public function getMiddleware(): dict<string, \Hacklar\MiddlewareEntry> {
         return $this->middleware;
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Alias registration supports fluent route configuration. */
-    public function aliasMiddleware(string $name, \Lara\MiddlewareEntry $middleware): this {
+    public function aliasMiddleware(string $name, \Hacklar\MiddlewareEntry $middleware): this {
         $this->middleware[$name] = $middleware;
         return $this;
     }
@@ -177,7 +177,7 @@ final class Router {
         RouteMethods $method,
         string $name,
         string $path,
-        \Lara\Handler $handler,
+        \Hacklar\Handler $handler,
         vec<RouteMiddleware> $middleware = vec[],
     ): Route {
         $path = $this->path($path);
@@ -271,9 +271,9 @@ final class Router {
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
-    public function fallback(\Lara\Handler $handler): Route {
+    public function fallback(\Hacklar\Handler $handler): Route {
         $route = new Route(
-            vec[\Lara\Method::GET, \Lara\Method::HEAD],
+            vec[\Hacklar\Method::GET, \Hacklar\Method::HEAD],
             '/{fallbackPlaceholder...}',
             $handler,
         );
@@ -354,15 +354,15 @@ final class Router {
     private function registerRoute(
         RouteMethods $method,
         string $path,
-        \Lara\Handler $handler,
+        \Hacklar\Handler $handler,
         vec<RouteMiddleware> $middleware = vec[],
         ?string $name = null,
         bool $model = false,
     ): Route {
         $expanded = $method is vec<_> ? keyset($method) : keyset[$method];
         invariant(!C\is_empty($expanded), 'A route needs at least one verb');
-        if (C\contains($expanded, \Lara\Method::GET))
-            $expanded[] = \Lara\Method::HEAD;
+        if (C\contains($expanded, \Hacklar\Method::GET))
+            $expanded[] = \Hacklar\Method::HEAD;
         $methods = vec($expanded);
         $primary = $methods[0];
         $previous = $this->registration[$primary.' '.$path]['route'] ?? null;
@@ -388,7 +388,7 @@ final class Router {
     public function addRoute(
         RouteMethods $method,
         string $path,
-        \Lara\Handler $handler,
+        \Hacklar\Handler $handler,
     ): Route {
         $path = $this->path($path);
         self::validatePath($path);
@@ -396,15 +396,15 @@ final class Router {
     }
 
     public function match(
-        vec<\Lara\Method> $methods,
+        vec<\Hacklar\Method> $methods,
         string $path,
-        \Lara\Handler $handler,
+        \Hacklar\Handler $handler,
     ): Route {
         return $this->addRoute($methods, $path, $handler);
     }
 
-    public function get(string $path, \Lara\Handler $handler): Route {
-        return $this->addRoute(\Lara\Method::GET, $path, $handler);
+    public function get(string $path, \Hacklar\Handler $handler): Route {
+        return $this->addRoute(\Hacklar\Method::GET, $path, $handler);
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
@@ -417,7 +417,7 @@ final class Router {
         ): Awaitable<\Illuminate\Http\Response>) $handler,
     ): Route {
         return $this->addRoute(
-            \Lara\Method::POST,
+            \Hacklar\Method::POST,
             $path,
             async $r ==> await $handler($r, await $form->validated($r)),
         );
@@ -436,14 +436,15 @@ final class Router {
             'A model route must end in /{id}',
         );
         return $this->registerRoute(
-            \Lara\Method::GET,
+            \Hacklar\Method::GET,
             $this->path($pattern),
             async $r ==> {
                 $route = $r->route();
                 invariant($route is nonnull, 'Missing model route binding');
                 $id = $route->parameter('id') as string;
                 $model = await $find((int)$id);
-                if ($model is null) throw new \Lara\HttpError(404, 'Not found');
+                if ($model is null)
+                    throw new \Hacklar\HttpError(404, 'Not found');
                 $route->setParameter('id', $model);
                 return await $handler($r, $model);
             },
@@ -504,7 +505,8 @@ final class Router {
             if ($entry['model']) {
                 $id =
                     \filter_var($parameters['id'] ?? '', \FILTER_VALIDATE_INT);
-                if (!($id is int)) throw new \Lara\HttpError(404, 'Not found');
+                if (!($id is int))
+                    throw new \Hacklar\HttpError(404, 'Not found');
                 $bound->setParameter('id', (string)$id);
             }
             return await $this->runRouteWithinStack(
@@ -530,12 +532,12 @@ final class Router {
         }
         if (!C\is_empty($allowed))
             return self::methodError($request->method, vec($allowed));
-        throw new \Lara\HttpError(404, 'Not found');
+        throw new \Hacklar\HttpError(404, 'Not found');
     }
 
     public function gatherRouteMiddleware(
         Route $route,
-    ): vec<\Lara\MiddlewareEntry> {
+    ): vec<\Hacklar\MiddlewareEntry> {
         return $this->resolveMiddleware(
             $route->gatherMiddleware(),
             $route->excludedMiddleware(),
@@ -545,7 +547,7 @@ final class Router {
     public function resolveMiddleware(
         vec<RouteMiddleware> $middleware,
         vec<RouteMiddleware> $excluded = vec[],
-    ): vec<\Lara\MiddlewareEntry> {
+    ): vec<\Hacklar\MiddlewareEntry> {
         $excludedMiddleware = $this->resolveMiddlewareEntries($excluded);
         $resolved = $this->resolveMiddlewareEntries($middleware);
         if (!C\is_empty($excludedMiddleware)) {
@@ -558,8 +560,8 @@ final class Router {
     }
 
     protected function sortMiddleware(
-        vec<\Lara\MiddlewareEntry> $middlewares,
-    ): vec<\Lara\MiddlewareEntry> {
+        vec<\Hacklar\MiddlewareEntry> $middlewares,
+    ): vec<\Hacklar\MiddlewareEntry> {
         if (
             C\is_empty($middlewares) ||
             (
@@ -576,10 +578,10 @@ final class Router {
     }
 
     private function insertMiddlewarePriority(
-        vec<\Lara\MiddlewareEntry> $priority,
+        vec<\Hacklar\MiddlewareEntry> $priority,
         MiddlewarePriorityEdit $edit,
         bool $after,
-    ): vec<\Lara\MiddlewareEntry> {
+    ): vec<\Hacklar\MiddlewareEntry> {
         $added = vec[];
         foreach (
             $this->resolveMiddlewareEntries(vec[$edit['middleware']]) as
@@ -615,7 +617,7 @@ final class Router {
 
     private function resolveMiddlewareEntries(
         vec<RouteMiddleware> $middleware,
-    ): vec<\Lara\MiddlewareEntry> {
+    ): vec<\Hacklar\MiddlewareEntry> {
         $resolved = vec[];
         foreach ($middleware as $entry) {
             foreach (

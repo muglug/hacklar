@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{File, IO, Math, Regex, Str};
 type ClientResponse = shape(
@@ -16,7 +16,7 @@ interface HttpClient {
         string $url,
         dict<string, string> $headers,
         ?string $body,
-    ): Awaitable<\Lara\ClientResponse>;
+    ): Awaitable<\Hacklar\ClientResponse>;
 }
 
 interface HttpClientTimeout {
@@ -25,10 +25,10 @@ interface HttpClientTimeout {
     public function timeoutSeconds(): int;
 }
 
-interface DeadlineHttpClient extends \Lara\HttpClient {
+interface DeadlineHttpClient extends \Hacklar\HttpClient {
     public function withDeadline(
-        \Lara\HttpDeadline $deadline,
-    ): \Lara\HttpClient;
+        \Hacklar\HttpDeadline $deadline,
+    ): \Hacklar\HttpClient;
 }
 
 type StreamResponse = shape(
@@ -42,18 +42,18 @@ interface StreamingHttpClient {
         string $url,
         dict<string, string> $headers,
         ?string $body,
-    ): Awaitable<\Lara\StreamResponse>;
+    ): Awaitable<\Hacklar\StreamResponse>;
 }
 
 abstract final class HttpStreams {
     public static async function open(
-        \Lara\HttpClient $client,
+        \Hacklar\HttpClient $client,
         string $method,
         string $url,
         dict<string, string> $headers,
         ?string $body,
-    ): Awaitable<\Lara\StreamResponse> {
-        if ($client is \Lara\StreamingHttpClient)
+    ): Awaitable<\Hacklar\StreamResponse> {
+        if ($client is \Hacklar\StreamingHttpClient)
             return await $client->open($method, $url, $headers, $body);
         $reply = await $client->request($method, $url, $headers, $body);
         return shape(
@@ -71,19 +71,19 @@ type AwsSigning = shape(
     ?'access_key' => string,
     ?'secret' => string,
     ?'token' => string,
-    ?'credentials' => \Lara\AwsCredentialChain,
+    ?'credentials' => \Hacklar\AwsCredentialChain,
 );
 
 final class CurlClient
     implements
-        \Lara\DeadlineHttpClient,
-        \Lara\StreamingHttpClient,
-        \Lara\HttpClientTimeout {
-    private ?\Lara\HttpDeadline $deadline = null;
+        \Hacklar\DeadlineHttpClient,
+        \Hacklar\StreamingHttpClient,
+        \Hacklar\HttpClientTimeout {
+    private ?\Hacklar\HttpDeadline $deadline = null;
 
     public function __construct(
-        private ?\Lara\AwsSigning $signing = null,
-        private int $timeout = \Lara\HttpClientTimeout::DEFAULT_SECONDS,
+        private ?\Hacklar\AwsSigning $signing = null,
+        private int $timeout = \Hacklar\HttpClientTimeout::DEFAULT_SECONDS,
         private ?string $unixSocket = null,
         private bool $metadata = false,
     ) {}
@@ -91,7 +91,7 @@ final class CurlClient
         return $this->timeout;
     }
 
-    public function withDeadline(\Lara\HttpDeadline $deadline): this {
+    public function withDeadline(\Hacklar\HttpDeadline $deadline): this {
         $current = $this->deadline;
         if ($current is nonnull && $current->earlierThan($deadline))
             return $this;
@@ -105,7 +105,7 @@ final class CurlClient
         string $url,
         dict<string, string> $headers,
         ?string $body,
-    ): Awaitable<\Lara\ClientResponse> {
+    ): Awaitable<\Hacklar\ClientResponse> {
         return $this->transfer($method, $url, $headers, $body, null);
     }
     public function stream(
@@ -114,14 +114,14 @@ final class CurlClient
         dict<string, string> $headers,
         ?string $body,
         (function(int, string): void) $receive,
-    ): Awaitable<\Lara\ClientResponse> {
+    ): Awaitable<\Hacklar\ClientResponse> {
         return $this->transfer($method, $url, $headers, $body, $receive);
     }
     public async function upload(
         string $url,
         dict<string, string> $headers,
         File\ReadHandle $file,
-    ): Awaitable<\Lara\ClientResponse> {
+    ): Awaitable<\Hacklar\ClientResponse> {
         $offset = $file->tell();
         $size = $file->getSize() - $offset;
         invariant($size >= 0, 'Invalid upload cursor');
@@ -146,9 +146,9 @@ final class CurlClient
         string $url,
         dict<string, string> $headers,
         ?string $body,
-    ): Awaitable<\Lara\StreamResponse> {
+    ): Awaitable<\Hacklar\StreamResponse> {
         $handle = await $this->configure($method, $url, $headers, $body, null);
-        return await \Lara\CurlResponseBody::open(
+        return await \Hacklar\CurlResponseBody::open(
             $handle,
             $this->timeout,
             $this->deadline,
@@ -275,7 +275,7 @@ final class CurlClient
         ?(function(int, string): void) $receive,
         ?shape('file' => File\ReadHandle, 'size' => int, 'hash' => string)
             $upload = null,
-    ): Awaitable<\Lara\ClientResponse> {
+    ): Awaitable<\Hacklar\ClientResponse> {
         $handle =
             await $this->configure($method, $url, $headers, $body, $upload);
         try {
@@ -332,7 +332,7 @@ final class CurlClient
                     $this->timeout <= Math\int_div($timeoutMs, 1000)
                 ) {
                     $timeoutMs = $this->timeout * 1000;
-                    $attemptDeadline = new \Lara\HttpDeadline($timeoutMs);
+                    $attemptDeadline = new \Hacklar\HttpDeadline($timeoutMs);
                     if ($attemptDeadline->earlierThan($deadline))
                         $deadline = $attemptDeadline;
                 }
@@ -364,24 +364,24 @@ final class CurlClient
         }
     }
     private async function credentials(
-        \Lara\AwsSigning $signing,
-    ): Awaitable<\Lara\AwsCredentials> {
+        \Hacklar\AwsSigning $signing,
+    ): Awaitable<\Hacklar\AwsCredentials> {
         $deadline = $this->deadline;
         if ($deadline is null)
-            return await \Lara\AwsCredentialChain::forSigning($signing);
+            return await \Hacklar\AwsCredentialChain::forSigning($signing);
         try {
-            return await \Lara\Tasks::timeout(
+            return await \Hacklar\Tasks::timeout(
                 $deadline->remainingMilliseconds(),
-                $_ ==> \Lara\AwsCredentialChain::forSigning($signing),
+                $_ ==> \Hacklar\AwsCredentialChain::forSigning($signing),
             );
-        } catch (\Lara\TaskTimeout $_) {
-            throw \Lara\HttpDeadline::timeout();
+        } catch (\Hacklar\TaskTimeout $_) {
+            throw \Hacklar\HttpDeadline::timeout();
         }
     }
 
     private static async function perform(
         resource $handle,
-        ?\Lara\HttpDeadline $deadline,
+        ?\Hacklar\HttpDeadline $deadline,
     ): Awaitable<void> {
         $multi = \curl_multi_init();
         try {

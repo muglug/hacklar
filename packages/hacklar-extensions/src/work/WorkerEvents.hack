@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use type Illuminate\Events\Dispatcher;
 use type Illuminate\Queue\WorkerEvent;

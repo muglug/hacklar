@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 final class MiddlewareReference {
     private function __construct(private string $name, private bool $group) {}

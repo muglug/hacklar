@@ -1,7 +1,7 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\{C, Vec};
-use type Lara\MiddlewareEntry;
+use type Hacklar\MiddlewareEntry;
 
 type MiddlewarePriorityEdit = shape(
     'anchors' => vec<RouteMiddleware>,

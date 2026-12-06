@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace HH\Lib\{C, Str, Vec};
 use type HH\Lib\Ref;
 
@@ -13,7 +13,7 @@ type TestNotificationRecipient = shape(
 final class NotificationProviderUnavailable extends \RuntimeException {}
 final class TestNotificationRollback extends \RuntimeException {}
 
-final class TestMobileNotifications implements Lara\NotificationChannel {
+final class TestMobileNotifications implements Hacklar\NotificationChannel {
     public int $attempts = 0;
     public int $failures = 0;
     public vec<string> $delivered = vec[];
@@ -46,20 +46,20 @@ async function notification_fanout_test(): Awaitable<void> {
         $mailbox = new \Illuminate\Support\Testing\Fakes\MailFake();
         $crypt = new \Illuminate\Encryption\Encrypter(
             Str\repeat('n', 32),
-            Lara\Cipher::AES256GCM,
+            Hacklar\Cipher::AES256GCM,
         );
         $app->withServices($s ==> {
-            $s->instance<Lara\Mailer>($mailbox);
+            $s->instance<Hacklar\Mailer>($mailbox);
             $s->instance<\Illuminate\Encryption\Encrypter>($crypt);
         });
-        $mail = $app->service<Lara\MailDelivery>();
+        $mail = $app->service<Hacklar\MailDelivery>();
         $notifications =
             $app->service<\Illuminate\Notifications\ChannelManager>();
         $mobile = new TestMobileNotifications();
         $notifications->channel('mobile', () ==> $mobile);
-        $mailQueue = new Lara\JobQueue($db, null, null, null, 'notify-mail');
+        $mailQueue = new Hacklar\JobQueue($db, null, null, null, 'notify-mail');
         $mobileQueue =
-            new Lara\JobQueue($db, null, null, null, 'notify-mobile');
+            new Hacklar\JobQueue($db, null, null, null, 'notify-mobile');
         $mail->register($mailQueue);
         $notifications->register($mobileQueue);
         $select = (string $channel) ==>
@@ -134,7 +134,7 @@ async function notification_fanout_test(): Awaitable<void> {
         }
         invariant(
             (
-                await $db->execute(Lara\Sql::raw('SELECT id FROM lara_jobs'))
+                await $db->execute(Hacklar\Sql::raw('SELECT id FROM lara_jobs'))
             )['rows'] ===
                 vec[],
             'A rolled-back transaction leaves no notification jobs',
@@ -158,7 +158,7 @@ async function notification_fanout_test(): Awaitable<void> {
         });
         invariant(
             (
-                await $db->execute(Lara\Sql::raw('SELECT id FROM lara_jobs'))
+                await $db->execute(Hacklar\Sql::raw('SELECT id FROM lara_jobs'))
             )['rows'] ===
                 vec[],
             'A later routing error rolls back earlier notification staging',
@@ -169,7 +169,7 @@ async function notification_fanout_test(): Awaitable<void> {
         );
         $rows = (
             await $db->execute(
-                Lara\Sql::raw(
+                Hacklar\Sql::raw(
                     'SELECT id, queue_name, name, payload FROM lara_jobs ORDER BY queue_name',
                 ),
             )
@@ -180,14 +180,14 @@ async function notification_fanout_test(): Awaitable<void> {
                 ($rows[0]['queue_name'] ?? null) === 'notify-mail' &&
                 ($rows[1]['queue_name'] ?? null) === 'notify-mail' &&
                 ($rows[2]['queue_name'] ?? null) === 'notify-mobile' &&
-                ($rows[0]['name'] ?? null) === Lara\MailDelivery::JOB &&
+                ($rows[0]['name'] ?? null) === Hacklar\MailDelivery::JOB &&
                 ($rows[2]['name'] ?? null) ===
                     \Illuminate\Notifications\ChannelManager::JOB &&
                 C\every(
                     $rows,
                     $row ==> Str\starts_with(
                         ($row['payload'] ?? null) as string,
-                        Lara\QueuedDelivery::PREFIX,
+                        Hacklar\QueuedDelivery::PREFIX,
                     ),
                 ),
             'Fan-out stages one encrypted job per addressed channel',
@@ -199,12 +199,11 @@ async function notification_fanout_test(): Awaitable<void> {
         } catch (NotificationProviderUnavailable $_) {
         }
         $attempts = await $db->execute(
-            Lara\Sql::raw('SELECT attempts FROM lara_jobs WHERE id = ')->then(
-                Lara\Sql::value($ids[1]),
-            ),
+            Hacklar\Sql::raw('SELECT attempts FROM lara_jobs WHERE id = ')
+                ->then(Hacklar\Sql::value($ids[1])),
         );
         invariant(
-            Lara\Value::integer($attempts['rows'][0]['attempts'] ?? null) ===
+            Hacklar\Value::integer($attempts['rows'][0]['attempts'] ?? null) ===
                 1 &&
                 $mobile->attempts === 2 &&
                 C\count($mobile->delivered) === 1,
@@ -235,15 +234,15 @@ async function notification_fanout_test(): Awaitable<void> {
             'Mail jobs retain the rich message and per-recipient route',
         );
         await $db->execute(
-            Lara\Sql::raw('UPDATE lara_jobs SET available = 0 WHERE id = ')
-                ->then(Lara\Sql::value($ids[1])),
+            Hacklar\Sql::raw('UPDATE lara_jobs SET available = 0 WHERE id = ')
+                ->then(Hacklar\Sql::value($ids[1])),
         );
         invariant(
             await $mobileQueue->workOne(),
             'Only the failed channel retries',
         );
         $remaining =
-            await $db->execute(Lara\Sql::raw('SELECT id FROM lara_jobs'));
+            await $db->execute(Hacklar\Sql::raw('SELECT id FROM lara_jobs'));
         invariant(
             $mobile->attempts === 3 &&
                 C\count($mobile->delivered) === 2 &&
@@ -263,7 +262,7 @@ async function notification_sms_retry_test(
 ): Awaitable<void> {
     $key = new Ref<?\Illuminate\Encryption\Encrypter>(null);
     $fail = new Ref(false);
-    $http = new Lara\Testing\FakeHttpClient(
+    $http = new Hacklar\Testing\FakeHttpClient(
         $_ ==> shape(
             'status' => $fail->value ? 503 : 200,
             'body' => '{}',
@@ -278,10 +277,13 @@ async function notification_sms_retry_test(
     // A custom name still resolves to the SMS transport at delivery.
     $dispatcher->channel(
         'mobile-sms',
-        () ==>
-            new Lara\SmsChannel($http, 'test-provider-token', '+15555550100'),
+        () ==> new Hacklar\SmsChannel(
+            $http,
+            'test-provider-token',
+            '+15555550100',
+        ),
     );
-    $queue = new Lara\JobQueue($db, null, null, null, 'notify-retry');
+    $queue = new Hacklar\JobQueue($db, null, null, null, 'notify-retry');
     $dispatcher->register($queue);
     $message = shape(
         'channel' => 'mobile-sms',
@@ -303,7 +305,7 @@ async function notification_sms_retry_test(
         invariant_violation('Expected enqueue without encryption to fail');
     } catch (\InvalidArgumentException $_) {
     }
-    $count = await $db->execute(Lara\Sql::raw('SELECT id FROM lara_jobs'));
+    $count = await $db->execute(Hacklar\Sql::raw('SELECT id FROM lara_jobs'));
     invariant(
         $count['rows'] === vec[],
         'A missing encryption key leaves no job',
@@ -320,13 +322,13 @@ async function notification_sms_retry_test(
         $tx ==> $dispatcher->enqueue($queue, $tx, $message, \time()),
     );
     $result = await $db->execute(
-        Lara\Sql::raw('SELECT payload FROM lara_jobs WHERE id = ')->then(
-            Lara\Sql::value($fresh),
+        Hacklar\Sql::raw('SELECT payload FROM lara_jobs WHERE id = ')->then(
+            Hacklar\Sql::value($fresh),
         ),
     );
     $payload = ($result['rows'][0]['payload'] ?? null) as string;
     invariant(
-        Str\starts_with($payload, Lara\QueuedDelivery::PREFIX) &&
+        Str\starts_with($payload, Hacklar\QueuedDelivery::PREFIX) &&
             !Str\contains($payload, $message['text']) &&
             !Str\contains($payload, $message['to']),
         'Queued SMS stores the recipient and message encrypted',
@@ -356,8 +358,8 @@ async function notification_sms_retry_test(
 
 async function notification_sms_retry_delivery(
     \Illuminate\Database\Connection $db,
-    Lara\JobQueue $queue,
-    Lara\Testing\FakeHttpClient $http,
+    Hacklar\JobQueue $queue,
+    Hacklar\Testing\FakeHttpClient $http,
     Ref<bool> $fail,
     string $id,
 ): Awaitable<string> {
@@ -371,9 +373,8 @@ async function notification_sms_retry_delivery(
     );
     $fail->value = false;
     await $db->execute(
-        Lara\Sql::raw('UPDATE lara_jobs SET available = 0 WHERE id = ')->then(
-            Lara\Sql::value($id),
-        ),
+        Hacklar\Sql::raw('UPDATE lara_jobs SET available = 0 WHERE id = ')
+            ->then(Hacklar\Sql::value($id)),
     );
     invariant(await $queue->workOne(), 'The worker retries the SMS delivery');
     $retry = C\lastx($http->sent());

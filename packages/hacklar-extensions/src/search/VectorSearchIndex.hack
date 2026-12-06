@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Dict, Str, Vec};
 type SearchText = (function(string, int): Awaitable<vec<string>>);
@@ -6,7 +6,7 @@ type EmbedText = (function(string): Awaitable<vec<float>>);
 
 final class HttpEmbedder {
     public function __construct(
-        private \Lara\HttpClient $http,
+        private \Hacklar\HttpClient $http,
         private string $url,
         private string $model,
         private string $token,
@@ -29,7 +29,7 @@ final class HttpEmbedder {
         );
         $obj = self::object($reply['body']);
         $data = ($obj['data'] ?? null) as vec<_>;
-        return \Lara\VectorSearchIndex::vector(
+        return \Hacklar\VectorSearchIndex::vector(
             (($data[0] as dict<_, _>)['embedding'] ?? null) as vec<_>,
         );
     }
@@ -39,22 +39,24 @@ final class HttpEmbedder {
     }
 }
 
-final class VectorSearchIndex implements \Lara\SearchIndex {
+final class VectorSearchIndex implements \Hacklar\SearchIndex {
     private string $indexId;
     public function __construct(
-        private \Lara\Executor $db,
+        private \Hacklar\Executor $db,
         string $index,
         private vec<string> $fields,
-        private \Lara\EmbedText $embed,
-        private ?\Lara\SearchText $textSearch = null,
+        private \Hacklar\EmbedText $embed,
+        private ?\Hacklar\SearchText $textSearch = null,
     ) {
         $this->indexId = \hash('sha256', $index) as string;
     }
     public async function configure(): Awaitable<void> {}
     public async function flush(): Awaitable<void> {
         await $this->db->execute(
-            \Lara\Sql::raw('DELETE FROM lara_search_vectors WHERE index_id = ')
-                ->then(\Lara\Sql::value($this->indexId)),
+            \Hacklar\Sql::raw(
+                'DELETE FROM lara_search_vectors WHERE index_id = ',
+            )
+                ->then(\Hacklar\Sql::value($this->indexId)),
         );
     }
     public async function deleteIndex(): Awaitable<void> {
@@ -94,7 +96,7 @@ final class VectorSearchIndex implements \Lara\SearchIndex {
         }
         $v = self::normalized(await ($this->embed)(Str\join($parts, "\n\n")));
         $json = \json_encode($v) as string;
-        await \Lara\Writes::insert(
+        await \Hacklar\Writes::insert(
             $this->db,
             'lara_search_vectors',
             vec[dict[
@@ -107,10 +109,12 @@ final class VectorSearchIndex implements \Lara\SearchIndex {
     }
     public async function remove(string $id): Awaitable<void> {
         await $this->db->execute(
-            \Lara\Sql::raw('DELETE FROM lara_search_vectors WHERE index_id = ')
-                ->then(\Lara\Sql::value($this->indexId))
-                ->then(\Lara\Sql::raw(' AND record_id = '))
-                ->then(\Lara\Sql::value($id)),
+            \Hacklar\Sql::raw(
+                'DELETE FROM lara_search_vectors WHERE index_id = ',
+            )
+                ->then(\Hacklar\Sql::value($this->indexId))
+                ->then(\Hacklar\Sql::raw(' AND record_id = '))
+                ->then(\Hacklar\Sql::value($id)),
         );
     }
     public async function search(
@@ -170,17 +174,17 @@ final class VectorSearchIndex implements \Lara\SearchIndex {
         $cursor = null;
         $best = dict[];
         do {
-            $sql = \Lara\Sql::raw(
+            $sql = \Hacklar\Sql::raw(
                 'SELECT record_id,embedding FROM lara_search_vectors WHERE index_id = ',
-            )->then(\Lara\Sql::value($this->indexId));
+            )->then(\Hacklar\Sql::value($this->indexId));
             if ($cursor is nonnull)
-                $sql = $sql->then(\Lara\Sql::raw(' AND record_id > '))
-                    ->then(\Lara\Sql::value($cursor));
+                $sql = $sql->then(\Hacklar\Sql::raw(' AND record_id > '))
+                    ->then(\Hacklar\Sql::value($cursor));
             $rows = (
                 await $this->db
                     ->execute(
                         $sql->then(
-                            \Lara\Sql::raw(' ORDER BY record_id LIMIT 250'),
+                            \Hacklar\Sql::raw(' ORDER BY record_id LIMIT 250'),
                         ),
                     )
             )['rows'];

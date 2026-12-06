@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{Network, OS, SecureRandom, Str, TCP};
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function verify_redis_tls(): Awaitable<void> {
@@ -16,7 +16,8 @@ async function verify_redis_tls(): Awaitable<void> {
             $plaintext !== '',
         'Configure verified, wrong-host, untrusted, and plaintext TLS fixture URLs',
     );
-    $redis = Lara\Redis::fromUrl($url, 0, 'tls:'.SecureRandom\string(12).':');
+    $redis =
+        Hacklar\Redis::fromUrl($url, 0, 'tls:'.SecureRandom\string(12).':');
     $key = $redis->key('test', 'reply');
     $connection = await $redis->dedicated();
     try {
@@ -86,7 +87,7 @@ async function verify_redis_tls(): Awaitable<void> {
 
     foreach (vec[$wrongHost, $untrusted, $plaintext] as $index => $endpoint) {
         try {
-            await Lara\Redis::fromUrl($endpoint)->command(vec['PING']);
+            await Hacklar\Redis::fromUrl($endpoint)->command(vec['PING']);
             invariant_violation('Invalid TLS endpoint was accepted');
         } catch (OS\ErrnoException $error) {
             $errno = $error->getErrno();
@@ -113,7 +114,7 @@ async function redis_tls_connect_timeout(): Awaitable<void> {
     try {
         list($_host, $port) = $listener->getLocalAddress();
         try {
-            await Lara\Redis::fromUrl(
+            await Hacklar\Redis::fromUrl(
                 'rediss://127.0.0.1:'.(string)$port.'?connect_timeout=100ms',
             )->command(vec['PING']);
             invariant_violation(

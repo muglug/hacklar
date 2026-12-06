@@ -1,7 +1,7 @@
 namespace Illuminate\Session\Middleware;
 
 use type Illuminate\Session\SessionManager;
-use type Lara\SessionStore;
+use type Hacklar\SessionStore;
 
 case type SessionSource = SessionStore | SessionManager;
 
@@ -12,7 +12,7 @@ final class StartSession {
     ) {}
     public async function handle(
         \Illuminate\Http\Request $request,
-        \Lara\Handler $next,
+        \Hacklar\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         $source = $this->store;
         $handler = $source is SessionManager ? $source->driver() : $source;

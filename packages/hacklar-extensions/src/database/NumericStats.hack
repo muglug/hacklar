@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 type NumericStats = shape(
     'count' => int,
     'count_values' => int,

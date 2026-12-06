@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\Math;
 final class HttpDeadline {
@@ -19,7 +19,7 @@ final class HttpDeadline {
         );
     }
 
-    public function earlierThan(\Lara\HttpDeadline $other): bool {
+    public function earlierThan(\Hacklar\HttpDeadline $other): bool {
         return $this->expiresAt < $other->expiresAt;
     }
 

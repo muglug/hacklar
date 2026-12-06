@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace HH\Lib\Str;
 
 function session_request(
@@ -16,7 +16,7 @@ function session_request(
         dict[$pair[0] => $pair[1]],
     );
 }
-async function sessions_contract(Lara\SessionStore $store): Awaitable<void> {
+async function sessions_contract(Hacklar\SessionStore $store): Awaitable<void> {
     $guest = await \Illuminate\Session\Store::open(
         $store,
         60,
@@ -109,7 +109,7 @@ async function sessions_contract(Lara\SessionStore $store): Awaitable<void> {
 }
 
 async function session_data_contract(
-    Lara\SessionStore $store,
+    Hacklar\SessionStore $store,
 ): Awaitable<void> {
     $session = await \Illuminate\Session\Store::open(
         $store,
@@ -270,7 +270,7 @@ async function session_data_contract(
 }
 
 async function session_flash_contract(
-    Lara\SessionStore $store,
+    Hacklar\SessionStore $store,
 ): Awaitable<void> {
     $token = Str\repeat('b', 64);
     $request = new \Illuminate\Http\Request(
@@ -363,7 +363,7 @@ async function session_flash_contract(
 }
 
 async function request_flash_contract(
-    Lara\SessionStore $store,
+    Hacklar\SessionStore $store,
 ): Awaitable<void> {
     $request = new \Illuminate\Http\Request('POST', '/');
     $request->query = dict['name' => 'query', 'page' => 2];
@@ -441,7 +441,7 @@ async function request_flash_contract(
     );
 }
 
-async function csrf_contract(Lara\SessionStore $store): Awaitable<void> {
+async function csrf_contract(Hacklar\SessionStore $store): Awaitable<void> {
     $sessions = new \Illuminate\Session\Middleware\StartSession($store, 60);
     $csrf = new \Illuminate\Foundation\Http\Middleware\PreventRequestForgery(
         vec['/signed/*'],
@@ -559,10 +559,10 @@ async function request_guard_contract(): Awaitable<void> {
             : null,
         $user ==> $user->id,
     );
-    $ability = new Lara\Ability<SessionTestUser, string>(
+    $ability = new Hacklar\Ability<SessionTestUser, string>(
         async ($user, $owner) ==> $user?->id === $owner
             ? null
-            : new Lara\HttpError(403, 'Wrong owner'),
+            : new Hacklar\HttpError(403, 'Wrong owner'),
     );
     $typedApp = \Illuminate\Foundation\Application::configure()
         ->withMiddleware(($r, $next) ==> $typed->handle($r, $next))
@@ -622,9 +622,9 @@ final class SessionTestUser {
 async function typed_session_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $auth = new Lara\BrowserAuth($db);
+    $auth = new Hacklar\BrowserAuth($db);
     $token = Str\repeat('a', 64);
-    $csrf = await Lara\BrowserAuth::issue($db, 'customer-42', $token, 60);
+    $csrf = await Hacklar\BrowserAuth::issue($db, 'customer-42', $token, 60);
     $cookie = dict['__Host-lara' => $token];
     $lookups = new \HH\Lib\Ref(0);
     $active = new \HH\Lib\Ref(true);
@@ -645,7 +645,7 @@ async function typed_session_contract(
             shape('principal' => $request->principal),
         ),
     );
-    $legacyJson = Lara\Testing\Client::jsonObject($legacy);
+    $legacyJson = Hacklar\Testing\Client::jsonObject($legacy);
     invariant(
         $legacy->status === 200 &&
             ($legacyJson['principal'] ?? null) === 'customer-42',
@@ -672,7 +672,7 @@ async function typed_session_contract(
     try {
         await $guard->authenticate($write, $ok);
         invariant_violation('A browser write bypassed CSRF');
-    } catch (Lara\HttpError $error) {
+    } catch (Hacklar\HttpError $error) {
         invariant(
             $error->status === 403 && $lookups->value === 1,
             'CSRF fails before loading the provider',
@@ -726,7 +726,7 @@ async function typed_session_contract(
 }
 
 async function in_memory_session_handlers(): Awaitable<void> {
-    $clock = new Lara\Clock('UTC', 100);
+    $clock = new Hacklar\Clock('UTC', 100);
     $array = new \Illuminate\Session\ArraySessionHandler($clock);
     $entry = shape('revision' => 'revision', 'contents' => "bytes\x00value");
     await $array->write('short', $entry, 5);
@@ -786,14 +786,14 @@ function session_manager_selection(): void {
     $replacement = new \Illuminate\Container\Container();
     $originalHandler = new \Illuminate\Session\NullSessionHandler();
     $replacementHandler = new \Illuminate\Session\ArraySessionHandler();
-    $original->instance<Lara\SessionStore>($originalHandler);
-    $replacement->instance<Lara\SessionStore>($replacementHandler);
+    $original->instance<Hacklar\SessionStore>($originalHandler);
+    $replacement->instance<Hacklar\SessionStore>($replacementHandler);
 
     $manager = new \Illuminate\Session\SessionManager($original, 'array');
     $calls = new \HH\Lib\Ref(0);
     $manager->extend('custom', $services ==> {
         $calls->value++;
-        return $services->get<Lara\SessionStore>();
+        return $services->get<Hacklar\SessionStore>();
     });
     invariant(
         $manager->getDrivers() === dict[] &&
@@ -938,7 +938,7 @@ async function session_manager_application(
 async function file_session_handler_contract(): Awaitable<void> {
     $root = \HH\Lib\OS\mkdtemp(\sys_get_temp_dir().'/larahack-session.XXXXXX');
     try {
-        $clock = new Lara\Clock('UTC', 100);
+        $clock = new Hacklar\Clock('UTC', 100);
         $services = new \Illuminate\Container\Container();
         $services->bind<\Illuminate\Session\FileSessionHandler>(
             $_ ==> new \Illuminate\Session\FileSessionHandler($root, $clock),
@@ -1041,7 +1041,7 @@ async function session_tests(): Awaitable<void> {
     $db = await $connection;
     try {
         if ($mysql) {
-            await $db->execute(Lara\Sql::raw(
+            await $db->execute(Hacklar\Sql::raw(
                 'CREATE TEMPORARY TABLE lara_session_data (id CHAR(64) PRIMARY KEY, revision CHAR(32) NOT NULL, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
             ));
         } else {

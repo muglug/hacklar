@@ -1,13 +1,13 @@
 namespace Illuminate\Filesystem;
 
 use namespace HH\Lib\{File, IO, OS, Regex, Str, Vec};
-final class AwsS3V3Adapter implements \Lara\ConditionalDisk {
+final class AwsS3V3Adapter implements \Hacklar\ConditionalDisk {
     const int PART_SIZE = 8 * 1024 * 1024;
     public function __construct(
-        private \Lara\HttpClient $http,
+        private \Hacklar\HttpClient $http,
         private string $endpoint,
         private string $bucket,
-        private ?\Lara\AwsSigning $signing = null,
+        private ?\Hacklar\AwsSigning $signing = null,
         private bool $pathStyle = true,
         private string $publicBase = '',
         private bool $private = false,
@@ -80,7 +80,7 @@ final class AwsS3V3Adapter implements \Lara\ConditionalDisk {
                 $sign['service'] === 's3',
             'Configure S3 signing credentials',
         );
-        $credentials = await \Lara\AwsCredentialChain::forSigning($sign);
+        $credentials = await \Hacklar\AwsCredentialChain::forSigning($sign);
         $now = \time();
         $expires = $credentials['expires'] ?? null;
         if ($expires is nonnull) {
@@ -129,14 +129,14 @@ final class AwsS3V3Adapter implements \Lara\ConditionalDisk {
             '&X-Amz-Signature='.
             (\hash_hmac('sha256', $text, $derived) as string);
     }
-    private static function check(\Lara\ClientResponse $response): void {
+    private static function check(\Hacklar\ClientResponse $response): void {
         if ($response['status'] < 200 || $response['status'] >= 300)
             throw new \RuntimeException(
                 'S3 returned HTTP '.(string)$response['status'],
             );
     }
 
-    public async function stat(string $key): Awaitable<?\Lara\FileMetadata> {
+    public async function stat(string $key): Awaitable<?\Hacklar\FileMetadata> {
         $response = await $this->http
             ->request('HEAD', $this->url($key), dict[], null);
         if ($response['status'] === 404) return null;
@@ -145,7 +145,7 @@ final class AwsS3V3Adapter implements \Lara\ConditionalDisk {
         $modified = \strtotime($headers['last-modified'][0] ?? '');
         return shape(
             'size' =>
-                \Lara\Value::integer($headers['content-length'][0] ?? null),
+                \Hacklar\Value::integer($headers['content-length'][0] ?? null),
             'modified' => $modified as int,
             'type' => $headers['content-type'][0] ?? 'application/octet-stream',
         );
@@ -265,7 +265,7 @@ final class AwsS3V3Adapter implements \Lara\ConditionalDisk {
         string $key,
     ): Awaitable<?IO\CloseableReadHandle> {
         $client = $this->http;
-        if (!($client is \Lara\CurlClient)) {
+        if (!($client is \Hacklar\CurlClient)) {
             $body = await $this->read($key);
             return $body is null ? null : new IO\MemoryHandle($body);
         }
@@ -301,7 +301,7 @@ final class AwsS3V3Adapter implements \Lara\ConditionalDisk {
         $first = await $source->readAllAsync(self::PART_SIZE);
         $size = Str\length($first);
         if ($limit is nonnull && $size > $limit)
-            throw new \Lara\HttpError(413, 'File is too large');
+            throw new \Hacklar\HttpError(413, 'File is too large');
         if ($size < self::PART_SIZE) {
             await $this->write($key, $first);
             return;
@@ -343,7 +343,7 @@ final class AwsS3V3Adapter implements \Lara\ConditionalDisk {
                 $part = await $source->readAllAsync(self::PART_SIZE);
                 $size += Str\length($part);
                 if ($limit is nonnull && $size > $limit)
-                    throw new \Lara\HttpError(413, 'File is too large');
+                    throw new \Hacklar\HttpError(413, 'File is too large');
             }
             $completed = await $this->http->request(
                 'POST',
@@ -376,7 +376,7 @@ final class AwsS3V3Adapter implements \Lara\ConditionalDisk {
     }
 
     private static function document(
-        \Lara\ClientResponse $reply,
+        \Hacklar\ClientResponse $reply,
     ): \DOMDocument {
         self::check($reply);
         $xml = new \DOMDocument();
@@ -400,14 +400,14 @@ final class AwsS3V3Adapter implements \Lara\ConditionalDisk {
     ): Awaitable<void> {
         using $temporary = File\temporary_file('lara-s3-upload-');
         $local = $temporary->getHandle();
-        await \Lara\FileTransfer::pipe($source, $local);
+        await \Hacklar\FileTransfer::pipe($source, $local);
         $local->seek(0);
         $headers = dict[
             'Content-Type' => 'application/octet-stream',
             'If-None-Match' => '*',
         ];
         $client = $this->http;
-        if ($client is \Lara\CurlClient)
+        if ($client is \Hacklar\CurlClient)
             $reply = await $client->upload($this->url($key), $headers, $local);
         else
             $reply = await $client->request(

@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, File, OS, Str, Vec};
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function vite_assets_tests(): Awaitable<void> {
@@ -17,7 +17,7 @@ async function vite_assets_tests(): Awaitable<void> {
         try {
             $vite->render(vec['resources/js/app.tsx']);
             invariant_violation('Missing production manifest accepted');
-        } catch (Lara\HttpError $error) {
+        } catch (Hacklar\HttpError $error) {
             invariant($error->status === 503, 'Missing build returns 503');
         }
         \mkdir($root.'/.vite');
@@ -145,7 +145,7 @@ async function vite_assets_tests(): Awaitable<void> {
             try {
                 $vite->serve($path);
                 invariant_violation('Nonpublic file was served');
-            } catch (Lara\HttpError $error) {
+            } catch (Hacklar\HttpError $error) {
                 invariant($error->status === 404, 'Nonpublic file returns 404');
             }
         }
@@ -239,7 +239,7 @@ async function vite_assets_tests(): Awaitable<void> {
     echo "Vite assets passed\n";
 }
 
-async function vite_markup(Lara\VitePageAssets $assets): Awaitable<string> {
+async function vite_markup(Hacklar\VitePageAssets $assets): Awaitable<string> {
     $tags =
         await Vec\map_async($assets['tags'], $tag ==> $tag->toStringAsync());
     return Str\join($tags, "\n");

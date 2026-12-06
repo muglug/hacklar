@@ -1,12 +1,12 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function dashboard_test(): Awaitable<void> {
     $crypt = new \Illuminate\Encryption\Encrypter(
         '0123456789abcdef0123456789abcdef',
-        Lara\Cipher::AES256CBC,
+        Hacklar\Cipher::AES256CBC,
     );
     $id = \HH\Lib\Str\repeat('a', 48);
     $first = 'https://cloud.test/jobs?page=1';
@@ -22,7 +22,7 @@ async function dashboard_test(): Awaitable<void> {
             ],
         ) as string,
     ];
-    $http = new Lara\Testing\FakeHttpClient($request ==> {
+    $http = new Hacklar\Testing\FakeHttpClient($request ==> {
         invariant(
             ($request['headers']['Cloud-Encryption-Cipher'] ?? null) ===
                 'AES-256-CBC',
@@ -36,7 +36,7 @@ async function dashboard_test(): Awaitable<void> {
             'body' => $crypt->encryptString(\json_encode($page) as string),
         );
     });
-    $cloud = new Lara\CloudQueue('events', 'tcp://127.0.0.1:1', null);
+    $cloud = new Hacklar\CloudQueue('events', 'tcp://127.0.0.1:1', null);
     $count = new \HH\Lib\Ref(0);
     $publish = async (string $job, string $name, string $payload) ==> {
         invariant(
@@ -50,7 +50,7 @@ async function dashboard_test(): Awaitable<void> {
             $first,
             $http,
             $crypt,
-            Lara\Cipher::AES256CBC,
+            Hacklar\Cipher::AES256CBC,
             $publish,
         ),
         'Export retried',

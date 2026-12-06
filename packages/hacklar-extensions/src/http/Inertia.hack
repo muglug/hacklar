@@ -1,11 +1,11 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace Facebook\XHP\Core;
 use type Facebook\XHP\Core\frag;
 use type Facebook\XHP\HTML\{body, div, head, html, meta, script};
 use namespace HH\Lib\{C, Str};
 type InertiaRoot = shape(
-    'head' => ?\Lara\InertiaSsrMarkup,
+    'head' => ?\Hacklar\InertiaSsrMarkup,
     'assets' => vec<Core\node>,
     'body' => \XHPChild,
 );
@@ -14,7 +14,7 @@ type InertiaOptions = shape(
         \Illuminate\Http\Request,
     ): Awaitable<dict<string, mixed>>),
     ?'version' => (function(\Illuminate\Http\Request): string),
-    ?'root' => (function(\Lara\InertiaRoot): html),
+    ?'root' => (function(\Hacklar\InertiaRoot): html),
     ?'asset_entries' => vec<string>,
     ?'asset_origin' => string,
     ?'asset_nonce' => (function(\Illuminate\Http\Request): ?string),
@@ -37,10 +37,10 @@ final class Inertia {
     public function __construct(
         string $assetRoot,
         bool $development,
-        private ?\Lara\HttpClient $renderer,
+        private ?\Hacklar\HttpClient $renderer,
         private string $renderUrl,
         private dict<string, mixed> $shared,
-        private \Lara\InertiaOptions $options = shape(),
+        private \Hacklar\InertiaOptions $options = shape(),
     ) {
         $this->vite = new \Illuminate\Foundation\Vite(
             $assetRoot,
@@ -91,7 +91,7 @@ final class Inertia {
 
     public static async function redirects(
         \Illuminate\Http\Request $request,
-        \Lara\Handler $next,
+        \Hacklar\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         $response = await $next($request);
         if (!self::visit($request)) return $response;
@@ -160,8 +160,8 @@ final class Inertia {
         string $component,
         dict<string, mixed> $props,
         int $status = 200,
-        ?\Lara\BrowserForm $form = null,
-        \Lara\InertiaPageOptions $options = shape(),
+        ?\Hacklar\BrowserForm $form = null,
+        \Hacklar\InertiaPageOptions $options = shape(),
     ): Awaitable<\Illuminate\Http\Response> {
         $nonce = $this->options['asset_nonce'] ?? null;
         $assets = $this->vite->render(
@@ -199,7 +199,7 @@ final class Inertia {
         foreach ($props as $key => $value)
             $data[$key] = $value;
         list($data, $metadata) =
-            await \Lara\InertiaProps::resolve($request, $component, $data);
+            await \Hacklar\InertiaProps::resolve($request, $component, $data);
         if ($form is nonnull) {
             $feedback = await $form->pull($request);
             if ($feedback is nonnull) {
@@ -269,7 +269,7 @@ final class Inertia {
             try {
                 $span = $request->span;
                 if ($span is nonnull)
-                    $renderer = new \Lara\TracedHttpClient($renderer, $span);
+                    $renderer = new \Hacklar\TracedHttpClient($renderer, $span);
                 $render = await $renderer->request(
                     'POST',
                     $this->renderUrl,
@@ -277,10 +277,10 @@ final class Inertia {
                     $json,
                 );
                 list($head, $body) =
-                    \Lara\InertiaSsrMarkup::fromResponse($render);
+                    \Hacklar\InertiaSsrMarkup::fromResponse($render);
             } catch (\Exception $failure) {
                 $request->logger?->log(
-                    \Lara\LogLevel::WARNING,
+                    \Hacklar\LogLevel::WARNING,
                     'Inertia rendering failed',
                     dict['exception' => \get_class($failure)],
                 );
@@ -304,7 +304,7 @@ final class Inertia {
         $headers['Content-Type'] = 'text/html; charset=utf-8';
         return new \Illuminate\Http\Response(
             $status,
-            await \Lara\View::document($node),
+            await \Hacklar\View::document($node),
             $headers,
         );
     }
@@ -317,8 +317,8 @@ final class InertiaSsrMarkup
     private function __construct(private string $markup) {}
 
     public static function fromResponse(
-        \Lara\ClientResponse $reply,
-    ): (\Lara\InertiaSsrMarkup, \Lara\InertiaSsrMarkup) {
+        \Hacklar\ClientResponse $reply,
+    ): (\Hacklar\InertiaSsrMarkup, \Hacklar\InertiaSsrMarkup) {
         invariant($reply['status'] === 200, 'Inertia rendering failed');
         $result = self::decode($reply['body']);
         $body = ($result['body'] ?? null) as string;

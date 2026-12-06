@@ -153,8 +153,8 @@ def morph_relation(path, name, source_fields, config, relation):
 
 
 def scalar_decode(typ):
-    return {"string": "$v as string", "int": "Lara\\Value::integer($v)",
-            "float": "Lara\\Value::decimalFloat($v)"}[typ]
+    return {"string": "$v as string", "int": "Hacklar\\Value::integer($v)",
+            "float": "Hacklar\\Value::decimalFloat($v)"}[typ]
 
 
 def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encrypted, insert, update, skip,
@@ -172,7 +172,7 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
     public_attributes = [name for name in columns if name not in encrypted and name not in reserved_properties]
     if public_attributes:
         empty = {"int": "0", "float": "0.0", "string": "''"}
-        emit("  const dict<string, Lara\\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[")
+        emit("  const dict<string, Hacklar\\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[")
         for name in public_attributes:
             typ = columns[name]
             fallback = "null" if typ.startswith("?") else empty[typ]
@@ -180,7 +180,7 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
         emit("  ];", "")
         for name in public_attributes:
             emit(f"  <<__LateInit>> public {columns[name]} ${name};")
-        emit("", "  <<__Override>>", "  protected function writePublicAttribute(string $name, Lara\\RawRow $attributes)[write_props]: Lara\\Scalar {",
+        emit("", "  <<__Override>>", "  protected function writePublicAttribute(string $name, Hacklar\\RawRow $attributes)[write_props]: Hacklar\\Scalar {",
              "    switch ($name) {")
         for name in public_attributes:
             typ = columns[name]
@@ -204,13 +204,13 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
         emit(f"  const vec<string> INSTANCE_PRIMARY_KEY = vec[{keys}];",
              f"  const vec<string> INSTANCE_UPDATE_FIELDS = vec[{writable}];", "")
     if insert:
-        emit(f"  public function __construct(Lara\\Executor $db, ?{create_type} $attributes = null) {{",
+        emit(f"  public function __construct(Hacklar\\Executor $db, ?{create_type} $attributes = null) {{",
              "    parent::__construct($db);",
              *(["    static::bootSoftDeletes();"] if deleted_at else []),
              "    if ($attributes is nonnull) $this->assignAttributes($attributes);",
              "  }", "")
     elif deleted_at:
-        emit(r"  public function __construct(Lara\Executor $db) {",
+        emit(r"  public function __construct(Hacklar\Executor $db) {",
              "    parent::__construct($db);",
              "    static::bootSoftDeletes();", "  }", "")
     if deleted_at:
@@ -218,7 +218,7 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
         emit(f"  const string DELETED_AT = '{deleted_at}';", "",
              "  <<__Override>>", f"  protected static function newSoftDeletingScope(): {scope_type} {{",
              f"    return new {scope_type}(#{deleted_at}, $model ==> $model->softDeleteColumns());", "  }", "")
-    emit(f"  protected function column<T>(\\HH\\EnumClass\\Label<{cls}Fields, Lara\\Column<T>> $key): Lara\\Column<T> {{",
+    emit(f"  protected function column<T>(\\HH\\EnumClass\\Label<{cls}Fields, Hacklar\\Column<T>> $key): Hacklar\\Column<T> {{",
          f"    return {cls}Fields::valueOf($key);", "  }", "",
          "  public function getCasts(): dict<string, string> {",
          "    return dict[")
@@ -321,54 +321,54 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
     if insert:
         emit("",
              "  <<__NeedsConcrete>>",
-             f"  public static async function create(Lara\\Executor $db, {create_type} $attributes): Awaitable<{cls}> {{",
+             f"  public static async function create(Hacklar\\Executor $db, {create_type} $attributes): Awaitable<{cls}> {{",
              "    $model = new static($db, $attributes);",
              "    await $model->save();", "    return $model;", "  }")
     emit("",
          "  <<__NeedsConcrete>>",
-         f"  public static function find(Lara\\Executor $db, {args}): Awaitable<?{cls}> {{",
+         f"  public static function find(Hacklar\\Executor $db, {args}): Awaitable<?{cls}> {{",
          f"    return static::query($db)->find({values});", "  }", "",
          "  <<__NeedsConcrete>>",
-         rf"  public static function findOrFail(Lara\Executor $db, {args}): Awaitable<{cls}> {{",
+         rf"  public static function findOrFail(Hacklar\Executor $db, {args}): Awaitable<{cls}> {{",
          f"    return static::query($db)->findOrFail({values});", "  }", "",
-         "  protected function setKeysForSaveQuery(): Lara\\Sql {",
+         "  protected function setKeysForSaveQuery(): Hacklar\\Sql {",
          "    return $this->keysForAttributes($this->getRawOriginal());", "  }", "",
-         "  private function keysForAttributes(dict<string, Lara\\Scalar> $stored): Lara\\Sql {",
+         "  private function keysForAttributes(dict<string, Hacklar\\Scalar> $stored): Hacklar\\Sql {",
          "    $attributes = $this->getAttributes();",
-         "    return Lara\\Sql::allOf(vec[")
+         "    return Hacklar\\Sql::allOf(vec[")
     for key in pk:
-        emit(f"      Lara\\Sql::compare('{key}', Lara\\Comparison::EQ, $stored['{key}'] ?? $attributes['{key}'] ?? null),")
+        emit(f"      Hacklar\\Sql::compare('{key}', Hacklar\\Comparison::EQ, $stored['{key}'] ?? $attributes['{key}'] ?? null),")
     emit("    ]);", "  }")
     if insert:
         emit("", "  protected async function performInsert(): Awaitable<void> {",
              "    $attributes = $this->getAttributes();")
         if generated_key:
             emit(f"    if (!\\HH\\Lib\\C\\contains_key($attributes, '{pk[0]}')) {{",
-                 f"      $this->setAttribute(#{pk[0]}, Lara\\Identifiers::{generated_key}());",
+                 f"      $this->setAttribute(#{pk[0]}, Hacklar\\Identifiers::{generated_key}());",
                  "      $attributes = $this->getAttributes();", "    }")
-        emit(f"    await Lara\\Writes::insert($this->connection, '{table}', vec[$attributes]);")
+        emit(f"    await Hacklar\\Writes::insert($this->connection, '{table}', vec[$attributes]);")
         for key in pk:
             if key in automatic and columns[key] == "int":
                 emit(f"    if (!\\HH\\Lib\\C\\contains_key($attributes, '{key}')) {{",
-                     "      $last = await $this->connection->execute($this->connection->dialect() === Lara\\Dialect::MYSQL ? Lara\\Sql::raw('SELECT LAST_INSERT_ID() AS id') : Lara\\Sql::raw('SELECT last_insert_rowid() AS id'));",
-                     f"      $this->setAttribute(#{key}, Lara\\Value::integer($last['rows'][0]['id'] ?? null));", "    }")
+                     "      $last = await $this->connection->execute($this->connection->dialect() === Hacklar\\Dialect::MYSQL ? Hacklar\\Sql::raw('SELECT LAST_INSERT_ID() AS id') : Hacklar\\Sql::raw('SELECT last_insert_rowid() AS id'));",
+                     f"      $this->setAttribute(#{key}, Hacklar\\Value::integer($last['rows'][0]['id'] ?? null));", "    }")
         emit("    $row = await $this->findStoredRow($this->setKeysForSaveQuery());",
              "    invariant($row is nonnull, 'Inserted model was not found');",
              "    $this->setRawAttributes($row);", "  }")
     if update:
         emit("", "  <<__Override>>",
-             "  protected async function performUpdate(dict<string, Lara\\Scalar> $attributes): Awaitable<?Lara\\RawRow> {",
+             "  protected async function performUpdate(dict<string, Hacklar\\Scalar> $attributes): Awaitable<?Hacklar\\RawRow> {",
              "    $keys = $this->setKeysForSaveQuery();",
              "    $updatedKeys = $this->keysForAttributes(\\HH\\Lib\\Dict\\merge($this->getRawOriginal(), $attributes));",
              "    if (!\\HH\\Lib\\C\\is_empty($attributes)) {",
-             f"      $sql = Lara\\Sql::raw('UPDATE ')->then(Lara\\Sql::identifier('{table}'))->then(Lara\\Sql::raw(' SET '))",
-             "        ->then(Lara\\Writes::assignments($attributes))->then(Lara\\Sql::raw(' WHERE '))->then($keys);",
+             f"      $sql = Hacklar\\Sql::raw('UPDATE ')->then(Hacklar\\Sql::identifier('{table}'))->then(Hacklar\\Sql::raw(' SET '))",
+             "        ->then(Hacklar\\Writes::assignments($attributes))->then(Hacklar\\Sql::raw(' WHERE '))->then($keys);",
              "      await $this->connection->execute($sql);", "    }",
              "    return await $this->findStoredRow($updatedKeys);", "  }")
         if not deleted_at:
             emit("", "  protected async function performDeleteOnModel(): Awaitable<void> {",
                  "    await $this->newModelQuery()->whereRaw($this->setKeysForSaveQuery())->delete();", "  }")
-    emit("", "  private async function findStoredRow(Lara\\Sql $keys): Awaitable<?Lara\\RawRow> {",
+    emit("", "  private async function findStoredRow(Hacklar\\Sql $keys): Awaitable<?Hacklar\\RawRow> {",
          "    $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();",
          "    $rows = (await $this->connection->execute($select))['rows'];",
          "    return $rows[0] ?? null;", "  }", "",
@@ -436,8 +436,8 @@ def render(path):
     def encode(value, allowed):
         args = f"Shapes::toDict(${value}), {allowed}"
         if encrypted:
-            return rf"Lara\EncryptedColumns::fields({args}, {cls}Query::ENCRYPTED, \Lara\EncryptionConfig::configured())"
-        return rf"Lara\Writes::fields({args})"
+            return rf"Hacklar\EncryptedColumns::fields({args}, {cls}Query::ENCRYPTED, \Hacklar\EncryptionConfig::configured())"
+        return rf"Hacklar\Writes::fields({args})"
     units = {}
     def unit(name, imports=""):
         lines = [HEADER.rstrip(), "namespace App\\Models;", ""]
@@ -499,35 +499,35 @@ def render(path):
         if insert:
             optional = {n for n, _, nullable, default in fields if nullable or default or (generated_key and n == pk[0])}
             shape(camel(method) + "Insert", [n for n in names if n not in {kind, key}], optional)
-    lines = unit(cls + "Fields", "use namespace Lara;")
-    emit(f"enum class {cls}Fields: Lara\\NamedColumn {{")
+    lines = unit(cls + "Fields", "use namespace Hacklar;")
+    emit(f"enum class {cls}Fields: Hacklar\\NamedColumn {{")
     for name, typ, nullable, _ in fields:
         decode = scalar_decode(typ)
         if name in encrypted:
-            decode = "\\Lara\\EncryptionConfig::configured()->decryptString($v as string)"
+            decode = "\\Hacklar\\EncryptionConfig::configured()->decryptString($v as string)"
             if encrypted[name] != "string":
-                decode = f"Lara\\EncryptedColumns::json({decode}) as {formats[encrypted[name]].replace('mixed', '_').replace('arraykey', '_')}"
+                decode = f"Hacklar\\EncryptedColumns::json({decode}) as {formats[encrypted[name]].replace('mixed', '_').replace('arraykey', '_')}"
         if nullable:
             decode = "$v is null ? null : " + decode
         argument = "($v)[defaults]" if name in encrypted else "$v"
         encoder = ""
         if name in encrypted:
             plain = "$v" if encrypted[name] == "string" else "(\\json_encode($v) as string)"
-            write = f"\\Lara\\EncryptionConfig::configured()->encryptString({plain})"
+            write = f"\\Hacklar\\EncryptionConfig::configured()->encryptString({plain})"
             if nullable:
                 write = "$v is null ? null : " + write
             encoder = f", ($v)[defaults] ==> {write}"
-        emit(f"  Lara\\Column<{columns[name]}> {name} = new Lara\\Column('{name}', {argument} ==> {decode}{encoder});")
+        emit(f"  Hacklar\\Column<{columns[name]}> {name} = new Hacklar\\Column('{name}', {argument} ==> {decode}{encoder});")
     emit("}")
     update_fields = [name for name in names if name not in skip] if update else []
-    lines = unit(cls + "Query", "use namespace Lara;")
+    lines = unit(cls + "Query", "use namespace Hacklar;")
     emit(f"final class {cls}Query extends \\Illuminate\\Database\\Eloquent\\Builder<{cls}Fields, {cls}> {{",
          f"  const string TABLE = '{table}';", f"  const vec<string> FIELDS = vec[{', '.join(map(repr, names))}];",
          f"  const vec<string> UPDATE_FIELDS = vec[{', '.join(map(repr, update_fields))}];",
          f"  const vec<string> PRIMARY_KEY = vec[{', '.join(map(repr, pk))}];",
          *([f"  const dict<string, string> ENCRYPTED = dict[{', '.join(f'{k!r} => {v!r}' for k,v in encrypted.items())}];"] if encrypted else []), "",
          f"  private {cls} $model;", "",
-         f"  public function __construct(Lara\\Executor $db, ?{cls} $model = null) {{",
+         f"  public function __construct(Hacklar\\Executor $db, ?{cls} $model = null) {{",
          "    parent::__construct($db);",
          "    if ($model is nonnull) {",
          "      /* HAKANA_IGNORE[StrictObjectEquality] Hydrated models must retain this query's executor instance. */",
@@ -537,10 +537,10 @@ def render(path):
          f"    $this->model = $model ?? new {cls}($db);", "  }", "",
          f"  public function getModel(): {cls} {{ return $this->model; }}", "",
          "  protected function getDefaultPerPage(): int { return $this->model->getPerPage(); }", "",
-         f"  protected function getModelAttributes({cls} $model): Lara\\RawRow {{ return $model->getAttributes(); }}", "",
-         f"  protected function column<T>(\\HH\\EnumClass\\Label<{cls}Fields, Lara\\Column<T>> $key): Lara\\Column<T> {{",
+         f"  protected function getModelAttributes({cls} $model): Hacklar\\RawRow {{ return $model->getAttributes(); }}", "",
+         f"  protected function column<T>(\\HH\\EnumClass\\Label<{cls}Fields, Hacklar\\Column<T>> $key): Hacklar\\Column<T> {{",
          f"    return {cls}Fields::valueOf($key);", "  }", "",
-         f"  protected function newModelFromBuilder(Lara\\RawRow $row): Awaitable<{cls}> {{",
+         f"  protected function newModelFromBuilder(Hacklar\\RawRow $row): Awaitable<{cls}> {{",
          "    return $this->model->newFromBuilder($row);", "  }")
     def read(col):
         return f"{cls}Fields::{col}->read($row)"
@@ -583,7 +583,7 @@ def render(path):
              "", "  public function withoutTrashed(): this {",
              f"    return $this->withoutGlobalScope({scope})->where(#{deleted_at}, null);", "  }",
              "", "  public function onlyTrashed(): this {",
-             rf"    return $this->withoutGlobalScope({scope})->where(#{deleted_at}, null, Lara\Comparison::NE);", "  }",
+             rf"    return $this->withoutGlobalScope({scope})->where(#{deleted_at}, null, Hacklar\Comparison::NE);", "  }",
              "", "  public function restore(): Awaitable<int> {",
              "    $model = $this->getModel();",
              "    $columns = dict[$model->getDeletedAtColumn() => null];",
@@ -604,7 +604,7 @@ def render(path):
                  "    $attributes = $values;",
                  *(f"    $attributes['{key}'] = {value};" for key, value in zip(pk, key_expressions)),
                  "    $prototype = $this->getModel();",
-                 "    return Lara\\SoftDeleteCreation::run(",
+                 "    return Hacklar\\SoftDeleteCreation::run(",
                  "      $findFirst,",
                  f"      $write ==> ($write ? $this->useWritePdo() : clone $this)->find({keys}),",
                  "      () ==> $this->withSavepointIfNeeded(() ==> $prototype::create($this->db, $attributes)),",
@@ -627,7 +627,7 @@ def render(path):
              f"  public async function findOrFail({args}): Awaitable<{cls}> {{",
              f"    return $this->requireModel(await $this->find({values}), vec[{values}]);", "  }")
     emit("}")
-    lines = unit(cls, "use namespace Lara;")
+    lines = unit(cls, "use namespace Hacklar;")
     insert_type = cls + "Insert" if insert else "nothing"
     update_type = cls + "Update" if update else "nothing"
     emit("<<__ConsistentConstruct>>",
@@ -638,22 +638,22 @@ def render(path):
     emit(*instance_api(cls, table, fields, columns, pk, automatic, generated_key, encrypted, insert, update, skip,
                        timestamps, timestamp_fields, fillable, guarded, create_type, deleted_at))
     emit("  <<__NeedsConcrete>>",
-         f"  public static function query(Lara\\Executor $db): {cls}Query {{",
+         f"  public static function query(Hacklar\\Executor $db): {cls}Query {{",
          "    return (new static($db))->newQuery();", "  }")
     if deleted_at:
         for method in ("withTrashed", "withoutTrashed", "onlyTrashed"):
             enabled = ", bool $withTrashed = true" if method == "withTrashed" else ""
             flag = "$withTrashed" if enabled else ""
             emit("",
-                 "  <<__NeedsConcrete>>", rf"  public static function {method}(Lara\Executor $db{enabled}): {cls}Query {{",
+                 "  <<__NeedsConcrete>>", rf"  public static function {method}(Hacklar\Executor $db{enabled}): {cls}Query {{",
                  f"    return static::query($db)->{method}({flag});", "  }")
     if pk:
         args = ", ".join(f"{columns[k]} ${k}" for k in pk)
         filters = "".join(f"->where(#{k}, ${k})" for k in pk)
         emit("",
              "  <<__NeedsConcrete>>",
-             f"  public static function findRow(Lara\\Executor $db, {args}): Awaitable<?{cls}Row> {{",
-             f"    return Lara\\EloquentRows::first(static::query($db){filters}, $model ==> $model->toRow());", "  }")
+             f"  public static function findRow(Hacklar\\Executor $db, {args}): Awaitable<?{cls}Row> {{",
+             f"    return Hacklar\\EloquentRows::first(static::query($db){filters}, $model ==> $model->toRow());", "  }")
         if len(pk) == 1:
             key = pk[0]
             job_key = columns[key]
@@ -674,8 +674,8 @@ def render(path):
             arguments = ", ".join(f"$key[{i}]" for i in range(len(pk)))
         emit("",
              "  <<__NeedsConcrete>>",
-             f"  public static function jobModel(): Lara\\JobModel<{cls}, {job_key}> {{",
-             "    return new Lara\\JobModel(",
+             f"  public static function jobModel(): Hacklar\\JobModel<{cls}, {job_key}> {{",
+             "    return new Hacklar\\JobModel(",
              f"      {table!r},",
              f"      ({cls} $model) ==> {key_from_model},",
              *decode_key,
@@ -684,27 +684,27 @@ def render(path):
         if encrypted and update:
             key_values = ", ".join(f"'{key}' => ${key}" for key in pk)
             emit("", rf"  public static function rotateEncryption(\Illuminate\Database\Connection $db, {args}): Awaitable<bool> {{",
-                 rf"    return Lara\EncryptedColumns::rotate($db, \Lara\EncryptionConfig::configured(), {cls}Query::TABLE, dict[{key_values}], \HH\Lib\Vec\keys({cls}Query::ENCRYPTED));", "  }")
+                 rf"    return Hacklar\EncryptedColumns::rotate($db, \Hacklar\EncryptionConfig::configured(), {cls}Query::TABLE, dict[{key_values}], \HH\Lib\Vec\keys({cls}Query::ENCRYPTED));", "  }")
     if insert:
-        emit("", f"  private static function fields({cls}Insert $row): dict<string, Lara\\Scalar> {{",
-             *([f"    $row['{pk[0]}'] ??= Lara\\Identifiers::{generated_key}();"] if generated_key else []),
+        emit("", f"  private static function fields({cls}Insert $row): dict<string, Hacklar\\Scalar> {{",
+             *([f"    $row['{pk[0]}'] ??= Hacklar\\Identifiers::{generated_key}();"] if generated_key else []),
              f"    return {encode('row', cls+'Query::FIELDS')};", "  }",
-             "", f"  public static function insert(Lara\\Executor $db, {cls}Insert $row): Awaitable<int> {{",
-             f"    return Lara\\Writes::insert($db, {cls}Query::TABLE, vec[self::fields($row)]);", "  }", "",
-             f"  public static function insertMany(Lara\\Executor $db, vec<{cls}Insert> $rows): Awaitable<int> {{",
+             "", f"  public static function insert(Hacklar\\Executor $db, {cls}Insert $row): Awaitable<int> {{",
+             f"    return Hacklar\\Writes::insert($db, {cls}Query::TABLE, vec[self::fields($row)]);", "  }", "",
+             f"  public static function insertMany(Hacklar\\Executor $db, vec<{cls}Insert> $rows): Awaitable<int> {{",
              "    $values = vec[];", "    foreach ($rows as $row) $values[] = self::fields($row);",
-             f"    return Lara\\Writes::insert($db, {cls}Query::TABLE, $values);", "  }")
+             f"    return Hacklar\\Writes::insert($db, {cls}Query::TABLE, $values);", "  }")
         if update:
             upsert = (f"return (new static($db))->upsertWithTimestamps({cls}Query::class, self::fields($row), $update);"
-                      if timestamps else f"return Lara\\Writes::insert($db, {cls}Query::TABLE, vec[self::fields($row)], $update);")
+                      if timestamps else f"return Hacklar\\Writes::insert($db, {cls}Query::TABLE, vec[self::fields($row)], $update);")
             emit("", *(["  <<__NeedsConcrete>>"] if timestamps else []),
-                 f"  public static function upsert(Lara\\Executor $db, {cls}Insert $row, {cls}Update $changes): Awaitable<int> {{",
+                 f"  public static function upsert(Hacklar\\Executor $db, {cls}Insert $row, {cls}Update $changes): Awaitable<int> {{",
                  f"    $update = {encode('changes', cls+'Query::UPDATE_FIELDS')};",
                  f"    {upsert}", "  }")
     for method, (kind, key, targets) in morphs.items():
         family, name = cls + camel(method), camel(method)
         nullable = columns[key].startswith("?")
-        emit("", f"  public static async function find{name}(Lara\\Executor $db, string $type, {columns[key].lstrip('?')} $id):",
+        emit("", f"  public static async function find{name}(Hacklar\\Executor $db, string $type, {columns[key].lstrip('?')} $id):",
              f"    Awaitable<?{family}> {{", "    switch ($type) {")
         for alias, _, model, target_key in targets:
             emit(f"      case '{alias}':", f"        $model = await {model}::query($db)->where(#{target_key}, $id)->first();",
@@ -716,7 +716,7 @@ def render(path):
             emit("    if ($type is null && $id is null) return null;",
                  "    invariant($type is nonnull && $id is nonnull, 'Incomplete polymorphic key');")
         emit(f"    return await self::find{name}($this->getConnection(), $type, $id);", "  }",
-             "", f"  public static async function load{name}(Lara\\Executor $db, vec<{cls}> $models):",
+             "", f"  public static async function load{name}(Hacklar\\Executor $db, vec<{cls}> $models):",
              f"    Awaitable<dict<{columns[pk[0]]}, ?{family}>> {{", "    $loaded = dict[]; $keys = dict[];",
              "    foreach ($models as $model) {", f"      $loaded[$model->getAttribute(#{pk[0]})] = null;",
              f"      $type = $model->getAttribute(#{kind}); $id = $model->getAttribute(#{key});")
@@ -779,7 +779,7 @@ def render(path):
                 if local is None:
                     raise ValueError(f"{method} alias must identify {table} in {target}.{inverse}")
                 filter_query = f"->where(#{kind}, '{alias}')"
-                filter_sql = f"->where(Lara\\Sql::compare('{kind}', Lara\\Comparison::EQ, '{alias}'))"
+                filter_sql = f"->where(Hacklar\\Sql::compare('{kind}', Hacklar\\Comparison::EQ, '{alias}'))"
                 if not target_options.get("skip_insert"):
                     parent_family = target_cls + camel(inverse)
                     emit("", f"  public function create{camel(method)}({parent_family}Insert $child): Awaitable<int> {{",
@@ -795,7 +795,7 @@ def render(path):
                     raise ValueError(f"{method} needs an orderable target field, direction, and target primary key")
                 if not one_of_many:
                     for sort_key in [order_key, *(key for key in target_pk if key != order_key)]:
-                        order += f"->orderBy(#{sort_key}, Lara\\Direction::{direction.upper()})"
+                        order += f"->orderBy(#{sort_key}, Hacklar\\Direction::{direction.upper()})"
             elif mode == "morph_one":
                 order = f"->orderBy(#{target_pk[0]})"
             if local in encrypted or foreign in target_options.get("encrypted", {}):
@@ -824,20 +824,20 @@ def render(path):
                         raise ValueError(f"{method} needs a distinct non-null string pivot discriminator")
                     pivot_keys.add(kind)
                     filter_query = f"->where(#{kind}, '{alias}')"
-                    filter_sql = f"->where(Lara\\Sql::compare('{kind}', Lara\\Comparison::EQ, '{alias}'))"
+                    filter_sql = f"->where(Hacklar\\Sql::compare('{kind}', Hacklar\\Comparison::EQ, '{alias}'))"
                     discriminator = f", tuple('{kind}', '{alias}')"
                 one = mode == "has_one_through"
                 result_type = f"Awaitable<?{target_cls}>" if one else f"{target_cls}Query"
                 finish = "->first()" if one else ""
                 emit("", f"  public function {method}(): {result_type} {{",
-                     f"    $ids = (new \\Illuminate\\Database\\Query\\Builder('{pivot}', vec[Lara\\Sql::identifier('{pivot_foreign}')]))",
-                     f"      ->where(Lara\\Sql::compare('{pivot_local}', Lara\\Comparison::EQ, $this->getAttribute(#{local}))){filter_sql};",
+                     f"    $ids = (new \\Illuminate\\Database\\Query\\Builder('{pivot}', vec[Hacklar\\Sql::identifier('{pivot_foreign}')]))",
+                     f"      ->where(Hacklar\\Sql::compare('{pivot_local}', Hacklar\\Comparison::EQ, $this->getAttribute(#{local}))){filter_sql};",
                      f"    return {target_cls}::query($this->getConnection())->whereInQuery(#{foreign}, $ids){finish};", "  }")
                 pivot_cls = ident(pivot_options.get("class_name", camel(pivot)))
                 target_key = other[foreign][0]
                 eager_type = f"?{target_cls}" if one else f"vec<{target_cls}>"
                 empty = "null" if one else "vec[]"
-                emit("", f"  public static async function load{camel(method)}(Lara\\Executor $db, vec<{cls}> $parents):",
+                emit("", f"  public static async function load{camel(method)}(Hacklar\\Executor $db, vec<{cls}> $parents):",
                      f"    Awaitable<dict<{columns[local]}, {eager_type}>> {{",
                      "    $groups = dict[];", f"    foreach ($parents as $parent) $groups[$parent->getAttribute(#{local})] = {empty};",
                      "    $links = vec[]; $keys = keyset[];",
@@ -854,7 +854,7 @@ def render(path):
                      "    }", "    return $groups;", "  }")
                 if (not through and not pivot_options.get("skip_insert") and set(pivot_pk) == pivot_keys
                         and all(n in pivot_pk or nullable or default for n, _, nullable, default in pivot_fields)):
-                    decode = "Lara\\Value::integer<>" if target_key == "int" else "$v ==> $v as string"
+                    decode = "Hacklar\\Value::integer<>" if target_key == "int" else "$v ==> $v as string"
                     emit("", f"  public function {method}Links(): \\Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany<{target_key}> {{",
                          f"    return new \\Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany('{table}', '{local}', $this->getAttribute(#{local}), '{pivot}', '{pivot_local}', '{pivot_foreign}', {decode}{discriminator});", "  }")
                 continue
@@ -884,17 +884,17 @@ def render(path):
                 constrained_keys = (f"'{local}', {target_cls}Fields::{foreign}, '{method}'" if belongs_to
                                     else f"{target_cls}Fields::{foreign}, '{local}'")
                 start = "(new" if one_of_many else "new"
-                end = f"))->ofMany(#{order_key}, Lara\\Direction::{direction.upper()});" if one_of_many else ");"
+                end = f"))->ofMany(#{order_key}, Hacklar\\Direction::{direction.upper()});" if one_of_many else ");"
                 emit("", f"  public function {method}(): {signature} {{",
                      f"    return {start} {signature}({related}{filter_query}{order}, $this, {constrained_keys},",
                      f"      () ==> ($this->getAttributes()['{local}'] ?? null) is null ? null : $this->getAttribute(#{local}),",
                      f"    {end}", "  }")
             if mode in {"belongs_to", "has_one", "has_one_of_many", "morph_one"}:
                 if one_of_many:
-                    eager = f"->whereOneOfMany({target_cls}Fields::{foreign}, #{order_key}, Lara\\Direction::{direction.upper()}, $batch)->get();"
+                    eager = f"->whereOneOfMany({target_cls}Fields::{foreign}, #{order_key}, Hacklar\\Direction::{direction.upper()}, $batch)->get();"
                 else:
                     eager = f"{filter_query}->whereIn(#{foreign}, $batch){order}" + (f"->firstPerGroup(#{foreign});" if order else "->get();")
-                emit("", f"  public static async function load{camel(method)}(Lara\\Executor $db, vec<{cls}> $parents):",
+                emit("", f"  public static async function load{camel(method)}(Hacklar\\Executor $db, vec<{cls}> $parents):",
                      f"    Awaitable<dict<{key_type}, ?{target_cls}>> {{",
                      "    $byKey = dict[];",
                      *([
@@ -910,7 +910,7 @@ def render(path):
                      "    return $byKey;", "  }")
             else:
                 emit("",
-                     f"  public static async function load{camel(method)}(Lara\\Executor $db, vec<{cls}> $parents):",
+                     f"  public static async function load{camel(method)}(Hacklar\\Executor $db, vec<{cls}> $parents):",
                      f"    Awaitable<dict<{columns[local]}, vec<{target_cls}>>> {{",
                      "    $groups = dict[];",
                      "    foreach ($parents as $parent) {",
@@ -921,25 +921,25 @@ def render(path):
                      f"      foreach ($children as $item) $groups[{related_key}][] = $item;",
                      "    }",
                      "    return $groups;", "  }")
-                key_value = "Lara\\Value::integer($item['relation_key'] ?? null)" if columns[local] == "int" else "(($item['relation_key'] ?? null) as string)"
-                emit("", f"  public static async function count{camel(method)}(Lara\\Executor $db, vec<{cls}> $parents):",
+                key_value = "Hacklar\\Value::integer($item['relation_key'] ?? null)" if columns[local] == "int" else "(($item['relation_key'] ?? null) as string)"
+                emit("", f"  public static async function count{camel(method)}(Hacklar\\Executor $db, vec<{cls}> $parents):",
                      f"    Awaitable<dict<{columns[local]}, int>> {{", "    $counts = dict[];",
                      "    foreach ($parents as $parent) {",
                      f"      if (($parent->getAttributes()['{local}'] ?? null) is nonnull) $counts[$parent->getAttribute(#{local})] = 0;",
                      "    }",
                      "    if (\\HH\\Lib\\C\\is_empty($counts)) return $counts;",
-                     f"    $foreign = Lara\\Sql::identifier('{foreign}');",
-                     f"    $query = (new \\Illuminate\\Database\\Query\\Builder('{target}', vec[$foreign->then(Lara\\Sql::raw(' AS relation_key')), Lara\\Sql::raw('COUNT(*) AS total')]))",
-                     f"      ->where(Lara\\Sql::inList('{foreign}', \\HH\\Lib\\Vec\\keys($counts))){filter_sql}->groupBy($foreign);",
+                     f"    $foreign = Hacklar\\Sql::identifier('{foreign}');",
+                     f"    $query = (new \\Illuminate\\Database\\Query\\Builder('{target}', vec[$foreign->then(Hacklar\\Sql::raw(' AS relation_key')), Hacklar\\Sql::raw('COUNT(*) AS total')]))",
+                     f"      ->where(Hacklar\\Sql::inList('{foreign}', \\HH\\Lib\\Vec\\keys($counts))){filter_sql}->groupBy($foreign);",
                      "    foreach (await $query->get($db) as $item) {",
-                     f"      $counts[{key_value}] = Lara\\Value::integer($item['total'] ?? null);",
+                     f"      $counts[{key_value}] = Hacklar\\Value::integer($item['total'] ?? null);",
                      "    }", "    return $counts;", "  }")
                 if relation.get("stats", False):
                     emit("", f"  public static async function summarize{camel(method)}<T as ?num>(",
-                         f"    Lara\\Executor $db, vec<{cls}> $parents,",
-                         f"    \\HH\\EnumClass\\Label<{target_cls}Fields, Lara\\Column<T>> $field,",
+                         f"    Hacklar\\Executor $db, vec<{cls}> $parents,",
+                         f"    \\HH\\EnumClass\\Label<{target_cls}Fields, Hacklar\\Column<T>> $field,",
                          f"    ?(function({target_cls}Query): {target_cls}Query) $filter = null,",
-                         f"  ): Awaitable<dict<{columns[local]}, Lara\\NumericStats>> {{",
+                         f"  ): Awaitable<dict<{columns[local]}, Hacklar\\NumericStats>> {{",
                          "    $stats = dict[];",
                          "    foreach ($parents as $parent) {",
                          f"      if (($parent->getAttributes()['{local}'] ?? null) is nonnull) $stats[$parent->getAttribute(#{local})] = {target_cls}Query::emptyStats();",
@@ -953,14 +953,14 @@ def render(path):
                          "    }", "    return $stats;", "  }")
     emit("}", "")
     if relation_labels:
-        lines = unit(cls + "Relations", "use namespace Lara;")
-        emit(f"enum class {cls}Relations: Lara\\NamedRelation<{cls}> {{")
+        lines = unit(cls + "Relations", "use namespace Hacklar;")
+        emit(f"enum class {cls}Relations: Hacklar\\NamedRelation<{cls}> {{")
         for method, target_cls, local, many in relation_labels:
             result = f"vec<{target_cls}>" if many else f"?{target_cls}"
             empty = "vec[]" if many else "null"
             decode = (f"\\HH\\Lib\\Vec\\map($value as vec<_>, $item ==> $item as {target_cls})"
                       if many else f"$value as {result}")
-            label = f"Lara\\RelatedRelationLabel<{cls}, {target_cls}, {result}>"
+            label = f"Hacklar\\RelatedRelationLabel<{cls}, {target_cls}, {result}>"
             if many:
                 cached = ["    ($model, $relation)[defaults] ==> $model->getRelation($relation),"]
             else:
@@ -994,10 +994,10 @@ def render(path):
             return values[0] if single else "shape(" + ", ".join(f"'{k}' => {v}" for k, v in zip(pk, values)) + ")"
         key_fields = ["$key" if single else f"$key['{k}']" for k in pk]
         where = "".join(f"->where(#{k}, {v})" for k, v in zip(pk, key_fields))
-        lines = unit(cls + "Records", "use namespace Lara;")
-        emit(f"final class {cls}Records extends Lara\\RecordRepository<{key_type}, {cls}Row, {cls}Insert, {cls}Update> {{",
-             f"  protected async function insertRecord(Lara\\Transaction $tx, {cls}Insert $values): Awaitable<{key_type}> {{",
-             *([f"    $values['{pk[0]}'] ??= Lara\\Identifiers::{generated_key}();"] if generated_key else []),
+        lines = unit(cls + "Records", "use namespace Hacklar;")
+        emit(f"final class {cls}Records extends Hacklar\\RecordRepository<{key_type}, {cls}Row, {cls}Insert, {cls}Update> {{",
+             f"  protected async function insertRecord(Hacklar\\Transaction $tx, {cls}Insert $values): Awaitable<{key_type}> {{",
+             *([f"    $values['{pk[0]}'] ??= Hacklar\\Identifiers::{generated_key}();"] if generated_key else []),
              f"    await {cls}::insert($tx, $values);")
         inserted = []
         defaults = {n for n, _, _, default in fields if default}
@@ -1006,22 +1006,22 @@ def render(path):
                 emit(f"    $inserted_{k} = $values['{k}'] ?? null;")
                 if k in automatic and columns[k] == "int":
                     emit(f"    if ($inserted_{k} is null) {{",
-                         "      $last = await $tx->execute($tx->dialect() === Lara\\Dialect::MYSQL ? Lara\\Sql::raw('SELECT LAST_INSERT_ID() AS id') : Lara\\Sql::raw('SELECT last_insert_rowid() AS id'));",
-                         f"      $inserted_{k} = Lara\\Value::integer($last['rows'][0]['id'] ?? null);", "    }")
+                         "      $last = await $tx->execute($tx->dialect() === Hacklar\\Dialect::MYSQL ? Hacklar\\Sql::raw('SELECT LAST_INSERT_ID() AS id') : Hacklar\\Sql::raw('SELECT last_insert_rowid() AS id'));",
+                         f"      $inserted_{k} = Hacklar\\Value::integer($last['rows'][0]['id'] ?? null);", "    }")
                 else:
                     emit(f"    invariant($inserted_{k} is nonnull, 'Supply the generated key {k} to retrieve the inserted row');")
                 inserted.append(f"$inserted_{k}")
             else:
                 inserted.append(f"$values['{k}']")
         emit(f"    return {key_expr(inserted)};", "  }",
-             f"  protected async function fetch(Lara\\Transaction $tx, {key_type} $key): Awaitable<?{cls}Row> {{",
+             f"  protected async function fetch(Hacklar\\Transaction $tx, {key_type} $key): Awaitable<?{cls}Row> {{",
              f"    $query = {cls}::query($tx){where};",
-             "    if ($tx->dialect() === Lara\\Dialect::MYSQL) $query = $query->lockForUpdate();",
-             "    return await Lara\\EloquentRows::first($query, $model ==> $model->toRow());", "  }",
-             f"  protected async function updateRecord(Lara\\Transaction $tx, {key_type} $key, {cls}Update $changes): Awaitable<{key_type}> {{",
+             "    if ($tx->dialect() === Hacklar\\Dialect::MYSQL) $query = $query->lockForUpdate();",
+             "    return await Hacklar\\EloquentRows::first($query, $model ==> $model->toRow());", "  }",
+             f"  protected async function updateRecord(Hacklar\\Transaction $tx, {key_type} $key, {cls}Update $changes): Awaitable<{key_type}> {{",
              f"    await {cls}::query($tx){where}->update($changes);",
              "    return " + key_expr([v if k in skip else f"($changes['{k}'] ?? {v})" for k, v in zip(pk, key_fields)]) + ";", "  }",
-             f"  protected async function deleteRecord(Lara\\Transaction $tx, {key_type} $key): Awaitable<void> {{",
+             f"  protected async function deleteRecord(Hacklar\\Transaction $tx, {key_type} $key): Awaitable<void> {{",
              f"    await {cls}::query($tx){where}->delete();", "  }", "}")
     # Formatters retain the lines protected by type-checker suppressions.
     indent = indentation()

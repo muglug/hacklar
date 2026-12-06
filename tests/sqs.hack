@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Str};
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function sqs_tests(): Awaitable<void> {
@@ -36,7 +36,7 @@ async function sqs_tests(): Awaitable<void> {
         );
         invariant(!await $jobs->workOne(), 'Long delay');
         await $db->execute(
-            Lara\Sql::raw('UPDATE lara_sqs_jobs SET available = 0'),
+            Hacklar\Sql::raw('UPDATE lara_sqs_jobs SET available = 0'),
         );
         invariant(await $jobs->workOne(), 'Relay due job');
         $id = await $jobs->push('test', 'fail');
@@ -109,7 +109,7 @@ async function sqs_tests(): Awaitable<void> {
         for ($i = 0; $i < 11; $i++)
             invariant(await $jobs->workOne(), 'Deliver batched job');
         invariant(!await $jobs->workOne(), 'Exactly eleven batched jobs');
-        $fake = new Lara\Testing\FakeHttpClient($request ==> {
+        $fake = new Hacklar\Testing\FakeHttpClient($request ==> {
             invariant($request['method'] === 'POST', 'Send batch request');
             return shape(
                 'status' => 200,
@@ -144,14 +144,14 @@ async function sqs_tests(): Awaitable<void> {
             invariant_violation(
                 'A partial HTTP success must surface rejected messages',
             );
-        } catch (Lara\QueueBatchFailure $partial) {
+        } catch (Hacklar\QueueBatchFailure $partial) {
             invariant(
                 $partial->accepted === vec['a'] &&
                     $partial->failed === vec['b'],
                 'Identify partial delivery',
             );
         }
-        $purgePeer = new Lara\Testing\FakeHttpClient($request ==> {
+        $purgePeer = new Hacklar\Testing\FakeHttpClient($request ==> {
             invariant(
                 ($request['headers']['X-Amz-Target'] ?? '') ===
                     'AmazonSQS.PurgeQueue' &&

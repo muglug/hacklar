@@ -1,15 +1,15 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\C;
 abstract final class Writes {
     public static function fields(
         dict<arraykey, mixed> $shape,
         vec<string> $allowed,
-    ): dict<string, \Lara\Scalar> {
+    ): dict<string, \Hacklar\Scalar> {
         $values = dict[];
         foreach ($allowed as $field) {
             if (C\contains_key($shape, $field))
-                $values[$field] = \Lara\Value::scalar($shape[$field]);
+                $values[$field] = \Hacklar\Value::scalar($shape[$field]);
         }
         invariant(
             C\count($values) === C\count($shape),
@@ -19,31 +19,32 @@ abstract final class Writes {
     }
 
     public static function assignments(
-        dict<string, \Lara\Scalar> $values,
-    ): \Lara\Sql {
+        dict<string, \Hacklar\Scalar> $values,
+    ): \Hacklar\Sql {
         invariant(!C\is_empty($values), 'An update needs at least one field');
         $parts = vec[];
         foreach ($values as $name => $value) {
-            $parts[] = \Lara\Sql::identifier($name)->then(\Lara\Sql::raw(' = '))
-                ->then(\Lara\Sql::value($value));
+            $parts[] = \Hacklar\Sql::identifier($name)
+                ->then(\Hacklar\Sql::raw(' = '))
+                ->then(\Hacklar\Sql::value($value));
         }
-        return \Lara\Sql::join($parts, \Lara\Sql::raw(', '));
+        return \Hacklar\Sql::join($parts, \Hacklar\Sql::raw(', '));
     }
 
     public static function insert(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $table,
-        vec<dict<string, \Lara\Scalar>> $rows,
-        ?dict<string, \Lara\Scalar> $onConflict = null,
+        vec<dict<string, \Hacklar\Scalar>> $rows,
+        ?dict<string, \Hacklar\Scalar> $onConflict = null,
     ): Awaitable<int> {
         return self::insertRows($db, $table, $rows, $onConflict, null);
     }
 
     public static function upsertWithIncoming(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $table,
-        dict<string, \Lara\Scalar> $row,
-        dict<string, \Lara\Scalar> $changes,
+        dict<string, \Hacklar\Scalar> $row,
+        dict<string, \Hacklar\Scalar> $changes,
         string $incomingColumn,
     ): Awaitable<int> {
         return
@@ -51,28 +52,29 @@ abstract final class Writes {
     }
 
     private static async function insertRows(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $table,
-        vec<dict<string, \Lara\Scalar>> $rows,
-        ?dict<string, \Lara\Scalar> $onConflict,
+        vec<dict<string, \Hacklar\Scalar>> $rows,
+        ?dict<string, \Hacklar\Scalar> $onConflict,
         ?string $incomingColumn,
     ): Awaitable<int> {
         if (C\is_empty($rows)) return 0;
         $first = $rows[0];
         $columns = vec[];
         foreach ($first as $name => $_)
-            $columns[] = \Lara\Sql::identifier($name);
-        $sql =
-            \Lara\Sql::raw('INSERT INTO ')->then(\Lara\Sql::identifier($table));
+            $columns[] = \Hacklar\Sql::identifier($name);
+        $sql = \Hacklar\Sql::raw('INSERT INTO ')->then(
+            \Hacklar\Sql::identifier($table),
+        );
         if (C\is_empty($columns)) {
             invariant(
                 C\count($rows) === 1,
                 'Default-only inserts require one row',
             );
             $sql = $sql->then(
-                $db->dialect() === \Lara\Dialect::SQLITE
-                    ? \Lara\Sql::raw(' DEFAULT VALUES')
-                    : \Lara\Sql::raw(' () VALUES ()'),
+                $db->dialect() === \Hacklar\Dialect::SQLITE
+                    ? \Hacklar\Sql::raw(' DEFAULT VALUES')
+                    : \Hacklar\Sql::raw(' () VALUES ()'),
             );
         } else {
             $groups = vec[];
@@ -88,23 +90,24 @@ abstract final class Writes {
                         'Bulk insert row is missing %s',
                         (string)$name,
                     );
-                    $tuple[] = \Lara\Sql::value($row[$name]);
+                    $tuple[] = \Hacklar\Sql::value($row[$name]);
                 }
-                $groups[] =
-                    \Lara\Sql::join($tuple, \Lara\Sql::raw(', '))->parens();
+                $groups[] = \Hacklar\Sql::join($tuple, \Hacklar\Sql::raw(', '))
+                    ->parens();
             }
-            $sql = $sql->then(\Lara\Sql::raw(' '))
+            $sql = $sql->then(\Hacklar\Sql::raw(' '))
                 ->then(
-                    \Lara\Sql::join($columns, \Lara\Sql::raw(', '))->parens(),
+                    \Hacklar\Sql::join($columns, \Hacklar\Sql::raw(', '))
+                        ->parens(),
                 )
-                ->then(\Lara\Sql::raw(' VALUES '))
-                ->then(\Lara\Sql::join($groups, \Lara\Sql::raw(', ')));
+                ->then(\Hacklar\Sql::raw(' VALUES '))
+                ->then(\Hacklar\Sql::join($groups, \Hacklar\Sql::raw(', ')));
         }
         if ($onConflict is nonnull) {
             $sql = $sql->then(
-                $db->dialect() === \Lara\Dialect::SQLITE
-                    ? \Lara\Sql::raw(' ON CONFLICT DO UPDATE SET ')
-                    : \Lara\Sql::raw(' ON DUPLICATE KEY UPDATE '),
+                $db->dialect() === \Hacklar\Dialect::SQLITE
+                    ? \Hacklar\Sql::raw(' ON CONFLICT DO UPDATE SET ')
+                    : \Hacklar\Sql::raw(' ON DUPLICATE KEY UPDATE '),
             )
                 ->then(self::conflictAssignments(
                     $db->dialect(),
@@ -117,19 +120,19 @@ abstract final class Writes {
     }
 
     private static function conflictAssignments(
-        \Lara\Dialect $dialect,
-        dict<string, \Lara\Scalar> $changes,
+        \Hacklar\Dialect $dialect,
+        dict<string, \Hacklar\Scalar> $changes,
         ?string $incomingColumn,
-    ): \Lara\Sql {
+    ): \Hacklar\Sql {
         if ($incomingColumn is null) return self::assignments($changes);
-        $column = \Lara\Sql::identifier($incomingColumn);
-        $value = $dialect === \Lara\Dialect::SQLITE
-            ? \Lara\Sql::raw('excluded.')->then($column)
-            : \Lara\Sql::raw('VALUES')->then($column->parens());
-        $incoming = $column->then(\Lara\Sql::raw(' = '))->then($value);
+        $column = \Hacklar\Sql::identifier($incomingColumn);
+        $value = $dialect === \Hacklar\Dialect::SQLITE
+            ? \Hacklar\Sql::raw('excluded.')->then($column)
+            : \Hacklar\Sql::raw('VALUES')->then($column->parens());
+        $incoming = $column->then(\Hacklar\Sql::raw(' = '))->then($value);
         return C\is_empty($changes)
             ? $incoming
-            : self::assignments($changes)->then(\Lara\Sql::raw(', '))
+            : self::assignments($changes)->then(\Hacklar\Sql::raw(', '))
                 ->then($incoming);
     }
 }

@@ -1,13 +1,13 @@
 namespace App;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace App\Models;
 
-function frontendInertia(): Lara\Inertia {
-    return new Lara\Inertia(
+function frontendInertia(): Hacklar\Inertia {
+    return new Hacklar\Inertia(
         setting('ASSET_DIRECTORY', __DIR__.'/public/build'),
         setting('INERTIA_DEV', '0') === '1',
-        setting('INERTIA_SSR', '0') === '1' ? new Lara\CurlClient() : null,
+        setting('INERTIA_SSR', '0') === '1' ? new Hacklar\CurlClient() : null,
         setting('INERTIA_SSR_URL', 'http://127.0.0.1:13714/render'),
         dict['appName' => setting('APP_NAME', 'Hacklar')],
         shape(
@@ -19,15 +19,15 @@ function frontendInertia(): Lara\Inertia {
 
 function frontendRoutes(
     \Illuminate\Routing\Router $routes,
-    Lara\Executor $db,
-    Lara\BrowserForm $form,
+    Hacklar\Executor $db,
+    Hacklar\BrowserForm $form,
     \Illuminate\Session\Middleware\StartSession $sessions,
     \Illuminate\Auth\SessionGuard<BrowserUser> $browser,
     \Illuminate\Cache\Repository $cache,
 ): void {
     $inertia = frontendInertia();
     $routes->addRoute(
-        Lara\Method::GET,
+        Hacklar\Method::GET,
         '/build/{asset...}',
         async $r ==>
             $inertia->asset($r->route()?->originalParameter('asset') ?? ''),
@@ -36,21 +36,21 @@ function frontendRoutes(
         '/app',
         'app.',
         vec[
-            (\Illuminate\Http\Request $r, Lara\Handler $next) ==>
+            (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
                 $sessions->handle($r, $next),
-            Lara\Inertia::redirects<>,
+            Hacklar\Inertia::redirects<>,
         ],
         $routes ==> {
             $routes->get('/', async $r ==> {
                 $terms = $r->query('q');
                 if (\HH\Lib\Str\length($terms) > 256)
-                    throw new Lara\HttpError(
+                    throw new Hacklar\HttpError(
                         422,
                         'Search is limited to 256 bytes',
                     );
-                $people = new Lara\InertiaProp(async () ==> {
+                $people = new Hacklar\InertiaProp(async () ==> {
                     $rows = await directorySearch(
-                        Lara\TracedExecutor::wrap($db, $r->span),
+                        Hacklar\TracedExecutor::wrap($db, $r->span),
                         $terms,
                     );
                     $list = vec[];
@@ -64,14 +64,14 @@ function frontendRoutes(
                 $props = dict['people' => $people, 'query' => $terms];
                 if (setting('BROADCAST_CONNECTION', 'database') === 'reverb') {
                     if ((await $browser->user($r)) is nonnull)
-                        $props['announcement'] = new Lara\InertiaProp(
+                        $props['announcement'] = new Hacklar\InertiaProp(
                             () ==> $cache->get('last-announcement'),
                             shape(
                                 'live' => shape(
                                     'listeners' => vec[shape(
                                         'channel' => shape(
                                             'type' =>
-                                                Lara\LiveChannelType::PRIVATE,
+                                                Hacklar\LiveChannelType::PRIVATE,
                                             'name' => 'announcements',
                                         ),
                                         'events' => vec['Announcement'],
@@ -83,16 +83,16 @@ function frontendRoutes(
                 return
                     await $inertia->page($r, 'Directory', $props, 200, $form);
             });
-            $routes->addRoute(Lara\Method::GET, '/users/{id}', async $r ==> {
+            $routes->addRoute(Hacklar\Method::GET, '/users/{id}', async $r ==> {
                 $id = $r->route()?->originalParameter('id') ?? '';
                 $user = null;
                 if ((string)(int)$id === $id)
                     $user = await Models\Users::find(
-                        Lara\TracedExecutor::wrap($db, $r->span),
+                        Hacklar\TracedExecutor::wrap($db, $r->span),
                         (int)$id,
                     );
                 if ($user is null)
-                    throw new Lara\HttpError(404, 'User not found');
+                    throw new Hacklar\HttpError(404, 'User not found');
                 return await $inertia->page(
                     $r,
                     'Profile',
@@ -107,7 +107,7 @@ function frontendRoutes(
 }
 
 function inertiaErrors(
-    Lara\Inertia $inertia,
+    Hacklar\Inertia $inertia,
     \Illuminate\Foundation\Exceptions\Handler $errors,
     bool $debug,
 ): void {
@@ -132,7 +132,7 @@ function inertiaErrors(
             dict['error' => shape('status' => $status, 'message' => $message)],
             $status,
         );
-        if ($error is Lara\HttpError)
+        if ($error is Hacklar\HttpError)
             foreach ($error->headers as $name => $value)
                 $response->headers[$name] = $value;
         return $response;

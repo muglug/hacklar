@@ -4,7 +4,7 @@ use namespace HH\Lib\Vec;
 use type Illuminate\Contracts\Support\Arrayable;
 use type Illuminate\Http\UploadedFile;
 use type Illuminate\Support\Traits\DataKeys;
-use type Lara\DataPath;
+use type Hacklar\DataPath;
 
 final class ValidatedInput implements Arrayable<arraykey, mixed> {
     use \Illuminate\Support\Traits\InteractsWithData;

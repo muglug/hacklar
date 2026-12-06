@@ -1,9 +1,9 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\C;
-use namespace Lara;
+use namespace Hacklar;
 use type HH\Lib\Ref;
-use type Lara\Testing\WorkflowRun;
+use type Hacklar\Testing\WorkflowRun;
 
 <<__EntryPoint>>
 async function verify_workflow_step_testing(): Awaitable<void> {
@@ -14,7 +14,7 @@ async function verify_workflow_step_testing(): Awaitable<void> {
 
 async function workflow_step_stub_contract(): Awaitable<void> {
     $actual = new Ref<vec<string>>(vec[]);
-    $register = (Lara\JobQueue $queue) ==> $queue->workflowResult(
+    $register = (Hacklar\JobQueue $queue) ==> $queue->workflowResult(
         'stubbed',
         async ($flow, $_) ==> {
             $value = await $flow->valueStep('calculate', async () ==> {
@@ -96,12 +96,12 @@ async function workflow_step_stub_contract(): Awaitable<void> {
 
 async function workflow_step_retry_contract(): Awaitable<void> {
     $actual = new Ref<vec<int>>(vec[]);
-    $register = (Lara\JobQueue $queue) ==> $queue->workflowResult(
+    $register = (Hacklar\JobQueue $queue) ==> $queue->workflowResult(
         'retrying',
         async ($flow, $mode) ==> {
             $result = await $flow->retryValueStep(
                 'fetch order',
-                async (Lara\StepAttempt $attempt) ==> {
+                async (Hacklar\StepAttempt $attempt) ==> {
                     $actual->value[] = $attempt['attempt'];
                     if ($attempt['attempt'] === 1)
                         throw new \DomainException('temporary failure');

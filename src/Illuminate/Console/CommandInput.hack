@@ -23,12 +23,12 @@ final class CommandInput {
         if ($raw is null) return $default;
         $value = (int)$raw;
         if ((string)$value !== $raw || $value < $minimum || $value > $maximum)
-            throw new \Lara\CommandUsageError('Invalid --'.$name.' value');
+            throw new \Hacklar\CommandUsageError('Invalid --'.$name.' value');
         return $value;
     }
     public static function parse(
         vec<string> $tokens,
-        dict<string, \Lara\OptionType> $spec,
+        dict<string, \Hacklar\OptionType> $spec,
         \Illuminate\Console\OutputStyle $io,
     ): \Illuminate\Console\CommandInput {
         $arguments = vec[];
@@ -48,11 +48,11 @@ final class CommandInput {
             $name = $pair[0];
             $kind = $spec[$name] ?? null;
             if ($kind is null)
-                throw new \Lara\CommandUsageError('Unknown option --'.$name);
+                throw new \Hacklar\CommandUsageError('Unknown option --'.$name);
             $value = $pair[1] ?? null;
-            if ($kind === \Lara\OptionType::FLAG) {
+            if ($kind === \Hacklar\OptionType::FLAG) {
                 if ($value is nonnull)
-                    throw new \Lara\CommandUsageError(
+                    throw new \Hacklar\CommandUsageError(
                         'Unexpected value for --'.$name,
                     );
                 $value = '1';
@@ -60,7 +60,7 @@ final class CommandInput {
                 $i++;
                 $value = $tokens[$i] ?? null;
                 if ($value is null || Str\starts_with($value, '--'))
-                    throw new \Lara\CommandUsageError(
+                    throw new \Hacklar\CommandUsageError(
                         'Expected a value for --'.$name,
                     );
             }

@@ -3,7 +3,7 @@ final class RequestGuard {
     public function __construct(
         private (function(
             \Illuminate\Http\Request,
-        ): Awaitable<?\Lara\RequestIdentity>) $identify,
+        ): Awaitable<?\Hacklar\RequestIdentity>) $identify,
         private ?string $challenge = null,
     ) {}
 
@@ -25,7 +25,7 @@ final class RequestGuard {
 
     public async function handle(
         \Illuminate\Http\Request $request,
-        \Lara\Handler $next,
+        \Hacklar\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         $identity = await ($this->identify)($request);
         $principal =

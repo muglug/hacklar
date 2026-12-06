@@ -2,8 +2,8 @@ namespace Illuminate\Filesystem;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
 final class FilesystemManager {
-    private dict<string, \Lara\DiskFactory> $factories = dict[];
-    private dict<string, \Lara\StorageDisk> $disks = dict[];
+    private dict<string, \Hacklar\DiskFactory> $factories = dict[];
+    private dict<string, \Hacklar\StorageDisk> $disks = dict[];
     private dict<string, string> $mounts = dict[];
     private keyset<string> $resolving = keyset[];
 
@@ -22,7 +22,7 @@ final class FilesystemManager {
 
     public function add(
         string $name,
-        \Lara\DiskFactory $open,
+        \Hacklar\DiskFactory $open,
         ?string $publicMount = null,
     ): void {
         invariant(
@@ -50,7 +50,7 @@ final class FilesystemManager {
         $this->factories[$name] = $open;
     }
 
-    public function get(?string $name = null): \Lara\StorageDisk {
+    public function get(?string $name = null): \Hacklar\StorageDisk {
         $name ??= $this->default;
         $existing = $this->disks[$name] ?? null;
         if ($existing is nonnull) return $existing;
@@ -101,7 +101,7 @@ final class FilesystemManager {
                 'Duplicate Laravel Cloud disk',
             );
             $disk = new \Illuminate\Filesystem\AwsS3V3Adapter(
-                new \Lara\CurlClient($sign),
+                new \Hacklar\CurlClient($sign),
                 $endpoint,
                 $bucket,
                 $sign,
@@ -208,7 +208,7 @@ final class FilesystemManager {
                 $source = await $disk->readStream($key);
                 if ($source is null) return null;
             }
-        } catch (\Lara\StoragePathError $_) {
+        } catch (\Hacklar\StoragePathError $_) {
             return null;
         }
         $type = $meta['type'];

@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\Str;
 type OpenQueuedDelivery = shape('payload' => string, 'legacy' => bool);
@@ -16,12 +16,14 @@ final class QueuedDelivery {
             $this->encrypter()->encryptString($this->domain().$payload);
     }
 
-    public function open(string $payload): \Lara\OpenQueuedDelivery {
+    public function open(string $payload): \Hacklar\OpenQueuedDelivery {
         if (!Str\starts_with($payload, self::PREFIX)) {
             // Queued versions before encryption wrote a JSON object directly.
             if (Str\starts_with(Str\trim_left($payload), '{'))
                 return shape('payload' => $payload, 'legacy' => true);
-            throw new \Lara\InvalidJobPayload('Unknown queued delivery format');
+            throw new \Hacklar\InvalidJobPayload(
+                'Unknown queued delivery format',
+            );
         }
         $encrypter = $this->encrypter();
         try {
@@ -29,13 +31,13 @@ final class QueuedDelivery {
                 Str\strip_prefix($payload, self::PREFIX),
             );
         } catch (\Illuminate\Contracts\Encryption\DecryptException $_) {
-            throw new \Lara\InvalidJobPayload(
+            throw new \Hacklar\InvalidJobPayload(
                 'Invalid encrypted queued delivery',
             );
         }
         $domain = $this->domain();
         if (!Str\starts_with($plaintext, $domain))
-            throw new \Lara\InvalidJobPayload(
+            throw new \Hacklar\InvalidJobPayload(
                 'Queued delivery belongs to another job',
             );
         return shape(
@@ -49,7 +51,7 @@ final class QueuedDelivery {
     }
 
     private function encrypter(): \Illuminate\Encryption\Encrypter {
-        $resolve = $this->resolve ?? \Lara\EncryptionConfig::configured<>;
+        $resolve = $this->resolve ?? \Hacklar\EncryptionConfig::configured<>;
         return $resolve();
     }
 }

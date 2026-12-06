@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Ref, Str};
 use namespace Illuminate\Http\Client;
@@ -8,7 +8,7 @@ use type Illuminate\Support\Fluent;
 <<__EntryPoint>>
 async function http_client_parity_tests(): Awaitable<void> {
     $counts = new \HH\Lib\Ref<dict<string, int>>(dict[]);
-    $wire = new \Lara\Testing\FakeHttpClient($request ==> {
+    $wire = new \Hacklar\Testing\FakeHttpClient($request ==> {
         $url = $request['url'];
         $count = ($counts->value[$url] ?? 0) + 1;
         $counts->value[$url] = $count;
@@ -269,7 +269,7 @@ function fluent_data_projections(): void {
 }
 
 async function http_client_response_contract(): Awaitable<void> {
-    $wire = new \Lara\Testing\FakeHttpClient(
+    $wire = new \Hacklar\Testing\FakeHttpClient(
         $_ ==> shape(
             'status' => 201,
             'body' =>
@@ -295,7 +295,7 @@ async function http_client_response_contract(): Awaitable<void> {
             $response->__toString() === $response->body(),
         'Buffered responses expose the body and case-insensitive multi-value headers',
     );
-    $legacy = \Lara\HttpResponses::toShape($response);
+    $legacy = \Hacklar\HttpResponses::toShape($response);
     invariant(
         $legacy['status'] === 201 &&
             $legacy['body'] === $response->body() &&
@@ -368,7 +368,7 @@ async function http_client_response_contract(): Awaitable<void> {
 }
 
 async function http_client_exception_message_contract(): Awaitable<void> {
-    $wire = new \Lara\Testing\FakeHttpClient(
+    $wire = new \Hacklar\Testing\FakeHttpClient(
         $_ ==> shape(
             'status' => 422,
             'reason' => 'Custom Failure',

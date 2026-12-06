@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{File, IO, Math, OS, Str};
 final class CloseHttpBody implements \IDisposable {
@@ -32,8 +32,8 @@ final class CurlResponseBody implements IO\CloseableReadHandle {
     public static async function open(
         resource $easy,
         int $timeout,
-        ?\Lara\HttpDeadline $deadline,
-    ): Awaitable<\Lara\StreamResponse> {
+        ?\Hacklar\HttpDeadline $deadline,
+    ): Awaitable<\Hacklar\StreamResponse> {
         $multi = null;
         $reader = null;
         $writer = null;
@@ -45,7 +45,7 @@ final class CurlResponseBody implements IO\CloseableReadHandle {
                 $writer = File\open_write_only($path);
             }
             $multi = \curl_multi_init();
-            $exchange = new \Lara\CurlResponseBody(
+            $exchange = new \Hacklar\CurlResponseBody(
                 $easy,
                 $multi,
                 $reader,
@@ -154,7 +154,7 @@ final class CurlResponseBody implements IO\CloseableReadHandle {
             $left = 0;
             $info = \curl_multi_info_read($this->multi, inout $left);
             invariant($left === 0, 'Unexpected extra HTTP completion');
-            \Lara\CurlClient::checkTransfer($this->easy, $info);
+            \Hacklar\CurlClient::checkTransfer($this->easy, $info);
         } catch (\Illuminate\Http\Client\ConnectionException $error) {
             $this->failure = $error;
         }
@@ -163,7 +163,7 @@ final class CurlResponseBody implements IO\CloseableReadHandle {
     private async function until(
         (function(): bool) $ready,
         ?int $timeoutNs,
-        ?\Lara\HttpDeadline $deadline,
+        ?\Hacklar\HttpDeadline $deadline,
     ): Awaitable<void> {
         $start = \clock_gettime_ns(\CLOCK_MONOTONIC);
         $timeout = $timeoutNs ?? $this->idleSeconds * 1000000000;
@@ -186,7 +186,7 @@ final class CurlResponseBody implements IO\CloseableReadHandle {
                     $wait,
                     $deadline->remainingMilliseconds() * 1000000,
                 );
-            await \Lara\CurlClient::awaitActivity($this->multi, $wait);
+            await \Hacklar\CurlClient::awaitActivity($this->multi, $wait);
         }
     }
 
@@ -251,7 +251,7 @@ final class CurlResponseBody implements IO\CloseableReadHandle {
 
     <<__ReturnDisposable>>
     public function closeWhenDisposed(): \IDisposable {
-        return new \Lara\CloseHttpBody($this);
+        return new \Hacklar\CloseHttpBody($this);
     }
 
     public function close(): void {

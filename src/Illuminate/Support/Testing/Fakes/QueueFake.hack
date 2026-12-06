@@ -1,14 +1,14 @@
 namespace Illuminate\Support\Testing\Fakes;
 
 use namespace HH\Lib\{C, Vec};
-use namespace Lara;
+use namespace Hacklar;
 final class QueueFake {
-    private vec<\Lara\QueueDispatch> $captured = vec[];
-    private vec<\Lara\QueueGroupDispatch> $batches = vec[];
-    private vec<\Lara\QueuePlanDispatch> $plans = vec[];
+    private vec<\Hacklar\QueueDispatch> $captured = vec[];
+    private vec<\Hacklar\QueueGroupDispatch> $batches = vec[];
+    private vec<\Hacklar\QueuePlanDispatch> $plans = vec[];
 
     public function __construct(
-        \Lara\JobQueue $queue,
+        \Hacklar\JobQueue $queue,
         ?keyset<string> $only = null,
         keyset<string> $except = keyset[],
     ) {
@@ -17,14 +17,14 @@ final class QueueFake {
         ) &&
             !C\contains($except, $name);
         $queue->intercept(
-            (\Lara\QueueDispatch $job) ==> {
+            (\Hacklar\QueueDispatch $job) ==> {
                 if (!$matches($job['name'])) return null;
                 return () ==> {
                     $this->captured[] = $job;
                 };
             },
-            (\Lara\QueueGroupDispatch $group) ==> {
-                if ($group['mode'] === \Lara\JobGroupMode::BATCH)
+            (\Hacklar\QueueGroupDispatch $group) ==> {
+                if ($group['mode'] === \Hacklar\JobGroupMode::BATCH)
                     return () ==> {
                         $this->batches[] = $group;
                     };
@@ -45,9 +45,9 @@ final class QueueFake {
                     );
                 };
             },
-            (\Lara\QueuePlanDispatch $dispatch) ==> {
+            (\Hacklar\QueuePlanDispatch $dispatch) ==> {
                 $plan = $dispatch['plan'];
-                if ($plan->mode === \Lara\JobGroupMode::CHAIN) {
+                if ($plan->mode === \Hacklar\JobGroupMode::CHAIN) {
                     $head = C\first($plan->steps);
                     $job = $head['job'] ?? null;
                     if ($job is nonnull && !$matches($job['name'])) return null;
@@ -59,7 +59,7 @@ final class QueueFake {
         );
     }
 
-    public function jobs(?string $name = null): vec<\Lara\QueueDispatch> {
+    public function jobs(?string $name = null): vec<\Hacklar\QueueDispatch> {
         return $name is null
             ? $this->captured
             : Vec\filter($this->captured, $job ==> $job['name'] === $name);
@@ -95,11 +95,11 @@ final class QueueFake {
         );
     }
 
-    public function batches(): vec<\Lara\QueueGroupDispatch> {
+    public function batches(): vec<\Hacklar\QueueGroupDispatch> {
         return $this->batches;
     }
 
-    public function plans(): vec<\Lara\QueuePlanDispatch> {
+    public function plans(): vec<\Hacklar\QueuePlanDispatch> {
         return $this->plans;
     }
 

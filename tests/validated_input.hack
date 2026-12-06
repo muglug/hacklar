@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use type HH\Lib\Ref;
 use type Illuminate\Validation\{ValidationException, Validator};

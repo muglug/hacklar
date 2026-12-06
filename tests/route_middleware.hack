@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Vec};
 use type HH\Lib\Ref;
@@ -6,13 +6,13 @@ use type Illuminate\Auth\TokenGuard;
 use type Illuminate\Foundation\Application;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Routing\Router;
-use type Lara\{Method, Middleware, MiddlewareReference};
+use type Hacklar\{Method, Middleware, MiddlewareReference};
 
 function tracing_route_middleware(
     Ref<vec<string>> $trace,
     string $name,
 ): Middleware {
-    return async (Request $request, \Lara\Handler $next) ==> {
+    return async (Request $request, \Hacklar\Handler $next) ==> {
         $trace->value[] = 'before '.$name;
         $response = await $next($request);
         $trace->value[] = 'after '.$name;
@@ -186,7 +186,7 @@ async function excluded_route_middleware(): Awaitable<void> {
             })
                 ->middleware(vec[
                     $alias,
-                    (Request $request, \Lara\Handler $next) ==>
+                    (Request $request, \Hacklar\Handler $next) ==>
                         $auth->handle($request, $next),
                 ])
                 ->withoutMiddleware($alias);
@@ -251,7 +251,7 @@ async function excluded_route_middleware(): Awaitable<void> {
 
 async function unselected_middleware(
     Request $request,
-    \Lara\Handler $next,
+    \Hacklar\Handler $next,
 ): Awaitable<Response> {
     return await $next($request);
 }
@@ -271,7 +271,7 @@ async function prioritized_route_middleware(): Awaitable<void> {
     $guard =
         new TokenGuard(async $token ==> $token === 'valid' ? 'operator' : null);
     $authTrace = tracing_route_middleware($trace, 'auth');
-    $authenticate = (Request $request, \Lara\Handler $next) ==> $authTrace(
+    $authenticate = (Request $request, \Hacklar\Handler $next) ==> $authTrace(
         $request,
         (Request $inner) ==> $guard->handle($inner, $next),
     );

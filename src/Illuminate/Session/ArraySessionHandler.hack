@@ -1,7 +1,7 @@
 namespace Illuminate\Session;
 
 use namespace HH\Lib\C;
-use type Lara\{Clock, SessionEntry, SessionStore};
+use type Hacklar\{Clock, SessionEntry, SessionStore};
 
 final class ArraySessionHandler implements SessionStore {
     private dict<string, shape(

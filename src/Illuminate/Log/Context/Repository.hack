@@ -1,12 +1,12 @@
 namespace Illuminate\Log\Context;
 final class Repository {
-    private dict<string, \Lara\ContextValue> $visible = dict[];
-    private dict<string, \Lara\ContextValue> $hidden = dict[];
+    private dict<string, \Hacklar\ContextValue> $visible = dict[];
+    private dict<string, \Hacklar\ContextValue> $hidden = dict[];
     private dict<string, Awaitable<mixed>> $memo = dict[];
 
     public function set(
         string $key,
-        \Lara\ContextValue $value,
+        \Hacklar\ContextValue $value,
         bool $hidden = false,
     ): void {
         $this->forget($key);
@@ -17,10 +17,10 @@ final class Repository {
         unset($this->visible[$key]);
         unset($this->hidden[$key]);
     }
-    public function get(string $key): \Lara\ContextValue {
+    public function get(string $key): \Hacklar\ContextValue {
         return $this->visible[$key] ?? $this->hidden[$key] ?? null;
     }
-    public function fields(): dict<string, \Lara\ContextValue> {
+    public function fields(): dict<string, \Hacklar\ContextValue> {
         return $this->visible;
     }
     public async function once<<<__Enforceable>> reify T>(

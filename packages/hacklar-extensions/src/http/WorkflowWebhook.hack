@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\Str;
 final class WorkflowWebhook {
@@ -27,10 +27,10 @@ final class WorkflowWebhook {
     public static async function accept(
         \Illuminate\Http\Request $request,
         \Illuminate\Routing\UrlGenerator $signed,
-        \Lara\JobQueue $jobs,
-    ): Awaitable<\Lara\WorkflowTokenResume> {
-        if ($request->method !== (string)\Lara\Method::POST)
-            throw new \Lara\HttpError(
+        \Hacklar\JobQueue $jobs,
+    ): Awaitable<\Hacklar\WorkflowTokenResume> {
+        if ($request->method !== (string)\Hacklar\Method::POST)
+            throw new \Hacklar\HttpError(
                 405,
                 'Method not allowed',
                 dict['Allow' => 'POST'],
@@ -39,16 +39,16 @@ final class WorkflowWebhook {
         $run = $request->route()?->originalParameter('id') ?? '';
         $token = $request->query('token');
         if ($run === '' || $token === '')
-            throw new \Lara\HttpError(403, 'Invalid workflow callback');
+            throw new \Hacklar\HttpError(403, 'Invalid workflow callback');
 
         $reader = $request->bodyStream();
         $body = await $reader->readAllAsync(self::MAX_BYTES + 1);
         if (Str\length($body) > self::MAX_BYTES)
-            throw new \Lara\HttpError(413, 'Workflow callback is too large');
+            throw new \Hacklar\HttpError(413, 'Workflow callback is too large');
         try {
-            \Lara\WorkflowJson::decode($body);
+            \Hacklar\WorkflowJson::decode($body);
         } catch (\InvalidArgumentException $_) {
-            throw new \Lara\HttpError(400, 'Expected a JSON body');
+            throw new \Hacklar\HttpError(400, 'Expected a JSON body');
         }
         return await $jobs->resumeWorkflow($token, $body, null, $run);
     }

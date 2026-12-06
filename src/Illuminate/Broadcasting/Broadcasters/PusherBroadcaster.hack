@@ -3,7 +3,7 @@ namespace Illuminate\Broadcasting\Broadcasters;
 use namespace HH\Lib\{C, Regex, Str};
 final class PusherBroadcaster {
     public function __construct(
-        private \Lara\HttpClient $http,
+        private \Hacklar\HttpClient $http,
         private string $endpoint,
         private string $appId,
         private string $key,
@@ -24,14 +24,14 @@ final class PusherBroadcaster {
     }
     private static function channel(string $name): void {
         if (!self::validChannel($name))
-            throw new \Lara\HttpError(422, 'Invalid channel name');
+            throw new \Hacklar\HttpError(422, 'Invalid channel name');
     }
     public static function validSocket(string $id): bool {
         return Regex\matches($id, re'/^[0-9]+\.[0-9]+$/D');
     }
     private static function socket(string $id): void {
         if (!self::validSocket($id))
-            throw new \Lara\HttpError(422, 'Invalid socket id');
+            throw new \Hacklar\HttpError(422, 'Invalid socket id');
     }
     // Call after checking the subscription policy. Presence identity is supplied
     // by the application from the authenticated session.
@@ -56,7 +56,7 @@ final class PusherBroadcaster {
             $text .= ':'.$json;
             $data['channel_data'] = $json;
         } else if (!Str\starts_with($channel, 'private-'))
-            throw new \Lara\HttpError(
+            throw new \Hacklar\HttpError(
                 422,
                 'Expected a private or presence channel',
             );
@@ -109,6 +109,6 @@ final class PusherBroadcaster {
             $body,
         );
         if ($reply['status'] < 200 || $reply['status'] >= 300)
-            throw new \Lara\BroadcastRejected($reply['status']);
+            throw new \Hacklar\BroadcastRejected($reply['status']);
     }
 }

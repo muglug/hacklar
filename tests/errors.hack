@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace HH\Lib\Str;
 
 <<__EntryPoint>>
@@ -24,7 +24,7 @@ async function error_tests(): Awaitable<void> {
                 throw new \DomainException('custom');
             });
             $router->get('/limit', async $_ ==> {
-                throw new Lara\HttpError(
+                throw new Hacklar\HttpError(
                     429,
                     '<limited>',
                     dict['Retry-After' => '30'],

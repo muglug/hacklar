@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 // Each application or test owns its clock. Changing a frozen clock never
 // changes the process timezone or the time observed by another application.
 final class Clock {

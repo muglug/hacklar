@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 abstract final class FormToken {
     public static function issue(\Illuminate\Http\Request $request): string {
         $session = $request->session as nonnull;
@@ -25,6 +25,6 @@ abstract final class FormToken {
                 $known,
             )
         )
-            throw new \Lara\HttpError(403, 'Invalid form token');
+            throw new \Hacklar\HttpError(403, 'Invalid form token');
     }
 }

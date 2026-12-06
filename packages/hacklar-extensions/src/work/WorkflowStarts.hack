@@ -1,36 +1,38 @@
-namespace Lara;
+namespace Hacklar;
 abstract final class WorkflowStarts {
     public static async function reserve(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         string $key,
         string $candidate,
     ): Awaitable<string> {
         invariant($key !== '', 'An active workflow start key is required');
-        $id = \Lara\Sql::value(
+        $id = \Hacklar\Sql::value(
             \hash('sha256', "workflow-active-start\0".$key) as string,
         );
-        $mysql = $tx->dialect() === \Lara\Dialect::MYSQL;
+        $mysql = $tx->dialect() === \Hacklar\Dialect::MYSQL;
         await $tx->execute(
-            \Lara\Sql::raw(
+            \Hacklar\Sql::raw(
                 'INSERT INTO lara_workflow_starts (start_id, run_id) VALUES (',
             )
                 ->then($id)
-                ->then(\Lara\Sql::raw(', '))
-                ->then(\Lara\Sql::value($candidate))
-                ->then(\Lara\Sql::raw(')'))
+                ->then(\Hacklar\Sql::raw(', '))
+                ->then(\Hacklar\Sql::value($candidate))
+                ->then(\Hacklar\Sql::raw(')'))
                 ->then(
                     $mysql
-                        ? \Lara\Sql::raw(
+                        ? \Hacklar\Sql::raw(
                             ' ON DUPLICATE KEY UPDATE start_id = start_id',
                         )
-                        : \Lara\Sql::raw(' ON CONFLICT(start_id) DO NOTHING'),
+                        : \Hacklar\Sql::raw(
+                            ' ON CONFLICT(start_id) DO NOTHING',
+                        ),
                 ),
         );
-        $query = \Lara\Sql::raw(
+        $query = \Hacklar\Sql::raw(
             'SELECT run_id FROM lara_workflow_starts WHERE start_id = ',
         )
             ->then($id);
-        if ($mysql) $query = $query->then(\Lara\Sql::raw(' FOR UPDATE'));
+        if ($mysql) $query = $query->then(\Hacklar\Sql::raw(' FOR UPDATE'));
         $rows = (await $tx->execute($query))['rows'];
         $owner = ($rows[0]['run_id'] ?? null) as ?string;
         invariant(
@@ -41,12 +43,14 @@ abstract final class WorkflowStarts {
     }
 
     public static async function release(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         string $runId,
     ): Awaitable<void> {
         await $tx->execute(
-            \Lara\Sql::raw('DELETE FROM lara_workflow_starts WHERE run_id = ')
-                ->then(\Lara\Sql::value($runId)),
+            \Hacklar\Sql::raw(
+                'DELETE FROM lara_workflow_starts WHERE run_id = ',
+            )
+                ->then(\Hacklar\Sql::value($runId)),
         );
     }
 }

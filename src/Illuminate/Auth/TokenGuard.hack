@@ -45,7 +45,7 @@ final class TokenGuard {
 
     public function handle(
         \Illuminate\Http\Request $request,
-        \Lara\Handler $next,
+        \Hacklar\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         return $this->guard->handle($request, $next);
     }

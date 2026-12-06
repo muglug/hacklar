@@ -1,7 +1,7 @@
-namespace Lara\Testing;
+namespace Hacklar\Testing;
 
 use namespace HH\Lib\OS;
-use namespace Lara;
+use namespace Hacklar;
 final class FakeDisk implements \IAsyncDisposable {
     public \Illuminate\Filesystem\LocalFilesystemAdapter $disk;
 
@@ -12,7 +12,7 @@ final class FakeDisk implements \IAsyncDisposable {
     }
 
     <<__ReturnDisposable>>
-    public static function create(): \Lara\Testing\FakeDisk {
+    public static function create(): \Hacklar\Testing\FakeDisk {
         return new self(OS\mkdtemp(\sys_get_temp_dir().'/lara-storage-XXXXXX'));
     }
 

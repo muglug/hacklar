@@ -1,17 +1,17 @@
-namespace Lara\Testing;
+namespace Hacklar\Testing;
 
 use namespace HH\Lib\{C, Vec};
-use namespace Lara;
+use namespace Hacklar;
 final class FakeWorkflows {
-    private vec<\Lara\WorkflowStartDispatch> $captured = vec[];
+    private vec<\Hacklar\WorkflowStartDispatch> $captured = vec[];
 
     public function __construct(
-        \Lara\JobQueue $queue,
+        \Hacklar\JobQueue $queue,
         ?keyset<string> $only = null,
         keyset<string> $except = keyset[],
     ) {
         $queue->interceptWorkflowStarts((
-            \Lara\WorkflowStartDispatch $start,
+            \Hacklar\WorkflowStartDispatch $start,
         ) ==> {
             $name = $start['name'];
             if (
@@ -27,7 +27,7 @@ final class FakeWorkflows {
 
     public function starts(
         ?string $name = null,
-    ): vec<\Lara\WorkflowStartDispatch> {
+    ): vec<\Hacklar\WorkflowStartDispatch> {
         return $name is null
             ? $this->captured
             : Vec\filter($this->captured, $start ==> $start['name'] === $name);
@@ -35,7 +35,7 @@ final class FakeWorkflows {
 
     public function assertStarted(
         string $name,
-        ?(function(\Lara\WorkflowStartDispatch): bool) $matches = null,
+        ?(function(\Hacklar\WorkflowStartDispatch): bool) $matches = null,
     ): void {
         invariant(
             $this->hasStart($name, $matches),
@@ -57,7 +57,7 @@ final class FakeWorkflows {
 
     public function assertNotStarted(
         string $name,
-        ?(function(\Lara\WorkflowStartDispatch): bool) $matches = null,
+        ?(function(\Hacklar\WorkflowStartDispatch): bool) $matches = null,
     ): void {
         invariant(
             !$this->hasStart($name, $matches),
@@ -72,7 +72,7 @@ final class FakeWorkflows {
 
     private function hasStart(
         string $name,
-        ?(function(\Lara\WorkflowStartDispatch): bool) $matches,
+        ?(function(\Hacklar\WorkflowStartDispatch): bool) $matches,
     ): bool {
         $starts = $this->starts($name);
         return

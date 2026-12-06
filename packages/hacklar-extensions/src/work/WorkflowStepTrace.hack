@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 type WorkflowStepSnapshot = shape(
     'name' => string,
     'kind' => string,
@@ -10,7 +10,7 @@ type WorkflowStepSnapshot = shape(
 );
 
 final class WorkflowStepTrace {
-    private dict<string, \Lara\WorkflowStepSnapshot> $steps = dict[];
+    private dict<string, \Hacklar\WorkflowStepSnapshot> $steps = dict[];
 
     public function __construct(private dict<string, string> $replacements) {}
 
@@ -18,7 +18,7 @@ final class WorkflowStepTrace {
         return $this->replacements[$name] ?? null;
     }
 
-    public function snapshots(): vec<\Lara\WorkflowStepSnapshot> {
+    public function snapshots(): vec<\Hacklar\WorkflowStepSnapshot> {
         return vec($this->steps);
     }
 

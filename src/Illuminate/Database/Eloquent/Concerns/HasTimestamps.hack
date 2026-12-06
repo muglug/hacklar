@@ -23,7 +23,7 @@ trait HasTimestamps {
     abstract public function fromDateTime(TimestampValue $value): ?string;
     abstract protected function setRawAttribute(
         string $name,
-        \Lara\Scalar $value,
+        \Hacklar\Scalar $value,
     )[write_props]: void;
 
     public function initializeHasTimestamps()[write_props]: void {
@@ -109,10 +109,10 @@ trait HasTimestamps {
         vec<string> $models,
         (function(): Awaitable<T>) $callback,
     ): Awaitable<T> {
-        return \Lara\TimestampContext::without($models, $callback);
+        return \Hacklar\TimestampContext::without($models, $callback);
     }
 
     public static function isIgnoringTimestamps(?string $class = null): bool {
-        return \Lara\TimestampContext::ignores($class ?? static::class);
+        return \Hacklar\TimestampContext::ignores($class ?? static::class);
     }
 }

@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\Str;
 use type Facebook\XHP\HTML\{h1, main, p};

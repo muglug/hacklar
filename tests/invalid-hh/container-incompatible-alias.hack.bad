@@ -1,8 +1,8 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use type Illuminate\Container\Container;
 use type Illuminate\Http\Request;
-use type Lara\Clock;
+use type Hacklar\Clock;
 
 function unrelated_service_alias(Container $services): void {
     $services->alias<Clock, Request>();

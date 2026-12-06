@@ -169,7 +169,7 @@ final class Worker {
                     break;
                 }
             }
-        } catch (\Lara\TaskCancelled $error) {
+        } catch (\Hacklar\TaskCancelled $error) {
             if ($running()) throw $error;
             $reason = WorkerStopReason::Interrupted;
         }
@@ -266,7 +266,7 @@ final class Worker {
             };
         }
 
-        $results = await \Lara\Tasks::run($tasks, $slots);
+        $results = await \Hacklar\Tasks::run($tasks, $slots);
         $count = 0;
         $lastJobProcessedAt = null;
         // The adapter reports a completed delivery as a bool. Sample that

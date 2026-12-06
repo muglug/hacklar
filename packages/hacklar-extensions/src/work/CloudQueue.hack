@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{Math, Str};
 // The runtime agent owns its leases. Completions for those deliveries must
@@ -7,7 +7,7 @@ final class CloudQueue {
     public function __construct(
         private string $queue,
         private string $events,
-        private ?\Lara\HttpClient $agent,
+        private ?\Hacklar\HttpClient $agent,
     ) {}
 
     public static function object(string $json): dict<arraykey, mixed> {
@@ -37,7 +37,7 @@ final class CloudQueue {
             'Attributes' => dict[
                 'ApproximateReceiveCount' => Math\maxva(
                     1,
-                    \Lara\Value::integer(
+                    \Hacklar\Value::integer(
                         $attributes['ApproximateReceiveCount'] ?? 1,
                     ),
                 ),
@@ -46,7 +46,7 @@ final class CloudQueue {
     }
 
     public async function result(
-        \Lara\QueueJob $job,
+        \Hacklar\QueueJob $job,
         ?int $delay,
     ): Awaitable<void> {
         $agent = $this->agent as nonnull;
@@ -114,9 +114,9 @@ final class CloudQueue {
     // older export contains a single record, newer ones contain paginated data.
     public async function retryDashboard(
         string $url,
-        \Lara\HttpClient $http,
+        \Hacklar\HttpClient $http,
         \Illuminate\Encryption\Encrypter $crypt,
-        \Lara\Cipher $cipher,
+        \Hacklar\Cipher $cipher,
         (function(string, string, string): Awaitable<void>) $publish,
     ): Awaitable<bool> {
         invariant(
@@ -192,7 +192,7 @@ final class CloudQueue {
 
     private function send(dict<string, mixed> $event, bool $required): void {
         try {
-            \Lara\LineSocket::send(
+            \Hacklar\LineSocket::send(
                 $this->events,
                 \json_encode($event) as string,
             );

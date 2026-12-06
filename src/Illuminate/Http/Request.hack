@@ -9,12 +9,12 @@ final class Request {
 
     public \Illuminate\Support\Defer\DeferredCallbackCollection $deferred;
     public \Illuminate\Log\Context\Repository $context;
-    public \Lara\HttpMiddlewareStack $middlewareStack;
+    public \Hacklar\HttpMiddlewareStack $middlewareStack;
     public ?string $principal = null;
     public ?string $csrfToken = null;
     public ?\Illuminate\Session\Store $session = null;
     public ?\Illuminate\Log\Logger $logger = null;
-    public ?\Lara\Span $span = null;
+    public ?\Hacklar\Span $span = null;
     private ?(function(): ?Route) $routeResolver = null;
     private ?nonnull $authenticatedUser = null;
     private int $sessionAuthVersion = 0;
@@ -42,7 +42,7 @@ final class Request {
         $this->deferred =
             new \Illuminate\Support\Defer\DeferredCallbackCollection();
         $this->context = new \Illuminate\Log\Context\Repository();
-        $this->middlewareStack = new \Lara\HttpMiddlewareStack();
+        $this->middlewareStack = new \Hacklar\HttpMiddlewareStack();
     }
 
     public function route(): ?Route {
@@ -56,7 +56,7 @@ final class Request {
     }
 
     public function setSessionUser(
-        \Lara\BrowserSessionIdentity $identity,
+        \Hacklar\BrowserSessionIdentity $identity,
         nonnull $user,
     ): void {
         $this->setRequestUser($identity['principal'], $user);

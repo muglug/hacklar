@@ -1,6 +1,6 @@
 namespace Illuminate\Support\Testing\Fakes;
 
-use namespace Lara;
+use namespace Hacklar;
 final class EventFake<T> extends \Illuminate\Events\Dispatcher<T> {
     private vec<T> $recorded = vec[];
     public function __construct(
@@ -9,7 +9,7 @@ final class EventFake<T> extends \Illuminate\Events\Dispatcher<T> {
     <<__Override>>
     public async function dispatchResponses(
         T $event,
-        ?\Lara\Transaction $tx = null,
+        ?\Hacklar\Transaction $tx = null,
     ): Awaitable<vec<mixed>> {
         if ($this->record($event)) return vec[];
         return await parent::dispatchResponses($event, $tx);
@@ -17,7 +17,7 @@ final class EventFake<T> extends \Illuminate\Events\Dispatcher<T> {
     <<__Override>>
     public async function until(
         T $event,
-        ?\Lara\Transaction $tx = null,
+        ?\Hacklar\Transaction $tx = null,
     ): Awaitable<mixed> {
         if ($this->record($event)) return null;
         return await parent::until($event, $tx);

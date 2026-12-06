@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\OS;
 type RedisMessage =
@@ -20,7 +20,7 @@ final class RedisSubscription {
         $this->connection->close();
     }
 
-    public async function next(): Awaitable<?\Lara\RedisMessage> {
+    public async function next(): Awaitable<?\Hacklar\RedisMessage> {
         invariant(
             !$this->reading,
             'Redis subscription already has a pending read',

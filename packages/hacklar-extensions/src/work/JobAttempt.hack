@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Math, Vec};
 type JobOptions = shape(
@@ -12,26 +12,29 @@ type JobOptions = shape(
 );
 
 type JobFailedHandler = (function(
-    \Lara\JobAttempt,
+    \Hacklar\JobAttempt,
     string,
     \Throwable,
 ): Awaitable<void>);
-type ManagedJobHandler = (function(\Lara\JobAttempt, string): Awaitable<void>);
-type JobAttemptMiddleware = (function(
-    \Lara\JobAttempt,
+type ManagedJobHandler = (function(
+    \Hacklar\JobAttempt,
     string,
-    \Lara\ManagedJobHandler,
 ): Awaitable<void>);
-type TypedJobHandler<T> = (function(\Lara\JobAttempt, T): Awaitable<void>);
+type JobAttemptMiddleware = (function(
+    \Hacklar\JobAttempt,
+    string,
+    \Hacklar\ManagedJobHandler,
+): Awaitable<void>);
+type TypedJobHandler<T> = (function(\Hacklar\JobAttempt, T): Awaitable<void>);
 type TypedJobFailed<T> = (function(
-    \Lara\JobAttempt,
+    \Hacklar\JobAttempt,
     T,
     \Throwable,
 ): Awaitable<void>);
 type TypedJobMiddleware<T> = (function(
-    \Lara\JobAttempt,
+    \Hacklar\JobAttempt,
     T,
-    \Lara\TypedJobHandler<T>,
+    \Hacklar\TypedJobHandler<T>,
 ): Awaitable<void>);
 
 enum JobAttemptStatus: string {
@@ -42,18 +45,18 @@ enum JobAttemptStatus: string {
 }
 
 type JobAttemptResult = shape(
-    'status' => \Lara\JobAttemptStatus,
+    'status' => \Hacklar\JobAttemptStatus,
     ?'delay' => int,
     ?'failure' => \Throwable,
 );
 type BatchChanges = shape(
-    'entries' => vec<\Lara\GroupEntry>,
-    'steps' => vec<\Lara\GroupStep>,
+    'entries' => vec<\Hacklar\GroupEntry>,
+    'steps' => vec<\Hacklar\GroupStep>,
     'cancel' => bool,
 );
 type ChainChanges = shape(
-    'prepend' => vec<\Lara\GroupStep>,
-    'append' => vec<\Lara\GroupStep>,
+    'prepend' => vec<\Hacklar\GroupStep>,
+    'append' => vec<\Hacklar\GroupStep>,
 );
 
 final class FailJob extends \RuntimeException {}
@@ -63,10 +66,10 @@ final class JobAttemptsExhausted extends \RuntimeException {}
 
 final class JobAttempt {
     private ?int $deadline = null;
-    private vec<\Lara\GroupStep> $batchSteps = vec[];
+    private vec<\Hacklar\GroupStep> $batchSteps = vec[];
     private bool $batchCancelled = false;
-    private vec<\Lara\GroupStep> $chainPrepend = vec[];
-    private vec<\Lara\GroupStep> $chainAppend = vec[];
+    private vec<\Hacklar\GroupStep> $chainPrepend = vec[];
+    private vec<\Hacklar\GroupStep> $chainAppend = vec[];
 
     public function __construct(
         public string $id,
@@ -74,7 +77,7 @@ final class JobAttempt {
         public string $queue,
         public int $number,
         public string $connection = 'database',
-        public ?\Lara\Transaction $transaction = null,
+        public ?\Hacklar\Transaction $transaction = null,
         private ?string $batch = null,
         private ?string $chain = null,
         private bool $standalone = false,
@@ -88,12 +91,12 @@ final class JobAttempt {
         return $this->chain;
     }
 
-    public function prependToChain(vec<\Lara\GroupStep> $steps): void {
+    public function prependToChain(vec<\Hacklar\GroupStep> $steps): void {
         $this->requireChainSupport();
         $this->chainPrepend = Vec\concat($steps, $this->chainPrepend);
     }
 
-    public function appendToChain(vec<\Lara\GroupStep> $steps): void {
+    public function appendToChain(vec<\Hacklar\GroupStep> $steps): void {
         $this->requireChainSupport();
         $this->chainAppend = Vec\concat($this->chainAppend, $steps);
     }
@@ -107,26 +110,26 @@ final class JobAttempt {
         );
     }
 
-    public function chainChanges(): \Lara\ChainChanges {
+    public function chainChanges(): \Hacklar\ChainChanges {
         return shape(
             'prepend' => $this->chainPrepend,
             'append' => $this->chainAppend,
         );
     }
 
-    public function standaloneSteps(): vec<\Lara\GroupStep> {
+    public function standaloneSteps(): vec<\Hacklar\GroupStep> {
         return $this->standalone
             ? Vec\concat($this->chainPrepend, $this->chainAppend)
             : vec[];
     }
 
-    public function addToBatch(vec<\Lara\GroupEntry> $entries): void {
+    public function addToBatch(vec<\Hacklar\GroupEntry> $entries): void {
         $this->addStepsToBatch(
             Vec\map($entries, $entry ==> shape('job' => $entry)),
         );
     }
 
-    public function addStepsToBatch(vec<\Lara\GroupStep> $steps): void {
+    public function addStepsToBatch(vec<\Hacklar\GroupStep> $steps): void {
         invariant($this->batchId() is nonnull, 'The job has no batch');
         $this->batchSteps = Vec\concat($this->batchSteps, $steps);
     }
@@ -136,7 +139,7 @@ final class JobAttempt {
         $this->batchCancelled = true;
     }
 
-    public function batchChanges(): \Lara\BatchChanges {
+    public function batchChanges(): \Hacklar\BatchChanges {
         $entries = vec[];
         foreach ($this->batchSteps as $step) {
             $entry = $step['job'] ?? null;
@@ -164,7 +167,7 @@ final class JobAttempt {
             $deadline is nonnull &&
             \clock_gettime_ns(\CLOCK_MONOTONIC) >= $deadline
         )
-            throw new \Lara\JobTimeout('Job deadline exceeded');
+            throw new \Hacklar\JobTimeout('Job deadline exceeded');
     }
 
     public async function pause(int $milliseconds): Awaitable<void> {
@@ -188,19 +191,19 @@ final class JobAttempt {
 
 abstract final class JobLocks {
     public static function withoutOverlapping(
-        \Lara\LockBackend $backend,
+        \Hacklar\LockBackend $backend,
         (function(string): string) $key,
         int $expires,
         ?int $releaseAfter = null,
-    ): \Lara\JobAttemptMiddleware {
+    ): \Hacklar\JobAttemptMiddleware {
         invariant(
             $expires > 0 && ($releaseAfter is null || $releaseAfter >= 0),
             'Invalid overlap lock duration',
         );
         return async (
-            \Lara\JobAttempt $attempt,
+            \Hacklar\JobAttempt $attempt,
             string $payload,
-            \Lara\ManagedJobHandler $next,
+            \Hacklar\ManagedJobHandler $next,
         ) ==> {
             $lock = await \Illuminate\Cache\Lock::acquire(
                 $backend,
@@ -208,8 +211,8 @@ abstract final class JobLocks {
                 $expires,
             );
             if ($lock is null) {
-                if ($releaseAfter is null) throw new \Lara\DeleteJob();
-                throw new \Lara\ReleaseJob($releaseAfter);
+                if ($releaseAfter is null) throw new \Hacklar\DeleteJob();
+                throw new \Hacklar\ReleaseJob($releaseAfter);
             }
             try {
                 await $next($attempt, $payload);
@@ -229,7 +232,7 @@ final class JobPolicy {
     public ?string $queue;
     private vec<int> $backoff;
 
-    public function __construct(\Lara\JobOptions $options) {
+    public function __construct(\Hacklar\JobOptions $options) {
         $this->tries = $options['tries'] ?? 3;
         $this->timeoutMs = $options['timeout_ms'] ?? null;
         $this->retryFor = $options['retry_for'] ?? null;
@@ -238,7 +241,7 @@ final class JobPolicy {
             $options['fail_when_missing_models'] ?? true;
         $this->queue = $options['queue'] ?? null;
         if ($this->queue is nonnull)
-            \Lara\JobQueue::validateQueue($this->queue);
+            \Hacklar\JobQueue::validateQueue($this->queue);
         $this->backoff = $options['backoff'] ?? vec[];
         invariant(
             $this->tries > 0 &&

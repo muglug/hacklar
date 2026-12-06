@@ -1,10 +1,10 @@
 namespace App\Migrations;
 
-use namespace Lara;
+use namespace Hacklar;
 
-function m_045_job_group_order(Lara\Dialect $_dialect): vec<Lara\Sql> {
+function m_045_job_group_order(Hacklar\Dialect $_dialect): vec<Hacklar\Sql> {
     return vec[
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'ALTER TABLE lara_job_items ADD COLUMN chain_order BIGINT',
         ),
     ];

@@ -1,6 +1,6 @@
-namespace Lara\Testing;
+namespace Hacklar\Testing;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace HH\Lib\IO;
 type SentRequest = shape(
     'method' => string,
@@ -10,22 +10,22 @@ type SentRequest = shape(
 );
 
 final class FakeHttpClient
-    implements \Lara\HttpClient, \Lara\StreamingHttpClient {
-    private vec<\Lara\Testing\SentRequest> $sent = vec[];
+    implements \Hacklar\HttpClient, \Hacklar\StreamingHttpClient {
+    private vec<\Hacklar\Testing\SentRequest> $sent = vec[];
     public function __construct(
         private (function(
-            \Lara\Testing\SentRequest,
-        ): \Lara\ClientResponse) $respond,
+            \Hacklar\Testing\SentRequest,
+        ): \Hacklar\ClientResponse) $respond,
         private ?(function(
-            \Lara\Testing\SentRequest,
-        ): \Lara\StreamResponse) $stream = null,
+            \Hacklar\Testing\SentRequest,
+        ): \Hacklar\StreamResponse) $stream = null,
     ) {}
     public async function request(
         string $method,
         string $url,
         dict<string, string> $headers,
         ?string $body,
-    ): Awaitable<\Lara\ClientResponse> {
+    ): Awaitable<\Hacklar\ClientResponse> {
         return ($this->respond)($this->record($method, $url, $headers, $body));
     }
     public async function open(
@@ -33,7 +33,7 @@ final class FakeHttpClient
         string $url,
         dict<string, string> $headers,
         ?string $body,
-    ): Awaitable<\Lara\StreamResponse> {
+    ): Awaitable<\Hacklar\StreamResponse> {
         $stream = $this->stream;
         if ($stream is nonnull)
             return $stream($this->record($method, $url, $headers, $body));
@@ -49,7 +49,7 @@ final class FakeHttpClient
         string $url,
         dict<string, string> $headers,
         ?string $body,
-    ): \Lara\Testing\SentRequest {
+    ): \Hacklar\Testing\SentRequest {
         $request = shape(
             'method' => $method,
             'url' => $url,
@@ -59,7 +59,7 @@ final class FakeHttpClient
         $this->sent[] = $request;
         return $request;
     }
-    public function sent(): vec<\Lara\Testing\SentRequest> {
+    public function sent(): vec<\Hacklar\Testing\SentRequest> {
         return $this->sent;
     }
 }

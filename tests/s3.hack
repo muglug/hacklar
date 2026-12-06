@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function s3_tests(): Awaitable<void> {
@@ -54,7 +54,7 @@ async function s3_tests(): Awaitable<void> {
         ) is null,
         'Cloud replacement removes local mount',
     );
-    $cloudName = 'cloud-test-'.Lara\Identifiers::uuid4();
+    $cloudName = 'cloud-test-'.Hacklar\Identifiers::uuid4();
     $default = $cloud->get();
     try {
         await $default->write($cloudName, 'Cloud disk works');
@@ -65,7 +65,7 @@ async function s3_tests(): Awaitable<void> {
     } finally {
         await $default->delete($cloudName);
     }
-    $virtualHttp = new Lara\Testing\FakeHttpClient(
+    $virtualHttp = new Hacklar\Testing\FakeHttpClient(
         $_ ==> shape('status' => 200, 'body' => '<CopyObjectResult/>'),
     );
     $virtual = new \Illuminate\Filesystem\AwsS3V3Adapter(
@@ -115,7 +115,7 @@ async function s3_tests(): Awaitable<void> {
                 8500000,
             );
             invariant_violation('Multipart size limit not enforced');
-        } catch (Lara\HttpError $error) {
+        } catch (Hacklar\HttpError $error) {
             invariant(
                 $error->status === 413,
                 'Multipart upload enforces the size limit',
@@ -176,7 +176,7 @@ async function s3_tests(): Awaitable<void> {
             \json_encode($listing) as string,
         );
         try {
-            await Lara\FileTransfer::copy($disk, $key, $disk, $key.'.copy');
+            await Hacklar\FileTransfer::copy($disk, $key, $disk, $key.'.copy');
             invariant(
                 await $disk->read($key.'.copy') === $bytes,
                 'S3 server-side copy',
@@ -184,7 +184,7 @@ async function s3_tests(): Awaitable<void> {
         } finally {
             await $disk->delete($key.'.copy');
         }
-        $http = new Lara\CurlClient();
+        $http = new Hacklar\CurlClient();
         $get = await $http->request(
             'GET',
             await $direct->temporaryUrl($key, 'GET', 180),

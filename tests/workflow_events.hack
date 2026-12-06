@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace HH\Lib\{C, Str};
 
 final class WorkflowEventObservations {
@@ -14,9 +14,9 @@ async function workflow_events_test(): Awaitable<void> {
     $context = new \Illuminate\Log\Context\Repository();
     $context->set('tenant', 'north');
     $context->set('internal', 'hidden tenant detail', true);
-    $run = new Lara\WorkflowRunInfo('run-9', 'users.onboard', 2, $context);
-    $events = new Lara\WorkflowEvents(new \Illuminate\Log\Logger(
-        Lara\LogLevel::ERROR,
+    $run = new Hacklar\WorkflowRunInfo('run-9', 'users.onboard', 2, $context);
+    $events = new Hacklar\WorkflowEvents(new \Illuminate\Log\Logger(
+        Hacklar\LogLevel::ERROR,
         $line ==> {
             $observations->messages[] = $line;
             throw new \RuntimeException('Logger unavailable');

@@ -1,9 +1,9 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{Str, Vec};
 
 use namespace App\Models;
-use namespace Lara;
+use namespace Hacklar;
 use type Illuminate\Foundation\Application;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Pagination\{Cursor, CursorPaginator, Paginator};
@@ -15,30 +15,30 @@ function check(bool $ok, string $message): void {
 async function integration(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    await $db->execute(Lara\Sql::raw(
+    await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE lara_accounts (id CHAR(64) PRIMARY KEY, password_hash VARCHAR(255), token_hash CHAR(64), expires BIGINT)',
     ));
-    await $db->execute(Lara\Sql::raw(
+    await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE lara_sessions (id CHAR(64) PRIMARY KEY, identity_hash CHAR(64) NOT NULL, principal TEXT NOT NULL, csrf CHAR(64) NOT NULL, expires BIGINT NOT NULL)',
     ));
-    await $db->execute(Lara\Sql::raw(
+    await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE lara_remember (id CHAR(64) PRIMARY KEY, session_id CHAR(64) NOT NULL UNIQUE, salt CHAR(32) NOT NULL, identity_hash CHAR(64) NOT NULL, principal TEXT NOT NULL, expires BIGINT NOT NULL)',
     ));
-    await $db->execute(Lara\Sql::raw(
+    await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE lara_account_email_changes (id CHAR(64) PRIMARY KEY, email_hash CHAR(64) NOT NULL, token_hash CHAR(64) NOT NULL, expires BIGINT NOT NULL)',
     ));
-    await $db->execute(Lara\Sql::raw(
+    await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE lara_api_tokens (id CHAR(32) PRIMARY KEY, principal TEXT NOT NULL)',
     ));
-    await $db->execute(Lara\Sql::raw(
+    await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE lara_session_data (id CHAR(64) PRIMARY KEY, revision CHAR(32) NOT NULL, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
     ));
-    $accounts = new Lara\Accounts($db);
+    $accounts = new Hacklar\Accounts($db);
     $email = 'new@example.org';
-    $verify = await $accounts->issue(Lara\AccountAction::VERIFY, $email);
+    $verify = await $accounts->issue(Hacklar\AccountAction::VERIFY, $email);
     invariant($verify is nonnull, 'New account receives code');
     await $accounts->finish(
-        Lara\AccountAction::VERIFY,
+        Hacklar\AccountAction::VERIFY,
         $email,
         $verify,
         'original fixture password',
@@ -54,8 +54,8 @@ async function integration(
         new \Illuminate\Hashing\BcryptHasher(dict['rounds' => 4])
     )->make('original fixture password');
     await $db->execute(
-        Lara\Sql::raw('UPDATE lara_accounts SET password_hash = ')->then(
-            Lara\Sql::value($obsolete),
+        Hacklar\Sql::raw('UPDATE lara_accounts SET password_hash = ')->then(
+            Hacklar\Sql::value($obsolete),
         ),
     );
     await $accounts->login(
@@ -65,30 +65,30 @@ async function integration(
     );
     $changed = (
         await $db->execute(
-            Lara\Sql::raw('SELECT password_hash FROM lara_accounts'),
+            Hacklar\Sql::raw('SELECT password_hash FROM lara_accounts'),
         )
     )['rows'][0];
     check(
-        !\Lara\Hashing::configured()->needsRehash(
+        !\Hacklar\Hashing::configured()->needsRehash(
             ($changed['password_hash'] ?? null) as string,
         ),
         'Rehashed after login',
     );
     $devices =
-        await $db->execute(Lara\Sql::raw('SELECT id FROM lara_remember'));
+        await $db->execute(Hacklar\Sql::raw('SELECT id FROM lara_remember'));
     check($devices['rows'] === vec[], 'Rehash revokes other devices');
-    $reset = await $accounts->issue(Lara\AccountAction::RESET, $email);
+    $reset = await $accounts->issue(Hacklar\AccountAction::RESET, $email);
     await $accounts->finish(
-        Lara\AccountAction::RESET,
+        Hacklar\AccountAction::RESET,
         $email,
         $reset,
         'replacement fixture password',
     );
     $remaining = await $db->execute(
-        Lara\Sql::raw('SELECT COUNT(*) AS total FROM lara_sessions'),
+        Hacklar\Sql::raw('SELECT COUNT(*) AS total FROM lara_sessions'),
     );
     check(
-        Lara\Value::integer($remaining['rows'][0]['total'] ?? null) === 0,
+        Hacklar\Value::integer($remaining['rows'][0]['total'] ?? null) === 0,
         'Password reset invalidates sessions',
     );
     $current = await $accounts->login(
@@ -97,7 +97,7 @@ async function integration(
         'replacement fixture password',
     );
     $cookie = session_request($current)->cookies;
-    $csrf = (Lara\Testing\Client::jsonObject($current)['csrf'] ?? null)
+    $csrf = (Hacklar\Testing\Client::jsonObject($current)['csrf'] ?? null)
         as string;
     $request = new \Illuminate\Http\Request(
         'POST',
@@ -129,11 +129,11 @@ async function integration(
         'Email change moves verified ownership and rotates session',
     );
     // A temporary table shadows any application table on the test connection.
-    await $db->execute(Lara\Sql::raw('CREATE TEMPORARY TABLE users (
+    await $db->execute(Hacklar\Sql::raw('CREATE TEMPORARY TABLE users (
     id BIGINT NOT NULL PRIMARY KEY, name VARCHAR(120) NOT NULL, email VARCHAR(255) NOT NULL UNIQUE,
     bio TEXT, score INTEGER NOT NULL DEFAULT 0
   )'));
-    await $db->execute(Lara\Sql::raw('CREATE TEMPORARY TABLE posts (
+    await $db->execute(Hacklar\Sql::raw('CREATE TEMPORARY TABLE posts (
     id BIGINT NOT NULL PRIMARY KEY, user_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, rating DOUBLE, metadata JSON
   )'));
     $alice =
@@ -209,7 +209,7 @@ async function integration(
         if ($old['score'] === 0) throw new \DomainException('Needs review');
     });
     $records->listen(async ($_, $event, $old, $new) ==> {
-        if ($event === Lara\RecordEvent::UPDATED) {
+        if ($event === Hacklar\RecordEvent::UPDATED) {
             invariant($old is nonnull && $new is nonnull, 'Update snapshots');
             if ($new['name'] === 'veto') throw new \DomainException('Rejected');
         }
@@ -268,12 +268,12 @@ async function integration(
     $report = (
         new \Illuminate\Database\Query\Builder(
             'users',
-            vec[$owner, Lara\Sql::raw('COUNT(posts.id) AS post_count')],
+            vec[$owner, Hacklar\Sql::raw('COUNT(posts.id) AS post_count')],
         )
     )
         ->join(
             'posts',
-            $owner->then(Lara\Sql::raw(' = '))
+            $owner->then(Hacklar\Sql::raw(' = '))
                 ->then(\Illuminate\Database\Query\Builder::column(
                     'posts',
                     'user_id',
@@ -281,25 +281,30 @@ async function integration(
             true,
         )
         ->groupBy($owner)
-        ->having(Lara\Sql::raw('COUNT(posts.id) > 0'));
-    await $db->execute(Lara\Sql::raw(
+        ->having(Hacklar\Sql::raw('COUNT(posts.id) > 0'));
+    await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE archived_users (id BIGINT PRIMARY KEY)',
     ));
-    await $db->execute(Lara\Sql::raw('INSERT INTO archived_users VALUES (2)'));
+    await $db->execute(
+        Hacklar\Sql::raw('INSERT INTO archived_users VALUES (2)'),
+    );
     $extra = (
         new \Illuminate\Database\Query\Builder(
             'archived_users',
-            vec[Lara\Sql::identifier('id'), Lara\Sql::raw('0 AS post_count')],
+            vec[
+                Hacklar\Sql::identifier('id'),
+                Hacklar\Sql::raw('0 AS post_count'),
+            ],
         )
     )
-        ->where(Lara\Sql::compare('id', Lara\Comparison::EQ, 2));
+        ->where(Hacklar\Sql::compare('id', Hacklar\Comparison::EQ, 2));
     $summary = await (clone $report)->union($extra, true)
-        ->orderBy(Lara\Sql::identifier('id'))
+        ->orderBy(Hacklar\Sql::identifier('id'))
         ->get($db);
     check(
         \HH\Lib\C\count($summary) === 2 &&
-            Lara\Value::integer($summary[0]['post_count'] ?? null) === 1 &&
-            Lara\Value::integer($summary[1]['id'] ?? null) === 2,
+            Hacklar\Value::integer($summary[0]['post_count'] ?? null) === 1 &&
+            Hacklar\Value::integer($summary[1]['id'] ?? null) === 2,
         'Joined, grouped and unioned report',
     );
     $postModel = await Models\Posts::find($db, 21);
@@ -308,7 +313,7 @@ async function integration(
         $postModel is nonnull && $member is nonnull,
         'Expected both related models',
     );
-    await $db->execute(Lara\Sql::raw(
+    await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE follows (follower_id BIGINT NOT NULL, followed_id BIGINT NOT NULL, PRIMARY KEY (follower_id,followed_id))',
     ));
     $link = shape('follower_id' => 1, 'followed_id' => 2);
@@ -380,7 +385,7 @@ async function integration(
         'Batch belongs-to returns an attached author',
     );
     $byRating = Models\Posts::query($db)->where(#rating, 1.25)
-        ->where(#rating, null, \Lara\Comparison::NE)
+        ->where(#rating, null, \Hacklar\Comparison::NE)
         ->whereBetween(#rating, 1.0, 2.0)
         ->whereIn(#rating, vec[null, 1.25]);
     $ratingSql = (clone $byRating)->toSql();
@@ -526,7 +531,7 @@ async function integration(
             $none->toSql()->bindings() === vec[99],
         'Empty length-aware pagination stops after the count',
     );
-    $legacyPage = await Lara\EloquentRows::paginate(
+    $legacyPage = await Hacklar\EloquentRows::paginate(
         Models\Users::query($db)->orderBy(#id),
         $user ==> $user->toRow(),
         2,
@@ -538,7 +543,7 @@ async function integration(
             $legacyPage['last_page'] === 2,
         'The extension still exposes explicit row pages',
     );
-    $nav = new Lara\Pagination(
+    $nav = new Hacklar\Pagination(
         new \Illuminate\Http\Request(
             'GET',
             '/users',
@@ -574,7 +579,7 @@ async function integration(
             $simple->nextPageUrl() is null,
         'Simple pagination resolves the named page and builds links with appends',
     );
-    $legacySimple = await Lara\EloquentRows::simplePaginate(
+    $legacySimple = await Hacklar\EloquentRows::simplePaginate(
         Models\Users::query($db)->orderBy(#id),
         $user ==> $user->toRow(),
         2,
@@ -617,16 +622,17 @@ async function integration(
             $next->pointsToNextItems(),
         'Cursor pagination defaults to primary-key ordering',
     );
-    $legacyOrder = dict['id' => Lara\Direction::ASC];
-    $legacyToken = Lara\Pagination::token(dict['id' => 2], $legacyOrder, false);
-    $legacyCursor = await Lara\EloquentRows::cursorPaginate(
+    $legacyOrder = dict['id' => Hacklar\Direction::ASC];
+    $legacyToken =
+        Hacklar\Pagination::token(dict['id' => 2], $legacyOrder, false);
+    $legacyCursor = await Hacklar\EloquentRows::cursorPaginate(
         Models\Users::query($db),
         $user ==> $user->toRow(),
         2,
         $legacyToken,
     );
     check(
-        Lara\Pagination::decode($legacyToken, $legacyOrder) ===
+        Hacklar\Pagination::decode($legacyToken, $legacyOrder) ===
             tuple(false, vec[2]) &&
             $legacyCursor['data'][0]['id'] === 3 &&
             $legacyCursor['previous_cursor'] is nonnull &&
@@ -634,7 +640,7 @@ async function integration(
         'Previously issued tokens remain valid for explicit row cursor pages',
     );
     $ordered =
-        (clone $users)->orderBy(#name)->orderBy(#id, Lara\Direction::DESC);
+        (clone $users)->orderBy(#name)->orderBy(#id, Hacklar\Direction::DESC);
     $first = await (clone $ordered)->cursorPaginate(2, 'position');
     $forward = $first->nextCursor();
     invariant($forward is nonnull, 'Expected a forward cursor');
@@ -701,7 +707,7 @@ async function integration(
         ->anyOf(
             $q ==> (clone $q)->whereLike(#name, 'Tw%')->where(#name, 'Three'),
         )
-        ->orderBy(#id, Lara\Direction::DESC);
+        ->orderBy(#id, Hacklar\Direction::DESC);
     $sql = (clone $branch)->limit(1)->toSql();
     check(
         (clone $sql)->bindings() === vec[2, 3, 0, 5, 'Tw%', 'Three', 1] &&
@@ -726,8 +732,8 @@ async function integration(
         'Bound value',
     );
     check(
-        await (clone $users)->where(#name, 'Two', \Lara\Comparison::NE)
-            ->where(#id, 3, \Lara\Comparison::LT)
+        await (clone $users)->where(#name, 'Two', \Hacklar\Comparison::NE)
+            ->where(#id, 3, \Hacklar\Comparison::LT)
             ->count() ===
             1,
         'Comparison',
@@ -825,7 +831,7 @@ async function integration(
     concurrent {
         $affected = await $db->transaction(async $tx ==> {
             $q = Models\Users::query($tx)->where(#id, 2);
-            if ($tx->dialect() === Lara\Dialect::MYSQL) {
+            if ($tx->dialect() === Hacklar\Dialect::MYSQL) {
                 check(
                     await (clone $q)->lockForUpdate()->first() is nonnull,
                     'Locking read',
@@ -842,15 +848,15 @@ async function integration(
     );
     $large = Str\repeat("a?%b'", 10000);
     $echo = await $db->execute(
-        Lara\Sql::raw('SELECT ')->then(Lara\Sql::value($large))
-            ->then(Lara\Sql::raw(' AS payload')),
+        Hacklar\Sql::raw('SELECT ')->then(Hacklar\Sql::value($large))
+            ->then(Hacklar\Sql::raw(' AS payload')),
     );
     check(
         ($echo['rows'][0]['payload'] ?? null) === $large,
         'Large bound value round trip',
     );
-    if ($db->dialect() === Lara\Dialect::MYSQL) {
-        $query = $db->execute(Lara\Sql::raw('SELECT SLEEP(0.12)'));
+    if ($db->dialect() === Hacklar\Dialect::MYSQL) {
+        $query = $db->execute(Hacklar\Sql::raw('SELECT SLEEP(0.12)'));
         await \HH\Asio\usleep(10000);
         check(
             !\HH\Asio\has_finished($query),
@@ -899,7 +905,7 @@ async function integration(
     }
 }
 
-async function request_pagination(Lara\Executor $db): Awaitable<void> {
+async function request_pagination(Hacklar\Executor $db): Awaitable<void> {
     $entered = new \HH\Lib\Ref(0);
     $app = Application::configure()->withRouting(($router, $_services) ==> {
         $handler = async $_request ==> {
@@ -940,7 +946,7 @@ async function request_pagination(Lara\Executor $db): Awaitable<void> {
     check(
         $leftResponse->status === 200 &&
             $rightResponse->status === 200 &&
-            Lara\Testing\Client::jsonObject($leftResponse) ===
+            Hacklar\Testing\Client::jsonObject($leftResponse) ===
                 dict[
                     'page' => 2,
                     'offset_id' => 2,
@@ -952,7 +958,7 @@ async function request_pagination(Lara\Executor $db): Awaitable<void> {
                     'cursor_url' =>
                         '/request-pages/left?p=2&filter=left%20%26%20blue',
                 ] &&
-            Lara\Testing\Client::jsonObject($rightResponse) ===
+            Hacklar\Testing\Client::jsonObject($rightResponse) ===
                 dict[
                     'page' => 3,
                     'offset_id' => 3,
@@ -969,7 +975,7 @@ async function request_pagination(Lara\Executor $db): Awaitable<void> {
     $invalid = new Request('GET', '/request-pages/left');
     $invalid->query = dict['p' => vec['3'], 'position' => 'invalid!'];
     $defaultResponse = await $app->handle($invalid);
-    $default = Lara\Testing\Client::jsonObject($defaultResponse);
+    $default = Hacklar\Testing\Client::jsonObject($defaultResponse);
     check(
         ($default['page'] ?? null) === 1 &&
             ($default['offset_id'] ?? null) === 1 &&
@@ -982,7 +988,8 @@ async function request_pagination(Lara\Executor $db): Awaitable<void> {
     CursorPaginator::currentCursorResolver($_name ==> null);
     Paginator::queryStringResolver(() ==> dict['sort' => 'custom']);
     try {
-        $override = Lara\Testing\Client::jsonObject(await $app->handle($right));
+        $override =
+            Hacklar\Testing\Client::jsonObject(await $app->handle($right));
         check(
             $override ===
                 dict[
@@ -1014,7 +1021,7 @@ async function request_pagination(Lara\Executor $db): Awaitable<void> {
 async function morph_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    await $db->execute(Lara\Sql::raw(
+    await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE notes (id BIGINT NOT NULL PRIMARY KEY, body VARCHAR(255) NOT NULL, subject_type VARCHAR(40), subject_id BIGINT, CHECK ((subject_type IS NULL) = (subject_id IS NULL)))',
     ));
     check(
@@ -1104,7 +1111,7 @@ async function morph_contract(
         $db,
         vec[$author, $user],
         Models\PostsFields#rating,
-        $query ==> (clone $query)->where(#id, 2, \Lara\Comparison::GT),
+        $query ==> (clone $query)->where(#id, 2, \Hacklar\Comparison::GT),
     );
     $author_stats = $stats[1] ?? null;
     $user_stats = $stats[2] ?? null;
@@ -1267,7 +1274,7 @@ async function morph_contract(
     });
     check($ids->value === vec[1, 2, 3, 4], 'All notes in primary-key batches');
     check(
-        await Models\Notes::query($db)->where(#id, 0, \Lara\Comparison::GT)
+        await Models\Notes::query($db)->where(#id, 0, \Hacklar\Comparison::GT)
             ->delete() ===
             4,
         'Delete notes',
@@ -1281,7 +1288,7 @@ async function morph_links(
     Models\Posts $post,
     Models\Users $user,
 ): Awaitable<void> {
-    await $db->execute(Lara\Sql::raw(
+    await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE note_links (note_id BIGINT NOT NULL, linked_type VARCHAR(40) NOT NULL, linked_id BIGINT NOT NULL, PRIMARY KEY (note_id, linked_type, linked_id))',
     ));
     $existing =
@@ -1428,7 +1435,12 @@ async function json_query_contract(
     );
     check(
         await (clone $ordered)
-            ->whereJsonLength(#metadata, vec['codes'], Lara\Comparison::GT, 1)
+            ->whereJsonLength(
+                #metadata,
+                vec['codes'],
+                Hacklar\Comparison::GT,
+                1,
+            )
             ->pluck(#id) ===
             vec[2],
         'Array length filter',
@@ -1457,7 +1469,7 @@ async function json_query_contract(
     );
     check(
         await (clone $posts)->whereJsonIn(#metadata, vec['size'], vec[3, 10])
-            ->orderByJson(#metadata, vec['size'], Lara\Direction::DESC)
+            ->orderByJson(#metadata, vec['size'], Hacklar\Direction::DESC)
             ->orderBy(#id)
             ->pluck(#id) ===
             vec[22, 2],

@@ -1,6 +1,6 @@
 namespace Illuminate\Session;
 
-use type Lara\{SessionEntry, SessionStore};
+use type Hacklar\{SessionEntry, SessionStore};
 
 final class NullSessionHandler implements SessionStore {
     public function validateId(string $_id): bool {

@@ -1,7 +1,7 @@
-namespace Lara;
+namespace Hacklar;
 case type RecordConnection = \Illuminate\Database\Connection
-    | \Lara\Transaction
-    | \Lara\ReadWriteConnection;
+    | \Hacklar\Transaction
+    | \Hacklar\ReadWriteConnection;
 
 enum RecordEvent: string {
     CREATED = 'created';

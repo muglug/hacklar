@@ -3,10 +3,10 @@ namespace Illuminate\Console;
 use namespace HH\Lib\{C, IO, OS, Str, Vec};
 final class OutputStyle {
     private IO\BufferedReader $input;
-    private \Lara\SerialQueue $writes;
+    private \Hacklar\SerialQueue $writes;
     private \Illuminate\Support\Defer\DeferredCallbackCollection $deferred;
-    private ?\Lara\ConsoleProgress $progress = null;
-    private ?\Lara\TickScope $scope = null;
+    private ?\Hacklar\ConsoleProgress $progress = null;
+    private ?\Hacklar\TickScope $scope = null;
     private bool $drawn = false;
     private bool $scripted = false;
     public function __construct(
@@ -19,7 +19,7 @@ final class OutputStyle {
         private ?OS\FileDescriptor $terminalInput = null,
     ) {
         $this->input = new IO\BufferedReader($input);
-        $this->writes = new \Lara\SerialQueue();
+        $this->writes = new \Hacklar\SerialQueue();
         $this->deferred =
             new \Illuminate\Support\Defer\DeferredCallbackCollection();
     }
@@ -77,7 +77,7 @@ final class OutputStyle {
     ): \Illuminate\Support\Defer\DeferredCallbackCollection {
         return $this->deferred;
     }
-    public function withScope(\Lara\TickScope $scope): this {
+    public function withScope(\Hacklar\TickScope $scope): this {
         $next = clone $this;
         $next->scope = $scope;
         return $next;
@@ -138,12 +138,12 @@ final class OutputStyle {
     private async function beginProgress(
         ?int $total,
         string $label,
-    ): Awaitable<\Lara\ConsoleProgress> {
+    ): Awaitable<\Hacklar\ConsoleProgress> {
         invariant(
             $this->progress is null,
             'A progress display is already active',
         );
-        $progress = new \Lara\ConsoleProgress(
+        $progress = new \Hacklar\ConsoleProgress(
             $total,
             $label,
             () ==> $this->redrawProgress(),
@@ -157,18 +157,20 @@ final class OutputStyle {
     public function progress(
         int $total,
         string $label,
-    ): Awaitable<\Lara\ConsoleProgress> {
+    ): Awaitable<\Hacklar\ConsoleProgress> {
         return $this->beginProgress($total, $label);
     }
 
-    public function spinner(string $label): Awaitable<\Lara\ConsoleProgress> {
+    public function spinner(
+        string $label,
+    ): Awaitable<\Hacklar\ConsoleProgress> {
         return $this->beginProgress(null, $label);
     }
 
     public async function progressEach<T>(
         vec<T> $items,
         string $label,
-        (function(T, \Lara\ConsoleProgress): Awaitable<void>) $work,
+        (function(T, \Hacklar\ConsoleProgress): Awaitable<void>) $work,
     ): Awaitable<void> {
         $display = await $this->progress(C\count($items), $label);
         try {
@@ -188,7 +190,7 @@ final class OutputStyle {
         (function(): Awaitable<T>) $work,
     ): Awaitable<T> {
         $display = await $this->spinner($label);
-        $timer = new \Lara\TaskContext();
+        $timer = new \Hacklar\TaskContext();
         $animation = async {
             if (!$this->terminalOutput || $this->verbosity < 0) return;
             try {
@@ -196,7 +198,7 @@ final class OutputStyle {
                     await $timer->pause(90);
                     await $display->advance(0);
                 }
-            } catch (\Lara\TaskCancelled $_) {
+            } catch (\Hacklar\TaskCancelled $_) {
             }
         };
         $invocation = async {
@@ -239,10 +241,10 @@ final class OutputStyle {
             return await $this->prompt($question, $default, $validate, true);
         $terminal = $this->terminalInput;
         if ($terminal is null || !OS\isatty($terminal))
-            throw new \Lara\CommandUsageError(
+            throw new \Hacklar\CommandUsageError(
                 'A terminal is required to enter a secret',
             );
-        return await \Lara\TerminalSecret::read(
+        return await \Hacklar\TerminalSecret::read(
             $terminal,
             () ==> $this->prompt($question, $default, $validate, true),
         );
@@ -270,7 +272,7 @@ final class OutputStyle {
                     $line = await $this->readLine();
                 }
                 if ($line is null)
-                    throw new \Lara\CommandUsageError(
+                    throw new \Hacklar\CommandUsageError(
                         'Input ended at '.$question,
                     );
                 if ($line !== '') $answer = $line;
@@ -280,7 +282,7 @@ final class OutputStyle {
                 : ($validate is null ? null : $validate($answer));
             if ($error is null && $answer is nonnull) return $answer;
             if (!$this->interactive)
-                throw new \Lara\CommandUsageError(
+                throw new \Hacklar\CommandUsageError(
                     $question.' '.($error ?? 'Invalid answer'),
                 );
             await $this->error($error ?? 'Invalid answer');
@@ -306,7 +308,7 @@ final class OutputStyle {
                 ) throw $error;
             }
         }
-        throw new \Lara\ConsolePromptCancelled();
+        throw new \Hacklar\ConsolePromptCancelled();
     }
     public function choice(
         string $question,
@@ -323,7 +325,7 @@ final class OutputStyle {
     }
     public async function select<T as arraykey>(
         string $question,
-        vec<\Lara\ConsoleItem<T>> $items,
+        vec<\Hacklar\ConsoleItem<T>> $items,
         ?T $default = null,
     ): Awaitable<T> {
         return C\firstx(
@@ -339,7 +341,7 @@ final class OutputStyle {
 
     public function multiSelect<T as arraykey>(
         string $question,
-        vec<\Lara\ConsoleItem<T>> $items,
+        vec<\Hacklar\ConsoleItem<T>> $items,
         keyset<T> $defaults,
         bool $required,
     ): Awaitable<vec<T>> {
@@ -349,7 +351,7 @@ final class OutputStyle {
 
     private async function selectItems<T as arraykey>(
         string $question,
-        vec<\Lara\ConsoleItem<T>> $items,
+        vec<\Hacklar\ConsoleItem<T>> $items,
         keyset<T> $defaults,
         bool $multiple,
         bool $required,

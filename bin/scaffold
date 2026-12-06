@@ -10,7 +10,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "example"
 MANIFEST = APP / "extensions.hack"
-KINDS = {"job": ("Jobs", r"Lara\JobQueue"), "command": ("Commands", r"Illuminate\Console\Application")}
+KINDS = {"job": ("Jobs", r"Hacklar\JobQueue"), "command": ("Commands", r"Illuminate\Console\Application")}
 
 
 def format_settings():

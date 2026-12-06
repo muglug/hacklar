@@ -1,21 +1,21 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Str};
 final class TracedExecutor
-    implements \Lara\ReadExecutor, \Lara\TransactionAwareExecutor {
+    implements \Hacklar\ReadExecutor, \Hacklar\TransactionAwareExecutor {
     private function __construct(
-        private \Lara\Executor $db,
-        private \Lara\Span $parent,
+        private \Hacklar\Executor $db,
+        private \Hacklar\Span $parent,
     ) {}
 
     public static function wrap(
-        \Lara\Executor $db,
-        ?\Lara\Span $span,
-    ): \Lara\Executor {
-        return $span is null ? $db : new \Lara\TracedExecutor($db, $span);
+        \Hacklar\Executor $db,
+        ?\Hacklar\Span $span,
+    ): \Hacklar\Executor {
+        return $span is null ? $db : new \Hacklar\TracedExecutor($db, $span);
     }
 
-    public function dialect(): \Lara\Dialect {
+    public function dialect(): \Hacklar\Dialect {
         return $this->db->dialect();
     }
 
@@ -26,9 +26,9 @@ final class TracedExecutor
     }
 
     private async function query(
-        \Lara\Sql $sql,
+        \Hacklar\Sql $sql,
         bool $read,
-    ): Awaitable<\Lara\QueryResult> {
+    ): Awaitable<\Hacklar\QueryResult> {
         $verb =
             Str\uppercase(Str\split(Str\trim_left($sql->text()), ' ', 2)[0]);
         if (
@@ -49,7 +49,7 @@ final class TracedExecutor
         $success = false;
         try {
             $work = $read
-                ? \Lara\ReadWriteConnection::read($this->db, $sql)
+                ? \Hacklar\ReadWriteConnection::read($this->db, $sql)
                 : $this->db->execute($sql);
             $result = await $work;
             $success = true;
@@ -64,10 +64,12 @@ final class TracedExecutor
             );
         }
     }
-    public function execute(\Lara\Sql $sql): Awaitable<\Lara\QueryResult> {
+    public function execute(
+        \Hacklar\Sql $sql,
+    ): Awaitable<\Hacklar\QueryResult> {
         return $this->query($sql, false);
     }
-    public function select(\Lara\Sql $sql): Awaitable<\Lara\QueryResult> {
+    public function select(\Hacklar\Sql $sql): Awaitable<\Hacklar\QueryResult> {
         return $this->query($sql, true);
     }
 }

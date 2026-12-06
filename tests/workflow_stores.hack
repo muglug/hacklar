@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{File, Str};
-use namespace Lara;
+use namespace Hacklar;
 use type HH\Lib\Ref;
 
 final class AlternateWorkflowRollback extends \RuntimeException {}
@@ -63,7 +63,7 @@ async function in_process_memory_workflow_store(
             \App\migrations(),
         );
         $worker =
-            (new Lara\JobQueue($app, null, null, null, 'memory-workflows'))
+            (new Hacklar\JobQueue($app, null, null, null, 'memory-workflows'))
                 ->withWorkflowStore($memory, 'memory');
         $worker->workflowResult('memory.wait', async ($flow, $token) ==> {
             return await $flow->waitForToken($token);
@@ -80,17 +80,17 @@ async function in_process_memory_workflow_store(
         );
         assert_token_resume(
             await $worker->resumeWorkflow($token, 'in-memory value'),
-            Lara\WorkflowResumeStatus::DUE,
+            Hacklar\WorkflowResumeStatus::DUE,
             $id,
         );
         await drain_split_workflow_queue($worker);
-        $run = await Lara\WorkflowRuns::show($memory, $id);
+        $run = await Hacklar\WorkflowRuns::show($memory, $id);
         invariant(
             ($run['output'] ?? null) === 'in-memory value',
             'The same in-process store retains the completed output',
         );
         invariant(
-            await Lara\WorkflowRuns::find($app, $id) is null,
+            await Hacklar\WorkflowRuns::find($app, $id) is null,
             'The app database held only the queue delivery',
         );
     } finally {
@@ -120,12 +120,12 @@ async function split_store_queue_size(
     string $lane,
 ): Awaitable<int> {
     $data = await $db->execute(
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'SELECT COUNT(*) AS deliveries FROM lara_jobs WHERE queue_name = ',
         )
-            ->then(Lara\Sql::value($lane)),
+            ->then(Hacklar\Sql::value($lane)),
     );
-    return Lara\Value::integer($data['rows'][0]['deliveries'] ?? null);
+    return Hacklar\Value::integer($data['rows'][0]['deliveries'] ?? null);
 }
 
 async function alternate_workflow_store_contract(
@@ -135,9 +135,9 @@ async function alternate_workflow_store_contract(
     \Illuminate\Database\Connection $stateWorker,
 ): Awaitable<void> {
     $lane = 'alternate-workflows';
-    $producer = (new Lara\JobQueue($app, null, null, null, $lane))
+    $producer = (new Hacklar\JobQueue($app, null, null, null, $lane))
         ->withWorkflowStore($state, 'alternate');
-    $worker = (new Lara\JobQueue($appWorker, null, null, null, $lane))
+    $worker = (new Hacklar\JobQueue($appWorker, null, null, null, $lane))
         ->withWorkflowStore($stateWorker, 'alternate');
     $stepCalls = new Ref(0);
     $fail = new Ref(true);
@@ -145,7 +145,7 @@ async function alternate_workflow_store_contract(
         $queue->workflowResult('alternate.approval', async ($flow, $token) ==> {
             $result = await $flow->step('prepare', async $tx ==> {
                 $stepCalls->value++;
-                await Lara\WorkflowRuns::attributes(
+                await Hacklar\WorkflowRuns::attributes(
                     $tx,
                     $flow->id,
                     dict['database' => 'alternate'],
@@ -154,7 +154,7 @@ async function alternate_workflow_store_contract(
             });
             $answer = await $flow->waitForToken($token);
             if ($fail->value)
-                throw new Lara\PermanentStepFailure(
+                throw new Hacklar\PermanentStepFailure(
                     'Intentional split-store failure',
                 );
             return $result.'|'.$answer;
@@ -167,13 +167,13 @@ async function alternate_workflow_store_contract(
     await alternate_store_rollback($app, $state, $producer, $worker);
     $token = 'alternate approval token';
     $runId = await $producer->startWorkflow('alternate.approval', $token, null);
-    $run = await Lara\WorkflowRuns::find($state, $runId);
+    $run = await Hacklar\WorkflowRuns::find($state, $runId);
     invariant(
         ($run['state'] ?? null) === 'queued',
         'Starting commits the run to its named store',
     );
     invariant(
-        await Lara\WorkflowRuns::find($app, $runId) is null,
+        await Hacklar\WorkflowRuns::find($app, $runId) is null,
         'Queue DB has no workflow state',
     );
     invariant(
@@ -193,7 +193,7 @@ async function alternate_workflow_store_contract(
         'The workflow state store contains no physical job',
     );
 
-    $wrong = (new Lara\JobQueue($appWorker, null, null, null, $lane))
+    $wrong = (new Hacklar\JobQueue($appWorker, null, null, null, $lane))
         ->withWorkflowStore($stateWorker, 'different');
     $wrong->workflowResult('alternate.approval', async ($_flow, $_input) ==> {
         invariant_violation(
@@ -217,17 +217,19 @@ async function alternate_workflow_store_contract(
         'The producer finds the wait using a separate store connection',
     );
 
-    $waiting = await Lara\WorkflowRuns::show($state, $runId);
+    $waiting = await Hacklar\WorkflowRuns::show($state, $runId);
     invariant(
         ($waiting['state'] ?? null) === 'waiting' &&
             ($waiting['attributes'] ?? null) ===
                 dict['database' => 'alternate'],
         'The step transaction and wait persist in the configured store',
     );
-    $stateCheckpoints =
-        await $state->execute(Lara\Sql::raw('SELECT id FROM lara_checkpoints'));
-    $appCheckpoints =
-        await $app->execute(Lara\Sql::raw('SELECT id FROM lara_checkpoints'));
+    $stateCheckpoints = await $state->execute(
+        Hacklar\Sql::raw('SELECT id FROM lara_checkpoints'),
+    );
+    $appCheckpoints = await $app->execute(
+        Hacklar\Sql::raw('SELECT id FROM lara_checkpoints'),
+    );
     invariant(
         $stateCheckpoints['rows'] !== vec[] &&
             $appCheckpoints['rows'] === vec[],
@@ -236,11 +238,11 @@ async function alternate_workflow_store_contract(
 
     assert_token_resume(
         await $producer->resumeWorkflow($token, 'approved'),
-        Lara\WorkflowResumeStatus::DUE,
+        Hacklar\WorkflowResumeStatus::DUE,
         $runId,
     );
-    await expect_job_failure<Lara\PermanentStepFailure>($worker);
-    $failed = await Lara\WorkflowRuns::find($state, $runId);
+    await expect_job_failure<Hacklar\PermanentStepFailure>($worker);
+    $failed = await Hacklar\WorkflowRuns::find($state, $runId);
     invariant(
         ($failed['state'] ?? null) === 'failed',
         'The failure settles the alternate-store run',
@@ -251,20 +253,20 @@ async function alternate_workflow_store_contract(
         'Operator retry finds the failed run in its configured store',
     );
     await drain_split_workflow_queue($worker);
-    $done = await Lara\WorkflowRuns::show($state, $runId);
+    $done = await Hacklar\WorkflowRuns::show($state, $runId);
     invariant(
         ($done['output'] ?? null) === 'prepared|approved' &&
             $stepCalls->value === 1,
         'Retry reads the same stored value and keeps the committed step checkpoint',
     );
     invariant(
-        await Lara\WorkflowRuns::find($app, $runId) is null,
+        await Hacklar\WorkflowRuns::find($app, $runId) is null,
         'Retry never moves the workflow to the queue database',
     );
 
     await alternate_store_recovery($app, $state, $producer, $worker);
     await alternate_store_cancel_and_prune($state, $producer, $worker);
-    if ($state->dialect() === Lara\Dialect::SQLITE) {
+    if ($state->dialect() === Hacklar\Dialect::SQLITE) {
         await alternate_store_relay_after_ack_failure(
             $app,
             $state,
@@ -277,8 +279,8 @@ async function alternate_workflow_store_contract(
 async function alternate_store_rollback(
     \Illuminate\Database\Connection $app,
     \Illuminate\Database\Connection $state,
-    Lara\JobQueue $producer,
-    Lara\JobQueue $worker,
+    Hacklar\JobQueue $producer,
+    Hacklar\JobQueue $worker,
 ): Awaitable<void> {
     await $app->transaction(async $tx ==> {
         try {
@@ -325,12 +327,12 @@ async function alternate_store_rollback(
     }
     $id = $run->value as nonnull;
     invariant(
-        await Lara\WorkflowRuns::find($state, $id) is null,
+        await Hacklar\WorkflowRuns::find($state, $id) is null,
         'Rollback removes state in the alternate store',
     );
     assert_token_resume(
         await $producer->resumeWorkflow($token, 'rollback value'),
-        Lara\WorkflowResumeStatus::NOT_FOUND,
+        Hacklar\WorkflowResumeStatus::NOT_FOUND,
         null,
     );
     invariant(
@@ -340,7 +342,7 @@ async function alternate_store_rollback(
 }
 
 async function drain_split_workflow_queue(
-    Lara\JobQueue $worker,
+    Hacklar\JobQueue $worker,
 ): Awaitable<void> {
     for ($i = 0; $i < 8; $i++) {
         $worked = await $worker->workOne();
@@ -352,8 +354,8 @@ async function drain_split_workflow_queue(
 async function alternate_store_recovery(
     \Illuminate\Database\Connection $app,
     \Illuminate\Database\Connection $state,
-    Lara\JobQueue $producer,
-    Lara\JobQueue $worker,
+    Hacklar\JobQueue $producer,
+    Hacklar\JobQueue $worker,
 ): Awaitable<void> {
     $token = 'alternate missing delivery';
     $run = await $producer->startWorkflow('alternate.wait', $token, null);
@@ -368,18 +370,20 @@ async function alternate_store_recovery(
         'Publish the waiting delivery before simulating its loss',
     );
     await $app->execute(
-        Lara\Sql::raw('DELETE FROM lara_jobs WHERE queue_name = ')
-            ->then(Lara\Sql::value('alternate-workflows')),
+        Hacklar\Sql::raw('DELETE FROM lara_jobs WHERE queue_name = ')
+            ->then(Hacklar\Sql::value('alternate-workflows')),
     );
     await $state->execute(
-        Lara\Sql::raw('UPDATE lara_workflow_runs SET resume_at = 0 WHERE id = ')
-            ->then(Lara\Sql::value($run)),
+        Hacklar\Sql::raw(
+            'UPDATE lara_workflow_runs SET resume_at = 0 WHERE id = ',
+        )
+            ->then(Hacklar\Sql::value($run)),
     );
     await $state->execute(
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'UPDATE lara_workflow_inputs SET recover_at = 0 WHERE run_id = ',
         )
-            ->then(Lara\Sql::value($run)),
+            ->then(Hacklar\Sql::value($run)),
     );
     invariant(
         await $worker->recoverWorkflows(1, 60) === 1,
@@ -392,11 +396,11 @@ async function alternate_store_recovery(
     );
     assert_token_resume(
         await $producer->resumeWorkflow($token, 'recovered'),
-        Lara\WorkflowResumeStatus::DUE,
+        Hacklar\WorkflowResumeStatus::DUE,
         $run,
     );
     await drain_split_workflow_queue($worker);
-    $complete = await Lara\WorkflowRuns::show($state, $run);
+    $complete = await Hacklar\WorkflowRuns::show($state, $run);
     invariant(
         ($complete['output'] ?? null) === 'recovered',
         'The recovered delivery completes on the original state store',
@@ -405,8 +409,8 @@ async function alternate_store_recovery(
 
 async function alternate_store_cancel_and_prune(
     \Illuminate\Database\Connection $state,
-    Lara\JobQueue $producer,
-    Lara\JobQueue $worker,
+    Hacklar\JobQueue $producer,
+    Hacklar\JobQueue $worker,
 ): Awaitable<void> {
     $token = 'alternate cancelled token';
     $id = await $producer->startWorkflow(
@@ -428,10 +432,10 @@ async function alternate_store_cancel_and_prune(
     );
     assert_token_resume(
         await $producer->resumeWorkflow($token, 'too late'),
-        Lara\WorkflowResumeStatus::NOT_FOUND,
+        Hacklar\WorkflowResumeStatus::NOT_FOUND,
         null,
     );
-    $run = await Lara\WorkflowRuns::find($state, $id);
+    $run = await Hacklar\WorkflowRuns::find($state, $id);
     invariant(
         ($run['state'] ?? null) === 'cancelled',
         'The stored run is cancelled',
@@ -441,7 +445,7 @@ async function alternate_store_cancel_and_prune(
         'Pruning removes all completed and cancelled runs from the chosen store',
     );
     invariant(
-        await Lara\WorkflowRuns::find($state, $id) is null,
+        await Hacklar\WorkflowRuns::find($state, $id) is null,
         'Prune removed the cancelled run',
     );
     await drain_split_workflow_queue($worker);
@@ -458,9 +462,9 @@ async function alternate_store_relay_after_ack_failure(
     \Illuminate\Database\Connection $stateWorker,
 ): Awaitable<void> {
     $lane = 'relay-after-failure';
-    $producer = (new Lara\JobQueue($app, null, null, null, $lane))
+    $producer = (new Hacklar\JobQueue($app, null, null, null, $lane))
         ->withWorkflowStore($state, 'alternate');
-    $worker = (new Lara\JobQueue($appWorker, null, null, null, $lane))
+    $worker = (new Hacklar\JobQueue($appWorker, null, null, null, $lane))
         ->withWorkflowStore($stateWorker, 'alternate');
     $calls = new Ref(0);
     foreach (vec[$producer, $worker] as $queue) {
@@ -472,7 +476,7 @@ async function alternate_store_relay_after_ack_failure(
     $id =
         await $producer->startWorkflow('alternate.relay', 'one delivery', null);
     // Fail only the source acknowledgment, after the independent app queue commits.
-    await $state->execute(Lara\Sql::raw(
+    await $state->execute(Hacklar\Sql::raw(
         "CREATE TRIGGER fixture_workflow_ack BEFORE DELETE ON lara_workflow_dispatches BEGIN SELECT RAISE(ABORT, 'fixture relay acknowledgment'); END",
     ));
     try {
@@ -494,7 +498,7 @@ async function alternate_store_relay_after_ack_failure(
         );
     } finally {
         await $state->execute(
-            Lara\Sql::raw('DROP TRIGGER fixture_workflow_ack'),
+            Hacklar\Sql::raw('DROP TRIGGER fixture_workflow_ack'),
         );
     }
     await $worker->relayWorkflowDeliveries();
@@ -511,7 +515,7 @@ async function alternate_store_relay_after_ack_failure(
         'The existing physical delivery advances normally',
     );
     invariant(!await $worker->workOne(), 'No second delivery survives repair');
-    $done = await Lara\WorkflowRuns::show($state, $id);
+    $done = await Hacklar\WorkflowRuns::show($state, $id);
     invariant(
         ($done['output'] ?? null) === 'one delivery' && $calls->value === 1,
         'Replay does not run the workflow twice',

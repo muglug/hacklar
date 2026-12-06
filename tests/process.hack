@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace HH\Lib\Str;
 
 <<__EntryPoint>>
@@ -107,7 +107,7 @@ async function process_test(): Awaitable<void> {
     );
     $missing = await $done->waitUntil(($_, $_output) ==> false);
     invariant(!$missing, 'An exited process cannot produce new output');
-    $fake = new Lara\Testing\FakeProcesses(
+    $fake = new Hacklar\Testing\FakeProcesses(
         ($args, $opts) ==> shape(
             'code' => 0,
             'stdout' => $args[0].($opts['input'] ?? ''),

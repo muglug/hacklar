@@ -1,12 +1,12 @@
 namespace Illuminate\Session;
 
 use namespace HH\Lib\Str;
-final class CacheBasedSessionHandler implements \Lara\SessionStore {
-    public function __construct(private \Lara\Redis $redis) {}
+final class CacheBasedSessionHandler implements \Hacklar\SessionStore {
+    public function __construct(private \Hacklar\Redis $redis) {}
     private function key(string $id): string {
         return $this->redis->key('{sessions}', $id);
     }
-    public async function read(string $id): Awaitable<?\Lara\SessionEntry> {
+    public async function read(string $id): Awaitable<?\Hacklar\SessionEntry> {
         $value = await $this->redis->command(vec['GET', $this->key($id)]);
         if ($value is null) return null;
         $bytes = $value as string;
@@ -17,7 +17,7 @@ final class CacheBasedSessionHandler implements \Lara\SessionStore {
     }
     public async function write(
         string $id,
-        \Lara\SessionEntry $entry,
+        \Hacklar\SessionEntry $entry,
         int $ttl,
     ): Awaitable<void> {
         invariant(

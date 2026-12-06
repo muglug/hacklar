@@ -1,17 +1,17 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace App\Models;
 use namespace HH\Lib\{C, Vec};
-use namespace Lara;
+use namespace Hacklar;
 use type HH\Lib\Ref;
 
 final class ModelLookupUnavailable extends \RuntimeException {}
 final class ModelInputRollback extends \RuntimeException {}
 
 function worker_reference_model(
-    (function(Lara\Executor, int): Awaitable<?Models\Users>) $lookup,
-): Lara\JobModel<Models\Users, int> {
-    return new Lara\JobModel(
+    (function(Hacklar\Executor, int): Awaitable<?Models\Users>) $lookup,
+): Hacklar\JobModel<Models\Users, int> {
+    return new Hacklar\JobModel(
         'users',
         $user ==> $user->getAttribute(#id),
         $key ==> $key as int,
@@ -31,10 +31,10 @@ async function job_model_queue_tests(): Awaitable<void> {
     );
     try {
         if ($mysql) {
-            await $db->execute(Lara\Sql::raw(
+            await $db->execute(Hacklar\Sql::raw(
                 'CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, name VARCHAR(160) NOT NULL, email VARCHAR(160) NOT NULL, bio TEXT, score INT NOT NULL DEFAULT 0)',
             ));
-            await $db->execute(Lara\Sql::raw(
+            await $db->execute(Hacklar\Sql::raw(
                 'CREATE TEMPORARY TABLE lara_jobs (id CHAR(48) PRIMARY KEY, queue_name VARCHAR(100) NOT NULL, name VARCHAR(160) NOT NULL, payload TEXT NOT NULL, available BIGINT NOT NULL, attempts INTEGER NOT NULL, reserved INTEGER NOT NULL DEFAULT 0, queued_at BIGINT, failed_at BIGINT)',
             ));
         } else {
@@ -47,7 +47,7 @@ async function job_model_queue_tests(): Awaitable<void> {
         if (!$mysql) {
             await typed_job_missing_provider_contract(
                 $db,
-                new Lara\JobQueue($db),
+                new Hacklar\JobQueue($db),
             );
         }
         echo
@@ -61,14 +61,14 @@ async function typed_model_worker_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $jobName = 'typed.users.refresh';
-    $jobs = new Lara\JobQueue($db, null, null, null, 'models');
+    $jobs = new Hacklar\JobQueue($db, null, null, null, 'models');
     $unavailable = new Ref(false);
     $model = worker_reference_model(async ($executor, $id) ==> {
         if ($unavailable->value)
             throw new ModelLookupUnavailable('Database busy');
         return await Models\Users::find($executor, $id);
     });
-    $job = new Lara\TypedJob($jobName, $model->required());
+    $job = new Hacklar\TypedJob($jobName, $model->required());
     $handled = new Ref<vec<(int, string)>>(vec[]);
     $middleware = new Ref<vec<string>>(vec[]);
     $reported = new Ref<vec<(string, string)>>(vec[]);
@@ -92,9 +92,9 @@ async function typed_model_worker_contract(
                 tuple($user->getAttribute(#name), \get_class($error));
         },
         vec[(
-            Lara\JobAttempt $attempt,
+            Hacklar\JobAttempt $attempt,
             Models\Users $user,
-            Lara\TypedJobHandler<Models\Users> $next,
+            Hacklar\TypedJobHandler<Models\Users> $next,
         ) ==> {
             $middleware->value[] = $user->getAttribute(#name);
             return $next($attempt, $user);
@@ -104,8 +104,8 @@ async function typed_model_worker_contract(
     $user = await created_worker_user($db, 85001, 'Original row');
     $id = await $job->push($jobs, $user);
     $stored = await $db->execute(
-        Lara\Sql::raw('SELECT payload FROM lara_jobs WHERE id = ')
-            ->then(Lara\Sql::value($id)),
+        Hacklar\Sql::raw('SELECT payload FROM lara_jobs WHERE id = ')
+            ->then(Hacklar\Sql::value($id)),
     );
     invariant(
         ($stored['rows'][0]['payload'] ?? null) === '85001',
@@ -165,12 +165,12 @@ async function typed_model_worker_contract(
         C\last($phases->value) === 'deleted' &&
             $failed === vec[] &&
             $reported->value === vec[] &&
-            $attempt['status'] === Lara\JobAttemptStatus::DELETED,
+            $attempt['status'] === Hacklar\JobAttemptStatus::DELETED,
         'Missing records are acknowledged in workers, dispatchSync, and test attempts',
     );
 
     await $jobs->push($jobName, '[]');
-    await expect_job_failure<Lara\InvalidJobPayload>($jobs);
+    await expect_job_failure<Hacklar\InvalidJobPayload>($jobs);
     invariant(
         ((await $jobs->failed())[0]['attempts'] ?? null) === 1 &&
             $reported->value === vec[],
@@ -178,7 +178,7 @@ async function typed_model_worker_contract(
     );
 
     $bad = await created_worker_user($db, 85004, 'Fail intentionally');
-    $failing = new Lara\TypedJob('typed.users.failure', $model->required());
+    $failing = new Hacklar\TypedJob('typed.users.failure', $model->required());
     $jobs->manageTyped(
         $failing,
         async ($_attempt, $input) ==> {
@@ -194,7 +194,7 @@ async function typed_model_worker_contract(
     await $failing->push($jobs, $bad);
     await expect_job_failure<\DomainException>($jobs);
     await $failing->push($jobs, $user);
-    await expect_job_failure<Lara\JobModelMissing>($jobs);
+    await expect_job_failure<Hacklar\JobModelMissing>($jobs);
     $failed = await $jobs->failed();
     invariant(
         $reported->value ===
@@ -203,9 +203,9 @@ async function typed_model_worker_contract(
         'The failure hook hydrates a valid job and is skipped for a missing model',
     );
 
-    $sync = new Lara\JobQueue($db, null, null, Lara\ImmediateQueue::SYNC);
+    $sync = new Hacklar\JobQueue($db, null, null, Hacklar\ImmediateQueue::SYNC);
     $syncJob =
-        new Lara\TypedJob($jobName, Models\Users::jobModel()->required());
+        new Hacklar\TypedJob($jobName, Models\Users::jobModel()->required());
     $sync->manageTyped(
         $syncJob,
         async ($_attempt, $input) ==> {
@@ -226,7 +226,7 @@ async function typed_model_worker_contract(
 }
 
 async function created_worker_user(
-    Lara\Executor $db,
+    Hacklar\Executor $db,
     int $id,
     string $name,
 ): Awaitable<Models\Users> {
@@ -239,11 +239,11 @@ async function created_worker_user(
 
 async function typed_job_missing_provider_contract(
     \Illuminate\Database\Connection $db,
-    Lara\JobQueue $jobs,
+    Hacklar\JobQueue $jobs,
 ): Awaitable<void> {
     $user = await created_worker_user($db, 85101, 'Provider fixture');
     await $user->delete();
-    $job = new Lara\TypedJob(
+    $job = new Hacklar\TypedJob(
         'typed.provider.model',
         Models\Users::jobModel()->required(),
     );
@@ -262,7 +262,7 @@ async function typed_job_missing_provider_contract(
         shape('name' => 'typed.provider.observe', 'payload' => $value);
     $groups = $jobs->groups();
     $chain = await $groups->dispatch(
-        Lara\JobGroupMode::CHAIN,
+        Hacklar\JobGroupMode::CHAIN,
         vec[$job->entry($user), $entry('chain tail')],
         $entry('chain then'),
         null,
@@ -282,7 +282,7 @@ async function typed_job_missing_provider_contract(
         'The chain stops without invoking its tail, success or failure callbacks',
     );
     $batch = await $groups->dispatch(
-        Lara\JobGroupMode::BATCH,
+        Hacklar\JobGroupMode::BATCH,
         vec[$job->entry($user), $entry('batch sibling')],
         $entry('batch then'),
         null,

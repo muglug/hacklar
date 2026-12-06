@@ -3,6 +3,6 @@ namespace Illuminate\Contracts\Bus;
 /* HAKANA_IGNORE[InterfaceSingleImplementor] Preserve the Laravel queueing bus contract. */
 interface QueueingDispatcher extends Dispatcher {
     public function dispatchToQueue(
-        \Lara\QueuedCommand $command,
+        \Hacklar\QueuedCommand $command,
     ): Awaitable<string>;
 }

@@ -1,8 +1,8 @@
-namespace Lara;
+namespace Hacklar;
 final class FlexibleCache {
     public function __construct(
         private \Illuminate\Contracts\Cache\Store $cache,
-        private \Lara\LockBackend $locks,
+        private \Hacklar\LockBackend $locks,
     ) {}
     public async function remember(
         string $key,
@@ -32,7 +32,7 @@ final class FlexibleCache {
         };
         if ($entry is null) return await $refresh();
         $parts = \HH\Lib\Str\split($entry, ':', 3);
-        if (\Lara\Value::integer($parts[0]) + $fresh <= \time()) {
+        if (\Hacklar\Value::integer($parts[0]) + $fresh <= \time()) {
             $defer->once($id, async () ==> {
                 $lock = await \Illuminate\Cache\Lock::acquire(
                     $this->locks,

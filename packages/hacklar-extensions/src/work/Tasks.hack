@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{Async, Dict};
 final class TaskCancelled extends \Exception {}
@@ -9,7 +9,8 @@ final class TaskContext {
     private int $next = 0;
     private dict<int, Awaitable<void>> $timers = dict[];
     public function check(): void {
-        if ($this->cancelled) throw new \Lara\TaskCancelled('Task cancelled');
+        if ($this->cancelled)
+            throw new \Hacklar\TaskCancelled('Task cancelled');
     }
     public function cancel(): void {
         $this->cancelled = true;
@@ -17,7 +18,7 @@ final class TaskContext {
             if (!\HH\Asio\has_finished($timer))
                 \HH\Asio\cancel(
                     $timer,
-                    new \Lara\TaskCancelled('Task cancelled'),
+                    new \Hacklar\TaskCancelled('Task cancelled'),
                 );
     }
     public async function pause(int $milliseconds): Awaitable<void> {
@@ -42,10 +43,10 @@ final class TaskContext {
 
 final abstract class Tasks {
     public static async function first<T>(
-        vec<(function(\Lara\TaskContext): Awaitable<T>)> $work,
+        vec<(function(\Hacklar\TaskContext): Awaitable<T>)> $work,
     ): Awaitable<T> {
         invariant(!\HH\Lib\C\is_empty($work), 'Expected at least one task');
-        $context = new \Lara\TaskContext();
+        $context = new \Hacklar\TaskContext();
         try {
             $pending = \HH\Lib\Vec\map($work, $start ==> $start($context));
             $signals = vec[];
@@ -66,12 +67,12 @@ final abstract class Tasks {
     }
     public static function timeout<T>(
         int $milliseconds,
-        (function(\Lara\TaskContext): Awaitable<T>) $work,
+        (function(\Hacklar\TaskContext): Awaitable<T>) $work,
     ): Awaitable<T> {
         return self::first(vec[
-            async (\Lara\TaskContext $context) ==> {
+            async (\Hacklar\TaskContext $context) ==> {
                 await $context->pause($milliseconds);
-                throw new \Lara\TaskTimeout('Task deadline exceeded');
+                throw new \Hacklar\TaskTimeout('Task deadline exceeded');
             },
             $work,
         ]);

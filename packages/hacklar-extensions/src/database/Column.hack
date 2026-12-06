@@ -1,17 +1,17 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\C;
 // Invariance ties the value parameter of a predicate to this exact column.
-final class Column<T> extends \Lara\NamedColumn {
+final class Column<T> extends \Hacklar\NamedColumn {
     public function __construct(
         private string $field,
         private (function(mixed): T) $decode,
-        private ?(function(T): \Lara\Scalar) $encode = null,
+        private ?(function(T): \Hacklar\Scalar) $encode = null,
     )[write_props] {}
     public function name(): string {
         return $this->field;
     }
-    public function read(\Lara\RawRow $row): T {
+    public function read(\Hacklar\RawRow $row): T {
         invariant(
             C\contains_key($row, $this->field),
             'Missing database field %s',
@@ -19,8 +19,9 @@ final class Column<T> extends \Lara\NamedColumn {
         );
         return ($this->decode)($row[$this->field]);
     }
-    public function write(T $value): \Lara\Scalar {
+    public function write(T $value): \Hacklar\Scalar {
         $encode = $this->encode;
-        return $encode is null ? \Lara\Value::scalar($value) : $encode($value);
+        return
+            $encode is null ? \Hacklar\Value::scalar($value) : $encode($value);
     }
 }

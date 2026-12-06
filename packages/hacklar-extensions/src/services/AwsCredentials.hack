@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, File, Regex, Str};
 type AwsCredentials = shape(
@@ -12,24 +12,24 @@ final class AwsCredentialChain {
     // The runtime exposes INI_SCANNER_RAW, which is absent from Hack's HHI.
     const int RAW_INI = 1;
 
-    private ?\Lara\AwsCredentials $cached = null;
+    private ?\Hacklar\AwsCredentials $cached = null;
     private int $refreshAt = 0;
-    private ?Awaitable<\Lara\AwsCredentials> $pending = null;
+    private ?Awaitable<\Hacklar\AwsCredentials> $pending = null;
 
     public function __construct(
-        private \Lara\HttpClient $metadata,
-        private \Lara\HttpClient $sts,
-        private \Lara\ProcessRunner $processes,
-        private \Lara\Clock $clock,
+        private \Hacklar\HttpClient $metadata,
+        private \Hacklar\HttpClient $sts,
+        private \Hacklar\ProcessRunner $processes,
+        private \Hacklar\Clock $clock,
         private (function(string, string): string) $setting,
     ) {}
 
-    public static function configured(): \Lara\AwsCredentialChain {
-        return new \Lara\AwsCredentialChain(
-            new \Lara\CurlClient(null, 2, null, true),
-            new \Lara\CurlClient(null, 10),
+    public static function configured(): \Hacklar\AwsCredentialChain {
+        return new \Hacklar\AwsCredentialChain(
+            new \Hacklar\CurlClient(null, 2, null, true),
+            new \Hacklar\CurlClient(null, 10),
             new \Illuminate\Process\Factory(),
-            new \Lara\Clock(),
+            new \Hacklar\Clock(),
             \Illuminate\Support\Env::get<>,
         );
     }
@@ -51,8 +51,8 @@ final class AwsCredentialChain {
     }
 
     public static async function forSigning(
-        \Lara\AwsSigning $signing,
-    ): Awaitable<\Lara\AwsCredentials> {
+        \Hacklar\AwsSigning $signing,
+    ): Awaitable<\Hacklar\AwsCredentials> {
         $chain = $signing['credentials'] ?? null;
         if ($chain is nonnull) return await $chain->credentials();
         return self::keys(
@@ -63,7 +63,7 @@ final class AwsCredentialChain {
         );
     }
 
-    public async function credentials(): Awaitable<\Lara\AwsCredentials> {
+    public async function credentials(): Awaitable<\Hacklar\AwsCredentials> {
         $cached = $this->cached;
         if ($cached is nonnull && $this->clock->timestamp() < $this->refreshAt)
             return $cached;
@@ -71,7 +71,7 @@ final class AwsCredentialChain {
         return await $this->pending;
     }
 
-    private async function refresh(): Awaitable<\Lara\AwsCredentials> {
+    private async function refresh(): Awaitable<\Hacklar\AwsCredentials> {
         // Let the caller store this awaitable before discovering a synchronous source.
         await \HH\RescheduleWaitHandle::create(
             \HH\RescheduleWaitHandle::QUEUE_DEFAULT,
@@ -97,7 +97,7 @@ final class AwsCredentialChain {
         }
     }
 
-    private function fallback(\Exception $error): \Lara\AwsCredentials {
+    private function fallback(\Exception $error): \Hacklar\AwsCredentials {
         $cached = $this->cached;
         $now = $this->clock->timestamp();
         if ($cached is null) throw $error;
@@ -107,7 +107,7 @@ final class AwsCredentialChain {
         return $cached;
     }
 
-    private async function load(): Awaitable<\Lara\AwsCredentials> {
+    private async function load(): Awaitable<\Hacklar\AwsCredentials> {
         $setting = $this->setting;
         $key = $setting('AWS_ACCESS_KEY_ID', '');
         $secret = $setting('AWS_SECRET_ACCESS_KEY', '');
@@ -184,7 +184,7 @@ final class AwsCredentialChain {
 
     private async function processCredentials(
         vec<string> $arguments,
-    ): Awaitable<\Lara\AwsCredentials> {
+    ): Awaitable<\Hacklar\AwsCredentials> {
         $result = await $this->processes->run(
             $arguments,
             shape(
@@ -286,7 +286,7 @@ final class AwsCredentialChain {
     private async function container(
         string $relative,
         string $full,
-    ): Awaitable<\Lara\AwsCredentials> {
+    ): Awaitable<\Hacklar\AwsCredentials> {
         if ($relative !== '')
             invariant(
                 Str\starts_with($relative, '/') &&
@@ -310,7 +310,7 @@ final class AwsCredentialChain {
         );
     }
 
-    private async function instance(): Awaitable<\Lara\AwsCredentials> {
+    private async function instance(): Awaitable<\Hacklar\AwsCredentials> {
         $setting = $this->setting;
         $mode = Str\lowercase(
             $setting('AWS_EC2_METADATA_SERVICE_ENDPOINT_MODE', 'IPv4'),
@@ -418,7 +418,7 @@ final class AwsCredentialChain {
         string $file,
         string $role,
         string $session,
-    ): Awaitable<\Lara\AwsCredentials> {
+    ): Awaitable<\Hacklar\AwsCredentials> {
         invariant(
             $file !== '' && $role !== '' && $session !== '',
             'Incomplete AWS web identity configuration',
@@ -500,7 +500,7 @@ final class AwsCredentialChain {
     private static function document(
         dict<arraykey, mixed> $fields,
         bool $temporary,
-    ): \Lara\AwsCredentials {
+    ): \Hacklar\AwsCredentials {
         invariant(
             ($fields['Code'] ?? 'Success') === 'Success',
             'AWS credential source reported a failure',
@@ -541,7 +541,7 @@ final class AwsCredentialChain {
         string $secret,
         string $token,
         ?int $expires,
-    ): \Lara\AwsCredentials {
+    ): \Hacklar\AwsCredentials {
         invariant(
             $key !== '' &&
                 $secret !== '' &&

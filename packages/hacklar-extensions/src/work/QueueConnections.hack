@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\C;
 use type Illuminate\Queue\QueueManager;
@@ -7,7 +7,7 @@ type QueueTransportFactory = (function(
     \Illuminate\Database\Connection,
     string,
     bool,
-): ?\Lara\QueueTransport);
+): ?\Hacklar\QueueTransport);
 
 final class QueueConnections {
     private QueueManager $manager;

@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use type HH\Lib\Ref;
 use type Illuminate\Bus\Dispatcher;
@@ -8,7 +8,7 @@ use type Illuminate\Contracts\Bus\{
 };
 use type Illuminate\Database\Connection;
 use type Illuminate\Support\Testing\Fakes\QueueFake;
-use type Lara\{
+use type Hacklar\{
     Executor,
     JobAttempt,
     JobPayload,

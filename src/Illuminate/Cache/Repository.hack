@@ -2,11 +2,11 @@ namespace Illuminate\Cache;
 final class Repository implements \Illuminate\Contracts\Cache\Store {
     private vec<\Illuminate\Contracts\Cache\Store> $stores;
     public function __construct(
-        \Lara\CacheBackend $db,
+        \Hacklar\CacheBackend $db,
         string $table = 'lara_cache',
         vec<\Illuminate\Contracts\Cache\Store> $fallback = vec[],
     ) {
-        $first = new \Lara\DriverCache($db, $table);
+        $first = new \Hacklar\DriverCache($db, $table);
         $this->stores = \HH\Lib\Vec\concat(vec[$first], $fallback);
     }
     private async function through<T>(
@@ -48,7 +48,7 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
         string $key,
         int $delta = 1,
         ?int $ttl = null,
-    ): Awaitable<\Lara\CacheCounter> {
+    ): Awaitable<\Hacklar\CacheCounter> {
         return $this->through($s ==> $s->increment($key, $delta, $ttl));
     }
     public async function forget(string $key): Awaitable<bool> {

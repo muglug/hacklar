@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace App\Models;
-use namespace Lara;
+use namespace Hacklar;
 use type HH\Lib\Ref;
 use type Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -10,16 +10,16 @@ final class TimestampedUser extends Models\Users {
     const ?string CREATED_AT = 'bio';
     const ?string UPDATED_AT = 'name';
 
-    public Lara\Clock $clock;
+    public Hacklar\Clock $clock;
     public Ref<vec<(string, ?string)>> $events;
     public Ref<?int> $scoreOnUpdate;
 
     public function __construct(
-        Lara\Executor $db,
+        Hacklar\Executor $db,
         ?Models\UsersInsert $attributes = null,
     ) {
         parent::__construct($db, $attributes);
-        $this->clock = new Lara\Clock('UTC', 1704067200);
+        $this->clock = new Hacklar\Clock('UTC', 1704067200);
         $this->events = new Ref(vec[]);
         $this->scoreOnUpdate = new Ref(null);
     }
@@ -33,13 +33,13 @@ final class TimestampedUser extends Models\Users {
     protected async function fireModelEvent(
         string $event,
         bool $_halt = true,
-    ): Awaitable<Lara\EventDecision> {
+    ): Awaitable<Hacklar\EventDecision> {
         $this->events->value[] =
             tuple($event, ($this->getAttributes()['name'] ?? null) as ?string);
         $score = $this->scoreOnUpdate->value;
         if ($event === 'updating' && $score is nonnull)
             $this->setAttribute(#score, $score);
-        return Lara\EventDecision::allow();
+        return Hacklar\EventDecision::allow();
     }
 }
 
@@ -63,7 +63,7 @@ async function model_timestamp_tests(): Awaitable<void> {
             )
     );
     try {
-        await $db->execute(Lara\Sql::raw(
+        await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, name VARCHAR(40) NOT NULL, email VARCHAR(255) NOT NULL, bio TEXT, score INTEGER NOT NULL DEFAULT 0, CONSTRAINT users_score_nonnegative CHECK (score >= 0))',
         ));
         $legacy = new Models\Users($db);
@@ -123,7 +123,7 @@ async function model_timestamp_tests(): Awaitable<void> {
                 $user->getAttribute(#name) === $updated &&
                 \HH\Lib\C\count($user->getChanges()) === 2 &&
                 ($user->getChanges()['name'] ?? null) === $updated &&
-                Lara\Value::integer($user->getChanges()['score'] ?? null) ===
+                Hacklar\Value::integer($user->getChanges()['score'] ?? null) ===
                     5 &&
                 $user->events->value ===
                     vec[
@@ -269,9 +269,9 @@ async function bulk_timestamped_updates(
     }
 
     // MySQL cannot reopen the temporary table in the write subquery.
-    if ($db->dialect() === Lara\Dialect::SQLITE) {
+    if ($db->dialect() === Hacklar\Dialect::SQLITE) {
         $limited = await $user->newQuery()
-            ->orderBy(#id, Lara\Direction::DESC)
+            ->orderBy(#id, Hacklar\Direction::DESC)
             ->limit(1)
             ->update(shape());
         $first = await Models\Users::query($db)->findOrFail(1);
@@ -368,7 +368,7 @@ async function relation_timestamped_updates(
     TimestampedUser $user,
 ): Awaitable<void> {
     $db = $user->getConnection();
-    await $db->execute(Lara\Sql::raw(
+    await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE posts (id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, rating DOUBLE, metadata TEXT)',
     ));
     await Models\Posts::insertMany($db, vec[

@@ -18,7 +18,7 @@ final class RateLimiter {
 
     public function __construct(
         private \Illuminate\Contracts\Cache\Store $cache,
-        private ?\Lara\Clock $clock = null,
+        private ?\Hacklar\Clock $clock = null,
     ) {}
 
     public function for(arraykey $name, LimiterCallback $callback): this {

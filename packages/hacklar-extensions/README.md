@@ -1,6 +1,6 @@
 # Hacklar extensions
 
-This package contains features with no PHP Laravel framework counterpart, including durable workflows, workflow testing, custom search integrations, and related application helpers. These APIs retain the `Lara` namespace rather than acquiring misleading `Illuminate` names.
+This package contains `Hacklar\…` APIs for durable workflows, workflow testing, custom search integrations, and related application helpers.
 
 The framework port lives at `../../src/Illuminate`. Its PHP reference and source inventory are pinned in `../../laravel-parity.json`. Extensions are compiled alongside that port by the root Makefile and watched by the development server.
 

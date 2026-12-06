@@ -1,7 +1,7 @@
-namespace Lara\Testing;
+namespace Hacklar\Testing;
 
 use namespace HH\Lib\{C, Str, Vec};
-use namespace Lara;
+use namespace Hacklar;
 final class InertiaPage {
     private int $status;
     private string $component;
@@ -13,7 +13,7 @@ final class InertiaPage {
     private dict<string, string> $headers = dict[];
 
     public function __construct(
-        private \Lara\Testing\Client $client,
+        private \Hacklar\Testing\Client $client,
         private string $path,
         \Illuminate\Http\Response $response,
         dict<string, string> $headers,
@@ -144,13 +144,13 @@ final class InertiaPage {
         return $this;
     }
 
-    public function reload(): Awaitable<\Lara\Testing\InertiaPage> {
+    public function reload(): Awaitable<\Hacklar\Testing\InertiaPage> {
         return $this->visit(dict[]);
     }
 
     public function reloadOnly(
         string ...$props
-    ): Awaitable<\Lara\Testing\InertiaPage> {
+    ): Awaitable<\Hacklar\Testing\InertiaPage> {
         return $this->visit(
             dict['x-inertia-partial-data' => Str\join($props, ',')],
         );
@@ -158,7 +158,7 @@ final class InertiaPage {
 
     public function reloadExcept(
         string ...$props
-    ): Awaitable<\Lara\Testing\InertiaPage> {
+    ): Awaitable<\Hacklar\Testing\InertiaPage> {
         return $this->visit(
             dict['x-inertia-partial-except' => Str\join($props, ',')],
         );
@@ -166,7 +166,7 @@ final class InertiaPage {
 
     public function loadDeferred(
         string ...$groups
-    ): Awaitable<\Lara\Testing\InertiaPage> {
+    ): Awaitable<\Hacklar\Testing\InertiaPage> {
         $props = vec[];
         foreach (
             $groups === vec[] ? Vec\keys($this->deferred) : $groups as $group
@@ -185,7 +185,7 @@ final class InertiaPage {
 
     private async function visit(
         dict<string, string> $partial,
-    ): Awaitable<\Lara\Testing\InertiaPage> {
+    ): Awaitable<\Hacklar\Testing\InertiaPage> {
         $headers = $this->headers;
         unset($headers['x-inertia-partial-component']);
         unset($headers['x-inertia-partial-data']);

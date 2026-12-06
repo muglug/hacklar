@@ -1,16 +1,16 @@
 namespace App;
 
-use namespace Lara;
+use namespace Hacklar;
 
-function packages(): Lara\Packages {
-    $packages = new Lara\Packages();
+function packages(): Hacklar\Packages {
+    $packages = new Hacklar\Packages();
     $packages->add('application', shape(
         'commands' => (
             \Illuminate\Console\Application $registry,
             \Illuminate\Database\Connection $_db,
         ) ==> registerCommands($registry),
         'jobs' => (
-            Lara\JobQueue $registry,
+            Hacklar\JobQueue $registry,
             \Illuminate\Database\Connection $_db,
         ) ==> registerJobs($registry),
     ));
@@ -23,8 +23,8 @@ function packages(): Lara\Packages {
             $services->get<\Illuminate\Database\Connection>(),
             $services->get<\Illuminate\Auth\SessionGuard<BrowserUser>>(),
             $services->get<\Illuminate\Session\Middleware\StartSession>(),
-            () ==> $services->get<Lara\JobQueue>(),
-            () ==> $services->get<Lara\MailDelivery>(),
+            () ==> $services->get<Hacklar\JobQueue>(),
+            () ==> $services->get<Hacklar\MailDelivery>(),
         ),
         'jobs' => registerAccountMail<>,
         'commands' => accountCommands<>,
@@ -32,7 +32,7 @@ function packages(): Lara\Packages {
     $packages->add('search', shape(
         'commands' => searchCommands<>,
         'jobs' => (
-            Lara\JobQueue $queue,
+            Hacklar\JobQueue $queue,
             \Illuminate\Database\Connection $db,
         ) ==> $queue->register(
             'search.users',
@@ -42,7 +42,7 @@ function packages(): Lara\Packages {
                     await syncDirectory(
                         $db,
                         $index,
-                        Lara\Value::integer($value),
+                        Hacklar\Value::integer($value),
                     );
             },
         ),
@@ -60,11 +60,11 @@ function accountCommands(
     ) ==> {
         invariant((string)(int)$args[1] === $args[1], 'Expected integer TTL');
         $issued =
-            await (new Lara\ApiTokens($db))->issue($args[0], (int)$args[1]);
+            await (new Hacklar\ApiTokens($db))->issue($args[0], (int)$args[1]);
         await $io->out((\json_encode($issued) as string)."\n");
     });
     $console->command('token:revoke ID', 1, 1, async $args ==> {
-        if (!await (new Lara\ApiTokens($db))->revoke($args[0]))
+        if (!await (new Hacklar\ApiTokens($db))->revoke($args[0]))
             throw new \InvalidArgumentException('Unknown token');
     });
 }

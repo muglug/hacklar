@@ -1,5 +1,5 @@
 namespace Illuminate\Database\Connectors;
-final class SQLiteConnector implements \Lara\Driver {
+final class SQLiteConnector implements \Hacklar\Driver {
     private function __construct(private ?\PDO $connection) {}
 
     // The optional executable argument is retained for existing callers.
@@ -13,17 +13,17 @@ final class SQLiteConnector implements \Lara\Driver {
         $db = new \Illuminate\Database\Connection(
             new \Illuminate\Database\Connectors\SQLiteConnector($pdo),
         );
-        await $db->execute(\Lara\Sql::raw('PRAGMA foreign_keys = ON'));
+        await $db->execute(\Hacklar\Sql::raw('PRAGMA foreign_keys = ON'));
         return $db;
     }
 
-    public function dialect(): \Lara\Dialect {
-        return \Lara\Dialect::SQLITE;
+    public function dialect(): \Hacklar\Dialect {
+        return \Hacklar\Dialect::SQLITE;
     }
 
     private static function startStatement(
         \PDO $pdo,
-        \Lara\Sql $sql,
+        \Hacklar\Sql $sql,
     ): \PDOStatement {
         $stmt = $pdo->prepare($sql->text()) as \PDOStatement;
         foreach ($sql->bindings() as $index => $value) {
@@ -37,9 +37,9 @@ final class SQLiteConnector implements \Lara\Driver {
     }
 
     public async function execute(
-        \Lara\Sql $sql,
+        \Hacklar\Sql $sql,
         bool $inside_transaction = false,
-    ): Awaitable<\Lara\QueryResult> {
+    ): Awaitable<\Hacklar\QueryResult> {
         $pdo = $this->connection;
         invariant($pdo is nonnull, 'SQLite connection is closed');
         // A competing transaction may need this request's scheduler to release its lock.

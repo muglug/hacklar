@@ -1,18 +1,18 @@
 namespace Illuminate\Queue;
 
 use namespace HH\Lib\{C, Math, SecureRandom, Str};
-final class SqsQueue extends \Lara\QueueTransport {
+final class SqsQueue extends \Hacklar\QueueTransport {
     private string $scope;
     private ?string $resolvedUrl = null;
     public function __construct(
         private \Illuminate\Database\Connection $db,
-        private \Lara\HttpClient $http,
+        private \Hacklar\HttpClient $http,
         private string $endpoint,
         private string $queueUrl,
         private int $visibility,
         private string $group,
         private ?\Illuminate\Cache\Repository $overflow,
-        private ?\Lara\CloudQueue $cloud = null,
+        private ?\Hacklar\CloudQueue $cloud = null,
         private bool $alwaysOverflow = false,
         private bool $shortPoll = false,
     ) {
@@ -27,8 +27,8 @@ final class SqsQueue extends \Lara\QueueTransport {
                 : $endpoint.'/'.$queueUrl,
         ) as string;
     }
-    public function outbox(): \Lara\QueueOutbox {
-        return new \Lara\QueueOutbox('lara_sqs_jobs', $this->scope);
+    public function outbox(): \Hacklar\QueueOutbox {
+        return new \Hacklar\QueueOutbox('lara_sqs_jobs', $this->scope);
     }
 
     private static function object(string $json): dict<arraykey, mixed> {
@@ -94,7 +94,7 @@ final class SqsQueue extends \Lara\QueueTransport {
 
     <<__Override>>
     public async function publishMessage(
-        \Lara\QueueMessage $message,
+        \Hacklar\QueueMessage $message,
     ): Awaitable<void> {
         $params = await $this->prepare($message);
         if ($params is null) return;
@@ -104,7 +104,7 @@ final class SqsQueue extends \Lara\QueueTransport {
 
     <<__Override>>
     public async function publishMany(
-        vec<\Lara\QueueMessage> $messages,
+        vec<\Hacklar\QueueMessage> $messages,
     ): Awaitable<void> {
         $entries = vec[];
         $accepted = vec[];
@@ -148,12 +148,12 @@ final class SqsQueue extends \Lara\QueueTransport {
             } else $failed[] = $id;
         }
         if ($failed !== vec[])
-            throw new \Lara\QueueBatchFailure($accepted, $failed);
+            throw new \Hacklar\QueueBatchFailure($accepted, $failed);
         return $accepted;
     }
 
     private async function prepare(
-        \Lara\QueueMessage $message,
+        \Hacklar\QueueMessage $message,
     ): Awaitable<?dict<string, mixed>> {
         $id = $message['id'];
         $name = $message['name'];
@@ -194,7 +194,7 @@ final class SqsQueue extends \Lara\QueueTransport {
         } else $params['DelaySeconds'] = $delay;
         return $params;
     }
-    public async function claim(): Awaitable<?\Lara\QueueJob> {
+    public async function claim(): Awaitable<?\Hacklar\QueueJob> {
         $cloud = $this->cloud;
         if ($cloud is nonnull && $cloud->usesAgent()) {
             $message = await $cloud->receive();
@@ -235,14 +235,14 @@ final class SqsQueue extends \Lara\QueueTransport {
             'name' => ($body['name'] ?? null) as string,
             'payload' => $payload,
             'token' => ($message['ReceiptHandle'] ?? null) as string,
-            'attempts' => \Lara\Value::integer(
+            'attempts' => \Hacklar\Value::integer(
                 $attrs['ApproximateReceiveCount'] ?? null,
             ) +
-                \Lara\Value::integer($body['offset_attempts'] ?? 0),
-            'queued_at' => \Lara\Value::integer(
+                \Hacklar\Value::integer($body['offset_attempts'] ?? 0),
+            'queued_at' => \Hacklar\Value::integer(
                 $body['queued_at'] ??
                     Math\int_div(
-                        \Lara\Value::integer(
+                        \Hacklar\Value::integer(
                             $attrs['SentTimestamp'] ?? (\time() * 1000),
                         ),
                         1000,
@@ -258,7 +258,7 @@ final class SqsQueue extends \Lara\QueueTransport {
         return $job;
     }
     public async function finish(
-        \Lara\QueueJob $job,
+        \Hacklar\QueueJob $job,
         ?int $resumeAt,
     ): Awaitable<void> {
         if ($resumeAt is nonnull)
@@ -280,7 +280,7 @@ final class SqsQueue extends \Lara\QueueTransport {
 
     <<__Override>>
     public async function hold(
-        \Lara\QueueJob $job,
+        \Hacklar\QueueJob $job,
         int $seconds,
     ): Awaitable<void> {
         await $this->call('ChangeMessageVisibility', dict[
@@ -291,7 +291,7 @@ final class SqsQueue extends \Lara\QueueTransport {
 
     <<__Override>>
     public async function postpone(
-        \Lara\QueueJob $job,
+        \Hacklar\QueueJob $job,
         int $at,
     ): Awaitable<void> {
         $delay = Math\maxva(0, $at - \time());
@@ -314,7 +314,7 @@ final class SqsQueue extends \Lara\QueueTransport {
         $cloud?->event('released', $job);
     }
 
-    private async function ack(\Lara\QueueJob $job): Awaitable<void> {
+    private async function ack(\Hacklar\QueueJob $job): Awaitable<void> {
         $cloud = $this->cloud;
         if ($cloud is nonnull && $cloud->usesAgent())
             await $cloud->result($job, null);
@@ -326,7 +326,7 @@ final class SqsQueue extends \Lara\QueueTransport {
     }
     <<__Override>>
     public async function reject(
-        \Lara\QueueJob $job,
+        \Hacklar\QueueJob $job,
         ?\Throwable $failure = null,
     ): Awaitable<void> {
         $cloud = $this->cloud;
@@ -344,7 +344,7 @@ final class SqsQueue extends \Lara\QueueTransport {
             'attempts' => 3,
             'reported_attempts' => $job['attempts'] ?? 1,
         ];
-        await \Lara\Writes::insert(
+        await \Hacklar\Writes::insert(
             $this->db,
             'lara_sqs_jobs',
             vec[$row],
@@ -366,7 +366,7 @@ final class SqsQueue extends \Lara\QueueTransport {
         return null;
     }
 
-    public async function status(): Awaitable<\Lara\QueueStatus> {
+    public async function status(): Awaitable<\Hacklar\QueueStatus> {
         $reply = await $this->call('GetQueueAttributes', dict[
             'AttributeNames' => vec[
                 'ApproximateNumberOfMessages',
@@ -375,30 +375,30 @@ final class SqsQueue extends \Lara\QueueTransport {
             ],
         ]);
         $values = ($reply['Attributes'] ?? dict[]) as dict<_, _>;
-        $query = \Lara\Sql::raw(
+        $query = \Hacklar\Sql::raw(
             'SELECT COUNT(*) AS total FROM lara_sqs_jobs WHERE attempts >= 3 AND scope = ',
-        )->then(\Lara\Sql::value($this->scope));
+        )->then(\Hacklar\Sql::value($this->scope));
         $row = (await $this->db->execute($query))['rows'][0] ?? null;
         return shape(
-            'ready' => \Lara\Value::integer(
+            'ready' => \Hacklar\Value::integer(
                 $values['ApproximateNumberOfMessages'] ?? 0,
             ),
-            'delayed' => \Lara\Value::integer(
+            'delayed' => \Hacklar\Value::integer(
                 $values['ApproximateNumberOfMessagesDelayed'] ?? 0,
             ),
-            'reserved' => \Lara\Value::integer(
+            'reserved' => \Hacklar\Value::integer(
                 $values['ApproximateNumberOfMessagesNotVisible'] ?? 0,
             ),
-            'failed' => \Lara\Value::integer($row['total'] ?? 0),
+            'failed' => \Hacklar\Value::integer($row['total'] ?? 0),
         );
     }
 
-    public async function failed(): Awaitable<vec<\Lara\RawRow>> {
+    public async function failed(): Awaitable<vec<\Hacklar\RawRow>> {
         $result = await $this->db->execute(
-            \Lara\Sql::raw(
+            \Hacklar\Sql::raw(
                 'SELECT id, name, COALESCE(reported_attempts, attempts) AS attempts FROM lara_sqs_jobs WHERE attempts >= 3 AND scope = ',
-            )->then(\Lara\Sql::value($this->scope))
-                ->then(\Lara\Sql::raw(' ORDER BY available, id')),
+            )->then(\Hacklar\Sql::value($this->scope))
+                ->then(\Hacklar\Sql::raw(' ORDER BY available, id')),
         );
         return $result['rows'];
     }
@@ -411,13 +411,17 @@ final class SqsQueue extends \Lara\QueueTransport {
             $this->cloud is null,
             'Cloud failures are managed in the dashboard',
         );
-        return await \Lara\QueueTransport::removeFailed(
+        return await \Hacklar\QueueTransport::removeFailed(
             $this->db,
             'lara_sqs_jobs',
             $id,
             $before,
-            \Lara\Sql::compare('scope', \Lara\Comparison::EQ, $this->scope),
-            \Lara\Sql::raw('attempts >= 3 AND available <= '),
+            \Hacklar\Sql::compare(
+                'scope',
+                \Hacklar\Comparison::EQ,
+                $this->scope,
+            ),
+            \Hacklar\Sql::raw('attempts >= 3 AND available <= '),
         );
     }
     public async function retry(string $id): Awaitable<bool> {
@@ -425,19 +429,19 @@ final class SqsQueue extends \Lara\QueueTransport {
         if ($cloud is nonnull && Str\starts_with($id, 'https://'))
             return await $cloud->retryDashboard(
                 $id,
-                new \Lara\CurlClient(),
-                \Lara\EncryptionConfig::configured(),
-                \Lara\EncryptionConfig::configuredCipher(),
+                new \Hacklar\CurlClient(),
+                \Hacklar\EncryptionConfig::configured(),
+                \Hacklar\EncryptionConfig::configuredCipher(),
                 ($job, $name, $data) ==> $this->publish($job, $name, $data, 0),
             );
         $result = await $this->db->execute(
-            \Lara\Sql::raw(
+            \Hacklar\Sql::raw(
                 'UPDATE lara_sqs_jobs SET attempts = 0, reported_attempts = NULL, offset_attempts = 0, available = 0, queued_at = ',
-            )->then(\Lara\Sql::value(\time()))
-                ->then(\Lara\Sql::raw(' WHERE attempts >= 3 AND scope = '))
-                ->then(\Lara\Sql::value($this->scope))
-                ->then(\Lara\Sql::raw(' AND id = '))
-                ->then(\Lara\Sql::value($id)),
+            )->then(\Hacklar\Sql::value(\time()))
+                ->then(\Hacklar\Sql::raw(' WHERE attempts >= 3 AND scope = '))
+                ->then(\Hacklar\Sql::value($this->scope))
+                ->then(\Hacklar\Sql::raw(' AND id = '))
+                ->then(\Hacklar\Sql::value($id)),
         );
         return $result['affected'] === 1;
     }

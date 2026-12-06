@@ -1,61 +1,65 @@
-namespace Lara;
+namespace Hacklar;
 // Each callback receives the transaction holding the record. Queue external work
 // through this transaction when its delivery depends on a successful commit.
 abstract class RecordRepository<TKey, TRow as nonnull, TInsert, TUpdate> {
-    private vec<(function(\Lara\Transaction, TInsert): Awaitable<TInsert>)>
+    private vec<(function(\Hacklar\Transaction, TInsert): Awaitable<TInsert>)>
         $creating = vec[];
     private vec<(function(
-        \Lara\Transaction,
+        \Hacklar\Transaction,
         TRow,
         TUpdate,
     ): Awaitable<TUpdate>)> $updating = vec[];
-    private vec<(function(\Lara\Transaction, TRow): Awaitable<void>)>
+    private vec<(function(\Hacklar\Transaction, TRow): Awaitable<void>)>
         $deleting = vec[];
     private vec<(function(
-        \Lara\Transaction,
-        \Lara\RecordEvent,
+        \Hacklar\Transaction,
+        \Hacklar\RecordEvent,
         ?TRow,
         ?TRow,
     ): Awaitable<void>)> $listeners = vec[];
 
-    public function __construct(private \Lara\RecordConnection $db) {}
+    public function __construct(private \Hacklar\RecordConnection $db) {}
     abstract protected function insertRecord(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         TInsert $values,
     ): Awaitable<TKey>;
     abstract protected function fetch(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         TKey $key,
     ): Awaitable<?TRow>;
     abstract protected function updateRecord(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         TKey $key,
         TUpdate $changes,
     ): Awaitable<TKey>;
     abstract protected function deleteRecord(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         TKey $key,
     ): Awaitable<void>;
 
     public function creating(
-        (function(\Lara\Transaction, TInsert): Awaitable<TInsert>) $hook,
+        (function(\Hacklar\Transaction, TInsert): Awaitable<TInsert>) $hook,
     ): void {
         $this->creating[] = $hook;
     }
     public function updating(
-        (function(\Lara\Transaction, TRow, TUpdate): Awaitable<TUpdate>) $hook,
+        (function(
+            \Hacklar\Transaction,
+            TRow,
+            TUpdate,
+        ): Awaitable<TUpdate>) $hook,
     ): void {
         $this->updating[] = $hook;
     }
     public function deleting(
-        (function(\Lara\Transaction, TRow): Awaitable<void>) $hook,
+        (function(\Hacklar\Transaction, TRow): Awaitable<void>) $hook,
     ): void {
         $this->deleting[] = $hook;
     }
     public function listen(
         (function(
-            \Lara\Transaction,
-            \Lara\RecordEvent,
+            \Hacklar\Transaction,
+            \Hacklar\RecordEvent,
             ?TRow,
             ?TRow,
         ): Awaitable<void>) $listener,
@@ -64,7 +68,7 @@ abstract class RecordRepository<TKey, TRow as nonnull, TInsert, TUpdate> {
     }
 
     private async function required(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         TKey $key,
     ): Awaitable<TRow> {
         $row = await $this->fetch($tx, $key);
@@ -73,8 +77,8 @@ abstract class RecordRepository<TKey, TRow as nonnull, TInsert, TUpdate> {
         return $row;
     }
     private async function notify(
-        \Lara\Transaction $tx,
-        \Lara\RecordEvent $event,
+        \Hacklar\Transaction $tx,
+        \Hacklar\RecordEvent $event,
         ?TRow $old,
         ?TRow $new,
     ): Awaitable<void> {
@@ -82,14 +86,14 @@ abstract class RecordRepository<TKey, TRow as nonnull, TInsert, TUpdate> {
             await $listener($tx, $event, $old, $new);
     }
     private function write<T>(
-        (function(\Lara\Transaction): Awaitable<T>) $action,
+        (function(\Hacklar\Transaction): Awaitable<T>) $action,
     ): Awaitable<T> {
         $db = $this->db;
-        if ($db is \Lara\Transaction) return $db->guard($action);
+        if ($db is \Hacklar\Transaction) return $db->guard($action);
         return $db->transaction(
             $action,
             1,
-            $db->dialect() === \Lara\Dialect::SQLITE,
+            $db->dialect() === \Hacklar\Dialect::SQLITE,
         );
     }
     public function create(TInsert $values): Awaitable<TRow> {
@@ -101,7 +105,7 @@ abstract class RecordRepository<TKey, TRow as nonnull, TInsert, TUpdate> {
                 $new = await $this->required($tx, $key);
                 await $this->notify(
                     $tx,
-                    \Lara\RecordEvent::CREATED,
+                    \Hacklar\RecordEvent::CREATED,
                     null,
                     $new,
                 );
@@ -119,7 +123,7 @@ abstract class RecordRepository<TKey, TRow as nonnull, TInsert, TUpdate> {
                 $new = await $this->required($tx, $next);
                 await $this->notify(
                     $tx,
-                    \Lara\RecordEvent::UPDATED,
+                    \Hacklar\RecordEvent::UPDATED,
                     $old,
                     $new,
                 );
@@ -136,7 +140,7 @@ abstract class RecordRepository<TKey, TRow as nonnull, TInsert, TUpdate> {
                 await $this->deleteRecord($tx, $key);
                 await $this->notify(
                     $tx,
-                    \Lara\RecordEvent::DELETED,
+                    \Hacklar\RecordEvent::DELETED,
                     $old,
                     null,
                 );

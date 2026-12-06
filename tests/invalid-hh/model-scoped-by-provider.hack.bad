@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace App\Models;
 use type Illuminate\Database\Eloquent\Attributes\ScopedBy;

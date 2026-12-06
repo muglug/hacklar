@@ -16,7 +16,7 @@ final class PendingRequest {
     private ?ExceptionTruncation $truncateExceptionsAt = null;
     private dict<string, string> $defaults = dict[];
     public function __construct(
-        private \Lara\HttpClient $client,
+        private \Hacklar\HttpClient $client,
         private string $base,
     ) {
         invariant(
@@ -78,11 +78,11 @@ final class PendingRequest {
         string $method,
         string $path,
         ?string $body = null,
-    ): Awaitable<\Lara\StreamResponse> {
+    ): Awaitable<\Hacklar\StreamResponse> {
         $url = $this->url($path);
         $reply = await $this->attempt(
             $method,
-            $client ==> \Lara\HttpStreams::open(
+            $client ==> \Hacklar\HttpStreams::open(
                 $client,
                 $method,
                 $url,
@@ -90,7 +90,7 @@ final class PendingRequest {
                 $body,
             ),
             $response ==> $this->describeStream($response),
-            (\Lara\StreamResponse $response) ==> $response['body']->close(),
+            (\Hacklar\StreamResponse $response) ==> $response['body']->close(),
         );
         if ($this->successOnly) {
             $response = $this->describeStream($reply);
@@ -105,7 +105,9 @@ final class PendingRequest {
         return $reply;
     }
 
-    private function describeStream(\Lara\StreamResponse $response): Response {
+    private function describeStream(
+        \Hacklar\StreamResponse $response,
+    ): Response {
         return $this->newResponse(shape(
             'status' => $response['status'],
             'headers' => $response['headers'],
@@ -131,7 +133,9 @@ final class PendingRequest {
         return $reply;
     }
 
-    protected function newResponse(\Lara\ClientResponse $response): Response {
+    protected function newResponse(
+        \Hacklar\ClientResponse $response,
+    ): Response {
         $result = new Response($response);
         $length = $this->truncateExceptionsAt;
         if ($length is int) return $result->truncateExceptionsAt($length);
@@ -151,7 +155,7 @@ final class PendingRequest {
 
     private async function attempt<T>(
         string $method,
-        (function(\Lara\HttpClient): Awaitable<T>) $send,
+        (function(\Hacklar\HttpClient): Awaitable<T>) $send,
         (function(T): Response) $describe,
         ?(function(T): void) $discard = null,
     ): Awaitable<T> {
@@ -159,8 +163,9 @@ final class PendingRequest {
         $test = $this->retryCondition;
         $client = $this->client;
         $timeout = $this->totalTimeoutMs;
-        $deadline = $timeout is null ? null : new \Lara\HttpDeadline($timeout);
-        if ($deadline is nonnull && $client is \Lara\DeadlineHttpClient)
+        $deadline =
+            $timeout is null ? null : new \Hacklar\HttpDeadline($timeout);
+        if ($deadline is nonnull && $client is \Hacklar\DeadlineHttpClient)
             $client = $client->withDeadline($deadline);
         for ($attempt = 1; ; $attempt++) {
             try {
@@ -168,7 +173,7 @@ final class PendingRequest {
                 $reply = await $send($client);
             } catch (\Exception $failure) {
                 if (!self::delayFits(0, $deadline))
-                    throw \Lara\HttpDeadline::timeout();
+                    throw \Hacklar\HttpDeadline::timeout();
                 if (
                     $attempt >= $limit ||
                     ($test is nonnull && !$test($failure, $this, $method))
@@ -181,7 +186,7 @@ final class PendingRequest {
             }
             if (!self::delayFits(0, $deadline)) {
                 if ($discard is nonnull) $discard($reply);
-                throw \Lara\HttpDeadline::timeout();
+                throw \Hacklar\HttpDeadline::timeout();
             }
             $response = $describe($reply);
             if ($response->successful()) return $reply;
@@ -214,7 +219,7 @@ final class PendingRequest {
 
     private static function delayFits(
         int $milliseconds,
-        ?\Lara\HttpDeadline $deadline,
+        ?\Hacklar\HttpDeadline $deadline,
     ): bool {
         if ($deadline is null) return true;
         $left = $deadline->remainingNanoseconds();
@@ -251,7 +256,7 @@ final class PendingRequest {
     }
     public function multipart(
         string $path,
-        vec<\Lara\HttpPart> $parts,
+        vec<\Hacklar\HttpPart> $parts,
     ): Awaitable<Response> {
         $boundary = \bin2hex(\HH\Lib\SecureRandom\string(24));
         $chunks = vec[];

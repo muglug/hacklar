@@ -1,9 +1,9 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace App\Models;
 use namespace HH\Lib\Vec;
 use namespace Illuminate\Database\Eloquent;
-use namespace Lara;
+use namespace Hacklar;
 
 use type Illuminate\Database\Eloquent\Attributes\{
     ObservedBy,
@@ -14,11 +14,13 @@ use type Illuminate\Database\Eloquent\Attributes\{
 final class VisibleUserScope
     implements
         Eloquent\Scope<Models\UsersFields, Models\Users>,
-        Lara\ModelScopeProvider {
-    public static function registration(): Lara\ModelScopeRegistration {
-        return Lara\ModelScopeRegistration::forModel<Models\Users>($model ==> {
-            $model::addGlobalScope(new self());
-        });
+        Hacklar\ModelScopeProvider {
+    public static function registration(): Hacklar\ModelScopeRegistration {
+        return Hacklar\ModelScopeRegistration::forModel<Models\Users>(
+            $model ==> {
+                $model::addGlobalScope(new self());
+            },
+        );
     }
 
     public function apply(
@@ -31,7 +33,7 @@ final class VisibleUserScope
         );
         $builder->anyOf(
             $query ==> $query
-                ->where(#score, 9, Lara\Comparison::GT)
+                ->where(#score, 9, Hacklar\Comparison::GT)
                 ->where(#name, 'Special'),
         );
     }
@@ -42,39 +44,43 @@ final class OtherScopedUser extends Models\Users {}
 final class RecentUserScope
     implements
         Eloquent\Scope<Models\UsersFields, Models\Users>,
-        Lara\ModelScopeProvider {
+        Hacklar\ModelScopeProvider {
     public static int $registrations = 0;
 
-    public static function registration(): Lara\ModelScopeRegistration {
-        return Lara\ModelScopeRegistration::forModel<Models\Users>($model ==> {
-            self::$registrations++;
-            $model::addGlobalScope(new self());
-        });
+    public static function registration(): Hacklar\ModelScopeRegistration {
+        return Hacklar\ModelScopeRegistration::forModel<Models\Users>(
+            $model ==> {
+                self::$registrations++;
+                $model::addGlobalScope(new self());
+            },
+        );
     }
 
     public function apply(
         Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
         Models\Users $_model,
     ): void {
-        $builder->where(#id, 4, Lara\Comparison::LT);
+        $builder->where(#id, 4, Hacklar\Comparison::LT);
     }
 }
 
 final class ContactableUserScope
     implements
         Eloquent\Scope<Models\UsersFields, Models\Users>,
-        Lara\ModelScopeProvider {
-    public static function registration(): Lara\ModelScopeRegistration {
-        return Lara\ModelScopeRegistration::forModel<Models\Users>($model ==> {
-            $model::addGlobalScope(new self());
-        });
+        Hacklar\ModelScopeProvider {
+    public static function registration(): Hacklar\ModelScopeRegistration {
+        return Hacklar\ModelScopeRegistration::forModel<Models\Users>(
+            $model ==> {
+                $model::addGlobalScope(new self());
+            },
+        );
     }
 
     public function apply(
         Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
         Models\Users $_model,
     ): void {
-        $builder->where(#bio, null, Lara\Comparison::NE);
+        $builder->where(#bio, null, Hacklar\Comparison::NE);
     }
 }
 
@@ -89,10 +95,10 @@ final class DeclarativelyScopedUsers extends DeclarativelyVisibleUsers {
     use ContactableUsers;
 }
 
-final class ScopedUserObserver implements Lara\ModelObserverProvider {
+final class ScopedUserObserver implements Hacklar\ModelObserverProvider {
     public static int $registrations = 0;
 
-    public static function registration(): Lara\ModelObserverRegistration {
+    public static function registration(): Hacklar\ModelObserverRegistration {
         invariant(
             DeclarativelyScopedUsers::hasGlobalScope(
                 (string)(nameof RecentUserScope),
@@ -100,7 +106,7 @@ final class ScopedUserObserver implements Lara\ModelObserverProvider {
             'Model boot installs declared global scopes before observers',
         );
         self::$registrations++;
-        return Lara\ModelObserverRegistration::forModel<
+        return Hacklar\ModelObserverRegistration::forModel<
             DeclarativelyScopedUsers,
         >(dict[]);
     }
@@ -109,19 +115,22 @@ final class ScopedUserObserver implements Lara\ModelObserverProvider {
 <<ScopedBy(VisibleUserScope::class)>>
 final class InvalidScopedPosts extends Models\Posts {}
 
-final class RetriableScopeProvider implements Lara\ModelScopeProvider {
+final class RetriableScopeProvider implements Hacklar\ModelScopeProvider {
     private static bool $failFirst = true;
 
-    public static function registration(): Lara\ModelScopeRegistration {
-        return Lara\ModelScopeRegistration::forModel<Models\Users>($model ==> {
-            $model::addGlobalScope('retry', $builder ==> {
-                $builder->where(#id, 1);
-            });
-            if (self::$failFirst) {
-                self::$failFirst = false;
-                throw new \RuntimeException('Scope registration interrupted');
-            }
-        });
+    public static function registration(): Hacklar\ModelScopeRegistration {
+        return Hacklar\ModelScopeRegistration::forModel<Models\Users>(
+            $model ==> {
+                $model::addGlobalScope('retry', $builder ==> {
+                    $builder->where(#id, 1);
+                });
+                if (self::$failFirst) {
+                    self::$failFirst = false;
+                    throw
+                        new \RuntimeException('Scope registration interrupted');
+                }
+            },
+        );
     }
 }
 
@@ -131,7 +140,7 @@ final class RetriableScopedUsers extends Models\Users {}
 abstract class LocalScopeUsers extends Models\Users {
     <<LocalScope>>
     protected function contactable(Models\UsersQuery $query): void {
-        $query->where(#bio, null, Lara\Comparison::NE);
+        $query->where(#bio, null, Hacklar\Comparison::NE);
     }
 
     public static function contactableScope(): (function(
@@ -150,14 +159,16 @@ abstract class LocalScopeUsers extends Models\Users {
     ): Models\UsersQuery {
         list($id, $name) = $selection;
         return $query->whereRaw(
-            Lara\Sql::compare('id', Lara\Comparison::EQ, $id)
-                ->then(Lara\Sql::raw(' OR '))
-                ->then(Lara\Sql::compare('name', Lara\Comparison::EQ, $name)),
+            Hacklar\Sql::compare('id', Hacklar\Comparison::EQ, $id)
+                ->then(Hacklar\Sql::raw(' OR '))
+                ->then(
+                    Hacklar\Sql::compare('name', Hacklar\Comparison::EQ, $name),
+                ),
         );
     }
 
     public function scopeBeforeId(Models\UsersQuery $query, int $id): void {
-        $query->where(#id, $id, Lara\Comparison::LT);
+        $query->where(#id, $id, Hacklar\Comparison::LT);
     }
 }
 
@@ -181,7 +192,7 @@ async function model_scope_tests(): Awaitable<void> {
     );
     $previousScopes = Models\Users::getAllGlobalScopes();
     try {
-        await $db->execute(Lara\Sql::raw(
+        await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, name VARCHAR(120) NOT NULL, email VARCHAR(255) NOT NULL, bio TEXT, score INTEGER NOT NULL DEFAULT 0)',
         ));
         await Models\Users::insertMany($db, vec[
@@ -227,10 +238,10 @@ async function model_scope_tests(): Awaitable<void> {
 }
 
 async function declarative_global_scope_reads(
-    Lara\Executor $db,
+    Hacklar\Executor $db,
 ): Awaitable<void> {
     DeclarativelyScopedUsers::addGlobalScope('application', $builder ==> {
-        $builder->where(#id, 0, Lara\Comparison::GT);
+        $builder->where(#id, 0, Hacklar\Comparison::GT);
     });
     $scoped = await DeclarativelyScopedUsers::query($db)->orderBy(#id)
         ->pluck(#id);
@@ -277,7 +288,7 @@ async function declarative_global_scope_reads(
         'The attribute resolves multiple providers in declaration order',
     );
     RetriableScopedUsers::addGlobalScope('application', $builder ==> {
-        $builder->where(#id, 4, Lara\Comparison::LT);
+        $builder->where(#id, 4, Hacklar\Comparison::LT);
     });
     try {
         new RetriableScopedUsers($db);
@@ -298,7 +309,9 @@ async function declarative_global_scope_reads(
     );
 }
 
-async function declared_local_scope_reads(Lara\Executor $db): Awaitable<void> {
+async function declared_local_scope_reads(
+    Hacklar\Executor $db,
+): Awaitable<void> {
     $name = 'Special';
     $query = InheritedLocalScopeUsers::query($db)->whereIn(#id, vec[1, 2, 3]);
     $scoped = $query->callNamedScope<LocalScopeUsers>(
@@ -357,13 +370,13 @@ async function declared_local_scope_reads(Lara\Executor $db): Awaitable<void> {
     }
 }
 
-async function local_scope_reads(Lara\Executor $db): Awaitable<void> {
+async function local_scope_reads(Hacklar\Executor $db): Awaitable<void> {
     $query = Models\Users::query($db)->anyOf(
         $builder ==> $builder->where(#id, 1)->where(#id, 3),
     );
-    $scopeWhere = Lara\Sql::compare('id', Lara\Comparison::EQ, 1)
-        ->then(Lara\Sql::raw(' OR '))
-        ->then(Lara\Sql::compare('id', Lara\Comparison::EQ, 4));
+    $scopeWhere = Hacklar\Sql::compare('id', Hacklar\Comparison::EQ, 1)
+        ->then(Hacklar\Sql::raw(' OR '))
+        ->then(Hacklar\Sql::compare('id', Hacklar\Comparison::EQ, 4));
     $scoped = $query->callScope($builder ==> $builder->whereRaw($scopeWhere));
     $filtered = await $scoped
         ->anyOf($builder ==> $builder->where(#id, 1)->where(#id, 4))
@@ -374,7 +387,7 @@ async function local_scope_reads(Lara\Executor $db): Awaitable<void> {
         'Local scope predicates use their own group between the existing and later OR filters',
     );
 
-    await $db->execute(Lara\Sql::raw(
+    await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE posts (id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, rating DOUBLE, metadata TEXT)',
     ));
     await Models\Posts::insert($db, shape(
@@ -394,10 +407,10 @@ async function local_scope_reads(Lara\Executor $db): Awaitable<void> {
                         $alternatives->where(#id, 4)->where(#name, $name),
                 ),
             )
-                ->where(#bio, null, Lara\Comparison::NE);
+                ->where(#bio, null, Hacklar\Comparison::NE);
         },
         $builder ==> $builder->with($posts)
-            ->orderBy(#id, Lara\Direction::DESC)
+            ->orderBy(#id, Hacklar\Direction::DESC)
             ->limit(2),
     )
         ->get();
@@ -409,14 +422,14 @@ async function local_scope_reads(Lara\Executor $db): Awaitable<void> {
     );
 }
 
-async function global_scope_reads(Lara\Executor $db): Awaitable<void> {
+async function global_scope_reads(Hacklar\Executor $db): Awaitable<void> {
     $visible = new VisibleUserScope();
     $calls = new \HH\Lib\Ref(0);
     $contactable = (
         Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
     ) ==> {
         $calls->value++;
-        $builder->where(#bio, null, Lara\Comparison::NE);
+        $builder->where(#bio, null, Hacklar\Comparison::NE);
     };
     $registered = Models\Users::addGlobalScope($visible);
     Models\Users::addGlobalScopes(dict['contactable' => $contactable]);
@@ -495,7 +508,7 @@ async function global_scope_reads(Lara\Executor $db): Awaitable<void> {
 }
 
 async function global_scope_pagination(
-    Lara\Executor $db,
+    Hacklar\Executor $db,
     \HH\Lib\Ref<int> $calls,
     VisibleUserScope $visible,
 ): Awaitable<void> {
@@ -553,7 +566,7 @@ async function global_scope_pagination(
         Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
     ) ==> {
         $sortCalls->value++;
-        $builder->orderBy(#id, Lara\Direction::DESC);
+        $builder->orderBy(#id, Hacklar\Direction::DESC);
     });
     try {
         $cursorQuery = Models\Users::query($db);
@@ -588,7 +601,7 @@ async function global_scope_pagination(
     }
 }
 
-async function global_scope_restoration(Lara\Executor $db): Awaitable<void> {
+async function global_scope_restoration(Hacklar\Executor $db): Awaitable<void> {
     $updated = await Models\Users::query($db)->whereIn(#id, vec[1, 2, 3])
         ->update(shape('score' => 23));
     $deleted =

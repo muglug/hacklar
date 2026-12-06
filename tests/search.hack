@@ -1,11 +1,11 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace HH\Lib\{C, Str};
 
 <<__EntryPoint>>
 async function search_test(): Awaitable<void> {
-    $client = new Lara\Testing\FakeHttpClient($r ==> {
+    $client = new Hacklar\Testing\FakeHttpClient($r ==> {
         $body = $r['body'] ?? '';
         invariant(
             ($r['headers']['Authorization'] ?? '') === 'Bearer test',
@@ -24,8 +24,8 @@ async function search_test(): Awaitable<void> {
         );
         return shape('status' => 200, 'body' => '{}');
     });
-    $index = new Lara\RemoteSearchIndex(
-        Lara\SearchDriver::TURBOPUFFER,
+    $index = new Hacklar\RemoteSearchIndex(
+        Hacklar\SearchDriver::TURBOPUFFER,
         $client,
         'https://host.invalid',
         'test',
@@ -52,7 +52,7 @@ async function search_test(): Awaitable<void> {
         \HH\Lib\C\count($client->sent()) === 3,
         'Write, query and delete',
     );
-    $discard = new Lara\DiscardSearchIndex();
+    $discard = new Hacklar\DiscardSearchIndex();
     invariant(
         (await $discard->search('ignored', 1, dict[])) === vec[],
         'Discard finds nothing',
@@ -60,7 +60,7 @@ async function search_test(): Awaitable<void> {
     await remote_embedding_protocol_test();
     await typed_filter_protocol_test();
     invariant(
-        await Lara\SearchResults::hydrate(
+        await Hacklar\SearchResults::hydrate(
             vec['3', 'missing', '1', '3'],
             async (vec<string> $ids) ==> {
                 invariant(
@@ -85,7 +85,7 @@ async function search_test(): Awaitable<void> {
             $db,
             \App\migrations(),
         );
-        $semantic = new Lara\VectorSearchIndex(
+        $semantic = new Hacklar\VectorSearchIndex(
             $db,
             'places',
             vec['label'],
@@ -104,7 +104,7 @@ async function search_test(): Awaitable<void> {
                 vec['water'],
             'Cosine ranking and threshold',
         );
-        $hybrid = new Lara\VectorSearchIndex(
+        $hybrid = new Hacklar\VectorSearchIndex(
             $db,
             'places',
             vec['label'],
@@ -140,7 +140,7 @@ async function search_test(): Awaitable<void> {
 }
 
 async function remote_embedding_protocol_test(): Awaitable<void> {
-    $client = new Lara\Testing\FakeHttpClient($request ==> {
+    $client = new Hacklar\Testing\FakeHttpClient($request ==> {
         $path = $request['url'];
         $body = $request['body'] ?? '';
         if (Str\ends_with($path, '/query')) {
@@ -205,17 +205,17 @@ async function remote_embedding_protocol_test(): Awaitable<void> {
         }
         return shape('status' => 200, 'body' => '{}');
     });
-    $puffer = new Lara\RemoteSearchIndex(
-        Lara\SearchDriver::TURBOPUFFER,
+    $puffer = new Hacklar\RemoteSearchIndex(
+        Hacklar\SearchDriver::TURBOPUFFER,
         $client,
         'https://host.invalid',
         '',
         'places',
         vec['name'],
-        Lara\RemoteSearchVectors::engine(
+        Hacklar\RemoteSearchVectors::engine(
             shape('model' => 'openai/text-embedding-3-small'),
         ),
-        Lara\SearchRanking::HYBRID,
+        Hacklar\SearchRanking::HYBRID,
     );
     await $puffer->configure();
     await $puffer->put(
@@ -261,44 +261,44 @@ async function remote_embedding_protocol_test(): Awaitable<void> {
             vec['near'],
         'Zero lexical weight uses vector search',
     );
-    $manual = Lara\RemoteSearchVectors::application(shape(
+    $manual = Hacklar\RemoteSearchVectors::application(shape(
         'dimensions' => 2,
         'embed' => async (string $_) ==> vec[1.0, 0.0],
     ));
     invariant(
         await $manual->record(
-            Lara\SearchDriver::TURBOPUFFER,
+            Hacklar\SearchDriver::TURBOPUFFER,
             dict['name' => ''],
         ) ===
             dict['embedding' => vec[0.0, 0.0]],
         'Turbopuffer still needs a vector for blank document input',
     );
-    $type = new Lara\RemoteSearchIndex(
-        Lara\SearchDriver::TYPESENSE,
+    $type = new Hacklar\RemoteSearchIndex(
+        Hacklar\SearchDriver::TYPESENSE,
         $client,
         'https://host.invalid',
         '',
         'places',
         vec['name'],
-        Lara\RemoteSearchVectors::engine(
+        Hacklar\RemoteSearchVectors::engine(
             shape('model' => 'ts/all-MiniLM-L12-v2'),
         ),
-        Lara\SearchRanking::HYBRID,
+        Hacklar\SearchRanking::HYBRID,
     );
     invariant(
         await $type->search('sea', 10, dict['query_by_weights' => vec['2']]) ===
             vec['near'],
         'Typesense native hybrid result',
     );
-    $meili = new Lara\RemoteSearchIndex(
-        Lara\SearchDriver::MEILI,
+    $meili = new Hacklar\RemoteSearchIndex(
+        Hacklar\SearchDriver::MEILI,
         $client,
         'https://host.invalid',
         '',
         'places',
         vec['name'],
-        Lara\RemoteSearchVectors::engine(shape('name' => 'external')),
-        Lara\SearchRanking::TEXT,
+        Hacklar\RemoteSearchVectors::engine(shape('name' => 'external')),
+        Hacklar\SearchRanking::TEXT,
     );
     invariant(
         await $meili->search('sea', 10, dict['ranking' => 'semantic']) ===
@@ -308,7 +308,7 @@ async function remote_embedding_protocol_test(): Awaitable<void> {
 }
 
 async function typed_filter_protocol_test(): Awaitable<void> {
-    $client = new Lara\Testing\FakeHttpClient($request ==> {
+    $client = new Hacklar\Testing\FakeHttpClient($request ==> {
         $body = $request['body'] ?? '';
         if (Str\ends_with($request['url'], '/query')) {
             invariant(
@@ -330,26 +330,26 @@ async function typed_filter_protocol_test(): Awaitable<void> {
         );
         return shape('status' => 200, 'body' => '{}');
     });
-    $index = new Lara\RemoteSearchIndex(
-        Lara\SearchDriver::TURBOPUFFER,
+    $index = new Hacklar\RemoteSearchIndex(
+        Hacklar\SearchDriver::TURBOPUFFER,
         $client,
         'https://host.invalid',
         '',
         'typed_fields',
         vec['name'],
         null,
-        Lara\SearchRanking::TEXT,
+        Hacklar\SearchRanking::TEXT,
         dict[
             'id' => shape(
-                'type' => Lara\SearchAttributeType::TEXT,
+                'type' => Hacklar\SearchAttributeType::TEXT,
                 'sortable' => true,
             ),
             'public' => shape(
-                'type' => Lara\SearchAttributeType::BOOLEAN,
+                'type' => Hacklar\SearchAttributeType::BOOLEAN,
                 'filterable' => true,
             ),
             'score' => shape(
-                'type' => Lara\SearchAttributeType::INTEGER,
+                'type' => Hacklar\SearchAttributeType::INTEGER,
                 'filterable' => true,
                 'sortable' => true,
             ),
@@ -367,18 +367,21 @@ async function typed_filter_protocol_test(): Awaitable<void> {
             'filters' => vec[
                 shape(
                     'field' => 'public',
-                    'operator' => Lara\SearchOperator::EQ,
+                    'operator' => Hacklar\SearchOperator::EQ,
                     'value' => true,
                 ),
                 shape(
                     'field' => 'score',
-                    'operator' => Lara\SearchOperator::GE,
+                    'operator' => Hacklar\SearchOperator::GE,
                     'value' => 2,
                 ),
             ],
             'orders' => vec[
-                shape('field' => 'score', 'direction' => Lara\Direction::DESC),
-                shape('field' => 'id', 'direction' => Lara\Direction::ASC),
+                shape(
+                    'field' => 'score',
+                    'direction' => Hacklar\Direction::DESC,
+                ),
+                shape('field' => 'id', 'direction' => Hacklar\Direction::ASC),
             ],
         )) ===
             vec['near'],
@@ -389,7 +392,7 @@ async function typed_filter_protocol_test(): Awaitable<void> {
             'filters' => vec[
                 shape(
                     'field' => 'score',
-                    'operator' => Lara\SearchOperator::IN,
+                    'operator' => Hacklar\SearchOperator::IN,
                     'value' => vec[],
                 ),
             ],
@@ -403,7 +406,7 @@ async function typed_filter_protocol_test(): Awaitable<void> {
             'filters' => vec[
                 shape(
                     'field' => 'score',
-                    'operator' => Lara\SearchOperator::EQ,
+                    'operator' => Hacklar\SearchOperator::EQ,
                     'value' => '5',
                 ),
             ],

@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
 type StoredMailAttachment = shape(
@@ -12,36 +12,37 @@ type StoredMailAttachment = shape(
 final class MailDelivery {
     const string JOB = 'mail.send';
     const int MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
-    private \Lara\QueuedDelivery $queued;
+    private \Hacklar\QueuedDelivery $queued;
 
     public function __construct(
-        private (function(): \Lara\Mailer) $mailer,
+        private (function(): \Hacklar\Mailer) $mailer,
         private (function(): \Illuminate\Filesystem\FilesystemManager) $storage,
         ?(function(): \Illuminate\Encryption\Encrypter) $queueEncryption = null,
     ) {
-        $this->queued = new \Lara\QueuedDelivery(self::JOB, $queueEncryption);
+        $this->queued =
+            new \Hacklar\QueuedDelivery(self::JOB, $queueEncryption);
     }
 
-    public function register(\Lara\JobQueue $jobs): void {
+    public function register(\Hacklar\JobQueue $jobs): void {
         $jobs->register(self::JOB, async $payload ==> {
             $opened = $this->queued->open($payload);
             try {
                 list($message, $stored) = self::decode($opened['payload']);
             } catch (\Throwable $_) {
-                throw new \Lara\InvalidJobPayload('Invalid queued mail');
+                throw new \Hacklar\InvalidJobPayload('Invalid queued mail');
             }
             await $this->send($message, $stored);
         });
     }
 
     public async function enqueue(
-        \Lara\JobQueue $jobs,
-        \Lara\Executor $tx,
-        \Lara\MailMessage $message,
+        \Hacklar\JobQueue $jobs,
+        \Hacklar\Executor $tx,
+        \Hacklar\MailMessage $message,
         int $at,
-        vec<\Lara\StoredMailAttachment> $stored = vec[],
+        vec<\Hacklar\StoredMailAttachment> $stored = vec[],
     ): Awaitable<string> {
-        \Lara\MessageMailer::validateMetadata($message);
+        \Hacklar\MessageMailer::validateMetadata($message);
         self::available($message);
         foreach ($stored as $attachment)
             self::name($attachment);
@@ -63,10 +64,10 @@ final class MailDelivery {
     }
 
     public async function send(
-        \Lara\MailMessage $message,
-        vec<\Lara\StoredMailAttachment> $stored = vec[],
+        \Hacklar\MailMessage $message,
+        vec<\Hacklar\StoredMailAttachment> $stored = vec[],
     ): Awaitable<void> {
-        \Lara\MessageMailer::validateMetadata($message);
+        \Hacklar\MessageMailer::validateMetadata($message);
         $remaining = self::available($message);
         if (!C\is_empty($stored)) {
             $storage = ($this->storage)();
@@ -85,7 +86,7 @@ final class MailDelivery {
         await ($this->mailer)()->deliver($message);
     }
 
-    private static function available(\Lara\MailMessage $message): int {
+    private static function available(\Hacklar\MailMessage $message): int {
         $remaining = self::MAX_ATTACHMENT_BYTES;
         foreach ($message['attachments'] ?? vec[] as $file) {
             $remaining -= Str\length($file['bytes']);
@@ -95,7 +96,7 @@ final class MailDelivery {
     }
 
     private static function name(
-        \Lara\StoredMailAttachment $reference,
+        \Hacklar\StoredMailAttachment $reference,
     ): string {
         invariant(
             \Illuminate\Filesystem\LocalFilesystemAdapter::validKey(
@@ -114,9 +115,9 @@ final class MailDelivery {
 
     private static async function readAttachment(
         \Illuminate\Filesystem\FilesystemManager $storage,
-        \Lara\StoredMailAttachment $reference,
+        \Hacklar\StoredMailAttachment $reference,
         int $remaining,
-    ): Awaitable<\Lara\MailAttachment> {
+    ): Awaitable<\Hacklar\MailAttachment> {
         $name = self::name($reference);
         $disk = $storage->get($reference['disk'] ?? null);
         $key = $reference['key'];
@@ -165,7 +166,7 @@ final class MailDelivery {
 
     private static function decode(
         string $payload,
-    ): (\Lara\MailMessage, vec<\Lara\StoredMailAttachment>) {
+    ): (\Hacklar\MailMessage, vec<\Hacklar\StoredMailAttachment>) {
         $parsed = self::decodeObject($payload);
         $raw = ($parsed['message'] ?? null) as dict<_, _>;
         $message = shape(
@@ -200,7 +201,7 @@ final class MailDelivery {
             );
         $stored = Vec\map(
             ($parsed['stored'] ?? null) as vec<_>,
-            $file ==> $file as \Lara\StoredMailAttachment,
+            $file ==> $file as \Hacklar\StoredMailAttachment,
         );
         return tuple($message, $stored);
     }
@@ -218,7 +219,7 @@ final class MailDelivery {
 
     private static function templateValue(
         mixed $value,
-    ): \Lara\ResendTemplateValue {
+    ): \Hacklar\ResendTemplateValue {
         invariant(
             $value is string || $value is int || $value is float,
             'Invalid queued Resend template variable',
@@ -239,8 +240,8 @@ final class MailDelivery {
 
     private static function decodeAttachment(
         mixed $item,
-    ): \Lara\MailAttachment {
-        $file = $item as \Lara\MailAttachment;
+    ): \Hacklar\MailAttachment {
+        $file = $item as \Hacklar\MailAttachment;
         $bytes = \base64_decode($file['bytes'], true);
         invariant($bytes is string, 'Invalid queued attachment bytes');
         $file['bytes'] = $bytes;

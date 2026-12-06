@@ -28,7 +28,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     const vec<string> INSTANCE_UPDATE_FIELDS = vec[];
     const vec<string> INSTANCE_PRIMARY_KEY = vec[];
 
-    public function __construct(protected \Lara\Executor $connection) {
+    public function __construct(protected \Hacklar\Executor $connection) {
         $this->bootHasGlobalScopes();
         static::bootHasEvents();
         $this->initializeHasTimestamps();
@@ -126,8 +126,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
 
     protected function upsertWithTimestamps(
         class<Builder<TFields, TModel>> $query,
-        dict<string, \Lara\Scalar> $row,
-        dict<string, \Lara\Scalar> $changes,
+        dict<string, \Hacklar\Scalar> $row,
+        dict<string, \Hacklar\Scalar> $changes,
     ): Awaitable<int> {
         if ($this->usesTimestamps()) {
             $timestamp = $this->freshTimestampString();
@@ -149,7 +149,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
                 !C\contains_key($changes, $updated) &&
                 C\contains_key($row, $updated)
             ) {
-                return \Lara\Writes::upsertWithIncoming(
+                return \Hacklar\Writes::upsertWithIncoming(
                     $this->connection,
                     $query::TABLE,
                     $row,
@@ -158,7 +158,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
                 );
             }
         }
-        return \Lara\Writes::insert(
+        return \Hacklar\Writes::insert(
             $this->connection,
             $query::TABLE,
             vec[$row],
@@ -171,8 +171,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     }
 
     protected async function performUpdate(
-        dict<string, \Lara\Scalar> $_attributes,
-    ): Awaitable<?\Lara\RawRow> {
+        dict<string, \Hacklar\Scalar> $_attributes,
+    ): Awaitable<?\Hacklar\RawRow> {
         throw new \LogicException('Model does not support instance updates');
     }
 
@@ -215,7 +215,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         return $this;
     }
 
-    public function getConnection(): \Lara\Executor {
+    public function getConnection(): \Hacklar\Executor {
         return $this->connection;
     }
 
@@ -294,7 +294,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     }
 
     public async function newFromBuilder(
-        \Lara\RawRow $attributes,
+        \Hacklar\RawRow $attributes,
     ): Awaitable<this> {
         $model = new static($this->connection);
         $model->exists = true;
@@ -390,7 +390,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
                         'Stored row omitted %s',
                         $key,
                     );
-                    $value = \Lara\Value::scalar($row[$key]);
+                    $value = \Hacklar\Value::scalar($row[$key]);
                     $this->setRawAttribute($key, $value);
                     $persisted[$key] = $value;
                 }

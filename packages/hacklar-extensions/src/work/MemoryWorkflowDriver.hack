@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, SecureRandom, Str, Vec};
 type MemoryWorkflowMessage = shape('value' => string, 'at' => int);
@@ -7,15 +7,15 @@ final class MemoryWorkflowState {
     public ?string $lease = null;
     public int $until = 0;
     public bool $pending = true;
-    public dict<string, \Lara\WorkflowWait> $waits = dict[];
+    public dict<string, \Hacklar\WorkflowWait> $waits = dict[];
     public keyset<string> $ready = keyset[];
     public dict<string, string> $journal = dict[];
-    public dict<string, vec<\Lara\MemoryWorkflowMessage>> $messages = dict[];
+    public dict<string, vec<\Hacklar\MemoryWorkflowMessage>> $messages = dict[];
     public dict<string, dict<string, int>> $requests = dict[];
     public keyset<string> $tokens = keyset[];
 
     public function __construct(
-        public \Lara\DriverRun $run,
+        public \Hacklar\DriverRun $run,
         public bool $purge,
         public ?string $key,
         public ?string $unique,
@@ -23,19 +23,19 @@ final class MemoryWorkflowState {
 }
 
 // Keep one instance per application. Mutations here run without yielding.
-final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
-    private dict<string, \Lara\MemoryWorkflowState> $runs = dict[];
+final class MemoryWorkflowDriver implements \Hacklar\WorkflowDriver {
+    private dict<string, \Hacklar\MemoryWorkflowState> $runs = dict[];
     private dict<string, string> $starts = dict[];
     private dict<string, string> $unique = dict[];
     private dict<string, string> $owners = dict[];
     private keyset<string> $retired = keyset[];
-    private dict<string, \Lara\WorkflowStepTrace> $stepTraces = dict[];
+    private dict<string, \Hacklar\WorkflowStepTrace> $stepTraces = dict[];
 
-    public function __construct(private ?\Lara\Clock $clock = null) {}
+    public function __construct(private ?\Hacklar\Clock $clock = null) {}
 
     public function traceSteps(
         string $id,
-        \Lara\WorkflowStepTrace $trace,
+        \Hacklar\WorkflowStepTrace $trace,
     ): void {
         invariant(
             C\contains_key($this->runs, $id),
@@ -44,11 +44,13 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
         $this->stepTraces[$id] = $trace;
     }
 
-    public function stepTrace(string $id): ?\Lara\WorkflowStepTrace {
+    public function stepTrace(string $id): ?\Hacklar\WorkflowStepTrace {
         return $this->stepTraces[$id] ?? null;
     }
 
-    public async function start(\Lara\DriverStart $start): Awaitable<string> {
+    public async function start(
+        \Hacklar\DriverStart $start,
+    ): Awaitable<string> {
         $id = $start['id'];
         $key = $start['key'];
         $unique = $start['unique'];
@@ -78,7 +80,7 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
             self::validateAttribute($label, $value);
         foreach ($start['tokens'] as $token)
             $this->checkTokenOwner($id, $token);
-        $run = new \Lara\MemoryWorkflowState(
+        $run = new \Hacklar\MemoryWorkflowState(
             shape(
                 'id' => $id,
                 'name' => $start['name'],
@@ -107,7 +109,7 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
         return $id;
     }
 
-    public async function find(string $id): Awaitable<?\Lara\DriverRun> {
+    public async function find(string $id): Awaitable<?\Hacklar\DriverRun> {
         $state = $this->runs[$id] ?? null;
         if ($state is null) return null;
         $run = $state->run;
@@ -120,7 +122,7 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
         string $physical,
         int $generation,
         int $ttl,
-    ): Awaitable<\Lara\DriverClaim> {
+    ): Awaitable<\Hacklar\DriverClaim> {
         $now = $this->timestamp();
         $until = self::expires($now, $ttl);
         $state = $this->runs[$id] ?? null;
@@ -131,7 +133,7 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
             $generation !== $state->run['generation']
         ) {
             return shape(
-                'status' => \Lara\DriverClaimStatus::STALE,
+                'status' => \Hacklar\DriverClaimStatus::STALE,
                 'run' => null,
                 'lease' => null,
             );
@@ -141,7 +143,7 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
             ($state->run['at'] ?? $now) > $now
         ) {
             return shape(
-                'status' => \Lara\DriverClaimStatus::BUSY,
+                'status' => \Hacklar\DriverClaimStatus::BUSY,
                 'run' => $state->run,
                 'lease' => null,
             );
@@ -156,7 +158,7 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
         $state->waits = dict[];
         $state->ready = keyset[];
         return shape(
-            'status' => \Lara\DriverClaimStatus::CLAIMED,
+            'status' => \Hacklar\DriverClaimStatus::CLAIMED,
             'run' => $state->run,
             'lease' => $lease,
         );
@@ -198,8 +200,8 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
         ?string $output,
         ?string $error,
         ?int $at,
-        vec<\Lara\WorkflowWait> $waits,
-    ): Awaitable<?\Lara\DriverRun> {
+        vec<\Hacklar\WorkflowWait> $waits,
+    ): Awaitable<?\Hacklar\DriverRun> {
         $now = $this->timestamp();
         $run = $this->runs[$id] ?? null;
         if ($run is null || !self::ownsLease($run, $lease, $now)) return null;
@@ -258,7 +260,7 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
     public async function cancel(
         string $id,
         ?string $reason,
-    ): Awaitable<?\Lara\DriverRun> {
+    ): Awaitable<?\Hacklar\DriverRun> {
         $run = $this->runs[$id] ?? null;
         if ($run is null || !self::active($run)) return null;
         return
@@ -344,7 +346,7 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
         ?string $requestKey = null,
         ?string $expectedOwner = null,
         ?string $lease = null,
-    ): Awaitable<\Lara\WorkflowTokenResume> {
+    ): Awaitable<\Hacklar\WorkflowTokenResume> {
         invariant($requestKey !== '', 'A workflow delivery id cannot be empty');
         invariant(
             $kind === 'signal' || $kind === 'inbox' || $kind === 'token',
@@ -405,8 +407,8 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
         $run->requests[$stream] = $requests;
         return shape(
             'status' => $due
-                ? \Lara\WorkflowResumeStatus::DUE
-                : \Lara\WorkflowResumeStatus::QUEUED,
+                ? \Hacklar\WorkflowResumeStatus::DUE
+                : \Hacklar\WorkflowResumeStatus::QUEUED,
             'run_id' => $id,
         );
     }
@@ -434,7 +436,7 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
     public async function pending(
         string $route,
         int $limit,
-    ): Awaitable<vec<\Lara\DriverDelivery>> {
+    ): Awaitable<vec<\Hacklar\DriverDelivery>> {
         invariant($limit > 0, 'Invalid workflow delivery limit');
         $deliveries = vec[];
         foreach ($this->runs as $state) {
@@ -478,7 +480,7 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
         int $grace,
         int $limit,
         ?string $after = null,
-    ): Awaitable<vec<\Lara\DriverRun>> {
+    ): Awaitable<vec<\Hacklar\DriverRun>> {
         invariant(
             $limit > 0 && $grace >= 0,
             'Invalid workflow recovery bounds',
@@ -521,7 +523,7 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
         dict<string, string> $matching,
         ?string $state,
         ?string $name,
-    ): Awaitable<vec<\Lara\DriverRun>> {
+    ): Awaitable<vec<\Hacklar\DriverRun>> {
         invariant($limit > 0 && $limit <= 1000, 'Invalid workflow list limit');
         $runs = vec[];
         foreach ($this->runs as $workflow) {
@@ -568,22 +570,22 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
     private function checked(
         string $id,
         string $lease,
-    ): \Lara\MemoryWorkflowState {
+    ): \Hacklar\MemoryWorkflowState {
         $run = $this->runs[$id] ?? null;
         if ($run is nonnull && $run->run['state'] === 'cancelled')
-            throw new \Lara\WorkflowCancelled();
+            throw new \Hacklar\WorkflowCancelled();
         if ($run is null || !self::ownsLease($run, $lease, $this->timestamp()))
-            throw new \Lara\WorkflowLeaseLost('Workflow lease lost');
+            throw new \Hacklar\WorkflowLeaseLost('Workflow lease lost');
         return $run;
     }
 
     private function close(
-        \Lara\MemoryWorkflowState $run,
+        \Hacklar\MemoryWorkflowState $run,
         string $state,
         ?string $output,
         ?string $error,
         int $now,
-    ): \Lara\DriverRun {
+    ): \Hacklar\DriverRun {
         $id = $run->run['id'];
         $run->run['state'] = $state;
         $run->run['at'] = null;
@@ -622,7 +624,7 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
     }
 
     private static function schedule(
-        \Lara\MemoryWorkflowState $run,
+        \Hacklar\MemoryWorkflowState $run,
         string $state,
         int $at,
         int $now,
@@ -640,10 +642,13 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
         invariant($token !== '', 'A workflow token is required');
         $owner = $this->owners[$token] ?? null;
         if ($owner is nonnull && $owner !== $id)
-            throw new \Lara\WorkflowTokenOwned($owner);
+            throw new \Hacklar\WorkflowTokenOwned($owner);
     }
 
-    private function own(\Lara\MemoryWorkflowState $run, string $token): void {
+    private function own(
+        \Hacklar\MemoryWorkflowState $run,
+        string $token,
+    ): void {
         $this->owners[$token] = $run->run['id'];
         $run->tokens[] = $token;
     }
@@ -661,7 +666,7 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
     }
 
     private static function ownsLease(
-        \Lara\MemoryWorkflowState $state,
+        \Hacklar\MemoryWorkflowState $state,
         string $lease,
         int $now,
     ): bool {
@@ -669,7 +674,7 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
     }
 
     private static function canRecover(
-        \Lara\MemoryWorkflowState $state,
+        \Hacklar\MemoryWorkflowState $state,
         int $now,
         int $grace,
     ): bool {
@@ -680,11 +685,11 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
             self::recoveryAt($state->run) <= $now - $grace;
     }
 
-    private static function recoveryAt(\Lara\DriverRun $run): int {
+    private static function recoveryAt(\Hacklar\DriverRun $run): int {
         return $run['at'] ?? $run['updated_at'];
     }
 
-    private static function active(\Lara\MemoryWorkflowState $state): bool {
+    private static function active(\Hacklar\MemoryWorkflowState $state): bool {
         return !self::terminal($state->run['state']);
     }
 
@@ -693,12 +698,12 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
     }
 
     private static function message(
-        \Lara\MemoryWorkflowState $state,
+        \Hacklar\MemoryWorkflowState $state,
         string $kind,
         string $name,
         int $position,
         ?int $deadline,
-    ): ?\Lara\MemoryWorkflowMessage {
+    ): ?\Hacklar\MemoryWorkflowMessage {
         $index = $kind === 'signal' ? $position : $position - 1;
         $message = $state->messages[self::stream($kind, $name)][$index] ?? null;
         if (
@@ -709,7 +714,7 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
     }
 
     private static function matches(
-        \Lara\WorkflowWait $target,
+        \Hacklar\WorkflowWait $target,
         string $kind,
         string $name,
         int $position,
@@ -749,7 +754,7 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
     }
 
     private static function attributesMatch(
-        \Lara\DriverRun $run,
+        \Hacklar\DriverRun $run,
         dict<string, string> $matching,
     ): bool {
         foreach ($matching as $key => $value) {
@@ -766,15 +771,15 @@ final class MemoryWorkflowDriver implements \Lara\WorkflowDriver {
         return $kind."\0".$name;
     }
 
-    private static function waitKey(\Lara\WorkflowWait $wait): string {
+    private static function waitKey(\Hacklar\WorkflowWait $wait): string {
         return (string)$wait['position'].
             "\0".
             self::stream($wait['kind'], $wait['name']);
     }
 
-    private static function notFound(): \Lara\WorkflowTokenResume {
+    private static function notFound(): \Hacklar\WorkflowTokenResume {
         return shape(
-            'status' => \Lara\WorkflowResumeStatus::NOT_FOUND,
+            'status' => \Hacklar\WorkflowResumeStatus::NOT_FOUND,
             'run_id' => null,
         );
     }

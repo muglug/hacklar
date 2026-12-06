@@ -79,13 +79,13 @@ final class UploadedFile {
             $errors === \UPLOAD_ERR_INI_SIZE ||
             $errors === \UPLOAD_ERR_FORM_SIZE
         )
-            throw new \Lara\HttpError(413, 'Uploaded file is too large');
+            throw new \Hacklar\HttpError(413, 'Uploaded file is too large');
         if (
             $errors !== \UPLOAD_ERR_OK ||
             !($paths is string) ||
             !($names is string) ||
             !\is_uploaded_file($paths)
-        ) throw new \Lara\HttpError(422, 'Incomplete upload');
+        ) throw new \Hacklar\HttpError(422, 'Incomplete upload');
         $size = \filesize($paths);
         invariant($size is int && $size >= 0, 'Cannot read file size');
         $name = C\lastx(Str\split(Str\replace($names, "\\", '/'), '/'));
@@ -103,7 +103,7 @@ final class UploadedFile {
     public function get(int $maxBytes): string {
         invariant($maxBytes > 0, 'Expected a positive upload byte limit');
         if ($this->size > $maxBytes)
-            throw new \Lara\HttpError(413, 'Uploaded file is too large');
+            throw new \Hacklar\HttpError(413, 'Uploaded file is too large');
         $bytes = \file_get_contents($this->path, false, null, 0, $maxBytes + 1);
         invariant(
             $bytes is string && Str\length($bytes) === $this->size,
@@ -122,7 +122,7 @@ final class UploadedFile {
     ): (int, int) {
         $info = $this->imageInfo();
         if (!($info is dict<_, _>))
-            throw new \Lara\HttpError(422, 'Expected an image');
+            throw new \Hacklar\HttpError(422, 'Expected an image');
         $width = $info[0] ?? null;
         $height = $info[1] ?? null;
         if (
@@ -134,28 +134,28 @@ final class UploadedFile {
             $height > $maxHeight ||
             $width > \HH\Lib\Math\int_div($maxPixels, $height)
         )
-            throw new \Lara\HttpError(
+            throw new \Hacklar\HttpError(
                 422,
                 'Image dimensions exceed the allowed size',
             );
         return tuple($width, $height);
     }
     public async function store(
-        \Lara\StorageDisk $disk,
+        \Hacklar\StorageDisk $disk,
         int $limit,
         dict<string, string> $extensions,
     ): Awaitable<string> {
         if ($this->size > $limit)
-            throw new \Lara\HttpError(413, 'Uploaded file is too large');
+            throw new \Hacklar\HttpError(413, 'Uploaded file is too large');
         $ext = $extensions[$this->getMimeType()] ?? null;
         if ($ext is null)
-            throw new \Lara\HttpError(422, 'Unsupported file type');
+            throw new \Hacklar\HttpError(422, 'Unsupported file type');
         invariant(
             \HH\Lib\Regex\matches($ext, re'/^[a-z0-9]{1,12}$/D'),
             'Invalid configured extension',
         );
         $key = \bin2hex(SecureRandom\string(24)).'.'.$ext;
-        if ($disk is \Lara\EncryptedDisk)
+        if ($disk is \Hacklar\EncryptedDisk)
             await $disk->write($key, $this->get($limit));
         else {
             $source = File\open_read_only($this->path);

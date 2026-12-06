@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 // Timestamp suppression follows only the callback's async descendants.
 abstract final class TimestampContext extends \HH\MemoAgnosticImplicitContext {

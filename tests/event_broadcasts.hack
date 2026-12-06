@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\C;
-use namespace Lara;
+use namespace Hacklar;
 use type HH\Lib\Ref;
 
 <<__EntryPoint>>
@@ -14,11 +14,11 @@ async function event_broadcast_tests(): Awaitable<void> {
             $db,
             \App\migrations(),
         );
-        $queue = new Lara\JobQueue($db);
-        $published = new Ref<vec<Lara\BroadcastMessage>>(vec[]);
-        $broadcasts = new Lara\EventBroadcasts($queue, async $message ==> {
+        $queue = new Hacklar\JobQueue($db);
+        $published = new Ref<vec<Hacklar\BroadcastMessage>>(vec[]);
+        $broadcasts = new Hacklar\EventBroadcasts($queue, async $message ==> {
             if ($message['event'] === 'rejected')
-                throw new Lara\BroadcastRejected(403);
+                throw new Hacklar\BroadcastRejected(403);
             $published->value[] = $message;
         });
         $broadcasts->register();
@@ -74,7 +74,7 @@ async function event_broadcast_tests(): Awaitable<void> {
         );
         await $db->transaction(async $tx ==> {
             await $broadcasts->sendNow(
-                Lara\EventBroadcasts::toOthers(
+                Hacklar\EventBroadcasts::toOthers(
                     $request,
                     test_broadcast_message('progress'),
                 ),
@@ -100,7 +100,7 @@ async function event_broadcast_tests(): Awaitable<void> {
         try {
             await $immediate->dispatch('rejected');
             invariant_violation('Expected the broadcaster to reject the event');
-        } catch (Lara\BroadcastRejected $error) {
+        } catch (Hacklar\BroadcastRejected $error) {
             invariant(
                 $error->status === 403,
                 'The provider status is preserved',
@@ -111,7 +111,7 @@ async function event_broadcast_tests(): Awaitable<void> {
             'A broadcast failure stops ordinary listeners',
         );
 
-        $fake = new Lara\Testing\FakeBroadcasts($broadcasts);
+        $fake = new Hacklar\Testing\FakeBroadcasts($broadcasts);
         await $db->transaction(async $tx ==> {
             await $events->dispatch('fake.event', $tx);
             $fake->assertNothingBroadcasted();
@@ -131,7 +131,7 @@ async function event_broadcast_tests(): Awaitable<void> {
     }
 }
 
-function test_broadcast_message(string $name): Lara\BroadcastMessage {
+function test_broadcast_message(string $name): Hacklar\BroadcastMessage {
     return shape(
         'channels' => vec['private-orders'],
         'event' => $name,

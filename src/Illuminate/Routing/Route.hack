@@ -10,15 +10,15 @@ final class Route {
     public bool $isFallback = false;
 
     public function __construct(
-        private vec<\Lara\Method> $methods,
+        private vec<\Hacklar\Method> $methods,
         private string $uri,
-        private \Lara\Handler $action,
+        private \Hacklar\Handler $action,
         private vec<RouteMiddleware> $middleware = vec[],
         private string $namePrefix = '',
         private ?string $name = null,
     ) {}
 
-    public function methods(): vec<\Lara\Method> {
+    public function methods(): vec<\Hacklar\Method> {
         return $this->methods;
     }
 
@@ -35,7 +35,7 @@ final class Route {
         return $this;
     }
 
-    public function getAction(): \Lara\Handler {
+    public function getAction(): \Hacklar\Handler {
         return $this->action;
     }
 

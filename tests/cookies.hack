@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace HH\Lib\Str;
 use type \Illuminate\Cookie\{CookieJar, CookieValuePrefix};
 use type \Illuminate\Cookie\Middleware\EncryptCookies;
@@ -29,15 +29,17 @@ async function cookies_test(): Awaitable<void> {
                 is null,
         'Laravel CookieValuePrefix creates, removes and validates the wire prefix',
     );
-    $key =
-        \Illuminate\Encryption\Encrypter::generateKey(Lara\Cipher::AES256CBC);
-    $old = new \Illuminate\Encryption\Encrypter($key, Lara\Cipher::AES256CBC);
+    $key = \Illuminate\Encryption\Encrypter::generateKey(
+        Hacklar\Cipher::AES256CBC,
+    );
+    $old =
+        new \Illuminate\Encryption\Encrypter($key, Hacklar\Cipher::AES256CBC);
     $crypt = (
         new \Illuminate\Encryption\Encrypter(
             \Illuminate\Encryption\Encrypter::generateKey(
-                Lara\Cipher::AES256CBC,
+                Hacklar\Cipher::AES256CBC,
             ),
-            Lara\Cipher::AES256CBC,
+            Hacklar\Cipher::AES256CBC,
         )
     )->previousKeys(vec[$key]);
     $middleware = new EncryptCookies($crypt);

@@ -1,3 +1,3 @@
-function wrong_table(\Lara\Executor $db): void {
+function wrong_table(\Hacklar\Executor $db): void {
     \App\Models\Users::query($db)->where(\App\Models\PostsFields#id, 1);
 }

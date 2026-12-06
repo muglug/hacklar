@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, SecureRandom, Str};
 type SocialProfile = shape(
@@ -15,9 +15,9 @@ enum SocialEmailSource: string {
 }
 
 type OAuthProvider = shape(
-    ?'principal' => (function(\Lara\SocialProfile): Awaitable<string>),
-    ?'verified_email_source' => \Lara\SocialEmailSource,
-    ?'verified_email' => (function(\Lara\SocialProfile): ?string),
+    ?'principal' => (function(\Hacklar\SocialProfile): Awaitable<string>),
+    ?'verified_email_source' => \Hacklar\SocialEmailSource,
+    ?'verified_email' => (function(\Hacklar\SocialProfile): ?string),
     'name' => string,
     'client_id' => string,
     'secret' => string,
@@ -37,8 +37,8 @@ final class SocialLogin {
 
     public function __construct(
         private \Illuminate\Database\Connection $db,
-        private \Lara\HttpClient $http,
-        private \Lara\OAuthProvider $provider,
+        private \Hacklar\HttpClient $http,
+        private \Hacklar\OAuthProvider $provider,
     ) {
         invariant(
             Regex\matches($provider['name'], re'/^[a-z0-9_-]+$/D'),
@@ -60,7 +60,7 @@ final class SocialLogin {
             $source is null || ($provider['verified_email'] ?? null) is null,
             'Select one verified email source',
         );
-        if ($source === \Lara\SocialEmailSource::GOOGLE) {
+        if ($source === \Hacklar\SocialEmailSource::GOOGLE) {
             invariant(
                 $provider['authorize'] ===
                     'https://accounts.google.com/o/oauth2/v2/auth' &&
@@ -71,7 +71,7 @@ final class SocialLogin {
                     $provider['subject'] === 'sub',
                 'Expected Google OpenID Connect endpoints for verified email',
             );
-        } else if ($source === \Lara\SocialEmailSource::GITHUB) {
+        } else if ($source === \Hacklar\SocialEmailSource::GITHUB) {
             invariant(
                 $provider['authorize'] ===
                     'https://github.com/login/oauth/authorize' &&
@@ -81,13 +81,13 @@ final class SocialLogin {
                     $provider['subject'] === 'id',
                 'Expected GitHub OAuth endpoints for verified email',
             );
-        } else if ($source === \Lara\SocialEmailSource::MICROSOFT) {
+        } else if ($source === \Hacklar\SocialEmailSource::MICROSOFT) {
             $this->microsoftTenant = self::microsoftTenant($provider);
         }
     }
 
     private static function microsoftTenant(
-        \Lara\OAuthProvider $provider,
+        \Hacklar\OAuthProvider $provider,
     ): string {
         $tenant = Str\strip_suffix(
             Str\strip_prefix($provider['token'], self::MICROSOFT_ISSUER),
@@ -205,7 +205,7 @@ final class SocialLogin {
             ),
             '=',
         );
-        await \Lara\Writes::insert(
+        await \Hacklar\Writes::insert(
             $this->db,
             'lara_oauth_states',
             vec[dict[
@@ -237,8 +237,10 @@ final class SocialLogin {
     private static function object(string $body): dict<arraykey, mixed> {
         $decoded = self::decodeJson($body);
         if (!($decoded is dict<_, _>))
-            throw
-                new \Lara\HttpError(502, 'Invalid identity provider response');
+            throw new \Hacklar\HttpError(
+                502,
+                'Invalid identity provider response',
+            );
         return $decoded;
     }
 
@@ -249,8 +251,8 @@ final class SocialLogin {
     private static function normalizedEmail(mixed $email): ?string {
         if (!($email is string)) return null;
         try {
-            return \Lara\Accounts::email($email);
-        } catch (\Lara\HttpError $_) {
+            return \Hacklar\Accounts::email($email);
+        } catch (\Hacklar\HttpError $_) {
             return null;
         }
     }
@@ -268,7 +270,7 @@ final class SocialLogin {
         mixed $token,
         string $nonce,
     ): shape('subject' => string, 'email' => ?string) {
-        $invalid = new \Lara\HttpError(
+        $invalid = new \Hacklar\HttpError(
             401,
             'Identity provider returned an invalid ID token',
         );
@@ -413,7 +415,7 @@ final class SocialLogin {
     }
 
     private async function verifiedEmail(
-        \Lara\SocialProfile $profile,
+        \Hacklar\SocialProfile $profile,
         string $token,
         mixed $scopes,
         dict<string, vec<string>> $headers,
@@ -421,9 +423,9 @@ final class SocialLogin {
         $verify = $this->provider['verified_email'] ?? null;
         if ($verify is nonnull) return self::normalizedEmail($verify($profile));
         $source = $this->provider['verified_email_source'] ?? null;
-        if ($source === \Lara\SocialEmailSource::GOOGLE)
+        if ($source === \Hacklar\SocialEmailSource::GOOGLE)
             return self::googleEmail($profile['attributes']);
-        if ($source === \Lara\SocialEmailSource::GITHUB)
+        if ($source === \Hacklar\SocialEmailSource::GITHUB)
             return await $this->githubEmail($token, $scopes, $headers);
         return null;
     }
@@ -435,40 +437,42 @@ final class SocialLogin {
         $state = $request->query('state');
         $code = $request->query('code');
         if (Str\length($cookie) !== 64 || Str\length($state) !== 64)
-            throw new \Lara\HttpError(400, 'Invalid sign-in callback');
+            throw new \Hacklar\HttpError(400, 'Invalid sign-in callback');
         $id = $this->binding($state, $cookie);
         $verifier = await $this->db->transaction(
             async $tx ==> {
-                $select = \Lara\Sql::raw(
+                $select = \Hacklar\Sql::raw(
                     'SELECT verifier FROM lara_oauth_states WHERE id = ',
                 )
-                    ->then(\Lara\Sql::value($id))
-                    ->then(\Lara\Sql::raw(' AND expires > '))
-                    ->then(\Lara\Sql::value(\time()));
+                    ->then(\Hacklar\Sql::value($id))
+                    ->then(\Hacklar\Sql::raw(' AND expires > '))
+                    ->then(\Hacklar\Sql::value(\time()));
                 $result = await $tx->execute(
-                    $tx->dialect() === \Lara\Dialect::MYSQL
-                        ? $select->then(\Lara\Sql::raw(' FOR UPDATE'))
+                    $tx->dialect() === \Hacklar\Dialect::MYSQL
+                        ? $select->then(\Hacklar\Sql::raw(' FOR UPDATE'))
                         : $select,
                 );
                 $value = $result['rows'][0]['verifier'] ?? null;
                 if (!($value is string))
-                    throw new \Lara\HttpError(
+                    throw new \Hacklar\HttpError(
                         400,
                         'Invalid or expired sign-in state',
                     );
                 await $tx->execute(
-                    \Lara\Sql::raw('DELETE FROM lara_oauth_states WHERE id = ')
-                        ->then(\Lara\Sql::value($id)),
+                    \Hacklar\Sql::raw(
+                        'DELETE FROM lara_oauth_states WHERE id = ',
+                    )
+                        ->then(\Hacklar\Sql::value($id)),
                 );
                 return $value;
             },
             1,
-            $this->db->dialect() === \Lara\Dialect::SQLITE,
+            $this->db->dialect() === \Hacklar\Dialect::SQLITE,
         );
         if (($request->query['error'] ?? '') === 'access_denied')
-            throw new \Lara\HttpError(403, 'Sign-in was declined');
+            throw new \Hacklar\HttpError(403, 'Sign-in was declined');
         if ($code === '')
-            throw new \Lara\HttpError(400, 'Missing authorization code');
+            throw new \Hacklar\HttpError(400, 'Missing authorization code');
         $exchange = await $this->http->request(
             'POST',
             $this->provider['token'],
@@ -486,13 +490,17 @@ final class SocialLogin {
             ]),
         );
         if ($exchange['status'] !== 200)
-            throw
-                new \Lara\HttpError(401, 'Identity provider rejected sign-in');
+            throw new \Hacklar\HttpError(
+                401,
+                'Identity provider rejected sign-in',
+            );
         $grant = self::object($exchange['body']);
         $token = $grant['access_token'] ?? null;
         if (!($token is string) || $token === '')
-            throw
-                new \Lara\HttpError(401, 'Identity provider rejected sign-in');
+            throw new \Hacklar\HttpError(
+                401,
+                'Identity provider rejected sign-in',
+            );
         $tenant = $this->microsoftTenant;
         $microsoft = $tenant is null
             ? null
@@ -512,17 +520,22 @@ final class SocialLogin {
             null,
         );
         if ($profile['status'] !== 200)
-            throw
-                new \Lara\HttpError(401, 'Identity provider rejected sign-in');
+            throw new \Hacklar\HttpError(
+                401,
+                'Identity provider rejected sign-in',
+            );
         $attributes = self::object($profile['body']);
         $subject = $attributes[$this->provider['subject']] ?? null;
         if ($microsoft is nonnull && $subject !== $microsoft['subject'])
-            throw new \Lara\HttpError(
+            throw new \Hacklar\HttpError(
                 401,
                 'Identity provider returned mismatched subjects',
             );
         if (!($subject is arraykey) || (string)$subject === '')
-            throw new \Lara\HttpError(502, 'Missing identity provider subject');
+            throw new \Hacklar\HttpError(
+                502,
+                'Missing identity provider subject',
+            );
         $identity =
             self::providerPrincipal($this->provider['name'], (string)$subject);
         $map = $this->provider['principal'] ?? null;
@@ -544,7 +557,7 @@ final class SocialLogin {
             $identity = await $map($social);
             invariant($identity !== '', 'Expected a social login principal');
         }
-        $auth = new \Lara\BrowserAuth($this->db);
+        $auth = new \Hacklar\BrowserAuth($this->db);
         $response = await $auth->login($request, $identity);
         \Illuminate\Cookie\CookieJar::forget($response, $this->cookieName());
         if (

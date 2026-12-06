@@ -2,7 +2,7 @@ namespace Illuminate\Support;
 
 use namespace HH\Lib\C;
 use type Illuminate\Support\Traits\DataKeys;
-use type Lara\DataPath;
+use type Hacklar\DataPath;
 
 final class Fluent implements \JsonSerializable {
     use \Illuminate\Support\Traits\InteractsWithData;

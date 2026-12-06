@@ -4,7 +4,7 @@ use type Facebook\XHP\HTML\{h1, main};
 use type Illuminate\Foundation\Events\DiagnosingHealth;
 use type Illuminate\Foundation\Exceptions\Handler;
 use type Illuminate\Http\{Request, Response};
-use type Lara\{Head, HttpLifecycleEvents, View};
+use type Hacklar\{Head, HttpLifecycleEvents, View};
 
 final class HealthCheck {
     public function __construct(

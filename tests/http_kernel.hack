@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\C;
 use type HH\Lib\Ref;
@@ -7,8 +7,8 @@ use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 use type Illuminate\Foundation\Http\Kernel;
 use type Illuminate\Http\{Request, Response};
-use type Lara\{Handler, HttpError};
-use type Lara\Testing\Client;
+use type Hacklar\{Handler, HttpError};
+use type Hacklar\Testing\Client;
 
 final class RecordingHttpKernel implements HttpKernel {
     public vec<Request> $handled = vec[];

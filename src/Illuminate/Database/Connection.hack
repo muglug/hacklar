@@ -1,23 +1,23 @@
 namespace Illuminate\Database;
 final class Connection
-    implements \Lara\SavepointExecutor, \Lara\TransactionAwareExecutor {
-    private \Lara\SerialQueue $queue;
+    implements \Hacklar\SavepointExecutor, \Hacklar\TransactionAwareExecutor {
+    private \Hacklar\SerialQueue $queue;
     private ?Awaitable<void> $closing = null;
     private bool $broken = false;
-    public function __construct(private \Lara\Driver $driver) {
-        $this->queue = new \Lara\SerialQueue();
+    public function __construct(private \Hacklar\Driver $driver) {
+        $this->queue = new \Hacklar\SerialQueue();
     }
-    public function dialect(): \Lara\Dialect {
+    public function dialect(): \Hacklar\Dialect {
         return $this->driver->dialect();
     }
 
-    public function owns(\Lara\Transaction $tx): bool {
+    public function owns(\Hacklar\Transaction $tx): bool {
         return $tx->usesDriver($this->driver);
     }
 
-    public function currentTransaction(): ?\Lara\Transaction {
-        $scope = \Lara\ConnectionContext::current($this->driver);
-        return $scope is \Lara\Transaction ? $scope : null;
+    public function currentTransaction(): ?\Hacklar\Transaction {
+        $scope = \Hacklar\ConnectionContext::current($this->driver);
+        return $scope is \Hacklar\Transaction ? $scope : null;
     }
 
     private function schedule<T>(
@@ -33,13 +33,15 @@ final class Connection
         });
     }
 
-    public function execute(\Lara\Sql $sql): Awaitable<\Lara\QueryResult> {
-        $scope = \Lara\ConnectionContext::current($this->driver);
+    public function execute(
+        \Hacklar\Sql $sql,
+    ): Awaitable<\Hacklar\QueryResult> {
+        $scope = \Hacklar\ConnectionContext::current($this->driver);
         if ($scope is nonnull) return $scope->execute($sql);
         return $this->schedule(() ==> $this->driver->execute($sql));
     }
 
-    private static async function scoped<TScope as \Lara\ConnectionScope, T>(
+    private static async function scoped<TScope as \Hacklar\ConnectionScope, T>(
         TScope $scope,
         (function(TScope): Awaitable<T>) $callback,
     ): Awaitable<T> {
@@ -53,13 +55,13 @@ final class Connection
     }
 
     public function withConnection<T>(
-        (function(\Lara\ConnectionScope): Awaitable<T>) $callback,
+        (function(\Hacklar\ConnectionScope): Awaitable<T>) $callback,
     ): Awaitable<T> {
-        $current = \Lara\ConnectionContext::current($this->driver);
+        $current = \Hacklar\ConnectionContext::current($this->driver);
         if ($current is nonnull) return $callback($current);
         return $this->schedule(() ==> {
-            $scope = new \Lara\ConnectionScope($this->driver);
-            return \Lara\ConnectionContext::using(
+            $scope = new \Hacklar\ConnectionScope($this->driver);
+            return \Hacklar\ConnectionContext::using(
                 $this->driver,
                 $scope,
                 () ==> self::scoped($scope, $callback),
@@ -77,37 +79,37 @@ final class Connection
     }
 
     public async function transaction<T>(
-        (function(\Lara\Transaction): Awaitable<T>) $callback,
+        (function(\Hacklar\Transaction): Awaitable<T>) $callback,
         int $attempts = 1,
         bool $immediate = false,
     ): Awaitable<T> {
         invariant($attempts > 0, 'Transaction attempts must be positive');
         invariant(
-            !$immediate || $this->dialect() === \Lara\Dialect::SQLITE,
+            !$immediate || $this->dialect() === \Hacklar\Dialect::SQLITE,
             'BEGIN IMMEDIATE needs SQLite',
         );
         $current = $this->currentTransaction();
         if ($current is nonnull) return await $current->savepoint($callback);
         $result = await $this->schedule(async () ==> {
             for ($attempt = 1; ; $attempt++) {
-                $tx = new \Lara\Transaction($this->driver);
+                $tx = new \Hacklar\Transaction($this->driver);
                 await $this->driver->execute(
                     $immediate
-                        ? \Lara\Sql::raw('BEGIN IMMEDIATE')
-                        : \Lara\Sql::raw('BEGIN'),
+                        ? \Hacklar\Sql::raw('BEGIN IMMEDIATE')
+                        : \Hacklar\Sql::raw('BEGIN'),
                 );
                 try {
-                    $value = await \Lara\ConnectionContext::using(
+                    $value = await \Hacklar\ConnectionContext::using(
                         $this->driver,
                         $tx,
                         () ==> self::scoped($tx, $callback),
                     );
-                    await $this->driver->execute(\Lara\Sql::raw('COMMIT'));
+                    await $this->driver->execute(\Hacklar\Sql::raw('COMMIT'));
                     return tuple($value, $tx);
                 } catch (\Throwable $error) {
                     try {
                         await $this->driver
-                            ->execute(\Lara\Sql::raw('ROLLBACK'));
+                            ->execute(\Hacklar\Sql::raw('ROLLBACK'));
                     } catch (\Throwable $rollback) {
                         $this->broken = true;
                         throw $rollback;

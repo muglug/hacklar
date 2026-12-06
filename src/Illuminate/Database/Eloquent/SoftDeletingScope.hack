@@ -5,8 +5,10 @@ use type HH\EnumClass\Label;
 final class SoftDeletingScope<TFields, TModel>
     implements Scope<TFields, TModel> {
     public function __construct(
-        private Label<TFields, \Lara\Column<?string>> $deletedAt,
-        private (function(TModel): dict<string, \Lara\Scalar>) $deletedValues,
+        private Label<TFields, \Hacklar\Column<?string>> $deletedAt,
+        private (function(
+            TModel,
+        ): dict<string, \Hacklar\Scalar>) $deletedValues,
     ) {}
 
     public function apply(
@@ -20,7 +22,7 @@ final class SoftDeletingScope<TFields, TModel>
         Builder<TFields, TModel> $builder,
         (function(
             Builder<TFields, TModel>,
-            dict<string, \Lara\Scalar>,
+            dict<string, \Hacklar\Scalar>,
         ): Awaitable<int>) $update,
     ): void {
         $builder->onDelete(

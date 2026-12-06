@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
 enum SearchAttributeType: string as string {
@@ -9,7 +9,7 @@ enum SearchAttributeType: string as string {
 }
 
 type SearchAttribute = shape(
-    'type' => \Lara\SearchAttributeType,
+    'type' => \Hacklar\SearchAttributeType,
     ?'filterable' => bool,
     ?'sortable' => bool,
 );
@@ -27,21 +27,21 @@ enum SearchOperator: string as string {
 
 type SearchFilter = shape(
     'field' => string,
-    'operator' => \Lara\SearchOperator,
+    'operator' => \Hacklar\SearchOperator,
     'value' => mixed,
 );
 
-type SearchOrder = shape('field' => string, 'direction' => \Lara\Direction);
+type SearchOrder = shape('field' => string, 'direction' => \Hacklar\Direction);
 
 type SearchConstraints = shape(
-    ?'filters' => vec<\Lara\SearchFilter>,
-    ?'orders' => vec<\Lara\SearchOrder>,
+    ?'filters' => vec<\Hacklar\SearchFilter>,
+    ?'orders' => vec<\Hacklar\SearchOrder>,
 );
 
 final class RemoteSearchFields {
     public function __construct(
         private vec<string> $text,
-        private dict<string, \Lara\SearchAttribute> $attributes,
+        private dict<string, \Hacklar\SearchAttribute> $attributes,
         keyset<string> $reserved,
     ) {
         foreach ($attributes as $field => $definition) {
@@ -53,7 +53,7 @@ final class RemoteSearchFields {
             );
             if ($field === 'id' || C\contains($text, $field))
                 invariant(
-                    $definition['type'] === \Lara\SearchAttributeType::TEXT,
+                    $definition['type'] === \Hacklar\SearchAttributeType::TEXT,
                     'Search attribute %s must be text',
                     $field,
                 );
@@ -97,9 +97,10 @@ final class RemoteSearchFields {
                 dict['name' => $name, 'type' => 'string', 'optional' => true];
         foreach ($this->attributes as $name => $definition) {
             if ($name === 'id') continue;
-            $type = $definition['type'] === \Lara\SearchAttributeType::INTEGER
-                ? 'int64'
-                : $definition['type'];
+            $type =
+                $definition['type'] === \Hacklar\SearchAttributeType::INTEGER
+                    ? 'int64'
+                    : $definition['type'];
             $fields[$name] = dict[
                 'name' => $name,
                 'type' => $type,
@@ -155,10 +156,10 @@ final class RemoteSearchFields {
     }
 
     public function options(
-        \Lara\SearchDriver $driver,
+        \Hacklar\SearchDriver $driver,
         string $terms,
-        \Lara\SearchRanking $ranking,
-        \Lara\SearchConstraints $constraints,
+        \Hacklar\SearchRanking $ranking,
+        \Hacklar\SearchConstraints $constraints,
     ): ?dict<string, mixed> {
         $orders = $constraints['orders'] ?? vec[];
         $args = $this->orderOptions($driver, $terms, $ranking, $orders);
@@ -168,7 +169,7 @@ final class RemoteSearchFields {
             $field = $filter['field'];
             $definition = $this->attributes[$field] ??
                 shape(
-                    'type' => \Lara\SearchAttributeType::TEXT,
+                    'type' => \Hacklar\SearchAttributeType::TEXT,
                     'filterable' => false,
                 );
             invariant(
@@ -178,14 +179,14 @@ final class RemoteSearchFields {
             );
             $type = $definition['type'];
             $operator = $filter['operator'];
-            $isMembership = $operator === \Lara\SearchOperator::IN ||
-                $operator === \Lara\SearchOperator::NOT_IN;
+            $isMembership = $operator === \Hacklar\SearchOperator::IN ||
+                $operator === \Hacklar\SearchOperator::NOT_IN;
             if ($isMembership) {
                 $values = $filter['value'];
                 invariant($values is vec<_>, 'Search membership needs a list');
                 if (C\is_empty($values)) {
                     $noMatches =
-                        $noMatches || $operator === \Lara\SearchOperator::IN;
+                        $noMatches || $operator === \Hacklar\SearchOperator::IN;
                     continue;
                 }
                 $value = Vec\map(
@@ -194,8 +195,8 @@ final class RemoteSearchFields {
                 );
             } else {
                 invariant(
-                    $operator === \Lara\SearchOperator::EQ ||
-                        $operator === \Lara\SearchOperator::NE ||
+                    $operator === \Hacklar\SearchOperator::EQ ||
+                        $operator === \Hacklar\SearchOperator::NE ||
                         $type === SearchAttributeType::INTEGER ||
                         $type === SearchAttributeType::DECIMAL,
                     'Range filters require a numeric search attribute',
@@ -207,17 +208,17 @@ final class RemoteSearchFields {
         if ($noMatches) return null;
         if (C\is_empty($conditions)) return $args;
         switch ($driver) {
-            case \Lara\SearchDriver::MEILI:
+            case \Hacklar\SearchDriver::MEILI:
                 $args['filter'] = Str\join(
                     Vec\map($conditions, $v ==> $v as string),
                     ' AND ',
                 );
                 break;
-            case \Lara\SearchDriver::TYPESENSE:
+            case \Hacklar\SearchDriver::TYPESENSE:
                 $args['filter_by'] =
                     Str\join(Vec\map($conditions, $v ==> $v as string), ' && ');
                 break;
-            case \Lara\SearchDriver::TURBOPUFFER:
+            case \Hacklar\SearchDriver::TURBOPUFFER:
                 $args['filters'] = C\count($conditions) === 1
                     ? $conditions[0]
                     : vec['And', $conditions];
@@ -227,22 +228,22 @@ final class RemoteSearchFields {
     }
 
     private function orderOptions(
-        \Lara\SearchDriver $driver,
+        \Hacklar\SearchDriver $driver,
         string $terms,
-        \Lara\SearchRanking $ranking,
-        vec<\Lara\SearchOrder> $orders,
+        \Hacklar\SearchRanking $ranking,
+        vec<\Hacklar\SearchOrder> $orders,
     ): dict<string, mixed> {
         if (C\is_empty($orders)) return dict[];
         invariant(
-            $ranking === \Lara\SearchRanking::TEXT,
+            $ranking === \Hacklar\SearchRanking::TEXT,
             'Vector search uses relevance ordering',
         );
-        if ($driver === \Lara\SearchDriver::TYPESENSE)
+        if ($driver === \Hacklar\SearchDriver::TYPESENSE)
             invariant(
                 C\count($orders) <= 3,
                 'Typesense supports at most three sort fields',
             );
-        if ($driver === \Lara\SearchDriver::TURBOPUFFER)
+        if ($driver === \Hacklar\SearchDriver::TURBOPUFFER)
             invariant(
                 C\count($orders) <= 8 && Str\trim($terms) === '',
                 'Turbopuffer supports up to eight sort fields when search terms are empty',
@@ -253,7 +254,7 @@ final class RemoteSearchFields {
             invariant(
                 ($this->attributes[$field]['sortable'] ?? false) &&
                     (
-                        $driver !== \Lara\SearchDriver::TYPESENSE ||
+                        $driver !== \Hacklar\SearchDriver::TYPESENSE ||
                         $field !== 'id'
                     ),
                 'Search attribute %s is not sortable on this engine',
@@ -264,31 +265,31 @@ final class RemoteSearchFields {
         }
         $parameters = Vec\map($parts, $p ==> $p[0].':'.$p[1]);
         switch ($driver) {
-            case \Lara\SearchDriver::MEILI:
+            case \Hacklar\SearchDriver::MEILI:
                 return dict['sort' => $parameters];
-            case \Lara\SearchDriver::TYPESENSE:
+            case \Hacklar\SearchDriver::TYPESENSE:
                 return dict['sort_by' => Str\join($parameters, ',')];
-            case \Lara\SearchDriver::TURBOPUFFER:
+            case \Hacklar\SearchDriver::TURBOPUFFER:
                 return dict['rank_by' => $parts];
         }
     }
 
     private static function validate(
         string $field,
-        \Lara\SearchAttributeType $type,
+        \Hacklar\SearchAttributeType $type,
         mixed $value,
     ): mixed {
         switch ($type) {
-            case \Lara\SearchAttributeType::TEXT:
+            case \Hacklar\SearchAttributeType::TEXT:
                 $valid = $value is string;
                 break;
-            case \Lara\SearchAttributeType::INTEGER:
+            case \Hacklar\SearchAttributeType::INTEGER:
                 $valid = $value is int;
                 break;
-            case \Lara\SearchAttributeType::DECIMAL:
+            case \Hacklar\SearchAttributeType::DECIMAL:
                 $valid = $value is num && \is_finite((float)$value);
                 break;
-            case \Lara\SearchAttributeType::BOOLEAN:
+            case \Hacklar\SearchAttributeType::BOOLEAN:
                 $valid = $value is bool;
                 break;
         }
@@ -297,21 +298,21 @@ final class RemoteSearchFields {
     }
 
     private static function filter(
-        \Lara\SearchDriver $driver,
+        \Hacklar\SearchDriver $driver,
         string $field,
-        \Lara\SearchOperator $operator,
+        \Hacklar\SearchOperator $operator,
         mixed $value,
     ): mixed {
-        if ($driver === \Lara\SearchDriver::TURBOPUFFER) {
+        if ($driver === \Hacklar\SearchDriver::TURBOPUFFER) {
             $operators = dict[
-                \Lara\SearchOperator::EQ => 'Eq',
-                \Lara\SearchOperator::NE => 'NotEq',
-                \Lara\SearchOperator::LT => 'Lt',
-                \Lara\SearchOperator::LE => 'Lte',
-                \Lara\SearchOperator::GT => 'Gt',
-                \Lara\SearchOperator::GE => 'Gte',
-                \Lara\SearchOperator::IN => 'In',
-                \Lara\SearchOperator::NOT_IN => 'NotIn',
+                \Hacklar\SearchOperator::EQ => 'Eq',
+                \Hacklar\SearchOperator::NE => 'NotEq',
+                \Hacklar\SearchOperator::LT => 'Lt',
+                \Hacklar\SearchOperator::LE => 'Lte',
+                \Hacklar\SearchOperator::GT => 'Gt',
+                \Hacklar\SearchOperator::GE => 'Gte',
+                \Hacklar\SearchOperator::IN => 'In',
+                \Hacklar\SearchOperator::NOT_IN => 'NotIn',
             ];
             return vec[$field, $operators[$operator], $value];
         }
@@ -320,23 +321,23 @@ final class RemoteSearchFields {
                 Vec\map($value, $v ==> self::literal($driver, $v)),
                 ', ',
             );
-            $op = $driver === \Lara\SearchDriver::MEILI
+            $op = $driver === \Hacklar\SearchDriver::MEILI
                 ? ' '.$operator.' '
-                : ($operator === \Lara\SearchOperator::IN ? ':=' : ':!=');
+                : ($operator === \Hacklar\SearchOperator::IN ? ':=' : ':!=');
             return $field.$op.'['.$parsed.']';
         }
         $literal = self::literal($driver, $value);
-        return $driver === \Lara\SearchDriver::TYPESENSE
+        return $driver === \Hacklar\SearchDriver::TYPESENSE
             ? $field.':'.$operator.$literal
             : $field.' '.$operator.' '.$literal;
     }
 
     private static function literal(
-        \Lara\SearchDriver $driver,
+        \Hacklar\SearchDriver $driver,
         mixed $value,
     ): string {
         if (!($value is string)) return \json_encode($value) as string;
-        if ($driver === \Lara\SearchDriver::TYPESENSE) {
+        if ($driver === \Hacklar\SearchDriver::TYPESENSE) {
             invariant(
                 !Str\contains($value, '`'),
                 'Typesense cannot escape a backtick',

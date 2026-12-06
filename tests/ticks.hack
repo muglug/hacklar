@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Str};
-use namespace Lara;
+use namespace Hacklar;
 
 final class TickProbe {
     public vec<int> $started = vec[];
@@ -19,17 +19,17 @@ async function tick_tests(): Awaitable<void> {
         return;
     }
     $logs = new \HH\Lib\Ref<vec<string>>(vec[]);
-    $logger = new \Illuminate\Log\Logger(Lara\LogLevel::ERROR, $line ==> {
+    $logger = new \Illuminate\Log\Logger(Hacklar\LogLevel::ERROR, $line ==> {
         $logs->value[] = $line;
     });
     $services = new \Illuminate\Container\Container();
-    $ticks = new Lara\Ticks($services, $logger);
+    $ticks = new Hacklar\Ticks($services, $logger);
     $probe = new TickProbe();
-    $packages = new Lara\Packages();
+    $packages = new Hacklar\Packages();
     $packages->add('probe', shape(
         'services' => (\Illuminate\Container\Container $registry) ==>
             $registry->instance<TickProbe>($probe),
-        'ticks' => (Lara\Ticks $registry) ==> {
+        'ticks' => (Hacklar\Ticks $registry) ==> {
             $registry->register(
                 'flush',
                 30,
@@ -110,7 +110,7 @@ async function tick_tests(): Awaitable<void> {
         'Ticks repeat after completion, report errors, and drain before final flush',
     );
     await $ticks->run(
-        Lara\TickHost::worker('redis', vec['high']),
+        Hacklar\TickHost::worker('redis', vec['high']),
         async $_ ==> {},
     );
     await $ticks->runOnce('worker-only');
@@ -136,9 +136,9 @@ async function tick_tests(): Awaitable<void> {
 }
 
 async function tick_signal_fixture(): Awaitable<void> {
-    $ticks = new Lara\Ticks(
+    $ticks = new Hacklar\Ticks(
         new \Illuminate\Container\Container(),
-        new \Illuminate\Log\Logger(Lara\LogLevel::ERROR, $_ ==> {}),
+        new \Illuminate\Log\Logger(Hacklar\LogLevel::ERROR, $_ ==> {}),
     );
     $ticks->register(
         'flush',
@@ -153,7 +153,7 @@ async function tick_signal_fixture(): Awaitable<void> {
         shape('run_on_shutdown' => true),
     );
     await $ticks->run(
-        Lara\TickHost::worker('database', vec['default']),
+        Hacklar\TickHost::worker('database', vec['default']),
         async $scope ==> {
             echo "ready\n";
             await $scope->pause(60000);

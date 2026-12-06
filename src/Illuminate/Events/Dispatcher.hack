@@ -1,8 +1,8 @@
 namespace Illuminate\Events;
 
-use type Lara\EventDecision;
+use type Hacklar\EventDecision;
 
-type EventListener<T> = (function(T, ?\Lara\Transaction): Awaitable<mixed>);
+type EventListener<T> = (function(T, ?\Hacklar\Transaction): Awaitable<mixed>);
 
 <<__Sealed(\Illuminate\Support\Testing\Fakes\EventFake::class)>>
 class Dispatcher<T> {
@@ -10,9 +10,9 @@ class Dispatcher<T> {
     private vec<EventListener<T>> $broadcasts = vec[];
 
     public function onBroadcast(
-        (function(T, ?\Lara\Transaction): Awaitable<void>) $broadcast,
+        (function(T, ?\Hacklar\Transaction): Awaitable<void>) $broadcast,
     ): void {
-        $this->broadcasts[] = async (T $event, ?\Lara\Transaction $tx) ==> {
+        $this->broadcasts[] = async (T $event, ?\Hacklar\Transaction $tx) ==> {
             await $broadcast($event, $tx);
             return null;
         };
@@ -29,9 +29,9 @@ class Dispatcher<T> {
     }
 
     public function listenAtDispatch(
-        (function(T, ?\Lara\Transaction): Awaitable<void>) $listener,
+        (function(T, ?\Hacklar\Transaction): Awaitable<void>) $listener,
     ): void {
-        $this->listeners[] = async (T $event, ?\Lara\Transaction $tx) ==> {
+        $this->listeners[] = async (T $event, ?\Hacklar\Transaction $tx) ==> {
             await $listener($event, $tx);
             return null;
         };
@@ -39,7 +39,10 @@ class Dispatcher<T> {
     public function listenAfterCommit(
         (function(T): Awaitable<void>) $listener,
     ): void {
-        $this->listenAtDispatch(async (T $event, ?\Lara\Transaction $tx) ==> {
+        $this->listenAtDispatch(async (
+            T $event,
+            ?\Hacklar\Transaction $tx,
+        ) ==> {
             if ($tx is null) await $listener($event);
             else $tx->afterCommit(() ==> $listener($event));
         });
@@ -47,7 +50,7 @@ class Dispatcher<T> {
     public function background(
         \Illuminate\Support\Defer\DeferredCallbackCollection $deferred,
         T $event,
-        ?\Lara\Transaction $tx = null,
+        ?\Hacklar\Transaction $tx = null,
     ): void {
         $task = () ==> $this->dispatch($event);
         if ($tx is null) $deferred->push($task);
@@ -57,13 +60,13 @@ class Dispatcher<T> {
             });
     }
     public function listenQueued(
-        \Lara\JobQueue $jobs,
+        \Hacklar\JobQueue $jobs,
         string $name,
         (function(T): string) $encode,
         (function(string): T) $decode,
         (function(T): Awaitable<void>) $listener,
         int $delay = 0,
-        \Lara\QueuedListenerOptions<T> $options = shape(),
+        \Hacklar\QueuedListenerOptions<T> $options = shape(),
     ): void {
         invariant($delay >= 0, 'Invalid listener delay');
         $job = 'event.'.$name;
@@ -77,7 +80,10 @@ class Dispatcher<T> {
             $bytes ==> $listener($decode($bytes)),
             $options['middleware'] ?? vec[],
         );
-        $this->listenAtDispatch(async (T $event, ?\Lara\Transaction $tx) ==> {
+        $this->listenAtDispatch(async (
+            T $event,
+            ?\Hacklar\Transaction $tx,
+        ) ==> {
             $when = $options['when'] ?? null;
             if ($when is nonnull && !$when($event)) return;
             $payload = $encode($event);
@@ -98,20 +104,20 @@ class Dispatcher<T> {
         });
     }
 
-    public function afterCommit(\Lara\Transaction $tx, T $event): void {
+    public function afterCommit(\Hacklar\Transaction $tx, T $event): void {
         $tx->afterCommit(() ==> $this->dispatch($event));
     }
 
     public async function dispatch(
         T $event,
-        ?\Lara\Transaction $tx = null,
+        ?\Hacklar\Transaction $tx = null,
     ): Awaitable<void> {
         await $this->dispatchResponses($event, $tx);
     }
 
     public async function dispatchResponses(
         T $event,
-        ?\Lara\Transaction $tx = null,
+        ?\Hacklar\Transaction $tx = null,
     ): Awaitable<vec<mixed>> {
         foreach ($this->broadcasts as $broadcast)
             await $broadcast($event, $tx);
@@ -126,7 +132,7 @@ class Dispatcher<T> {
 
     public async function until(
         T $event,
-        ?\Lara\Transaction $tx = null,
+        ?\Hacklar\Transaction $tx = null,
     ): Awaitable<mixed> {
         foreach ($this->broadcasts as $broadcast)
             await $broadcast($event, $tx);

@@ -2,13 +2,16 @@ namespace Illuminate\Queue;
 
 use namespace HH\Lib\{C, SecureRandom, Vec};
 // Each script atomically updates the job data and the time-ordered indexes.
-final class RedisQueue extends \Lara\QueueTransport {
+final class RedisQueue extends \Hacklar\QueueTransport {
     const string OUTBOX = 'lara_queue_outbox';
     private string $outboxPartition;
 
-    public function outbox(): \Lara\QueueOutbox {
-        return
-            new \Lara\QueueOutbox(self::OUTBOX, null, $this->outboxPartition);
+    public function outbox(): \Hacklar\QueueOutbox {
+        return new \Hacklar\QueueOutbox(
+            self::OUTBOX,
+            null,
+            $this->outboxPartition,
+        );
     }
 
     public function legacyOutboxRoute(): string {
@@ -16,11 +19,11 @@ final class RedisQueue extends \Lara\QueueTransport {
     }
 
     public function __construct(
-        private \Lara\Redis $redis,
+        private \Hacklar\Redis $redis,
         private string $queue = 'default',
         string $connection = 'redis',
     ) {
-        \Lara\JobQueue::validateQueue($queue);
+        \Hacklar\JobQueue::validateQueue($queue);
         \Illuminate\Queue\QueueManager::validateName($connection);
         // The default connection retains its original rows. The colon reserves
         // named connection partitions outside the valid queue name space.
@@ -42,7 +45,7 @@ final class RedisQueue extends \Lara\QueueTransport {
     private function script(
         string $lua,
         vec<string> $args,
-    ): Awaitable<\Lara\RedisScalar> {
+    ): Awaitable<\Hacklar\RedisScalar> {
         $slot =
             $this->queue === 'default' ? '{jobs}' : '{jobs:'.$this->queue.'}';
         return $this->redis->command(Vec\concat(
@@ -76,14 +79,14 @@ final class RedisQueue extends \Lara\QueueTransport {
 
     <<__Override>>
     public async function publishMessage(
-        \Lara\QueueMessage $message,
+        \Hacklar\QueueMessage $message,
     ): Awaitable<void> {
         await $this->publishMany(vec[$message]);
     }
 
     <<__Override>>
     public async function publishMany(
-        vec<\Lara\QueueMessage> $messages,
+        vec<\Hacklar\QueueMessage> $messages,
     ): Awaitable<void> {
         foreach (Vec\chunk($messages, 100) as $batch) {
             $args = vec[];
@@ -113,7 +116,7 @@ final class RedisQueue extends \Lara\QueueTransport {
         return \json_decode($reply, true, 512, \JSON_FB_HACK_ARRAYS) as vec<_>;
     }
 
-    public async function claim(): Awaitable<?\Lara\QueueJob> {
+    public async function claim(): Awaitable<?\Hacklar\QueueJob> {
         $token = SecureRandom\string(48, '0123456789abcdef');
         $reply = await $this->script(
             "local now = tonumber(redis.call('TIME')[1])
@@ -141,7 +144,7 @@ final class RedisQueue extends \Lara\QueueTransport {
     }
 
     public async function finish(
-        \Lara\QueueJob $job,
+        \Hacklar\QueueJob $job,
         ?int $resumeAt,
     ): Awaitable<void> {
         await $this->script(
@@ -170,7 +173,7 @@ final class RedisQueue extends \Lara\QueueTransport {
 
     <<__Override>>
     public async function hold(
-        \Lara\QueueJob $job,
+        \Hacklar\QueueJob $job,
         int $seconds,
     ): Awaitable<void> {
         await $this->script(
@@ -185,7 +188,7 @@ final class RedisQueue extends \Lara\QueueTransport {
 
     <<__Override>>
     public async function postpone(
-        \Lara\QueueJob $job,
+        \Hacklar\QueueJob $job,
         int $at,
     ): Awaitable<void> {
         await $this->script(
@@ -205,7 +208,7 @@ final class RedisQueue extends \Lara\QueueTransport {
 
     <<__Override>>
     public async function reject(
-        \Lara\QueueJob $job,
+        \Hacklar\QueueJob $job,
         ?\Throwable $_failure = null,
     ): Awaitable<void> {
         await $this->script(
@@ -245,7 +248,7 @@ final class RedisQueue extends \Lara\QueueTransport {
         ) as int;
     }
 
-    public async function status(): Awaitable<\Lara\QueueStatus> {
+    public async function status(): Awaitable<\Hacklar\QueueStatus> {
         $reply = await $this->script(
             "local now = redis.call('TIME')[1]
        local ready = redis.call('ZCOUNT',KEYS[2],'-inf',now)
@@ -271,7 +274,7 @@ final class RedisQueue extends \Lara\QueueTransport {
         );
     }
 
-    public async function failed(): Awaitable<vec<\Lara\RawRow>> {
+    public async function failed(): Awaitable<vec<\Hacklar\RawRow>> {
         $reply = await $this->script(
             "local ids = redis.call('ZRANGEBYSCORE',KEYS[3],'-inf',redis.call('TIME')[1])
        local rows = {}

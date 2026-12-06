@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 
 async function nested_job_group_growth(
     \Illuminate\Database\Connection $db,
@@ -18,7 +18,7 @@ async function nested_job_group_growth(
     $queue->policy = dict[];
 }
 
-function inherited_growth_job(string $value): Lara\GroupStep {
+function inherited_growth_job(string $value): Hacklar\GroupStep {
     return
         shape('job' => shape('name' => 'nested.record', 'payload' => $value));
 }
@@ -29,16 +29,16 @@ async function stored_growth_item(
     string $payload,
 ): Awaitable<(int, ?string)> {
     $result = await $db->execute(
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'SELECT position_no, active_delivery FROM lara_job_items WHERE group_id = ',
         )
-            ->then(Lara\Sql::value($group))
-            ->then(Lara\Sql::raw(' AND payload = '))
-            ->then(Lara\Sql::value(\base64_encode($payload))),
+            ->then(Hacklar\Sql::value($group))
+            ->then(Hacklar\Sql::raw(' AND payload = '))
+            ->then(Hacklar\Sql::value(\base64_encode($payload))),
     );
     $row = $result['rows'][0];
     return tuple(
-        Lara\Value::integer($row['position_no'] ?? null),
+        Hacklar\Value::integer($row['position_no'] ?? null),
         ($row['active_delivery'] ?? null) as ?string,
     );
 }
@@ -59,15 +59,15 @@ async function append_nested_group(
     );
     if ($flat) {
         $id = await $groups->dispatch(
-            Lara\JobGroupMode::CHAIN,
+            Hacklar\JobGroupMode::CHAIN,
             vec[$head, $tail],
             $done,
             null,
             $options,
         );
     } else {
-        $id = await $groups->dispatchPlan(new Lara\JobGroupPlan(
-            Lara\JobGroupMode::CHAIN,
+        $id = await $groups->dispatchPlan(new Hacklar\JobGroupPlan(
+            Hacklar\JobGroupMode::CHAIN,
             vec[shape('job' => $head), shape('job' => $tail)],
             $done,
             $options,
@@ -83,8 +83,8 @@ async function append_nested_group(
         $position === 1 && $physical is nonnull && $physical !== '',
         'The original tail already has a physical delivery',
     );
-    $child = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $child = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[inherited_growth_job('appended child')],
         nested_entry('appended callback', NESTED_CALLBACKS),
     );
@@ -152,11 +152,11 @@ async function extend_managed_chain(
 ): Awaitable<void> {
     $queue->calls = vec[];
     $queue->effects['arrange'] = async (
-        Lara\JobAttempt $attempt,
+        Hacklar\JobAttempt $attempt,
         string $_value,
     ) ==> {
-        $pre = new Lara\JobGroupPlan(
-            Lara\JobGroupMode::BATCH,
+        $pre = new Hacklar\JobGroupPlan(
+            Hacklar\JobGroupMode::BATCH,
             vec[nested_job('prepended batch', NESTED_MEMBERS)],
             nested_entry('prepended callback', NESTED_CALLBACKS),
         );
@@ -169,8 +169,8 @@ async function extend_managed_chain(
         );
     };
     $groups = $queue->origin->groups();
-    $id = await $groups->dispatchPlan(new Lara\JobGroupPlan(
-        Lara\JobGroupMode::CHAIN,
+    $id = await $groups->dispatchPlan(new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::CHAIN,
         vec[
             nested_job('arrange', NESTED_ORIGIN),
             nested_job('original tail', NESTED_ORIGIN),
@@ -236,12 +236,12 @@ async function extend_batch_from_branch(
 ): Awaitable<void> {
     $queue->calls = vec[];
     $queue->effects['branch loader'] = async (
-        Lara\JobAttempt $attempt,
+        Hacklar\JobAttempt $attempt,
         string $_value,
     ) ==> {
         $attempt->addStepsToBatch(vec[shape(
-            'group' => new Lara\JobGroupPlan(
-                Lara\JobGroupMode::CHAIN,
+            'group' => new Hacklar\JobGroupPlan(
+                Hacklar\JobGroupMode::CHAIN,
                 vec[
                     nested_job('new branch head', NESTED_MEMBERS),
                     nested_job('new branch tail', NESTED_MEMBERS),
@@ -250,11 +250,11 @@ async function extend_batch_from_branch(
         )]);
     };
     $groups = $queue->origin->groups();
-    $id = await $groups->dispatchPlan(new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $id = await $groups->dispatchPlan(new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[shape(
-            'group' => new Lara\JobGroupPlan(
-                Lara\JobGroupMode::CHAIN,
+            'group' => new Hacklar\JobGroupPlan(
+                Hacklar\JobGroupMode::CHAIN,
                 vec[
                     nested_job('branch loader', NESTED_ORIGIN),
                     nested_job('old branch tail', NESTED_ORIGIN),
@@ -315,7 +315,7 @@ async function discard_unsuccessful_group_growth(
     $groups = $queue->origin->groups();
     $queue->calls = vec[];
     $queue->effects['mutation failure'] = async (
-        Lara\JobAttempt $attempt,
+        Hacklar\JobAttempt $attempt,
         string $_value,
     ) ==> {
         $attempt->appendToChain(
@@ -324,15 +324,15 @@ async function discard_unsuccessful_group_growth(
         $attempt->addStepsToBatch(
             vec[nested_job('failed batch addition', NESTED_ORIGIN)],
         );
-        throw new Lara\FailJob('Discard planned mutation');
+        throw new Hacklar\FailJob('Discard planned mutation');
     };
-    $failed = await $groups->dispatchPlan(new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $failed = await $groups->dispatchPlan(new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[nested_job('mutation failure', NESTED_MEMBERS)],
         null,
         shape('allow_failures' => true),
     ));
-    await expect_job_failure<Lara\FailJob>($queue->members);
+    await expect_job_failure<Hacklar\FailJob>($queue->members);
     $failure = (await $groups->progress($failed)) as nonnull;
     $children = await $groups->children($failed);
     invariant(
@@ -350,7 +350,7 @@ async function discard_unsuccessful_group_growth(
     $queue->calls = vec[];
     $queue->policy['mutation release'] = shape('tries' => 2);
     $queue->effects['mutation release'] = async (
-        Lara\JobAttempt $attempt,
+        Hacklar\JobAttempt $attempt,
         string $_value,
     ) ==> {
         if ($attempt->number === 1) {
@@ -360,13 +360,13 @@ async function discard_unsuccessful_group_growth(
             $attempt->addStepsToBatch(
                 vec[nested_job('released batch addition', NESTED_ORIGIN)],
             );
-            throw new Lara\ReleaseJob(0);
+            throw new Hacklar\ReleaseJob(0);
         }
         $attempt->prependToChain(vec[nested_job('scoped head', NESTED_ORIGIN)]);
         $attempt->appendToChain(vec[nested_job('scoped tail', NESTED_ORIGIN)]);
     };
-    $released = await $groups->dispatchPlan(new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $released = await $groups->dispatchPlan(new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[nested_job('mutation release', NESTED_MEMBERS)],
         nested_entry('scoped then', NESTED_CALLBACKS),
     ));
@@ -426,11 +426,11 @@ async function grow_and_cancel_batch(
 ): Awaitable<void> {
     $queue->calls = vec[];
     $queue->effects['grow then cancel'] = async (
-        Lara\JobAttempt $attempt,
+        Hacklar\JobAttempt $attempt,
         string $_value,
     ) ==> {
-        $neverStarted = new Lara\JobGroupPlan(
-            Lara\JobGroupMode::BATCH,
+        $neverStarted = new Hacklar\JobGroupPlan(
+            Hacklar\JobGroupMode::BATCH,
             vec[nested_job('cancel addition', NESTED_MEMBERS)],
             null,
             shape(
@@ -440,8 +440,8 @@ async function grow_and_cancel_batch(
             ),
         );
         $attempt->addStepsToBatch(vec[shape(
-            'group' => new Lara\JobGroupPlan(
-                Lara\JobGroupMode::CHAIN,
+            'group' => new Hacklar\JobGroupPlan(
+                Hacklar\JobGroupMode::CHAIN,
                 vec[
                     shape('group' => $neverStarted),
                     nested_job('cancel addition tail', NESTED_MEMBERS),
@@ -451,8 +451,8 @@ async function grow_and_cancel_batch(
         $attempt->cancelBatch();
     };
     $groups = $queue->origin->groups();
-    $id = await $groups->dispatchPlan(new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $id = await $groups->dispatchPlan(new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[
             nested_job('grow then cancel', NESTED_ORIGIN),
             nested_job('cancel old sibling', NESTED_MEMBERS),
@@ -509,17 +509,17 @@ async function settle_prepended_group_tail(
         $inserted['connection'] = nested_member_connection();
     }
     $queue->effects['prepend loader'] = async (
-        Lara\JobAttempt $attempt,
+        Hacklar\JobAttempt $attempt,
         string $_value,
     ) ==> {
         $attempt->prependToChain(vec[shape('job' => $inserted)]);
     };
     $groups = $queue->origin->groups();
-    $batch = await $groups->dispatchPlan(new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $batch = await $groups->dispatchPlan(new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[shape(
-            'group' => new Lara\JobGroupPlan(
-                Lara\JobGroupMode::CHAIN,
+            'group' => new Hacklar\JobGroupPlan(
+                Hacklar\JobGroupMode::CHAIN,
                 vec[
                     nested_job('prepend loader', NESTED_ORIGIN),
                     nested_job('old logical tail', NESTED_ORIGIN),
@@ -552,7 +552,7 @@ async function settle_prepended_group_tail(
             'Missing-model skip also skips the older physical tail',
         );
     } else {
-        await expect_job_failure<Lara\FailJob>($queue->members);
+        await expect_job_failure<Hacklar\FailJob>($queue->members);
         $held = (await $groups->progress($batch)) as nonnull;
         invariant(
             $held['finished'] &&

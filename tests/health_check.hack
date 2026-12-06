@@ -1,10 +1,10 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Events\DiagnosingHealth;
 use type Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use type Illuminate\Http\{Request, Response};
-use type Lara\{Handler, HttpLifecycleEvents};
+use type Hacklar\{Handler, HttpLifecycleEvents};
 
 <<__EntryPoint>>
 async function test_health_check_response(): Awaitable<void> {

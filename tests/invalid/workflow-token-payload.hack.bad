@@ -1,10 +1,10 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 
 async function typed_workflow_token_rejects_mismatched_resume(
-    Lara\JobQueue $queue,
+    Hacklar\JobQueue $queue,
 ): Awaitable<void> {
-    $token = new Lara\TypedWorkflowToken<int>('approval.count');
+    $token = new Hacklar\TypedWorkflowToken<int>('approval.count');
     await $token->resume($queue, 'three');
 }

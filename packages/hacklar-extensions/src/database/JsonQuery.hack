@@ -1,10 +1,10 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{Regex, Str};
 case type JsonScalar = string | int | float | bool | null;
 
 abstract final class JsonQuery {
-    private static function path(vec<arraykey> $segments): \Lara\Sql {
+    private static function path(vec<arraykey> $segments): \Hacklar\Sql {
         $path = '$';
         foreach ($segments as $segment) {
             if ($segment is int) {
@@ -24,111 +24,111 @@ abstract final class JsonQuery {
                 $path .= '."'.$segment.'"';
             }
         }
-        return \Lara\Sql::value($path);
+        return \Hacklar\Sql::value($path);
     }
 
     private static function functionCall(
-        \Lara\Sql $name,
-        vec<\Lara\Sql> $arguments,
-    ): \Lara\Sql {
+        \Hacklar\Sql $name,
+        vec<\Hacklar\Sql> $arguments,
+    ): \Hacklar\Sql {
         return $name->then(
-            \Lara\Sql::join($arguments, \Lara\Sql::raw(', '))->parens(),
+            \Hacklar\Sql::join($arguments, \Hacklar\Sql::raw(', '))->parens(),
         );
     }
 
-    private static function encoded(mixed $value): \Lara\Sql {
+    private static function encoded(mixed $value): \Hacklar\Sql {
         $json = \json_encode($value, \JSON_PRESERVE_ZERO_FRACTION);
         invariant($json is string, 'Invalid JSON value');
-        return \Lara\Sql::raw('CAST(')->then(\Lara\Sql::value($json))
-            ->then(\Lara\Sql::raw(' AS JSON)'));
+        return \Hacklar\Sql::raw('CAST(')->then(\Hacklar\Sql::value($json))
+            ->then(\Hacklar\Sql::raw(' AS JSON)'));
     }
 
     private static function pick(
-        \Lara\Sql $document,
-        \Lara\Sql $path,
-    ): \Lara\Sql {
+        \Hacklar\Sql $document,
+        \Hacklar\Sql $path,
+    ): \Hacklar\Sql {
         return self::functionCall(
-            \Lara\Sql::raw('JSON_EXTRACT'),
+            \Hacklar\Sql::raw('JSON_EXTRACT'),
             vec[$document, $path],
         );
     }
 
     public static function scalar(
-        \Lara\Sql $document,
+        \Hacklar\Sql $document,
         vec<arraykey> $segments,
-    ): \Lara\Sql {
+    ): \Hacklar\Sql {
         return self::pick($document, self::path($segments));
     }
 
     private static function type(
         Dialect $dialect,
-        \Lara\Sql $document,
-        \Lara\Sql $path,
-    ): \Lara\Sql {
-        return $dialect === \Lara\Dialect::MYSQL
+        \Hacklar\Sql $document,
+        \Hacklar\Sql $path,
+    ): \Hacklar\Sql {
+        return $dialect === \Hacklar\Dialect::MYSQL
             ? self::functionCall(
-                \Lara\Sql::raw('LOWER'),
+                \Hacklar\Sql::raw('LOWER'),
                 vec[
                     self::functionCall(
-                        \Lara\Sql::raw('JSON_TYPE'),
+                        \Hacklar\Sql::raw('JSON_TYPE'),
                         vec[self::pick($document, $path)],
                     ),
                 ],
             )
             : self::functionCall(
-                \Lara\Sql::raw('JSON_TYPE'),
+                \Hacklar\Sql::raw('JSON_TYPE'),
                 vec[$document, $path],
             );
     }
 
     private static function sqliteEquals(
-        \Lara\Sql $type,
+        \Hacklar\Sql $type,
         Sql $value,
-        \Lara\JsonScalar $wanted,
-    ): \Lara\Sql {
+        \Hacklar\JsonScalar $wanted,
+    ): \Hacklar\Sql {
         if ($wanted is null || $wanted is bool) {
             $label = $wanted is null ? 'null' : ($wanted ? 'true' : 'false');
-            return $type->then(\Lara\Sql::raw(' = '))
-                ->then(\Lara\Sql::value($label));
+            return $type->then(\Hacklar\Sql::raw(' = '))
+                ->then(\Hacklar\Sql::value($label));
         }
         if ($wanted is string) {
-            return \Lara\Sql::allOf(vec[
-                $type->then(\Lara\Sql::raw(' = '))
-                    ->then(\Lara\Sql::value('text')),
-                $value->then(\Lara\Sql::raw(' COLLATE BINARY = '))
-                    ->then(\Lara\Sql::value($wanted)),
+            return \Hacklar\Sql::allOf(vec[
+                $type->then(\Hacklar\Sql::raw(' = '))
+                    ->then(\Hacklar\Sql::value('text')),
+                $value->then(\Hacklar\Sql::raw(' COLLATE BINARY = '))
+                    ->then(\Hacklar\Sql::value($wanted)),
             ]);
         }
         invariant(
             $wanted is int || \is_finite($wanted),
             'Expected a finite JSON number',
         );
-        return \Lara\Sql::allOf(vec[
-            $type->then(\Lara\Sql::raw(' IN '))
+        return \Hacklar\Sql::allOf(vec[
+            $type->then(\Hacklar\Sql::raw(' IN '))
                 ->then(
-                    \Lara\Sql::join(
+                    \Hacklar\Sql::join(
                         vec[
-                            \Lara\Sql::value('integer'),
-                            \Lara\Sql::value('real'),
+                            \Hacklar\Sql::value('integer'),
+                            \Hacklar\Sql::value('real'),
                         ],
-                        \Lara\Sql::raw(', '),
+                        \Hacklar\Sql::raw(', '),
                     )->parens(),
                 ),
-            $value->then(\Lara\Sql::raw(' = '))
-                ->then(\Lara\Sql::value($wanted)),
+            $value->then(\Hacklar\Sql::raw(' = '))
+                ->then(\Hacklar\Sql::value($wanted)),
         ]);
     }
 
     public static function eq(
-        \Lara\Dialect $dialect,
-        \Lara\Sql $document,
+        \Hacklar\Dialect $dialect,
+        \Hacklar\Sql $document,
         vec<arraykey> $segments,
-        \Lara\JsonScalar $expected,
-    ): \Lara\Sql {
+        \Hacklar\JsonScalar $expected,
+    ): \Hacklar\Sql {
         $path = self::path($segments);
         $value = self::pick($document, $path);
-        if ($dialect === \Lara\Dialect::MYSQL)
-            return $value->then(\Lara\Sql::raw(' = '))
+        if ($dialect === \Hacklar\Dialect::MYSQL)
+            return $value->then(\Hacklar\Sql::raw(' = '))
                 ->then(self::encoded($expected));
         return self::sqliteEquals(
             self::type($dialect, $document, $path),
@@ -138,39 +138,39 @@ abstract final class JsonQuery {
     }
 
     public static function hasKey(
-        \Lara\Dialect $dialect,
-        \Lara\Sql $document,
+        \Hacklar\Dialect $dialect,
+        \Hacklar\Sql $document,
         vec<arraykey> $segments,
         bool $present,
-    ): \Lara\Sql {
+    ): \Hacklar\Sql {
         return self::type($dialect, $document, self::path($segments))->then(
             $present
-                ? \Lara\Sql::raw(' IS NOT NULL')
-                : \Lara\Sql::raw(' IS NULL'),
+                ? \Hacklar\Sql::raw(' IS NOT NULL')
+                : \Hacklar\Sql::raw(' IS NULL'),
         );
     }
 
     public static function contains(
-        \Lara\Dialect $dialect,
-        \Lara\Sql $document,
+        \Hacklar\Dialect $dialect,
+        \Hacklar\Sql $document,
         vec<arraykey> $segments,
-        vec<\Lara\JsonScalar> $values,
+        vec<\Hacklar\JsonScalar> $values,
         bool $present,
-    ): \Lara\Sql {
+    ): \Hacklar\Sql {
         $path = self::path($segments);
         $array = self::type($dialect, $document, $path)
-            ->then(\Lara\Sql::raw(' = '))
-            ->then(\Lara\Sql::value('array'));
-        if ($dialect === \Lara\Dialect::MYSQL) {
+            ->then(\Hacklar\Sql::raw(' = '))
+            ->then(\Hacklar\Sql::value('array'));
+        if ($dialect === \Hacklar\Dialect::MYSQL) {
             $checks = vec[$array, self::functionCall(
-                \Lara\Sql::raw('JSON_CONTAINS'),
+                \Hacklar\Sql::raw('JSON_CONTAINS'),
                 vec[self::pick($document, $path), self::encoded($values)],
             )];
         } else {
             $checks = vec[$array];
             foreach ($values as $value) {
                 $members = self::functionCall(
-                    \Lara\Sql::raw('json_each'),
+                    \Hacklar\Sql::raw('json_each'),
                     vec[$document, $path],
                 );
                 $match = self::sqliteEquals(
@@ -184,73 +184,77 @@ abstract final class JsonQuery {
                     ),
                     $value,
                 );
-                $checks[] = \Lara\Sql::raw('EXISTS (SELECT 1 FROM ')
+                $checks[] = \Hacklar\Sql::raw('EXISTS (SELECT 1 FROM ')
                     ->then($members)
-                    ->then(\Lara\Sql::raw(' AS lara_member WHERE '))
+                    ->then(\Hacklar\Sql::raw(' AS lara_member WHERE '))
                     ->then($match)
-                    ->then(\Lara\Sql::raw(')'));
+                    ->then(\Hacklar\Sql::raw(')'));
             }
         }
-        $matches = \Lara\Sql::allOf($checks);
+        $matches = \Hacklar\Sql::allOf($checks);
         return $present
             ? $matches
-            : \Lara\Sql::raw('NOT COALESCE(')->then($matches)
-                ->then(\Lara\Sql::raw(', 0)'));
+            : \Hacklar\Sql::raw('NOT COALESCE(')->then($matches)
+                ->then(\Hacklar\Sql::raw(', 0)'));
     }
 
     public static function length(
-        \Lara\Dialect $dialect,
-        \Lara\Sql $document,
+        \Hacklar\Dialect $dialect,
+        \Hacklar\Sql $document,
         vec<arraykey> $segments,
-        \Lara\Comparison $comparison,
+        \Hacklar\Comparison $comparison,
         int $length,
-    ): \Lara\Sql {
+    ): \Hacklar\Sql {
         invariant($length >= 0, 'Expected a nonnegative JSON array length');
         $path = self::path($segments);
         $size = self::functionCall(
-            $dialect === \Lara\Dialect::MYSQL
-                ? \Lara\Sql::raw('JSON_LENGTH')
-                : \Lara\Sql::raw('JSON_ARRAY_LENGTH'),
+            $dialect === \Hacklar\Dialect::MYSQL
+                ? \Hacklar\Sql::raw('JSON_LENGTH')
+                : \Hacklar\Sql::raw('JSON_ARRAY_LENGTH'),
             vec[$document, $path],
         );
         $operators = dict[
-            \Lara\Comparison::EQ => \Lara\Sql::raw(' = '),
-            \Lara\Comparison::NE => \Lara\Sql::raw(' <> '),
-            \Lara\Comparison::GT => \Lara\Sql::raw(' > '),
-            \Lara\Comparison::LT => \Lara\Sql::raw(' < '),
+            \Hacklar\Comparison::EQ => \Hacklar\Sql::raw(' = '),
+            \Hacklar\Comparison::NE => \Hacklar\Sql::raw(' <> '),
+            \Hacklar\Comparison::GT => \Hacklar\Sql::raw(' > '),
+            \Hacklar\Comparison::LT => \Hacklar\Sql::raw(' < '),
         ];
-        return \Lara\Sql::allOf(vec[
-            self::type($dialect, $document, $path)->then(\Lara\Sql::raw(' = '))
-                ->then(\Lara\Sql::value('array')),
+        return \Hacklar\Sql::allOf(vec[
+            self::type($dialect, $document, $path)
+                ->then(\Hacklar\Sql::raw(' = '))
+                ->then(\Hacklar\Sql::value('array')),
             $size->then($operators[$comparison])
-                ->then(\Lara\Sql::value($length)),
+                ->then(\Hacklar\Sql::value($length)),
         ]);
     }
 
     public static function projection(
-        \Lara\Dialect $dialect,
-        \Lara\Sql $document,
+        \Hacklar\Dialect $dialect,
+        \Hacklar\Sql $document,
         vec<arraykey> $segments,
-    ): \Lara\Sql {
+    ): \Hacklar\Sql {
         $path = self::path($segments);
         $value = self::pick($document, $path);
-        if ($dialect === \Lara\Dialect::MYSQL)
-            return \Lara\Sql::raw('CAST(')->then($value)
-                ->then(\Lara\Sql::raw(' AS CHAR CHARACTER SET utf8mb4)'));
-        return \Lara\Sql::raw('CASE ')
+        if ($dialect === \Hacklar\Dialect::MYSQL)
+            return \Hacklar\Sql::raw('CAST(')->then($value)
+                ->then(\Hacklar\Sql::raw(' AS CHAR CHARACTER SET utf8mb4)'));
+        return \Hacklar\Sql::raw('CASE ')
             ->then(self::type($dialect, $document, $path))
-            ->then(\Lara\Sql::raw(' WHEN '))
-            ->then(\Lara\Sql::value('true'))
-            ->then(\Lara\Sql::raw(' THEN '))
-            ->then(\Lara\Sql::value('true'))
-            ->then(\Lara\Sql::raw(' WHEN '))
-            ->then(\Lara\Sql::value('false'))
-            ->then(\Lara\Sql::raw(' THEN '))
-            ->then(\Lara\Sql::value('false'))
-            ->then(\Lara\Sql::raw(' ELSE '))
+            ->then(\Hacklar\Sql::raw(' WHEN '))
+            ->then(\Hacklar\Sql::value('true'))
+            ->then(\Hacklar\Sql::raw(' THEN '))
+            ->then(\Hacklar\Sql::value('true'))
+            ->then(\Hacklar\Sql::raw(' WHEN '))
+            ->then(\Hacklar\Sql::value('false'))
+            ->then(\Hacklar\Sql::raw(' THEN '))
+            ->then(\Hacklar\Sql::value('false'))
+            ->then(\Hacklar\Sql::raw(' ELSE '))
             ->then(
-                self::functionCall(\Lara\Sql::raw('JSON_QUOTE'), vec[$value]),
+                self::functionCall(
+                    \Hacklar\Sql::raw('JSON_QUOTE'),
+                    vec[$value],
+                ),
             )
-            ->then(\Lara\Sql::raw(' END'));
+            ->then(\Hacklar\Sql::raw(' END'));
     }
 }

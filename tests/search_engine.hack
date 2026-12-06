@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function search_engine_test(): Awaitable<void> {
@@ -69,8 +69,8 @@ async function search_engine_test(): Awaitable<void> {
 }
 
 async function filtered_search_integration(): Awaitable<void> {
-    $driver = Lara\SearchDriver::assert(\App\setting('SEARCH_ENGINE', ''));
-    if ($driver === Lara\SearchDriver::MEILI) {
+    $driver = Hacklar\SearchDriver::assert(\App\setting('SEARCH_ENGINE', ''));
+    if ($driver === Hacklar\SearchDriver::MEILI) {
         $endpoint = \App\setting('MEILISEARCH_HOST', 'http://127.0.0.1:7700');
         $key = \App\setting('MEILISEARCH_KEY', '');
     } else {
@@ -81,31 +81,31 @@ async function filtered_search_integration(): Awaitable<void> {
             \App\setting('TYPESENSE_PORT', '8108');
         $key = \App\setting('TYPESENSE_API_KEY', '');
     }
-    $index = new Lara\RemoteSearchIndex(
+    $index = new Hacklar\RemoteSearchIndex(
         $driver,
-        new Lara\CurlClient(),
+        new Hacklar\CurlClient(),
         $endpoint,
         $key,
         \App\setting('SEARCH_PREFIX', '').'filters',
         vec['name'],
         null,
-        Lara\SearchRanking::TEXT,
+        Hacklar\SearchRanking::TEXT,
         dict[
             'category' => shape(
-                'type' => Lara\SearchAttributeType::TEXT,
+                'type' => Hacklar\SearchAttributeType::TEXT,
                 'filterable' => true,
             ),
             'visibility' => shape(
-                'type' => Lara\SearchAttributeType::BOOLEAN,
+                'type' => Hacklar\SearchAttributeType::BOOLEAN,
                 'filterable' => true,
             ),
             'score' => shape(
-                'type' => Lara\SearchAttributeType::INTEGER,
+                'type' => Hacklar\SearchAttributeType::INTEGER,
                 'filterable' => true,
                 'sortable' => true,
             ),
             'distance' => shape(
-                'type' => Lara\SearchAttributeType::DECIMAL,
+                'type' => Hacklar\SearchAttributeType::DECIMAL,
                 'filterable' => true,
             ),
         ],
@@ -146,29 +146,32 @@ async function filtered_search_integration(): Awaitable<void> {
         $visible = vec[
             shape(
                 'field' => 'category',
-                'operator' => Lara\SearchOperator::IN,
+                'operator' => Hacklar\SearchOperator::IN,
                 'value' => vec[$coast, 'Island'],
             ),
             shape(
                 'field' => 'visibility',
-                'operator' => Lara\SearchOperator::EQ,
+                'operator' => Hacklar\SearchOperator::EQ,
                 'value' => true,
             ),
             shape(
                 'field' => 'score',
-                'operator' => Lara\SearchOperator::GE,
+                'operator' => Hacklar\SearchOperator::GE,
                 'value' => 8,
             ),
             shape(
                 'field' => 'distance',
-                'operator' => Lara\SearchOperator::LT,
+                'operator' => Hacklar\SearchOperator::LT,
                 'value' => 5.0,
             ),
         ];
         $constraints = shape(
             'filters' => $visible,
             'orders' => vec[
-                shape('field' => 'score', 'direction' => Lara\Direction::DESC),
+                shape(
+                    'field' => 'score',
+                    'direction' => Hacklar\Direction::DESC,
+                ),
             ],
         );
         invariant(
@@ -198,8 +201,8 @@ async function filtered_search_integration(): Awaitable<void> {
 }
 
 async function remote_vectors_integration(): Awaitable<void> {
-    $driver = Lara\SearchDriver::assert(\App\setting('SEARCH_ENGINE', ''));
-    if ($driver === Lara\SearchDriver::MEILI) {
+    $driver = Hacklar\SearchDriver::assert(\App\setting('SEARCH_ENGINE', ''));
+    if ($driver === Hacklar\SearchDriver::MEILI) {
         $endpoint = \App\setting('MEILISEARCH_HOST', 'http://127.0.0.1:7700');
         $key = \App\setting('MEILISEARCH_KEY', '');
     } else {
@@ -210,7 +213,7 @@ async function remote_vectors_integration(): Awaitable<void> {
             \App\setting('TYPESENSE_PORT', '8108');
         $key = \App\setting('TYPESENSE_API_KEY', '');
     }
-    $vectors = Lara\RemoteSearchVectors::application(shape(
+    $vectors = Hacklar\RemoteSearchVectors::application(shape(
         'dimensions' => 2,
         'embed' => async (string $terms) ==>
             $terms === 'ocean' || $terms === 'coast'
@@ -219,15 +222,15 @@ async function remote_vectors_integration(): Awaitable<void> {
         'document' => (dict<string, string> $fields) ==>
             $fields['category'] ?? '',
     ));
-    $index = new Lara\RemoteSearchIndex(
+    $index = new Hacklar\RemoteSearchIndex(
         $driver,
-        new Lara\CurlClient(),
+        new Hacklar\CurlClient(),
         $endpoint,
         $key,
         \App\setting('SEARCH_PREFIX', '').'vectors',
         vec['name', 'category'],
         $vectors,
-        Lara\SearchRanking::SEMANTIC,
+        Hacklar\SearchRanking::SEMANTIC,
     );
     await $index->deleteIndex();
     try {
@@ -247,7 +250,7 @@ async function remote_vectors_integration(): Awaitable<void> {
             'Native vector search finds a concept without a matching term',
         );
         $reply = await $index->raw('ocean', 5, dict['min_similarity' => 0.75]);
-        if ($driver === Lara\SearchDriver::MEILI) {
+        if ($driver === Hacklar\SearchDriver::MEILI) {
             invariant(
                 ($reply['semanticHitCount'] ?? null) === 1,
                 'Meilisearch response',

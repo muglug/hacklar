@@ -50,7 +50,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - Buffered HTTP client calls and request exceptions expose the canonical response object, with status predicates, headers, cURL transfer metadata, JSON lookup and throw helpers. Exception messages follow the global or per-request body truncation policy. The extension retains a typed shape adapter for existing consumers.
 - Encryption exposes the canonical contracts, key management, payload validation and cookie prefixes. Serialized arrays use HHVM's PHP-compatible wire format. Existing string storage uses the string methods. Environment configuration and encrypted-column rotation live in the extension package.
 - The encryption service provider binds a shared encrypter and both typed encryption contracts. It reads app and previous keys from the typed configuration binding.
-- The core rate limiter exposes Laravel counters, timers, callback gating and named limit descriptors. Named callbacks resolve distinct fallback keys for stacked limits. The custom quota and token-bucket interface is `Lara\RateLimiter` in the extension package. Missing queued models fail by default. Single-server schedule claims require opt-in.
+- The core rate limiter exposes Laravel counters, timers, callback gating and named limit descriptors. Named callbacks resolve distinct fallback keys for stacked limits. The custom quota and token-bucket interface is `Hacklar\RateLimiter` in the extension package. Missing queued models fail by default. Single-server schedule claims require opt-in.
 - The typed routing middleware uses named or integer throttle settings, handles stacked and response-dependent limits, and returns rate-limit headers through the application exception handler.
 - Redis route throttling uses atomic fixed windows for admission and server-derived expiry for retry headers.
 - `Application::configure()->create()` uses the canonical application builder with a base path and typed registration callbacks.
@@ -99,11 +99,11 @@ This is an initial migration, not a completed PHP-compatible framework.
 - Soft-delete builders expose typed `restoreOrCreate()` and `createOrRestore()`. A native duplicate-key failure rolls back its creation savepoint, then looks up the matching model on the primary and runs its restore lifecycle. Successful models retain their original executor and concurrent sibling work stays outside the savepoint.
 - Observer discovery, custom model events and dispatcher integration, declarative local scopes, bulk timestamps, and remaining casts are open. Nested instance loading, polymorphic eager loading, exact one-of-many constraints, and remaining relation objects still need work, along with paginator rendering, serialization and request binding, and Laravel’s full queued model identifier and relation restoration.
 - Full kernel bootstrapping, provider discovery and deferral, nested and singleton resources, validation rule factories, and parts of the session and authentication APIs still need the remaining Laravel lifecycle, validation API and middleware contracts.
-- The core `QueueManager` resolves transports. `Lara\QueueConnections` registers workflow drivers and opens the extension job queues. Queue worker, bus and remaining transport contracts still need to be ported.
+- The core `QueueManager` resolves transports. `Hacklar\QueueConnections` registers workflow drivers and opens the extension job queues. Queue worker, bus and remaining transport contracts still need to be ported.
 - Framework code still imports extension types and runtime bridges. Physical package separation is complete; dependency separation is not. The audit lists those imports explicitly.
 - HTTP retries and deadlines, hashing drivers, session handler integration, and remaining service APIs need further source-level and runtime parity checks.
 - The extension package's workflow and other custom APIs deliberately make no PHP Laravel compatibility claim.
-- The old transactional record service is now `Lara\RecordRepository` in the extension package. Its generated `*Records` wrappers remain available to existing extension callers.
+- The old transactional record service is now `Hacklar\RecordRepository` in the extension package. Its generated `*Records` wrappers remain available to existing extension callers.
 
 ## Verification
 

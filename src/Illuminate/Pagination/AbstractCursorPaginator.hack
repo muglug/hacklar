@@ -8,7 +8,7 @@ type CursorPaginatorOptions<TItem> = shape(
     ?'fragment' => string,
     ?'cursorName' => string,
     ?'parameters' => vec<string>,
-    ?'parameterResolver' => (function(TItem): \Lara\RawRow),
+    ?'parameterResolver' => (function(TItem): \Hacklar\RawRow),
 );
 
 abstract class AbstractCursorPaginator<TItem>
@@ -19,7 +19,7 @@ abstract class AbstractCursorPaginator<TItem>
     private ?string $fragment;
     private string $cursorName;
     private vec<string> $parameters;
-    private ?(function(TItem): \Lara\RawRow) $parameterResolver;
+    private ?(function(TItem): \Hacklar\RawRow) $parameterResolver;
 
     protected function __construct(
         private vec<TItem> $items,
@@ -105,7 +105,7 @@ abstract class AbstractCursorPaginator<TItem>
 
     public function getParametersForItem(
         TItem $item,
-    ): dict<string, \Lara\Scalar> {
+    ): dict<string, \Hacklar\Scalar> {
         if (C\is_empty($this->parameters)) return dict[];
         $resolver = $this->parameterResolver;
         invariant(
@@ -115,7 +115,7 @@ abstract class AbstractCursorPaginator<TItem>
         $attributes = $resolver($item);
         $values = dict[];
         foreach ($this->parameters as $parameter) {
-            $value = \Lara\Value::scalar($attributes[$parameter] ?? null);
+            $value = \Hacklar\Value::scalar($attributes[$parameter] ?? null);
             invariant($value is nonnull, 'Cursor columns must be non-null');
             $values[$parameter] = $value;
         }
@@ -143,7 +143,8 @@ abstract class AbstractCursorPaginator<TItem>
     public function url(?Cursor $cursor): string {
         $query = $this->query;
         if ($cursor is nonnull) $query[$this->cursorName] = $cursor->encode();
-        return \Lara\Pagination::buildUrl($this->path, $query, $this->fragment);
+        return
+            \Hacklar\Pagination::buildUrl($this->path, $query, $this->fragment);
     }
 
     public function previousPageUrl(): ?string {

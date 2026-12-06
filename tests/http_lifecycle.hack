@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Vec};
 use type HH\Lib\Ref;
@@ -9,7 +9,7 @@ use type Illuminate\Foundation\Http\Events\RequestHandled;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Pagination\{PaginationState, Paginator};
 use type Illuminate\Routing\Router;
-use type Lara\{
+use type Hacklar\{
     Handler,
     HttpError,
     HttpLifecycleEvents,

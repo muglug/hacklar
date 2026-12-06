@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, SecureRandom, Str};
 type TraceFields = dict<string, arraykey>;
@@ -42,7 +42,7 @@ final class Span {
     private int $start;
     private bool $finished = false;
     public function __construct(
-        private \Lara\Trace $trace,
+        private \Hacklar\Trace $trace,
         private ?string $parent,
         private string $name,
         private int $kind,
@@ -50,8 +50,8 @@ final class Span {
         $this->id = \bin2hex(SecureRandom\string(8)) as string;
         $this->start = (int)(\microtime(true) * 1000000) * 1000;
     }
-    public function child(string $name, int $kind = 1): \Lara\Span {
-        return new \Lara\Span($this->trace, $this->id, $name, $kind);
+    public function child(string $name, int $kind = 1): \Hacklar\Span {
+        return new \Hacklar\Span($this->trace, $this->id, $name, $kind);
     }
     public function header(): string {
         return '00-'.
@@ -61,7 +61,7 @@ final class Span {
             ($this->trace->sampled ? '-01' : '-00');
     }
     public function finish(
-        \Lara\TraceFields $fields,
+        \Hacklar\TraceFields $fields,
         bool $error,
         ?string $name = null,
     ): void {
@@ -95,16 +95,16 @@ final class Span {
 final class Telemetry {
     public function __construct(
         private \Illuminate\Log\Logger $logger,
-        private \Lara\HttpClient $http,
+        private \Hacklar\HttpClient $http,
         private string $endpoint,
         private string $service,
         private float $sampleRate,
     ) {}
     public async function handle(
         \Illuminate\Http\Request $request,
-        \Lara\Handler $next,
+        \Hacklar\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
-        $trace = new \Lara\Trace(
+        $trace = new \Hacklar\Trace(
             $request->headers['traceparent'] ?? '',
             $this->sampleRate,
         );
@@ -124,7 +124,7 @@ final class Telemetry {
         )
             ? $request->method
             : '_OTHER';
-        $span = new \Lara\Span($trace, $trace->parent, $method, 2);
+        $span = new \Hacklar\Span($trace, $trace->parent, $method, 2);
         $request->span = $span;
         $requestId = $request->headers['x-request-id'] ?? '';
         if (!Regex\matches($requestId, re'/^[A-Za-z0-9_.-]{1,96}$/D'))
@@ -158,7 +158,9 @@ final class Telemetry {
             );
             $fields['duration_ms'] = (int)((\microtime(true) - $start) * 1000);
             $log->log(
-                $status >= 500 ? \Lara\LogLevel::ERROR : \Lara\LogLevel::INFO,
+                $status >= 500
+                    ? \Hacklar\LogLevel::ERROR
+                    : \Hacklar\LogLevel::INFO,
                 'HTTP request',
                 $fields,
             );
@@ -187,12 +189,15 @@ final class Telemetry {
                     );
                     if ($reply['status'] !== 200)
                         $log->log(
-                            \Lara\LogLevel::WARNING,
+                            \Hacklar\LogLevel::WARNING,
                             'Trace export rejected',
                             dict['status' => $reply['status']],
                         );
                 } catch (\Exception $_) {
-                    $log->log(\Lara\LogLevel::WARNING, 'Trace export failed');
+                    $log->log(
+                        \Hacklar\LogLevel::WARNING,
+                        'Trace export failed',
+                    );
                 }
             }
         }
@@ -201,24 +206,24 @@ final class Telemetry {
 
 final class TracedHttpClient
     implements
-        \Lara\DeadlineHttpClient,
-        \Lara\StreamingHttpClient,
-        \Lara\HttpClientTimeout {
+        \Hacklar\DeadlineHttpClient,
+        \Hacklar\StreamingHttpClient,
+        \Hacklar\HttpClientTimeout {
     public function __construct(
-        private \Lara\HttpClient $http,
-        private \Lara\Span $parent,
+        private \Hacklar\HttpClient $http,
+        private \Hacklar\Span $parent,
     ) {}
 
     public function timeoutSeconds(): int {
         $http = $this->http;
-        return $http is \Lara\HttpClientTimeout
+        return $http is \Hacklar\HttpClientTimeout
             ? $http->timeoutSeconds()
-            : \Lara\HttpClientTimeout::DEFAULT_SECONDS;
+            : \Hacklar\HttpClientTimeout::DEFAULT_SECONDS;
     }
 
-    public function withDeadline(\Lara\HttpDeadline $deadline): this {
+    public function withDeadline(\Hacklar\HttpDeadline $deadline): this {
         $http = $this->http;
-        if (!$http is \Lara\DeadlineHttpClient) return $this;
+        if (!$http is \Hacklar\DeadlineHttpClient) return $this;
         $next = clone $this;
         $next->http = $http->withDeadline($deadline);
         return $next;
@@ -229,11 +234,11 @@ final class TracedHttpClient
         string $url,
         dict<string, string> $headers,
         ?string $body,
-    ): Awaitable<\Lara\StreamResponse> {
+    ): Awaitable<\Hacklar\StreamResponse> {
         $span = $this->parent->child($method, 3);
         $status = 0;
         try {
-            $result = await \Lara\HttpStreams::open(
+            $result = await \Hacklar\HttpStreams::open(
                 $this->http,
                 $method,
                 $url,
@@ -253,7 +258,7 @@ final class TracedHttpClient
         string $url,
         dict<string, string> $headers,
         ?string $body,
-    ): Awaitable<\Lara\ClientResponse> {
+    ): Awaitable<\Hacklar\ClientResponse> {
         $span = $this->parent->child($method, 3);
         $status = 0;
         try {
@@ -266,7 +271,7 @@ final class TracedHttpClient
         }
     }
     private static function headers(
-        \Lara\Span $span,
+        \Hacklar\Span $span,
         dict<string, string> $headers,
     ): dict<string, string> {
         foreach ($headers as $name => $_)
@@ -275,7 +280,7 @@ final class TracedHttpClient
         return $headers;
     }
     private static function finish(
-        \Lara\Span $span,
+        \Hacklar\Span $span,
         string $method,
         int $status,
     ): void {

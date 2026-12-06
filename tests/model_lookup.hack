@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use type App\Models\{NoteLinks, Posts, Users, UsersFields};
 use type Illuminate\Database\Connectors\SQLiteConnector;
@@ -10,7 +10,7 @@ use type Illuminate\Database\{
 use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Exceptions\Handler;
 use type Illuminate\Http\{Request, Response};
-use type Lara\{Comparison, Executor, Sql};
+use type Hacklar\{Comparison, Executor, Sql};
 
 final class LookupUser extends Users {}
 

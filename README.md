@@ -6,6 +6,8 @@ PHP Laravel is the compatibility target. Framework ports use upstream `src/Illum
 
 Hacklar is a Laravel-style HTTP and database framework for Hack. It includes application bootstrapping, typed singleton services, middleware, form requests, route model binding, migrations, and schema-generated models. The example exposes JSON endpoints for creating, listing, and fetching users.
 
+Project-specific APIs use `Hacklar\…`. When upgrading a checkout that used `Lara\…`, update the imports in your app and rebuild the HHVM repo with `make hhbc`. Migrate or invalidate cached or session objects serialized with an old extension class name.
+
 ## Run the example
 
 Use HHVM with the async MySQL and PDO SQLite extensions. Model generation uses Python 3 and Hakana. The runtime targets use the checked-in generated models. Run these commands from the repository root with the HHVM binary on your PATH.
@@ -27,7 +29,7 @@ The default database is `example/app.sqlite`. Set `DB_DATABASE` to choose anothe
 
 ## Typed queries
 
-The example assumes `$db` is a `\Illuminate\Database\Connection`. Import `App\Models\Users` and `Lara\Direction`.
+The example assumes `$db` is a `\Illuminate\Database\Connection`. Import `App\Models\Users` and `Hacklar\Direction`.
 
 ```hack
 $users = Users::query($db);
@@ -55,7 +57,7 @@ $postsByUser = await Users::loadPosts($db, await $users->get());
 
 For a single string primary key, set `generated_key` to `uuid4`, `uuid7` or `ulid` in the model configuration to generate a key when the insert omits it. Supplying a key preserves its value. Column labels carry the table and value type. Builders mutate the current query, as in PHP Laravel. Clone a query explicitly before branching from it. Read APIs include typed projections, counts, offset pagination, and primary-key chunks. `chunkById` awaits the consumer once per page in ascending primary-key order. `paginate` counts matches and fetches the requested page when matches exist. Use `simplePaginate` for offset pages without a count, or `cursorPaginate` for forward and backward navigation over indexed, non-null columns. Finish a compound cursor order with a unique key. `Pagination` reads a named page parameter and builds links with optional query-string preservation. Bind the query to a transaction when the two reads need a shared database snapshot.
 
-Eloquent pagination returns Laravel-style paginator objects. Call `items()` for the attached models and `nextPageUrl()` or `previousPageUrl()` for navigation. The first pagination argument is the page size, which defaults to the model's `getPerPage()` setting. Pass an explicit page or cursor using that argument's name. During HTTP requests the paginator reads its named page or cursor input and uses the request path. Call `withQueryString()` on either paginator to keep active filters in its links. `Lara\EloquentRows` provides the earlier row and metadata shapes for callers that use them.
+Eloquent pagination returns Laravel-style paginator objects. Call `items()` for the attached models and `nextPageUrl()` or `previousPageUrl()` for navigation. The first pagination argument is the page size, which defaults to the model's `getPerPage()` setting. Pass an explicit page or cursor using that argument's name. During HTTP requests the paginator reads its named page or cursor input and uses the request path. Call `withQueryString()` on either paginator to keep active filters in its links. `Hacklar\EloquentRows` provides the earlier row and metadata shapes for callers that use them.
 
 Length-aware paginators support `linkCollection()` for numbered link data and `links()` for default XHP controls. Use `onEachSide()` to adjust the number of neighboring page links.
 
@@ -67,7 +69,7 @@ Generated direct relationships also have typed model relation labels. For an att
 
 Use `Users::query($db)->with(UsersRelations::posts)->get()` to eager load direct relationships for the returned models in batches. `without()` removes selected relation labels and `withOnly()` replaces the selection. Pagination items carry the same loaded relations. To load a nested path, use `UsersRelations::posts->with(PostsRelations::author)` as the argument to the query’s `with()`. Multiple paths share the batches and cached model instances for their common prefixes. `without(UsersRelations::posts)` removes the posts selection and its nested paths.
 
-Use `$query->callScope($q ==> $q->where(#score, 10, Lara\Comparison::GT))` to apply a typed local scope. Pass several synchronous callbacks to `scopes()` to apply them in order. Each callback receives the current concrete query. It may capture typed arguments and set ordering or limits. Predicates it adds form their own group.
+Use `$query->callScope($q ==> $q->where(#score, 10, Hacklar\Comparison::GT))` to apply a typed local scope. Pass several synchronous callbacks to `scopes()` to apply them in order. Each callback receives the current concrete query. It may capture typed arguments and set ordering or limits. Predicates it adds form their own group.
 
 Declare a model instance method with `<<Scope>>` from `Illuminate\Database\Eloquent\Attributes` or use a `scopeMethod()` declaration. To apply it with `callNamedScope<ModelClass>('method', $callback)`, pass a callback that receives the query model and builder and can capture typed arguments for the method. The query checks the model type and scope declaration before calling the callback and groups the predicates it adds.
 
@@ -77,7 +79,7 @@ Generated models extend `Illuminate\Database\Eloquent\Model`. Ordinary reads, in
 
 Use `attributesToArray()` for a cast-aware projection of model attributes. A subclass can define `HIDDEN` and `VISIBLE` defaults, and `makeHidden()` and `makeVisible()` adjust the individual instance. A hidden field takes precedence over the visible list. The projection filters hidden columns before casting them, including encrypted columns. Use `toArray()` to include loaded relationships or `relationsToArray()` for the relationships alone. Visibility uses the relation’s declared name. Relationship keys in the result use snake case by default. Circular references contribute the repeated model’s attributes.
 
-For an existing model, `save()` writes all schema-writable columns except primary keys, `id`, and the creation timestamp. It refreshes the configured update timestamp and reloads the saved row from the primary into the same object. `update(shape(...))` writes the accepted supplied fields and the update timestamp. It refreshes those fields from the primary and keeps other pending property edits dirty. For tables with a primary key, `fresh()` loads a separate model and `refresh()` reloads the same instance. Use `toRow()`, `findRow()`, or `Lara\EloquentRows` when a caller needs a shape.
+For an existing model, `save()` writes all schema-writable columns except primary keys, `id`, and the creation timestamp. It refreshes the configured update timestamp and reloads the saved row from the primary into the same object. `update(shape(...))` writes the accepted supplied fields and the update timestamp. It refreshes those fields from the primary and keeps other pending property edits dirty. For tables with a primary key, `fresh()` loads a separate model and `refresh()` reloads the same instance. Use `toRow()`, `findRow()`, or `Hacklar\EloquentRows` when a caller needs a shape.
 
 Use `SelectQuery` for reports with joins, grouping, `HAVING`, or unions. Selections and predicates are composed from the same checked SQL fragments as model queries. The integration suite runs a grouped post-count report with a left join and union on both database drivers.
 
@@ -95,15 +97,15 @@ The query builder renders predicates as checked MySQL format strings and SQLite 
 
 Register a global scope with `Model::addGlobalScope('name', $callback)` or a typed `Scope` instance. The scope receives a builder with the model's column labels. Queries apply scoped conditions on a clone, and `withoutGlobalScope` or `withoutGlobalScopes` removes selected restrictions from a builder. Instance refreshes and queued model restoration use unscoped primary reads.
 
-Declare scopes on a model subclass or a trait with `<<ScopedBy(VisibleUserScope::class)>>`. Each listed class implements `Lara\ModelScopeProvider` and returns a `ModelScopeRegistration::forModel<Users>()` with a callback that registers its scope on the supplied model. Declarations from the parent, subclass, and its directly used traits register in that order on the first construction of each concrete model. Programmatic registrations and query-level scope removal use the same registry.
+Declare scopes on a model subclass or a trait with `<<ScopedBy(VisibleUserScope::class)>>`. Each listed class implements `Hacklar\ModelScopeProvider` and returns a `ModelScopeRegistration::forModel<Users>()` with a callback that registers its scope on the supplied model. Declarations from the parent, subclass, and its directly used traits register in that order on the first construction of each concrete model. Programmatic registrations and query-level scope removal use the same registry.
 
 Set `soft_deletes` to `true` in a keyed, writable model's schema configuration to use its nullable `deleted_at` column. Set it to a column name to select a different nullable string column. Queries exclude soft-deleted rows by default. Use `withTrashed`, `withoutTrashed`, or `onlyTrashed` to control selection, `restore` to clear the deletion timestamp, and `forceDelete` to remove a row permanently. Writable queries also have `restoreOrCreate($key, $values)` and `createOrRestore($key, $values)`. The former looks up the key first. The latter attempts creation first. Both look up the key on the primary connection after a duplicate-key error and return the attached model after running its restore lifecycle. Composite keys use a typed shape of primary-key values. The creation values follow the model factory’s required fields and defaults. A create attempt inside a transaction uses a savepoint, so a failed attempt rolls back database writes made by its listeners.
 
-Register Eloquent callbacks with lifecycle methods such as `Users::saving($callback)` or use `Users::observe(dict['created' => $callback])` for an observer map. Callbacks receive the live model. Return `null` to continue, `Lara\EventDecision::allow()` to finish a before-event and proceed, or `Lara\EventDecision::veto()` to stop a before-event and prevent the write. Async callbacks return the same values. A veto during an after-event only stops propagation. Use `saveQuietly`, `updateQuietly`, `deleteQuietly`, `touchQuietly`, or `withoutEvents` to suppress events in the current async operation.
+Register Eloquent callbacks with lifecycle methods such as `Users::saving($callback)` or use `Users::observe(dict['created' => $callback])` for an observer map. Callbacks receive the live model. Return `null` to continue, `Hacklar\EventDecision::allow()` to finish a before-event and proceed, or `Hacklar\EventDecision::veto()` to stop a before-event and prevent the write. Async callbacks return the same values. A veto during an after-event only stops propagation. Use `saveQuietly`, `updateQuietly`, `deleteQuietly`, `touchQuietly`, or `withoutEvents` to suppress events in the current async operation.
 
-Override `customModelEvents()` to map lifecycle names to `Lara\ModelEventDispatch::using($dispatcher, $factory)`. The factory builds a typed event from the model. Custom listeners run before named listeners, and an empty result falls back to the named listeners. After-commit listeners use the model connection’s active transaction.
+Override `customModelEvents()` to map lifecycle names to `Hacklar\ModelEventDispatch::using($dispatcher, $factory)`. The factory builds a typed event from the model. Custom listeners run before named listeners, and an empty result falls back to the named listeners. After-commit listeners use the model connection’s active transaction.
 
-Use `<<ObservedBy(FirstObserver::class, SecondObserver::class)>>` on a model to register typed observer providers when it boots. Each provider implements `Lara\ModelObserverProvider` and builds its listener map with `ModelObserverRegistration::forModel<T>()`. Parent observers register first. You can also pass a provider’s registration directly to `observe()`.
+Use `<<ObservedBy(FirstObserver::class, SecondObserver::class)>>` on a model to register typed observer providers when it boots. Each provider implements `Hacklar\ModelObserverProvider` and builds its listener map with `ModelObserverRegistration::forModel<T>()`. Parent observers register first. You can also pass a provider’s registration directly to `observe()`.
 
 Put one CREATE TABLE snapshot in each `database/schema/<table>.sql` file. A same-named JSON sidecar accepts `class_name`, `update_skip_fields`, `skip_insert`, `skip_update`, `column_sets`, `belongs_to`, `has_one`, `has_many`, and `belongs_to_many`. The generator reads column order, defaults, nullability, auto-increment markers, and single or compound primary keys. It accepts common SQLite and MySQL declarations, including backticked identifiers and MySQL index annotations. It handles a defined DDL subset and rejects unknown column types. Each table has a directory under `generated/` containing its model, query, field enum, and a `types.hack` for its row and write shapes. The generator formats these files with `hakana format`.
 
@@ -206,7 +208,7 @@ Use `inputValue($path, $default)` to read a single form, JSON, or query value. I
 
 Gate callbacks and FormRequest authorization can return an `Illuminate\Auth\Access\Response`. Use `deny($message, $code)` to attach a reason or `denyAsNotFound()` to return a 404. A denied form request skips validation and the route action.
 
-`Lara\Testing\Client::create` builds a fresh application against a migrated, private in-memory SQLite database. Feature tests can call `actingAs`, send JSON requests through the middleware and router, inspect the response, and assert persisted rows with `assertDatabaseHas`. The example in `tests/client.hack` exercises authenticated requests, database writes, and logout. Close the client's database in a finally block.
+`Hacklar\Testing\Client::create` builds a fresh application against a migrated, private in-memory SQLite database. Feature tests can call `actingAs`, send JSON requests through the middleware and router, inspect the response, and assert persisted rows with `assertDatabaseHas`. The example in `tests/client.hack` exercises authenticated requests, database writes, and logout. Close the client's database in a finally block.
 
 ## Accounts and notifications
 
@@ -360,15 +362,15 @@ Use `extend<T>()` to decorate services before resolution callbacks run. A regist
 
 Use `alias<TTarget, TAlias>()` to expose a service through a supertype. Lookups share the target’s resolution, cache, decorators, and rebound listeners. An explicit binding or instance can replace the alias.
 
-To configure encryption through the application, bind `Lara\EncryptionConfig` in `withServices()` and register `Illuminate\Encryption\EncryptionServiceProvider`. Use `EncryptionConfig::fromEnvironment()` to read app keys from the environment. The provider resolves the concrete encrypter and both encryption contracts to the same instance.
+To configure encryption through the application, bind `Hacklar\EncryptionConfig` in `withServices()` and register `Illuminate\Encryption\EncryptionServiceProvider`. Use `EncryptionConfig::fromEnvironment()` to read app keys from the environment. The provider resolves the concrete encrypter and both encryption contracts to the same instance.
 
 Use `withMiddlewareConfiguration()` to prepend, append, replace or remove global middleware. Pass the original middleware when replacing or removing an entry. Use `withMiddleware()` to add one middleware directly.
 
-Implement `Lara\TerminableMiddleware` when middleware needs to run after the response is sent. The kernel calls `terminate($request, $response)` on the selected route middleware first and then on the global stack. Both phases use the same middleware instances and request context.
+Implement `Hacklar\TerminableMiddleware` when middleware needs to run after the response is sent. The kernel calls `terminate($request, $response)` on the selected route middleware first and then on the global stack. Both phases use the same middleware instances and request context.
 
 The public entry point uses `Application::handleRequest()` to handle the request, send the response, and drain deferred work through the bound HTTP kernel. Application code can bind a typed `Illuminate\Contracts\Http\Kernel` to customize that lifecycle.
 
-Register route middleware names with `alias()` and `group()` in `withMiddlewareConfiguration()`. Add `Lara\MiddlewareReference::alias('name')` or `::group('name')` to a route’s `middleware()` list. Groups can contain callables and other named groups.
+Register route middleware names with `alias()` and `group()` in `withMiddlewareConfiguration()`. Add `Hacklar\MiddlewareReference::alias('name')` or `::group('name')` to a route’s `middleware()` list. Groups can contain callables and other named groups.
 
 Pass a compiled route-file function to `withRouting(null, shape('web' => App\Routes\web<>))`. The configuration also accepts `api` loaders, an `api_prefix` override, and a `then` callback. API and web files load after providers boot. Early route listing and signed URL generation load pending files as needed.
 
@@ -447,7 +449,7 @@ A start, retry, or wake commits its delivery intent with workflow state. A worke
 
 ### Custom workflow drivers
 
-Implement `Lara\WorkflowDriver` to store workflow runs, leases, checkpoints, tokens, and pending advances in your own backend. Attach the instance to a queue with `JobQueue::withWorkflowDriver($driver, $name)`. A package can register it through `QueueConnections::addWorkflowDriver($name, $driver)` in `queue_connections` and select it with `WORKFLOW_STORE=<name>`. Producers and workers use the same name and backing store.
+Implement `Hacklar\WorkflowDriver` to store workflow runs, leases, checkpoints, tokens, and pending advances in your own backend. Attach the instance to a queue with `JobQueue::withWorkflowDriver($driver, $name)`. A package can register it through `QueueConnections::addWorkflowDriver($name, $driver)` in `queue_connections` and select it with `WORKFLOW_STORE=<name>`. Producers and workers use the same name and backing store.
 
 `MemoryWorkflowDriver` stores all workflow state in the process. Share one instance between local producers and workers. A worker-backed queue delivers the advances, with the same receipt handling as the separate SQL store. Use a persistent driver when producers and workers run in different processes.
 
@@ -476,7 +478,7 @@ Use `Request::prefers` to choose between offered media types using the Accept he
 
 Workers support `queue:pause`, `queue:resume`, and `queue:restart` through the shared database. Restart asks long-running workers to exit after their current job. A process supervisor can then start workers running the new application version. `queue:work --stop-when-empty` drains available work, and `--max-jobs=N` exits after N deliveries. Use `--stop-when-empty-for=SECONDS` to exit on an idle poll after that interval has elapsed since the last completed delivery or worker start. Job registration accepts ordered middleware that can call the next handler or throw `ReleaseJob` with a delay. Register a queue observer to receive started, released, completed, cancelled and failed attempt events.
 
-CLI packages can resolve `Lara\WorkerEvents` to listen for worker startup, idle polling, lane pause and resume, and shutdown. `WorkerStopping` includes the reason, exit status, delivery count and last delivery time.
+CLI packages can resolve `Hacklar\WorkerEvents` to listen for worker startup, idle polling, lane pause and resume, and shutdown. `WorkerStopping` includes the reason, exit status, delivery count and last delivery time.
 
 Resolve the bus dispatcher from the application container. Pass an async callable to `dispatchNow()` to keep its result type, or pass a named payload from `TypedJob::command()` to `dispatchToQueue()` for a delivery ID. `dispatchSync()` runs a queued command through the existing job middleware and accepts an optional transaction.
 
@@ -500,7 +502,7 @@ Announcements use event name `Announcement` on `private-announcements` and `pres
 Resolve `EventBroadcasts` to attach broadcasts to typed events with `listen` or dispatch a one-off message with `send`. Messages carry channel names, an event name, and a payload. `send` queues delivery, and `sendNow` publishes directly. Both wait for commit when given a transaction. `toOthers` uses Echo's `X-Socket-ID` to exclude the originating connection on Reverb. Set `BROADCAST_QUEUE_CONNECTION` or `BROADCAST_QUEUE` to route queued broadcasts. `Testing\FakeBroadcasts` records committed broadcasts while ordinary event listeners continue to run.
 
 
-`PendingRequest` wraps an `HttpClient` with a base URL, reusable headers or bearer token, query encoding, JSON, form and multipart requests. Configuration mutates the pending request. Configure `retry(attempts, delayMs)` to retry HTTP errors and transport failures, including for POST and PATCH. Buffered requests return an `Illuminate\Http\Client\Response` with `status()`, `body()`, `headers()`, and JSON access. `RequestException::$response` carries the same response object. Use `Lara\HttpResponses::toShape()` when passing a buffered response to code that accepts a transport response shape.
+`PendingRequest` wraps an `HttpClient` with a base URL, reusable headers or bearer token, query encoding, JSON, form and multipart requests. Configuration mutates the pending request. Configure `retry(attempts, delayMs)` to retry HTTP errors and transport failures, including for POST and PATCH. Buffered requests return an `Illuminate\Http\Client\Response` with `status()`, `body()`, `headers()`, and JSON access. `RequestException::$response` carries the same response object. Use `Hacklar\HttpResponses::toShape()` when passing a buffered response to code that accepts a transport response shape.
 
 `collect()` returns decoded JSON as a native `dict<arraykey, mixed>`. It preserves object keys and list indexes, wraps a scalar at index `0`, and returns an empty dict for null or missing values. It accepts the same dotted path and decoding flags as `json()`.
 

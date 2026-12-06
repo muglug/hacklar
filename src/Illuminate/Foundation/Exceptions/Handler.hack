@@ -13,22 +13,24 @@ use type Illuminate\Support\Traits\DataKeys;
 use type Illuminate\Validation\ValidationException;
 
 final class Handler {
-    private vec<\Lara\ErrorRenderer> $renderers = vec[];
-    private vec<\Lara\AsyncErrorRenderer> $asyncRenderers = vec[];
-    private vec<\Lara\ErrorReporter> $reporters = vec[];
+    private vec<\Hacklar\ErrorRenderer> $renderers = vec[];
+    private vec<\Hacklar\AsyncErrorRenderer> $asyncRenderers = vec[];
+    private vec<\Hacklar\ErrorReporter> $reporters = vec[];
     private keyset<arraykey> $dontFlash =
         keyset['current_password', 'password', 'password_confirmation'];
     public function __construct(
         private bool $debug = false,
         private ?\Illuminate\Log\Logger $logger = null,
     ) {}
-    public function renderUsing(\Lara\ErrorRenderer $render): void {
+    public function renderUsing(\Hacklar\ErrorRenderer $render): void {
         $this->renderers[] = $render;
     }
-    public function renderAsyncUsing(\Lara\AsyncErrorRenderer $render): void {
+    public function renderAsyncUsing(
+        \Hacklar\AsyncErrorRenderer $render,
+    ): void {
         $this->asyncRenderers[] = $render;
     }
-    public function reportUsing(\Lara\ErrorReporter $report): void {
+    public function reportUsing(\Hacklar\ErrorReporter $report): void {
         $this->reporters[] = $report;
     }
 
@@ -56,10 +58,10 @@ final class Handler {
             return $error->getResponse()?->status ?? $error->status;
         $status = $error is ThrottleRequestsException
             ? $error->getStatusCode()
-            : ($error is \Lara\HttpError ? $error->status : 500);
+            : ($error is \Hacklar\HttpError ? $error->status : 500);
         if ($status >= 500) {
             ($request->logger ?? $this->logger)?->log(
-                \Lara\LogLevel::ERROR,
+                \Hacklar\LogLevel::ERROR,
                 'Unhandled HTTP error',
                 dict[
                     'exception' => \get_class($error),
@@ -103,7 +105,7 @@ final class Handler {
                 if ($response is nonnull) return $response;
             } catch (\Throwable $failure) {
                 ($request->logger ?? $this->logger)?->log(
-                    \Lara\LogLevel::WARNING,
+                    \Hacklar\LogLevel::WARNING,
                     'Custom error renderer failed',
                     dict['exception' => \get_class($failure)],
                 );
@@ -164,15 +166,15 @@ final class Handler {
         if ($this->debug && $status >= 500)
             $json['exception'] = \get_class($error);
         if ($html) {
-            $response = await \Lara\View::page(
-                new \Lara\Head((string)$status),
+            $response = await \Hacklar\View::page(
+                new \Hacklar\Head((string)$status),
                 <main><h1>{$status}</h1><p>{$message}</p></main>,
             );
             $response->status = $status;
         } else $response = \Illuminate\Http\Response::json($json, $status);
         $headers = $error is ThrottleRequestsException
             ? $error->getHeaders()
-            : ($error is \Lara\HttpError ? $error->headers : dict[]);
+            : ($error is \Hacklar\HttpError ? $error->headers : dict[]);
         foreach ($headers as $key => $value)
             $response->headers[$key] = $value;
         $response->headers['Cache-Control'] = 'no-store';

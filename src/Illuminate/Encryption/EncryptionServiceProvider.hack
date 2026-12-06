@@ -4,7 +4,7 @@ use namespace HH\Lib\{Str, Vec};
 use type Illuminate\Contracts\Encryption\Encrypter as EncrypterContract;
 use type Illuminate\Contracts\Encryption\StringEncrypter;
 use type Illuminate\Support\ServiceProvider;
-use type Lara\EncryptionConfig;
+use type Hacklar\EncryptionConfig;
 
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel providers may customize their registration. */
 class EncryptionServiceProvider extends ServiceProvider {

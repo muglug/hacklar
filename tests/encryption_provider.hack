@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use type HH\Lib\Ref;
 use type Illuminate\Contracts\Encryption\Encrypter as EncrypterContract;
@@ -10,7 +10,7 @@ use type Illuminate\Encryption\{
 };
 use type Illuminate\Foundation\Application;
 use type Illuminate\Http\{Request, Response};
-use type Lara\EncryptionConfig;
+use type Hacklar\EncryptionConfig;
 
 <<__EntryPoint>>
 async function encryption_provider_test(): Awaitable<void> {

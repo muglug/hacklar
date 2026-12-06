@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use type App\Models\{Posts, Users};
-use type Lara\ModelObserverRegistration;
+use type Hacklar\ModelObserverRegistration;
 
 function model_observer_foreign_type(): void {
     ModelObserverRegistration::forModel<Users>(dict[

@@ -1,14 +1,14 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, Str, TCP, Unix};
 case type RedisScalar = string | int | null;
-case type RedisReply = \Lara\RedisScalar | vec<mixed>;
+case type RedisReply = \Hacklar\RedisScalar | vec<mixed>;
 
 // Each command owns its socket, so concurrent callers cannot consume another
 // command's reply. Writes are never retried after an ambiguous network error.
 final class Redis {
     const int TIMEOUT_NS = 5000000000;
-    private ?\Lara\RedisCluster $topology = null;
+    private ?\Hacklar\RedisCluster $topology = null;
     public function __construct(
         private string $host,
         private int $port,
@@ -51,7 +51,7 @@ final class Redis {
         string $url,
         int $database = 0,
         string $prefix = 'larahack:',
-    ): \Lara\Redis {
+    ): \Hacklar\Redis {
         $parts = self::urlParts($url);
         $scheme = $parts['scheme'] ?? '';
         $unix = $scheme === 'unix';
@@ -113,7 +113,7 @@ final class Redis {
             );
             $database = (int)$configured;
         }
-        return new \Lara\Redis(
+        return new \Hacklar\Redis(
             $host,
             ($parts['port'] ?? 6379) as int,
             $query['password'] ??
@@ -134,7 +134,7 @@ final class Redis {
     public static function cluster(
         vec<string> $urls,
         string $prefix,
-    ): \Lara\Redis {
+    ): \Hacklar\Redis {
         $connection = self::fromUrl(C\firstx($urls), 0, $prefix);
         $nodes = vec[];
         foreach ($urls as $url) {
@@ -150,7 +150,7 @@ final class Redis {
             );
             $nodes[] = tuple($seed->host, $seed->port);
         }
-        $connection->topology = new \Lara\RedisCluster(
+        $connection->topology = new \Hacklar\RedisCluster(
             $nodes,
             $node ==> $connection->open($node),
             $connection->responseTimeout,
@@ -185,7 +185,7 @@ final class Redis {
 
     public async function command(
         vec<string> $args,
-    ): Awaitable<\Lara\RedisScalar> {
+    ): Awaitable<\Hacklar\RedisScalar> {
         $result = await $this->request($args);
         invariant(!($result is vec<_>), 'Expected scalar Redis reply');
         return $result;
@@ -193,7 +193,7 @@ final class Redis {
 
     public async function request(
         vec<string> $args,
-    ): Awaitable<\Lara\RedisReply> {
+    ): Awaitable<\Hacklar\RedisReply> {
         $cluster = $this->topology;
         if ($cluster is nonnull) return await $cluster->request($args);
         $connection = await $this->dedicated();
@@ -216,11 +216,11 @@ final class Redis {
     }
 
     private async function open(
-        \Lara\RedisNode $node,
+        \Hacklar\RedisNode $node,
     ): Awaitable<\Illuminate\Redis\Connections\Connection> {
         $unix = $this->unix;
         if ($this->tls)
-            $socket = await \Lara\RedisTlsStream::connect(
+            $socket = await \Hacklar\RedisTlsStream::connect(
                 $node[0],
                 $node[1],
                 $this->caFile,
@@ -280,7 +280,7 @@ final class Redis {
     public async function pipeline(
         vec<vec<string>> $commands,
         bool $transaction = false,
-    ): Awaitable<vec<\Lara\RedisReply>> {
+    ): Awaitable<vec<\Hacklar\RedisReply>> {
         $cluster = $this->topology;
         if ($cluster is nonnull)
             return await $cluster->pipeline($commands, $transaction);
@@ -307,7 +307,7 @@ final class Redis {
     public async function subscribe(
         vec<string> $names,
         bool $patterns = false,
-    ): Awaitable<\Lara\RedisSubscription> {
+    ): Awaitable<\Hacklar\RedisSubscription> {
         invariant(
             !C\is_empty($names),
             'Expected at least one Redis channel or pattern',
@@ -328,6 +328,6 @@ final class Redis {
             }
         };
         $connection = await $connect();
-        return new \Lara\RedisSubscription($connection, $connect);
+        return new \Hacklar\RedisSubscription($connection, $connect);
     }
 }

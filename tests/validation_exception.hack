@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Str};
 use type HH\Lib\Ref;
@@ -13,8 +13,8 @@ use type Illuminate\Routing\Router;
 use type Illuminate\Session\{ArraySessionHandler, Store};
 use type Illuminate\Session\Middleware\StartSession;
 use type Illuminate\Validation\ValidationException;
-use type Lara\{Cipher, Handler as MiddlewareNext};
-use type Lara\Testing\Client;
+use type Hacklar\{Cipher, Handler as MiddlewareNext};
+use type Hacklar\Testing\Client;
 
 final class ValidationResponseForm extends FormRequest<string> {
     protected ?string $redirect = '/validation/retry';
@@ -103,7 +103,7 @@ function validation_response_application(
                 ]);
             });
             $routes->addRoute(
-                \Lara\Method::POST,
+                \Hacklar\Method::POST,
                 '/validation/inside',
                 async (Request $request): Awaitable<Response> ==> {
                     $error = ValidationException::withMessages(dict[

@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\C;
 use type Illuminate\Database\Eloquent\Model;

@@ -1,34 +1,36 @@
 namespace Illuminate\Database\Eloquent\Concerns;
 
 use namespace HH\Lib\{C, Dict, Vec};
-use namespace Lara;
+use namespace Hacklar;
 
 trait HasRelationships<TModel> {
     private dict<string, shape(
-        'relation' => Lara\NamedRelation<TModel>,
+        'relation' => Hacklar\NamedRelation<TModel>,
         'value' => mixed,
     )> $relations = dict[];
 
     abstract protected function modelForRelations(): TModel;
-    abstract public function getConnection(): Lara\Executor;
+    abstract public function getConnection(): Hacklar\Executor;
 
     public function getRelations(): dict<string, mixed> {
         return Dict\map($this->relations, $entry ==> $entry['value']);
     }
 
     public function getRelation<TValue>(
-        Lara\RelationLabel<TModel, TValue> $relation,
+        Hacklar\RelationLabel<TModel, TValue> $relation,
     ): TValue {
         return $relation->read($this->relations[$relation->name()]['value']);
     }
 
-    public function relationLoaded(Lara\NamedRelation<TModel> $relation): bool {
+    public function relationLoaded(
+        Hacklar\NamedRelation<TModel> $relation,
+    ): bool {
         return C\contains_key($this->relations, $relation->name());
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Fluent model API. */
     public function setRelation<TValue>(
-        Lara\RelationLabel<TModel, TValue> $relation,
+        Hacklar\RelationLabel<TModel, TValue> $relation,
         TValue $value,
     ): this {
         $this->relations[$relation->name()] =
@@ -37,7 +39,7 @@ trait HasRelationships<TModel> {
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Fluent model API. */
-    public function unsetRelation(Lara\NamedRelation<TModel> $relation): this {
+    public function unsetRelation(Hacklar\NamedRelation<TModel> $relation): this {
         unset($this->relations[$relation->name()]);
         return $this;
     }
@@ -53,7 +55,7 @@ trait HasRelationships<TModel> {
     }
 
     public async function getRelationValue<TValue>(
-        Lara\RelationLabel<TModel, TValue> $relation,
+        Hacklar\RelationLabel<TModel, TValue> $relation,
     ): Awaitable<TValue> {
         if ($this->relationLoaded($relation))
             return $this->getRelation($relation);
@@ -67,14 +69,14 @@ trait HasRelationships<TModel> {
     }
 
     public async function load(
-        Lara\EagerLoad<TModel> ...$relations
+        Hacklar\EagerLoad<TModel> ...$relations
     ): Awaitable<this> {
         await $this->loadRelations($relations, false);
         return $this;
     }
 
     public async function loadMissing(
-        Lara\EagerLoad<TModel> ...$relations
+        Hacklar\EagerLoad<TModel> ...$relations
     ): Awaitable<this> {
         await $this->loadRelations($relations, true);
         return $this;
@@ -88,10 +90,10 @@ trait HasRelationships<TModel> {
     }
 
     private async function loadRelations(
-        vec<Lara\EagerLoad<TModel>> $relations,
+        vec<Hacklar\EagerLoad<TModel>> $relations,
         bool $missing,
     ): Awaitable<void> {
-        $state = new Lara\EagerLoadState($missing);
+        $state = new Hacklar\EagerLoadState($missing);
         $models = vec[$this->modelForRelations()];
         $db = $this->getConnection();
         foreach ($relations as $relation)

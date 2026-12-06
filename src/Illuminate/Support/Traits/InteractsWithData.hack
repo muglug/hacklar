@@ -2,7 +2,7 @@ namespace Illuminate\Support\Traits;
 
 use namespace HH\Lib\{C, Legacy_FIXME, Math, Regex, Str, Vec};
 use type Illuminate\Contracts\Support\Arrayable;
-use type Lara\DataPath;
+use type Hacklar\DataPath;
 
 case type DataKeys = arraykey | vec<arraykey>;
 case type InputDateTimezone = string | \DateTimeZone;

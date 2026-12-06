@@ -1,25 +1,27 @@
 namespace Illuminate\Filesystem;
 
 use namespace HH\Lib\{File, IO, Vec};
-final class ReadThroughFilesystemAdapter implements \Lara\StorageDisk {
+final class ReadThroughFilesystemAdapter implements \Hacklar\StorageDisk {
     public function __construct(
-        private \Lara\ConditionalDisk $primary,
-        private \Lara\StorageDisk $fallback,
-        private \Lara\Promotion $promotion,
+        private \Hacklar\ConditionalDisk $primary,
+        private \Hacklar\StorageDisk $fallback,
+        private \Hacklar\Promotion $promotion,
         private \Illuminate\Log\Logger $logger,
     ) {}
     public async function read(string $key): Awaitable<?string> {
         $value = await $this->primary->read($key);
         if ($value is nonnull) return $value;
         $value = await $this->fallback->read($key);
-        if ($value is nonnull && $this->promotion !== \Lara\Promotion::NEVER) {
+        if (
+            $value is nonnull && $this->promotion !== \Hacklar\Promotion::NEVER
+        ) {
             try {
                 await $this->primary->writeMissing($key, $value);
             } catch (\Throwable $error) {
-                if ($this->promotion === \Lara\Promotion::REQUIRED)
+                if ($this->promotion === \Hacklar\Promotion::REQUIRED)
                     throw $error;
                 $this->logger->log(
-                    \Lara\LogLevel::WARNING,
+                    \Hacklar\LogLevel::WARNING,
                     'Storage promotion failed',
                     dict['key' => $key, 'error' => $error->getMessage()],
                 );
@@ -29,11 +31,11 @@ final class ReadThroughFilesystemAdapter implements \Lara\StorageDisk {
     }
     public async function sourceDisk(
         string $key,
-    ): Awaitable<\Lara\StorageDisk> {
+    ): Awaitable<\Hacklar\StorageDisk> {
         if (await $this->primary->stat($key) is nonnull) return $this->primary;
         return $this->fallback;
     }
-    public async function stat(string $key): Awaitable<?\Lara\FileMetadata> {
+    public async function stat(string $key): Awaitable<?\Hacklar\FileMetadata> {
         $meta = await $this->primary->stat($key);
         if ($meta is nonnull) return $meta;
         return await $this->fallback->stat($key);
@@ -75,20 +77,20 @@ final class ReadThroughFilesystemAdapter implements \Lara\StorageDisk {
         $primary = await $this->primary->readStream($key);
         if ($primary is nonnull) return $primary;
         $source = await $this->fallback->readStream($key);
-        if ($source is null || $this->promotion === \Lara\Promotion::NEVER)
+        if ($source is null || $this->promotion === \Hacklar\Promotion::NEVER)
             return $source;
 
         using $source->closeWhenDisposed();
         using $temporary = File\temporary_file('lara-promote-');
         $local = $temporary->getHandle();
-        await \Lara\FileTransfer::pipe($source, $local);
+        await \Hacklar\FileTransfer::pipe($source, $local);
         $local->seek(0);
         try {
             await $this->primary->writeMissingStream($key, $local);
         } catch (\Throwable $error) {
-            if ($this->promotion === \Lara\Promotion::REQUIRED) throw $error;
+            if ($this->promotion === \Hacklar\Promotion::REQUIRED) throw $error;
             $this->logger->log(
-                \Lara\LogLevel::WARNING,
+                \Hacklar\LogLevel::WARNING,
                 'Storage promotion failed',
                 dict['key' => $key, 'error' => $error->getMessage()],
             );

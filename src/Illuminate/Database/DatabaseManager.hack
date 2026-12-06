@@ -2,7 +2,7 @@ namespace Illuminate\Database;
 
 use namespace HH\Lib\C;
 final class DatabaseManager {
-    private dict<string, \Lara\ReadWriteConnection> $connections = dict[];
+    private dict<string, \Hacklar\ReadWriteConnection> $connections = dict[];
     public function add(
         string $name,
         \Illuminate\Database\Connection $writer,
@@ -18,9 +18,9 @@ final class DatabaseManager {
             'Database engines must match',
         );
         $this->connections[$name] =
-            new \Lara\ReadWriteConnection($writer, $reader, $sticky);
+            new \Hacklar\ReadWriteConnection($writer, $reader, $sticky);
     }
-    public function connection(string $name): \Lara\ReadWriteConnection {
+    public function connection(string $name): \Hacklar\ReadWriteConnection {
         $connection = $this->connections[$name] ?? null;
         if ($connection is null)
             throw new \InvalidArgumentException(

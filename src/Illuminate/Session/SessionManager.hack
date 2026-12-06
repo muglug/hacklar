@@ -2,7 +2,7 @@ namespace Illuminate\Session;
 
 use namespace HH\Lib\C;
 use type Illuminate\Container\Container;
-use type Lara\{Clock, SessionStore};
+use type Hacklar\{Clock, SessionStore};
 
 final class SessionManager {
     private dict<string, (function(Container): SessionStore)> $creators =

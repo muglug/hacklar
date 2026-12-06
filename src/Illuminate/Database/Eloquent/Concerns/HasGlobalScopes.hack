@@ -9,7 +9,7 @@ use type Illuminate\Database\Eloquent\{
     Model,
     Scope,
 };
-use type Lara\ModelScopeProvider;
+use type Hacklar\ModelScopeProvider;
 
 trait HasGlobalScopes<TFields, TModel> {
     private static keyset<string> $bootedScopedModels = keyset[];

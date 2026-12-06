@@ -1,7 +1,7 @@
-namespace Lara;
+namespace Hacklar;
 abstract final class JobGroupOrder {
     public static async function reserve(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         string $id,
         int $count,
         ?int $afterPosition = null,
@@ -10,14 +10,14 @@ abstract final class JobGroupOrder {
         if ($count === 0) return vec[];
 
         $scope = self::members($id);
-        $query = \Lara\Sql::raw(
+        $query = \Hacklar\Sql::raw(
             'SELECT MAX(position_no) AS last_position, MAX(COALESCE(chain_order, position_no)) AS last_order FROM lara_job_items',
         )->then($scope);
         $row = (
-            await $tx->execute(\Lara\JobGroupGraph::current($tx, $query))
+            await $tx->execute(\Hacklar\JobGroupGraph::current($tx, $query))
         )['rows'][0];
-        $position = \Lara\Value::integer($row['last_position'] ?? -1);
-        $lastOrder = \Lara\Value::integer($row['last_order'] ?? -1);
+        $position = \Hacklar\Value::integer($row['last_position'] ?? -1);
+        $lastOrder = \Hacklar\Value::integer($row['last_order'] ?? -1);
         // Physical positions use a signed INTEGER on MySQL.
         invariant(
             $count <= 2147483647 - $position &&
@@ -30,12 +30,12 @@ abstract final class JobGroupOrder {
             $order = await self::anchor($tx, $id, $afterPosition);
             // Retry-held entries remain part of the unrun tail.
             await $tx->execute(
-                \Lara\Sql::raw(
+                \Hacklar\Sql::raw(
                     'UPDATE lara_job_items SET chain_order = COALESCE(chain_order, position_no) + ',
-                )->then(\Lara\Sql::value($count))
+                )->then(\Hacklar\Sql::value($count))
                     ->then($scope)
                     ->then(self::later($order))
-                    ->then(\Lara\Sql::raw(
+                    ->then(\Hacklar\Sql::raw(
                         ' AND ((completed = 0 AND failure IS NULL) OR graph_hold = 1)',
                     )),
             );
@@ -52,43 +52,44 @@ abstract final class JobGroupOrder {
     }
 
     public static async function after(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         string $id,
         int $position,
-    ): Awaitable<\Lara\Sql> {
+    ): Awaitable<\Hacklar\Sql> {
         return self::later(await self::anchor($tx, $id, $position));
     }
 
-    public static function sort(): \Lara\Sql {
-        return \Lara\Sql::raw(
+    public static function sort(): \Hacklar\Sql {
+        return \Hacklar\Sql::raw(
             ' ORDER BY COALESCE(chain_order, position_no), position_no',
         );
     }
 
-    private static function members(string $id): \Lara\Sql {
-        return \Lara\Sql::raw(' WHERE group_id = ')->then(\Lara\Sql::value($id))
-            ->then(\Lara\Sql::raw(' AND graph_callback IS NULL'));
+    private static function members(string $id): \Hacklar\Sql {
+        return \Hacklar\Sql::raw(' WHERE group_id = ')
+            ->then(\Hacklar\Sql::value($id))
+            ->then(\Hacklar\Sql::raw(' AND graph_callback IS NULL'));
     }
 
-    private static function later(int $order): \Lara\Sql {
-        return \Lara\Sql::raw(' AND COALESCE(chain_order, position_no) > ')
-            ->then(\Lara\Sql::value($order));
+    private static function later(int $order): \Hacklar\Sql {
+        return \Hacklar\Sql::raw(' AND COALESCE(chain_order, position_no) > ')
+            ->then(\Hacklar\Sql::value($order));
     }
 
     private static async function anchor(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         string $id,
         int $position,
     ): Awaitable<int> {
-        $query = \Lara\Sql::raw(
+        $query = \Hacklar\Sql::raw(
             'SELECT COALESCE(chain_order, position_no) AS step_order FROM lara_job_items',
         )->then(self::members($id))
-            ->then(\Lara\Sql::raw(' AND position_no = '))
-            ->then(\Lara\Sql::value($position));
+            ->then(\Hacklar\Sql::raw(' AND position_no = '))
+            ->then(\Hacklar\Sql::value($position));
         $rows = (
-            await $tx->execute(\Lara\JobGroupGraph::current($tx, $query))
+            await $tx->execute(\Hacklar\JobGroupGraph::current($tx, $query))
         )['rows'];
         invariant($rows !== vec[], 'Job group insertion anchor is missing');
-        return \Lara\Value::integer($rows[0]['step_order'] ?? null);
+        return \Hacklar\Value::integer($rows[0]['step_order'] ?? null);
     }
 }

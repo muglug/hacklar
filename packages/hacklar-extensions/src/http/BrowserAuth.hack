@@ -1,10 +1,10 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\SecureRandom;
 type BrowserSessionIdentity = shape('principal' => string, 'csrf' => string);
 
 final class BrowserAuth {
-    public function __construct(private \Lara\Executor $db) {}
+    public function __construct(private \Hacklar\Executor $db) {}
 
     // Call after the application verifies credentials. Each login rotates the token.
     public async function login(
@@ -15,13 +15,13 @@ final class BrowserAuth {
         $db = $this->db;
         if ($db is \Illuminate\Database\Connection)
             return await $db->transaction(
-                $tx ==> (new \Lara\BrowserAuth($tx))->login(
+                $tx ==> (new \Hacklar\BrowserAuth($tx))->login(
                     $request,
                     $identity,
                     $remember,
                 ),
                 1,
-                $db->dialect() === \Lara\Dialect::SQLITE,
+                $db->dialect() === \Hacklar\Dialect::SQLITE,
             );
         await $this->revoke($request);
         $token = SecureRandom\string(64, '0123456789abcdef');
@@ -29,41 +29,41 @@ final class BrowserAuth {
             $remember ? SecureRandom\string(64, '0123456789abcdef') : null;
         if ($secret is nonnull) {
             $salt = SecureRandom\string(32, '0123456789abcdef');
-            $token = \Lara\RememberLogin::token($secret, $salt);
-            await \Lara\Writes::insert($db, 'lara_remember', vec[dict[
+            $token = \Hacklar\RememberLogin::token($secret, $salt);
+            await \Hacklar\Writes::insert($db, 'lara_remember', vec[dict[
                 'id' => \hash('sha256', $secret) as string,
                 'session_id' => \hash('sha256', $token) as string,
                 'salt' => $salt,
                 'identity_hash' => \hash('sha256', $identity) as string,
                 'principal' => $identity,
-                'expires' => \time() + \Lara\RememberLogin::LIFETIME,
+                'expires' => \time() + \Hacklar\RememberLogin::LIFETIME,
             ]]);
         }
         $csrf = await self::issue($db, $identity, $token, 7200);
         $request->session?->regenerate(true);
-        \Lara\FormToken::clear($request);
+        \Hacklar\FormToken::clear($request);
         $response = \Illuminate\Http\Response::json(shape('csrf' => $csrf));
         $response->headers['Cache-Control'] = 'no-store';
         \Illuminate\Cookie\CookieJar::set(
             $response,
             '__Host-lara',
             $token,
-            shape('max_age' => 7200, 'same_site' => \Lara\SameSite::STRICT),
+            shape('max_age' => 7200, 'same_site' => \Hacklar\SameSite::STRICT),
         );
         if ($secret is nonnull)
             \Illuminate\Cookie\CookieJar::set(
                 $response,
-                \Lara\RememberLogin::COOKIE,
+                \Hacklar\RememberLogin::COOKIE,
                 $secret,
                 shape(
-                    'max_age' => \Lara\RememberLogin::LIFETIME,
-                    'same_site' => \Lara\SameSite::STRICT,
+                    'max_age' => \Hacklar\RememberLogin::LIFETIME,
+                    'same_site' => \Hacklar\SameSite::STRICT,
                 ),
             );
-        else if (isset($request->cookies[\Lara\RememberLogin::COOKIE]))
+        else if (isset($request->cookies[\Hacklar\RememberLogin::COOKIE]))
             \Illuminate\Cookie\CookieJar::forget(
                 $response,
-                \Lara\RememberLogin::COOKIE,
+                \Hacklar\RememberLogin::COOKIE,
             );
         \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::cookie(
             $response,
@@ -73,13 +73,13 @@ final class BrowserAuth {
     }
 
     public static async function issue(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $identity,
         string $token,
         int $ttl,
     ): Awaitable<string> {
         $csrf = SecureRandom\string(64, '0123456789abcdef');
-        await \Lara\Writes::insert(
+        await \Hacklar\Writes::insert(
             $db,
             'lara_sessions',
             vec[dict[
@@ -110,11 +110,11 @@ final class BrowserAuth {
     }
     public async function authenticate(
         \Illuminate\Http\Request $request,
-        \Lara\Handler $next,
+        \Hacklar\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         try {
             $request->principal = await $this->user($request);
-        } catch (\Lara\HttpError $error) {
+        } catch (\Hacklar\HttpError $error) {
             if ($error->status !== 401) throw $error;
             return self::unauthenticated($request, '/login');
         }
@@ -131,12 +131,12 @@ final class BrowserAuth {
             $request->prefers(vec['application/json', 'text/html']) ===
                 'text/html'
         ) return self::redirect($request, $login, true);
-        throw new \Lara\HttpError(401, 'Authentication required');
+        throw new \Hacklar\HttpError(401, 'Authentication required');
     }
 
     public async function guest(
         \Illuminate\Http\Request $request,
-        \Lara\Handler $next,
+        \Hacklar\Handler $next,
         string $redirect,
         ?bool $authenticated = null,
     ): Awaitable<\Illuminate\Http\Response> {
@@ -170,23 +170,23 @@ final class BrowserAuth {
 
     private async function session(
         \Illuminate\Http\Request $request,
-    ): Awaitable<?\Lara\RawRow> {
+    ): Awaitable<?\Hacklar\RawRow> {
         $token = $request->cookies['__Host-lara'] ?? '';
         if (!\HH\Lib\Regex\matches($token, re'/^[a-f0-9]{64}$/D')) return null;
         $result = await $this->db->execute(
-            \Lara\Sql::raw(
+            \Hacklar\Sql::raw(
                 'SELECT principal, csrf FROM lara_sessions WHERE id = ',
             )
-                ->then(\Lara\Sql::value(\hash('sha256', $token) as string))
-                ->then(\Lara\Sql::raw(' AND expires > '))
-                ->then(\Lara\Sql::value(\time())),
+                ->then(\Hacklar\Sql::value(\hash('sha256', $token) as string))
+                ->then(\Hacklar\Sql::raw(' AND expires > '))
+                ->then(\Hacklar\Sql::value(\time())),
         );
         return $result['rows'][0] ?? null;
     }
 
     public async function sessionIdentity(
         \Illuminate\Http\Request $request,
-    ): Awaitable<?\Lara\BrowserSessionIdentity> {
+    ): Awaitable<?\Hacklar\BrowserSessionIdentity> {
         $session = await $this->session($request);
         if ($session is null) return null;
         $csrf = ($session['csrf'] ?? null) as string;
@@ -200,7 +200,7 @@ final class BrowserAuth {
                 $csrf,
             )
         )
-            throw new \Lara\HttpError(403, 'Invalid CSRF token');
+            throw new \Hacklar\HttpError(403, 'Invalid CSRF token');
         return shape('principal' => $identity, 'csrf' => $csrf);
     }
 
@@ -209,7 +209,7 @@ final class BrowserAuth {
     ): Awaitable<string> {
         $identity = await $this->sessionIdentity($request);
         if ($identity is null)
-            throw new \Lara\HttpError(401, 'Authentication required');
+            throw new \Hacklar\HttpError(401, 'Authentication required');
         $request->csrfToken = $identity['csrf'];
         return $identity['principal'];
     }
@@ -218,30 +218,34 @@ final class BrowserAuth {
         \Illuminate\Http\Request $request,
     ): Awaitable<void> {
         $old = $request->cookies['__Host-lara'] ?? null;
-        $remember = $request->cookies[\Lara\RememberLogin::COOKIE] ?? null;
+        $remember = $request->cookies[\Hacklar\RememberLogin::COOKIE] ?? null;
         if ($remember is nonnull || $old is nonnull) {
-            $where = \Lara\Sql::raw(' WHERE id = ')
-                ->then(\Lara\Sql::value(
+            $where = \Hacklar\Sql::raw(' WHERE id = ')
+                ->then(\Hacklar\Sql::value(
                     \hash('sha256', $remember ?? '') as string,
                 ))
-                ->then(\Lara\Sql::raw(' OR session_id = '))
-                ->then(\Lara\Sql::value(\hash('sha256', $old ?? '') as string));
+                ->then(\Hacklar\Sql::raw(' OR session_id = '))
+                ->then(
+                    \Hacklar\Sql::value(\hash('sha256', $old ?? '') as string),
+                );
             await $this->db->execute(
-                \Lara\Sql::raw(
+                \Hacklar\Sql::raw(
                     'DELETE FROM lara_sessions WHERE id IN (SELECT session_id FROM lara_remember',
                 )->then($where)
-                    ->then(\Lara\Sql::raw(')')),
+                    ->then(\Hacklar\Sql::raw(')')),
             );
             await $this->db
                 ->execute(
-                    \Lara\Sql::raw('DELETE FROM lara_remember')->then($where),
+                    \Hacklar\Sql::raw('DELETE FROM lara_remember')->then(
+                        $where,
+                    ),
                 );
         }
         if ($old is nonnull)
             await $this->db->execute(
-                \Lara\Sql::raw('DELETE FROM lara_sessions WHERE id = ')->then(
-                    \Lara\Sql::value(\hash('sha256', $old) as string),
-                ),
+                \Hacklar\Sql::raw(
+                    'DELETE FROM lara_sessions WHERE id = ',
+                )->then(\Hacklar\Sql::value(\hash('sha256', $old) as string)),
             );
         $request->clearSessionUser();
     }
@@ -252,9 +256,9 @@ final class BrowserAuth {
         $db = $this->db;
         if ($db is \Illuminate\Database\Connection)
             return await $db->transaction(
-                $tx ==> (new \Lara\BrowserAuth($tx))->logout($request),
+                $tx ==> (new \Hacklar\BrowserAuth($tx))->logout($request),
                 1,
-                $db->dialect() === \Lara\Dialect::SQLITE,
+                $db->dialect() === \Hacklar\Dialect::SQLITE,
             );
         await $this->user($request);
         await $this->revoke($request);
@@ -268,10 +272,10 @@ final class BrowserAuth {
             \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::COOKIE,
             shape('http_only' => false),
         );
-        if (isset($request->cookies[\Lara\RememberLogin::COOKIE]))
+        if (isset($request->cookies[\Hacklar\RememberLogin::COOKIE]))
             \Illuminate\Cookie\CookieJar::forget(
                 $response,
-                \Lara\RememberLogin::COOKIE,
+                \Hacklar\RememberLogin::COOKIE,
             );
         return $response;
     }

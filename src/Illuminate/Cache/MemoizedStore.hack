@@ -58,7 +58,7 @@ final class MemoizedStore implements \Illuminate\Contracts\Cache\Store {
         string $key,
         int $delta = 1,
         ?int $ttl = null,
-    ): Awaitable<\Lara\CacheCounter> {
+    ): Awaitable<\Hacklar\CacheCounter> {
         try {
             return await $this->store->increment($key, $delta, $ttl);
         } finally {

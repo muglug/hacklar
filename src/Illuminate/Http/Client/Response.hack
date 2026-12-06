@@ -18,7 +18,7 @@ final class Response {
     private mixed $decoded = null;
     private ?ExceptionTruncation $truncateExceptionsAt = null;
 
-    public function __construct(private \Lara\ClientResponse $response) {
+    public function __construct(private \Hacklar\ClientResponse $response) {
         foreach ($response['headers'] ?? dict[] as $name => $values) {
             $key = Str\lowercase($name);
             $canonical = $this->headerNames[$key] ?? $name;
@@ -40,7 +40,7 @@ final class Response {
         $reason = $this->response['reason'] ?? '';
         return $reason !== ''
             ? $reason
-            : \Lara\HttpStatusText::clientFallback($this->status());
+            : \Hacklar\HttpStatusText::clientFallback($this->status());
     }
 
     public function getProtocolVersion(): string {
@@ -82,7 +82,7 @@ final class Response {
         }
         return $key is null
             ? $this->decoded
-            : \Lara\DataPath::get($this->decoded, $key, $default);
+            : \Hacklar\DataPath::get($this->decoded, $key, $default);
     }
 
     public function object(?int $flags = null): mixed {

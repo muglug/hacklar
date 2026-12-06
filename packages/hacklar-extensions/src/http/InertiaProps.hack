@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Str, Vec};
 enum PropLoad: string {
@@ -26,30 +26,30 @@ enum LiveChannelType: string as string {
 }
 
 type LiveListener = shape(
-    'channel' => shape('type' => \Lara\LiveChannelType, 'name' => string),
+    'channel' => shape('type' => \Hacklar\LiveChannelType, 'name' => string),
     'events' => vec<string>,
 );
 
 type LiveProp =
-    shape('listeners' => vec<\Lara\LiveListener>, ?'throttle' => int);
+    shape('listeners' => vec<\Hacklar\LiveListener>, ?'throttle' => int);
 
 type PropOptions = shape(
-    ?'load' => \Lara\PropLoad,
+    ?'load' => \Hacklar\PropLoad,
     ?'group' => string,
     ?'rescue' => bool,
-    ?'merge' => \Lara\PropMerge,
+    ?'merge' => \Hacklar\PropMerge,
     ?'path' => string,
     ?'match' => string,
     ?'once' => string,
     ?'expires_at_ms' => int,
-    ?'scroll' => (function(mixed): \Lara\ScrollInfo),
-    ?'live' => \Lara\LiveProp,
+    ?'scroll' => (function(mixed): \Hacklar\ScrollInfo),
+    ?'live' => \Hacklar\LiveProp,
 );
 
 final class InertiaProp {
     public function __construct(
         public (function(): Awaitable<mixed>) $resolve,
-        public \Lara\PropOptions $options = shape(),
+        public \Hacklar\PropOptions $options = shape(),
     ) {}
 }
 
@@ -64,10 +64,10 @@ final class InertiaProps {
     private vec<string> $rescued = vec[];
     private dict<string, shape('prop' => string, 'expiresAt' => ?int)> $once =
         dict[];
-    private dict<\Lara\PropMerge, vec<string>> $merge = dict[];
+    private dict<\Hacklar\PropMerge, vec<string>> $merge = dict[];
     private vec<string> $matches = vec[];
     private dict<string, mixed> $scroll = dict[];
-    private dict<string, \Lara\LiveProp> $live = dict[];
+    private dict<string, \Hacklar\LiveProp> $live = dict[];
 
     private function __construct(
         private \Illuminate\Http\Request $request,
@@ -122,8 +122,8 @@ final class InertiaProps {
         string $path,
         mixed $value,
     ): mixed {
-        if ($existing is \Lara\InertiaProp)
-            return new \Lara\InertiaProp(
+        if ($existing is \Hacklar\InertiaProp)
+            return new \Hacklar\InertiaProp(
                 async () ==>
                     self::insert(await ($existing->resolve)(), $path, $value),
                 $existing->options,
@@ -160,12 +160,12 @@ final class InertiaProps {
         $data = dict[];
         foreach ($all as $key => $prop) {
             $name = $prefix.(string)$key;
-            $options = $prop is \Lara\InertiaProp ? $prop->options : shape();
-            $load = $options['load'] ?? \Lara\PropLoad::LAZY;
+            $options = $prop is \Hacklar\InertiaProp ? $prop->options : shape();
+            $load = $options['load'] ?? \Hacklar\PropLoad::LAZY;
             if (
                 $this->partial &&
                 !$wholeMap &&
-                $load !== \Lara\PropLoad::ALWAYS &&
+                $load !== \Hacklar\PropLoad::ALWAYS &&
                 !$this->selected($name)
             ) continue;
             $subscription = $options['live'] ?? null;
@@ -198,22 +198,23 @@ final class InertiaProps {
                     C\contains($this->loaded, $onceKey)
                 ) continue;
             }
-            if (!$this->partial && $load === \Lara\PropLoad::DEFERRED) {
+            if (!$this->partial && $load === \Hacklar\PropLoad::DEFERRED) {
                 $group = $options['group'] ?? 'default';
                 $keys = $this->deferred[$group] ?? vec[];
                 $keys[] = $name;
                 $this->deferred[$group] = $keys;
                 continue;
             }
-            if (!$this->partial && $load === \Lara\PropLoad::OPTIONAL) continue;
+            if (!$this->partial && $load === \Hacklar\PropLoad::OPTIONAL)
+                continue;
             try {
-                if ($prop is \Lara\InertiaProp)
+                if ($prop is \Hacklar\InertiaProp)
                     $value = await ($prop->resolve)();
                 else $value = $prop;
             } catch (\Throwable $failure) {
                 if (!($options['rescue'] ?? false)) throw $failure;
                 $this->request->logger?->log(
-                    \Lara\LogLevel::ERROR,
+                    \Hacklar\LogLevel::ERROR,
                     'Inertia prop failed',
                     dict['prop' => $name, 'exception' => \get_class($failure)],
                 );
@@ -224,7 +225,7 @@ final class InertiaProps {
                 $value = await $this->values(
                     $value,
                     $name.'.',
-                    $wholeMap || $prop is \Lara\InertiaProp,
+                    $wholeMap || $prop is \Hacklar\InertiaProp,
                 );
             $data[$key] = $value;
             $scrolling = $options['scroll'] ?? null;
@@ -241,8 +242,8 @@ final class InertiaProps {
                     ''
                 ) ===
                     'prepend'
-                    ? \Lara\PropMerge::PREPEND
-                    : \Lara\PropMerge::APPEND;
+                    ? \Hacklar\PropMerge::PREPEND
+                    : \Hacklar\PropMerge::APPEND;
                 $path .= '.data';
             } else if ($nested !== '') $path .= '.'.$nested;
             if ($mode is nonnull && !C\contains($this->reset, $name)) {

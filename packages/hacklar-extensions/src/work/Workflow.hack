@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 type WorkflowWait = shape(
     'kind' => string,
     'key' => string,
@@ -10,7 +10,7 @@ type WorkflowWait = shape(
 final class WorkflowSuspended extends \Exception {
     public function __construct(
         public int $resumeAt,
-        public vec<\Lara\WorkflowWait> $waits = vec[],
+        public vec<\Hacklar\WorkflowWait> $waits = vec[],
     ) {
         parent::__construct('Workflow suspended');
     }
@@ -29,7 +29,7 @@ type StepAttempt =
 final class Workflow {
     public \Illuminate\Log\Context\Repository $context;
     private keyset<string> $tokenReads = keyset[];
-    private ?\Lara\WorkflowDriverScope $driverScope = null;
+    private ?\Hacklar\WorkflowDriverScope $driverScope = null;
 
     public function __construct(
         private \Illuminate\Database\Connection $db,
@@ -37,8 +37,8 @@ final class Workflow {
         private bool $tracked = false,
         private ?int $expectedRetry = null,
         ?\Illuminate\Log\Context\Repository $context = null,
-        private ?\Lara\WorkflowLease $lease = null,
-        ?\Lara\WorkflowDriver $driver = null,
+        private ?\Hacklar\WorkflowLease $lease = null,
+        ?\Hacklar\WorkflowDriver $driver = null,
         ?string $driverLease = null,
     ) {
         $this->context = $context ?? new \Illuminate\Log\Context\Repository();
@@ -47,7 +47,7 @@ final class Workflow {
                 $tracked && $lease is null && $driverLease is nonnull,
                 'A driver workflow needs a tracked run and a driver lease',
             );
-            $this->driverScope = new \Lara\WorkflowDriverScope(
+            $this->driverScope = new \Hacklar\WorkflowDriverScope(
                 $driver,
                 $id,
                 $driverLease,
@@ -60,16 +60,16 @@ final class Workflow {
         return \hash('sha256', $this->id."\0".$kind."\0".$name) as string;
     }
 
-    private async function checkLease(\Lara\Executor $db): Awaitable<void> {
+    private async function checkLease(\Hacklar\Executor $db): Awaitable<void> {
         $lease = $this->lease;
         if ($lease is nonnull) await $lease->check($db);
     }
 
     private async function checkRun(
-        \Lara\Executor $db,
-    ): Awaitable<\Lara\RawRow> {
+        \Hacklar\Executor $db,
+    ): Awaitable<\Hacklar\RawRow> {
         return (
-            await \Lara\WorkflowRuns::checkContext(
+            await \Hacklar\WorkflowRuns::checkContext(
                 $db,
                 $this->id,
                 $this->expectedRetry,
@@ -92,38 +92,42 @@ final class Workflow {
     // The checkpoint and writes made through $tx commit or roll back together.
     private async function remember(
         string $key,
-        (function(\Lara\Transaction): Awaitable<string>) $action,
+        (function(\Hacklar\Transaction): Awaitable<string>) $action,
     ): Awaitable<string> {
         return await $this->db->transaction(
             async $tx ==> {
                 if ($this->tracked) {
                     await $this->checkRun($tx);
-                    await \Lara\WorkflowRuns::owns(
+                    await \Hacklar\WorkflowRuns::owns(
                         $tx,
                         $this->id,
                         'checkpoint',
                         $key,
                     );
                 }
-                $mysql = $tx->dialect() === \Lara\Dialect::MYSQL;
+                $mysql = $tx->dialect() === \Hacklar\Dialect::MYSQL;
                 await $tx->execute(
-                    \Lara\Sql::raw('INSERT INTO lara_checkpoints (id) VALUES ')
-                        ->then(\Lara\Sql::value($key)->parens())
+                    \Hacklar\Sql::raw(
+                        'INSERT INTO lara_checkpoints (id) VALUES ',
+                    )
+                        ->then(\Hacklar\Sql::value($key)->parens())
                         ->then(
                             $mysql
-                                ? \Lara\Sql::raw(
+                                ? \Hacklar\Sql::raw(
                                     ' ON DUPLICATE KEY UPDATE id = id',
                                 )
-                                : \Lara\Sql::raw(' ON CONFLICT(id) DO NOTHING'),
+                                : \Hacklar\Sql::raw(
+                                    ' ON CONFLICT(id) DO NOTHING',
+                                ),
                         ),
                 );
-                $select = \Lara\Sql::raw(
+                $select = \Hacklar\Sql::raw(
                     'SELECT result FROM lara_checkpoints WHERE id = ',
                 )
-                    ->then(\Lara\Sql::value($key));
+                    ->then(\Hacklar\Sql::value($key));
                 $row = await $tx->execute(
                     $mysql
-                        ? $select->then(\Lara\Sql::raw(' FOR UPDATE'))
+                        ? $select->then(\Hacklar\Sql::raw(' FOR UPDATE'))
                         : $select,
                 );
                 $saved = $row['rows'][0]['result'] ?? null;
@@ -131,20 +135,20 @@ final class Workflow {
                 $value = await $action($tx);
                 await $this->checkLease($tx);
                 await $tx->execute(
-                    \Lara\Sql::raw('UPDATE lara_checkpoints SET result = ')
-                        ->then(\Lara\Sql::value($value))
-                        ->then(\Lara\Sql::raw(' WHERE id = '))
-                        ->then(\Lara\Sql::value($key)),
+                    \Hacklar\Sql::raw('UPDATE lara_checkpoints SET result = ')
+                        ->then(\Hacklar\Sql::value($value))
+                        ->then(\Hacklar\Sql::raw(' WHERE id = '))
+                        ->then(\Hacklar\Sql::value($key)),
                 );
                 return $value;
             },
             1,
-            $this->db->dialect() === \Lara\Dialect::SQLITE,
+            $this->db->dialect() === \Hacklar\Dialect::SQLITE,
         );
     }
     public async function step(
         string $name,
-        (function(\Lara\Transaction): Awaitable<string>) $action,
+        (function(\Hacklar\Transaction): Awaitable<string>) $action,
     ): Awaitable<string> {
         $this->requireSql();
         $key = $this->key('step', $name);
@@ -180,16 +184,17 @@ final class Workflow {
     }
 
     private async function recordSimple(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         string $key,
         string $name,
         string $kind,
         int $started,
         ?string $error,
     ): Awaitable<void> {
-        $previous = await \Lara\WorkflowRuns::stepState($tx, $this->id, $key);
+        $previous =
+            await \Hacklar\WorkflowRuns::stepState($tx, $this->id, $key);
         if (($previous['status'] ?? null) === 'completed') return;
-        await \Lara\WorkflowRuns::recordStep(
+        await \Hacklar\WorkflowRuns::recordStep(
             $tx,
             $this->id,
             $key,
@@ -215,10 +220,10 @@ final class Workflow {
     ): Awaitable<void> {
         if (
             !$this->tracked ||
-            $failure is \Lara\WorkflowSuspended ||
-            $failure is \Lara\WorkflowCancelled ||
-            $failure is \Lara\WorkflowLeaseLost ||
-            $failure is \Lara\ReleaseJob
+            $failure is \Hacklar\WorkflowSuspended ||
+            $failure is \Hacklar\WorkflowCancelled ||
+            $failure is \Hacklar\WorkflowLeaseLost ||
+            $failure is \Hacklar\ReleaseJob
         ) return;
         await $this->db->transaction(
             async $tx ==> {
@@ -234,7 +239,7 @@ final class Workflow {
                 await $this->checkLease($tx);
             },
             1,
-            $this->db->dialect() === \Lara\Dialect::SQLITE,
+            $this->db->dialect() === \Hacklar\Dialect::SQLITE,
         );
     }
     // External effects cannot share the SQL transaction. Use the stable key
@@ -257,7 +262,7 @@ final class Workflow {
             'workflow:step:'.$key,
             60,
         );
-        if ($guard is null) throw new \Lara\WorkflowSuspended(\time() + 5);
+        if ($guard is null) throw new \Hacklar\WorkflowSuspended(\time() + 5);
         try {
             if ($this->tracked) await $this->checkRun($this->db);
             $saved = await $this->readCheckpoint($this->db, $key);
@@ -308,12 +313,12 @@ final class Workflow {
                 }
             },
         );
-        $results = await \Lara\Tasks::run($settle, $limit);
+        $results = await \Hacklar\Tasks::run($settle, $limit);
         $resumeAt = null;
         $waits = vec[];
         $values = dict[];
         foreach ($results as $name => list($value, $error)) {
-            if ($error is \Lara\WorkflowSuspended) {
+            if ($error is \Hacklar\WorkflowSuspended) {
                 $resumeAt = \HH\Lib\Math\minva(
                     $resumeAt ?? $error->resumeAt,
                     $error->resumeAt,
@@ -324,14 +329,14 @@ final class Workflow {
             else $values[$name] = $value as string;
         }
         if ($resumeAt is nonnull)
-            throw new \Lara\WorkflowSuspended($resumeAt, $waits);
+            throw new \Hacklar\WorkflowSuspended($resumeAt, $waits);
         return $values;
     }
 
     /* HAKANA_IGNORE[UnusedOptionalParameter] Applications can bound portable step attempts. */
     public function retryValueStep(
         string $name,
-        (function(\Lara\StepAttempt): Awaitable<string>) $action,
+        (function(\Hacklar\StepAttempt): Awaitable<string>) $action,
         int $tries = 3,
         vec<int> $backoff = vec[10, 60],
         ?int $timeoutMs = null,
@@ -376,8 +381,8 @@ final class Workflow {
     public async function retryStep(
         string $name,
         (function(
-            \Lara\Transaction,
-            \Lara\StepAttempt,
+            \Hacklar\Transaction,
+            \Hacklar\StepAttempt,
         ): Awaitable<string>) $action,
         int $tries = 3,
         vec<int> $backoff = vec[10, 60],
@@ -405,12 +410,12 @@ final class Workflow {
             return \HH\Lib\Str\slice($saved, 3);
         }
         if ($status['status'] === 'failed')
-            throw new \Lara\PermanentStepFailure(
+            throw new \Hacklar\PermanentStepFailure(
                 $status['error'] ?? 'Workflow step failed',
             );
         $resume = $status['resume_at'];
         if ($resume is nonnull && $resume > \time())
-            throw new \Lara\WorkflowSuspended($resume);
+            throw new \Hacklar\WorkflowSuspended($resume);
         for ($i = $status['attempts'] + 1; $i <= $tries; $i++) {
             $saved = await $this->remember(
                 $this->attemptKey($name, $status['generation'], $i),
@@ -425,7 +430,7 @@ final class Workflow {
                         $timeoutMs,
                     );
                     if ($this->tracked)
-                        await \Lara\WorkflowRuns::recordStep(
+                        await \Hacklar\WorkflowRuns::recordStep(
                             $tx,
                             $this->id,
                             $key,
@@ -437,21 +442,22 @@ final class Workflow {
             if (\HH\Lib\Str\starts_with($saved, 'ok:'))
                 return \HH\Lib\Str\slice($saved, 3);
             if (\HH\Lib\Str\starts_with($saved, 'failed:'))
-                throw new \Lara\PermanentStepFailure(
+                throw new \Hacklar\PermanentStepFailure(
                     \HH\Lib\Str\slice($saved, 7),
                 );
-            $until =
-                \Lara\Value::integer(\HH\Lib\Str\strip_prefix($saved, 'wait:'));
-            if ($until > \time()) throw new \Lara\WorkflowSuspended($until);
+            $until = \Hacklar\Value::integer(
+                \HH\Lib\Str\strip_prefix($saved, 'wait:'),
+            );
+            if ($until > \time()) throw new \Hacklar\WorkflowSuspended($until);
         }
         invariant_violation('Workflow retry attempts exhausted');
     }
 
     private static async function performAttempt(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         (function(
-            \Lara\Transaction,
-            \Lara\StepAttempt,
+            \Hacklar\Transaction,
+            \Hacklar\StepAttempt,
         ): Awaitable<string>) $action,
         string $key,
         int $attempt,
@@ -477,17 +483,19 @@ final class Workflow {
                 return $value;
             });
             return tuple('ok:'.$result, null);
-        } catch (\Lara\WorkflowSuspended $suspend) {
+        } catch (\Hacklar\WorkflowSuspended $suspend) {
             throw $suspend;
-        } catch (\Lara\WorkflowCancelled $cancelled) {
+        } catch (\Hacklar\WorkflowCancelled $cancelled) {
             throw $cancelled;
-        } catch (\Lara\WorkflowLeaseLost $lost) {
+        } catch (\Hacklar\WorkflowLeaseLost $lost) {
             throw $lost;
         } catch (\Throwable $failure) {
             $error = $failure->getMessage();
-            if ($failure is \Lara\PermanentStepFailure || $attempt === $tries)
+            if (
+                $failure is \Hacklar\PermanentStepFailure || $attempt === $tries
+            )
                 return tuple('failed:'.$error, $error);
-            $delay = $failure is \Lara\RetryAfter
+            $delay = $failure is \Hacklar\RetryAfter
                 ? $failure->seconds
                 : $backoff[
                     \HH\Lib\Math\minva($attempt, \HH\Lib\C\count($backoff)) - 1
@@ -508,7 +516,7 @@ final class Workflow {
 
     private static function newRetryStep(
         string $name,
-    ): \Lara\WorkflowStepState {
+    ): \Hacklar\WorkflowStepState {
         return shape(
             'name' => $name,
             'kind' => 'retry',
@@ -522,11 +530,11 @@ final class Workflow {
     }
 
     private static function attemptStatus(
-        \Lara\WorkflowStepState $state,
+        \Hacklar\WorkflowStepState $state,
         int $attempt,
         string $saved,
         ?string $error = null,
-    ): \Lara\WorkflowStepState {
+    ): \Hacklar\WorkflowStepState {
         $state['attempts'] = $attempt;
         if (\HH\Lib\Str\starts_with($saved, 'ok:')) {
             $state['status'] = 'completed';
@@ -537,8 +545,9 @@ final class Workflow {
             $error = \HH\Lib\Str\slice($saved, 7);
         } else {
             $state['status'] = 'waiting';
-            $state['resume_at'] =
-                \Lara\Value::integer(\HH\Lib\Str\strip_prefix($saved, 'wait:'));
+            $state['resume_at'] = \Hacklar\Value::integer(
+                \HH\Lib\Str\strip_prefix($saved, 'wait:'),
+            );
         }
         $state['error'] = $error;
         return $state;
@@ -549,16 +558,19 @@ final class Workflow {
         string $key,
         string $name,
         int $tries,
-    ): Awaitable<\Lara\WorkflowStepState> {
+    ): Awaitable<\Hacklar\WorkflowStepState> {
         return $this->db->transaction(
             async $tx ==> {
                 $run = await $this->checkRun($tx);
-                $existing =
-                    await \Lara\WorkflowRuns::stepState($tx, $this->id, $key);
+                $existing = await \Hacklar\WorkflowRuns::stepState(
+                    $tx,
+                    $this->id,
+                    $key,
+                );
                 if ($existing is nonnull) {
                     $state = self::atBudget($existing, $tries);
                     if ($state !== $existing) {
-                        await \Lara\WorkflowRuns::recordStep(
+                        await \Hacklar\WorkflowRuns::recordStep(
                             $tx,
                             $this->id,
                             $key,
@@ -581,12 +593,12 @@ final class Workflow {
                 $state = self::atBudget($state, $tries);
                 if (
                     $state['status'] === 'failed' &&
-                    \Lara\Value::integer($run['retry_count'] ?? 0) > 0
+                    \Hacklar\Value::integer($run['retry_count'] ?? 0) > 0
                 ) {
                     $state = self::newRetryStep($name);
                     $state['generation'] = 1;
                 }
-                await \Lara\WorkflowRuns::recordStep(
+                await \Hacklar\WorkflowRuns::recordStep(
                     $tx,
                     $this->id,
                     $key,
@@ -596,14 +608,14 @@ final class Workflow {
                 return $state;
             },
             1,
-            $this->db->dialect() === \Lara\Dialect::SQLITE,
+            $this->db->dialect() === \Hacklar\Dialect::SQLITE,
         );
     }
 
     private static function atBudget(
-        \Lara\WorkflowStepState $state,
+        \Hacklar\WorkflowStepState $state,
         int $tries,
-    ): \Lara\WorkflowStepState {
+    ): \Hacklar\WorkflowStepState {
         if ($state['status'] === 'waiting' && $state['attempts'] >= $tries) {
             $state['status'] = 'failed';
             $state['resume_at'] = null;
@@ -626,15 +638,15 @@ final class Workflow {
                 async $_ ==> (string)(\time() + $seconds),
             )
         );
-        if ($until > \time()) throw new \Lara\WorkflowSuspended($until);
+        if ($until > \time()) throw new \Hacklar\WorkflowSuspended($until);
     }
     // Persist the deadline before checking for a message. A suspension rolls
     // back the outcome checkpoint, while a final timeout is replayable.
     public async function timedRead(
         string $readId,
         int $seconds,
-        (function(\Lara\Transaction, int): Awaitable<?string>) $read,
-        ?\Lara\WorkflowWait $wait = null,
+        (function(\Hacklar\Transaction, int): Awaitable<?string>) $read,
+        ?\Hacklar\WorkflowWait $wait = null,
     ): Awaitable<?string> {
         $this->requireSql();
         invariant($seconds >= 0, 'Invalid workflow read timeout');
@@ -658,7 +670,7 @@ final class Workflow {
                 $value = await $read($tx, $until);
                 if ($value is nonnull) return 'v'.$value;
                 if (\time() < $until)
-                    throw new \Lara\WorkflowSuspended(
+                    throw new \Hacklar\WorkflowSuspended(
                         \HH\Lib\Math\minva($until, \time() + 5),
                         $wait is null ? vec[] : vec[$wait],
                     );
@@ -674,7 +686,7 @@ final class Workflow {
         return $this->db->transaction(
             async $tx ==> {
                 await $this->checkRun($tx);
-                await \Lara\WorkflowRuns::attributes(
+                await \Hacklar\WorkflowRuns::attributes(
                     $tx,
                     $this->id,
                     dict[$key => $value],
@@ -682,11 +694,11 @@ final class Workflow {
                 await $this->checkLease($tx);
             },
             1,
-            $this->db->dialect() === \Lara\Dialect::SQLITE,
+            $this->db->dialect() === \Hacklar\Dialect::SQLITE,
         );
     }
-    public function inbox(string $name): \Lara\WorkflowInbox {
-        return new \Lara\WorkflowInbox(
+    public function inbox(string $name): \Hacklar\WorkflowInbox {
+        return new \Hacklar\WorkflowInbox(
             $this->db,
             $this->id,
             $name,
@@ -704,20 +716,20 @@ final class Workflow {
 
     public function typedResumeToken<<<__Enforceable>> reify T>(
         string $name,
-    ): \Lara\TypedWorkflowToken<T> {
-        return new \Lara\TypedWorkflowToken<T>($this->resumeToken($name));
+    ): \Hacklar\TypedWorkflowToken<T> {
+        return new \Hacklar\TypedWorkflowToken<T>($this->resumeToken($name));
     }
 
     public async function waitForTypedToken<T>(
-        \Lara\WorkflowTokenDecoder<T> $token,
+        \Hacklar\WorkflowTokenDecoder<T> $token,
     ): Awaitable<T> {
         return $token->decode(await $this->waitForToken($token->name()));
     }
 
     public async function waitForTypedTokenWithin<T>(
-        \Lara\WorkflowTokenDecoder<T> $token,
+        \Hacklar\WorkflowTokenDecoder<T> $token,
         int $seconds,
-    ): Awaitable<?\Lara\WorkflowTokenValue<T>> {
+    ): Awaitable<?\Hacklar\WorkflowTokenValue<T>> {
         $payload = await $this->waitForTokenWithin($token->name(), $seconds);
         return $payload is null
             ? null
@@ -725,9 +737,9 @@ final class Workflow {
     }
 
     public function typedTokenInbox<T>(
-        \Lara\WorkflowTokenDecoder<T> $token,
-    ): \Lara\TypedWorkflowTokenInbox<T> {
-        return new \Lara\TypedWorkflowTokenInbox(
+        \Hacklar\WorkflowTokenDecoder<T> $token,
+    ): \Hacklar\TypedWorkflowTokenInbox<T> {
+        return new \Hacklar\TypedWorkflowTokenInbox(
             $this->tokenInbox($token->name()),
             $token,
         );
@@ -744,8 +756,8 @@ final class Workflow {
         return $this->readToken($token, 1, 1, $seconds);
     }
 
-    public function tokenInbox(string $token): \Lara\WorkflowToken {
-        return new \Lara\WorkflowToken(
+    public function tokenInbox(string $token): \Hacklar\WorkflowToken {
+        return new \Hacklar\WorkflowToken(
             (int $read, int $position, ?int $seconds) ==>
                 $this->readToken($token, $read, $position, $seconds),
         );
@@ -762,10 +774,10 @@ final class Workflow {
             $seconds is null || $seconds >= 0,
             'Invalid workflow read timeout',
         );
-        $key = \Lara\WorkflowTokens::key($this->id, $token);
+        $key = \Hacklar\WorkflowTokens::key($this->id, $token);
         if ($read === 1) {
             if (\HH\Lib\C\contains($this->tokenReads, $key))
-                throw new \Lara\PermanentStepFailure(
+                throw new \Hacklar\PermanentStepFailure(
                     'A workflow token already has a reader',
                 );
             $this->tokenReads[] = $key;
@@ -790,9 +802,13 @@ final class Workflow {
                 $saved = await $this->readCheckpoint($tx, $outcomeKey);
                 if ($saved is nonnull) return $saved;
                 try {
-                    await \Lara\WorkflowTokens::claim($tx, $this->id, $token);
-                } catch (\Lara\WorkflowTokenOwned $conflict) {
-                    throw new \Lara\PermanentStepFailure(
+                    await \Hacklar\WorkflowTokens::claim(
+                        $tx,
+                        $this->id,
+                        $token,
+                    );
+                } catch (\Hacklar\WorkflowTokenOwned $conflict) {
+                    throw new \Hacklar\PermanentStepFailure(
                         $conflict->getMessage(),
                         0,
                         $conflict,
@@ -802,7 +818,7 @@ final class Workflow {
                 return null;
             },
             1,
-            $this->db->dialect() === \Lara\Dialect::SQLITE,
+            $this->db->dialect() === \Hacklar\Dialect::SQLITE,
         );
         // Journal the immutable ordinal, so a value need not fit in the
         // checkpoint column or use the database text encoding.
@@ -812,7 +828,7 @@ final class Workflow {
                     $readId,
                     $seconds,
                     async ($tx, $until) ==> {
-                        $value = await \Lara\WorkflowTokens::read(
+                        $value = await \Hacklar\WorkflowTokens::read(
                             $tx,
                             $this->id,
                             $token,
@@ -826,14 +842,14 @@ final class Workflow {
                 $saved = $answer is null ? '' : 'v'.$answer;
             } else {
                 $saved = await $this->remember($outcomeKey, async $tx ==> {
-                    $value = await \Lara\WorkflowTokens::read(
+                    $value = await \Hacklar\WorkflowTokens::read(
                         $tx,
                         $this->id,
                         $token,
                         $position,
                     );
                     if ($value is null)
-                        throw new \Lara\WorkflowSuspended(
+                        throw new \Hacklar\WorkflowSuspended(
                             \time() + 5,
                             vec[$wait],
                         );
@@ -843,7 +859,7 @@ final class Workflow {
         }
         if ($saved === '') {
             if ($seconds is null)
-                throw new \Lara\PermanentStepFailure(
+                throw new \Hacklar\PermanentStepFailure(
                     'This token read previously timed out',
                 );
             return null;
@@ -852,7 +868,7 @@ final class Workflow {
         return await $this->db->transaction(
             async $tx ==> {
                 await $this->checkTokenRun($tx);
-                $value = await \Lara\WorkflowTokens::read(
+                $value = await \Hacklar\WorkflowTokens::read(
                     $tx,
                     $this->id,
                     $token,
@@ -865,12 +881,12 @@ final class Workflow {
                 return $value;
             },
             1,
-            $this->db->dialect() === \Lara\Dialect::SQLITE,
+            $this->db->dialect() === \Hacklar\Dialect::SQLITE,
         );
     }
 
     private async function checkTokenRun(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
     ): Awaitable<void> {
         $run = await $this->checkRun($tx);
         if (
@@ -878,7 +894,7 @@ final class Workflow {
                 keyset['queued', 'running', 'waiting', 'retrying'],
                 ($run['state'] ?? '') as string,
             )
-        ) throw new \Lara\WorkflowCancelled();
+        ) throw new \Hacklar\WorkflowCancelled();
     }
 
     public async function signal(string $name, string $value): Awaitable<void> {
@@ -892,24 +908,25 @@ final class Workflow {
             $key,
             async $tx ==> {
                 if ($this->tracked) {
-                    $run = await \Lara\WorkflowRuns::find($tx, $this->id, true);
+                    $run =
+                        await \Hacklar\WorkflowRuns::find($tx, $this->id, true);
                     if ($run is null)
-                        throw new \Lara\HttpError(404, 'Workflow not found');
+                        throw new \Hacklar\HttpError(404, 'Workflow not found');
                     $state = $run['state'] ?? null;
                     if (
                         $state !== 'running' &&
                         $state !== 'waiting' &&
                         $state !== 'queued'
-                    ) throw new \Lara\HttpError(409, 'Workflow is closed');
+                    ) throw new \Hacklar\HttpError(409, 'Workflow is closed');
                 }
                 $received = \time();
-                await \Lara\Writes::insert(
+                await \Hacklar\Writes::insert(
                     $tx,
                     'lara_workflow_signal_times',
                     vec[dict['id' => $key, 'received_at' => $received]],
                 );
                 if ($this->tracked)
-                    await \Lara\WorkflowRuns::requestWake(
+                    await \Hacklar\WorkflowRuns::requestWake(
                         $tx,
                         $this->id,
                         'signal',
@@ -923,19 +940,19 @@ final class Workflow {
     }
 
     private async function readCheckpoint(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $key,
         ?int $deadline = null,
     ): Awaitable<?string> {
         $query =
-            \Lara\Sql::raw('SELECT result FROM lara_checkpoints WHERE id = ')
-                ->then(\Lara\Sql::value($key));
+            \Hacklar\Sql::raw('SELECT result FROM lara_checkpoints WHERE id = ')
+                ->then(\Hacklar\Sql::value($key));
         if ($deadline is nonnull)
-            $query = $query->then(\Lara\Sql::raw(
+            $query = $query->then(\Hacklar\Sql::raw(
                 ' AND NOT EXISTS (SELECT 1 FROM lara_workflow_signal_times t WHERE t.id = lara_checkpoints.id AND t.received_at > ',
             ))
-                ->then(\Lara\Sql::value($deadline))
-                ->then(\Lara\Sql::raw(')'));
+                ->then(\Hacklar\Sql::value($deadline))
+                ->then(\Hacklar\Sql::raw(')'));
         $row = (await $db->execute($query))['rows'][0] ?? null;
         return ($row['result'] ?? null) as ?string;
     }
@@ -971,7 +988,7 @@ final class Workflow {
             await $this->checkRun($this->db);
         $value = await $this->readCheckpoint($this->db, $key);
         if (!($value is string))
-            throw new \Lara\WorkflowSuspended(\time() + 5, vec[$wait]);
+            throw new \Hacklar\WorkflowSuspended(\time() + 5, vec[$wait]);
         return $value;
     }
 }

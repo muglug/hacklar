@@ -14,4 +14,4 @@ case type GlobalScopeKey<TFields, TModel> = string | Scope<TFields, TModel>;
 case type GlobalScopeRegistration<TFields, TModel> = string
     | Scope<TFields, TModel>
     | (function(Builder<TFields, TModel>): void);
-case type RestorationKeys<T as \Lara\Scalar> = T | vec<T>;
+case type RestorationKeys<T as \Hacklar\Scalar> = T | vec<T>;

@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, IO, Str};
 type ServerEvent = shape('event' => string, 'data' => string, 'id' => string);
@@ -14,15 +14,15 @@ final class ServerEvents {
     private int $size = 0;
 
     public function __construct(
-        private (function(\Lara\ServerEvent): void) $onEvent,
+        private (function(\Hacklar\ServerEvent): void) $onEvent,
         private int $limit = 1048576,
     ) {
         invariant($limit > 0, 'Invalid event size limit');
     }
     public static function read(
         IO\ReadHandle $source,
-    ): \Lara\ServerEventStream {
-        return new \Lara\ServerEventStream($source);
+    ): \Hacklar\ServerEventStream {
+        return new \Hacklar\ServerEventStream($source);
     }
     public function feed(string $bytes): void {
         $offset = 0;
@@ -80,17 +80,19 @@ final class ServerEvents {
 }
 
 final class ServerEventStream {
-    private \Lara\ServerEvents $parser;
-    private vec<\Lara\ServerEvent> $batch = vec[];
+    private \Hacklar\ServerEvents $parser;
+    private vec<\Hacklar\ServerEvent> $batch = vec[];
     private int $offset = 0;
 
     public function __construct(private IO\ReadHandle $source) {
-        $this->parser = new \Lara\ServerEvents((\Lara\ServerEvent $event) ==> {
+        $this->parser = new \Hacklar\ServerEvents((
+            \Hacklar\ServerEvent $event,
+        ) ==> {
             $this->batch[] = $event;
         });
     }
 
-    public async function next(): Awaitable<?\Lara\ServerEvent> {
+    public async function next(): Awaitable<?\Hacklar\ServerEvent> {
         while ($this->offset >= C\count($this->batch)) {
             $this->batch = vec[];
             $this->offset = 0;

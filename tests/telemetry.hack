@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Str};
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function telemetry_tests(): Awaitable<void> {
@@ -10,15 +10,15 @@ async function telemetry_tests(): Awaitable<void> {
     );
     try {
         $lines = new \HH\Lib\Ref<vec<string>>(vec[]);
-        $logger = new \Illuminate\Log\Logger(Lara\LogLevel::INFO, $line ==> {
+        $logger = new \Illuminate\Log\Logger(Hacklar\LogLevel::INFO, $line ==> {
             $lines->value[] = $line;
         });
-        $capture = new Lara\Testing\FakeHttpClient(
+        $capture = new Hacklar\Testing\FakeHttpClient(
             $_ ==> shape('status' => 200, 'body' => '{}'),
         );
         $endpoint = \App\setting('TEST_TRACE_ENDPOINT', '');
-        $export = $endpoint === '' ? $capture : new Lara\CurlClient();
-        $telemetry = new Lara\Telemetry(
+        $export = $endpoint === '' ? $capture : new Hacklar\CurlClient();
+        $telemetry = new Hacklar\Telemetry(
             $logger,
             $export,
             $endpoint === '' ? 'http://collector.test/v1/traces' : $endpoint,
@@ -30,16 +30,16 @@ async function telemetry_tests(): Awaitable<void> {
             ->withRouting(($routes, $_) ==> {
                 $routes->get('/items/{id}', async $r ==> {
                     $logger = $r->logger as nonnull;
-                    $logger->log(Lara\LogLevel::DEBUG, 'filtered');
-                    $logger->log(Lara\LogLevel::INFO, 'Item viewed');
+                    $logger->log(Hacklar\LogLevel::DEBUG, 'filtered');
+                    $logger->log(Hacklar\LogLevel::INFO, 'Item viewed');
                     $span = ($r->span as nonnull)->child('render item');
                     try {
-                        $sql = Lara\TracedExecutor::wrap($db, $span);
+                        $sql = Hacklar\TracedExecutor::wrap($db, $span);
                         await $sql->execute(
-                            Lara\Sql::raw('SELECT 1 AS test_value'),
+                            Hacklar\Sql::raw('SELECT 1 AS test_value'),
                         );
                         $response = await (
-                            new Lara\TracedHttpClient($capture, $span)
+                            new Hacklar\TracedHttpClient($capture, $span)
                         )->request('GET', 'https://example.org', dict[], null);
                         return new \Illuminate\Http\Response(
                             $response['status'],

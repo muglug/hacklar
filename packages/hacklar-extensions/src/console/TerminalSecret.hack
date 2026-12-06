@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\OS;
 final class ConsolePromptCancelled extends \RuntimeException {}
@@ -22,7 +22,7 @@ SH;
         (function(): Awaitable<T>) $read,
     ): Awaitable<T> {
         if (self::$active)
-            throw new \Lara\CommandUsageError(
+            throw new \Hacklar\CommandUsageError(
                 'A secret prompt is already active',
             );
         self::$active = true;
@@ -38,7 +38,7 @@ SH;
         (function(): Awaitable<T>) $read,
     ): Awaitable<T> {
         if (!OS\isatty($terminal))
-            throw new \Lara\CommandUsageError(
+            throw new \Hacklar\CommandUsageError(
                 'A terminal is required to enter a secret',
             );
         $pipes = null;
@@ -56,7 +56,7 @@ SH;
             dict['PATH' => '/usr/bin:/bin', 'LC_ALL' => 'C'],
         );
         if (!($child is resource) || $pipes is null)
-            throw new \Lara\CommandUsageError(
+            throw new \Hacklar\CommandUsageError(
                 'Cannot start terminal echo control',
             );
         $lifeline = ($pipes[0] ?? null) as resource;
@@ -65,7 +65,7 @@ SH;
         try {
             $hidden = \fread($status, 1) === 'R';
             if (!$hidden)
-                throw new \Lara\CommandUsageError(
+                throw new \Hacklar\CommandUsageError(
                     'Cannot disable terminal echo for a secret prompt',
                 );
             return await $read();

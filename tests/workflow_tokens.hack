@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{File, Str, Vec};
-use namespace Lara;
+use namespace Hacklar;
 use type HH\Lib\Ref;
 
 final class WorkflowTokenTransactionRollback extends \RuntimeException {}
@@ -16,7 +16,7 @@ async function verify_workflow_tokens(): Awaitable<void> {
             $db,
             \App\migrations($db->dialect()),
         );
-        $queue = new Lara\JobQueue($db, null, null, null, 'token-workflows');
+        $queue = new Hacklar\JobQueue($db, null, null, null, 'token-workflows');
         $queue->workflowResult('token.once', async ($flow, $token) ==> {
             return await $flow->waitForToken($token);
         });
@@ -41,8 +41,8 @@ async function verify_workflow_tokens(): Awaitable<void> {
 }
 
 function assert_token_resume(
-    Lara\WorkflowTokenResume $actual,
-    Lara\WorkflowResumeStatus $status,
+    Hacklar\WorkflowTokenResume $actual,
+    Hacklar\WorkflowResumeStatus $status,
     ?string $run,
 ): void {
     invariant(
@@ -57,7 +57,7 @@ function assert_token_resume(
 
 async function transactional_workflow_token_claims(
     \Illuminate\Database\Connection $db,
-    Lara\JobQueue $queue,
+    Hacklar\JobQueue $queue,
 ): Awaitable<void> {
     $token = 'rollback approval';
     $run = new Ref<?string>(null);
@@ -82,7 +82,7 @@ async function transactional_workflow_token_claims(
                     $id,
                     $tx,
                 ),
-                Lara\WorkflowResumeStatus::QUEUED,
+                Hacklar\WorkflowResumeStatus::QUEUED,
                 $id,
             );
             throw new WorkflowTokenTransactionRollback();
@@ -91,15 +91,15 @@ async function transactional_workflow_token_claims(
     }
     $rolledBack = $run->value as nonnull;
     invariant(
-        await Lara\WorkflowRuns::find($db, $rolledBack) is null,
+        await Hacklar\WorkflowRuns::find($db, $rolledBack) is null,
         'A rolled-back start leaves no run',
     );
-    $inbox = Lara\WorkflowTokens::key($rolledBack, $token);
+    $inbox = Hacklar\WorkflowTokens::key($rolledBack, $token);
     $messages = await $db->execute(
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'SELECT contents FROM lara_workflow_messages WHERE inbox_id = ',
         )
-            ->then(Lara\Sql::value($inbox)),
+            ->then(Hacklar\Sql::value($inbox)),
     );
     invariant(
         $messages['rows'] === vec[],
@@ -107,7 +107,7 @@ async function transactional_workflow_token_claims(
     );
     assert_token_resume(
         await $queue->resumeWorkflow($token, 'stale'),
-        Lara\WorkflowResumeStatus::NOT_FOUND,
+        Hacklar\WorkflowResumeStatus::NOT_FOUND,
         null,
     );
     invariant(
@@ -118,12 +118,12 @@ async function transactional_workflow_token_claims(
 
 async function workflow_token_ownership(
     \Illuminate\Database\Connection $db,
-    Lara\JobQueue $queue,
+    Hacklar\JobQueue $queue,
 ): Awaitable<void> {
     $token = 'expenses.42.approval';
     assert_token_resume(
         await $queue->resumeWorkflow($token, 'before claim'),
-        Lara\WorkflowResumeStatus::NOT_FOUND,
+        Hacklar\WorkflowResumeStatus::NOT_FOUND,
         null,
     );
     $first = await $queue->startWorkflow('token.once', $token, null);
@@ -150,7 +150,7 @@ async function workflow_token_ownership(
                 $tx,
             );
             invariant_violation('A second active run claimed an owned token');
-        } catch (Lara\WorkflowTokenOwned $error) {
+        } catch (Hacklar\WorkflowTokenOwned $error) {
             invariant(
                 $error->ownerId === $first,
                 'The conflict identifies the existing owner',
@@ -159,7 +159,7 @@ async function workflow_token_ownership(
     });
     assert_token_resume(
         await $queue->resumeWorkflow($free, 'not partially claimed'),
-        Lara\WorkflowResumeStatus::NOT_FOUND,
+        Hacklar\WorkflowResumeStatus::NOT_FOUND,
         null,
     );
     invariant(
@@ -167,8 +167,8 @@ async function workflow_token_ownership(
         'A caught ownership conflict leaves no candidate delivery',
     );
     $rival = await $queue->startWorkflow('token.once', $token, null);
-    await expect_job_failure<Lara\PermanentStepFailure>($queue);
-    $rivalState = await Lara\WorkflowRuns::find($db, $rival);
+    await expect_job_failure<Hacklar\PermanentStepFailure>($queue);
+    $rivalState = await Hacklar\WorkflowRuns::find($db, $rival);
     $owner = await $queue->waitingWorkflow($token);
     invariant(
         ($rivalState['state'] ?? null) === 'failed' && $owner === $first,
@@ -184,12 +184,12 @@ async function workflow_token_ownership(
     );
     assert_token_resume(
         await $queue->resumeWorkflow($token, 'after cancellation'),
-        Lara\WorkflowResumeStatus::NOT_FOUND,
+        Hacklar\WorkflowResumeStatus::NOT_FOUND,
         null,
     );
     await $db->execute(
-        Lara\Sql::raw('UPDATE lara_jobs SET available = 0 WHERE id = ')
-            ->then(Lara\Sql::value($first)),
+        Hacklar\Sql::raw('UPDATE lara_jobs SET available = 0 WHERE id = ')
+            ->then(Hacklar\Sql::value($first)),
     );
     await $queue->workOne();
 
@@ -208,19 +208,19 @@ async function workflow_token_ownership(
     );
     assert_token_resume(
         await $queue->resumeWorkflow($token, 'old owner', null, $first),
-        Lara\WorkflowResumeStatus::NOT_FOUND,
+        Hacklar\WorkflowResumeStatus::NOT_FOUND,
         null,
     );
     assert_token_resume(
         await $queue->resumeWorkflow($token, 'new decision', null, $second),
-        Lara\WorkflowResumeStatus::QUEUED,
+        Hacklar\WorkflowResumeStatus::QUEUED,
         $second,
     );
     invariant(
         await $queue->workOne(),
         'The new owner consumes its early value',
     );
-    $completed = await Lara\WorkflowRuns::show($db, $second);
+    $completed = await Hacklar\WorkflowRuns::show($db, $second);
     invariant(
         ($completed['output'] ?? null) === 'new decision',
         'Unowned deliveries and deliveries for the old owner never reach the new run',
@@ -231,14 +231,14 @@ async function workflow_token_ownership(
     );
     assert_token_resume(
         await $queue->resumeWorkflow($token, 'after completion'),
-        Lara\WorkflowResumeStatus::NOT_FOUND,
+        Hacklar\WorkflowResumeStatus::NOT_FOUND,
         null,
     );
 }
 
 async function ordered_workflow_token_inbox(
     \Illuminate\Database\Connection $db,
-    Lara\JobQueue $queue,
+    Hacklar\JobQueue $queue,
 ): Awaitable<void> {
     $queue->workflowResult('token.inbox', async ($flow, $token) ==> {
         $inbox = $flow->tokenInbox($token);
@@ -259,7 +259,7 @@ async function ordered_workflow_token_inbox(
     );
     assert_token_resume(
         await $queue->resumeWorkflow($token, 'first', 'delivery-1'),
-        Lara\WorkflowResumeStatus::DUE,
+        Hacklar\WorkflowResumeStatus::DUE,
         $run,
     );
     $duplicate = await $queue->resumeWorkflow($token, 'first', 'delivery-1');
@@ -286,7 +286,7 @@ async function ordered_workflow_token_inbox(
     );
     assert_token_resume(
         await $queue->resumeWorkflow($token, 'second'),
-        Lara\WorkflowResumeStatus::DUE,
+        Hacklar\WorkflowResumeStatus::DUE,
         $run,
     );
     $repeat = await $queue->resumeWorkflow($token, 'second');
@@ -295,7 +295,7 @@ async function ordered_workflow_token_inbox(
         'A delivery without a request key appends even when its value repeats',
     );
     invariant(await $queue->workOne(), 'Read both separately delivered values');
-    $read = await Lara\WorkflowRuns::show($db, $run);
+    $read = await Hacklar\WorkflowRuns::show($db, $run);
     invariant(
         ($read['output'] ?? null) === 'first|second|second',
         'Values replay in arrival order with deduplication only for explicit request keys',
@@ -308,7 +308,7 @@ async function ordered_workflow_token_inbox(
 
 async function workflow_token_deadline(
     \Illuminate\Database\Connection $db,
-    Lara\JobQueue $queue,
+    Hacklar\JobQueue $queue,
 ): Awaitable<void> {
     $queue->workflowResult('token.deadline', async ($flow, $name) ==> {
         $immediate =
@@ -324,26 +324,26 @@ async function workflow_token_deadline(
     });
     $name = 'deadline receipts';
     $run = await $queue->startWorkflow('token.deadline', $name, null);
-    $token = (new Lara\Workflow($db, $run, true))->resumeToken($name);
+    $token = (new Hacklar\Workflow($db, $run, true))->resumeToken($name);
     invariant(await $queue->workOne(), 'The named inbox records a deadline');
     invariant(
         await $queue->waitingWorkflow($token) === $run,
         'The timed read waits on the token',
     );
-    $record = await Lara\WorkflowRuns::find($db, $run);
-    $deadline = Lara\Value::integer($record['resume_at'] ?? null);
+    $record = await Hacklar\WorkflowRuns::find($db, $run);
+    $deadline = Hacklar\Value::integer($record['resume_at'] ?? null);
     $delay = $deadline - \time() + 1;
     if ($delay > 0) await \HH\Asio\usleep(1000000 * $delay);
     assert_token_resume(
         await $queue->resumeWorkflow($token, 'late value'),
-        Lara\WorkflowResumeStatus::QUEUED,
+        Hacklar\WorkflowResumeStatus::QUEUED,
         $run,
     );
     invariant(
         await $queue->workOne(),
         'Replaying the expired wait evaluates its deadline',
     );
-    $completed = await Lara\WorkflowRuns::show($db, $run);
+    $completed = await Hacklar\WorkflowRuns::show($db, $run);
     invariant(
         ($completed['output'] ?? null) === 'timed out|late value',
         'A late value cannot satisfy the expired read and remains available at the same inbox position',
@@ -352,12 +352,12 @@ async function workflow_token_deadline(
 
 async function retry_retains_workflow_token_values(
     \Illuminate\Database\Connection $db,
-    Lara\JobQueue $queue,
+    Hacklar\JobQueue $queue,
 ): Awaitable<void> {
     $fail = new Ref(true);
     $queue->workflowResult('token.retry', async ($flow, $token) ==> {
         if ($fail->value)
-            throw new Lara\PermanentStepFailure('Retry named token run');
+            throw new Hacklar\PermanentStepFailure('Retry named token run');
         return await $flow->waitForToken($token);
     });
     $token = 'retry receipt';
@@ -373,18 +373,18 @@ async function retry_retains_workflow_token_values(
     );
     assert_token_resume(
         await $queue->resumeWorkflow($token, $retained, 'same-key'),
-        Lara\WorkflowResumeStatus::QUEUED,
+        Hacklar\WorkflowResumeStatus::QUEUED,
         $failed,
     );
-    await expect_job_failure<Lara\PermanentStepFailure>($queue);
-    $state = await Lara\WorkflowRuns::find($db, $failed);
+    await expect_job_failure<Hacklar\PermanentStepFailure>($queue);
+    $state = await Hacklar\WorkflowRuns::find($db, $failed);
     invariant(
         ($state['state'] ?? null) === 'failed',
         'The owner fails before reaching its wait',
     );
     assert_token_resume(
         await $queue->resumeWorkflow($token, 'nobody'),
-        Lara\WorkflowResumeStatus::NOT_FOUND,
+        Hacklar\WorkflowResumeStatus::NOT_FOUND,
         null,
     );
     $other = await $queue->startWorkflow(
@@ -398,14 +398,14 @@ async function retry_retains_workflow_token_values(
     );
     assert_token_resume(
         await $queue->resumeWorkflow($token, 'another owner', 'same-key'),
-        Lara\WorkflowResumeStatus::QUEUED,
+        Hacklar\WorkflowResumeStatus::QUEUED,
         $other,
     );
     invariant(
         await $queue->workOne(),
         'Another owner gets its own value while the first run is failed',
     );
-    $otherRun = await Lara\WorkflowRuns::show($db, $other);
+    $otherRun = await Hacklar\WorkflowRuns::show($db, $other);
     invariant(
         ($otherRun['output'] ?? null) === 'another owner',
         'Values and request keys are scoped to an owner',
@@ -419,7 +419,7 @@ async function retry_retains_workflow_token_values(
         await $queue->workOne(),
         'The retry reclaims the token and reads its retained value',
     );
-    $retried = await Lara\WorkflowRuns::show($db, $failed);
+    $retried = await Hacklar\WorkflowRuns::show($db, $failed);
     invariant(
         ($retried['output_base64'] ?? null) === \base64_encode($retained),
         'Operator retry does not lose an early value from the original run',
@@ -428,10 +428,10 @@ async function retry_retains_workflow_token_values(
 
 async function concurrent_workflow_token_deliveries(
     \Illuminate\Database\Connection $db,
-    Lara\JobQueue $queue,
+    Hacklar\JobQueue $queue,
     \Illuminate\Database\Connection $peer,
 ): Awaitable<void> {
-    $other = new Lara\JobQueue($peer, null, null, null, 'token-workflows');
+    $other = new Hacklar\JobQueue($peer, null, null, null, 'token-workflows');
     $queue->workflowResult('token.parallel', async ($flow, $token) ==> {
         $inbox = $flow->tokenInbox($token);
         $values = vec[];
@@ -467,7 +467,7 @@ async function concurrent_workflow_token_deliveries(
         await $queue->workOne(),
         'The batched wake reads every accepted value',
     );
-    $completed = await Lara\WorkflowRuns::show($db, $run);
+    $completed = await Hacklar\WorkflowRuns::show($db, $run);
     invariant(
         ($completed['output'] ?? null) === '0,1,2,3,4,5,6,7,8',
         'Parallel sends preserve every value and dedupe the racing request key',
@@ -480,10 +480,10 @@ async function concurrent_workflow_token_deliveries(
 
 async function concurrent_first_token_deliveries(
     \Illuminate\Database\Connection $db,
-    Lara\JobQueue $queue,
+    Hacklar\JobQueue $queue,
     \Illuminate\Database\Connection $peer,
 ): Awaitable<void> {
-    $other = new Lara\JobQueue($peer, null, null, null, 'token-workflows');
+    $other = new Hacklar\JobQueue($peer, null, null, null, 'token-workflows');
     for ($round = 0; $round < 24; $round++) {
         $leftToken = 'first left token '.$round;
         $rightToken = 'first right token '.$round;
@@ -519,8 +519,16 @@ async function concurrent_first_token_deliveries(
             async $send ==>
                 await $send[0]->resumeWorkflow($send[1], $send[2], $receipt),
         );
-        assert_token_resume($first, Lara\WorkflowResumeStatus::QUEUED, $left);
-        assert_token_resume($second, Lara\WorkflowResumeStatus::QUEUED, $right);
+        assert_token_resume(
+            $first,
+            Hacklar\WorkflowResumeStatus::QUEUED,
+            $left,
+        );
+        assert_token_resume(
+            $second,
+            Hacklar\WorkflowResumeStatus::QUEUED,
+            $right,
+        );
 
         invariant(
             await $queue->workOne(),
@@ -530,7 +538,7 @@ async function concurrent_first_token_deliveries(
         foreach (
             dict[$left => $leftValue, $right => $rightValue] as $id => $value
         ) {
-            $run = await Lara\WorkflowRuns::show($db, $id);
+            $run = await Hacklar\WorkflowRuns::show($db, $id);
             invariant(
                 ($run['state'] ?? null) === 'completed' &&
                     ($run['output'] ?? null) === $value,
@@ -547,14 +555,14 @@ async function concurrent_first_token_deliveries(
 
 async function active_workflow_start_keys(
     \Illuminate\Database\Connection $db,
-    Lara\JobQueue $queue,
+    Hacklar\JobQueue $queue,
     \Illuminate\Database\Connection $peer,
 ): Awaitable<void> {
-    $other = new Lara\JobQueue($peer, null, null, null, 'token-workflows');
+    $other = new Hacklar\JobQueue($peer, null, null, null, 'token-workflows');
     foreach (vec[$queue, $other] as $worker) {
         $worker->workflowResult('token.unique', async ($_flow, $input) ==> {
             if ($input === 'failed run')
-                throw new Lara\PermanentStepFailure(
+                throw new Hacklar\PermanentStepFailure(
                     'Intentional active-key failure',
                 );
             return $input;
@@ -577,7 +585,7 @@ async function active_workflow_start_keys(
         !await $queue->workOne(),
         'The second caller does not stage another delivery',
     );
-    $completed = await Lara\WorkflowRuns::show($db, $first['id']);
+    $completed = await Hacklar\WorkflowRuns::show($db, $first['id']);
     invariant(
         ($completed['output'] ?? null) ===
             ($first['existing'] ? 'second payload' : 'first payload'),
@@ -603,7 +611,7 @@ async function active_workflow_start_keys(
             $afterCancellation['id'] !== $afterCompletion['id'],
         'Cancellation releases the active key',
     );
-    await expect_job_failure<Lara\PermanentStepFailure>($queue);
+    await expect_job_failure<Hacklar\PermanentStepFailure>($queue);
     $afterFailure =
         await $queue->startUnique('token.unique', $key, 'after failure');
     invariant(
@@ -640,7 +648,7 @@ async function active_workflow_start_keys(
                 $tx,
             );
             invariant_violation('The new unique run claimed an owned token');
-        } catch (Lara\WorkflowTokenOwned $failure) {
+        } catch (Hacklar\WorkflowTokenOwned $failure) {
             invariant(
                 $failure->ownerId === $owner,
                 'The conflict names the original token owner',
@@ -649,7 +657,7 @@ async function active_workflow_start_keys(
     });
     assert_token_resume(
         await $queue->resumeWorkflow($free, 'must stay unowned'),
-        Lara\WorkflowResumeStatus::NOT_FOUND,
+        Hacklar\WorkflowResumeStatus::NOT_FOUND,
         null,
     );
     invariant(
@@ -674,7 +682,7 @@ async function active_workflow_start_keys(
         await $queue->workOne(),
         'The replacement started after conflict completes',
     );
-    $actual = await Lara\WorkflowRuns::show($db, $afterConflict['id']);
+    $actual = await Hacklar\WorkflowRuns::show($db, $afterConflict['id']);
     invariant(
         ($actual['output'] ?? null) === 'after conflict',
         'Only the valid replacement executed',
@@ -700,10 +708,10 @@ async function active_workflow_start_keys(
         'A duplicate startOnce creates no delivery',
     );
 
-    if ($db->dialect() === Lara\Dialect::MYSQL) {
+    if ($db->dialect() === Hacklar\Dialect::MYSQL) {
         list($owner, $matched) = await $db->transaction(async $tx ==> {
             await $tx->execute(
-                Lara\Sql::raw('SELECT id FROM lara_workflow_runs LIMIT 1'),
+                Hacklar\Sql::raw('SELECT id FROM lara_workflow_runs LIMIT 1'),
             );
             $owner = await $other->startOnce(
                 'token.unique',

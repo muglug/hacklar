@@ -1,11 +1,11 @@
 namespace App;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace App\Models;
 
 final class CreateUser
     extends \Illuminate\Foundation\Http\FormRequest<Models\UsersInsert> {
-    public function __construct(private ?Lara\Executor $db = null) {}
+    public function __construct(private ?Hacklar\Executor $db = null) {}
     <<__Override>>
     protected async function getValidatedData(
         \Illuminate\Http\Request $request,

@@ -43,7 +43,7 @@ final class TrustProxies {
 
     public function handle(
         \Illuminate\Http\Request $request,
-        \Lara\Handler $next,
+        \Hacklar\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         if (!$this->trusted($request->remoteAddress)) return $next($request);
         $proto = $request->headers['x-forwarded-proto'] ?? '';

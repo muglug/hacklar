@@ -1,17 +1,17 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\SecureRandom;
 // The workflow transaction records an intent. A separate queue transaction
 // stages the fixed delivery and its receipt together, before removing the intent.
 abstract final class WorkflowDispatches {
     public static async function put(
-        \Lara\Transaction $store,
+        \Hacklar\Transaction $store,
         string $route,
         string $run,
-        \Lara\QueueMessage $message,
+        \Hacklar\QueueMessage $message,
     ): Awaitable<void> {
         $id = $message['id'];
-        await \Lara\Writes::insert(
+        await \Hacklar\Writes::insert(
             $store,
             'lara_workflow_dispatches',
             vec[dict[
@@ -29,25 +29,25 @@ abstract final class WorkflowDispatches {
     }
 
     public static async function pending(
-        \Lara\Executor $store,
+        \Hacklar\Executor $store,
         string $route,
         string $delivery,
     ): Awaitable<bool> {
         $query =
-            \Lara\Sql::raw('SELECT id FROM lara_workflow_dispatches WHERE ')
+            \Hacklar\Sql::raw('SELECT id FROM lara_workflow_dispatches WHERE ')
                 ->then(self::deliveryMatch(self::routeKey($route), $delivery));
         return (await $store->execute($query))['rows'] !== vec[];
     }
 
     public static async function forgetRun(
-        \Lara\Transaction $store,
+        \Hacklar\Transaction $store,
         string $run,
     ): Awaitable<void> {
         await $store->execute(
-            \Lara\Sql::raw(
+            \Hacklar\Sql::raw(
                 'DELETE FROM lara_workflow_dispatches WHERE run_id = ',
             )
-                ->then(\Lara\Sql::value($run)),
+                ->then(\Hacklar\Sql::value($run)),
         );
     }
 
@@ -56,18 +56,18 @@ abstract final class WorkflowDispatches {
         \Illuminate\Database\Connection $queue,
         string $route,
         (function(
-            \Lara\Transaction,
-            \Lara\QueueMessage,
+            \Hacklar\Transaction,
+            \Hacklar\QueueMessage,
         ): Awaitable<void>) $stage,
         int $limit = 8,
     ): Awaitable<int> {
         invariant($limit > 0, 'Workflow dispatch limit must be positive');
         $routeKey = self::routeKey($route);
-        $query = \Lara\Sql::raw(
+        $query = \Hacklar\Sql::raw(
             'SELECT id, name, payload, available, queued_at, attempt_offset FROM lara_workflow_dispatches WHERE route = ',
-        )->then(\Lara\Sql::value($routeKey))
-            ->then(\Lara\Sql::raw(' ORDER BY available, id LIMIT '))
-            ->then(\Lara\Sql::value($limit));
+        )->then(\Hacklar\Sql::value($routeKey))
+            ->then(\Hacklar\Sql::raw(' ORDER BY available, id LIMIT '))
+            ->then(\Hacklar\Sql::value($limit));
         $rows = (await $store->execute($query))['rows'];
         $count = 0;
         foreach ($rows as $row) {
@@ -75,7 +75,7 @@ abstract final class WorkflowDispatches {
             $id = $message['id'];
             await self::publish($queue, $route, $message, $stage);
             $removed = await $store->execute(
-                \Lara\Sql::raw('DELETE FROM lara_workflow_dispatches WHERE ')
+                \Hacklar\Sql::raw('DELETE FROM lara_workflow_dispatches WHERE ')
                     ->then(self::deliveryMatch($routeKey, $id)),
             );
             $count += $removed['affected'];
@@ -86,10 +86,10 @@ abstract final class WorkflowDispatches {
     public static async function publish(
         \Illuminate\Database\Connection $queue,
         string $route,
-        \Lara\QueueMessage $message,
+        \Hacklar\QueueMessage $message,
         (function(
-            \Lara\Transaction,
-            \Lara\QueueMessage,
+            \Hacklar\Transaction,
+            \Hacklar\QueueMessage,
         ): Awaitable<void>) $stage,
     ): Awaitable<void> {
         $receipt = \hash('sha256', self::routeKey($route).$message['id'])
@@ -97,51 +97,53 @@ abstract final class WorkflowDispatches {
         await $queue->transaction(
             $tx ==> self::stage($tx, $receipt, $message, $stage),
             1,
-            $queue->dialect() === \Lara\Dialect::SQLITE,
+            $queue->dialect() === \Hacklar\Dialect::SQLITE,
         );
     }
 
     private static async function stage(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         string $receipt,
-        \Lara\QueueMessage $message,
+        \Hacklar\QueueMessage $message,
         (function(
-            \Lara\Transaction,
-            \Lara\QueueMessage,
+            \Hacklar\Transaction,
+            \Hacklar\QueueMessage,
         ): Awaitable<void>) $stage,
     ): Awaitable<void> {
         $candidate = SecureRandom\string(48, '0123456789abcdef');
-        await \Lara\Writes::insert(
+        await \Hacklar\Writes::insert(
             $tx,
             'lara_workflow_dispatch_receipts',
             vec[dict['id' => $receipt, 'owner' => $candidate]],
             dict['id' => $receipt],
         );
-        $query = \Lara\Sql::raw(
+        $query = \Hacklar\Sql::raw(
             'SELECT owner FROM lara_workflow_dispatch_receipts WHERE id = ',
         )
-            ->then(\Lara\Sql::value($receipt));
-        if ($tx->dialect() === \Lara\Dialect::MYSQL)
-            $query = $query->then(\Lara\Sql::raw(' FOR UPDATE'));
+            ->then(\Hacklar\Sql::value($receipt));
+        if ($tx->dialect() === \Hacklar\Dialect::MYSQL)
+            $query = $query->then(\Hacklar\Sql::raw(' FOR UPDATE'));
         $row = (await $tx->execute($query))['rows'][0] ?? null;
         $owner = ($row['owner'] ?? null) as string;
         if ($owner === $candidate) await $stage($tx, $message);
     }
 
-    private static function message(\Lara\RawRow $row): \Lara\QueueMessage {
+    private static function message(
+        \Hacklar\RawRow $row,
+    ): \Hacklar\QueueMessage {
         $payload = ($row['payload'] ?? null) as string;
         $message = shape(
             'id' => ($row['id'] ?? null) as string,
             'name' => ($row['name'] ?? null) as string,
             'payload' => \base64_decode($payload, true) as string,
-            'at' => \Lara\Value::integer($row['available'] ?? null),
+            'at' => \Hacklar\Value::integer($row['available'] ?? null),
         );
         $queuedAt = $row['queued_at'] ?? null;
         if ($queuedAt is nonnull)
-            $message['queued_at'] = \Lara\Value::integer($queuedAt);
+            $message['queued_at'] = \Hacklar\Value::integer($queuedAt);
         $offset = $row['attempt_offset'] ?? null;
         if ($offset is nonnull)
-            $message['offset'] = \Lara\Value::integer($offset);
+            $message['offset'] = \Hacklar\Value::integer($offset);
         return $message;
     }
 
@@ -152,9 +154,9 @@ abstract final class WorkflowDispatches {
     private static function deliveryMatch(
         string $route,
         string $delivery,
-    ): \Lara\Sql {
-        return \Lara\Sql::raw('route = ')->then(\Lara\Sql::value($route))
-            ->then(\Lara\Sql::raw(' AND id = '))
-            ->then(\Lara\Sql::value($delivery));
+    ): \Hacklar\Sql {
+        return \Hacklar\Sql::raw('route = ')->then(\Hacklar\Sql::value($route))
+            ->then(\Hacklar\Sql::raw(' AND id = '))
+            ->then(\Hacklar\Sql::value($delivery));
     }
 }

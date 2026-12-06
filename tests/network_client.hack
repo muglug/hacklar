@@ -1,12 +1,12 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function network_client_test(): Awaitable<void> {
     $args = \HH\global_get('argv') as vec<_>;
     $url = ($args[1] ?? null) as string;
-    $client = new Lara\CurlClient();
+    $client = new Hacklar\CurlClient();
     if (($args[2] ?? '') === '--abandon') {
         $pending = $client->request('GET', $url.'/await/pending', dict[], null);
         await \HH\Asio\usleep(20000);
@@ -38,9 +38,9 @@ async function network_client_test(): Awaitable<void> {
             (($reply['headers'] ?? dict[])['server'] ?? vec[]) !== vec[],
         'HTTP request headers, body and status',
     );
-    $trace = new Lara\Trace('', 1.0);
-    $parent = new Lara\Span($trace, null, 'request', 1);
-    $traced = new Lara\TracedHttpClient($client, $parent);
+    $trace = new Hacklar\Trace('', 1.0);
+    $parent = new Hacklar\Span($trace, null, 'request', 1);
+    $traced = new Hacklar\TracedHttpClient($client, $parent);
     $posted = await (new \Illuminate\Http\Client\PendingRequest($traced, $url))
         ->withHeaders(dict['X-Test' => 'posted'])
         ->open('POST', '/echo', 'stream response');
@@ -67,8 +67,8 @@ async function network_client_test(): Awaitable<void> {
             'Closed stream uses the HSL file descriptor error',
         );
     }
-    $events = new \HH\Lib\Ref<vec<Lara\ServerEvent>>(vec[]);
-    $sse = new Lara\ServerEvents(
+    $events = new \HH\Lib\Ref<vec<Hacklar\ServerEvent>>(vec[]);
+    $sse = new Hacklar\ServerEvents(
         $event ==> {
             $events->value[] = $event;
         },
@@ -109,7 +109,7 @@ async function network_client_test(): Awaitable<void> {
     $body = $reply['body'];
     using ($body->closeWhenDisposed()) {
         $seen = vec[];
-        $stream = Lara\ServerEvents::read($body);
+        $stream = Hacklar\ServerEvents::read($body);
         while (true) {
             $event = await $stream->next();
             if ($event is null) break;
@@ -178,7 +178,7 @@ async function network_client_test(): Awaitable<void> {
     }
     $firstAttempt = new \HH\Lib\IO\MemoryHandle('retry');
     $calls = new \HH\Lib\Ref(0);
-    $fake = new Lara\Testing\FakeHttpClient(
+    $fake = new Hacklar\Testing\FakeHttpClient(
         $_ ==> shape('status' => 200, 'body' => 'ordinary'),
         $_ ==> {
             $calls->value++;
@@ -231,7 +231,7 @@ async function network_client_test(): Awaitable<void> {
 }
 
 async function test_retry_deadline(
-    Lara\CurlClient $client,
+    Hacklar\CurlClient $client,
     string $url,
 ): Awaitable<void> {
     $pending = (
@@ -241,10 +241,10 @@ async function test_retry_deadline(
         $pending->totalTimeout(150)->get('/deadline/body'),
         650,
     );
-    $trace = new Lara\Trace('', 1.0);
-    $traced = new Lara\TracedHttpClient(
+    $trace = new Hacklar\Trace('', 1.0);
+    $traced = new Hacklar\TracedHttpClient(
         $client,
-        new Lara\Span($trace, null, 'request', 1),
+        new Hacklar\Span($trace, null, 'request', 1),
     );
     await expect_deadline(
         (new \Illuminate\Http\Client\PendingRequest($traced, $url))->retry(2, 0)
@@ -272,7 +272,7 @@ async function test_retry_deadline(
     );
 
     $slowRetry = new \Illuminate\Http\Client\PendingRequest(
-        new Lara\CurlClient(null, 1),
+        new Hacklar\CurlClient(null, 1),
         $url,
     );
     $reply = await $slowRetry->retry(2, 0)
@@ -306,16 +306,16 @@ async function test_retry_deadline(
         );
     }
 
-    $metadata = new Lara\AwsCredentialChain(
+    $metadata = new Hacklar\AwsCredentialChain(
         $client,
         $client,
         new \Illuminate\Process\Factory(),
-        new Lara\Clock(),
+        new Hacklar\Clock(),
         ($name, $default) ==> $name === 'AWS_CONTAINER_CREDENTIALS_FULL_URI'
             ? $url.'/deadline/credentials'
             : $default,
     );
-    $signed = new Lara\CurlClient(shape(
+    $signed = new Hacklar\CurlClient(shape(
         'origin' => $url,
         'region' => 'us-east-1',
         'service' => 's3',
@@ -347,7 +347,7 @@ async function expect_deadline<T>(
 }
 
 async function test_retry_policy(
-    Lara\CurlClient $client,
+    Hacklar\CurlClient $client,
     string $url,
 ): Awaitable<void> {
     $pending = (
@@ -376,7 +376,7 @@ async function test_retry_policy(
         'Explicit retries cover every HTTP error without automatic Retry-After delays',
     );
     $limited = new \Illuminate\Http\Client\PendingRequest(
-        new Lara\CurlClient(null, 1),
+        new Hacklar\CurlClient(null, 1),
         $url,
     );
     $shortLimit = await $limited->retry(2, 0)->get('/retry/short-limit');

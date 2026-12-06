@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Vec};
 use type Illuminate\Contracts\Encryption\DecryptException;
@@ -8,7 +8,7 @@ abstract final class EncryptedColumns {
         vec<string> $allowed,
         dict<string, string> $encrypted,
         \Illuminate\Encryption\Encrypter $crypt,
-    ): dict<string, \Lara\Scalar> {
+    ): dict<string, \Hacklar\Scalar> {
         foreach ($encrypted as $column => $kind) {
             $value = $values[$column] ?? null;
             if ($value is null) continue;
@@ -26,7 +26,7 @@ abstract final class EncryptedColumns {
             }
             $values[$column] = $crypt->encryptString($plain);
         }
-        return \Lara\Writes::fields($values, $allowed);
+        return \Hacklar\Writes::fields($values, $allowed);
     }
     public static function json(string $plaintext): mixed {
         return \json_decode($plaintext, true, 512, \JSON_FB_HACK_ARRAYS);
@@ -38,29 +38,31 @@ abstract final class EncryptedColumns {
         \Illuminate\Database\Connection $db,
         \Illuminate\Encryption\Encrypter $crypt,
         string $table,
-        dict<string, \Lara\Scalar> $keys,
+        dict<string, \Hacklar\Scalar> $keys,
         vec<string> $columns,
     ): Awaitable<bool> {
         invariant(!C\is_empty($keys), 'Rotation requires a primary key');
         $current = (clone $crypt)->previousKeys(vec[]);
         $matches = vec[];
         foreach ($keys as $key => $value)
-            $matches[] = \Lara\Sql::compare($key, \Lara\Comparison::EQ, $value);
-        $where = \Lara\Sql::raw(' WHERE ')->then(\Lara\Sql::allOf($matches));
+            $matches[] =
+                \Hacklar\Sql::compare($key, \Hacklar\Comparison::EQ, $value);
+        $where =
+            \Hacklar\Sql::raw(' WHERE ')->then(\Hacklar\Sql::allOf($matches));
         return await $db->transaction(
             async $tx ==> {
-                $sql = \Lara\Sql::raw('SELECT ')->then(\Lara\Sql::join(
+                $sql = \Hacklar\Sql::raw('SELECT ')->then(\Hacklar\Sql::join(
                     Vec\map(
                         $columns,
-                        $column ==> \Lara\Sql::identifier($column),
+                        $column ==> \Hacklar\Sql::identifier($column),
                     ),
-                    \Lara\Sql::raw(', '),
+                    \Hacklar\Sql::raw(', '),
                 ))
-                    ->then(\Lara\Sql::raw(' FROM '))
-                    ->then(\Lara\Sql::identifier($table))
+                    ->then(\Hacklar\Sql::raw(' FROM '))
+                    ->then(\Hacklar\Sql::identifier($table))
                     ->then($where);
-                if ($tx->dialect() === \Lara\Dialect::MYSQL)
-                    $sql = $sql->then(\Lara\Sql::raw(' FOR UPDATE'));
+                if ($tx->dialect() === \Hacklar\Dialect::MYSQL)
+                    $sql = $sql->then(\Hacklar\Sql::raw(' FOR UPDATE'));
                 $row = (await $tx->execute($sql))['rows'][0] ?? null;
                 if ($row is null) return false;
                 $updates = dict[];
@@ -79,16 +81,16 @@ abstract final class EncryptedColumns {
                 }
                 if (C\is_empty($updates)) return false;
                 await $tx->execute(
-                    \Lara\Sql::raw('UPDATE ')
-                        ->then(\Lara\Sql::identifier($table))
-                        ->then(\Lara\Sql::raw(' SET '))
-                        ->then(\Lara\Writes::assignments($updates))
+                    \Hacklar\Sql::raw('UPDATE ')
+                        ->then(\Hacklar\Sql::identifier($table))
+                        ->then(\Hacklar\Sql::raw(' SET '))
+                        ->then(\Hacklar\Writes::assignments($updates))
                         ->then($where),
                 );
                 return true;
             },
             1,
-            $db->dialect() === \Lara\Dialect::SQLITE,
+            $db->dialect() === \Hacklar\Dialect::SQLITE,
         );
     }
 }

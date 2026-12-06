@@ -1,8 +1,8 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace App\Models;
 use namespace HH\Lib\Vec;
-use namespace Lara;
+use namespace Hacklar;
 
 type JobPayloadFixture = shape(
     'optional' => ?Models\Users,
@@ -40,20 +40,21 @@ async function verify_job_payload(): Awaitable<void> {
         $optional = $model->optional();
         $many = $model->many();
 
-        $job = new Lara\TypedJob('welcome', $required);
+        $job = new Hacklar\TypedJob('welcome', $required);
         $entry = $job->entry($first);
         invariant(
             $entry === shape('name' => 'welcome', 'payload' => '1'),
             'Only the typed model key is stored in the queue entry',
         );
-        $composition = new Lara\JobPayload<JobPayloadFixture>(
+        $composition = new Hacklar\JobPayload<JobPayloadFixture>(
             $value ==> shape(
                 'optional' => $optional->encodeValue($value['optional']),
                 'recipients' => $many->encodeValue($value['recipients']),
             ),
             async ($source, $wire) ==> {
                 if (!($wire is dict<_, _>))
-                    throw new Lara\InvalidJobPayload('Expected a job object');
+                    throw
+                        new Hacklar\InvalidJobPayload('Expected a job object');
                 return shape(
                     'optional' => await $optional->hydrateValue(
                         $source,
@@ -107,7 +108,7 @@ async function verify_job_payload(): Awaitable<void> {
         try {
             await $optional->hydrate($db, '2');
             invariant_violation('A present optional key still needs its row');
-        } catch (Lara\JobModelMissing $missing) {
+        } catch (Hacklar\JobModelMissing $missing) {
             invariant(
                 $missing->model === 'users' && $missing->key === 2,
                 'Typed missing reference',
@@ -132,7 +133,7 @@ async function verify_job_payload(): Awaitable<void> {
 
 async function model_payload_primary(
     \Illuminate\Database\Connection $writer,
-    Lara\JobPayload<Models\Users> $payload,
+    Hacklar\JobPayload<Models\Users> $payload,
 ): Awaitable<void> {
     $reader = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
         ':memory:',
@@ -150,7 +151,7 @@ async function model_payload_primary(
                 'email' => 'replica@example.org',
             ),
         );
-        $db = new Lara\ReadWriteConnection($writer, $reader, false);
+        $db = new Hacklar\ReadWriteConnection($writer, $reader, false);
         $replicated = (await Models\Users::find($db, 1)) as nonnull;
         $restored = await $payload->hydrate($db, '1');
         invariant(
@@ -169,7 +170,7 @@ async function expect_invalid_job_payload(
 ): Awaitable<void> {
     try {
         await $operation();
-    } catch (Lara\InvalidJobPayload $_) {
+    } catch (Hacklar\InvalidJobPayload $_) {
         return;
     }
     invariant_violation('Expected invalid job payload');
@@ -229,7 +230,7 @@ async function model_payload_key_contract(
     try {
         await $text->hydrate($db, '"001"');
         invariant_violation('Expected a missing record');
-    } catch (Lara\JobModelMissing $missing) {
+    } catch (Hacklar\JobModelMissing $missing) {
         invariant(
             $missing->key === '001',
             'Generated lookup gets the exact string key',
@@ -237,7 +238,7 @@ async function model_payload_key_contract(
     }
 
     $unavailable = (
-        new Lara\JobModel<string, string>(
+        new Hacklar\JobModel<string, string>(
             'unavailable',
             $key ==> $key,
             $wire ==> $wire as string,

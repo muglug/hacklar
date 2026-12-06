@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Str, Vec};
 abstract final class RedisTokenBuckets {
@@ -101,7 +101,7 @@ if spending then
     encoded[i + 1] = decimal(credit[i])
     reply[i + 4] = credit[i]
   end
-  -- Allow for \Lara\Redis rounding its wall clock down to milliseconds.
+  -- Allow for \Hacklar\Redis rounding its wall clock down to milliseconds.
   local expiry = ceil_sum(gap, longest, 1000) + 1
   redis.call('SET', KEYS[1], cjson.encode(encoded), 'PX', decimal(expiry))
 end
@@ -109,19 +109,19 @@ return reply
 LUA;
 
     public static async function evaluate(
-        \Lara\Redis $redis,
+        \Hacklar\Redis $redis,
         string $id,
-        vec<\Lara\TokenBucketSpec> $specs,
+        vec<\Hacklar\TokenBucketSpec> $specs,
         int $now,
         bool $consume,
-    ): Awaitable<\Lara\TokenBucketDecision> {
+    ): Awaitable<\Hacklar\TokenBucketDecision> {
         $count = C\count($specs);
         invariant(
             $count > 0 && $count <= 32,
             'Invalid Redis rate bucket group',
         );
         invariant(
-            $now >= 0 && $now <= \Lara\TokenBucketMath::MAX_EXACT,
+            $now >= 0 && $now <= \Hacklar\TokenBucketMath::MAX_EXACT,
             'Invalid Redis rate bucket time',
         );
         $args = vec[
@@ -161,13 +161,13 @@ LUA;
     }
 
     public static async function clear(
-        \Lara\Redis $redis,
+        \Hacklar\Redis $redis,
         string $id,
     ): Awaitable<void> {
         await $redis->command(vec['DEL', self::key($redis, $id)]);
     }
 
-    private static function key(\Lara\Redis $redis, string $id): string {
+    private static function key(\Hacklar\Redis $redis, string $id): string {
         invariant(
             $id !== '' && Str\length($id) <= 64,
             'Invalid Redis rate bucket id',

@@ -1,4 +1,4 @@
-namespace Lara\Invalid;
+namespace Hacklar\Invalid;
 
 use type App\Views\home;
 

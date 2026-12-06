@@ -1,11 +1,11 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function scheduled_jobs_test(): Awaitable<void> {
     $now = 1704725100; // Mon Jan 8 2024, 09:45 America/New_York
-    $clock = new Lara\Clock('America/New_York', $now);
+    $clock = new Hacklar\Clock('America/New_York', $now);
     invariant($clock->now()->format('H:i') === '09:45', 'Timezone projection');
     invariant(
         $clock->today()->format('Y-m-d H:i') === '2024-01-08 00:00',
@@ -17,12 +17,13 @@ async function scheduled_jobs_test(): Awaitable<void> {
         $clock->parse('2024-02-29', 'Y-m-d')->format('m-d') === '02-29',
         'Parse leap day',
     );
-    $test = new Lara\CronExpression('*/15 9 * JAN MON-FRI', 'America/New_York');
+    $test =
+        new Hacklar\CronExpression('*/15 9 * JAN MON-FRI', 'America/New_York');
     invariant(
         $test->matches($now) && !$test->matches($now + 60),
         'Local timezone, weekday, month and step',
     );
-    $days = new Lara\CronExpression('45 14 12 * 1', 'UTC');
+    $days = new Hacklar\CronExpression('45 14 12 * 1', 'UTC');
     invariant(
         $days->matches($now) && !$days->matches($now + 86400),
         'Either restricted day can match',
@@ -35,9 +36,9 @@ async function scheduled_jobs_test(): Awaitable<void> {
             $db,
             \App\migrations(),
         );
-        $jobs = new Lara\JobQueue($db);
+        $jobs = new Hacklar\JobQueue($db);
         $jobs->register('sample', async $_ ==> {});
-        $plan = new Lara\SchedulePlan();
+        $plan = new Hacklar\SchedulePlan();
         $plan->every('skip', 1, 'sample', '', $_ ==> false);
         $plan->cron(
             'office',
@@ -61,7 +62,7 @@ async function scheduled_jobs_test(): Awaitable<void> {
             (await $plan->tick($db, $jobs, $now + 60)) === vec[],
             'Minute outside expression',
         );
-        $plan = new Lara\SchedulePlan();
+        $plan = new Hacklar\SchedulePlan();
         $calls = new \HH\Lib\Ref('');
         $console = new \Illuminate\Console\Application();
         $console->command('collect VALUE', 1, 1, async $args ==> {

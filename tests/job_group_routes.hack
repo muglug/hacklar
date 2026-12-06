@@ -1,8 +1,8 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace App\Models;
 use namespace HH\Lib\{C, SecureRandom, Vec};
-use namespace Lara;
+use namespace Hacklar;
 use type HH\Lib\Ref;
 
 const string GROUP_ORIGIN = 'group-origin';
@@ -26,7 +26,7 @@ async function group_route_tests(): Awaitable<void> {
             $db,
             \App\migrations($db->dialect()),
         );
-        $routes = new \Lara\QueueConnections('database', GROUP_ORIGIN);
+        $routes = new \Hacklar\QueueConnections('database', GROUP_ORIGIN);
         switch ($driver) {
             case 'database':
                 $routes->add(
@@ -75,7 +75,7 @@ function group_route_entry(
     string $payload,
     ?string $connection = null,
     ?string $queue = null,
-): Lara\GroupEntry {
+): Hacklar\GroupEntry {
     $entry = shape('name' => 'group.routes.record', 'payload' => $payload);
     if ($connection is nonnull) $entry['connection'] = $connection;
     if ($queue is nonnull) $entry['queue'] = $queue;
@@ -84,7 +84,7 @@ function group_route_entry(
 
 async function group_routing_contract(
     \Illuminate\Database\Connection $db,
-    \Lara\QueueConnections $routes,
+    \Hacklar\QueueConnections $routes,
 ): Awaitable<void> {
     $origin = $routes->open($db, 'database', GROUP_ORIGIN, null, true);
     $default = $routes->open($db, GROUP_MEMBER_CONNECTION, null, null, true);
@@ -97,7 +97,7 @@ async function group_routing_contract(
     );
     $seen = new Ref<vec<GroupRouteCall>>(vec[]);
     $fail = new Ref(false);
-    $missing = new Lara\TypedJob(
+    $missing = new Hacklar\TypedJob(
         'group.routes.model',
         Models\Users::jobModel()->required(),
     );
@@ -112,7 +112,7 @@ async function group_routing_contract(
                     $attempt->number,
                 );
                 if ($payload === 'retry' && $fail->value) {
-                    throw new Lara\FailJob('Intentional routed failure');
+                    throw new Hacklar\FailJob('Intentional routed failure');
                 }
             },
             $_ ==> shape('tries' => 1),
@@ -130,7 +130,7 @@ async function group_routing_contract(
 
     $groups = $origin->groups();
     $chainId = await $groups->dispatch(
-        Lara\JobGroupMode::CHAIN,
+        Hacklar\JobGroupMode::CHAIN,
         vec[
             group_route_entry('head'),
             group_route_entry('named-default', GROUP_MEMBER_CONNECTION),
@@ -230,7 +230,7 @@ async function group_routing_contract(
     $entry = $missing->entry($user);
     $entry['connection'] = GROUP_MEMBER_CONNECTION;
     $typedId = await $groups->dispatch(
-        Lara\JobGroupMode::CHAIN,
+        Hacklar\JobGroupMode::CHAIN,
         vec[$entry, group_route_entry('missing-tail')],
         group_route_entry('missing-then'),
         null,
@@ -267,16 +267,16 @@ async function group_routing_contract(
 }
 
 async function group_routed_batch_retry(
-    Lara\JobQueue $origin,
-    Lara\JobQueue $default,
-    Lara\JobQueue $explicit,
+    Hacklar\JobQueue $origin,
+    Hacklar\JobQueue $default,
+    Hacklar\JobQueue $explicit,
     Ref<vec<GroupRouteCall>> $seen,
     Ref<bool> $fail,
 ): Awaitable<void> {
     $fail->value = true;
     $groups = $origin->groups();
     $batchId = await $groups->dispatch(
-        Lara\JobGroupMode::BATCH,
+        Hacklar\JobGroupMode::BATCH,
         vec[
             group_route_entry('retry'),
             group_route_entry('sibling', 'database'),
@@ -303,7 +303,7 @@ async function group_routed_batch_retry(
         !await $default->workOne(),
         'An inherited group lane overrides the connection default',
     );
-    await expect_job_failure<Lara\FailJob>($explicit);
+    await expect_job_failure<Hacklar\FailJob>($explicit);
     $failure = (await $groups->progress($batchId)) as nonnull;
     invariant(
         $failure['finished'] &&

@@ -1,7 +1,7 @@
-namespace Lara\Testing;
+namespace Hacklar\Testing;
 
 use namespace HH\Lib\{C, Vec};
-use namespace Lara;
+use namespace Hacklar;
 type WorkflowTestOptions = shape(
     ?'at' => int,
     ?'tokens' => vec<string>,
@@ -12,10 +12,10 @@ type WorkflowTestOptions = shape(
 final class WorkflowRun implements \IAsyncDisposable {
     private function __construct(
         private \Illuminate\Database\Connection $db,
-        private \Lara\JobQueue $queue,
-        private \Lara\MemoryWorkflowDriver $driver,
-        private \Lara\Clock $clock,
-        private \Lara\WorkflowStepTrace $trace,
+        private \Hacklar\JobQueue $queue,
+        private \Hacklar\MemoryWorkflowDriver $driver,
+        private \Hacklar\Clock $clock,
+        private \Hacklar\WorkflowStepTrace $trace,
         public string $id,
     ) {}
 
@@ -23,17 +23,19 @@ final class WorkflowRun implements \IAsyncDisposable {
     public static async function start(
         string $name,
         string $payload,
-        (function(\Lara\JobQueue): void) $register,
-        \Lara\Testing\WorkflowTestOptions $options = shape(),
-    ): Awaitable<\Lara\Testing\WorkflowRun> {
-        $clock = new \Lara\Clock('UTC', $options['at'] ?? \time());
-        $driver = new \Lara\MemoryWorkflowDriver($clock);
+        (function(\Hacklar\JobQueue): void) $register,
+        \Hacklar\Testing\WorkflowTestOptions $options = shape(),
+    ): Awaitable<\Hacklar\Testing\WorkflowRun> {
+        $clock = new \Hacklar\Clock('UTC', $options['at'] ?? \time());
+        $driver = new \Hacklar\MemoryWorkflowDriver($clock);
         $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
             ':memory:',
         );
         try {
-            $queue =
-                (new \Lara\JobQueue($db))->withWorkflowDriver($driver, 'test');
+            $queue = (new \Hacklar\JobQueue($db))->withWorkflowDriver(
+                $driver,
+                'test',
+            );
             $register($queue);
             $id = await $queue->startWorkflow(
                 $name,
@@ -44,7 +46,8 @@ final class WorkflowRun implements \IAsyncDisposable {
                 null,
                 $options['tokens'] ?? vec[],
             );
-            $trace = new \Lara\WorkflowStepTrace($options['steps'] ?? dict[]);
+            $trace =
+                new \Hacklar\WorkflowStepTrace($options['steps'] ?? dict[]);
             $driver->traceSteps($id, $trace);
             await $queue->advanceWorkflow($id);
             return new self($db, $queue, $driver, $clock, $trace, $id);
@@ -66,14 +69,14 @@ final class WorkflowRun implements \IAsyncDisposable {
         string $token,
         string $value,
         ?string $requestKey = null,
-    ): Awaitable<\Lara\WorkflowTokenResume> {
+    ): Awaitable<\Hacklar\WorkflowTokenResume> {
         $result = await $this->queue
             ->resumeWorkflow($token, $value, $requestKey, $this->id);
         if ($result['run_id'] === $this->id) await $this->advance();
         return $result;
     }
 
-    public async function snapshot(): Awaitable<\Lara\DriverRun> {
+    public async function snapshot(): Awaitable<\Hacklar\DriverRun> {
         $run = await $this->driver->find($this->id);
         invariant($run is nonnull, 'Test workflow %s is missing', $this->id);
         return $run;
@@ -110,7 +113,7 @@ final class WorkflowRun implements \IAsyncDisposable {
 
     public function steps(
         ?string $name = null,
-    ): vec<\Lara\WorkflowStepSnapshot> {
+    ): vec<\Hacklar\WorkflowStepSnapshot> {
         $steps = $this->trace->snapshots();
         return $name is null
             ? $steps

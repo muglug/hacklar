@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace Facebook\XHP\Core;
 use type Facebook\XHP\HTML\{link, script};
@@ -12,7 +12,7 @@ type ViteChunk = shape(
 );
 
 type ViteBuild = shape(
-    'entries' => dict<string, \Lara\ViteChunk>,
+    'entries' => dict<string, \Hacklar\ViteChunk>,
     'files' => keyset<string>,
     'integrity' => dict<string, string>,
     'version' => string,

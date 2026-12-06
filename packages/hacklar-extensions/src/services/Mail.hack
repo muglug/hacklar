@@ -1,8 +1,8 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Dict, Regex, SecureRandom, Str};
-interface Mailer extends \Lara\NotificationChannel {
-    public function deliver(\Lara\MailMessage $message): Awaitable<void>;
+interface Mailer extends \Hacklar\NotificationChannel {
+    public function deliver(\Hacklar\MailMessage $message): Awaitable<void>;
 }
 
 type MailAttachment = shape(
@@ -15,7 +15,7 @@ type MailAttachment = shape(
 case type ResendTemplateValue = string | int | float;
 type ResendTemplate = shape(
     'id' => string,
-    ?'variables' => dict<string, \Lara\ResendTemplateValue>,
+    ?'variables' => dict<string, \Hacklar\ResendTemplateValue>,
 );
 
 type MailMessage = shape(
@@ -27,13 +27,13 @@ type MailMessage = shape(
     ?'cc' => vec<string>,
     ?'bcc' => vec<string>,
     ?'reply_to' => vec<string>,
-    ?'attachments' => vec<\Lara\MailAttachment>,
+    ?'attachments' => vec<\Hacklar\MailAttachment>,
     ?'headers' => dict<string, string>,
     ?'tags' => dict<string, string>,
-    ?'resend_template' => \Lara\ResendTemplate,
+    ?'resend_template' => \Hacklar\ResendTemplate,
 );
 
-abstract class MessageMailer implements \Lara\Mailer {
+abstract class MessageMailer implements \Hacklar\Mailer {
     public function send(
         string $recipient,
         string $subject,
@@ -48,10 +48,12 @@ abstract class MessageMailer implements \Lara\Mailer {
         );
     }
     abstract public function deliver(
-        \Lara\MailMessage $message,
+        \Hacklar\MailMessage $message,
     ): Awaitable<void>;
 
-    public static function validateMetadata(\Lara\MailMessage $message): void {
+    public static function validateMetadata(
+        \Hacklar\MailMessage $message,
+    ): void {
         $from = $message['from'] ?? null;
         invariant(
             $from is null ||
@@ -109,7 +111,7 @@ abstract class MessageMailer implements \Lara\Mailer {
     }
 
     private static function validateTemplate(
-        \Lara\ResendTemplate $template,
+        \Hacklar\ResendTemplate $template,
     ): void {
         invariant(
             Str\trim($template['id']) !== '' &&
@@ -140,7 +142,7 @@ abstract class MessageMailer implements \Lara\Mailer {
     }
 
     protected static function payload(
-        \Lara\MailMessage $message,
+        \Hacklar\MailMessage $message,
     ): dict<string, mixed> {
         self::validateMetadata($message);
         $payload = dict[
@@ -172,12 +174,14 @@ abstract class MessageMailer implements \Lara\Mailer {
     }
 }
 
-final class FileMailer extends \Lara\MessageMailer {
+final class FileMailer extends \Hacklar\MessageMailer {
     public function __construct(
         private \Illuminate\Filesystem\LocalFilesystemAdapter $disk,
     ) {}
     <<__Override>>
-    public async function deliver(\Lara\MailMessage $message): Awaitable<void> {
+    public async function deliver(
+        \Hacklar\MailMessage $message,
+    ): Awaitable<void> {
         $payload = self::payload($message);
         $template = $message['resend_template'] ?? null;
         if ($template is nonnull) $payload['resend_template'] = $template;
@@ -187,14 +191,16 @@ final class FileMailer extends \Lara\MessageMailer {
     }
 }
 
-final class ResendMailer extends \Lara\MessageMailer {
+final class ResendMailer extends \Hacklar\MessageMailer {
     public function __construct(
-        private \Lara\HttpClient $http,
+        private \Hacklar\HttpClient $http,
         private string $key,
         private string $from,
     ) {}
     <<__Override>>
-    public async function deliver(\Lara\MailMessage $message): Awaitable<void> {
+    public async function deliver(
+        \Hacklar\MailMessage $message,
+    ): Awaitable<void> {
         $payload = self::payload($message);
         $from = $message['from'] ?? $this->from;
         $template = $message['resend_template'] ?? null;
@@ -232,14 +238,16 @@ final class ResendMailer extends \Lara\MessageMailer {
     }
 }
 
-final class SesMailer extends \Lara\MessageMailer {
+final class SesMailer extends \Hacklar\MessageMailer {
     public function __construct(
-        private \Lara\HttpClient $http,
+        private \Hacklar\HttpClient $http,
         private string $endpoint,
         private string $from,
     ) {}
     <<__Override>>
-    public async function deliver(\Lara\MailMessage $message): Awaitable<void> {
+    public async function deliver(
+        \Hacklar\MailMessage $message,
+    ): Awaitable<void> {
         self::validateMetadata($message);
         invariant(
             ($message['resend_template'] ?? null) is null,
@@ -310,12 +318,14 @@ final class SesMailer extends \Lara\MessageMailer {
     }
 }
 
-final class FailoverMailer extends \Lara\MessageMailer {
-    public function __construct(private vec<\Lara\Mailer> $mailers) {
+final class FailoverMailer extends \Hacklar\MessageMailer {
+    public function __construct(private vec<\Hacklar\Mailer> $mailers) {
         invariant(!C\is_empty($mailers), 'At least one transport is required');
     }
     <<__Override>>
-    public async function deliver(\Lara\MailMessage $message): Awaitable<void> {
+    public async function deliver(
+        \Hacklar\MailMessage $message,
+    ): Awaitable<void> {
         foreach ($this->mailers as $i => $mailer) {
             try {
                 await $mailer->deliver($message);

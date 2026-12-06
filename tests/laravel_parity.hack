@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\C;
 use namespace Illuminate\{
@@ -305,11 +305,11 @@ async function application_builder_parity(): Awaitable<void> {
 async function route_objects_parity(): Awaitable<void> {
     $stackRouter = new Routing\Router();
     $definition = $stackRouter->named(
-        \Lara\Method::GET,
+        \Hacklar\Method::GET,
         'stacked',
         '/stacked',
         async $_ ==> new Http\Response(200, 'action'),
-        vec[async (Http\Request $request, \Lara\Handler $next) ==> {
+        vec[async (Http\Request $request, \Hacklar\Handler $next) ==> {
             $response = await $next($request);
             $response->headers['X-Stack'] = 'applied';
             return $response;
@@ -330,7 +330,7 @@ async function route_objects_parity(): Awaitable<void> {
     $router->group(
         '/items',
         'items.',
-        vec[async (Http\Request $request, \Lara\Handler $next) ==> {
+        vec[async (Http\Request $request, \Hacklar\Handler $next) ==> {
             $route = $request->route() as nonnull;
             $item = $route->originalParameter('item', 'missing') as nonnull;
             $route->setParameter('item', 'bound-'.$item);
@@ -351,7 +351,8 @@ async function route_objects_parity(): Awaitable<void> {
     $router->where('items.show', 'item', $item ==> $item !== 'excluded');
     $definition = $router->getRoutes()[0];
     invariant(
-        $definition->methods() === vec[\Lara\Method::GET, \Lara\Method::HEAD] &&
+        $definition->methods() ===
+            vec[\Hacklar\Method::GET, \Hacklar\Method::HEAD] &&
             $definition->uri() === '/items/{item}' &&
             $definition->getName() === 'items.show' &&
             C\count($definition->gatherMiddleware()) === 1 &&
@@ -437,7 +438,7 @@ async function laravel_parity_tests(): Awaitable<void> {
     $router = new Routing\Router();
     $router->get('/users/create', async $_ ==> new Http\Response(200, 'get'));
     $router->addRoute(
-        \Lara\Method::POST,
+        \Hacklar\Method::POST,
         '/users/{id}',
         async $r ==>
             new Http\Response(201, $r->route()?->originalParameter('id') ?? ''),
@@ -607,8 +608,8 @@ async function laravel_parity_tests(): Awaitable<void> {
             'Database increments do not create missing keys',
         );
 
-        $jobs = new \Lara\JobQueue($db);
-        $job = new \Lara\TypedJob(
+        $jobs = new \Hacklar\JobQueue($db);
+        $job = new \Hacklar\TypedJob(
             'parity.missing',
             \App\Models\Users::jobModel()->required(),
         );
@@ -624,12 +625,12 @@ async function laravel_parity_tests(): Awaitable<void> {
             ))),
         );
         invariant(
-            $attempt['status'] === \Lara\JobAttemptStatus::FAILED,
+            $attempt['status'] === \Hacklar\JobAttemptStatus::FAILED,
             'Missing queued models fail by default',
         );
 
-        $clock = new \Lara\Clock('UTC', 119);
-        $limiter = new \Lara\RateLimiter($db, $clock);
+        $clock = new \Hacklar\Clock('UTC', 119);
+        $limiter = new \Hacklar\RateLimiter($db, $clock);
         $first = await $limiter->hit('parity.window', 1, 60);
         $clock->advance(1);
         $second = await $limiter->hit('parity.window', 1, 60);
@@ -697,7 +698,7 @@ async function laravel_parity_tests(): Awaitable<void> {
         );
 
         $count = new \HH\Lib\Ref(0);
-        $schedule = new \Lara\SchedulePlan();
+        $schedule = new \Hacklar\SchedulePlan();
         $schedule->call('default', 60, async () ==> {
             $count->value++;
         });
@@ -707,7 +708,7 @@ async function laravel_parity_tests(): Awaitable<void> {
             $count->value === 2,
             'Separate scheduler invocations run by default',
         );
-        $single = new \Lara\SchedulePlan();
+        $single = new \Hacklar\SchedulePlan();
         $single->call(
             'single',
             60,

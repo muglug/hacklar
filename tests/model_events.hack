@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace App\Models;
-use namespace Lara;
+use namespace Hacklar;
 use type HH\Lib\Ref;
 use type Illuminate\Database\Connection;
 use type Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -15,7 +15,7 @@ final class EventUser extends Models\Users {
     protected async function fireModelEvent(
         string $event,
         bool $halt = true,
-    ): Awaitable<Lara\EventDecision> {
+    ): Awaitable<Hacklar\EventDecision> {
         $this->hooks[] = $event;
         return await parent::fireModelEvent($event, $halt);
     }
@@ -34,15 +34,29 @@ class DeclaredObserverUser extends Models\Users {
 <<ObservedBy(ChildUserObserver::class, OtherUserObserver::class)>>
 final class ChildObservedUser extends DeclaredObserverUser {}
 
-final class ParentUserObserver implements Lara\ModelObserverProvider {
+final class ParentUserObserver implements Hacklar\ModelObserverProvider {
     public static int $registrations = 0;
 
-    public static function registration(): Lara\ModelObserverRegistration {
+    public static function registration(): Hacklar\ModelObserverRegistration {
         self::$registrations++;
-        return Lara\ModelObserverRegistration::forModel<DeclaredObserverUser>(
+        return
+            Hacklar\ModelObserverRegistration::forModel<DeclaredObserverUser>(
+                dict[
+                    'saving' => (DeclaredObserverUser $model) ==> {
+                        $model->trace[] = 'parent';
+                        return null;
+                    },
+                ],
+            );
+    }
+}
+
+final class ChildUserObserver implements Hacklar\ModelObserverProvider {
+    public static function registration(): Hacklar\ModelObserverRegistration {
+        return Hacklar\ModelObserverRegistration::forModel<ChildObservedUser>(
             dict[
-                'saving' => (DeclaredObserverUser $model) ==> {
-                    $model->trace[] = 'parent';
+                'saving' => (ChildObservedUser $model) ==> {
+                    $model->trace[] = 'child';
                     return null;
                 },
             ],
@@ -50,41 +64,34 @@ final class ParentUserObserver implements Lara\ModelObserverProvider {
     }
 }
 
-final class ChildUserObserver implements Lara\ModelObserverProvider {
-    public static function registration(): Lara\ModelObserverRegistration {
-        return Lara\ModelObserverRegistration::forModel<ChildObservedUser>(dict[
-            'saving' => (ChildObservedUser $model) ==> {
-                $model->trace[] = 'child';
-                return null;
-            },
-        ]);
-    }
-}
-
-final class OtherUserObserver implements Lara\ModelObserverProvider {
-    public static function registration(): Lara\ModelObserverRegistration {
-        return Lara\ModelObserverRegistration::forModel<ChildObservedUser>(dict[
-            'saving' => (ChildObservedUser $model) ==> {
-                $model->trace[] = 'other';
-                return null;
-            },
-        ]);
+final class OtherUserObserver implements Hacklar\ModelObserverProvider {
+    public static function registration(): Hacklar\ModelObserverRegistration {
+        return Hacklar\ModelObserverRegistration::forModel<ChildObservedUser>(
+            dict[
+                'saving' => (ChildObservedUser $model) ==> {
+                    $model->trace[] = 'other';
+                    return null;
+                },
+            ],
+        );
     }
 }
 
 <<ObservedBy(RetryUserObserver::class)>>
 final class RetriedObservedUser extends DeclaredObserverUser {}
 
-final class RetryUserObserver implements Lara\ModelObserverProvider {
+final class RetryUserObserver implements Hacklar\ModelObserverProvider {
     public static bool $wrongModel = true;
 
-    public static function registration(): Lara\ModelObserverRegistration {
+    public static function registration(): Hacklar\ModelObserverRegistration {
         if (self::$wrongModel) {
-            return Lara\ModelObserverRegistration::forModel<Models\Posts>(dict[
-                'saving' => $_ ==> null,
-            ]);
+            return Hacklar\ModelObserverRegistration::forModel<Models\Posts>(
+                dict[
+                    'saving' => $_ ==> null,
+                ],
+            );
         }
-        return Lara\ModelObserverRegistration::forModel<RetriedObservedUser>(
+        return Hacklar\ModelObserverRegistration::forModel<RetriedObservedUser>(
             dict[
                 'saving' => (RetriedObservedUser $model) ==> {
                     $model->trace[] = 'retried';
@@ -104,19 +111,19 @@ final class SavedUserEvent {
 }
 
 final class DispatchedEventUser extends Models\Users {
-    private static dict<string, Lara\ModelEventDispatch<Models\Users>> $events =
-        dict[];
+    private static dict<string, Hacklar\ModelEventDispatch<Models\Users>>
+        $events = dict[];
 
     public static function configureEvents(
         Dispatcher<SavingUserEvent> $saving,
         Dispatcher<SavedUserEvent> $saved,
     ): void {
         self::$events = dict[
-            'saving' => Lara\ModelEventDispatch::using<
+            'saving' => Hacklar\ModelEventDispatch::using<
                 Models\Users,
                 SavingUserEvent,
             >($saving, $model ==> new SavingUserEvent($model)),
-            'saved' => Lara\ModelEventDispatch::using<
+            'saved' => Hacklar\ModelEventDispatch::using<
                 Models\Users,
                 SavedUserEvent,
             >($saved, $model ==> new SavedUserEvent($model)),
@@ -125,7 +132,7 @@ final class DispatchedEventUser extends Models\Users {
 
     <<__Override>>
     protected static function customModelEvents(
-    ): dict<string, Lara\ModelEventDispatch<Models\Users>> {
+    ): dict<string, Hacklar\ModelEventDispatch<Models\Users>> {
         return self::$events;
     }
 }
@@ -140,7 +147,7 @@ async function model_event_tests(): Awaitable<void> {
             )
     );
     try {
-        await $db->execute(Lara\Sql::raw(
+        await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, name VARCHAR(120) NOT NULL, email VARCHAR(255) NOT NULL, bio TEXT, score INTEGER NOT NULL DEFAULT 0)',
         ));
         await model_event_lifecycle($db);
@@ -179,7 +186,7 @@ async function declared_model_observers(Connection $db): Awaitable<void> {
         return null;
     });
     ChildObservedUser::observe(
-        Lara\ModelObserverRegistration::forModel<ChildObservedUser>(dict[
+        Hacklar\ModelObserverRegistration::forModel<ChildObservedUser>(dict[
             'saving' => (ChildObservedUser $model) ==> {
                 $model->trace[] = 'registered';
                 return null;
@@ -246,8 +253,8 @@ async function declared_model_observers(Connection $db): Awaitable<void> {
 async function custom_model_events(Connection $db): Awaitable<void> {
     $saving = new Dispatcher<SavingUserEvent>();
     $saved = new Dispatcher<SavedUserEvent>();
-    $before = new Ref<?Lara\EventDecision>(null);
-    $after = new Ref<?Lara\EventDecision>(null);
+    $before = new Ref<?Hacklar\EventDecision>(null);
+    $after = new Ref<?Hacklar\EventDecision>(null);
     $trace = new Ref<vec<string>>(vec[]);
     $user = new DispatchedEventUser($db, shape(
         'id' => 4,
@@ -298,7 +305,7 @@ async function custom_model_events(Connection $db): Awaitable<void> {
         'Custom listeners run before named listeners and null allows fallback',
     );
     $trace->value = vec[];
-    $before->value = Lara\EventDecision::veto();
+    $before->value = Hacklar\EventDecision::veto();
     $vetoed = await $user->update(shape('name' => 'Vetoed'));
     $persisted = await Models\Users::findOrFail($db, 4);
     invariant(
@@ -308,8 +315,8 @@ async function custom_model_events(Connection $db): Awaitable<void> {
         'A typed custom veto prevents the write and skips the named event',
     );
     $trace->value = vec[];
-    $before->value = Lara\EventDecision::allow();
-    $after->value = Lara\EventDecision::veto();
+    $before->value = Hacklar\EventDecision::allow();
+    $after->value = Hacklar\EventDecision::veto();
     $written = await $user->update(shape('name' => 'Accepted'));
     invariant(
         $written &&
@@ -319,7 +326,7 @@ async function custom_model_events(Connection $db): Awaitable<void> {
         'A veto on a notification stops its custom listeners and permits named fallback',
     );
     $trace->value = vec[];
-    $after->value = Lara\EventDecision::allow();
+    $after->value = Hacklar\EventDecision::allow();
     $quiet = await $user->saveQuietly();
     invariant(
         $quiet && $trace->value === vec[],
@@ -376,7 +383,7 @@ async function dispatcher_event_decisions(): Awaitable<void> {
     $events->listen(async $event ==> {
         $trace->value[] = $event;
     });
-    $events->listenForResponse(async $_ ==> Lara\EventDecision::veto());
+    $events->listenForResponse(async $_ ==> Hacklar\EventDecision::veto());
     $events->listen(async $_ ==> {
         $trace->value[] = 'skipped';
     });
@@ -388,7 +395,7 @@ async function dispatcher_event_decisions(): Awaitable<void> {
     invariant(
         $fakeResponses === vec[] &&
             $fakeDecision is null &&
-            $decision is Lara\EventDecision &&
+            $decision is Hacklar\EventDecision &&
             $decision->isVeto() &&
             $responses === vec[null] &&
             $trace->value === vec['ordinary', 'ordinary'] &&
@@ -398,13 +405,13 @@ async function dispatcher_event_decisions(): Awaitable<void> {
     );
 }
 
-async function model_event_lifecycle(Lara\Executor $db): Awaitable<void> {
+async function model_event_lifecycle(Hacklar\Executor $db): Awaitable<void> {
     $events = new Ref<vec<(string, string)>>(vec[]);
     $record = (string $event) ==> (Models\Users $model) ==> {
         $events->value[] = tuple($event, \spl_object_hash($model) as string);
         return null;
     };
-    $decision = new Ref<?Lara\EventDecision>(null);
+    $decision = new Ref<?Hacklar\EventDecision>(null);
     EventUser::observe(vec[
         dict[
             'saving' => $record('saving'),
@@ -420,7 +427,7 @@ async function model_event_lifecycle(Lara\Executor $db): Awaitable<void> {
     EventUser::updating($record('third updating'));
     EventUser::updated($model ==> {
         $record('updated')($model);
-        return Lara\EventDecision::veto();
+        return Hacklar\EventDecision::veto();
     });
     EventUser::updated($record('second updated'));
     EventUser::saved($record('saved'));
@@ -466,7 +473,7 @@ async function model_event_lifecycle(Lara\Executor $db): Awaitable<void> {
     );
 
     $events->value = vec[];
-    $decision->value = Lara\EventDecision::veto();
+    $decision->value = Hacklar\EventDecision::veto();
     $denied = await $user->update(shape('name' => 'Vetoed'));
     $persisted = (await Models\Users::find($db, 1)) as nonnull;
     invariant(
@@ -482,7 +489,7 @@ async function model_event_lifecycle(Lara\Executor $db): Awaitable<void> {
     );
 
     $events->value = vec[];
-    $decision->value = Lara\EventDecision::allow();
+    $decision->value = Hacklar\EventDecision::allow();
     $updated = await $user->update(shape('name' => 'Accepted'));
     invariant(
         $updated &&
@@ -552,15 +559,15 @@ async function model_event_lifecycle(Lara\Executor $db): Awaitable<void> {
     );
 }
 
-async function model_event_quiet(Lara\Executor $db): Awaitable<void> {
+async function model_event_quiet(Hacklar\Executor $db): Awaitable<void> {
     $count = new Ref(0);
     EventUser::observe(dict[
         'retrieved' => $_model ==> {
             $count->value++;
             return null;
         },
-        'saving' => $_model ==> Lara\EventDecision::veto(),
-        'deleting' => $_model ==> Lara\EventDecision::veto(),
+        'saving' => $_model ==> Hacklar\EventDecision::veto(),
+        'deleting' => $_model ==> Hacklar\EventDecision::veto(),
     ]);
     $user = new EventUser($db, shape(
         'id' => 3,
@@ -610,8 +617,8 @@ async function model_event_quiet(Lara\Executor $db): Awaitable<void> {
     );
 }
 
-async function model_event_soft_deletes(Lara\Executor $db): Awaitable<void> {
-    await $db->execute(Lara\Sql::raw(
+async function model_event_soft_deletes(Hacklar\Executor $db): Awaitable<void> {
+    await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE soft_delete_records (id BIGINT PRIMARY KEY, name VARCHAR(120) NOT NULL, archived_at DATETIME NULL, updated_at DATETIME NULL)',
     ));
     $events = new Ref<vec<string>>(vec[]);
@@ -622,7 +629,7 @@ async function model_event_soft_deletes(Lara\Executor $db): Awaitable<void> {
     });
     Models\SoftDeleteRecord::restoring($record ==> {
         if ($record->trashed()) $events->value[] = 'restoring';
-        return $allow->value ? null : Lara\EventDecision::veto();
+        return $allow->value ? null : Hacklar\EventDecision::veto();
     });
     Models\SoftDeleteRecord::restored($record ==> {
         if (!$record->trashed()) $events->value[] = 'restored';
@@ -630,7 +637,7 @@ async function model_event_soft_deletes(Lara\Executor $db): Awaitable<void> {
     });
     Models\SoftDeleteRecord::forceDeleting($record ==> {
         if ($record->exists) $events->value[] = 'forceDeleting';
-        return $allow->value ? null : Lara\EventDecision::veto();
+        return $allow->value ? null : Hacklar\EventDecision::veto();
     });
     Models\SoftDeleteRecord::forceDeleted($record ==> {
         if (!$record->exists) $events->value[] = 'forceDeleted';

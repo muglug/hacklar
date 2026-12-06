@@ -1,11 +1,11 @@
-namespace Lara;
+namespace Hacklar;
 interface Executor {
-    public function dialect(): \Lara\Dialect;
-    public function execute(\Lara\Sql $sql): Awaitable<\Lara\QueryResult>;
+    public function dialect(): \Hacklar\Dialect;
+    public function execute(\Hacklar\Sql $sql): Awaitable<\Hacklar\QueryResult>;
 }
 
-interface ReadExecutor extends \Lara\Executor {
-    public function select(\Lara\Sql $sql): Awaitable<\Lara\QueryResult>;
+interface ReadExecutor extends \Hacklar\Executor {
+    public function select(\Hacklar\Sql $sql): Awaitable<\Hacklar\QueryResult>;
 }
 
 interface TransactionAwareExecutor extends Executor {

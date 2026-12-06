@@ -11,7 +11,7 @@ trait SoftDeletes<TFields, TInsert, TUpdate, TModel> {
 
     abstract protected static function newSoftDeletingScope(
     ): SoftDeletingScope<TFields, TModel>;
-    abstract protected function setKeysForSaveQuery(): \Lara\Sql;
+    abstract protected function setKeysForSaveQuery(): \Hacklar\Sql;
     abstract public function newModelQuery(): Builder<TFields, TModel>;
 
     <<__NeedsConcrete>>
@@ -64,7 +64,7 @@ trait SoftDeletes<TFields, TInsert, TUpdate, TModel> {
                 'Stored row omitted %s',
                 $column,
             );
-            $value = \Lara\Value::scalar($stored[$column]);
+            $value = \Hacklar\Value::scalar($stored[$column]);
             $this->setRawAttribute($column, $value);
             $columns[$column] = $value;
         }
@@ -72,7 +72,7 @@ trait SoftDeletes<TFields, TInsert, TUpdate, TModel> {
         await $this->dispatchModelEvent('trashed', false);
     }
 
-    protected function softDeleteColumns(): dict<string, \Lara\Scalar> {
+    protected function softDeleteColumns(): dict<string, \Hacklar\Scalar> {
         $time = $this->freshTimestampString();
         $columns = dict[$this->getDeletedAtColumn() => $time];
         $updated = $this->getUpdatedAtColumn();

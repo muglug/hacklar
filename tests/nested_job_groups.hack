@@ -1,8 +1,8 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace App\Models;
 use namespace HH\Lib\{C, SecureRandom, Vec};
-use namespace Lara;
+use namespace Hacklar;
 use type HH\Lib\Ref;
 
 const string NESTED_ORIGIN = 'nested-origin';
@@ -12,17 +12,17 @@ const string NESTED_CALLBACKS = 'nested-callbacks';
 final class NestedGroupRollback extends \RuntimeException {}
 
 final class NestedGroupFixture {
-    public Lara\JobQueue $origin;
-    public Lara\JobQueue $members;
-    public Lara\JobQueue $callbacks;
-    public vec<(string, Lara\JobAttempt)> $calls = vec[];
+    public Hacklar\JobQueue $origin;
+    public Hacklar\JobQueue $members;
+    public Hacklar\JobQueue $callbacks;
+    public vec<(string, Hacklar\JobAttempt)> $calls = vec[];
     public keyset<string> $fail = keyset[];
-    public dict<string, Lara\ManagedJobHandler> $effects = dict[];
-    public dict<string, Lara\JobOptions> $policy = dict[];
-    public Lara\TypedJob<Models\Users> $missing;
+    public dict<string, Hacklar\ManagedJobHandler> $effects = dict[];
+    public dict<string, Hacklar\JobOptions> $policy = dict[];
+    public Hacklar\TypedJob<Models\Users> $missing;
 
     public function __construct(\Illuminate\Database\Connection $db) {
-        $registry = new \Lara\QueueConnections('database', NESTED_ORIGIN);
+        $registry = new \Hacklar\QueueConnections('database', NESTED_ORIGIN);
         $connection = nested_member_connection();
         switch ($connection) {
             case 'database':
@@ -58,7 +58,7 @@ final class NestedGroupFixture {
             $registry->open($db, $connection, NESTED_MEMBERS, null, true);
         $this->callbacks =
             $registry->open($db, null, NESTED_CALLBACKS, null, true);
-        $this->missing = new Lara\TypedJob(
+        $this->missing = new Hacklar\TypedJob(
             'nested.model',
             Models\Users::jobModel()->required(),
         );
@@ -70,7 +70,7 @@ final class NestedGroupFixture {
                 async ($attempt, $value) ==> {
                     $this->calls[] = tuple($value, $attempt);
                     if (C\contains($this->fail, $value)) {
-                        throw new Lara\FailJob(
+                        throw new Hacklar\FailJob(
                             'Intentional nested member failure',
                         );
                     }
@@ -101,7 +101,7 @@ function nested_member_connection(): string {
     return \App\setting('LARA_NESTED_MEMBER_TRANSPORT', 'database');
 }
 
-function nested_entry(string $value, string $lane): Lara\GroupEntry {
+function nested_entry(string $value, string $lane): Hacklar\GroupEntry {
     return shape(
         'name' => 'nested.record',
         'payload' => $value,
@@ -111,12 +111,12 @@ function nested_entry(string $value, string $lane): Lara\GroupEntry {
     );
 }
 
-function nested_job(string $value, string $lane): Lara\GroupStep {
+function nested_job(string $value, string $lane): Hacklar\GroupStep {
     return shape('job' => nested_entry($value, $lane));
 }
 
 async function nested_child_id(
-    Lara\JobGroups $groups,
+    Hacklar\JobGroups $groups,
     string $parent,
     int $slot,
 ): Awaitable<string> {
@@ -167,8 +167,10 @@ async function nested_job_group_tests(): Awaitable<void> {
 async function routed_workflow_token(
     NestedGroupFixture $queue,
 ): Awaitable<void> {
-    $receive = (Lara\Workflow $workflow, string $token): Awaitable<?string> ==>
-        $workflow->waitForToken($token);
+    $receive = (
+        Hacklar\Workflow $workflow,
+        string $token,
+    ): Awaitable<?string> ==> $workflow->waitForToken($token);
     $queue->origin->workflowResult('nested.token', $receive);
     $queue->members->workflowResult('nested.token', $receive);
     await complete_routed_workflow($queue, 'nested.token.member');
@@ -186,7 +188,7 @@ async function routed_workflow_token(
     } finally {
         await $state->close();
     }
-    $driver = new Lara\MemoryWorkflowDriver();
+    $driver = new Hacklar\MemoryWorkflowDriver();
     $queue->origin->withWorkflowDriver($driver, 'matrix-memory');
     $queue->members->withWorkflowDriver($driver, 'matrix-memory');
     await complete_routed_workflow($queue, 'nested.token.memory');
@@ -208,7 +210,7 @@ async function complete_routed_workflow(
     $message = await $queue->origin
         ->resumeWorkflow($token, 'member route resume');
     invariant(
-        $message['status'] === Lara\WorkflowResumeStatus::DUE,
+        $message['status'] === Hacklar\WorkflowResumeStatus::DUE,
         'A global resume matches the existing wait',
     );
     invariant(
@@ -232,13 +234,13 @@ async function nested_group_rollback(
     NestedGroupFixture $queue,
 ): Awaitable<void> {
     $groups = $queue->origin->groups();
-    $batch = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $batch = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[nested_job('never', NESTED_MEMBERS)],
         nested_entry('never callback', NESTED_CALLBACKS),
     );
-    $chain = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::CHAIN,
+    $chain = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::CHAIN,
         vec[shape('group' => $batch), nested_job('never tail', NESTED_ORIGIN)],
     );
     $rolled = new Ref<?string>(null);
@@ -255,8 +257,8 @@ async function nested_group_rollback(
         'Rollback removes the root progress row',
     );
     $children = await $db->execute(
-        Lara\Sql::raw('SELECT id FROM lara_job_groups WHERE graph_root = ')
-            ->then(Lara\Sql::value($id)),
+        Hacklar\Sql::raw('SELECT id FROM lara_job_groups WHERE graph_root = ')
+            ->then(Hacklar\Sql::value($id)),
     );
     invariant(
         $children['rows'] === vec[],
@@ -279,25 +281,25 @@ async function nested_group_rollback(
 async function recursive_nested_group(
     NestedGroupFixture $queue,
 ): Awaitable<void> {
-    $inner = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $inner = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[
             nested_job('bb1', NESTED_ORIGIN),
             nested_job('bb2', NESTED_MEMBERS),
         ],
         nested_entry('inner then', NESTED_CALLBACKS),
     );
-    $branch = new Lara\JobGroupPlan(Lara\JobGroupMode::CHAIN, vec[
+    $branch = new Hacklar\JobGroupPlan(Hacklar\JobGroupMode::CHAIN, vec[
         nested_job('bc1', NESTED_MEMBERS),
         shape('group' => $inner),
         nested_job('bc2', NESTED_MEMBERS),
     ]);
-    $outer = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $outer = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[nested_job('b1', NESTED_ORIGIN), shape('group' => $branch)],
         nested_entry('outer then', NESTED_CALLBACKS),
     );
-    $root = new Lara\JobGroupPlan(Lara\JobGroupMode::CHAIN, vec[
+    $root = new Hacklar\JobGroupPlan(Hacklar\JobGroupMode::CHAIN, vec[
         nested_job('c1', NESTED_ORIGIN),
         shape('group' => $outer),
         nested_job('c2', NESTED_ORIGIN),
@@ -327,7 +329,7 @@ async function recursive_nested_group(
             $branchChildren,
             $child ==> tuple($child['id'], $child['position'], $child['mode']),
         ) ===
-            vec[tuple($innerId, 1, Lara\JobGroupMode::BATCH)],
+            vec[tuple($innerId, 1, Hacklar\JobGroupMode::BATCH)],
         'Child inspection reports direct structural steps and their modes',
     );
     invariant(
@@ -422,8 +424,8 @@ async function nested_group_terminal(
 ): Awaitable<void> {
     $queue->calls = vec[];
     $queue->fail = keyset['bad member'];
-    $child = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $child = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[
             nested_job('bad member', NESTED_MEMBERS),
             nested_job('sibling', NESTED_ORIGIN),
@@ -435,8 +437,8 @@ async function nested_group_terminal(
             'finally' => vec[nested_entry('batch finally', NESTED_CALLBACKS)],
         ),
     );
-    $root = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::CHAIN,
+    $root = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::CHAIN,
         vec[shape('group' => $child), nested_job('grand tail', NESTED_ORIGIN)],
         null,
         shape('catch' => vec[nested_entry('chain catch', NESTED_CALLBACKS)]),
@@ -444,7 +446,7 @@ async function nested_group_terminal(
     $groups = $queue->origin->groups();
     $id = await $groups->dispatchPlan($root);
     $childId = await nested_child_id($groups, $id, 0);
-    await expect_job_failure<Lara\FailJob>($queue->members);
+    await expect_job_failure<Hacklar\FailJob>($queue->members);
     // The origin has a sibling delivery. Cancellation may eagerly drop its row or
     // leave a stale delivery for the worker to acknowledge.
     $ran = await $queue->origin->workOne();
@@ -553,16 +555,16 @@ async function nested_group_callback_failure(
 ): Awaitable<void> {
     $queue->calls = vec[];
     $queue->fail = keyset['failed callback'];
-    $batch = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $batch = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[nested_job('callback member', NESTED_MEMBERS)],
         nested_entry('failed callback', NESTED_CALLBACKS),
         shape(
             'finally' => vec[nested_entry('next callback', NESTED_CALLBACKS)],
         ),
     );
-    $chain = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::CHAIN,
+    $chain = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::CHAIN,
         vec[
             shape('group' => $batch),
             nested_job('after callbacks', NESTED_ORIGIN),
@@ -578,7 +580,7 @@ async function nested_group_callback_failure(
         !await $queue->origin->workOne(),
         'The continuation waits for callbacks',
     );
-    await expect_job_failure<Lara\FailJob>($queue->callbacks);
+    await expect_job_failure<Hacklar\FailJob>($queue->callbacks);
     invariant(
         !await $queue->origin->workOne(),
         'The continuation waits for the remaining callback',
@@ -616,8 +618,8 @@ async function nested_group_missing_model(
     $missing = $queue->missing->entry($user);
     $missing['connection'] = nested_member_connection();
     $missing['queue'] = NESTED_MEMBERS;
-    $branch = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::CHAIN,
+    $branch = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::CHAIN,
         vec[
             shape('job' => $missing),
             nested_job('missing tail', NESTED_MEMBERS),
@@ -628,8 +630,8 @@ async function nested_group_missing_model(
                 vec[nested_entry('missing chain catch', NESTED_CALLBACKS)],
         ),
     );
-    $plan = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $plan = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[
             shape('group' => $branch),
             nested_job('model sibling', NESTED_ORIGIN),
@@ -681,13 +683,13 @@ async function nested_group_missing_model(
 async function nested_group_retry(NestedGroupFixture $queue): Awaitable<void> {
     $queue->calls = vec[];
     $queue->fail = keyset['retry member'];
-    $branch = new Lara\JobGroupPlan(Lara\JobGroupMode::CHAIN, vec[
+    $branch = new Hacklar\JobGroupPlan(Hacklar\JobGroupMode::CHAIN, vec[
         nested_job('retry prefix', NESTED_ORIGIN),
         nested_job('retry member', NESTED_MEMBERS),
         nested_job('retry suffix', NESTED_MEMBERS),
     ]);
-    $batch = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $batch = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[
             shape('group' => $branch),
             nested_job('retry sibling', NESTED_ORIGIN),
@@ -712,7 +714,7 @@ async function nested_group_retry(NestedGroupFixture $queue): Awaitable<void> {
         await $queue->origin->workOne(),
         'Run the remaining origin member',
     );
-    await expect_job_failure<Lara\FailJob>($queue->members);
+    await expect_job_failure<Hacklar\FailJob>($queue->members);
     invariant(
         !await $queue->members->workOne(),
         'The failed branch does not stage its suffix',
@@ -816,21 +818,21 @@ async function nested_group_cancel_from_branch(
 ): Awaitable<void> {
     $queue->calls = vec[];
     $queue->fail = keyset[];
-    $dormant = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $dormant = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[nested_job('dormant work', NESTED_ORIGIN)],
         null,
         shape(
             'finally' => vec[nested_entry('dormant finally', NESTED_CALLBACKS)],
         ),
     );
-    $cancelling = new Lara\JobGroupPlan(Lara\JobGroupMode::CHAIN, vec[
+    $cancelling = new Hacklar\JobGroupPlan(Hacklar\JobGroupMode::CHAIN, vec[
         nested_job('cancel batch', NESTED_MEMBERS),
         shape('group' => $dormant),
         nested_job('cancelling branch tail', NESTED_MEMBERS),
     ]);
-    $active = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $active = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[nested_job('active inner work', NESTED_ORIGIN)],
         nested_entry('active inner then', NESTED_CALLBACKS),
         shape(
@@ -840,12 +842,12 @@ async function nested_group_cancel_from_branch(
                 vec[nested_entry('active inner finally', NESTED_CALLBACKS)],
         ),
     );
-    $parallel = new Lara\JobGroupPlan(Lara\JobGroupMode::CHAIN, vec[
+    $parallel = new Hacklar\JobGroupPlan(Hacklar\JobGroupMode::CHAIN, vec[
         shape('group' => $active),
         nested_job('parallel branch tail', NESTED_MEMBERS),
     ]);
-    $batch = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $batch = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[
             shape('group' => $cancelling),
             shape('group' => $parallel),
@@ -858,8 +860,8 @@ async function nested_group_cancel_from_branch(
                 vec[nested_entry('enclosing finally', NESTED_CALLBACKS)],
         ),
     );
-    $root = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::CHAIN,
+    $root = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::CHAIN,
         vec[
             shape('group' => $batch),
             nested_job('cancel root tail', NESTED_ORIGIN),
@@ -880,8 +882,8 @@ async function nested_group_cancel_from_branch(
             $child ==> tuple($child['position'], $child['mode']),
         ) ===
             vec[
-                tuple(0, Lara\JobGroupMode::CHAIN),
-                tuple(1, Lara\JobGroupMode::CHAIN),
+                tuple(0, Hacklar\JobGroupMode::CHAIN),
+                tuple(1, Hacklar\JobGroupMode::CHAIN),
             ],
         'Child inspection reports branch steps in position order',
     );
@@ -947,19 +949,19 @@ async function nested_group_prune(
     $queue->fail = keyset['prune member'];
     $groups = $queue->origin->groups();
     await $groups->prune(\time());
-    $child = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::BATCH,
+    $child = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::BATCH,
         vec[nested_job('prune member', NESTED_MEMBERS)],
         nested_entry('prune callback', NESTED_CALLBACKS),
         shape('allow_failures' => true),
     );
-    $chain = new Lara\JobGroupPlan(
-        Lara\JobGroupMode::CHAIN,
+    $chain = new Hacklar\JobGroupPlan(
+        Hacklar\JobGroupMode::CHAIN,
         vec[shape('group' => $child), nested_job('prune tail', NESTED_ORIGIN)],
     );
     $rootId = await $groups->dispatchPlan($chain);
     $childId = await nested_child_id($groups, $rootId, 0);
-    await expect_job_failure<Lara\FailJob>($queue->members);
+    await expect_job_failure<Hacklar\FailJob>($queue->members);
     invariant(
         await $queue->origin->workOne(),
         'The initial allowed failure lets the root finish',
@@ -1010,12 +1012,12 @@ async function nested_group_prune(
         'Prune removed the parent-child link',
     );
     $rows = await $db->execute(
-        Lara\Sql::raw('SELECT id FROM lara_job_group_history WHERE ')
-            ->then(Lara\Sql::inList('id', vec[$rootId, $childId]))
-            ->then(Lara\Sql::raw(
+        Hacklar\Sql::raw('SELECT id FROM lara_job_group_history WHERE ')
+            ->then(Hacklar\Sql::inList('id', vec[$rootId, $childId]))
+            ->then(Hacklar\Sql::raw(
                 ' UNION ALL SELECT group_id AS id FROM lara_job_items WHERE ',
             ))
-            ->then(Lara\Sql::inList('group_id', vec[$rootId, $childId])),
+            ->then(Hacklar\Sql::inList('group_id', vec[$rootId, $childId])),
     );
     invariant(
         $rows['rows'] === vec[],

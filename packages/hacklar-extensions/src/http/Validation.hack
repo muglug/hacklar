@@ -1,6 +1,6 @@
-namespace Lara;
+namespace Hacklar;
 
-case type Rule = \Lara\ValidationRule | (function(mixed): ?string);
+case type Rule = \Hacklar\ValidationRule | (function(mixed): ?string);
 
 final class ValidationRule {
     public function __construct(

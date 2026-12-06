@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use type Facebook\XHP\Core\{frag, node};
 use type Facebook\XHP\HTML\{a, li, nav, span, ul};

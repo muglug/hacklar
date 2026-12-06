@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace HH\Lib\Vec;
 use type Illuminate\Foundation\Console\Kernel;
 
@@ -34,9 +34,9 @@ async function console_test(): Awaitable<void> {
     $cli->interactive('secret-required', 0, 0, async ($_, $io) ==> {
         await $io->secret('Passphrase?');
     });
-    $cli->withTicks(new Lara\Ticks(
+    $cli->withTicks(new Hacklar\Ticks(
         new \Illuminate\Container\Container(),
-        new \Illuminate\Log\Logger(Lara\LogLevel::ERROR, $_ ==> {}),
+        new \Illuminate\Log\Logger(Hacklar\LogLevel::ERROR, $_ ==> {}),
     ));
     $cli->longRunning('secret-worker', 0, 0, async ($_, $io, $_scope) ==> {
         await $io->secret('Passphrase?');
@@ -45,7 +45,7 @@ async function console_test(): Awaitable<void> {
         await $io->progressEach(
             vec['one', 'two'],
             'Import',
-            async (string $item, Lara\ConsoleProgress $progress) ==> {
+            async (string $item, Hacklar\ConsoleProgress $progress) ==> {
                 await $progress->label($item);
                 if ($item === 'two') await $io->error('result logged');
             },

@@ -69,7 +69,7 @@ final class Paginator<TItem> extends AbstractPaginator<TItem> {
         (function(TItem): TValue) $project,
         int $options = 0,
     ): string {
-        return \Lara\Pagination::encode($this->toArray($project), $options);
+        return \Hacklar\Pagination::encode($this->toArray($project), $options);
     }
 
     /* HAKANA_IGNORE[UnusedOptionalParameter] Callers can combine JSON options with pretty formatting. */

@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\C;
-use namespace Lara;
+use namespace Hacklar;
 use type HH\Lib\Ref;
 
 <<__EntryPoint>>
@@ -15,15 +15,15 @@ async function schedule_runner_tests(): Awaitable<void> {
             \App\migrations(),
         );
         $cache = new \Illuminate\Cache\Repository($db);
-        $jobs = new Lara\JobQueue($db);
-        $clock = new Lara\Clock('UTC', 117);
+        $jobs = new Hacklar\JobQueue($db);
+        $clock = new Hacklar\Clock('UTC', 117);
         $called = new Ref(vec[]);
         $pauses = new Ref(0);
-        $runner = new Lara\ScheduleRunner($clock, $cache, async $_ ==> {
+        $runner = new Hacklar\ScheduleRunner($clock, $cache, async $_ ==> {
             $pauses->value++;
             $clock->advance(1);
         });
-        $plan = new Lara\SchedulePlan();
+        $plan = new Hacklar\SchedulePlan();
         $plan->call('second', 1, async () ==> {
             $called->value[] = 'second-'.(string)$clock->timestamp();
         });
@@ -42,8 +42,8 @@ async function schedule_runner_tests(): Awaitable<void> {
 
         $clock->advance(57);
         $called->value = vec[];
-        $interrupt = new Lara\ScheduleRunner($clock, $cache);
-        $runner = new Lara\ScheduleRunner($clock, $cache, async $_ ==> {
+        $interrupt = new Hacklar\ScheduleRunner($clock, $cache);
+        $runner = new Hacklar\ScheduleRunner($clock, $cache, async $_ ==> {
             $clock->advance(1);
             await $interrupt->interrupt();
         });
@@ -54,7 +54,7 @@ async function schedule_runner_tests(): Awaitable<void> {
         );
 
         $clock->advance(59);
-        $plan = new Lara\SchedulePlan();
+        $plan = new Hacklar\SchedulePlan();
         $plan->call(
             'ineligible',
             1,
@@ -69,7 +69,7 @@ async function schedule_runner_tests(): Awaitable<void> {
             'A registered but ineligible task does not keep a run open',
         );
 
-        $plan = new Lara\SchedulePlan();
+        $plan = new Hacklar\SchedulePlan();
         $plan->call('slow', 1, async () ==> {
             $clock->advance(6);
         });
@@ -84,10 +84,10 @@ async function schedule_runner_tests(): Awaitable<void> {
 }
 
 async function run_schedule_window(
-    Lara\ScheduleRunner $runner,
-    Lara\SchedulePlan $plan,
+    Hacklar\ScheduleRunner $runner,
+    Hacklar\SchedulePlan $plan,
     \Illuminate\Database\Connection $db,
-    Lara\JobQueue $jobs,
+    Hacklar\JobQueue $jobs,
 ): Awaitable<void> {
     await $runner->runMinute(
         $plan->hasSubMinuteTasks(),

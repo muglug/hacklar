@@ -6,7 +6,7 @@ use type Illuminate\Foundation\Events\Terminating;
 use type Illuminate\Foundation\Http\Events\RequestHandled;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Pagination\PaginationState;
-use type Lara\HttpLifecycleEvents;
+use type Hacklar\HttpLifecycleEvents;
 
 final class Kernel implements HttpKernel {
     public function __construct(private Application $app) {}

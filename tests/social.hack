@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace HH\Lib\{C, Dict, Str};
 use type HH\Lib\Ref;
 
@@ -14,7 +14,7 @@ async function social_test(): Awaitable<void> {
             $db,
             \App\migrations(),
         );
-        $http = new Lara\Testing\FakeHttpClient(
+        $http = new Hacklar\Testing\FakeHttpClient(
             $r ==> shape(
                 'status' => 200,
                 'body' => $r['method'] === 'POST'
@@ -22,7 +22,7 @@ async function social_test(): Awaitable<void> {
                     : '{"sub":"fixture-subject"}',
             ),
         );
-        $login = new Lara\SocialLogin($db, $http, shape(
+        $login = new Hacklar\SocialLogin($db, $http, shape(
             'name' => 'fixture',
             'client_id' => 'app',
             'secret' => 'test-secret',
@@ -32,7 +32,7 @@ async function social_test(): Awaitable<void> {
             'profile' => 'https://provider.example/me',
             'scope' => 'profile',
             'subject' => 'sub',
-            'principal' => async (Lara\SocialProfile $profile) ==> {
+            'principal' => async (Hacklar\SocialProfile $profile) ==> {
                 invariant(
                     ($profile['attributes']['sub'] ?? '') ===
                         'fixture-subject' &&
@@ -72,7 +72,7 @@ async function social_test(): Awaitable<void> {
         try {
             await $login->callback($request);
             invariant_violation('Expected browser binding');
-        } catch (Lara\HttpError $error) {
+        } catch (Hacklar\HttpError $error) {
             invariant($error->status === 400, 'Missing state cookie');
         }
         $request->cookies[$cookie[0]] = $cookie[1];
@@ -106,7 +106,7 @@ async function social_test(): Awaitable<void> {
         try {
             await $login->callback($request);
             invariant_violation('Expected consumed state');
-        } catch (Lara\HttpError $error) {
+        } catch (Hacklar\HttpError $error) {
             invariant($error->status === 400, 'Replay rejected');
         }
         await google_verified_email_tests($db);
@@ -121,7 +121,7 @@ async function social_test(): Awaitable<void> {
 function social_email_fixture(
     string $name,
     (string, string, string, string, string) $endpoints,
-): Lara\OAuthProvider {
+): Hacklar\OAuthProvider {
     return shape(
         'name' => $name,
         'client_id' => 'app',
@@ -136,7 +136,7 @@ function social_email_fixture(
 }
 
 function select_fixture_principal(
-    Lara\SocialProfile $profile,
+    Hacklar\SocialProfile $profile,
     ?string $verified,
 ): string {
     invariant(
@@ -144,7 +144,7 @@ function select_fixture_principal(
         'Only the provider-confirmed, normalized email reaches the mapper',
     );
     return $verified is null
-        ? Lara\SocialLogin::providerPrincipal(
+        ? Hacklar\SocialLogin::providerPrincipal(
             $profile['provider'],
             $profile['id'],
         )
@@ -153,7 +153,7 @@ function select_fixture_principal(
 
 async function assert_social_principal(
     \Illuminate\Database\Connection $db,
-    Lara\SocialLogin $login,
+    Hacklar\SocialLogin $login,
     string $expected,
 ): Awaitable<void> {
     $request = await social_callback_request($login);
@@ -161,7 +161,7 @@ async function assert_social_principal(
 }
 
 async function social_callback_request(
-    Lara\SocialLogin $login,
+    Hacklar\SocialLogin $login,
 ): Awaitable<\Illuminate\Http\Request> {
     $start = await $login->redirect();
     $location = $start->headers['Location'] ?? '';
@@ -189,7 +189,7 @@ async function social_callback_request(
 
 async function assert_social_callback(
     \Illuminate\Database\Connection $db,
-    Lara\SocialLogin $login,
+    Hacklar\SocialLogin $login,
     \Illuminate\Http\Request $request,
     string $expected,
 ): Awaitable<void> {
@@ -205,7 +205,7 @@ async function assert_social_callback(
     );
     $request->cookies[$session[0]] = $session[1];
     invariant(
-        await (new Lara\BrowserAuth($db))->user($request) === $expected,
+        await (new Hacklar\BrowserAuth($db))->user($request) === $expected,
         'The browser session uses the selected identity',
     );
 }
@@ -220,8 +220,9 @@ async function google_verified_email_tests(
         'openid profile',
         'sub',
     ));
-    $provider['verified_email_source'] = Lara\SocialEmailSource::GOOGLE;
-    $fallback = Lara\SocialLogin::providerPrincipal('google', 'google-subject');
+    $provider['verified_email_source'] = Hacklar\SocialEmailSource::GOOGLE;
+    $fallback =
+        Hacklar\SocialLogin::providerPrincipal('google', 'google-subject');
     foreach (
         vec[
             tuple(' Gmail@GMAIL.COM ', true, null, 'gmail@gmail.com'),
@@ -241,7 +242,7 @@ async function google_verified_email_tests(
         $attributes = dict['sub' => 'google-subject', 'email' => $email];
         if ($verified is nonnull) $attributes['email_verified'] = $verified;
         if ($hosted is nonnull) $attributes['hd'] = $hosted;
-        $http = new Lara\Testing\FakeHttpClient(
+        $http = new Hacklar\Testing\FakeHttpClient(
             $request ==> shape(
                 'status' => 200,
                 'body' => $request['method'] === 'POST'
@@ -250,11 +251,11 @@ async function google_verified_email_tests(
             ),
         );
         $mapped = $provider;
-        $mapped['principal'] = async (Lara\SocialProfile $profile) ==>
+        $mapped['principal'] = async (Hacklar\SocialProfile $profile) ==>
             select_fixture_principal($profile, $expected);
         await assert_social_principal(
             $db,
-            new Lara\SocialLogin($db, $http, $mapped),
+            new Hacklar\SocialLogin($db, $http, $mapped),
             $expected is null ? $fallback : 'linked:'.$expected,
         );
         invariant(
@@ -274,8 +275,8 @@ async function github_verified_email_tests(
         'read:user',
         'id',
     ));
-    $provider['verified_email_source'] = Lara\SocialEmailSource::GITHUB;
-    $fallback = Lara\SocialLogin::providerPrincipal('github', '42');
+    $provider['verified_email_source'] = Hacklar\SocialEmailSource::GITHUB;
+    $fallback = Hacklar\SocialLogin::providerPrincipal('github', '42');
     $primary =
         '[{"primary":false,"verified":true,"email":"secondary@example.org"},'.
         '{"primary":true,"verified":true,"email":" VERIFIED@EXAMPLE.ORG "}]';
@@ -318,7 +319,7 @@ async function github_verified_email_tests(
             ),
         ] as list($scopes, $headers, $status, $addresses, $expected, $count)
     ) {
-        $http = new Lara\Testing\FakeHttpClient($request ==> {
+        $http = new Hacklar\Testing\FakeHttpClient($request ==> {
             if ($request['method'] === 'POST') {
                 return shape(
                     'status' => 200,
@@ -350,11 +351,11 @@ async function github_verified_email_tests(
             return shape('status' => $status, 'body' => $addresses);
         });
         $mapped = $provider;
-        $mapped['principal'] = async (Lara\SocialProfile $profile) ==>
+        $mapped['principal'] = async (Hacklar\SocialProfile $profile) ==>
             select_fixture_principal($profile, $expected);
         await assert_social_principal(
             $db,
-            new Lara\SocialLogin($db, $http, $mapped),
+            new Hacklar\SocialLogin($db, $http, $mapped),
             $expected is null ? $fallback : 'linked:'.$expected,
         );
         invariant(
@@ -362,7 +363,7 @@ async function github_verified_email_tests(
             'Check exact email grant and lookup',
         );
     }
-    $default = new Lara\Testing\FakeHttpClient(
+    $default = new Hacklar\Testing\FakeHttpClient(
         $request ==> shape(
             'status' => 200,
             'body' => $request['method'] === 'POST'
@@ -372,7 +373,7 @@ async function github_verified_email_tests(
     );
     await assert_social_principal(
         $db,
-        new Lara\SocialLogin($db, $default, $provider),
+        new Hacklar\SocialLogin($db, $default, $provider),
         'oauth:github:'.(\hash('sha256', '42') as string),
     );
     invariant(
@@ -401,7 +402,7 @@ async function microsoft_verified_email_tests(
 ): Awaitable<void> {
     $personal = '9188040d-6c67-4c5b-b112-36a304b66dad';
     $organization = '50123060-e802-462a-8879-3d93dbec975c';
-    $fallback = Lara\SocialLogin::providerPrincipal('microsoft', 'subject');
+    $fallback = Hacklar\SocialLogin::providerPrincipal('microsoft', 'subject');
     $now = \time();
     $cases = vec[
         tuple(
@@ -554,11 +555,12 @@ async function microsoft_verified_email_tests(
             'profile',
             'sub',
         ));
-        $provider['verified_email_source'] = Lara\SocialEmailSource::MICROSOFT;
-        $provider['principal'] = async (Lara\SocialProfile $profile) ==>
+        $provider['verified_email_source'] =
+            Hacklar\SocialEmailSource::MICROSOFT;
+        $provider['principal'] = async (Hacklar\SocialProfile $profile) ==>
             select_fixture_principal($profile, $email);
         $nonce = new Ref('');
-        $http = new Lara\Testing\FakeHttpClient($request ==> {
+        $http = new Hacklar\Testing\FakeHttpClient($request ==> {
             if ($request['method'] === 'POST') {
                 invariant(
                     $request['url'] === $base.'token',
@@ -608,7 +610,7 @@ async function microsoft_verified_email_tests(
                 ]) as string,
             );
         });
-        $login = new Lara\SocialLogin($db, $http, $provider);
+        $login = new Hacklar\SocialLogin($db, $http, $provider);
         $request = await social_callback_request($login);
         $nonce->value = $request->query('nonce');
         $scopes = Str\split($request->query('scope'), ' ');
@@ -639,7 +641,7 @@ async function microsoft_verified_email_tests(
             invariant_violation(
                 'Expected Microsoft identity validation to fail',
             );
-        } catch (Lara\HttpError $error) {
+        } catch (Hacklar\HttpError $error) {
             invariant(
                 $error->status === 401,
                 'Reject the invalid Microsoft identity',
@@ -662,9 +664,9 @@ async function custom_verified_email_tests(
         'openid profile',
         'sub',
     ));
-    $microsoft['principal'] = async (Lara\SocialProfile $profile) ==>
+    $microsoft['principal'] = async (Hacklar\SocialProfile $profile) ==>
         select_fixture_principal($profile, null);
-    $http = new Lara\Testing\FakeHttpClient(
+    $http = new Hacklar\Testing\FakeHttpClient(
         $request ==> shape(
             'status' => 200,
             'body' => $request['method'] === 'POST'
@@ -674,8 +676,8 @@ async function custom_verified_email_tests(
     );
     await assert_social_principal(
         $db,
-        new Lara\SocialLogin($db, $http, $microsoft),
-        Lara\SocialLogin::providerPrincipal('microsoft', 'subject'),
+        new Hacklar\SocialLogin($db, $http, $microsoft),
+        Hacklar\SocialLogin::providerPrincipal('microsoft', 'subject'),
     );
     $custom = social_email_fixture('custom', tuple(
         'https://provider.example/authorize',
@@ -684,16 +686,16 @@ async function custom_verified_email_tests(
         'profile',
         'sub',
     ));
-    $custom['verified_email'] = (Lara\SocialProfile $profile) ==> {
+    $custom['verified_email'] = (Hacklar\SocialProfile $profile) ==> {
         $contact = $profile['attributes']['contact'] ?? null;
         return ($profile['attributes']['contact_confirmed'] ?? null) === true &&
             $contact is string
             ? $contact
             : null;
     };
-    $custom['principal'] = async (Lara\SocialProfile $profile) ==>
+    $custom['principal'] = async (Hacklar\SocialProfile $profile) ==>
         select_fixture_principal($profile, 'custom@example.org');
-    $custom_http = new Lara\Testing\FakeHttpClient(
+    $custom_http = new Hacklar\Testing\FakeHttpClient(
         $request ==> shape(
             'status' => 200,
             'body' => $request['method'] === 'POST'
@@ -703,15 +705,15 @@ async function custom_verified_email_tests(
     );
     await assert_social_principal(
         $db,
-        new Lara\SocialLogin($db, $custom_http, $custom),
+        new Hacklar\SocialLogin($db, $custom_http, $custom),
         'linked:custom@example.org',
     );
 
     $wrong = $custom;
     \HH\Shapes::removeKey(inout $wrong, 'verified_email');
-    $wrong['verified_email_source'] = Lara\SocialEmailSource::GITHUB;
+    $wrong['verified_email_source'] = Hacklar\SocialEmailSource::GITHUB;
     try {
-        new Lara\SocialLogin($db, $custom_http, $wrong);
+        new Hacklar\SocialLogin($db, $custom_http, $wrong);
         invariant_violation(
             'Untrusted endpoint used a built-in verified email source',
         );

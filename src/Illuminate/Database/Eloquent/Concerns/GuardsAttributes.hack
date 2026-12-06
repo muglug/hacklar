@@ -48,7 +48,7 @@ trait GuardsAttributes {
     }
 
     public static function unguard(bool $state = true): void {
-        $scope = \Lara\MassAssignmentContext::current();
+        $scope = \Hacklar\MassAssignmentContext::current();
         if ($scope is nonnull) {
             $scope->value = $state;
         } else {
@@ -61,13 +61,13 @@ trait GuardsAttributes {
     }
 
     public static function isUnguarded(): bool {
-        return \Lara\MassAssignmentContext::current()?->value ??
+        return \Hacklar\MassAssignmentContext::current()?->value ??
             static::$unguarded;
     }
 
     public static function unguarded<T>((function(): T) $callback): T {
         if (static::isUnguarded()) return $callback();
-        return \Lara\MassAssignmentContext::unguarded($callback);
+        return \Hacklar\MassAssignmentContext::unguarded($callback);
     }
 
     public function isFillable(string $key): bool {

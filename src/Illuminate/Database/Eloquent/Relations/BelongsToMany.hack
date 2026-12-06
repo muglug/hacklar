@@ -46,47 +46,47 @@ final class BelongsToMany<T as arraykey> {
     ): Awaitable<void> {
         await $db->transaction(
             async $tx ==> {
-                $parent = \Lara\Sql::raw('SELECT ')
-                    ->then(\Lara\Sql::identifier($this->ownerKey))
-                    ->then(\Lara\Sql::raw(' FROM '))
-                    ->then(\Lara\Sql::identifier($this->parent))
-                    ->then(\Lara\Sql::raw(' WHERE '))
-                    ->then(\Lara\Sql::compare(
+                $parent = \Hacklar\Sql::raw('SELECT ')
+                    ->then(\Hacklar\Sql::identifier($this->ownerKey))
+                    ->then(\Hacklar\Sql::raw(' FROM '))
+                    ->then(\Hacklar\Sql::identifier($this->parent))
+                    ->then(\Hacklar\Sql::raw(' WHERE '))
+                    ->then(\Hacklar\Sql::compare(
                         $this->ownerKey,
-                        \Lara\Comparison::EQ,
+                        \Hacklar\Comparison::EQ,
                         $this->owner,
                     ));
-                if ($tx->dialect() === \Lara\Dialect::MYSQL)
-                    $parent = $parent->then(\Lara\Sql::raw(' FOR UPDATE'));
+                if ($tx->dialect() === \Hacklar\Dialect::MYSQL)
+                    $parent = $parent->then(\Hacklar\Sql::raw(' FOR UPDATE'));
                 invariant(
                     !C\is_empty((await $tx->execute($parent))['rows']),
                     'Parent record does not exist',
                 );
-                $where = \Lara\Sql::raw(' WHERE ')->then(
-                    \Lara\Sql::compare(
+                $where = \Hacklar\Sql::raw(' WHERE ')->then(
+                    \Hacklar\Sql::compare(
                         $this->local,
-                        \Lara\Comparison::EQ,
+                        \Hacklar\Comparison::EQ,
                         $this->owner,
                     ),
                 );
                 $discriminator = $this->discriminator;
                 if ($discriminator is nonnull) {
                     list($column, $value) = $discriminator;
-                    $where = $where->then(\Lara\Sql::raw(' AND '))
-                        ->then(\Lara\Sql::compare(
+                    $where = $where->then(\Hacklar\Sql::raw(' AND '))
+                        ->then(\Hacklar\Sql::compare(
                             $column,
-                            \Lara\Comparison::EQ,
+                            \Hacklar\Comparison::EQ,
                             $value,
                         ));
                 }
-                $table = \Lara\Sql::identifier($this->table);
-                $select = \Lara\Sql::raw('SELECT ')
-                    ->then(\Lara\Sql::identifier($this->foreign))
-                    ->then(\Lara\Sql::raw(' FROM '))
+                $table = \Hacklar\Sql::identifier($this->table);
+                $select = \Hacklar\Sql::raw('SELECT ')
+                    ->then(\Hacklar\Sql::identifier($this->foreign))
+                    ->then(\Hacklar\Sql::raw(' FROM '))
                     ->then($table)
                     ->then($where);
-                if ($tx->dialect() === \Lara\Dialect::MYSQL)
-                    $select = $select->then(\Lara\Sql::raw(' FOR UPDATE'));
+                if ($tx->dialect() === \Hacklar\Dialect::MYSQL)
+                    $select = $select->then(\Hacklar\Sql::raw(' FOR UPDATE'));
                 $existing = keyset[];
                 foreach ((await $tx->execute($select))['rows'] as $row)
                     $existing[] = ($this->decode)($row[$this->foreign] ?? null);
@@ -101,10 +101,12 @@ final class BelongsToMany<T as arraykey> {
                 }
                 foreach (\HH\Lib\Vec\chunk($remove, 250) as $group)
                     await $tx->execute(
-                        \Lara\Sql::raw('DELETE FROM ')->then($table)
+                        \Hacklar\Sql::raw('DELETE FROM ')->then($table)
                             ->then($where)
-                            ->then(\Lara\Sql::raw(' AND '))
-                            ->then(\Lara\Sql::inList($this->foreign, $group)),
+                            ->then(\Hacklar\Sql::raw(' AND '))
+                            ->then(
+                                \Hacklar\Sql::inList($this->foreign, $group),
+                            ),
                     );
                 if (!$attach) return;
                 $rows = vec[];
@@ -119,10 +121,10 @@ final class BelongsToMany<T as arraykey> {
                     $rows[] = $row;
                 }
                 foreach (\HH\Lib\Vec\chunk($rows, 250) as $group)
-                    await \Lara\Writes::insert($tx, $this->table, $group);
+                    await \Hacklar\Writes::insert($tx, $this->table, $group);
             },
             1,
-            $db->dialect() === \Lara\Dialect::SQLITE,
+            $db->dialect() === \Hacklar\Dialect::SQLITE,
         );
     }
 }

@@ -17,7 +17,7 @@ final class Application {
     private keyset<string> $optionCommands = keyset[];
     private dict<string, string> $usages = dict[];
     private dict<string, (int, int)> $limits = dict[];
-    private ?\Lara\Ticks $ticks = null;
+    private ?\Hacklar\Ticks $ticks = null;
     private Dispatcher<CommandEvent> $events;
 
     public function __construct(
@@ -31,7 +31,7 @@ final class Application {
         return $this->events;
     }
 
-    public function withTicks(\Lara\Ticks $ticks): this {
+    public function withTicks(\Hacklar\Ticks $ticks): this {
         $this->ticks = $ticks;
         return $this;
     }
@@ -43,7 +43,7 @@ final class Application {
         (function(
             vec<string>,
             \Illuminate\Console\OutputStyle,
-            \Lara\TickScope,
+            \Hacklar\TickScope,
         ): Awaitable<void>) $run,
     ): void {
         $name = Str\split($usage, ' ')[0];
@@ -51,7 +51,7 @@ final class Application {
             $ticks = $this->ticks;
             invariant($ticks is nonnull, 'No ticks registry configured');
             return $ticks->run(
-                \Lara\TickHost::command($name),
+                \Hacklar\TickHost::command($name),
                 $scope ==> $run($args, $io->withScope($scope), $scope),
             );
         });
@@ -100,7 +100,7 @@ final class Application {
         string $usage,
         int $required,
         int $maximum,
-        dict<string, \Lara\OptionType> $options,
+        dict<string, \Hacklar\OptionType> $options,
         (function(\Illuminate\Console\CommandInput): Awaitable<void>) $run,
     ): void {
         $this->optionCommands[] = Str\split($usage, ' ')[0];
@@ -109,7 +109,8 @@ final class Application {
                 \Illuminate\Console\CommandInput::parse($tokens, $options, $io);
             $count = C\count($input->arguments);
             if ($count < $required || $count > $maximum)
-                throw new \Lara\CommandUsageError('Wrong number of arguments');
+                throw
+                    new \Hacklar\CommandUsageError('Wrong number of arguments');
             await $run($input);
         });
     }
@@ -219,24 +220,24 @@ final class Application {
                 await $io->error('Usage: '.$this->usages[$name]);
             } else {
                 await $handler($args, $io);
-                $log?->log(\Lara\LogLevel::INFO, 'Command completed');
+                $log?->log(\Hacklar\LogLevel::INFO, 'Command completed');
             }
-        } catch (\Lara\ConsolePromptCancelled $_) {
+        } catch (\Hacklar\ConsolePromptCancelled $_) {
             $status = 130;
-        } catch (\Lara\CommandUsageError $usage) {
+        } catch (\Hacklar\CommandUsageError $usage) {
             $status = 2;
             await $io->error(
                 $usage->getMessage()."\nUsage: ".$this->usages[$name],
             );
-        } catch (\Lara\CommandFailed $failure) {
+        } catch (\Hacklar\CommandFailed $failure) {
             $status = 1;
-            $log?->log(\Lara\LogLevel::ERROR, 'Command failed');
+            $log?->log(\Hacklar\LogLevel::ERROR, 'Command failed');
             await $io->error($failure->getMessage());
         } catch (\Throwable $failure) {
             $code = $failure->getCode();
             $status = $code is int && $code !== 0 ? $code : 1;
             $log?->log(
-                \Lara\LogLevel::ERROR,
+                \Hacklar\LogLevel::ERROR,
                 'Command failed',
                 dict['exception' => \get_class($failure)],
             );

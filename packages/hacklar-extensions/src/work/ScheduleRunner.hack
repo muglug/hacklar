@@ -1,9 +1,9 @@
-namespace Lara;
+namespace Hacklar;
 final class ScheduleRunner {
     const string INTERRUPT_KEY = 'schedule:interrupt';
 
     public function __construct(
-        private \Lara\Clock $clock,
+        private \Hacklar\Clock $clock,
         private \Illuminate\Contracts\Cache\Store $signals,
         private ?(function(int): Awaitable<void>) $pause = null,
     ) {}
@@ -19,7 +19,7 @@ final class ScheduleRunner {
 
     public async function interrupt(): Awaitable<void> {
         await $this->signals
-            ->put(self::INTERRUPT_KEY, \Lara\Identifiers::uuid4(), 86400);
+            ->put(self::INTERRUPT_KEY, \Hacklar\Identifiers::uuid4(), 86400);
     }
 
     // The first tick reports whether a sub-minute task is eligible to repeat.

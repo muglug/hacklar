@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 
 final class LabelService {
     public function __construct(public string $name) {}
@@ -79,7 +79,7 @@ async function package_tests(): Awaitable<void> {
         $services->get<LabelService>()->name === 'replacement',
         'An instance replaces the binding',
     );
-    $packages = new Lara\Packages();
+    $packages = new Hacklar\Packages();
     $packages->add('vendor/route', shape(
         'routes' => (
             \Illuminate\Routing\Router $router,
@@ -93,21 +93,25 @@ async function package_tests(): Awaitable<void> {
         },
         'middleware' => vec[async (
             \Illuminate\Http\Request $r,
-            Lara\Handler $next,
+            Hacklar\Handler $next,
         ) ==> {
             $out = await $next($r);
             $out->headers['x-package'] = 'active';
             return $out;
         }],
-        'migrations' => (Lara\Dialect $_) ==> vec[shape(
+        'migrations' => (Hacklar\Dialect $_) ==> vec[shape(
             'id' => '001',
             'statements' => vec[
-                Lara\Sql::raw('CREATE TABLE notes (id INTEGER PRIMARY KEY)'),
+                Hacklar\Sql::raw('CREATE TABLE notes (id INTEGER PRIMARY KEY)'),
             ],
         )],
         'seeders' => dict[
-            'first' => async (Lara\Transaction $tx) ==> {
-                await Lara\Writes::insert($tx, 'notes', vec[dict['id' => 1]]);
+            'first' => async (Hacklar\Transaction $tx) ==> {
+                await Hacklar\Writes::insert(
+                    $tx,
+                    'notes',
+                    vec[dict['id' => 1]],
+                );
             },
         ],
         'check' => () ==> invariant(\is_file(__FILE__), 'Missing package'),
@@ -149,7 +153,7 @@ async function package_tests(): Awaitable<void> {
     try {
         $ids = await \Illuminate\Database\Migrations\Migrator::run(
             $db,
-            $packages->migrations(Lara\Dialect::SQLITE),
+            $packages->migrations(Hacklar\Dialect::SQLITE),
         );
         invariant($ids === vec['vendor/route::001'], 'Namespaced migration');
         $seed = $packages->seeders()['vendor/route::first'] ?? null;
@@ -157,7 +161,7 @@ async function package_tests(): Awaitable<void> {
         await $db->transaction($seed);
         invariant(
             (
-                await $db->execute(Lara\Sql::raw('SELECT id FROM notes'))
+                await $db->execute(Hacklar\Sql::raw('SELECT id FROM notes'))
             )['rows'] !==
                 vec[],
             'Package seed ran',

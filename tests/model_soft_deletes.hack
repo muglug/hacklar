@@ -1,8 +1,8 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace App\Models;
 use namespace Illuminate\Database\Eloquent;
-use namespace Lara;
+use namespace Hacklar;
 
 final class ObservedSoftDeleteRecord extends Models\SoftDeleteRecord {
     public vec<(string, bool, bool)> $events = vec[];
@@ -18,10 +18,11 @@ final class ObservedSoftDeleteRecord extends Models\SoftDeleteRecord {
     protected async function fireModelEvent(
         string $event,
         bool $halt = true,
-    ): Awaitable<Lara\EventDecision> {
+    ): Awaitable<Hacklar\EventDecision> {
         $this->events[] =
             tuple($event, $this->exists, $this->isForceDeleting());
-        if ($halt && $this->veto === $event) return Lara\EventDecision::veto();
+        if ($halt && $this->veto === $event)
+            return Hacklar\EventDecision::veto();
         return await parent::fireModelEvent($event, $halt);
     }
 }
@@ -37,7 +38,7 @@ async function model_soft_delete_tests(): Awaitable<void> {
     );
     $previousScopes = Models\SoftDeleteRecord::getAllGlobalScopes();
     try {
-        await $db->execute(Lara\Sql::raw(
+        await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE soft_delete_records (id BIGINT NOT NULL PRIMARY KEY, name VARCHAR(120) NOT NULL UNIQUE, archived_at DATETIME NULL, updated_at DATETIME NULL)',
         ));
         await model_soft_delete_lifecycle($db);
@@ -52,7 +53,9 @@ async function model_soft_delete_tests(): Awaitable<void> {
     }
 }
 
-async function model_soft_delete_lifecycle(Lara\Executor $db): Awaitable<void> {
+async function model_soft_delete_lifecycle(
+    Hacklar\Executor $db,
+): Awaitable<void> {
     $model = new ObservedSoftDeleteRecord(
         $db,
         shape('id' => 1, 'name' => 'Visible'),
@@ -180,7 +183,7 @@ async function model_soft_delete_lifecycle(Lara\Executor $db): Awaitable<void> {
     );
 }
 
-async function model_soft_delete_bulk(Lara\Executor $db): Awaitable<void> {
+async function model_soft_delete_bulk(Hacklar\Executor $db): Awaitable<void> {
     $inserted = await Models\SoftDeleteRecord::insert(
         $db,
         shape('id' => 2, 'name' => 'Public'),
@@ -189,7 +192,7 @@ async function model_soft_delete_bulk(Lara\Executor $db): Awaitable<void> {
         shape('id' => 3, 'name' => 'Protected'),
     ]);
     Models\SoftDeleteRecord::addGlobalScope('public', $query ==> {
-        $query->where(#name, 'Protected', Lara\Comparison::NE);
+        $query->where(#name, 'Protected', Hacklar\Comparison::NE);
     });
     $deleted = await Models\SoftDeleteRecord::query($db)
         ->whereIn(#id, vec[2, 3])
@@ -231,20 +234,22 @@ async function model_soft_delete_bulk(Lara\Executor $db): Awaitable<void> {
     );
 }
 
-final class SoftDeleteReplicaProbe implements Lara\ReadExecutor {
+final class SoftDeleteReplicaProbe implements Hacklar\ReadExecutor {
     public int $reads = 0;
 
-    public function __construct(private Lara\Executor $primary) {}
+    public function __construct(private Hacklar\Executor $primary) {}
 
-    public function dialect(): Lara\Dialect {
+    public function dialect(): Hacklar\Dialect {
         return $this->primary->dialect();
     }
 
-    public function execute(Lara\Sql $sql): Awaitable<Lara\QueryResult> {
+    public function execute(Hacklar\Sql $sql): Awaitable<Hacklar\QueryResult> {
         return $this->primary->execute($sql);
     }
 
-    public async function select(Lara\Sql $_sql): Awaitable<Lara\QueryResult> {
+    public async function select(
+        Hacklar\Sql $_sql,
+    ): Awaitable<Hacklar\QueryResult> {
         $this->reads++;
         return shape('rows' => vec[], 'affected' => 0);
     }
@@ -267,7 +272,7 @@ async function model_soft_delete_creation(
     });
     ObservedSoftDeleteRecord::restoring($model ==> {
         $restoring->value = $model;
-        return $model->id === 12 ? Lara\EventDecision::veto() : null;
+        return $model->id === 12 ? Hacklar\EventDecision::veto() : null;
     });
     try {
         $matched = await ObservedSoftDeleteRecord::query($db)
@@ -343,20 +348,20 @@ async function model_soft_delete_creation(
 }
 
 function savepoint_listener_write(
-    Lara\Executor $db,
+    Hacklar\Executor $db,
     int $id,
-): Awaitable<Lara\QueryResult> {
+): Awaitable<Hacklar\QueryResult> {
     return $db->execute(
-        Lara\Sql::raw('INSERT INTO creation_listener_writes (id) VALUES (')
-            ->then(Lara\Sql::value($id))
-            ->then(Lara\Sql::raw(')')),
+        Hacklar\Sql::raw('INSERT INTO creation_listener_writes (id) VALUES (')
+            ->then(Hacklar\Sql::value($id))
+            ->then(Hacklar\Sql::raw(')')),
     );
 }
 
 async function model_soft_delete_creation_savepoints(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    await $db->execute(Lara\Sql::raw(
+    await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE creation_listener_writes (id BIGINT PRIMARY KEY)',
     ));
     await Models\SoftDeleteRecord::insertMany($db, vec[
@@ -364,7 +369,7 @@ async function model_soft_delete_creation_savepoints(
         shape('id' => 40, 'name' => 'Explicit match'),
     ]);
 
-    $outer = new \HH\Lib\Ref<?Lara\Transaction>(null);
+    $outer = new \HH\Lib\Ref<?Hacklar\Transaction>(null);
     $committed = new \HH\Lib\Ref<vec<int>>(vec[]);
     $failure = new \DomainException('Failed creation listener');
     ObservedSoftDeleteRecord::creating(async $record ==> {
@@ -379,7 +384,7 @@ async function model_soft_delete_creation_savepoints(
         return null;
     });
     try {
-        $router = new Lara\ReadWriteConnection($db, null, false);
+        $router = new Hacklar\ReadWriteConnection($db, null, false);
         await $router->transaction(async $tx ==> {
             $outer->value = $tx;
             $matched = await ObservedSoftDeleteRecord::query($router)
@@ -448,11 +453,11 @@ async function model_soft_delete_creation_savepoints(
 
     await $db->transaction(model_savepoint_sibling_isolation<>);
     $writes = await $db->execute(
-        Lara\Sql::raw('SELECT id FROM creation_listener_writes ORDER BY id'),
+        Hacklar\Sql::raw('SELECT id FROM creation_listener_writes ORDER BY id'),
     );
     $ids = \HH\Lib\Vec\map(
         $writes['rows'],
-        $row ==> Lara\Value::integer($row['id'] ?? null),
+        $row ==> Hacklar\Value::integer($row['id'] ?? null),
     );
     invariant(
         $ids === vec[31, 41, 81, 1031, 1041] &&
@@ -462,7 +467,7 @@ async function model_soft_delete_creation_savepoints(
 }
 
 async function model_savepoint_sibling_isolation(
-    Lara\Transaction $tx,
+    Hacklar\Transaction $tx,
 ): Awaitable<void> {
     $started = new \HH\Lib\Ref(false);
     $release = new \HH\Lib\Ref(false);
@@ -489,7 +494,7 @@ async function model_savepoint_sibling_isolation(
     await $sibling;
 }
 
-async function model_timestamped_upsert(Lara\Executor $db): Awaitable<void> {
+async function model_timestamped_upsert(Hacklar\Executor $db): Awaitable<void> {
     $row = shape('id' => 80, 'name' => 'Timestamped upsert');
     $stamp = '2026-12-06 15:01:00';
     $supplied = '2012-03-04 00:00:00';

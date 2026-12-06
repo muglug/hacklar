@@ -3,7 +3,7 @@ namespace Illuminate\Http;
 use namespace HH\Lib\{C, Str, Vec};
 use type Illuminate\Cookie\CookieJar;
 use type Illuminate\Http\Exceptions\HttpResponseException;
-use type Lara\{CookieOptions, HttpStatusText};
+use type Hacklar\{CookieOptions, HttpStatusText};
 
 case type ResponseHeaderValues = string | vec<string>;
 

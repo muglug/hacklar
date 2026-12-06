@@ -1,11 +1,11 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use type HH\Lib\Ref;
 use type Illuminate\Contracts\Pipeline\Destination;
 use type Illuminate\Foundation\Application;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Pipeline\Pipeline;
-use type Lara\{Handler, HttpError};
+use type Hacklar\{Handler, HttpError};
 
 <<__EntryPoint>>
 async function pipeline_test(): Awaitable<void> {

@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 type RateQuota = shape('maximum' => int, 'seconds' => int);
 
 // Increment under a unique key before reading the counter on the same transaction.
@@ -23,6 +23,6 @@ final class RateLimitResult {
     }
     public function enforce(string $message): void {
         if (!$this->allowed())
-            throw new \Lara\HttpError(429, $message, $this->headers());
+            throw new \Hacklar\HttpError(429, $message, $this->headers());
     }
 }

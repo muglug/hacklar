@@ -53,7 +53,7 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(set(code), {"Notes.hack", "NotesFields.hack", "NotesQuery.hack", "types.hack"})
         self.assertIn("?'id' => int", code["types.hack"])
         self.assertIn("->where(#id, $id)->where(#owner_id, $owner_id)", code["Notes.hack"])
-        self.assertIn("Lara\\JobModel<Notes, (int, int)>", code["Notes.hack"])
+        self.assertIn("Hacklar\\JobModel<Notes, (int, int)>", code["Notes.hack"])
         self.assertIn("tuple($model->getAttribute(#id), $model->getAttribute(#owner_id))", code["Notes.hack"])
         self.assertIn("C\\count($value) === 2", code["Notes.hack"])
         self.assertIn("tuple($value[0] as int, $value[1] as int)", code["Notes.hack"])
@@ -66,7 +66,7 @@ class GeneratorTest(unittest.TestCase):
             );
         """)
         model = models["render"](self.snapshot)["Notes.hack"]
-        self.assertIn("Lara\\JobModel<Notes, (string, float, int)>", model)
+        self.assertIn("Hacklar\\JobModel<Notes, (string, float, int)>", model)
         self.assertIn("tuple($value[0] as string, $value[1] as float, $value[2] as int)", model)
 
     def test_find_or_fail_uses_exact_primary_key_types(self):
@@ -78,7 +78,7 @@ class GeneratorTest(unittest.TestCase):
         """)
         files = models["render"](self.snapshot)
         signature = "string $label, float $point, int $id): Awaitable<Notes>"
-        self.assertIn("findOrFail(Lara\\Executor $db, " + signature, files["Notes.hack"])
+        self.assertIn("findOrFail(Hacklar\\Executor $db, " + signature, files["Notes.hack"])
         self.assertIn("static::query($db)->findOrFail($label, $point, $id)", files["Notes.hack"])
         self.assertIn("findOrFail(" + signature, files["NotesQuery.hack"])
         self.assertIn("->where(#label, $label)->where(#point, $point)->where(#id, $id)", files["NotesQuery.hack"])
@@ -98,7 +98,7 @@ class GeneratorTest(unittest.TestCase):
         )
         code = models["render"](self.snapshot)
         self.assertNotIn("public string $snakeAttributes", code["Notes.hack"])
-        self.assertIn("Lara\\Column<string> snakeAttributes", code["NotesFields.hack"])
+        self.assertIn("Hacklar\\Column<string> snakeAttributes", code["NotesFields.hack"])
         self.assertIn("'snakeAttributes' => $this->getAttribute(#snakeAttributes)", code["Notes.hack"])
 
     def test_compound_record_keys_and_search(self):
@@ -125,7 +125,7 @@ class GeneratorTest(unittest.TestCase):
             files = models["render"](self.snapshot)
             self.assertIn(f"Identifiers::{kind}()", files["Notes.hack"])
             self.assertIn(f"Identifiers::{kind}()", files["NotesRecords.hack"])
-            self.assertIn("Lara\\JobModel<Notes, string>", files["Notes.hack"])
+            self.assertIn("Hacklar\\JobModel<Notes, string>", files["Notes.hack"])
             self.assertIn("$value ==> $value as string", files["Notes.hack"])
         config.write_text(json.dumps({"generated_key": "unknown"}))
         with self.assertRaisesRegex(ValueError, "generated_key"):
@@ -213,9 +213,9 @@ class GeneratorTest(unittest.TestCase):
         self.assertIn("?'created_at' => string", create)
         self.assertIn("?'updated_at' => string", create)
         self.assertIn("?NotesCreateAttributes $attributes = null", code["Notes.hack"])
-        self.assertIn("function create(Lara\\Executor $db, NotesCreateAttributes $attributes)", code["Notes.hack"])
-        self.assertIn("function insert(Lara\\Executor $db, NotesInsert $row)", code["Notes.hack"])
-        self.assertIn("function upsert(Lara\\Executor $db, NotesInsert $row, NotesUpdate $changes)", code["Notes.hack"])
+        self.assertIn("function create(Hacklar\\Executor $db, NotesCreateAttributes $attributes)", code["Notes.hack"])
+        self.assertIn("function insert(Hacklar\\Executor $db, NotesInsert $row)", code["Notes.hack"])
+        self.assertIn("function upsert(Hacklar\\Executor $db, NotesInsert $row, NotesUpdate $changes)", code["Notes.hack"])
         self.assertIn("upsertWithTimestamps(NotesQuery::class, self::fields($row), $update)", code["Notes.hack"])
         config = self.snapshot.with_suffix(".json")
         config.write_text(json.dumps({"timestamps": {"updated_at": "revised_at"}}))

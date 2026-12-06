@@ -125,7 +125,10 @@ abstract class AbstractPaginator<TItem>
     public function firstItem(): ?int {
         return $this->isEmpty()
             ? null
-            : \Lara\Pagination::offset($this->currentPage(), $this->perPage()) +
+            : \Hacklar\Pagination::offset(
+                $this->currentPage(),
+                $this->perPage(),
+            ) +
             1;
     }
 
@@ -149,7 +152,8 @@ abstract class AbstractPaginator<TItem>
     public function url(int $page): string {
         $query = $this->query;
         $query[$this->pageName] = $page < 1 ? 1 : $page;
-        return \Lara\Pagination::buildUrl($this->path, $query, $this->fragment);
+        return
+            \Hacklar\Pagination::buildUrl($this->path, $query, $this->fragment);
     }
 
     public function getUrlRange(int $start, int $end): dict<int, string> {

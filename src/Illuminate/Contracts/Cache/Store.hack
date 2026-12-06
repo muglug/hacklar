@@ -16,6 +16,6 @@ interface Store {
         string $key,
         int $delta = 1,
         ?int $ttl = null,
-    ): Awaitable<\Lara\CacheCounter>;
+    ): Awaitable<\Hacklar\CacheCounter>;
     public function forget(string $key): Awaitable<bool>;
 }

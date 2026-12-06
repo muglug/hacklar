@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{IO, SecureRandom, Str, Vec};
 enum Cipher: string as string {
@@ -8,16 +8,16 @@ enum Cipher: string as string {
     AES256GCM = 'aes-256-gcm';
 }
 
-final class EncryptedDisk implements \Lara\StorageDisk {
+final class EncryptedDisk implements \Hacklar\StorageDisk {
     public function __construct(
-        private \Lara\StorageDisk $disk,
+        private \Hacklar\StorageDisk $disk,
         private \Illuminate\Encryption\Encrypter $crypt,
     ) {}
     public async function read(string $key): Awaitable<?string> {
         $value = await $this->disk->read($key);
         return $value is null ? null : $this->crypt->decryptString($value);
     }
-    public async function stat(string $key): Awaitable<?\Lara\FileMetadata> {
+    public async function stat(string $key): Awaitable<?\Hacklar\FileMetadata> {
         $meta = await $this->disk->stat($key);
         if ($meta is null) return null;
         $plain = await $this->read($key);
@@ -65,7 +65,7 @@ final class EncryptedDisk implements \Lara\StorageDisk {
         ?int $limit = null,
     ): Awaitable<void> {
         $buffer = new IO\MemoryHandle();
-        await \Lara\FileTransfer::pipe($source, $buffer, $limit);
+        await \Hacklar\FileTransfer::pipe($source, $buffer, $limit);
         await $this->write($key, $buffer->getBuffer());
     }
     public function write(string $key, string $contents): Awaitable<void> {

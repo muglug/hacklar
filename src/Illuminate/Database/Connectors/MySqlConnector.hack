@@ -1,5 +1,5 @@
 namespace Illuminate\Database\Connectors;
-final class MySqlConnector implements \Lara\Driver {
+final class MySqlConnector implements \Hacklar\Driver {
     private function __construct(private \AsyncMysqlConnection $connection) {}
 
     public static async function connect(
@@ -21,13 +21,13 @@ final class MySqlConnector implements \Lara\Driver {
         );
     }
 
-    public function dialect(): \Lara\Dialect {
-        return \Lara\Dialect::MYSQL;
+    public function dialect(): \Hacklar\Dialect {
+        return \Hacklar\Dialect::MYSQL;
     }
 
     public async function execute(
-        \Lara\Sql $sql,
-    ): Awaitable<\Lara\QueryResult> {
+        \Hacklar\Sql $sql,
+    ): Awaitable<\Hacklar\QueryResult> {
         $result = await $this->connection->queryAsync($sql->mysql());
         return shape(
             'rows' => $result->dictRowsTyped(),

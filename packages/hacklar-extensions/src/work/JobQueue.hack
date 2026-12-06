@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, SecureRandom, Str, Vec};
 enum ImmediateQueue: string {
@@ -16,33 +16,33 @@ type QueueDispatch = shape(
     'delay' => int,
     'connection' => string,
     'queue' => string,
-    ?'chain' => vec<\Lara\GroupEntry>,
-    ?'on_complete' => ?\Lara\GroupEntry,
-    ?'group_options' => \Lara\JobGroupOptions,
+    ?'chain' => vec<\Hacklar\GroupEntry>,
+    ?'on_complete' => ?\Hacklar\GroupEntry,
+    ?'group_options' => \Hacklar\JobGroupOptions,
 );
-type QueueInterceptor = (function(\Lara\QueueDispatch): ?(function(): void));
+type QueueInterceptor = (function(\Hacklar\QueueDispatch): ?(function(): void));
 type QueueGroupDispatch = shape(
     'id' => string,
-    'mode' => \Lara\JobGroupMode,
-    'entries' => vec<\Lara\GroupEntry>,
-    'on_complete' => ?\Lara\GroupEntry,
+    'mode' => \Hacklar\JobGroupMode,
+    'entries' => vec<\Hacklar\GroupEntry>,
+    'on_complete' => ?\Hacklar\GroupEntry,
     'available_at' => int,
     'delay' => int,
     'connection' => string,
     'queue' => string,
-    'options' => \Lara\JobGroupOptions,
+    'options' => \Hacklar\JobGroupOptions,
 );
 type QueueGroupInterceptor = (function(
-    \Lara\QueueGroupDispatch,
+    \Hacklar\QueueGroupDispatch,
 ): ?(function(): void));
 type QueuePlanDispatch = shape(
     'id' => string,
-    'plan' => \Lara\JobGroupPlan,
+    'plan' => \Hacklar\JobGroupPlan,
     'connection' => string,
     'queue' => string,
 );
 type QueuePlanInterceptor = (function(
-    \Lara\QueuePlanDispatch,
+    \Hacklar\QueuePlanDispatch,
 ): ?(function(): void));
 type WorkflowStartDispatch = shape(
     'id' => string,
@@ -59,9 +59,9 @@ type WorkflowStartDispatch = shape(
     'tokens' => vec<string>,
 );
 type WorkflowStartInterceptor = (function(
-    \Lara\WorkflowStartDispatch,
+    \Hacklar\WorkflowStartDispatch,
 ): ?(function(): void));
-type JobMiddleware = (function(string, \Lara\JobHandler): Awaitable<void>);
+type JobMiddleware = (function(string, \Hacklar\JobHandler): Awaitable<void>);
 type JobLifecycle = shape(
     'phase' => string,
     'id' => string,
@@ -72,7 +72,7 @@ type JobLifecycle = shape(
     ?'exception' => string,
 );
 type WorkflowFailureHandler = (function(
-    \Lara\WorkflowFailed,
+    \Hacklar\WorkflowFailed,
     string,
 ): Awaitable<void>);
 final class ReleaseJob extends \Exception {
@@ -91,7 +91,7 @@ enum JobDisposition: string {
 }
 
 type JobDecision = shape(
-    'disposition' => \Lara\JobDisposition,
+    'disposition' => \Hacklar\JobDisposition,
     'at' => ?int,
     'failure' => ?\Throwable,
 );
@@ -110,38 +110,40 @@ final class JobQueue {
         \Illuminate\Log\Context\Repository,
         string,
     ): Awaitable<void>)> $contextual = dict[];
-    private dict<string, \Lara\ManagedJobHandler> $managed = dict[];
+    private dict<string, \Hacklar\ManagedJobHandler> $managed = dict[];
     private keyset<string> $typed = keyset[];
-    private dict<string, (function(string): \Lara\JobOptions)> $policies =
+    private dict<string, (function(string): \Hacklar\JobOptions)> $policies =
         dict[];
-    private dict<string, \Lara\JobFailedHandler> $onFailed = dict[];
-    private dict<string, \Lara\WorkflowFailureHandler> $onWorkflowFailed =
+    private dict<string, \Hacklar\JobFailedHandler> $onFailed = dict[];
+    private dict<string, \Hacklar\WorkflowFailureHandler> $onWorkflowFailed =
         dict[];
-    private \Lara\WorkflowEvents $workflowEvents;
+    private \Hacklar\WorkflowEvents $workflowEvents;
     private \Illuminate\Database\Connection $workflowDb;
     private ?string $workflowStoreJob = null;
-    private ?\Lara\WorkflowDriver $workflowDriver = null;
-    private ?\Lara\WorkflowStartInterceptor $workflowStartInterceptor = null;
-    private ?\Lara\QueueInterceptor $interceptor = null;
-    private ?\Lara\QueueGroupInterceptor $groupInterceptor = null;
-    private ?\Lara\QueuePlanInterceptor $planInterceptor = null;
+    private ?\Hacklar\WorkflowDriver $workflowDriver = null;
+    private ?\Hacklar\WorkflowStartInterceptor $workflowStartInterceptor = null;
+    private ?\Hacklar\QueueInterceptor $interceptor = null;
+    private ?\Hacklar\QueueGroupInterceptor $groupInterceptor = null;
+    private ?\Hacklar\QueuePlanInterceptor $planInterceptor = null;
     private string $route;
     private string $sqlPartition;
     private string $connection;
-    private dict<string, (function(\Lara\Workflow, string): Awaitable<?string>)>
-        $flows = dict[];
+    private dict<string, (function(
+        \Hacklar\Workflow,
+        string,
+    ): Awaitable<?string>)> $flows = dict[];
     public function __construct(
         private \Illuminate\Database\Connection $db,
-        private ?\Lara\QueueTransport $transport = null,
+        private ?\Hacklar\QueueTransport $transport = null,
         private ?\Illuminate\Log\Logger $logger = null,
-        private ?\Lara\ImmediateQueue $immediate = null,
+        private ?\Hacklar\ImmediateQueue $immediate = null,
         private string $queue = 'default',
         ?string $connection = null,
-        private ?\Lara\QueueConnections $connections = null,
+        private ?\Hacklar\QueueConnections $connections = null,
         private bool $shortPoll = false,
     ) {
         self::validateQueue($queue);
-        $this->workflowEvents = new \Lara\WorkflowEvents($logger);
+        $this->workflowEvents = new \Hacklar\WorkflowEvents($logger);
         $this->workflowDb = $db;
         $this->connection = $connection ??
             (
@@ -167,7 +169,7 @@ final class JobQueue {
     }
 
     private static function transportName(
-        ?\Lara\QueueTransport $transport,
+        ?\Hacklar\QueueTransport $transport,
     ): string {
         if ($transport is null) return 'database';
         if ($transport is \Illuminate\Queue\RedisQueue) return 'redis';
@@ -178,10 +180,10 @@ final class JobQueue {
         \Illuminate\Queue\QueueManager::validateQueueName($name);
     }
 
-    private function partition(): \Lara\Sql {
-        return \Lara\Sql::compare(
+    private function partition(): \Hacklar\Sql {
+        return \Hacklar\Sql::compare(
             'queue_name',
-            \Lara\Comparison::EQ,
+            \Hacklar\Comparison::EQ,
             $this->sqlPartition,
         );
     }
@@ -219,7 +221,7 @@ final class JobQueue {
     public function forGroupRoute(
         string $connection,
         ?string $lane,
-    ): \Lara\JobQueue {
+    ): \Hacklar\JobQueue {
         $catalog = $this->connections;
         if ($catalog is null) {
             invariant(
@@ -233,7 +235,7 @@ final class JobQueue {
                 $this->immediate is null && $this->transport is null,
                 'A queue catalog is required to select another lane',
             );
-            $target = new \Lara\JobQueue(
+            $target = new \Hacklar\JobQueue(
                 $this->db,
                 null,
                 $this->logger,
@@ -247,7 +249,7 @@ final class JobQueue {
                 return $this;
             invariant(
                 $this->immediate is null &&
-                    \Lara\ImmediateQueue::coerce($connection) is null,
+                    \Hacklar\ImmediateQueue::coerce($connection) is null,
                 'Groups cannot switch to or from a synchronous or discard connection',
             );
             $target = $catalog->open(
@@ -290,17 +292,17 @@ final class JobQueue {
             C\contains_key($this->flows, $name);
     }
 
-    public function groups(): \Lara\JobGroups {
-        return new \Lara\JobGroups(
+    public function groups(): \Hacklar\JobGroups {
+        return new \Hacklar\JobGroups(
             $this->db,
             $this,
-            $this->immediate === \Lara\ImmediateQueue::DISCARD,
+            $this->immediate === \Hacklar\ImmediateQueue::DISCARD,
             $this->immediate is null ? $this->groupRoute() : null,
         );
     }
-    private vec<(function(\Lara\JobLifecycle): void)> $observers = vec[];
+    private vec<(function(\Hacklar\JobLifecycle): void)> $observers = vec[];
     public function observe(
-        (function(\Lara\JobLifecycle): void) $observer,
+        (function(\Hacklar\JobLifecycle): void) $observer,
     ): void {
         $this->observers[] = $observer;
     }
@@ -326,7 +328,7 @@ final class JobQueue {
                 $observer($event);
             } catch (\Throwable $error) {
                 $this->logger?->log(
-                    \Lara\LogLevel::ERROR,
+                    \Hacklar\LogLevel::ERROR,
                     'Job observer failed',
                     dict['exception' => \get_class($error)],
                 );
@@ -335,9 +337,9 @@ final class JobQueue {
     }
     public function register(
         string $name,
-        \Lara\JobHandler $handler,
-        vec<\Lara\JobMiddleware> $middleware = vec[],
-        \Lara\JobOptions $options = shape(),
+        \Hacklar\JobHandler $handler,
+        vec<\Hacklar\JobMiddleware> $middleware = vec[],
+        \Hacklar\JobOptions $options = shape(),
     ): void {
         invariant(!$this->registered($name), 'Duplicate job handler');
         foreach (\HH\Lib\Vec\reverse($middleware) as $wrap) {
@@ -349,15 +351,15 @@ final class JobQueue {
     }
     public function manage(
         string $name,
-        \Lara\ManagedJobHandler $handler,
-        (function(string): \Lara\JobOptions) $policy,
-        ?\Lara\JobFailedHandler $failed = null,
-        vec<\Lara\JobAttemptMiddleware> $middleware = vec[],
+        \Hacklar\ManagedJobHandler $handler,
+        (function(string): \Hacklar\JobOptions) $policy,
+        ?\Hacklar\JobFailedHandler $failed = null,
+        vec<\Hacklar\JobAttemptMiddleware> $middleware = vec[],
     ): void {
         invariant(!$this->registered($name), 'Duplicate job handler');
         foreach (\HH\Lib\Vec\reverse($middleware) as $wrap) {
             $next = $handler;
-            $handler = (\Lara\JobAttempt $attempt, string $payload) ==>
+            $handler = (\Hacklar\JobAttempt $attempt, string $payload) ==>
                 $wrap($attempt, $payload, $next);
         }
         $this->managed[$name] = $handler;
@@ -366,15 +368,15 @@ final class JobQueue {
     }
 
     public function manageTyped<T as nonnull>(
-        \Lara\TypedJob<T> $job,
-        \Lara\TypedJobHandler<T> $handler,
-        ?(function(string): \Lara\JobOptions) $policy = null,
-        ?\Lara\TypedJobFailed<T> $failed = null,
-        vec<\Lara\TypedJobMiddleware<T>> $middleware = vec[],
+        \Hacklar\TypedJob<T> $job,
+        \Hacklar\TypedJobHandler<T> $handler,
+        ?(function(string): \Hacklar\JobOptions) $policy = null,
+        ?\Hacklar\TypedJobFailed<T> $failed = null,
+        vec<\Hacklar\TypedJobMiddleware<T>> $middleware = vec[],
     ): void {
         foreach (\HH\Lib\Vec\reverse($middleware) as $wrap) {
             $next = $handler;
-            $handler = (\Lara\JobAttempt $attempt, T $input) ==>
+            $handler = (\Hacklar\JobAttempt $attempt, T $input) ==>
                 $wrap($attempt, $input, $next);
         }
         $this->manage(
@@ -389,7 +391,7 @@ final class JobQueue {
             $failed is null
                 ? null
                 : async (
-                    \Lara\JobAttempt $attempt,
+                    \Hacklar\JobAttempt $attempt,
                     string $wire,
                     \Throwable $failure,
                 ) ==> {
@@ -399,9 +401,9 @@ final class JobQueue {
                                 $attempt->transaction ?? $this->db,
                                 $wire,
                             );
-                    } catch (\Lara\JobModelMissing $_) {
+                    } catch (\Hacklar\JobModelMissing $_) {
                         return;
-                    } catch (\Lara\InvalidJobPayload $_) {
+                    } catch (\Hacklar\InvalidJobPayload $_) {
                         return;
                     }
                     await $failed($attempt, $input, $failure);
@@ -410,19 +412,19 @@ final class JobQueue {
         $this->typed[] = $job->name;
     }
 
-    private function policy(string $name, string $payload): \Lara\JobPolicy {
+    private function policy(string $name, string $payload): \Hacklar\JobPolicy {
         $options = $this->policies[$name] ?? null;
-        return new \Lara\JobPolicy(
+        return new \Hacklar\JobPolicy(
             $options is null ? shape() : $options($payload),
         );
     }
 
     private async function policyForDelivery(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $delivery,
         string $name,
         string $payload,
-    ): Awaitable<(\Lara\JobPolicy, ?\Lara\GroupMember)> {
+    ): Awaitable<(\Hacklar\JobPolicy, ?\Hacklar\GroupMember)> {
         $member = null;
         if ($name === self::GROUP_JOB)
             $member = await $this->groups()
@@ -438,11 +440,11 @@ final class JobQueue {
         string $id,
         string $name,
         int $number,
-        ?\Lara\GroupMember $member = null,
+        ?\Hacklar\GroupMember $member = null,
         bool $standalone = false,
-    ): \Lara\JobAttempt {
+    ): \Hacklar\JobAttempt {
         $callback = $member['graph_callback'] ?? false;
-        return new \Lara\JobAttempt(
+        return new \Hacklar\JobAttempt(
             $id,
             $name,
             $this->queue,
@@ -467,7 +469,7 @@ final class JobQueue {
     }
 
     private async function executeAttempt(
-        \Lara\JobAttempt $attempt,
+        \Hacklar\JobAttempt $attempt,
         string $payload,
         ?(\Illuminate\Log\Context\Repository, string) $context,
     ): Awaitable<void> {
@@ -486,7 +488,7 @@ final class JobQueue {
         string $name,
         string $payload,
         int $number = 1,
-    ): Awaitable<\Lara\JobAttemptResult> {
+    ): Awaitable<\Hacklar\JobAttemptResult> {
         invariant(
             $number > 0 &&
                 $name !== self::GROUP_JOB &&
@@ -503,24 +505,24 @@ final class JobQueue {
                 $payload,
                 $this->jobContext($name, $payload),
             );
-            return shape('status' => \Lara\JobAttemptStatus::SUCCEEDED);
-        } catch (\Lara\ReleaseJob $released) {
+            return shape('status' => \Hacklar\JobAttemptStatus::SUCCEEDED);
+        } catch (\Hacklar\ReleaseJob $released) {
             return shape(
-                'status' => \Lara\JobAttemptStatus::RELEASED,
+                'status' => \Hacklar\JobAttemptStatus::RELEASED,
                 'delay' => $released->delay,
             );
-        } catch (\Lara\DeleteJob $_) {
-            return shape('status' => \Lara\JobAttemptStatus::DELETED);
-        } catch (\Lara\JobModelMissing $failure) {
+        } catch (\Hacklar\DeleteJob $_) {
+            return shape('status' => \Hacklar\JobAttemptStatus::DELETED);
+        } catch (\Hacklar\JobModelMissing $failure) {
             return ($policy?->failWhenMissingModels ?? true)
                 ? shape(
-                    'status' => \Lara\JobAttemptStatus::FAILED,
+                    'status' => \Hacklar\JobAttemptStatus::FAILED,
                     'failure' => $failure,
                 )
-                : shape('status' => \Lara\JobAttemptStatus::DELETED);
+                : shape('status' => \Hacklar\JobAttemptStatus::DELETED);
         } catch (\Throwable $failure) {
             return shape(
-                'status' => \Lara\JobAttemptStatus::FAILED,
+                'status' => \Hacklar\JobAttemptStatus::FAILED,
                 'failure' => $failure,
             );
         }
@@ -529,14 +531,14 @@ final class JobQueue {
     public async function dispatchSync(
         string $name,
         string $payload,
-        ?\Lara\Transaction $tx = null,
+        ?\Hacklar\Transaction $tx = null,
     ): Awaitable<void> {
         invariant(
             $name !== self::GROUP_JOB && !$this->isWorkflow($name),
             'Expected a registered job',
         );
         $id = $this->newId($name);
-        $connection = (string)\Lara\ImmediateQueue::SYNC;
+        $connection = (string)\Hacklar\ImmediateQueue::SYNC;
         if (
             $this->intercepted(
                 null,
@@ -549,7 +551,7 @@ final class JobQueue {
             )
         )
             return;
-        $attempt = new \Lara\JobAttempt(
+        $attempt = new \Hacklar\JobAttempt(
             $id,
             $name,
             $this->queue,
@@ -603,7 +605,7 @@ final class JobQueue {
     }
     public function workflow(
         string $name,
-        (function(\Lara\Workflow, string): Awaitable<void>) $handler,
+        (function(\Hacklar\Workflow, string): Awaitable<void>) $handler,
     ): void {
         $this->workflowResult($name, async ($flow, $payload) ==> {
             await $handler($flow, $payload);
@@ -612,8 +614,8 @@ final class JobQueue {
     }
     public function workflowResult(
         string $name,
-        (function(\Lara\Workflow, string): Awaitable<?string>) $handler,
-        ?\Lara\WorkflowFailureHandler $failed = null,
+        (function(\Hacklar\Workflow, string): Awaitable<?string>) $handler,
+        ?\Hacklar\WorkflowFailureHandler $failed = null,
     ): void {
         invariant(!$this->registered($name), 'Duplicate workflow');
         $this->flows[$name] = $handler;
@@ -622,7 +624,7 @@ final class JobQueue {
 
     public function onWorkflowFailed(
         string $name,
-        \Lara\WorkflowFailureHandler $failed,
+        \Hacklar\WorkflowFailureHandler $failed,
     ): void {
         invariant(
             $name !== self::GROUP_JOB &&
@@ -633,7 +635,7 @@ final class JobQueue {
         $this->onWorkflowFailed[$name] = $failed;
     }
 
-    public function withWorkflowEvents(\Lara\WorkflowEvents $events): this {
+    public function withWorkflowEvents(\Hacklar\WorkflowEvents $events): this {
         $this->workflowEvents = $events;
         return $this;
     }
@@ -657,7 +659,7 @@ final class JobQueue {
     }
 
     public function withWorkflowDriver(
-        \Lara\WorkflowDriver $driver,
+        \Hacklar\WorkflowDriver $driver,
         string $name,
     ): this {
         \Illuminate\Queue\QueueManager::validateName($name);
@@ -689,10 +691,13 @@ final class JobQueue {
             );
     }
 
-    private function requireWorkflowTransaction(\Lara\Executor $scope): void {
+    private function requireWorkflowTransaction(
+        \Hacklar\Executor $scope,
+    ): void {
         if ($this->workflowStoreJob is nonnull)
             invariant(
-                $scope is \Lara\Transaction && $this->workflowDb->owns($scope),
+                $scope is \Hacklar\Transaction &&
+                    $this->workflowDb->owns($scope),
                 'Expected a transaction on the configured workflow database',
             );
     }
@@ -700,23 +705,23 @@ final class JobQueue {
     public function pruneWorkflows(int $before): Awaitable<int> {
         $driver = $this->workflowDriver;
         if ($driver is nonnull) return $driver->prune($before);
-        return \Lara\WorkflowRuns::prune(
+        return \Hacklar\WorkflowRuns::prune(
             $this->workflowDb,
             $before,
             $this->workflowStoreJob is nonnull,
         );
     }
 
-    public function workflowEvents(): \Lara\WorkflowEvents {
+    public function workflowEvents(): \Hacklar\WorkflowEvents {
         return $this->workflowEvents;
     }
 
     public async function inspectWorkflow(
         string $id,
-    ): Awaitable<?\Lara\RawRow> {
+    ): Awaitable<?\Hacklar\RawRow> {
         $driver = $this->workflowDriver;
         if ($driver is null)
-            return await \Lara\WorkflowRuns::show($this->workflowDb, $id);
+            return await \Hacklar\WorkflowRuns::show($this->workflowDb, $id);
         $run = await $driver->find($id);
         return $run is null ? null : self::driverRunRow($run);
     }
@@ -734,9 +739,10 @@ final class JobQueue {
             $id,
             $run['physical'],
             $run['generation'],
-            \Lara\WorkflowLease::DEFAULT_SECONDS,
+            \Hacklar\WorkflowLease::DEFAULT_SECONDS,
         );
-        if ($claim['status'] !== \Lara\DriverClaimStatus::CLAIMED) return false;
+        if ($claim['status'] !== \Hacklar\DriverClaimStatus::CLAIMED)
+            return false;
         await $this->runClaimedDriverWorkflow(
             $driver,
             $claim['run'] as nonnull,
@@ -750,7 +756,7 @@ final class JobQueue {
         $driver = $this->workflowDriver;
         $run = await (
             $driver is null
-                ? \Lara\WorkflowRuns::find($this->workflowDatabase(), $id)
+                ? \Hacklar\WorkflowRuns::find($this->workflowDatabase(), $id)
                 : $driver->find($id)
         );
         return $run is nonnull;
@@ -761,10 +767,10 @@ final class JobQueue {
         dict<string, string> $matching,
         ?string $state,
         ?string $name,
-    ): Awaitable<vec<\Lara\RawRow>> {
+    ): Awaitable<vec<\Hacklar\RawRow>> {
         $driver = $this->workflowDriver;
         if ($driver is null)
-            return await \Lara\WorkflowRuns::recent(
+            return await \Hacklar\WorkflowRuns::recent(
                 $this->workflowDb,
                 $limit,
                 $matching,
@@ -780,7 +786,7 @@ final class JobQueue {
     public function workflowTokenOwner(string $token): Awaitable<?string> {
         $driver = $this->workflowDriver;
         return $driver is null
-            ? \Lara\WorkflowTokens::owner($this->workflowDb, $token)
+            ? \Hacklar\WorkflowTokens::owner($this->workflowDb, $token)
             : $driver->owner($token);
     }
 
@@ -791,7 +797,7 @@ final class JobQueue {
     ): Awaitable<void> {
         $driver = $this->workflowDriver;
         if ($driver is null) {
-            await (new \Lara\Workflow($this->workflowDb, $id, true))->signal(
+            await (new \Hacklar\Workflow($this->workflowDb, $id, true))->signal(
                 $name,
                 $value,
             );
@@ -815,7 +821,7 @@ final class JobQueue {
     ): Awaitable<void> {
         $driver = $this->workflowDriver;
         if ($driver is null) {
-            await (new \Lara\Workflow($this->workflowDb, $id))->inbox($inbox)
+            await (new \Hacklar\Workflow($this->workflowDb, $id))->inbox($inbox)
                 ->deliver($requestKey, $value);
             return;
         }
@@ -830,7 +836,7 @@ final class JobQueue {
     }
 
     private async function deliverDriverWorkflow(
-        \Lara\WorkflowDriver $driver,
+        \Hacklar\WorkflowDriver $driver,
         string $kind,
         string $id,
         string $name,
@@ -838,17 +844,20 @@ final class JobQueue {
         ?string $key,
     ): Awaitable<void> {
         $result = await $driver->deliver($kind, $name, $value, $id, $key);
-        if ($result['status'] !== \Lara\WorkflowResumeStatus::NOT_FOUND) return;
+        if ($result['status'] !== \Hacklar\WorkflowResumeStatus::NOT_FOUND)
+            return;
         $run = await $driver->find($id);
-        if ($run is null) throw new \Lara\HttpError(404, 'Workflow not found');
-        if ($run['state'] === 'cancelled') throw new \Lara\WorkflowCancelled();
-        throw new \Lara\HttpError(409, 'Workflow is closed');
+        if ($run is null)
+            throw new \Hacklar\HttpError(404, 'Workflow not found');
+        if ($run['state'] === 'cancelled')
+            throw new \Hacklar\WorkflowCancelled();
+        throw new \Hacklar\HttpError(409, 'Workflow is closed');
     }
 
     private static function driverRunRow(
-        \Lara\DriverRun $run,
+        \Hacklar\DriverRun $run,
         bool $details = true,
-    ): \Lara\RawRow {
+    ): \Hacklar\RawRow {
         $row = dict[
             'id' => $run['id'],
             'name' => $run['name'],
@@ -893,7 +902,7 @@ final class JobQueue {
         $driver = $this->workflowDriver;
         if ($driver is nonnull)
             return $this->cancelDriverWorkflow($driver, $id, $reason);
-        return \Lara\WorkflowRuns::cancel(
+        return \Hacklar\WorkflowRuns::cancel(
             $this->workflowDb,
             $this->workflowEvents,
             $id,
@@ -903,7 +912,7 @@ final class JobQueue {
     }
 
     private async function cancelDriverWorkflow(
-        \Lara\WorkflowDriver $driver,
+        \Hacklar\WorkflowDriver $driver,
         string $id,
         ?string $reason,
     ): Awaitable<bool> {
@@ -915,10 +924,10 @@ final class JobQueue {
     }
 
     private static function driverRunInfo(
-        \Lara\DriverRun $run,
-    ): \Lara\WorkflowRunInfo {
+        \Hacklar\DriverRun $run,
+    ): \Hacklar\WorkflowRunInfo {
         $context = $run['context'];
-        return new \Lara\WorkflowRunInfo(
+        return new \Hacklar\WorkflowRunInfo(
             $run['id'],
             $run['name'],
             $run['generation'],
@@ -933,8 +942,8 @@ final class JobQueue {
         string $value,
         ?string $requestKey = null,
         ?string $expectedOwner = null,
-        ?\Lara\Transaction $tx = null,
-    ): Awaitable<\Lara\WorkflowTokenResume> {
+        ?\Hacklar\Transaction $tx = null,
+    ): Awaitable<\Hacklar\WorkflowTokenResume> {
         $driver = $this->workflowDriver;
         if ($driver is nonnull) {
             invariant(
@@ -951,7 +960,7 @@ final class JobQueue {
             );
         }
         if ($tx is nonnull) $this->requireWorkflowTransaction($tx);
-        return \Lara\WorkflowTokens::resume(
+        return \Hacklar\WorkflowTokens::resume(
             $this->workflowDb,
             $token,
             $value,
@@ -964,7 +973,7 @@ final class JobQueue {
     public function waitingWorkflow(string $token): Awaitable<?string> {
         $driver = $this->workflowDriver;
         if ($driver is nonnull) return $driver->waiting($token);
-        return \Lara\WorkflowTokens::waiting($this->workflowDb, $token);
+        return \Hacklar\WorkflowTokens::waiting($this->workflowDb, $token);
     }
 
     public async function push(
@@ -993,7 +1002,7 @@ final class JobQueue {
     }
 
     public async function pushMany(
-        vec<\Lara\QueueEntry> $entries,
+        vec<\Hacklar\QueueEntry> $entries,
     ): Awaitable<vec<string>> {
         if (
             $this->workflowDriver is nonnull &&
@@ -1029,13 +1038,13 @@ final class JobQueue {
         return await $db->transaction(
             $tx ==> $this->enqueueMany($tx, $entries),
             1,
-            $db->dialect() === \Lara\Dialect::SQLITE,
+            $db->dialect() === \Hacklar\Dialect::SQLITE,
         );
     }
 
     public async function enqueueMany(
-        \Lara\Transaction $tx,
-        vec<\Lara\QueueEntry> $entries,
+        \Hacklar\Transaction $tx,
+        vec<\Hacklar\QueueEntry> $entries,
     ): Awaitable<vec<string>> {
         if ($this->workflowDriver is nonnull)
             invariant(
@@ -1088,9 +1097,9 @@ final class JobQueue {
     }
 
     public function intercept(
-        \Lara\QueueInterceptor $interceptor,
-        ?\Lara\QueueGroupInterceptor $groups,
-        ?\Lara\QueuePlanInterceptor $plans = null,
+        \Hacklar\QueueInterceptor $interceptor,
+        ?\Hacklar\QueueGroupInterceptor $groups,
+        ?\Hacklar\QueuePlanInterceptor $plans = null,
     ): void {
         invariant(
             $this->interceptor is null,
@@ -1102,7 +1111,7 @@ final class JobQueue {
     }
 
     public function interceptWorkflowStarts(
-        \Lara\WorkflowStartInterceptor $interceptor,
+        \Hacklar\WorkflowStartInterceptor $interceptor,
     ): void {
         invariant(
             $this->workflowStartInterceptor is null,
@@ -1112,9 +1121,9 @@ final class JobQueue {
     }
 
     public function interceptPlan(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         string $id,
-        \Lara\JobGroupPlan $plan,
+        \Hacklar\JobGroupPlan $plan,
     ): bool {
         $interceptor = $this->planInterceptor;
         if ($interceptor is null) return false;
@@ -1127,12 +1136,12 @@ final class JobQueue {
     }
 
     public function interceptGroup(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         string $id,
-        \Lara\JobGroupMode $mode,
-        vec<\Lara\GroupEntry> $entries,
-        ?\Lara\GroupEntry $onComplete,
-        \Lara\JobGroupOptions $options = shape(),
+        \Hacklar\JobGroupMode $mode,
+        vec<\Hacklar\GroupEntry> $entries,
+        ?\Hacklar\GroupEntry $onComplete,
+        \Hacklar\JobGroupOptions $options = shape(),
     ): bool {
         $interceptor = $this->groupInterceptor;
         if ($interceptor is null) return false;
@@ -1150,7 +1159,7 @@ final class JobQueue {
     }
 
     private function intercepted(
-        ?\Lara\Transaction $tx,
+        ?\Hacklar\Transaction $tx,
         string $id,
         string $name,
         string $payload,
@@ -1177,7 +1186,7 @@ final class JobQueue {
     }
 
     private static function commitCapture(
-        ?\Lara\Transaction $tx,
+        ?\Hacklar\Transaction $tx,
         ?(function(): void) $record,
     ): bool {
         if ($record is null) return false;
@@ -1187,7 +1196,7 @@ final class JobQueue {
     }
 
     private function capturedWorkflowStart(
-        ?\Lara\Transaction $tx,
+        ?\Hacklar\Transaction $tx,
         string $id,
         string $name,
         string $payload,
@@ -1229,9 +1238,9 @@ final class JobQueue {
     }
 
     private function liveMessages(
-        ?\Lara\Transaction $tx,
-        vec<\Lara\QueueMessage> $messages,
-    ): vec<\Lara\QueueMessage> {
+        ?\Hacklar\Transaction $tx,
+        vec<\Hacklar\QueueMessage> $messages,
+    ): vec<\Hacklar\QueueMessage> {
         if ($this->interceptor is null) return $messages;
         return \HH\Lib\Vec\filter(
             $messages,
@@ -1240,8 +1249,8 @@ final class JobQueue {
     }
 
     private function interceptMessage(
-        ?\Lara\Transaction $tx,
-        \Lara\QueueMessage $message,
+        ?\Hacklar\Transaction $tx,
+        \Hacklar\QueueMessage $message,
     ): bool {
         $at = $message['at'];
         return $this->intercepted(
@@ -1254,7 +1263,7 @@ final class JobQueue {
         );
     }
 
-    private function includesWorkflow(vec<\Lara\QueueEntry> $entries): bool {
+    private function includesWorkflow(vec<\Hacklar\QueueEntry> $entries): bool {
         return C\any(
             $entries,
             $entry ==> $entry['name'] === self::GROUP_JOB ||
@@ -1263,7 +1272,7 @@ final class JobQueue {
     }
 
     private function batchDatabase(
-        vec<\Lara\QueueEntry> $entries,
+        vec<\Hacklar\QueueEntry> $entries,
     ): \Illuminate\Database\Connection {
         if ($this->workflowStoreJob is null) return $this->db;
         $workflows = Vec\filter(
@@ -1279,8 +1288,8 @@ final class JobQueue {
     }
 
     private function messages(
-        vec<\Lara\QueueEntry> $entries,
-    ): vec<\Lara\QueueMessage> {
+        vec<\Hacklar\QueueEntry> $entries,
+    ): vec<\Hacklar\QueueMessage> {
         $now = \time();
         return \HH\Lib\Vec\map($entries, $entry ==> {
             $delay = $entry['delay'] ?? 0;
@@ -1299,7 +1308,7 @@ final class JobQueue {
     }
 
     public async function debounce(
-        ?\Lara\Transaction $tx,
+        ?\Hacklar\Transaction $tx,
         string $name,
         string $key,
         string $payload,
@@ -1326,7 +1335,7 @@ final class JobQueue {
                     $maxWait,
                 ),
                 1,
-                $this->db->dialect() === \Lara\Dialect::SQLITE,
+                $this->db->dialect() === \Hacklar\Dialect::SQLITE,
             );
         if ($this->immediate is nonnull)
             return await $this->enqueueDispatch(
@@ -1353,7 +1362,7 @@ final class JobQueue {
             )
         )
             return $generation;
-        await \Lara\Writes::insert(
+        await \Hacklar\Writes::insert(
             $tx,
             'lara_job_debounce',
             vec[
@@ -1365,18 +1374,21 @@ final class JobQueue {
             ],
             dict['generation' => $generation],
         );
-        $match = \Lara\Sql::raw(' WHERE id = ')->then(\Lara\Sql::value($slot));
+        $match =
+            \Hacklar\Sql::raw(' WHERE id = ')->then(\Hacklar\Sql::value($slot));
         $row = (
             await $tx->execute(
-                \Lara\Sql::raw('SELECT started_at FROM lara_job_debounce')
+                \Hacklar\Sql::raw('SELECT started_at FROM lara_job_debounce')
                     ->then($match),
             )
         )['rows'][0] ??
             null;
-        $start = \Lara\Value::integer($row['started_at'] ?? null);
+        $start = \Hacklar\Value::integer($row['started_at'] ?? null);
         if ($maxWait is nonnull && $start + $maxWait <= $now) {
             await $tx->execute(
-                \Lara\Sql::raw('DELETE FROM lara_job_debounce')->then($match),
+                \Hacklar\Sql::raw('DELETE FROM lara_job_debounce')->then(
+                    $match,
+                ),
             );
             return await $this->store($tx, $generation, $name, $payload, $now);
         }
@@ -1400,14 +1412,14 @@ final class JobQueue {
     private async function runDebounced(string $wire): Awaitable<void> {
         $parts = self::envelope($wire);
         $id = $parts[1] as string;
-        $match = \Lara\Sql::raw(' WHERE id = ')
-            ->then(\Lara\Sql::value($parts[0] as string))
-            ->then(\Lara\Sql::raw(' AND generation = '))
-            ->then(\Lara\Sql::value($id));
+        $match = \Hacklar\Sql::raw(' WHERE id = ')
+            ->then(\Hacklar\Sql::value($parts[0] as string))
+            ->then(\Hacklar\Sql::raw(' AND generation = '))
+            ->then(\Hacklar\Sql::value($id));
         $row = (
             await $this->db
                 ->execute(
-                    \Lara\Sql::raw('SELECT id FROM lara_job_debounce')->then(
+                    \Hacklar\Sql::raw('SELECT id FROM lara_job_debounce')->then(
                         $match,
                     ),
                 )
@@ -1420,17 +1432,19 @@ final class JobQueue {
             \base64_decode($parts[3] as string, true) as string,
         );
         if ($resume is nonnull)
-            throw new \Lara\ReleaseJob(
+            throw new \Hacklar\ReleaseJob(
                 \HH\Lib\Math\maxva(0, $resume['at'] - \time()),
             );
         await $this->db
             ->execute(
-                \Lara\Sql::raw('DELETE FROM lara_job_debounce')->then($match),
+                \Hacklar\Sql::raw('DELETE FROM lara_job_debounce')->then(
+                    $match,
+                ),
             );
     }
 
     public async function enqueue(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $name,
         string $payload,
         int $at,
@@ -1446,7 +1460,7 @@ final class JobQueue {
     }
 
     private async function enqueueDispatch(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $name,
         string $payload,
         int $at,
@@ -1474,7 +1488,7 @@ final class JobQueue {
                     $tx ==>
                         $this->enqueueWorkflow($tx, $name, $payload, $at, null),
                     1,
-                    $stateDb->dialect() === \Lara\Dialect::SQLITE,
+                    $stateDb->dialect() === \Hacklar\Dialect::SQLITE,
                 );
             }
             $this->requireWorkflowTransaction($db);
@@ -1482,7 +1496,7 @@ final class JobQueue {
                 await $this->enqueueWorkflow($db, $name, $payload, $at, null);
         }
         $id = $this->newId($name);
-        $tx = $db is \Lara\Transaction ? $db : null;
+        $tx = $db is \Hacklar\Transaction ? $db : null;
         if ($this->intercepted($tx, $id, $name, $payload, $at, $delay))
             return $id;
         return await $this->store($db, $id, $name, $payload, $at);
@@ -1504,7 +1518,7 @@ final class JobQueue {
         bool $purge = false,
         ?\Illuminate\Log\Context\Repository $context = null,
         vec<string> $tokens = vec[],
-        ?\Lara\Transaction $tx = null,
+        ?\Hacklar\Transaction $tx = null,
     ): Awaitable<shape('id' => string, 'existing' => bool)> {
         invariant(
             C\contains_key($this->flows, $name) && $key !== '',
@@ -1533,7 +1547,7 @@ final class JobQueue {
             );
             return shape('id' => $id, 'existing' => $id !== $candidate);
         }
-        $stage = async (\Lara\Transaction $scope) ==> {
+        $stage = async (\Hacklar\Transaction $scope) ==> {
             $candidate = $this->newId($name);
             $id = await $this->enqueueWorkflow(
                 $scope,
@@ -1558,7 +1572,7 @@ final class JobQueue {
         return await $db->transaction(
             $stage,
             1,
-            $db->dialect() === \Lara\Dialect::SQLITE,
+            $db->dialect() === \Hacklar\Dialect::SQLITE,
         );
     }
 
@@ -1570,7 +1584,7 @@ final class JobQueue {
         bool $purge = false,
         ?\Illuminate\Log\Context\Repository $context = null,
         vec<string> $tokens = vec[],
-        ?\Lara\Transaction $tx = null,
+        ?\Hacklar\Transaction $tx = null,
     ): Awaitable<string> {
         invariant(
             $name !== self::GROUP_JOB &&
@@ -1599,7 +1613,7 @@ final class JobQueue {
                 $tokens,
             );
         }
-        $stage = (\Lara\Transaction $scope) ==> $this->enqueueWorkflow(
+        $stage = (\Hacklar\Transaction $scope) ==> $this->enqueueWorkflow(
             $scope,
             $name,
             $payload,
@@ -1618,12 +1632,12 @@ final class JobQueue {
         return await $db->transaction(
             $stage,
             1,
-            $db->dialect() === \Lara\Dialect::SQLITE,
+            $db->dialect() === \Hacklar\Dialect::SQLITE,
         );
     }
 
     private async function startDriverWorkflow(
-        \Lara\WorkflowDriver $driver,
+        \Hacklar\WorkflowDriver $driver,
         string $id,
         string $name,
         string $payload,
@@ -1665,7 +1679,7 @@ final class JobQueue {
         ));
     }
     private async function enqueueWorkflow(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $name,
         string $payload,
         int $at,
@@ -1678,7 +1692,7 @@ final class JobQueue {
         ?string $unique = null,
     ): Awaitable<string> {
         $candidate ??= $this->newId($name);
-        $tx = $db is \Lara\Transaction ? $db : null;
+        $tx = $db is \Hacklar\Transaction ? $db : null;
         if (
             $this->capturedWorkflowStart(
                 $tx,
@@ -1696,26 +1710,29 @@ final class JobQueue {
         ) return $candidate;
         if (
             $unique is nonnull &&
-            $this->immediate !== \Lara\ImmediateQueue::DISCARD
+            $this->immediate !== \Hacklar\ImmediateQueue::DISCARD
         ) {
             invariant(
                 $tx is nonnull,
                 'Unique workflow starts require a transaction',
             );
-            $existing =
-                await \Lara\WorkflowStarts::reserve($tx, $unique, $candidate);
+            $existing = await \Hacklar\WorkflowStarts::reserve(
+                $tx,
+                $unique,
+                $candidate,
+            );
             if ($existing !== $candidate) return $existing;
         }
-        $id = await \Lara\WorkflowRuns::create(
+        $id = await \Hacklar\WorkflowRuns::create(
             $db,
             $candidate,
             $name,
             $key,
-            $this->immediate === \Lara\ImmediateQueue::DISCARD,
+            $this->immediate === \Hacklar\ImmediateQueue::DISCARD,
         );
         if ($id !== $candidate) return $id;
-        if ($this->immediate !== \Lara\ImmediateQueue::DISCARD) {
-            await \Lara\WorkflowRuns::keepInput(
+        if ($this->immediate !== \Hacklar\ImmediateQueue::DISCARD) {
+            await \Hacklar\WorkflowRuns::keepInput(
                 $db,
                 $id,
                 $payload,
@@ -1725,21 +1742,21 @@ final class JobQueue {
                 $context,
             );
             if ($this->workflowStoreJob is nonnull)
-                await \Lara\WorkflowRuns::setWakeDelivery(
-                    $db as \Lara\Transaction,
+                await \Hacklar\WorkflowRuns::setWakeDelivery(
+                    $db as \Hacklar\Transaction,
                     $id,
                     $id,
                 );
             if ($tokens !== vec[]) {
                 invariant(
-                    $db is \Lara\Transaction,
+                    $db is \Hacklar\Transaction,
                     'Workflow token claims require a transaction',
                 );
                 foreach (Vec\sort(Vec\unique($tokens)) as $token)
-                    await \Lara\WorkflowTokens::claim($db, $id, $token);
+                    await \Hacklar\WorkflowTokens::claim($db, $id, $token);
             }
         }
-        await \Lara\WorkflowRuns::attributes($db, $id, $attributes);
+        await \Hacklar\WorkflowRuns::attributes($db, $id, $attributes);
         return await $this->stageWorkflowDelivery(
             $db,
             $id,
@@ -1752,7 +1769,7 @@ final class JobQueue {
     }
 
     private async function stageWorkflowDelivery(
-        \Lara\Executor $scope,
+        \Hacklar\Executor $scope,
         string $run,
         string $delivery,
         string $name,
@@ -1776,8 +1793,8 @@ final class JobQueue {
         $payload = self::workflowEnvelope($run, $name, $generation);
         if ($this->immediate is nonnull)
             return await $this->store($scope, $delivery, $kind, $payload, $at);
-        await \Lara\WorkflowDispatches::put(
-            $scope as \Lara\Transaction,
+        await \Hacklar\WorkflowDispatches::put(
+            $scope as \Hacklar\Transaction,
             $this->workflowRoute(),
             $run,
             shape(
@@ -1795,8 +1812,8 @@ final class JobQueue {
             return 0;
         $route = $this->workflowRoute();
         $stage = async (
-            \Lara\Transaction $tx,
-            \Lara\QueueMessage $message,
+            \Hacklar\Transaction $tx,
+            \Hacklar\QueueMessage $message,
         ) ==> {
             await $this->store(
                 $tx,
@@ -1816,7 +1833,7 @@ final class JobQueue {
                     'Workflow delivery route changed',
                 );
                 $physical = $delivery['physical'];
-                await \Lara\WorkflowDispatches::publish(
+                await \Hacklar\WorkflowDispatches::publish(
                     $this->db,
                     $route,
                     shape(
@@ -1835,7 +1852,7 @@ final class JobQueue {
             }
             return C\count($pending);
         }
-        return await \Lara\WorkflowDispatches::relay(
+        return await \Hacklar\WorkflowDispatches::relay(
             $this->workflowDb,
             $this->db,
             $route,
@@ -1863,7 +1880,7 @@ final class JobQueue {
     }
 
     private static function workflowTarget(
-        \Lara\QueueJob $job,
+        \Hacklar\QueueJob $job,
     ): (string, string, int) {
         $kind = $job['name'];
         if (
@@ -1903,9 +1920,9 @@ final class JobQueue {
         return $this->workflowStoreJob is null || !$this->isWorkflow($name);
     }
 
-    private function deliveryFilter(): \Lara\Sql {
-        $ordinary = \Lara\Sql::raw('name NOT LIKE ')->then(
-            \Lara\Sql::value(self::WORKFLOW_STORE_PREFIX.'%'),
+    private function deliveryFilter(): \Hacklar\Sql {
+        $ordinary = \Hacklar\Sql::raw('name NOT LIKE ')->then(
+            \Hacklar\Sql::value(self::WORKFLOW_STORE_PREFIX.'%'),
         );
         $kind = $this->workflowStoreJob;
         if ($kind is null) return $ordinary;
@@ -1913,10 +1930,10 @@ final class JobQueue {
             vec[self::WORKFLOW_RETRY_JOB, self::WORKFLOW_WAKE_JOB],
             Vec\keys($this->flows),
         );
-        return $ordinary->then(\Lara\Sql::raw(' AND NOT '))
-            ->then(\Lara\Sql::inList('name', $legacy)->parens())
-            ->then(\Lara\Sql::raw(' OR name = '))
-            ->then(\Lara\Sql::value($kind))
+        return $ordinary->then(\Hacklar\Sql::raw(' AND NOT '))
+            ->then(\Hacklar\Sql::inList('name', $legacy)->parens())
+            ->then(\Hacklar\Sql::raw(' OR name = '))
+            ->then(\Hacklar\Sql::value($kind))
             ->parens();
     }
 
@@ -1926,12 +1943,16 @@ final class JobQueue {
         $legacy = !$split && $this->legacyDefaultLane();
         $db = $this->workflowDb;
         $route = $this->workflowRoute();
-        $ids =
-            await \Lara\WorkflowRuns::wakeCandidates($db, $route, $legacy, 8);
+        $ids = await \Hacklar\WorkflowRuns::wakeCandidates(
+            $db,
+            $route,
+            $legacy,
+            8,
+        );
         foreach ($ids as $id) {
             $staged = await $db->transaction(
                 async $tx ==> {
-                    $claim = await \Lara\WorkflowRuns::takeWake(
+                    $claim = await \Hacklar\WorkflowRuns::takeWake(
                         $tx,
                         $id,
                         $route,
@@ -1942,10 +1963,11 @@ final class JobQueue {
                         C\contains_key($this->flows, $claim['name']),
                         'Workflow handler is unavailable',
                     );
-                    $previous = await \Lara\WorkflowRuns::activeWake($tx, $id);
+                    $previous =
+                        await \Hacklar\WorkflowRuns::activeWake($tx, $id);
                     $generation = $claim['generation'];
                     $delivery = SecureRandom\string(48, '0123456789abcdef');
-                    await \Lara\WorkflowRuns::setWakeDelivery(
+                    await \Hacklar\WorkflowRuns::setWakeDelivery(
                         $tx,
                         $id,
                         $delivery,
@@ -1964,18 +1986,18 @@ final class JobQueue {
                             ? $id
                             : self::retryDelivery($id, $generation);
                         await $tx->execute(
-                            \Lara\Sql::raw(
+                            \Hacklar\Sql::raw(
                                 'DELETE FROM lara_jobs WHERE failed_at IS NULL AND id = ',
                             )
-                                ->then(\Lara\Sql::value($previous))
-                                ->then(\Lara\Sql::raw(' AND '))
+                                ->then(\Hacklar\Sql::value($previous))
+                                ->then(\Hacklar\Sql::raw(' AND '))
                                 ->then($this->partition()),
                         );
                     }
                     return true;
                 },
                 1,
-                $db->dialect() === \Lara\Dialect::SQLITE,
+                $db->dialect() === \Hacklar\Dialect::SQLITE,
             );
             if ($staged) return;
         }
@@ -1990,10 +2012,11 @@ final class JobQueue {
         $split = $this->workflowStoreJob is nonnull;
         return await $db->transaction(
             async $tx ==> {
-                if ((await \Lara\WorkflowRuns::find($tx, $id, true)) is null)
+                if ((await \Hacklar\WorkflowRuns::find($tx, $id, true)) is null)
                     return false;
-                $previousWake = await \Lara\WorkflowRuns::activeWake($tx, $id);
-                $name = await \Lara\WorkflowRuns::prepareRetry(
+                $previousWake =
+                    await \Hacklar\WorkflowRuns::activeWake($tx, $id);
+                $name = await \Hacklar\WorkflowRuns::prepareRetry(
                     $tx,
                     $id,
                     $this->workflowRoute(),
@@ -2004,22 +2027,27 @@ final class JobQueue {
                     C\contains_key($this->flows, $name),
                     'Workflow handler is unavailable',
                 );
-                $run = await \Lara\WorkflowRuns::find($tx, $id);
-                $generation = \Lara\Value::integer($run['retry_count'] ?? null);
+                $run = await \Hacklar\WorkflowRuns::find($tx, $id);
+                $generation =
+                    \Hacklar\Value::integer($run['retry_count'] ?? null);
                 $delivery = self::retryDelivery($id, $generation);
                 if ($split)
-                    await \Lara\WorkflowRuns::setWakeDelivery(
+                    await \Hacklar\WorkflowRuns::setWakeDelivery(
                         $tx,
                         $id,
                         $delivery,
                     );
-                await \Lara\Writes::insert($tx, 'lara_workflow_deliveries', vec[
-                    dict[
-                        'id' => $delivery,
-                        'run_id' => $id,
-                        'generation' => $generation,
+                await \Hacklar\Writes::insert(
+                    $tx,
+                    'lara_workflow_deliveries',
+                    vec[
+                        dict[
+                            'id' => $delivery,
+                            'run_id' => $id,
+                            'generation' => $generation,
+                        ],
                     ],
-                ]);
+                );
                 $previous = $previousWake ??
                     (
                         $generation === 1
@@ -2042,7 +2070,7 @@ final class JobQueue {
                             );
                         } catch (\Throwable $error) {
                             $this->logger?->log(
-                                \Lara\LogLevel::WARNING,
+                                \Hacklar\LogLevel::WARNING,
                                 'Could not retire the previous workflow delivery',
                                 dict[
                                     'job_id' => $previous,
@@ -2065,23 +2093,23 @@ final class JobQueue {
                 return true;
             },
             1,
-            $db->dialect() === \Lara\Dialect::SQLITE,
+            $db->dialect() === \Hacklar\Dialect::SQLITE,
         );
     }
 
     private async function retireFailedWorkflowDelivery(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $id,
     ): Awaitable<void> {
         $transport = $this->transport;
         if ($transport is null) {
-            await \Lara\QueueTransport::removeFailed(
+            await \Hacklar\QueueTransport::removeFailed(
                 $db,
                 'lara_jobs',
                 $id,
                 \time(),
                 $this->partition(),
-                \Lara\Sql::raw('failed_at <= '),
+                \Hacklar\Sql::raw('failed_at <= '),
             );
         } else if ($transport is \Illuminate\Queue\SqsQueue) {
             await $transport->outbox()->forgetFailed($db, $id);
@@ -2111,35 +2139,40 @@ final class JobQueue {
         $transport = $this->transport;
         $graceCutoff = $now - $grace;
         $cutoff = $transport is null ? $now : $graceCutoff;
-        $candidates = \Lara\Sql::raw(
+        $candidates = \Hacklar\Sql::raw(
             'SELECT r.id, i.recover_at FROM lara_workflow_runs r JOIN lara_workflow_inputs i ON r.id = i.run_id LEFT JOIN lara_workflow_deliveries d ON d.run_id = r.id AND d.generation = r.retry_count WHERE ',
         )
             ->then(
-                \Lara\Sql::inList('state', vec['queued', 'waiting', 'running']),
+                \Hacklar\Sql::inList(
+                    'state',
+                    vec['queued', 'waiting', 'running'],
+                ),
             )
-            ->then(\Lara\Sql::raw(' AND i.recover_at <= '))
-            ->then(\Lara\Sql::value($now))
-            ->then(\Lara\Sql::raw(' AND (r.state <> '))
-            ->then(\Lara\Sql::value('running'))
-            ->then(\Lara\Sql::raw(' OR r.updated_at <= '))
-            ->then(\Lara\Sql::value($graceCutoff))
+            ->then(\Hacklar\Sql::raw(' AND i.recover_at <= '))
+            ->then(\Hacklar\Sql::value($now))
+            ->then(\Hacklar\Sql::raw(' AND (r.state <> '))
+            ->then(\Hacklar\Sql::value('running'))
+            ->then(\Hacklar\Sql::raw(' OR r.updated_at <= '))
+            ->then(\Hacklar\Sql::value($graceCutoff))
             ->then(
-                \Lara\Sql::raw(') AND COALESCE(r.resume_at, r.updated_at) <= '),
+                \Hacklar\Sql::raw(
+                    ') AND COALESCE(r.resume_at, r.updated_at) <= ',
+                ),
             )
-            ->then(\Lara\Sql::value($cutoff));
-        $route = \Lara\Sql::compare(
+            ->then(\Hacklar\Sql::value($cutoff));
+        $route = \Hacklar\Sql::compare(
             'queue_route',
-            \Lara\Comparison::EQ,
+            \Hacklar\Comparison::EQ,
             $this->workflowRoute(),
         );
         if (!$split && $this->legacyDefaultLane())
-            $route = \Lara\Sql::anyOf(
-                vec[$route, \Lara\Sql::raw('queue_route IS NULL')],
+            $route = \Hacklar\Sql::anyOf(
+                vec[$route, \Hacklar\Sql::raw('queue_route IS NULL')],
             );
-        $candidates =
-            $candidates->then(\Lara\Sql::raw(' AND '))->then($route->parens());
+        $candidates = $candidates->then(\Hacklar\Sql::raw(' AND '))
+            ->then($route->parens());
         if (!$split && $transport is null)
-            $candidates = $candidates->then(\Lara\Sql::raw(
+            $candidates = $candidates->then(\Hacklar\Sql::raw(
                 ' AND NOT EXISTS (SELECT 1 FROM lara_jobs j WHERE j.id = COALESCE(i.active_delivery,d.id,r.id))',
             ));
         // The requested limit applies to restored work. Busy runs should not
@@ -2151,23 +2184,23 @@ final class JobQueue {
         do {
             $page = $candidates;
             if ($lastAt is nonnull) {
-                $after = \Lara\Sql::value($lastAt);
-                $page = $page->then(\Lara\Sql::raw(' AND (i.recover_at > '))
+                $after = \Hacklar\Sql::value($lastAt);
+                $page = $page->then(\Hacklar\Sql::raw(' AND (i.recover_at > '))
                     ->then($after)
-                    ->then(\Lara\Sql::raw(' OR (i.recover_at = '))
+                    ->then(\Hacklar\Sql::raw(' OR (i.recover_at = '))
                     ->then($after)
-                    ->then(\Lara\Sql::raw(' AND r.id > '))
-                    ->then(\Lara\Sql::value($lastId))
-                    ->then(\Lara\Sql::raw('))'));
+                    ->then(\Hacklar\Sql::raw(' AND r.id > '))
+                    ->then(\Hacklar\Sql::value($lastId))
+                    ->then(\Hacklar\Sql::raw('))'));
             }
             $result = await $db->execute(
                 $page->then(
-                    \Lara\Sql::raw(' ORDER BY i.recover_at, r.id LIMIT '),
+                    \Hacklar\Sql::raw(' ORDER BY i.recover_at, r.id LIMIT '),
                 )
-                    ->then(\Lara\Sql::value($pageSize)),
+                    ->then(\Hacklar\Sql::value($pageSize)),
             );
             foreach ($result['rows'] as $entry) {
-                $lastAt = \Lara\Value::integer($entry['recover_at'] ?? null);
+                $lastAt = \Hacklar\Value::integer($entry['recover_at'] ?? null);
                 $lastId = ($entry['id'] ?? null) as string;
                 $restaged = await $this->recoverWorkflowDelivery(
                     $lastId,
@@ -2184,7 +2217,7 @@ final class JobQueue {
     }
 
     private async function recoverDriverWorkflows(
-        \Lara\WorkflowDriver $driver,
+        \Hacklar\WorkflowDriver $driver,
         int $now,
         int $limit,
         int $grace,
@@ -2214,15 +2247,15 @@ final class JobQueue {
     }
 
     private async function queuedWorkflowDelivery(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $id,
     ): Awaitable<bool> {
         $transport = $this->transport;
         if ($transport is nonnull)
             return await $transport->outbox()->staged($db, $id);
         $found = await $db->execute(
-            \Lara\Sql::raw('SELECT id FROM lara_jobs WHERE id = ')->then(
-                \Lara\Sql::value($id),
+            \Hacklar\Sql::raw('SELECT id FROM lara_jobs WHERE id = ')->then(
+                \Hacklar\Sql::value($id),
             ),
         );
         return $found['rows'] !== vec[];
@@ -2230,58 +2263,60 @@ final class JobQueue {
 
     private async function recoverWorkflowDelivery(
         string $id,
-        \Lara\Sql $route,
+        \Hacklar\Sql $route,
         int $now,
         int $grace,
         int $cutoff,
     ): Awaitable<bool> {
         $db = $this->workflowDb;
         $split = $this->workflowStoreJob is nonnull;
-        $lease = await \Lara\WorkflowLease::acquire(
+        $lease = await \Hacklar\WorkflowLease::acquire(
             $db,
             $id,
-            \Lara\WorkflowLease::DEFAULT_SECONDS,
+            \Hacklar\WorkflowLease::DEFAULT_SECONDS,
         );
         if ($lease is null) return false;
         try {
             return await $db->transaction(
                 async $tx ==> {
-                    $run = await \Lara\WorkflowRuns::find($tx, $id, true);
+                    $run = await \Hacklar\WorkflowRuns::find($tx, $id, true);
                     if ($run is null) return false;
                     $name = ($run['name'] ?? null) as string;
                     if (!C\contains_key($this->flows, $name)) return false;
                     $state = ($run['state'] ?? null) as string;
-                    $updated = \Lara\Value::integer($run['updated_at'] ?? null);
+                    $updated =
+                        \Hacklar\Value::integer($run['updated_at'] ?? null);
                     if (
                         !C\contains(
                             keyset['queued', 'waiting', 'running'],
                             $state,
                         ) ||
                         ($state === 'running' && $updated > $now - $grace) ||
-                        \Lara\Value::integer($run['resume_at'] ?? $updated) >
+                        \Hacklar\Value::integer($run['resume_at'] ?? $updated) >
                             $cutoff
                     ) return false;
                     await $lease->check($tx);
-                    $match = \Lara\Sql::raw(' WHERE run_id = ')->then(
-                        \Lara\Sql::value($id),
+                    $match = \Hacklar\Sql::raw(' WHERE run_id = ')->then(
+                        \Hacklar\Sql::value($id),
                     );
                     $data = (
                         await $tx->execute(
-                            \Lara\Sql::raw(
+                            \Hacklar\Sql::raw(
                                 'SELECT recover_at, active_delivery FROM lara_workflow_inputs',
                             )
                                 ->then($match)
-                                ->then(\Lara\Sql::raw(' AND '))
+                                ->then(\Hacklar\Sql::raw(' AND '))
                                 ->then($route->parens()),
                         )
                     )['rows'][0] ??
                         null;
                     if (
                         $data is null ||
-                        \Lara\Value::integer($data['recover_at'] ?? null) > $now
+                        \Hacklar\Value::integer($data['recover_at'] ?? null) >
+                            $now
                     ) return false;
                     $generation =
-                        \Lara\Value::integer($run['retry_count'] ?? 0);
+                        \Hacklar\Value::integer($run['retry_count'] ?? 0);
                     $wake = ($data['active_delivery'] ?? null) as ?string;
                     $delivery = $wake ??
                         (
@@ -2290,7 +2325,7 @@ final class JobQueue {
                                 : self::retryDelivery($id, $generation)
                         );
                     if ($split) {
-                        $pending = await \Lara\WorkflowDispatches::pending(
+                        $pending = await \Hacklar\WorkflowDispatches::pending(
                             $tx,
                             $this->workflowRoute(),
                             $delivery,
@@ -2311,7 +2346,7 @@ final class JobQueue {
                     if ($split) {
                         // A prior handoff receipt still names the lost physical job.
                         $delivery = SecureRandom\string(48, '0123456789abcdef');
-                        await \Lara\WorkflowRuns::setWakeDelivery(
+                        await \Hacklar\WorkflowRuns::setWakeDelivery(
                             $tx,
                             $id,
                             $delivery,
@@ -2327,19 +2362,19 @@ final class JobQueue {
                         $now,
                     );
                     await $tx->execute(
-                        \Lara\Sql::raw(
+                        \Hacklar\Sql::raw(
                             'UPDATE lara_workflow_inputs SET recover_at = ',
                         )
-                            ->then(\Lara\Sql::value($now + $grace))
+                            ->then(\Hacklar\Sql::value($now + $grace))
                             ->then($match),
                     );
                     await $lease->check($tx);
                     return true;
                 },
                 1,
-                $db->dialect() === \Lara\Dialect::SQLITE,
+                $db->dialect() === \Hacklar\Dialect::SQLITE,
             );
-        } catch (\Lara\WorkflowLeaseLost $_) {
+        } catch (\Hacklar\WorkflowLeaseLost $_) {
             return false;
         } finally {
             await $lease->release();
@@ -2347,16 +2382,16 @@ final class JobQueue {
     }
 
     private async function store(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $id,
         string $name,
         string $payload,
         int $at,
     ): Awaitable<string> {
         if ($this->immediate is nonnull) {
-            if ($this->immediate === \Lara\ImmediateQueue::SYNC) {
+            if ($this->immediate === \Hacklar\ImmediateQueue::SYNC) {
                 $action = () ==> $this->runInline($id, $name, $payload);
-                if ($db is \Lara\Transaction) $db->afterCommit($action);
+                if ($db is \Hacklar\Transaction) $db->afterCommit($action);
                 else await $action();
             }
             return $id;
@@ -2377,8 +2412,8 @@ final class JobQueue {
         return $id;
     }
     private async function insertJobs(
-        \Lara\Executor $db,
-        vec<\Lara\QueueMessage> $messages,
+        \Hacklar\Executor $db,
+        vec<\Hacklar\QueueMessage> $messages,
     ): Awaitable<void> {
         $now = \time();
         foreach (\HH\Lib\Vec\chunk($messages, 100) as $batch) {
@@ -2394,7 +2429,7 @@ final class JobQueue {
                     'queued_at' => $message['queued_at'] ?? $now,
                 ],
             );
-            await \Lara\Writes::insert($db, 'lara_jobs', $rows);
+            await \Hacklar\Writes::insert($db, 'lara_jobs', $rows);
         }
     }
     private async function runInline(
@@ -2428,7 +2463,7 @@ final class JobQueue {
                 if ($resume is nonnull && $policy is nonnull) {
                     $number++;
                     if (!$policy->allows($number, $queued, $resume['at']))
-                        throw new \Lara\JobAttemptsExhausted(
+                        throw new \Hacklar\JobAttemptsExhausted(
                             'Release exceeded the job retry budget',
                         );
                 }
@@ -2469,13 +2504,13 @@ final class JobQueue {
                 if ($resume is nonnull && !$resume['suspended']) {
                     $number++;
                     if (!$policy->allows($number, $queued, $resume['at']))
-                        throw new \Lara\JobAttemptsExhausted(
+                        throw new \Hacklar\JobAttemptsExhausted(
                             'Release exceeded the job retry budget',
                         );
                 }
             } catch (\Throwable $failure) {
                 if (
-                    $failure is \Lara\JobModelMissing &&
+                    $failure is \Hacklar\JobModelMissing &&
                     !$policy->failWhenMissingModels
                 ) {
                     if (await $this->groups()->skipDelivery($payload, $id))
@@ -2485,7 +2520,7 @@ final class JobQueue {
                 if (
                     await $this->groups()->failDelivery($payload, $failure, $id)
                 ) {
-                    if ($failure is \Lara\JobModelMissing)
+                    if ($failure is \Hacklar\JobModelMissing)
                         $this->emitMissing($attempt, $failure);
                     await $this->reportFailure(
                         $attempt,
@@ -2523,16 +2558,16 @@ final class JobQueue {
             $staged = await $transport->outbox()->clear($this->db);
             return $removed is null ? null : $removed + $staged;
         }
-        $query = \Lara\Sql::raw(
+        $query = \Hacklar\Sql::raw(
             'DELETE FROM lara_jobs WHERE failed_at IS NULL AND (reserved = 0 OR available <= ',
         )
-            ->then(\Lara\Sql::value(\time()))
-            ->then(\Lara\Sql::raw(') AND '))
+            ->then(\Hacklar\Sql::value(\time()))
+            ->then(\Hacklar\Sql::raw(') AND '))
             ->then($this->partition());
         return (await $this->db->execute($query))['affected'];
     }
 
-    public async function status(): Awaitable<\Lara\QueueStatus> {
+    public async function status(): Awaitable<\Hacklar\QueueStatus> {
         if ($this->immediate is nonnull)
             return shape(
                 'ready' => 0,
@@ -2550,22 +2585,22 @@ final class JobQueue {
             $status['delayed'] += $delayed;
             return $status;
         }
-        $query = \Lara\Sql::raw(
+        $query = \Hacklar\Sql::raw(
             'SELECT CASE WHEN failed_at IS NOT NULL AND failed_at <= ',
         )
-            ->then(\Lara\Sql::value($now))
-            ->then(\Lara\Sql::raw(' THEN 3 WHEN available <= '))
-            ->then(\Lara\Sql::value($now))
-            ->then(\Lara\Sql::raw(
+            ->then(\Hacklar\Sql::value($now))
+            ->then(\Hacklar\Sql::raw(' THEN 3 WHEN available <= '))
+            ->then(\Hacklar\Sql::value($now))
+            ->then(\Hacklar\Sql::raw(
                 ' THEN 0 WHEN reserved = 0 THEN 1 ELSE 2 END AS status, COUNT(*) AS total FROM lara_jobs WHERE ',
             ))
             ->then($this->partition())
-            ->then(\Lara\Sql::raw(' GROUP BY status'));
+            ->then(\Hacklar\Sql::raw(' GROUP BY status'));
         $rows = await $this->db->execute($query);
         $counts = dict[];
         foreach ($rows['rows'] as $row)
-            $counts[\Lara\Value::integer($row['status'] ?? null)] =
-                \Lara\Value::integer($row['total'] ?? 0);
+            $counts[\Hacklar\Value::integer($row['status'] ?? null)] =
+                \Hacklar\Value::integer($row['total'] ?? 0);
         return shape(
             'ready' => $counts[0] ?? 0,
             'delayed' => $counts[1] ?? 0,
@@ -2574,22 +2609,23 @@ final class JobQueue {
         );
     }
 
-    public async function failed(): Awaitable<vec<\Lara\RawRow>> {
+    public async function failed(): Awaitable<vec<\Hacklar\RawRow>> {
         if ($this->immediate is nonnull) return vec[];
         $transport = $this->transport;
         if ($transport is nonnull) return await $transport->failed();
         $result = await $this->db->execute(
-            \Lara\Sql::raw(
+            \Hacklar\Sql::raw(
                 'SELECT id, name, attempts FROM lara_jobs WHERE failed_at <= ',
             )
-                ->then(\Lara\Sql::value(\time()))
-                ->then(\Lara\Sql::raw(' AND '))
+                ->then(\Hacklar\Sql::value(\time()))
+                ->then(\Hacklar\Sql::raw(' AND '))
                 ->then($this->partition())
-                ->then(\Lara\Sql::raw(' ORDER BY available, id')),
+                ->then(\Hacklar\Sql::raw(' ORDER BY available, id')),
         );
         $failed = vec[];
         foreach ($result['rows'] as $row) {
-            $row['attempts'] = \Lara\Value::integer($row['attempts'] ?? null);
+            $row['attempts'] =
+                \Hacklar\Value::integer($row['attempts'] ?? null);
             $failed[] = $row;
         }
         return $failed;
@@ -2604,13 +2640,13 @@ final class JobQueue {
         $transport = $this->transport;
         if ($transport is nonnull)
             return await $transport->forgetFailed($id, $before);
-        return await \Lara\QueueTransport::removeFailed(
+        return await \Hacklar\QueueTransport::removeFailed(
             $this->db,
             'lara_jobs',
             $id,
             $before,
             $this->partition(),
-            \Lara\Sql::raw('failed_at <= '),
+            \Hacklar\Sql::raw('failed_at <= '),
         );
     }
 
@@ -2621,17 +2657,17 @@ final class JobQueue {
             $run = await $driver->find($id);
             if ($run is nonnull) return await $this->retryWorkflow($id);
         } else {
-            $run = await \Lara\WorkflowRuns::find($this->workflowDb, $id);
+            $run = await \Hacklar\WorkflowRuns::find($this->workflowDb, $id);
             if ($run is nonnull) return await $this->retryWorkflow($id);
             $row = (
                 await $this->workflowDb->execute(
-                    \Lara\Sql::raw(
+                    \Hacklar\Sql::raw(
                         'SELECT r.id FROM lara_workflow_deliveries d JOIN lara_workflow_runs r ON r.id = d.run_id AND r.retry_count = d.generation WHERE d.id = ',
-                    )->then(\Lara\Sql::value($id))
-                        ->then(\Lara\Sql::raw(
+                    )->then(\Hacklar\Sql::value($id))
+                        ->then(\Hacklar\Sql::raw(
                             ' UNION ALL SELECT d.run_id AS id FROM lara_workflow_wake_deliveries d JOIN lara_workflow_inputs i ON i.run_id = d.run_id AND i.active_delivery = d.id WHERE d.id = ',
                         ))
-                        ->then(\Lara\Sql::value($id)),
+                        ->then(\Hacklar\Sql::value($id)),
                 )
             )['rows'][0] ??
                 null;
@@ -2646,15 +2682,15 @@ final class JobQueue {
             return true;
         }
         $result = await $this->db->execute(
-            \Lara\Sql::raw(
+            \Hacklar\Sql::raw(
                 'UPDATE lara_jobs SET available = 0, attempts = 0, reserved = 0, failed_at = NULL, queued_at = ',
             )
-                ->then(\Lara\Sql::value(\time()))
-                ->then(\Lara\Sql::raw(' WHERE id = '))
-                ->then(\Lara\Sql::value($id))
-                ->then(\Lara\Sql::raw(' AND failed_at <= '))
-                ->then(\Lara\Sql::value(\time()))
-                ->then(\Lara\Sql::raw(' AND '))
+                ->then(\Hacklar\Sql::value(\time()))
+                ->then(\Hacklar\Sql::raw(' WHERE id = '))
+                ->then(\Hacklar\Sql::value($id))
+                ->then(\Hacklar\Sql::raw(' AND failed_at <= '))
+                ->then(\Hacklar\Sql::value(\time()))
+                ->then(\Hacklar\Sql::raw(' AND '))
                 ->then($this->partition()),
         );
         if ($result['affected'] !== 1) return false;
@@ -2663,9 +2699,9 @@ final class JobQueue {
     }
     private function runGroup(
         string $payload,
-        \Lara\JobAttempt $attempt,
+        \Hacklar\JobAttempt $attempt,
         bool $lastAttempt,
-    ): Awaitable<?\Lara\JobResume> {
+    ): Awaitable<?\Hacklar\JobResume> {
         return $this->groups()->run(
             $attempt,
             $payload,
@@ -2681,14 +2717,17 @@ final class JobQueue {
     }
 
     private async function dispatchContinuation(
-        \Lara\JobAttempt $attempt,
-        ?\Lara\Transaction $tx = null,
+        \Hacklar\JobAttempt $attempt,
+        ?\Hacklar\Transaction $tx = null,
     ): Awaitable<void> {
         $steps = $attempt->standaloneSteps();
         if ($steps !== vec[])
             await $this->groups()
                 ->dispatchPlan(
-                    new \Lara\JobGroupPlan(\Lara\JobGroupMode::CHAIN, $steps),
+                    new \Hacklar\JobGroupPlan(
+                        \Hacklar\JobGroupMode::CHAIN,
+                        $steps,
+                    ),
                     $tx,
                 );
     }
@@ -2698,9 +2737,9 @@ final class JobQueue {
         string $name,
         string $payload,
         bool $lastAttempt = true,
-        ?\Lara\JobAttempt $execution = null,
-        ?(function(\Lara\JobAttempt): Awaitable<void>) $complete = null,
-    ): Awaitable<?\Lara\JobResume> {
+        ?\Hacklar\JobAttempt $execution = null,
+        ?(function(\Hacklar\JobAttempt): Awaitable<void>) $complete = null,
+    ): Awaitable<?\Hacklar\JobResume> {
         $delivery = $id;
         $stored = self::storedWorkflowJob($name);
         $wake = $name === self::WORKFLOW_WAKE_JOB || $stored;
@@ -2741,26 +2780,28 @@ final class JobQueue {
             $flow = $this->flows[$name] ?? null;
             if ($flow is nonnull) {
                 $record =
-                    await \Lara\WorkflowRuns::find($this->workflowDb, $id);
+                    await \Hacklar\WorkflowRuns::find($this->workflowDb, $id);
                 if ($record is nonnull) {
                     // A recovered wakeup can overlap a provider delivery for the same run.
-                    $lease = await \Lara\WorkflowLease::acquire(
+                    $lease = await \Hacklar\WorkflowLease::acquire(
                         $this->workflowDb,
                         $id,
-                        \Lara\WorkflowLease::DEFAULT_SECONDS,
+                        \Hacklar\WorkflowLease::DEFAULT_SECONDS,
                     );
                     if ($lease is null)
                         return shape(
                             'at' => \time() + ($wake ? 1 : 60),
                             'suspended' => true,
                         );
-                    $record =
-                        await \Lara\WorkflowRuns::find($this->workflowDb, $id);
+                    $record = await \Hacklar\WorkflowRuns::find(
+                        $this->workflowDb,
+                        $id,
+                    );
                 }
                 if ($record is null) {
                     if ($expectedRetry > 0 || $wake) return null;
                     if (
-                        await \Lara\WorkflowRuns::retired(
+                        await \Hacklar\WorkflowRuns::retired(
                             $this->workflowDb,
                             $id,
                         )
@@ -2769,7 +2810,7 @@ final class JobQueue {
                 }
                 if (
                     $record is nonnull &&
-                    \Lara\Value::integer($record['retry_count'] ?? 0) !==
+                    \Hacklar\Value::integer($record['retry_count'] ?? 0) !==
                         $expectedRetry
                 ) return null;
                 $state = $record['state'] ?? null;
@@ -2780,7 +2821,7 @@ final class JobQueue {
                 $tracked = $record is nonnull;
                 $workflowContext = null;
                 if ($tracked) {
-                    $input = await \Lara\WorkflowRuns::advanceInput(
+                    $input = await \Hacklar\WorkflowRuns::advanceInput(
                         $this->workflowDb,
                         $id,
                         $payload,
@@ -2794,7 +2835,7 @@ final class JobQueue {
                     $log = $log?->forContext($workflowContext);
                 }
                 $output = await $flow(
-                    new \Lara\Workflow(
+                    new \Hacklar\Workflow(
                         $this->workflowDb,
                         $id,
                         $tracked,
@@ -2806,7 +2847,7 @@ final class JobQueue {
                 );
                 $execution?->check();
                 if ($tracked) {
-                    $done = await \Lara\WorkflowRuns::transition(
+                    $done = await \Hacklar\WorkflowRuns::transition(
                         $this->workflowDb,
                         $id,
                         'completed',
@@ -2840,15 +2881,15 @@ final class JobQueue {
                 if ($complete is nonnull) await $complete($execution);
             }
             $this->emit('completed', $id, $name, $connection, $number);
-            $log?->log(\Lara\LogLevel::INFO, 'Job completed');
+            $log?->log(\Hacklar\LogLevel::INFO, 'Job completed');
             return null;
-        } catch (\Lara\ReleaseJob $released) {
+        } catch (\Hacklar\ReleaseJob $released) {
             $this->emit('released', $id, $name, $connection, $number);
             $at = \time() + $released->delay;
             if ($tracked)
                 return await $this->suspendWorkflow(
                     $id,
-                    new \Lara\WorkflowSuspended($at),
+                    new \Hacklar\WorkflowSuspended($at),
                     $expectedRetry,
                     $lease,
                 );
@@ -2856,21 +2897,21 @@ final class JobQueue {
                 'at' => $at,
                 'suspended' => $this->isWorkflow($name),
             );
-        } catch (\Lara\DeleteJob $_) {
+        } catch (\Hacklar\DeleteJob $_) {
             if ($complete is nonnull && $execution is nonnull)
                 await $complete($execution);
             $this->emit('deleted', $id, $name, $connection, $number);
             return null;
-        } catch (\Lara\JobModelMissing $missing) {
+        } catch (\Hacklar\JobModelMissing $missing) {
             // The queue policy decides whether this delivery is skipped or fails.
             throw $missing;
-        } catch (\Lara\WorkflowCancelled $_) {
+        } catch (\Hacklar\WorkflowCancelled $_) {
             $this->emit('cancelled', $id, $name, $connection, $number);
             return null;
-        } catch (\Lara\WorkflowLeaseLost $lost) {
+        } catch (\Hacklar\WorkflowLeaseLost $lost) {
             if (!$tracked && $lease is null) throw $lost;
             return self::lostLease();
-        } catch (\Lara\WorkflowSuspended $wait) {
+        } catch (\Hacklar\WorkflowSuspended $wait) {
             $this->emit('released', $id, $name, $connection, $number);
             if (!$this->isWorkflow($name)) throw $wait;
             $resume = shape('at' => $wait->resumeAt, 'suspended' => true);
@@ -2882,7 +2923,7 @@ final class JobQueue {
                     $lease,
                 );
             $log?->log(
-                \Lara\LogLevel::INFO,
+                \Hacklar\LogLevel::INFO,
                 'Workflow suspended',
                 dict['resume_at' => $resume['at'] ?? null],
             );
@@ -2893,8 +2934,8 @@ final class JobQueue {
                 try {
                     if (
                         $lastAttempt ||
-                        $failure is \Lara\PermanentStepFailure ||
-                        $failure is \Lara\FailJob
+                        $failure is \Hacklar\PermanentStepFailure ||
+                        $failure is \Hacklar\FailJob
                     )
                         await $this->failWorkflow(
                             $id,
@@ -2905,20 +2946,20 @@ final class JobQueue {
                             $payload,
                         );
                     else
-                        await \Lara\WorkflowRuns::recordRetry(
+                        await \Hacklar\WorkflowRuns::recordRetry(
                             $this->workflowDb,
                             $id,
                             $expectedRetry,
                             \get_class($failure),
                             $lease,
                         );
-                } catch (\Lara\WorkflowLeaseLost $_) {
+                } catch (\Hacklar\WorkflowLeaseLost $_) {
                     return self::lostLease();
                 }
             }
             if ($inline)
                 $log?->log(
-                    \Lara\LogLevel::ERROR,
+                    \Hacklar\LogLevel::ERROR,
                     'Job failed',
                     dict['exception' => \get_class($failure)],
                 );
@@ -2929,17 +2970,17 @@ final class JobQueue {
     }
 
     private async function runDriverWorkflow(
-        \Lara\WorkflowDriver $driver,
+        \Hacklar\WorkflowDriver $driver,
         string $id,
         string $delivery,
         string $name,
         int $generation,
-        ?\Lara\JobAttempt $attempt,
-    ): Awaitable<?\Lara\JobResume> {
-        $ttl = \Lara\WorkflowLease::DEFAULT_SECONDS;
+        ?\Hacklar\JobAttempt $attempt,
+    ): Awaitable<?\Hacklar\JobResume> {
+        $ttl = \Hacklar\WorkflowLease::DEFAULT_SECONDS;
         $claim = await $driver->claim($id, $delivery, $generation, $ttl);
-        if ($claim['status'] === \Lara\DriverClaimStatus::STALE) return null;
-        if ($claim['status'] === \Lara\DriverClaimStatus::BUSY) {
+        if ($claim['status'] === \Hacklar\DriverClaimStatus::STALE) return null;
+        if ($claim['status'] === \Hacklar\DriverClaimStatus::BUSY) {
             $due = $claim['run']['at'] ?? $driver->timestamp();
             return shape(
                 'at' => \HH\Lib\Math\maxva(
@@ -2968,17 +3009,17 @@ final class JobQueue {
     }
 
     private async function runClaimedDriverWorkflow(
-        \Lara\WorkflowDriver $driver,
-        \Lara\DriverRun $run,
+        \Hacklar\WorkflowDriver $driver,
+        \Hacklar\DriverRun $run,
         string $lease,
-        ?\Lara\JobAttempt $attempt,
-    ): Awaitable<?\Lara\JobResume> {
+        ?\Hacklar\JobAttempt $attempt,
+    ): Awaitable<?\Hacklar\JobResume> {
         $id = $run['id'];
         $delivery = $run['physical'];
         $name = $run['name'];
         $generation = $run['generation'];
-        $ttl = \Lara\WorkflowLease::DEFAULT_SECONDS;
-        $timer = new \Lara\TaskContext();
+        $ttl = \Hacklar\WorkflowLease::DEFAULT_SECONDS;
+        $timer = new \Hacklar\TaskContext();
         $renewal = $this->renewDriverLease($driver, $id, $lease, $ttl, $timer);
         try {
             invariant(
@@ -2997,7 +3038,7 @@ final class JobQueue {
             $waits = vec[];
             try {
                 $output = await $flow(
-                    new \Lara\Workflow(
+                    new \Hacklar\Workflow(
                         $this->db,
                         $id,
                         true,
@@ -3010,25 +3051,25 @@ final class JobQueue {
                     $input,
                 );
                 $attempt?->check();
-            } catch (\Lara\WorkflowSuspended $waiting) {
+            } catch (\Hacklar\WorkflowSuspended $waiting) {
                 $state = 'waiting';
                 $at = $waiting->resumeAt;
                 $waits = $waiting->waits;
-            } catch (\Lara\ReleaseJob $released) {
+            } catch (\Hacklar\ReleaseJob $released) {
                 $state = 'waiting';
                 $at = $driver->timestamp() + $released->delay;
-            } catch (\Lara\DeleteJob $_) {
-            } catch (\Lara\WorkflowCancelled $_) {
+            } catch (\Hacklar\DeleteJob $_) {
+            } catch (\Hacklar\WorkflowCancelled $_) {
                 return null;
-            } catch (\Lara\WorkflowLeaseLost $_) {
+            } catch (\Hacklar\WorkflowLeaseLost $_) {
                 return await $this->lostDriverLease($driver, $id, $delivery);
             } catch (\Throwable $error) {
                 $failure = $error;
                 $output = null;
                 if (
-                    $error is \Lara\PermanentStepFailure ||
-                    $error is \Lara\InvalidJobPayload ||
-                    $error is \Lara\FailJob ||
+                    $error is \Hacklar\PermanentStepFailure ||
+                    $error is \Hacklar\InvalidJobPayload ||
+                    $error is \Hacklar\FailJob ||
                     $run['errors'] + 1 >= 3
                 ) {
                     $state = 'failed';
@@ -3086,11 +3127,11 @@ final class JobQueue {
     }
 
     private async function renewDriverLease(
-        \Lara\WorkflowDriver $driver,
+        \Hacklar\WorkflowDriver $driver,
         string $id,
         string $lease,
         int $ttl,
-        \Lara\TaskContext $timer,
+        \Hacklar\TaskContext $timer,
     ): Awaitable<void> {
         $interval = \HH\Lib\Math\int_div($ttl * 1000, 4);
         try {
@@ -3098,10 +3139,10 @@ final class JobQueue {
                 await $timer->pause($interval);
                 if (!await $driver->renew($id, $lease, $ttl)) return;
             }
-        } catch (\Lara\TaskCancelled $_) {
+        } catch (\Hacklar\TaskCancelled $_) {
         } catch (\Throwable $failure) {
             $this->logger?->log(
-                \Lara\LogLevel::WARNING,
+                \Hacklar\LogLevel::WARNING,
                 'Could not renew workflow driver lease',
                 dict['run_id' => $id, 'exception' => \get_class($failure)],
             );
@@ -3109,10 +3150,10 @@ final class JobQueue {
     }
 
     private async function lostDriverLease(
-        \Lara\WorkflowDriver $driver,
+        \Hacklar\WorkflowDriver $driver,
         string $id,
         string $delivery,
-    ): Awaitable<?\Lara\JobResume> {
+    ): Awaitable<?\Hacklar\JobResume> {
         $latest = await $driver->find($id);
         if (
             $latest is null ||
@@ -3126,7 +3167,7 @@ final class JobQueue {
     }
 
     private static function driverQueueTime(
-        \Lara\WorkflowDriver $driver,
+        \Hacklar\WorkflowDriver $driver,
         int $at,
     ): int {
         return \time() + \HH\Lib\Math\maxva(0, $at - $driver->timestamp());
@@ -3134,12 +3175,12 @@ final class JobQueue {
 
     private async function suspendWorkflow(
         string $id,
-        \Lara\WorkflowSuspended $wait,
+        \Hacklar\WorkflowSuspended $wait,
         int $generation,
-        ?\Lara\WorkflowLease $lease,
-    ): Awaitable<?\Lara\JobResume> {
+        ?\Hacklar\WorkflowLease $lease,
+    ): Awaitable<?\Hacklar\JobResume> {
         try {
-            $resume = await \Lara\WorkflowRuns::suspend(
+            $resume = await \Hacklar\WorkflowRuns::suspend(
                 $this->workflowDb,
                 $id,
                 $wait,
@@ -3149,12 +3190,12 @@ final class JobQueue {
             return $resume is null
                 ? null
                 : shape('at' => $resume, 'suspended' => true);
-        } catch (\Lara\WorkflowLeaseLost $_) {
+        } catch (\Hacklar\WorkflowLeaseLost $_) {
             return self::lostLease();
         }
     }
 
-    private static function lostLease(): \Lara\JobResume {
+    private static function lostLease(): \Hacklar\JobResume {
         return shape('at' => \time() + 5, 'suspended' => true);
     }
 
@@ -3163,10 +3204,10 @@ final class JobQueue {
         \Throwable $failure,
         int $expectedRetry,
         string $delivery,
-        \Lara\WorkflowLease $lease,
+        \Hacklar\WorkflowLease $lease,
         string $legacyInput = '',
     ): Awaitable<void> {
-        $terminal = await \Lara\WorkflowRuns::transition(
+        $terminal = await \Hacklar\WorkflowRuns::transition(
             $this->workflowDb,
             $id,
             'failed',
@@ -3186,20 +3227,23 @@ final class JobQueue {
     }
 
     private async function publishWorkflowFailure(
-        \Lara\WorkflowRunInfo $run,
+        \Hacklar\WorkflowRunInfo $run,
         \Throwable $failure,
         string $input,
     ): Awaitable<void> {
         $hook = $this->onWorkflowFailed[$run->name] ?? null;
         if ($hook is nonnull) {
             try {
-                await $hook(new \Lara\WorkflowFailed($run, $failure), $input);
+                await $hook(
+                    new \Hacklar\WorkflowFailed($run, $failure),
+                    $input,
+                );
             } catch (\Throwable $hookError) {
                 try {
                     $this->logger
                         ?->forContext($run->context)
                         ?->log(
-                            \Lara\LogLevel::ERROR,
+                            \Hacklar\LogLevel::ERROR,
                             'Workflow failure hook failed',
                             dict[
                                 'run_id' => $run->id,
@@ -3215,11 +3259,11 @@ final class JobQueue {
     }
 
     private async function settleWorkflowFailure(
-        \Lara\QueueJob $job,
+        \Hacklar\QueueJob $job,
         \Throwable $failure,
     ): Awaitable<void> {
         list($id, $_name, $generation) = self::workflowTarget($job);
-        $run = await \Lara\WorkflowRuns::find($this->workflowDb, $id);
+        $run = await \Hacklar\WorkflowRuns::find($this->workflowDb, $id);
         if (
             $run is null ||
             C\contains(
@@ -3227,10 +3271,10 @@ final class JobQueue {
                 ($run['state'] ?? null) as string,
             )
         ) return;
-        $lease = await \Lara\WorkflowLease::acquire(
+        $lease = await \Hacklar\WorkflowLease::acquire(
             $this->workflowDb,
             $id,
-            \Lara\WorkflowLease::DEFAULT_SECONDS,
+            \Hacklar\WorkflowLease::DEFAULT_SECONDS,
         );
         if ($lease is null) return;
         try {
@@ -3241,7 +3285,7 @@ final class JobQueue {
                 $job['id'],
                 $lease,
             );
-        } catch (\Lara\WorkflowLeaseLost $_) {
+        } catch (\Hacklar\WorkflowLeaseLost $_) {
             // Another worker may still finish the run. Recovery can requeue it if needed.
         } finally {
             await $lease->release();
@@ -3258,17 +3302,17 @@ final class JobQueue {
         );
     }
 
-    private static function completed(): \Lara\JobDecision {
+    private static function completed(): \Hacklar\JobDecision {
         return shape(
-            'disposition' => \Lara\JobDisposition::COMPLETED,
+            'disposition' => \Hacklar\JobDisposition::COMPLETED,
             'at' => null,
             'failure' => null,
         );
     }
 
     private function emitMissing(
-        \Lara\JobAttempt $attempt,
-        ?\Lara\JobModelMissing $failure = null,
+        \Hacklar\JobAttempt $attempt,
+        ?\Hacklar\JobModelMissing $failure = null,
     ): void {
         $this->emit(
             $failure is null ? 'deleted' : 'failed',
@@ -3281,11 +3325,11 @@ final class JobQueue {
     }
 
     private function settleMissingInline(
-        \Lara\JobAttempt $attempt,
-        ?\Lara\JobPolicy $policy,
+        \Hacklar\JobAttempt $attempt,
+        ?\Hacklar\JobPolicy $policy,
         \Throwable $failure,
     ): bool {
-        if (!($failure is \Lara\JobModelMissing) || $policy is null)
+        if (!($failure is \Hacklar\JobModelMissing) || $policy is null)
             return false;
         $dropped = !$policy->failWhenMissingModels;
         $this->emitMissing($attempt, $dropped ? null : $failure);
@@ -3293,13 +3337,13 @@ final class JobQueue {
     }
 
     private async function decide(
-        \Lara\QueueJob $job,
-        \Lara\JobAttempt $execution,
-        \Lara\JobPolicy $policy,
+        \Hacklar\QueueJob $job,
+        \Hacklar\JobAttempt $execution,
+        \Hacklar\JobPolicy $policy,
         int $defaultDelay,
-        ?\Lara\GroupMember $member,
-        ?(function(\Lara\JobAttempt): Awaitable<void>) $complete = null,
-    ): Awaitable<\Lara\JobDecision> {
+        ?\Hacklar\GroupMember $member,
+        ?(function(\Hacklar\JobAttempt): Awaitable<void>) $complete = null,
+    ): Awaitable<\Hacklar\JobDecision> {
         $group = $job['name'] === self::GROUP_JOB;
         if ($group && $member is null) return self::completed();
         $driverJob = $this->workflowDriver is nonnull &&
@@ -3311,7 +3355,7 @@ final class JobQueue {
         if (!$driverJob && !$policy->allows($number, $queuedAt, $now)) {
             if ($this->isWorkflow($job['name'])) {
                 list($id, $_name, $_generation) = self::workflowTarget($job);
-                $active = await \Lara\WorkflowRuns::activeWake(
+                $active = await \Hacklar\WorkflowRuns::activeWake(
                     $this->workflowDb,
                     $id,
                 );
@@ -3319,9 +3363,9 @@ final class JobQueue {
                     return self::completed();
             }
             return shape(
-                'disposition' => \Lara\JobDisposition::FAILED,
+                'disposition' => \Hacklar\JobDisposition::FAILED,
                 'at' => null,
-                'failure' => new \Lara\JobAttemptsExhausted(
+                'failure' => new \Hacklar\JobAttemptsExhausted(
                     'Job retry budget exhausted',
                 ),
             );
@@ -3343,15 +3387,15 @@ final class JobQueue {
                     $execution,
                     $complete,
                 );
-        } catch (\Lara\JobModelMissing $error) {
+        } catch (\Hacklar\JobModelMissing $error) {
             return $policy->failWhenMissingModels
                 ? shape(
-                    'disposition' => \Lara\JobDisposition::FAILED,
+                    'disposition' => \Hacklar\JobDisposition::FAILED,
                     'at' => null,
                     'failure' => $error,
                 )
                 : shape(
-                    'disposition' => \Lara\JobDisposition::SKIPPED,
+                    'disposition' => \Hacklar\JobDisposition::SKIPPED,
                     'at' => null,
                     'failure' => null,
                 );
@@ -3361,16 +3405,16 @@ final class JobQueue {
         if ($failure is null && $resume is null) return self::completed();
         if ($resume is nonnull && $resume['suspended'])
             return shape(
-                'disposition' => \Lara\JobDisposition::SUSPENDED,
+                'disposition' => \Hacklar\JobDisposition::SUSPENDED,
                 'at' => $resume['at'],
                 'failure' => null,
             );
         $at =
             $resume['at'] ?? (\time() + $policy->delay($number, $defaultDelay));
         $terminal = (!$driverJob && !$policy->allows($next, $queuedAt, $at)) ||
-            $failure is \Lara\FailJob ||
-            $failure is \Lara\InvalidJobPayload ||
-            $failure is \Lara\PermanentStepFailure;
+            $failure is \Hacklar\FailJob ||
+            $failure is \Hacklar\InvalidJobPayload ||
+            $failure is \Hacklar\PermanentStepFailure;
         $limit = $policy->maxErrors;
         if (!$terminal && $limit is nonnull && $failure is nonnull) {
             $counter = new \Illuminate\Cache\Repository($this->db);
@@ -3389,41 +3433,41 @@ final class JobQueue {
         }
         if ($terminal)
             return shape(
-                'disposition' => \Lara\JobDisposition::FAILED,
+                'disposition' => \Hacklar\JobDisposition::FAILED,
                 'at' => null,
                 'failure' => $failure ??
-                    new \Lara\JobAttemptsExhausted(
+                    new \Hacklar\JobAttemptsExhausted(
                         'Release exceeded the job retry budget',
                     ),
             );
         return shape(
-            'disposition' => \Lara\JobDisposition::POSTPONED,
+            'disposition' => \Hacklar\JobDisposition::POSTPONED,
             'at' => $at,
             'failure' => $failure,
         );
     }
 
     private async function settled(
-        \Lara\QueueJob $job,
-        \Lara\JobAttempt $attempt,
-        \Lara\JobPolicy $policy,
-        \Lara\JobDecision $decision,
-        ?\Lara\GroupMember $member,
+        \Hacklar\QueueJob $job,
+        \Hacklar\JobAttempt $attempt,
+        \Hacklar\JobPolicy $policy,
+        \Hacklar\JobDecision $decision,
+        ?\Hacklar\GroupMember $member,
     ): Awaitable<void> {
         $kind = $decision['disposition'];
         if (
-            $kind === \Lara\JobDisposition::FAILED ||
-            $kind === \Lara\JobDisposition::COMPLETED ||
-            $kind === \Lara\JobDisposition::SKIPPED
+            $kind === \Hacklar\JobDisposition::FAILED ||
+            $kind === \Hacklar\JobDisposition::COMPLETED ||
+            $kind === \Hacklar\JobDisposition::SKIPPED
         ) {
             if ($policy->maxErrors is nonnull)
                 await $this->clearErrors($job['id']);
         }
         $failure = $decision['failure'];
-        if ($kind === \Lara\JobDisposition::SKIPPED)
+        if ($kind === \Hacklar\JobDisposition::SKIPPED)
             $this->emitMissing($attempt);
-        if ($kind === \Lara\JobDisposition::FAILED && $failure is nonnull) {
-            if ($failure is \Lara\JobModelMissing)
+        if ($kind === \Hacklar\JobDisposition::FAILED && $failure is nonnull) {
+            if ($failure is \Hacklar\JobModelMissing)
                 $this->emitMissing($attempt, $failure);
             if (
                 $this->isWorkflow($job['name']) && $this->workflowDriver is null
@@ -3438,10 +3482,10 @@ final class JobQueue {
         }
         if ($failure is nonnull) {
             $this->logger?->log(
-                $kind === \Lara\JobDisposition::FAILED
-                    ? \Lara\LogLevel::ERROR
-                    : \Lara\LogLevel::WARNING,
-                $kind === \Lara\JobDisposition::FAILED
+                $kind === \Hacklar\JobDisposition::FAILED
+                    ? \Hacklar\LogLevel::ERROR
+                    : \Hacklar\LogLevel::WARNING,
+                $kind === \Hacklar\JobDisposition::FAILED
                     ? 'Job failed'
                     : 'Job will retry',
                 dict[
@@ -3459,13 +3503,13 @@ final class JobQueue {
     }
 
     private async function reportFailure(
-        \Lara\JobAttempt $attempt,
+        \Hacklar\JobAttempt $attempt,
         string $payload,
         \Throwable $failure,
     ): Awaitable<void> {
         if (
-            $failure is \Lara\JobModelMissing ||
-            $failure is \Lara\InvalidJobPayload
+            $failure is \Hacklar\JobModelMissing ||
+            $failure is \Hacklar\InvalidJobPayload
         ) return;
         $failed = $this->onFailed[$attempt->name] ?? null;
         if ($failed is null) return;
@@ -3474,7 +3518,7 @@ final class JobQueue {
         } catch (\Throwable $error) {
             $this->logger
                 ?->log(
-                    \Lara\LogLevel::ERROR,
+                    \Hacklar\LogLevel::ERROR,
                     'Job failure callback failed',
                     dict[
                         'job_id' => $attempt->id,
@@ -3484,7 +3528,10 @@ final class JobQueue {
         }
     }
 
-    private function reservation(\Lara\JobPolicy $policy, int $default): int {
+    private function reservation(
+        \Hacklar\JobPolicy $policy,
+        int $default,
+    ): int {
         $timeout = $policy->timeoutMs;
         return $timeout is null
             ? $default
@@ -3495,13 +3542,13 @@ final class JobQueue {
     }
 
     private async function completeBrokerContinuation(
-        \Lara\JobAttempt $attempt,
+        \Hacklar\JobAttempt $attempt,
         string $route,
     ): Awaitable<void> {
         $steps = $attempt->standaloneSteps();
         if ($steps === vec[]) return;
         await $this->db->transaction(
-            $tx ==> \Lara\JobContinuation::stage(
+            $tx ==> \Hacklar\JobContinuation::stage(
                 $tx,
                 $route,
                 $attempt->id,
@@ -3509,7 +3556,7 @@ final class JobQueue {
                 $steps,
             ),
             1,
-            $this->db->dialect() === \Lara\Dialect::SQLITE,
+            $this->db->dialect() === \Hacklar\Dialect::SQLITE,
         );
     }
 
@@ -3532,7 +3579,7 @@ final class JobQueue {
                 ? $this->connection."\0".$this->queue."\0".$this->route
                 : null;
             if ($route is nonnull) {
-                $settled = await \Lara\JobContinuation::settled(
+                $settled = await \Hacklar\JobContinuation::settled(
                     $this->db,
                     $route,
                     $job['id'],
@@ -3554,7 +3601,7 @@ final class JobQueue {
                 if ($misrouted) {
                     await $transport->postpone($job, \time() + 1);
                     $this->logger?->log(
-                        \Lara\LogLevel::WARNING,
+                        \Hacklar\LogLevel::WARNING,
                         'Group delivery received on another queue route',
                         dict[
                             'job_id' => $job['id'],
@@ -3583,14 +3630,14 @@ final class JobQueue {
                 $member,
                 $route is null
                     ? null
-                    : (\Lara\JobAttempt $finished) ==>
+                    : (\Hacklar\JobAttempt $finished) ==>
                         $this->completeBrokerContinuation($finished, $route),
             );
             if (
                 $route is nonnull &&
-                $decision['disposition'] !== \Lara\JobDisposition::COMPLETED
+                $decision['disposition'] !== \Hacklar\JobDisposition::COMPLETED
             ) {
-                $settled = await \Lara\JobContinuation::settled(
+                $settled = await \Hacklar\JobContinuation::settled(
                     $this->db,
                     $route,
                     $job['id'],
@@ -3598,7 +3645,7 @@ final class JobQueue {
                 if ($settled) $decision = self::completed();
             }
             switch ($decision['disposition']) {
-                case \Lara\JobDisposition::FAILED:
+                case \Hacklar\JobDisposition::FAILED:
                     if ($job['name'] === self::GROUP_JOB) {
                         $won = await $this->groups()->failDelivery(
                             $job['payload'],
@@ -3613,7 +3660,7 @@ final class JobQueue {
                     }
                     await $transport->reject($job, $decision['failure']);
                     break;
-                case \Lara\JobDisposition::SKIPPED:
+                case \Hacklar\JobDisposition::SKIPPED:
                     if ($job['name'] === self::GROUP_JOB) {
                         if (
                             !await $this->groups()
@@ -3623,11 +3670,11 @@ final class JobQueue {
                     }
                     await $transport->finish($job, null);
                     break;
-                case \Lara\JobDisposition::POSTPONED:
+                case \Hacklar\JobDisposition::POSTPONED:
                     await $transport->postpone($job, $decision['at'] as int);
                     break;
-                case \Lara\JobDisposition::SUSPENDED:
-                case \Lara\JobDisposition::COMPLETED:
+                case \Hacklar\JobDisposition::SUSPENDED:
+                case \Hacklar\JobDisposition::COMPLETED:
                     await $transport->finish($job, $decision['at']);
                     break;
             }
@@ -3637,17 +3684,19 @@ final class JobQueue {
 
         $claimed = await $this->db->transaction(
             async $tx ==> {
-                $sql = \Lara\Sql::raw(
+                $sql = \Hacklar\Sql::raw(
                     'SELECT * FROM lara_jobs WHERE failed_at IS NULL AND available <= ',
                 )
-                    ->then(\Lara\Sql::value(\time()))
-                    ->then(\Lara\Sql::raw(' AND '))
+                    ->then(\Hacklar\Sql::value(\time()))
+                    ->then(\Hacklar\Sql::raw(' AND '))
                     ->then($this->partition())
-                    ->then(\Lara\Sql::raw(' AND '))
+                    ->then(\Hacklar\Sql::raw(' AND '))
                     ->then($this->deliveryFilter())
-                    ->then(\Lara\Sql::raw(' ORDER BY available, id LIMIT 1'));
-                if ($tx->dialect() === \Lara\Dialect::MYSQL)
-                    $sql = $sql->then(\Lara\Sql::raw(' FOR UPDATE'));
+                    ->then(
+                        \Hacklar\Sql::raw(' ORDER BY available, id LIMIT 1'),
+                    );
+                if ($tx->dialect() === \Hacklar\Dialect::MYSQL)
+                    $sql = $sql->then(\Hacklar\Sql::raw(' FOR UPDATE'));
                 $row = (await $tx->execute($sql))['rows'][0] ?? null;
                 if ($row is null) return null;
                 $name = ($row['name'] ?? null) as string;
@@ -3657,16 +3706,16 @@ final class JobQueue {
                     await $this->policyForDelivery($tx, $id, $name, $payload);
                 $now = \time();
                 $lease = $now + $this->reservation($policy, 60);
-                $queuedAt = \Lara\Value::integer($row['queued_at'] ?? $now);
+                $queuedAt = \Hacklar\Value::integer($row['queued_at'] ?? $now);
                 await $tx->execute(
-                    \Lara\Sql::raw(
+                    \Hacklar\Sql::raw(
                         'UPDATE lara_jobs SET attempts = attempts + 1, reserved = 1, available = ',
                     )
-                        ->then(\Lara\Sql::value($lease))
-                        ->then(\Lara\Sql::raw(', queued_at = '))
-                        ->then(\Lara\Sql::value($queuedAt))
-                        ->then(\Lara\Sql::raw(' WHERE id = '))
-                        ->then(\Lara\Sql::value($id)),
+                        ->then(\Hacklar\Sql::value($lease))
+                        ->then(\Hacklar\Sql::raw(', queued_at = '))
+                        ->then(\Hacklar\Sql::value($queuedAt))
+                        ->then(\Hacklar\Sql::raw(' WHERE id = '))
+                        ->then(\Hacklar\Sql::value($id)),
                 );
                 return tuple(
                     shape(
@@ -3676,14 +3725,15 @@ final class JobQueue {
                         'token' => (string)$lease,
                         'queued_at' => $queuedAt,
                         'attempts' =>
-                            \Lara\Value::integer($row['attempts'] ?? null) + 1,
+                            \Hacklar\Value::integer($row['attempts'] ?? null) +
+                            1,
                     ),
                     $policy,
                     $member,
                 );
             },
             1,
-            $this->db->dialect() === \Lara\Dialect::SQLITE,
+            $this->db->dialect() === \Hacklar\Dialect::SQLITE,
         );
         if ($claimed is null) return false;
         list($job, $policy, $member) = $claimed;
@@ -3695,26 +3745,28 @@ final class JobQueue {
             $member,
             $standalone,
         );
-        $lease = \Lara\Sql::raw(' WHERE id = ')
-            ->then(\Lara\Sql::value($job['id']))
-            ->then(\Lara\Sql::raw(' AND attempts = '))
-            ->then(\Lara\Sql::value($job['attempts']))
-            ->then(\Lara\Sql::raw(' AND available = '))
-            ->then(\Lara\Sql::value((int)$job['token']));
+        $lease = \Hacklar\Sql::raw(' WHERE id = ')
+            ->then(\Hacklar\Sql::value($job['id']))
+            ->then(\Hacklar\Sql::raw(' AND attempts = '))
+            ->then(\Hacklar\Sql::value($job['attempts']))
+            ->then(\Hacklar\Sql::raw(' AND available = '))
+            ->then(\Hacklar\Sql::value((int)$job['token']));
         $continuation = new \HH\Lib\Ref<?bool>(null);
-        $complete = async (\Lara\JobAttempt $finished) ==> {
+        $complete = async (\Hacklar\JobAttempt $finished) ==> {
             if ($finished->standaloneSteps() === vec[]) return;
             $continuation->value = await $this->db->transaction(
                 async $tx ==> {
                     $removed = await $tx->execute(
-                        \Lara\Sql::raw('DELETE FROM lara_jobs')->then($lease),
+                        \Hacklar\Sql::raw('DELETE FROM lara_jobs')->then(
+                            $lease,
+                        ),
                     );
                     if ($removed['affected'] !== 1) return false;
                     await $this->dispatchContinuation($finished, $tx);
                     return true;
                 },
                 1,
-                $this->db->dialect() === \Lara\Dialect::SQLITE,
+                $this->db->dialect() === \Hacklar\Dialect::SQLITE,
             );
         };
         $decision = await $this->decide(
@@ -3738,33 +3790,33 @@ final class JobQueue {
         }
         $kind = $decision['disposition'];
         switch ($kind) {
-            case \Lara\JobDisposition::COMPLETED:
-            case \Lara\JobDisposition::SKIPPED:
-                $update = \Lara\Sql::raw('DELETE FROM lara_jobs');
+            case \Hacklar\JobDisposition::COMPLETED:
+            case \Hacklar\JobDisposition::SKIPPED:
+                $update = \Hacklar\Sql::raw('DELETE FROM lara_jobs');
                 break;
-            case \Lara\JobDisposition::FAILED:
-                $update = \Lara\Sql::raw(
+            case \Hacklar\JobDisposition::FAILED:
+                $update = \Hacklar\Sql::raw(
                     'UPDATE lara_jobs SET reserved = 0, failed_at = ',
                 )
-                    ->then(\Lara\Sql::value(\time()));
+                    ->then(\Hacklar\Sql::value(\time()));
                 break;
-            case \Lara\JobDisposition::POSTPONED:
-                $update = \Lara\Sql::raw(
+            case \Hacklar\JobDisposition::POSTPONED:
+                $update = \Hacklar\Sql::raw(
                     'UPDATE lara_jobs SET reserved = 0, available = ',
                 )
-                    ->then(\Lara\Sql::value($decision['at']));
+                    ->then(\Hacklar\Sql::value($decision['at']));
                 break;
-            case \Lara\JobDisposition::SUSPENDED:
-                $update = \Lara\Sql::raw(
+            case \Hacklar\JobDisposition::SUSPENDED:
+                $update = \Hacklar\Sql::raw(
                     'UPDATE lara_jobs SET reserved = 0, attempts = 0, available = ',
-                )->then(\Lara\Sql::value($decision['at']));
+                )->then(\Hacklar\Sql::value($decision['at']));
                 break;
         }
         $update = $update->then($lease);
         if (
             (
-                $kind === \Lara\JobDisposition::FAILED ||
-                $kind === \Lara\JobDisposition::SKIPPED
+                $kind === \Hacklar\JobDisposition::FAILED ||
+                $kind === \Hacklar\JobDisposition::SKIPPED
             ) &&
             $job['name'] === self::GROUP_JOB
         ) {
@@ -3772,7 +3824,7 @@ final class JobQueue {
                 async $tx ==> {
                     $result = await $tx->execute($update);
                     if ($result['affected'] !== 1) return null;
-                    if ($kind === \Lara\JobDisposition::SKIPPED) {
+                    if ($kind === \Hacklar\JobDisposition::SKIPPED) {
                         $skipped = await $this->groups()
                             ->settleMissing($tx, $job['payload'], $job['id']);
                         return $skipped ? $decision : self::completed();
@@ -3785,12 +3837,14 @@ final class JobQueue {
                     );
                     if ($won) return $decision;
                     await $tx->execute(
-                        \Lara\Sql::raw('DELETE FROM lara_jobs')->then($lease),
+                        \Hacklar\Sql::raw('DELETE FROM lara_jobs')->then(
+                            $lease,
+                        ),
                     );
                     return self::completed();
                 },
                 1,
-                $this->db->dialect() === \Lara\Dialect::SQLITE,
+                $this->db->dialect() === \Hacklar\Dialect::SQLITE,
             );
         } else {
             $updated = await $this->db->execute($update);

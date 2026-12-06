@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 type RouteInfo = shape('method' => string, 'path' => string, 'name' => ?string);
 

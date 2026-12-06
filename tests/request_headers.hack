@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use type Illuminate\Auth\TokenGuard;
 use type Illuminate\Foundation\Application;

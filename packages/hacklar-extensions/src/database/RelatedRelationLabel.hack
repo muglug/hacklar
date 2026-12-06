@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 final class RelatedRelationLabel<TModel, TRelated, TValue>
     extends RelationLabel<TModel, TValue> {

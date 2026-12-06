@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use type Illuminate\Http\{Request, Response};
 

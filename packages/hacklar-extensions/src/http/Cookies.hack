@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, Str};
 enum SameSite: string as string {
@@ -11,7 +11,7 @@ type CookieOptions = shape(
     ?'domain' => string,
     ?'secure' => bool,
     ?'http_only' => bool,
-    ?'same_site' => \Lara\SameSite,
+    ?'same_site' => \Hacklar\SameSite,
     ?'max_age' => int,
     ?'expires' => int,
 );

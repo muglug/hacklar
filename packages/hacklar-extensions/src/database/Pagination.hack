@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Dict, Str, Vec};
 use type Illuminate\Pagination\Cursor;
@@ -18,7 +18,7 @@ final class Pagination {
         $text = $this->request->query[$this->parameter] ?? '1';
         $n = (int)$text;
         if ($n < 1 || (string)$n !== $text)
-            throw new \Lara\HttpError(422, 'Invalid page number');
+            throw new \Hacklar\HttpError(422, 'Invalid page number');
         return $n;
     }
     public function url(?arraykey $position): ?string {
@@ -46,7 +46,7 @@ final class Pagination {
 
     public static function legacyCursor(
         string $token,
-        dict<string, \Lara\Direction> $order,
+        dict<string, \Hacklar\Direction> $order,
     ): ?Cursor {
         $parts = self::decodePayload($token);
         if (
@@ -70,13 +70,13 @@ final class Pagination {
         return ($page - 1) * $size;
     }
     public static function token(
-        \Lara\RawRow $row,
-        dict<string, \Lara\Direction> $order,
+        \Hacklar\RawRow $row,
+        dict<string, \Hacklar\Direction> $order,
         bool $previous,
     ): string {
         $values = vec[];
         foreach ($order as $column => $_) {
-            $v = \Lara\Value::scalar($row[$column] ?? null);
+            $v = \Hacklar\Value::scalar($row[$column] ?? null);
             invariant($v is nonnull, 'Cursor columns must be non-null');
             $values[] = $v;
         }
@@ -99,32 +99,32 @@ final class Pagination {
     }
     public static function decode(
         string $token,
-        dict<string, \Lara\Direction> $order,
-    ): (bool, vec<\Lara\Scalar>) {
+        dict<string, \Hacklar\Direction> $order,
+    ): (bool, vec<\Hacklar\Scalar>) {
         return self::decodeParts(self::decodePayload($token), $order);
     }
 
     private static function decodeParts(
         mixed $parts,
-        dict<string, \Lara\Direction> $order,
-    ): (bool, vec<\Lara\Scalar>) {
+        dict<string, \Hacklar\Direction> $order,
+    ): (bool, vec<\Hacklar\Scalar>) {
         if (!($parts is dict<_, _>))
-            throw new \Lara\HttpError(422, 'Invalid pagination cursor');
+            throw new \Hacklar\HttpError(422, 'Invalid pagination cursor');
         $previous = $parts['previous'] ?? null;
         $ordering = $parts['order'] ?? null;
         $columns = $parts['values'] ?? null;
         if (!($previous is bool))
-            throw new \Lara\HttpError(422, 'Invalid cursor direction');
+            throw new \Hacklar\HttpError(422, 'Invalid cursor direction');
         if ($ordering !== $order)
-            throw new \Lara\HttpError(422, 'Cursor order does not match');
+            throw new \Hacklar\HttpError(422, 'Cursor order does not match');
         if (!($columns is vec<_>))
-            throw new \Lara\HttpError(422, 'Invalid cursor columns');
+            throw new \Hacklar\HttpError(422, 'Invalid cursor columns');
         if (C\count($columns) !== C\count($order))
-            throw new \Lara\HttpError(422, 'Invalid cursor width');
+            throw new \Hacklar\HttpError(422, 'Invalid cursor width');
         $values = vec[];
         foreach ($columns as $v) {
             if (!($v is arraykey || $v is float))
-                throw new \Lara\HttpError(422, 'Invalid cursor value');
+                throw new \Hacklar\HttpError(422, 'Invalid cursor value');
             $values[] = $v;
         }
         return tuple($previous, $values);

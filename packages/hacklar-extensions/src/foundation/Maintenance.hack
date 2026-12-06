@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 final class Maintenance {
     const string MARKER = 'larahack-down.json';
     private \Illuminate\Filesystem\LocalFilesystemAdapter $disk;
@@ -14,13 +14,13 @@ final class Maintenance {
             503,
         );
         $reply->headers['Cache-Control'] = 'no-store';
-        $retry = \Lara\Value::integer($marker);
+        $retry = \Hacklar\Value::integer($marker);
         if ($retry > 0) $reply->headers['Retry-After'] = (string)$retry;
         return $reply;
     }
     public function commands(\Illuminate\Console\Application $console): void {
         $console->command('down [RETRY_SECONDS]', 0, 1, async $args ==> {
-            $retry = \Lara\Value::integer($args[0] ?? '0');
+            $retry = \Hacklar\Value::integer($args[0] ?? '0');
             invariant($retry >= 0, 'Expected nonnegative retry interval');
             $this->disk->put(self::MARKER, (string)$retry);
         });

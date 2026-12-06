@@ -1,17 +1,17 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Math, Str};
 final class WorkflowDriverScope {
-    private dict<string, \Lara\SerialQueue> $journalQueues = dict[];
-    private ?\Lara\WorkflowStepTrace $trace;
+    private dict<string, \Hacklar\SerialQueue> $journalQueues = dict[];
+    private ?\Hacklar\WorkflowStepTrace $trace;
 
     public function __construct(
-        private \Lara\WorkflowDriver $driver,
+        private \Hacklar\WorkflowDriver $driver,
         private string $runId,
         private string $lease,
         private int $generation,
     ) {
-        $this->trace = $driver is \Lara\MemoryWorkflowDriver
+        $this->trace = $driver is \Hacklar\MemoryWorkflowDriver
             ? $driver->stepTrace($runId)
             : null;
     }
@@ -32,7 +32,7 @@ final class WorkflowDriverScope {
         string $key,
         (function(): Awaitable<T>) $work,
     ): Awaitable<T> {
-        $queue = $this->journalQueues[$key] ?? new \Lara\SerialQueue();
+        $queue = $this->journalQueues[$key] ?? new \Hacklar\SerialQueue();
         $this->journalQueues[$key] = $queue;
         return $queue->run($work);
     }
@@ -65,14 +65,14 @@ final class WorkflowDriverScope {
                 return await $action();
             } catch (\Throwable $failure) {
                 if (
-                    $failure is \Lara\WorkflowCancelled ||
-                    $failure is \Lara\WorkflowLeaseLost ||
-                    $failure is \Lara\DeleteJob
+                    $failure is \Hacklar\WorkflowCancelled ||
+                    $failure is \Hacklar\WorkflowLeaseLost ||
+                    $failure is \Hacklar\DeleteJob
                 ) throw $failure;
                 await $this->guard();
-                if ($failure is \Lara\WorkflowSuspended)
+                if ($failure is \Hacklar\WorkflowSuspended)
                     $trace->suspend($key, $failure->resumeAt);
-                else if ($failure is \Lara\ReleaseJob)
+                else if ($failure is \Hacklar\ReleaseJob)
                     $trace->suspend($key, $this->after($failure->delay));
                 else $trace->fail($key, $failure->getMessage());
                 throw $failure;
@@ -85,7 +85,7 @@ final class WorkflowDriverScope {
     public function retry(
         string $key,
         string $name,
-        (function(\Lara\StepAttempt): Awaitable<string>) $action,
+        (function(\Hacklar\StepAttempt): Awaitable<string>) $action,
         int $tries,
         vec<int> $backoff,
         ?int $timeoutMs,
@@ -130,24 +130,24 @@ final class WorkflowDriverScope {
                     } catch (\Throwable $failure) {
                         if (
                             $trace is nonnull &&
-                            $failure is \Lara\WorkflowSuspended
+                            $failure is \Hacklar\WorkflowSuspended
                         ) {
                             await $this->guard();
                             $trace->suspend($key, $failure->resumeAt);
                         }
                         if (
-                            $failure is \Lara\WorkflowSuspended ||
-                            $failure is \Lara\WorkflowCancelled ||
-                            $failure is \Lara\WorkflowLeaseLost
+                            $failure is \Hacklar\WorkflowSuspended ||
+                            $failure is \Hacklar\WorkflowCancelled ||
+                            $failure is \Hacklar\WorkflowLeaseLost
                         ) throw $failure;
                         $message = $failure->getMessage();
                         if (
-                            $failure is \Lara\PermanentStepFailure ||
+                            $failure is \Hacklar\PermanentStepFailure ||
                             $attempt === $tries
                         ) {
                             $saved = 'failed:'.$message;
                         } else {
-                            $delay = $failure is \Lara\RetryAfter
+                            $delay = $failure is \Hacklar\RetryAfter
                                 ? $failure->seconds
                                 : $backoff[
                                     Math\minva($attempt, C\count($backoff)) - 1
@@ -165,29 +165,30 @@ final class WorkflowDriverScope {
                     $trace?->fail($key, $message as nonnull, $resumeAt);
                 }
                 if (Str\starts_with($saved, 'failed:'))
-                    throw new \Lara\PermanentStepFailure(Str\slice($saved, 7));
+                    throw
+                        new \Hacklar\PermanentStepFailure(Str\slice($saved, 7));
                 if ($attempt === $tries)
-                    throw new \Lara\PermanentStepFailure(
+                    throw new \Hacklar\PermanentStepFailure(
                         'Workflow retry attempts exhausted',
                     );
                 $resume =
-                    \Lara\Value::integer(Str\strip_prefix($saved, 'wait:'));
+                    \Hacklar\Value::integer(Str\strip_prefix($saved, 'wait:'));
                 if ($resume > $this->driver->timestamp())
-                    throw new \Lara\WorkflowSuspended($resume);
+                    throw new \Hacklar\WorkflowSuspended($resume);
             }
             invariant_violation('Workflow retry attempts exhausted');
         });
     }
 
     public async function sleep(string $key, int $seconds): Awaitable<void> {
-        $until = \Lara\Value::integer(
+        $until = \Hacklar\Value::integer(
             await $this->remember(
                 $key,
                 async () ==> (string)$this->after($seconds),
             ),
         );
         if ($until > $this->driver->timestamp())
-            throw new \Lara\WorkflowSuspended($until);
+            throw new \Hacklar\WorkflowSuspended($until);
     }
 
     private function after(int $seconds): int {
@@ -200,7 +201,7 @@ final class WorkflowDriverScope {
     }
 
     private function read(
-        \Lara\WorkflowWait $wait,
+        \Hacklar\WorkflowWait $wait,
         ?int $deadline = null,
     ): Awaitable<?string> {
         return $this->driver->read(
@@ -213,20 +214,20 @@ final class WorkflowDriverScope {
         );
     }
 
-    public async function wait(\Lara\WorkflowWait $wait): Awaitable<string> {
+    public async function wait(\Hacklar\WorkflowWait $wait): Awaitable<string> {
         $value = await $this->read($wait);
         if ($value is null)
-            throw new \Lara\WorkflowSuspended($this->after(5), vec[$wait]);
+            throw new \Hacklar\WorkflowSuspended($this->after(5), vec[$wait]);
         return $value;
     }
 
     public async function waitWithin(
         string $readId,
         int $seconds,
-        \Lara\WorkflowWait $wait,
+        \Hacklar\WorkflowWait $wait,
     ): Awaitable<?string> {
         invariant($seconds >= 0, 'Invalid workflow read timeout');
-        $until = \Lara\Value::integer(
+        $until = \Hacklar\Value::integer(
             await $this->remember(
                 $this->key('read-deadline', $readId),
                 async () ==> (string)$this->after($seconds),
@@ -239,7 +240,7 @@ final class WorkflowDriverScope {
                 $value = await $this->read($wait, $until);
                 if ($value is nonnull) return 'v'.$value;
                 if ($this->driver->timestamp() < $until)
-                    throw new \Lara\WorkflowSuspended(
+                    throw new \Hacklar\WorkflowSuspended(
                         Math\minva($until, $this->after(5)),
                         vec[$wait],
                     );
@@ -252,13 +253,13 @@ final class WorkflowDriverScope {
     public async function token(
         string $readId,
         ?int $seconds,
-        \Lara\WorkflowWait $wait,
+        \Hacklar\WorkflowWait $wait,
     ): Awaitable<?string> {
         $key = $this->key('read-outcome', $readId);
         $saved = await $this->journal($key);
         if ($saved is nonnull) {
             if ($saved === '' && $seconds is null)
-                throw new \Lara\PermanentStepFailure(
+                throw new \Hacklar\PermanentStepFailure(
                     'This token read previously timed out',
                 );
             return $saved === '' ? null : Str\slice($saved, 1);
@@ -266,8 +267,8 @@ final class WorkflowDriverScope {
         try {
             await $this->driver
                 ->claimToken($this->runId, $this->lease, $wait['name']);
-        } catch (\Lara\WorkflowTokenOwned $conflict) {
-            throw new \Lara\PermanentStepFailure(
+        } catch (\Hacklar\WorkflowTokenOwned $conflict) {
+            throw new \Hacklar\PermanentStepFailure(
                 $conflict->getMessage(),
                 0,
                 $conflict,
@@ -302,8 +303,8 @@ final class WorkflowDriverScope {
             null,
             $this->lease,
         );
-        if ($result['status'] === \Lara\WorkflowResumeStatus::NOT_FOUND)
-            throw new \Lara\WorkflowCancelled();
+        if ($result['status'] === \Hacklar\WorkflowResumeStatus::NOT_FOUND)
+            throw new \Hacklar\WorkflowCancelled();
     }
 
     private function key(string $kind, string $name): string {

@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 final class HttpError extends \RuntimeException {
     public function __construct(
         public int $status,

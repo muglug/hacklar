@@ -1,8 +1,8 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 
-async function flags_contract(Lara\FeatureFlags $flags): Awaitable<void> {
+async function flags_contract(Hacklar\FeatureFlags $flags): Awaitable<void> {
     $paused = new \HH\Lib\Ref(false);
     $runs = new \HH\Lib\Ref(0);
     $flags->define(
@@ -41,7 +41,7 @@ async function flags_contract(Lara\FeatureFlags $flags): Awaitable<void> {
 <<__EntryPoint>>
 async function feature_tests(): Awaitable<void> {
     await flags_contract(
-        new Lara\FeatureFlags(null, new Lara\MemoryFeatureStore()),
+        new Hacklar\FeatureFlags(null, new Hacklar\MemoryFeatureStore()),
     );
     $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
         ':memory:',
@@ -51,7 +51,7 @@ async function feature_tests(): Awaitable<void> {
             $db,
             \App\migrations(),
         );
-        await flags_contract(new Lara\FeatureFlags($db));
+        await flags_contract(new Hacklar\FeatureFlags($db));
     } finally {
         await $db->close();
     }

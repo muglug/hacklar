@@ -1,11 +1,11 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Vec};
 type ScheduledJob = shape(
     'job' => string,
     'payload' => string,
     'interval' => int,
-    'cron' => ?\Lara\CronExpression,
+    'cron' => ?\Hacklar\CronExpression,
     'description' => string,
     'when' => ?(function(int): bool),
     'blocking' => bool,
@@ -21,18 +21,18 @@ type ScheduleOptions = shape(
     ?'overlap_ttl' => int,
     ?'before' => (function(): Awaitable<void>),
     ?'after' => (function(?\Throwable): Awaitable<void>),
-    ?'after_result' => (function(\Lara\ScheduleResult): Awaitable<void>),
-    ?'on_success' => (function(\Lara\ScheduleResult): Awaitable<void>),
-    ?'on_failure' => (function(\Lara\ScheduleResult): Awaitable<void>),
+    ?'after_result' => (function(\Hacklar\ScheduleResult): Awaitable<void>),
+    ?'on_success' => (function(\Hacklar\ScheduleResult): Awaitable<void>),
+    ?'on_failure' => (function(\Hacklar\ScheduleResult): Awaitable<void>),
 );
 
 type ScheduleAction = shape(
-    'run' => (function(): Awaitable<(int, ?\Lara\ProcessResult)>),
-    'options' => \Lara\ScheduleOptions,
+    'run' => (function(): Awaitable<(int, ?\Hacklar\ProcessResult)>),
+    'options' => \Hacklar\ScheduleOptions,
 );
 
 type ScheduleAdmission = shape(
-    'action' => ?\Lara\ScheduleAction,
+    'action' => ?\Hacklar\ScheduleAction,
     'lock' => ?\Illuminate\Cache\Lock,
     'dispatch_ns' => int,
 );
@@ -57,7 +57,7 @@ final class ScheduleResult {
         public ?\Throwable $error,
         public ?int $exitCode,
         public int $durationNs,
-        public ?\Lara\ProcessResult $process = null,
+        public ?\Hacklar\ProcessResult $process = null,
     ) {}
 
     public function succeeded(): bool {
@@ -75,36 +75,36 @@ final class ScheduleFailure {
 
 final class ScheduleEvent {
     public function __construct(
-        public \Lara\ScheduleEventKind $kind,
+        public \Hacklar\ScheduleEventKind $kind,
         public string $name,
         public string $description,
-        public ?\Lara\ScheduleResult $result = null,
-        public ?\Lara\ScheduleSkipReason $reason = null,
+        public ?\Hacklar\ScheduleResult $result = null,
+        public ?\Hacklar\ScheduleSkipReason $reason = null,
     ) {}
 }
 
 final class ScheduleTickReport {
     public vec<string> $ran = vec[];
-    public vec<\Lara\ScheduleResult> $results = vec[];
-    public vec<\Lara\ScheduleFailure> $failures = vec[];
+    public vec<\Hacklar\ScheduleResult> $results = vec[];
+    public vec<\Hacklar\ScheduleFailure> $failures = vec[];
     public bool $hasDueSubMinute = false;
 }
 
 final class SchedulePlan {
-    private dict<string, \Lara\ScheduleAction> $actions = dict[];
-    private dict<string, \Lara\ScheduledJob> $entries = dict[];
+    private dict<string, \Hacklar\ScheduleAction> $actions = dict[];
+    private dict<string, \Hacklar\ScheduledJob> $entries = dict[];
     private dict<string, int> $lastRun = dict[];
-    private \Illuminate\Events\Dispatcher<\Lara\ScheduleEvent> $lifecycle;
+    private \Illuminate\Events\Dispatcher<\Hacklar\ScheduleEvent> $lifecycle;
 
     public function __construct(
-        ?\Illuminate\Events\Dispatcher<\Lara\ScheduleEvent> $events = null,
+        ?\Illuminate\Events\Dispatcher<\Hacklar\ScheduleEvent> $events = null,
     ) {
-        $this->lifecycle =
-            $events ?? new \Illuminate\Events\Dispatcher<\Lara\ScheduleEvent>();
+        $this->lifecycle = $events ??
+            new \Illuminate\Events\Dispatcher<\Hacklar\ScheduleEvent>();
     }
 
     public function events(
-    ): \Illuminate\Events\Dispatcher<\Lara\ScheduleEvent> {
+    ): \Illuminate\Events\Dispatcher<\Hacklar\ScheduleEvent> {
         return $this->lifecycle;
     }
 
@@ -112,7 +112,7 @@ final class SchedulePlan {
         string $name,
         arraykey $frequency,
         (function(): Awaitable<void>) $run,
-        \Lara\ScheduleOptions $options = shape(),
+        \Hacklar\ScheduleOptions $options = shape(),
     ): void {
         $this->action(
             $name,
@@ -128,8 +128,8 @@ final class SchedulePlan {
     private function action(
         string $name,
         arraykey $frequency,
-        (function(): Awaitable<(int, ?\Lara\ProcessResult)>) $run,
-        \Lara\ScheduleOptions $options,
+        (function(): Awaitable<(int, ?\Hacklar\ProcessResult)>) $run,
+        \Hacklar\ScheduleOptions $options,
     ): void {
         $ttl = $options['overlap_ttl'] ?? 0;
         invariant($ttl >= 0, 'Expected a nonnegative overlap lease');
@@ -164,7 +164,7 @@ final class SchedulePlan {
         arraykey $frequency,
         \Illuminate\Console\Application $console,
         vec<string> $args,
-        \Lara\ScheduleOptions $options = shape(),
+        \Hacklar\ScheduleOptions $options = shape(),
     ): void {
         $this->action(
             $name,
@@ -180,10 +180,10 @@ final class SchedulePlan {
     public function program(
         string $name,
         arraykey $frequency,
-        \Lara\ProcessRunner $runner,
+        \Hacklar\ProcessRunner $runner,
         vec<string> $args,
-        \Lara\ProcessOptions $process = shape(),
-        \Lara\ScheduleOptions $options = shape(),
+        \Hacklar\ProcessOptions $process = shape(),
+        \Hacklar\ScheduleOptions $options = shape(),
     ): void {
         $this->action(
             $name,
@@ -231,14 +231,14 @@ final class SchedulePlan {
             'job' => $job,
             'payload' => $payload,
             'interval' => 60,
-            'cron' => new \Lara\CronExpression($expression, $zone),
+            'cron' => new \Hacklar\CronExpression($expression, $zone),
             'description' => $expression.' '.$zone,
             'when' => $when,
             'blocking' => $blocking,
             'one_server' => $oneServer,
         ));
     }
-    private function add(string $name, \Lara\ScheduledJob $entry): void {
+    private function add(string $name, \Hacklar\ScheduledJob $entry): void {
         invariant(
             $name !== '' && !C\contains_key($this->entries, $name),
             'Duplicate or empty schedule name',
@@ -256,7 +256,7 @@ final class SchedulePlan {
 
     public async function tick(
         \Illuminate\Database\Connection $db,
-        \Lara\JobQueue $jobs,
+        \Hacklar\JobQueue $jobs,
         int $now,
         bool $concurrent = false,
     ): Awaitable<vec<string>> {
@@ -268,13 +268,13 @@ final class SchedulePlan {
 
     public async function tickReport(
         \Illuminate\Database\Connection $db,
-        \Lara\JobQueue $jobs,
+        \Hacklar\JobQueue $jobs,
         int $now,
         bool $subMinuteOnly = false,
         bool $concurrent = false,
-    ): Awaitable<\Lara\ScheduleTickReport> {
-        $schedule = new \Lara\Schedule($db);
-        $report = new \Lara\ScheduleTickReport();
+    ): Awaitable<\Hacklar\ScheduleTickReport> {
+        $schedule = new \Hacklar\Schedule($db);
+        $report = new \Hacklar\ScheduleTickReport();
         $running = vec[];
         $parts = vec[];
         foreach ($this->entries as $name => $entry) {
@@ -286,7 +286,7 @@ final class SchedulePlan {
                 $report->hasDueSubMinute = true;
                 continue;
             }
-            $part = $concurrent ? new \Lara\ScheduleTickReport() : $report;
+            $part = $concurrent ? new \Hacklar\ScheduleTickReport() : $report;
             if ($concurrent) $parts[] = $part;
             $admission = await $this->start(
                 $db,
@@ -320,13 +320,13 @@ final class SchedulePlan {
 
     private async function start(
         \Illuminate\Database\Connection $db,
-        \Lara\Schedule $schedule,
-        \Lara\JobQueue $jobs,
+        \Hacklar\Schedule $schedule,
+        \Hacklar\JobQueue $jobs,
         int $now,
         string $name,
-        \Lara\ScheduledJob $entry,
-        \Lara\ScheduleTickReport $report,
-    ): Awaitable<?\Lara\ScheduleAdmission> {
+        \Hacklar\ScheduledJob $entry,
+        \Hacklar\ScheduleTickReport $report,
+    ): Awaitable<?\Hacklar\ScheduleAdmission> {
         $when = $entry['when'];
         $cron = $entry['cron'];
         $interval = $entry['interval'];
@@ -346,7 +346,7 @@ final class SchedulePlan {
                     $report,
                     $name,
                     $description,
-                    \Lara\ScheduleSkipReason::PREDICATE,
+                    \Hacklar\ScheduleSkipReason::PREDICATE,
                 );
                 return null;
             }
@@ -379,7 +379,7 @@ final class SchedulePlan {
                     $report,
                     $name,
                     $description,
-                    \Lara\ScheduleSkipReason::CLAIMED,
+                    \Hacklar\ScheduleSkipReason::CLAIMED,
                 );
                 return null;
             }
@@ -397,21 +397,26 @@ final class SchedulePlan {
                         $report,
                         $name,
                         $description,
-                        \Lara\ScheduleSkipReason::OVERLAP,
+                        \Hacklar\ScheduleSkipReason::OVERLAP,
                     );
                     return null;
                 }
             }
         } catch (\Throwable $error) {
             $report->failures[] =
-                new \Lara\ScheduleFailure($name, $stage, $error);
-            $failed =
-                new \Lara\ScheduleResult($name, $description, $error, null, 0);
+                new \Hacklar\ScheduleFailure($name, $stage, $error);
+            $failed = new \Hacklar\ScheduleResult(
+                $name,
+                $description,
+                $error,
+                null,
+                0,
+            );
             $report->results[] = $failed;
             await $this->emit(
                 $report,
-                new \Lara\ScheduleEvent(
-                    \Lara\ScheduleEventKind::FAILED,
+                new \Hacklar\ScheduleEvent(
+                    \Hacklar\ScheduleEventKind::FAILED,
                     $name,
                     $description,
                     $failed,
@@ -424,8 +429,8 @@ final class SchedulePlan {
         // that transaction so they can use the same database handle.
         await $this->emit(
             $report,
-            new \Lara\ScheduleEvent(
-                \Lara\ScheduleEventKind::STARTING,
+            new \Hacklar\ScheduleEvent(
+                \Hacklar\ScheduleEventKind::STARTING,
                 $name,
                 $description,
             ),
@@ -438,14 +443,14 @@ final class SchedulePlan {
     }
 
     private async function settle(
-        \Lara\ScheduleTickReport $report,
+        \Hacklar\ScheduleTickReport $report,
         string $name,
         string $description,
-        \Lara\ScheduleAdmission $admission,
+        \Hacklar\ScheduleAdmission $admission,
     ): Awaitable<void> {
         $action = $admission['action'];
         if ($action is null) {
-            $result = new \Lara\ScheduleResult(
+            $result = new \Hacklar\ScheduleResult(
                 $name,
                 $description,
                 null,
@@ -466,8 +471,8 @@ final class SchedulePlan {
         if ($succeeded) $report->ran[] = $name;
         await $this->emit(
             $report,
-            new \Lara\ScheduleEvent(
-                \Lara\ScheduleEventKind::FINISHED,
+            new \Hacklar\ScheduleEvent(
+                \Hacklar\ScheduleEventKind::FINISHED,
                 $name,
                 $description,
                 $result,
@@ -476,8 +481,8 @@ final class SchedulePlan {
         if (!$succeeded) {
             await $this->emit(
                 $report,
-                new \Lara\ScheduleEvent(
-                    \Lara\ScheduleEventKind::FAILED,
+                new \Hacklar\ScheduleEvent(
+                    \Hacklar\ScheduleEventKind::FAILED,
                     $name,
                     $description,
                     $result,
@@ -487,12 +492,12 @@ final class SchedulePlan {
     }
 
     private async function runAction(
-        \Lara\ScheduleTickReport $report,
+        \Hacklar\ScheduleTickReport $report,
         string $name,
         string $description,
-        \Lara\ScheduleAction $action,
+        \Hacklar\ScheduleAction $action,
         ?\Illuminate\Cache\Lock $lock,
-    ): Awaitable<\Lara\ScheduleResult> {
+    ): Awaitable<\Hacklar\ScheduleResult> {
         $options = $action['options'];
         $error = null;
         $exitCode = null;
@@ -523,12 +528,12 @@ final class SchedulePlan {
                 }
             } catch (\Throwable $failure) {
                 $report->failures[] =
-                    new \Lara\ScheduleFailure($name, $stage, $failure);
+                    new \Hacklar\ScheduleFailure($name, $stage, $failure);
                 $error = $failure;
             }
 
             $duration = \clock_gettime_ns(\CLOCK_MONOTONIC) - $started;
-            $outcome = new \Lara\ScheduleResult(
+            $outcome = new \Hacklar\ScheduleResult(
                 $name,
                 $description,
                 $error,
@@ -552,7 +557,7 @@ final class SchedulePlan {
                     await $hook($outcome);
                 } catch (\Throwable $failure) {
                     $report->failures[] =
-                        new \Lara\ScheduleFailure($name, $stage, $failure);
+                        new \Hacklar\ScheduleFailure($name, $stage, $failure);
                     $error ??= $failure;
                 }
             }
@@ -561,13 +566,16 @@ final class SchedulePlan {
                 try {
                     await $lock->release();
                 } catch (\Throwable $failure) {
-                    $report->failures[] =
-                        new \Lara\ScheduleFailure($name, 'release', $failure);
+                    $report->failures[] = new \Hacklar\ScheduleFailure(
+                        $name,
+                        'release',
+                        $failure,
+                    );
                     $error ??= $failure;
                 }
             }
         }
-        return new \Lara\ScheduleResult(
+        return new \Hacklar\ScheduleResult(
             $name,
             $description,
             $error,
@@ -578,15 +586,15 @@ final class SchedulePlan {
     }
 
     private function skipped(
-        \Lara\ScheduleTickReport $report,
+        \Hacklar\ScheduleTickReport $report,
         string $name,
         string $description,
-        \Lara\ScheduleSkipReason $reason,
+        \Hacklar\ScheduleSkipReason $reason,
     ): Awaitable<void> {
         return $this->emit(
             $report,
-            new \Lara\ScheduleEvent(
-                \Lara\ScheduleEventKind::SKIPPED,
+            new \Hacklar\ScheduleEvent(
+                \Hacklar\ScheduleEventKind::SKIPPED,
                 $name,
                 $description,
                 null,
@@ -596,11 +604,11 @@ final class SchedulePlan {
     }
 
     private function emit(
-        \Lara\ScheduleTickReport $report,
-        \Lara\ScheduleEvent $event,
+        \Hacklar\ScheduleTickReport $report,
+        \Hacklar\ScheduleEvent $event,
     ): Awaitable<void> {
         return $this->lifecycle->dispatchSafely($event, $error ==> {
-            $report->failures[] = new \Lara\ScheduleFailure(
+            $report->failures[] = new \Hacklar\ScheduleFailure(
                 $event->name,
                 'listener:'.(string)$event->kind,
                 $error,

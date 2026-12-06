@@ -1,13 +1,13 @@
 namespace App;
 
-use namespace Lara;
+use namespace Hacklar;
 use type App\Views\{account_mail, account_settings, confirm_email, recovery};
 
 final class BrowserUser {
     public function __construct(public string $id, public ?string $email) {}
 
     public static async function find(
-        Lara\Accounts $accounts,
+        Hacklar\Accounts $accounts,
         string $principal,
     ): Awaitable<?BrowserUser> {
         if (
@@ -23,7 +23,7 @@ final class BrowserUser {
     }
 }
 
-function mailer(): Lara\Mailer {
+function mailer(): Hacklar\Mailer {
     $drivers = \HH\Lib\Str\split(setting('MAIL_MAILER', 'file'), ',');
     $mailers = \HH\Lib\Vec\map(
         $drivers,
@@ -31,17 +31,17 @@ function mailer(): Lara\Mailer {
     );
     return \HH\Lib\C\count($mailers) === 1
         ? $mailers[0]
-        : new Lara\FailoverMailer($mailers);
+        : new Hacklar\FailoverMailer($mailers);
 }
 
-function mailTransport(string $driver): Lara\MessageMailer {
+function mailTransport(string $driver): Hacklar\MessageMailer {
     if ($driver === 'ses') {
         $region = awsRegion();
         $endpoint =
             setting('SES_ENDPOINT', 'https://email.'.$region.'.amazonaws.com');
         $from = setting('MAIL_FROM_ADDRESS', '');
         invariant($from !== '', 'Configure the SES sender');
-        return new Lara\SesMailer(
+        return new Hacklar\SesMailer(
             awsClient($endpoint, $region, 'ses', 15),
             $endpoint,
             $from,
@@ -54,14 +54,14 @@ function mailTransport(string $driver): Lara\MessageMailer {
             $from !== '' && $key !== '',
             'Configure Resend credentials and sender',
         );
-        return new Lara\ResendMailer(new Lara\CurlClient(), $key, $from);
+        return new Hacklar\ResendMailer(new Hacklar\CurlClient(), $key, $from);
     }
     $root = setting('MAIL_DIRECTORY', '');
     invariant(
         $driver === 'file' && $root !== '',
         'Configure a private MAIL_DIRECTORY or the Resend mailer',
     );
-    return new Lara\FileMailer(
+    return new Hacklar\FileMailer(
         new \Illuminate\Filesystem\LocalFilesystemAdapter($root),
     );
 }
@@ -71,16 +71,16 @@ function accountRoutes(
     \Illuminate\Database\Connection $db,
     \Illuminate\Auth\SessionGuard<BrowserUser> $browser,
     \Illuminate\Session\Middleware\StartSession $sessions,
-    (function(): Lara\JobQueue) $resolveQueue,
-    (function(): Lara\MailDelivery) $resolveMail,
+    (function(): Hacklar\JobQueue) $resolveQueue,
+    (function(): Hacklar\MailDelivery) $resolveMail,
 ): void {
-    $accounts = new Lara\Accounts($db);
+    $accounts = new Hacklar\Accounts($db);
     $verification = new \Illuminate\Auth\Middleware\EnsureEmailIsVerified(
         $identity ==> $accounts->verified($identity),
         '/account/verify/request',
     );
     $routes->named(
-        Lara\Method::GET,
+        Hacklar\Method::GET,
         'account.settings',
         '/account',
         async $r ==> {
@@ -89,8 +89,8 @@ function accountRoutes(
                 $r->prefers(vec['application/json', 'text/html']) ===
                     'text/html'
             ) {
-                $response = await Lara\View::page(
-                    new Lara\Head('Account settings'),
+                $response = await Hacklar\View::page(
+                    new Hacklar\Head('Account settings'),
                     <account_settings
                         email={$email}
                         csrf={$r->csrfToken as nonnull}
@@ -105,20 +105,20 @@ function accountRoutes(
             return $response;
         },
         vec[
-            (\Illuminate\Http\Request $r, Lara\Handler $next) ==>
+            (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
                 $sessions->handle($r, $next),
-            (\Illuminate\Http\Request $r, Lara\Handler $next) ==>
+            (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
                 $browser->authenticate($r, $next),
-            (\Illuminate\Http\Request $r, Lara\Handler $next) ==>
+            (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
                 $verification->handle($r, $next),
         ],
     );
-    $routes->addRoute(Lara\Method::POST, '/account/email', async $r ==> {
+    $routes->addRoute(Hacklar\Method::POST, '/account/email', async $r ==> {
         $input = $r->input();
-        $email = Lara\Accounts::email($input['email'] ?? null);
+        $email = Hacklar\Accounts::email($input['email'] ?? null);
         $password = $input['current_password'] ?? null;
         if (!($password is string))
-            throw new Lara\HttpError(422, 'Current password required');
+            throw new Hacklar\HttpError(422, 'Current password required');
         $queue = $resolveQueue();
         await $accounts->requestEmailChange($r, $email, $password, async (
             $tx,
@@ -148,15 +148,15 @@ function accountRoutes(
     $routes->get(
         '/account/email/confirm',
         $r ==> $browser->authenticate($r, async $r ==> {
-            $email = Lara\Accounts::email($r->query['email'] ?? null);
+            $email = Hacklar\Accounts::email($r->query['email'] ?? null);
             $code = $r->query('token');
             await $accounts->checkEmailChange(
                 $r->principal as nonnull,
                 $email,
                 $code,
             );
-            $page = await Lara\View::page(
-                new Lara\Head('Confirm email change'),
+            $page = await Hacklar\View::page(
+                new Hacklar\Head('Confirm email change'),
                 <confirm_email
                     email={$email}
                     code={$code}
@@ -169,13 +169,13 @@ function accountRoutes(
         }),
     );
     $routes->addRoute(
-        Lara\Method::POST,
+        Hacklar\Method::POST,
         '/account/email/confirm',
         async $r ==> {
             $input = $r->input();
             $response = await $accounts->confirmEmailChange(
                 $r,
-                Lara\Accounts::email($input['email'] ?? null),
+                Hacklar\Accounts::email($input['email'] ?? null),
                 $input['token'] ?? null,
             );
             if ($r->isForm()) {
@@ -187,13 +187,13 @@ function accountRoutes(
         },
     );
     $routes->addRoute(
-        Lara\Method::POST,
+        Hacklar\Method::POST,
         '/account/sessions/logout-others',
         async $r ==> {
             $current = $r->input()['current_password'] ?? null;
             if (!($current is string))
-                throw new Lara\HttpError(422, 'Current password required');
-            await (new Lara\Accounts($db))->logoutOtherDevices($r, $current);
+                throw new Hacklar\HttpError(422, 'Current password required');
+            await (new Hacklar\Accounts($db))->logoutOtherDevices($r, $current);
             if ($r->isForm())
                 return new \Illuminate\Http\Response(
                     303,
@@ -208,19 +208,19 @@ function accountRoutes(
             );
         },
     );
-    $routes->addRoute(Lara\Method::POST, '/account/password', async $r ==> {
+    $routes->addRoute(Hacklar\Method::POST, '/account/password', async $r ==> {
         $input = $r->input();
         $current = $input['current_password'] ?? null;
         if (!($current is string))
-            throw new Lara\HttpError(422, 'Current password required');
-        return await (new Lara\Accounts($db))->changePassword(
+            throw new Hacklar\HttpError(422, 'Current password required');
+        return await (new Hacklar\Accounts($db))->changePassword(
             $r,
             $current,
             $input['password'] ?? null,
         );
     });
     $routes->addRoute(
-        Lara\Method::GET,
+        Hacklar\Method::GET,
         '/auth/{provider}',
         async $r ==> await socialLogin(
             $db,
@@ -228,7 +228,7 @@ function accountRoutes(
         )->redirect(),
     );
     $routes->addRoute(
-        Lara\Method::GET,
+        Hacklar\Method::GET,
         '/auth/{provider}/callback',
         async $r ==> await socialLogin(
             $db,
@@ -236,10 +236,11 @@ function accountRoutes(
         )->callback($r),
     );
     foreach (
-        vec[Lara\AccountAction::VERIFY, Lara\AccountAction::RESET] as $action
+        vec[Hacklar\AccountAction::VERIFY, Hacklar\AccountAction::RESET] as
+            $action
     ) {
         $path = '/account/'.(string)$action;
-        $title = $action === Lara\AccountAction::VERIFY
+        $title = $action === Hacklar\AccountAction::VERIFY
             ? 'Create your account'
             : 'Reset your password';
         foreach (
@@ -250,18 +251,18 @@ function accountRoutes(
                 $code = $r->query('token');
                 $address = $r->query['email'] ?? null;
                 if (!$request && ($code !== '' || $address is nonnull)) {
-                    $email = Lara\Accounts::email($address);
-                    await (new Lara\Accounts($db))->checkToken(
+                    $email = Hacklar\Accounts::email($address);
+                    await (new Hacklar\Accounts($db))->checkToken(
                         $action,
                         $email,
                         $code,
                     );
                 }
-                $page = await Lara\View::page(
-                    new Lara\Head($title),
+                $page = await Hacklar\View::page(
+                    new Hacklar\Head($title),
                     <recovery
                         title={$title}
-                        token={Lara\FormToken::issue($r)}
+                        token={Hacklar\FormToken::issue($r)}
                         request-code={$request}
                         destination={$url}
                         email={$email}
@@ -273,15 +274,15 @@ function accountRoutes(
                 return $page;
             });
         $routes->addRoute(
-            Lara\Method::POST,
+            Hacklar\Method::POST,
             $path.'/request',
             async $request ==> {
-                if ($request->isForm()) Lara\FormToken::verify($request);
+                if ($request->isForm()) Hacklar\FormToken::verify($request);
                 else if (($request->headers['x-lara-login'] ?? '') !== '1')
-                    throw new Lara\HttpError(403, 'Login header required');
+                    throw new Hacklar\HttpError(403, 'Login header required');
                 $email =
-                    Lara\Accounts::email($request->input()['email'] ?? null);
-                $limiter = new \Lara\RateLimiter($db);
+                    Hacklar\Accounts::email($request->input()['email'] ?? null);
+                $limiter = new \Hacklar\RateLimiter($db);
                 if (
                     !await $limiter->allow(
                         'account-request:'.$request->remoteAddress,
@@ -289,7 +290,7 @@ function accountRoutes(
                         300,
                     )
                 )
-                    throw new Lara\HttpError(429, 'Too many requests');
+                    throw new Hacklar\HttpError(429, 'Too many requests');
                 if (
                     await $limiter->allow(
                         'account-email:'.(string)$action.':'.$email,
@@ -319,12 +320,12 @@ function accountRoutes(
                 );
             },
         );
-        $routes->addRoute(Lara\Method::POST, $path, async $request ==> {
-            if ($request->isForm()) Lara\FormToken::verify($request);
+        $routes->addRoute(Hacklar\Method::POST, $path, async $request ==> {
+            if ($request->isForm()) Hacklar\FormToken::verify($request);
             $input = $request->input();
-            await (new Lara\Accounts($db))->finish(
+            await (new Hacklar\Accounts($db))->finish(
                 $action,
-                Lara\Accounts::email($input['email'] ?? null),
+                Hacklar\Accounts::email($input['email'] ?? null),
                 $input['token'] ?? null,
                 $input['password'] ?? null,
             );
@@ -342,7 +343,7 @@ function accountRoutes(
 }
 
 function registerAccountMail(
-    Lara\JobQueue $queue,
+    Hacklar\JobQueue $queue,
     \Illuminate\Database\Connection $db,
 ): void {
     $queue->register('account.email-change', async $payload ==> {
@@ -359,14 +360,16 @@ function registerAccountMail(
         );
     });
     foreach (
-        vec[Lara\AccountAction::VERIFY, Lara\AccountAction::RESET] as $action
+        vec[Hacklar\AccountAction::VERIFY, Hacklar\AccountAction::RESET] as
+            $action
     ) {
         $queue->register(
             'account.'.(string)$action,
             async $email ==> {
-                $token = await (new Lara\Accounts($db))->issue($action, $email);
+                $token =
+                    await (new Hacklar\Accounts($db))->issue($action, $email);
                 if ($token is null) return;
-                $subject = $action === Lara\AccountAction::VERIFY
+                $subject = $action === Hacklar\AccountAction::VERIFY
                     ? 'Verify your email address'
                     : 'Reset your password';
                 await sendAccountMail(
@@ -394,7 +397,7 @@ async function accountMail(
     string $subject,
     string $path,
     string $token,
-): Awaitable<Lara\MailMessage> {
+): Awaitable<Hacklar\MailMessage> {
     $url = \HH\Lib\Str\trim_right(
         setting('APP_URL', 'http://localhost:8080'),
         '/',
@@ -415,12 +418,12 @@ async function accountMail(
             $url.
             " within 30 minutes. If asked, enter this code:\n\n".
             $token,
-        'html' => await Lara\View::document($message),
+        'html' => await Hacklar\View::document($message),
     );
 }
 
 function notifications(
-    ?(function(): Lara\MailDelivery) $resolveMail = null,
+    ?(function(): Hacklar\MailDelivery) $resolveMail = null,
     ?(function(): \Illuminate\Encryption\Encrypter) $queueEncryption = null,
 ): \Illuminate\Notifications\ChannelManager {
     $dispatcher = new \Illuminate\Notifications\ChannelManager(
@@ -432,13 +435,13 @@ function notifications(
     return $dispatcher;
 }
 
-function notificationChannel(string $name): Lara\NotificationChannel {
+function notificationChannel(string $name): Hacklar\NotificationChannel {
     if ($name === 'mail') return mailer();
-    $http = new Lara\CurlClient();
+    $http = new Hacklar\CurlClient();
     if ($name === 'slack') {
         $token = setting('SLACK_BOT_TOKEN', '');
         invariant($token !== '', 'Configure SLACK_BOT_TOKEN');
-        return new Lara\SlackChannel($http, $token);
+        return new Hacklar\SlackChannel($http, $token);
     }
     $key = setting('TELNYX_KEY', '');
     $from = setting('SMS_FROM', '');
@@ -446,13 +449,13 @@ function notificationChannel(string $name): Lara\NotificationChannel {
         $name === 'sms' && $key !== '' && $from !== '',
         'Configure a supported notification channel',
     );
-    return new Lara\SmsChannel($http, $key, $from);
+    return new Hacklar\SmsChannel($http, $key, $from);
 }
 
 function socialLogin(
     \Illuminate\Database\Connection $db,
     string $name,
-): Lara\SocialLogin {
+): Hacklar\SocialLogin {
     switch ($name) {
         case 'github':
             $urls = tuple(
@@ -493,13 +496,13 @@ function socialLogin(
             );
             break;
         default:
-            throw new Lara\HttpError(404, 'Unknown provider');
+            throw new Hacklar\HttpError(404, 'Unknown provider');
     }
     $prefix = \HH\Lib\Str\uppercase($name);
     $client = setting($prefix.'_CLIENT_ID', '');
     $secret = setting($prefix.'_CLIENT_SECRET', '');
     if ($client === '' || $secret === '')
-        throw new Lara\HttpError(404, 'Provider is disabled');
+        throw new Hacklar\HttpError(404, 'Provider is disabled');
     $provider = shape(
         'name' => $name,
         'client_id' => $client,
@@ -518,10 +521,11 @@ function socialLogin(
         'subject' => $urls[4],
     );
     if ($name === 'github')
-        $provider['verified_email_source'] = Lara\SocialEmailSource::GITHUB;
+        $provider['verified_email_source'] = Hacklar\SocialEmailSource::GITHUB;
     else if ($name === 'google')
-        $provider['verified_email_source'] = Lara\SocialEmailSource::GOOGLE;
+        $provider['verified_email_source'] = Hacklar\SocialEmailSource::GOOGLE;
     else if (\Illuminate\Support\Env::flag('MICROSOFT_VERIFIED_EMAIL', false))
-        $provider['verified_email_source'] = Lara\SocialEmailSource::MICROSOFT;
-    return new Lara\SocialLogin($db, new Lara\CurlClient(), $provider);
+        $provider['verified_email_source'] =
+            Hacklar\SocialEmailSource::MICROSOFT;
+    return new Hacklar\SocialLogin($db, new Hacklar\CurlClient(), $provider);
 }

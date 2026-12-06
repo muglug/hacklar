@@ -1,11 +1,11 @@
-namespace Lara\Testing;
+namespace Hacklar\Testing;
 
 use namespace HH\Lib\{C, Vec};
-use namespace Lara;
+use namespace Hacklar;
 final class FakeBroadcasts {
-    private vec<\Lara\BroadcastMessage> $recorded = vec[];
+    private vec<\Hacklar\BroadcastMessage> $recorded = vec[];
 
-    public function __construct(\Lara\EventBroadcasts $broadcasts) {
+    public function __construct(\Hacklar\EventBroadcasts $broadcasts) {
         $broadcasts->intercept($message ==> {
             $this->recorded[] = $message;
         });
@@ -13,7 +13,7 @@ final class FakeBroadcasts {
 
     public function recorded(
         ?string $event = null,
-    ): vec<\Lara\BroadcastMessage> {
+    ): vec<\Hacklar\BroadcastMessage> {
         return $event is null
             ? $this->recorded
             : Vec\filter(
@@ -24,7 +24,7 @@ final class FakeBroadcasts {
 
     public function assertBroadcasted(
         string $event,
-        ?(function(\Lara\BroadcastMessage): bool) $matches = null,
+        ?(function(\Hacklar\BroadcastMessage): bool) $matches = null,
     ): void {
         $recorded = $this->recorded($event);
         invariant(

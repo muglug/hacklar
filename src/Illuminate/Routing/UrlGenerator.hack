@@ -8,7 +8,7 @@ final class UrlGenerator {
         private string $origin,
         string $key,
         vec<string> $previous = vec[],
-        private ?\Lara\Clock $clock = null,
+        private ?\Hacklar\Clock $clock = null,
     ) {
         $parts = Str\split($origin, '://', 2);
         invariant(
@@ -58,7 +58,7 @@ final class UrlGenerator {
         \Illuminate\Http\Request $request,
         keyset<string> $ignore = keyset[],
     ): void {
-        $invalid = new \Lara\HttpError(403, 'Invalid signature');
+        $invalid = new \Hacklar\HttpError(403, 'Invalid signature');
         if (
             Str\lowercase($request->headers['host'] ?? '') !==
                 $this->authority ||
@@ -103,6 +103,6 @@ final class UrlGenerator {
             $expiry is nonnull &&
             $expiry < ($this->clock?->timestamp() ?? \time())
         )
-            throw new \Lara\HttpError(403, 'This link has expired');
+            throw new \Hacklar\HttpError(403, 'This link has expired');
     }
 }

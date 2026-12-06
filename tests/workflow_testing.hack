@@ -1,8 +1,8 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use type HH\Lib\Ref;
-use type Lara\Testing\WorkflowRun;
+use type Hacklar\Testing\WorkflowRun;
 
 <<__EntryPoint>>
 async function verify_workflow_testing(): Awaitable<void> {
@@ -51,7 +51,7 @@ async function test_workflow_travel_and_receipts(): Awaitable<void> {
         );
         $early = await $run->resume($token, 'first', 'receipt-1');
         invariant(
-            $early['status'] === Lara\WorkflowResumeStatus::QUEUED &&
+            $early['status'] === Hacklar\WorkflowResumeStatus::QUEUED &&
                 $early['run_id'] === $run->id,
             'The start token buffers an early receipt during the sleep',
         );
@@ -70,13 +70,13 @@ async function test_workflow_travel_and_receipts(): Awaitable<void> {
         );
         $duplicate = await $run->resume($token, 'first', 'receipt-1');
         invariant(
-            $duplicate['status'] === Lara\WorkflowResumeStatus::QUEUED,
+            $duplicate['status'] === Hacklar\WorkflowResumeStatus::QUEUED,
             'A duplicate request key does not fill the second inbox position',
         );
         await $run->assertWaitingFor($token);
         $due = await $run->resume($token, 'second', 'receipt-2');
         invariant(
-            $due['status'] === Lara\WorkflowResumeStatus::DUE,
+            $due['status'] === Hacklar\WorkflowResumeStatus::DUE,
             'The second receipt makes the wait ready',
         );
         await $run->assertStatus('completed');
@@ -88,7 +88,7 @@ async function test_workflow_travel_and_receipts(): Awaitable<void> {
         );
         $closed = await $run->resume($token, 'obsolete');
         invariant(
-            $closed['status'] === Lara\WorkflowResumeStatus::NOT_FOUND,
+            $closed['status'] === Hacklar\WorkflowResumeStatus::NOT_FOUND,
             'A terminal run releases its token',
         );
     }
@@ -96,7 +96,7 @@ async function test_workflow_travel_and_receipts(): Awaitable<void> {
 
 async function test_workflow_timeout_isolation(): Awaitable<void> {
     $token = 'shared token name';
-    $register = (Lara\JobQueue $queue) ==> $queue->workflowResult(
+    $register = (Hacklar\JobQueue $queue) ==> $queue->workflowResult(
         'timeout',
         async ($flow, $_) ==>
             (await $flow->waitForTokenWithin($token, 60)) ?? 'expired',
@@ -138,7 +138,7 @@ async function test_workflow_failure_inspection(): Awaitable<void> {
                 $_,
                 $_payload,
             ) ==> {
-                throw new Lara\PermanentStepFailure('invalid fixture input');
+                throw new Hacklar\PermanentStepFailure('invalid fixture input');
             }),
         )
     ) {
@@ -147,7 +147,7 @@ async function test_workflow_failure_inspection(): Awaitable<void> {
         $failed = await $run->snapshot();
         $terminalAdvance = await $run->advance();
         invariant(
-            $failed['error'] === nameof Lara\PermanentStepFailure &&
+            $failed['error'] === nameof Hacklar\PermanentStepFailure &&
                 !$terminalAdvance,
             'The terminal error is visible after the real handler fails',
         );

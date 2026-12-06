@@ -1,15 +1,15 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\Vec;
 type GroupStep =
-    shape(?'job' => \Lara\GroupEntry, ?'group' => \Lara\JobGroupPlan);
+    shape(?'job' => \Hacklar\GroupEntry, ?'group' => \Hacklar\JobGroupPlan);
 
 final class JobGroupPlan {
     public function __construct(
-        public \Lara\JobGroupMode $mode,
-        public vec<\Lara\GroupStep> $steps,
-        public ?\Lara\GroupEntry $onComplete = null,
-        public \Lara\JobGroupOptions $options = shape(),
+        public \Hacklar\JobGroupMode $mode,
+        public vec<\Hacklar\GroupStep> $steps,
+        public ?\Hacklar\GroupEntry $onComplete = null,
+        public \Hacklar\JobGroupOptions $options = shape(),
     ) {}
 }
 
@@ -17,20 +17,20 @@ abstract final class JobGroupGraph {
     const int MAX_DEPTH = 32;
 
     public static function normalize(
-        \Lara\JobGroupPlan $plan,
+        \Hacklar\JobGroupPlan $plan,
         int $depth = 1,
-    ): \Lara\JobGroupPlan {
+    ): \Hacklar\JobGroupPlan {
         return self::normalizeAt($plan, $depth);
     }
 
     private static function normalizeAt(
-        \Lara\JobGroupPlan $plan,
+        \Hacklar\JobGroupPlan $plan,
         int $depth,
-    ): \Lara\JobGroupPlan {
+    ): \Hacklar\JobGroupPlan {
         invariant($depth <= self::MAX_DEPTH, 'Job group nesting is too deep');
         invariant(
             !($plan->options['allow_failures'] ?? false) ||
-                $plan->mode === \Lara\JobGroupMode::BATCH,
+                $plan->mode === \Hacklar\JobGroupMode::BATCH,
             'Only batches can allow failures',
         );
         $steps = vec[];
@@ -53,7 +53,7 @@ abstract final class JobGroupGraph {
                     $steps[] = shape('group' => $child);
             }
         }
-        return new \Lara\JobGroupPlan(
+        return new \Hacklar\JobGroupPlan(
             $plan->mode,
             $steps,
             $plan->onComplete,
@@ -62,37 +62,38 @@ abstract final class JobGroupGraph {
     }
 
     public static async function lockRoot(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         string $id,
     ): Awaitable<?string> {
         // A node's root is fixed once it joins a graph. A flat group can only
         // become its own root, which is locked when its row is locked anyway.
-        $node =
-            \Lara\Sql::raw('SELECT graph_root FROM lara_job_groups WHERE id = ')
-                ->then(\Lara\Sql::value($id));
+        $node = \Hacklar\Sql::raw(
+            'SELECT graph_root FROM lara_job_groups WHERE id = ',
+        )
+            ->then(\Hacklar\Sql::value($id));
         $row = (await $tx->execute($node))['rows'][0] ?? null;
         $root = ($row['graph_root'] ?? null) as ?string;
         if ($root is null) return null;
-        $query = \Lara\Sql::raw('SELECT id FROM lara_job_groups WHERE id = ')
-            ->then(\Lara\Sql::value($root));
+        $query = \Hacklar\Sql::raw('SELECT id FROM lara_job_groups WHERE id = ')
+            ->then(\Hacklar\Sql::value($root));
         $rows = (await $tx->execute(self::current($tx, $query)))['rows'];
         return $rows === vec[] ? null : $root;
     }
 
     public static function current(
-        \Lara\Executor $db,
-        \Lara\Sql $query,
-    ): \Lara\Sql {
+        \Hacklar\Executor $db,
+        \Hacklar\Sql $query,
+    ): \Hacklar\Sql {
         // A worker can establish a MySQL read view before waiting for the root
         // lock. Use current reads for mutable state after it acquires the lock.
-        return
-            $db is \Lara\Transaction && $db->dialect() === \Lara\Dialect::MYSQL
-                ? $query->then(\Lara\Sql::raw(' FOR UPDATE'))
-                : $query;
+        return $db is \Hacklar\Transaction &&
+            $db->dialect() === \Hacklar\Dialect::MYSQL
+            ? $query->then(\Hacklar\Sql::raw(' FOR UPDATE'))
+            : $query;
     }
 
     public static async function descendants(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $id,
     ): Awaitable<vec<string>> {
         $result = vec[];
@@ -104,8 +105,9 @@ abstract final class JobGroupGraph {
         ) {
             $children = vec[];
             foreach (Vec\chunk($parents, 300) as $chunk) {
-                $query = \Lara\Sql::raw('SELECT id FROM lara_job_groups WHERE ')
-                    ->then(\Lara\Sql::inList('graph_parent', $chunk));
+                $query =
+                    \Hacklar\Sql::raw('SELECT id FROM lara_job_groups WHERE ')
+                        ->then(\Hacklar\Sql::inList('graph_parent', $chunk));
                 $rows = (
                     await $db->execute(self::current($db, $query))
                 )['rows'];
@@ -119,19 +121,19 @@ abstract final class JobGroupGraph {
         return $result;
     }
 
-    public static function visibleItems(string $id): \Lara\Sql {
-        $group = \Lara\Sql::value($id);
+    public static function visibleItems(string $id): \Hacklar\Sql {
+        $group = \Hacklar\Sql::value($id);
         // A batch owns each job in its branch chains. A batch reached by one
         // of those chains occupies one slot, and owns its internal jobs separately.
-        return \Lara\Sql::raw(
+        return \Hacklar\Sql::raw(
             ' FROM lara_job_items i JOIN lara_job_groups owner_group ON owner_group.id = i.group_id WHERE (owner_group.id = ',
         )->then($group)
-            ->then(\Lara\Sql::raw(' OR owner_group.graph_batch = '))
+            ->then(\Hacklar\Sql::raw(' OR owner_group.graph_batch = '))
             ->then($group)
-            ->then(\Lara\Sql::raw(
+            ->then(\Hacklar\Sql::raw(
                 ') AND i.graph_callback IS NULL AND (i.child_group_id IS NULL OR owner_group.mode = ',
             ))
-            ->then(\Lara\Sql::value(\Lara\JobGroupMode::CHAIN))
-            ->then(\Lara\Sql::raw(')'));
+            ->then(\Hacklar\Sql::value(\Hacklar\JobGroupMode::CHAIN))
+            ->then(\Hacklar\Sql::raw(')'));
     }
 }

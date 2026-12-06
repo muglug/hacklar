@@ -11,7 +11,7 @@ final class PreventRequestForgery {
 
     public async function handle(
         \Illuminate\Http\Request $request,
-        \Lara\Handler $next,
+        \Hacklar\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         foreach ($this->except as $path)
             if (\fnmatch($path, $request->path)) return await $next($request);
@@ -20,14 +20,15 @@ final class PreventRequestForgery {
         $trusted = $site === 'same-origin' ||
             ($this->allowSameSite && $site === 'same-site');
         if (!self::safe($request) && !$trusted) {
-            $token = $request->csrfToken ?? \Lara\FormToken::current($request);
+            $token =
+                $request->csrfToken ?? \Hacklar\FormToken::current($request);
             if ($token is null || !self::matches($request, $token))
-                throw new \Lara\HttpError(419, 'Page expired');
+                throw new \Hacklar\HttpError(419, 'Page expired');
         }
         $response = await $next($request);
         self::cookie(
             $response,
-            $request->csrfToken ?? \Lara\FormToken::issue($request),
+            $request->csrfToken ?? \Hacklar\FormToken::issue($request),
         );
         $response->headers['Cache-Control'] = 'private, no-store';
         return $response;

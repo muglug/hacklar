@@ -1,6 +1,6 @@
 namespace Illuminate\Auth\Access;
 
-use type Lara\HttpError;
+use type Hacklar\HttpError;
 
 // The same typed policy can be used in route middleware, jobs, or services.
 final class Gate<T> {

@@ -4,15 +4,15 @@ The user wants continued PHP Laravel behavioral parity, with canonical file, fol
 
 Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, XHP views, typed model attributes, and whole-row `save()` for existing models. Respect Hack/HHVM types and asynchronous I/O. Components without a PHP counterpart belong in `packages/hacklar-extensions`.
 
-Hacklar’s public Hack API uses the `Lara` namespace. Existing installations continue to use their database, Redis, storage, cookie, and queue identifiers, which are needed to read their persisted state.
+Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs use `Hacklar`. Database, Redis, storage, cookie, and built-in queue identifiers continue to address existing persisted state.
 
 ## Completed checkpoints
 
 - `db95496`: model writes retain the original object and explicit clones retain independent scalar snapshots. The model write checkpoint below replaces the earlier immutability policy.
-- `131bcd8`: encryption contracts, constructor/key management, PHP-compatible serialization defaults and explicit string methods; session dotted lookup/write/removal, defaults and pull; canonical cache-backed rate-limit counters and callback gating. The old quota/token-bucket API is now `Lara\RateLimiter` in the extension package. Existing encrypted storage uses string methods to preserve its wire format.
+- `131bcd8`: encryption contracts, constructor/key management, PHP-compatible serialization defaults and explicit string methods; session dotted lookup/write/removal, defaults and pull; canonical cache-backed rate-limit counters and callback gating. The old quota/token-bucket API is now `Hacklar\RateLimiter` in the extension package. Existing encrypted storage uses string methods to preserve its wire format.
 - `6897c90`: pending-request configuration mutates in place. Retry arguments, callbacks, delay arrays/functions, POST replay, HTTP-error eligibility and response-exception defaults follow the pinned PHP implementation. Automatic Retry-After delays and the unkeyed-POST replay restriction were removed. Transport failures still throw.
 - `ea5d30c`: the audit uses source-backed declarations, inheritance, traits/aliases, documented methods, explicit Eloquent forwarding and signature comparisons. All seven CI jobs passed.
-- `52b11c9`: Eloquent reads return attached models across `get`, `first`, batching, pagination entries, generated relationships and queued model restoration. Typed relation methods use the parent model’s executor and batched helpers return attached targets. Queued model restoration uses the write connection and keeps the durable identifier format. Row users can project via `toRow()`, `findRow`, `Lara\EloquentRows`, or the queue extension’s `JobModel::asRows()`.
+- `52b11c9`: Eloquent reads return attached models across `get`, `first`, batching, pagination entries, generated relationships and queued model restoration. Typed relation methods use the parent model’s executor and batched helpers return attached targets. Queued model restoration uses the write connection and keeps the durable identifier format. Row users can project via `toRow()`, `findRow`, `Hacklar\EloquentRows`, or the queue extension’s `JobModel::asRows()`.
 - `91a675f`: session flash data uses Laravel’s `_flash` age metadata and supports dotted keys, `now`, `keep`, and `reflash`. Session attributes retain native Hack serialization to preserve vec and dict values. Old session envelopes remain readable.
 - `5d12fc4`: model instances apply assignment guarding and automatic timestamps. Generated direct relationships return typed relation objects. Explicit access to the related builder uses `getQuery()`.
 - `c5a897c`: encryption uses the canonical payload and authentication helpers plus `CookieValuePrefix`. Environment configuration and encrypted-column rotation live in the extension package. The cache limiter supports named callbacks, stacked fallback keys, and the core `Limit`, `GlobalLimit` and `Unlimited` descriptors.
@@ -20,7 +20,7 @@ Hacklar’s public Hack API uses the `Lara` namespace. Existing installations co
 - `04d4d5f`: buffered responses preserve cURL transfer metadata and expose Laravel’s exception-body summaries and truncation settings. The streaming extension retains its typed handle interface.
 - `ce0f71d`: `Application::configure()->create()` builds the application through the canonical `ApplicationBuilder`. Session data methods cover nested and bulk writes, subsets, presence, counters and old input.
 - `36de064`: the application registers and boots typed service providers, including providers added after startup. Provider class lists use `ApplicationBuilder::withProviders()`.
-- `b2a483d`: `Lara\QueueConnections` owns workflow driver registration and opens extension job queues. The core queue manager selects the transport and exposes its default driver.
+- `b2a483d`: `Hacklar\QueueConnections` owns workflow driver registration and opens extension job queues. The core queue manager selects the transport and exposes its default driver.
 - `700d134`: route registration creates typed `Illuminate\Routing\Route` objects. Matching binds a request-owned instance, middleware runs through the router, and `route:list` projects the route objects to compatibility rows.
 - `051d6a6`: model global scopes apply to query clones, with an explicit unscoped path for queued restoration and instance refresh. Eloquent pagination returns typed paginator objects, retains earlier cursor token compatibility, and has extension adapters for row shapes.
 - `e17d1a2`: the typed container tracks registered and resolved services, restores a shadowed factory when an instance is forgotten, and detects circular dependencies. Form requests run preparation, async authorization, typed validation, and completion hooks before dispatching the route action.
@@ -108,7 +108,7 @@ Hacklar’s public Hack API uses the `Lara` namespace. Existing installations co
 - Attached models can call `touchQuietly()` to apply their clock and refresh the row through the existing whole-row save. Model events stay suppressed for the operation, and database failures propagate.
 - `queue:work --stop-when-empty-for=SECONDS` stops an idle worker after the configured time since its last completed delivery or startup. The worker reports `QueueEmptyFor`, and a restart signal takes precedence when both conditions occur on the same poll.
 
-All seven CI jobs passed on `a6f51eb` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
+All seven CI jobs passed on `34412e6` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
 
 ## Source audit
 

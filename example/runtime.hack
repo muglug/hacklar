@@ -1,6 +1,6 @@
 namespace App;
 
-use namespace Lara;
+use namespace Hacklar;
 use type App\Views\{home, login};
 
 function broadcaster(
@@ -9,7 +9,7 @@ function broadcaster(
     $host = setting('REVERB_HOST', '127.0.0.1');
     $port = setting('REVERB_PORT', '6001');
     return new \Illuminate\Broadcasting\Broadcasters\PusherBroadcaster(
-        new Lara\CurlClient(),
+        new Hacklar\CurlClient(),
         setting('REVERB_URL', $scheme.'://'.$host.':'.$port),
         setting('REVERB_APP_ID', ''),
         setting('REVERB_APP_KEY', ''),
@@ -20,7 +20,7 @@ function broadcaster(
 async function publishEventBroadcast(
     \Illuminate\Database\Connection $db,
     \Illuminate\Log\Logger $log,
-    Lara\BroadcastMessage $message,
+    Hacklar\BroadcastMessage $message,
 ): Awaitable<void> {
     switch (setting('BROADCAST_CONNECTION', 'database')) {
         case 'reverb':
@@ -32,7 +32,7 @@ async function publishEventBroadcast(
             );
             break;
         case 'database':
-            $broadcast = new Lara\Broadcast($db);
+            $broadcast = new Hacklar\Broadcast($db);
             $payload = \json_encode(shape(
                 'event' => $message['event'],
                 'data' => $message['payload'],
@@ -41,7 +41,7 @@ async function publishEventBroadcast(
                 await $broadcast->publish($channel, $payload);
             break;
         case 'log':
-            $log->log(Lara\LogLevel::INFO, 'Broadcast published', dict[
+            $log->log(Hacklar\LogLevel::INFO, 'Broadcast published', dict[
                 'event' => $message['event'],
                 'channels' => $message['channels'],
             ]);
@@ -62,12 +62,12 @@ function runtimeRoutes(
         $routes,
         $services->get<\Illuminate\Database\DatabaseManager>()
             ->connection('default'),
-        $services->get<Lara\BrowserForm>(),
+        $services->get<Hacklar\BrowserForm>(),
         $services->get<\Illuminate\Session\Middleware\StartSession>(),
         $browser,
         $services->get<\Illuminate\Cache\Repository>(),
     );
-    $auth = $services->get<Lara\BrowserAuth>();
+    $auth = $services->get<Hacklar\BrowserAuth>();
     $sessions = $services->get<\Illuminate\Session\Middleware\StartSession>();
     $csrf = new \Illuminate\Foundation\Http\Middleware\PreventRequestForgery();
     $routes->get(
@@ -80,23 +80,24 @@ function runtimeRoutes(
             }),
         ),
     );
-    $tokens =
-        new Lara\ApiTokens($services->get<\Illuminate\Database\Connection>());
+    $tokens = new Hacklar\ApiTokens(
+        $services->get<\Illuminate\Database\Connection>(),
+    );
     $guard =
         new \Illuminate\Auth\TokenGuard($token ==> $tokens->resolve($token));
     $routes->named(
-        Lara\Method::GET,
+        Hacklar\Method::GET,
         'api.me',
         '/api/me',
         async $r ==>
             \Illuminate\Http\Response::json(shape('user' => $r->principal)),
         vec[
-            (\Illuminate\Http\Request $r, Lara\Handler $next) ==>
+            (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
                 $guard->handle($r, $next),
         ],
     );
     $routes->named(
-        Lara\Method::GET,
+        Hacklar\Method::GET,
         'shared.profile',
         '/shared/profiles/{name}',
         async $r ==> {
@@ -107,23 +108,23 @@ function runtimeRoutes(
         },
     );
     $routes->named(
-        Lara\Method::POST,
+        Hacklar\Method::POST,
         'workflow.resume',
         '/workflow/{id}/resume/{signal}',
         async $r ==> {
             $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
             $value = $r->json()['value'] ?? null;
             if (!($value is string))
-                throw new Lara\HttpError(422, 'Expected a string value');
+                throw new Hacklar\HttpError(422, 'Expected a string value');
             try {
-                await $services->get<Lara\JobQueue>()
+                await $services->get<Hacklar\JobQueue>()
                     ->signalWorkflow(
                         $r->route()?->originalParameter('id') ?? '',
                         $r->route()?->originalParameter('signal') ?? '',
                         $value,
                     );
-            } catch (Lara\WorkflowCancelled $_) {
-                throw new Lara\HttpError(409, 'Workflow is cancelled');
+            } catch (Hacklar\WorkflowCancelled $_) {
+                throw new Hacklar\HttpError(409, 'Workflow is cancelled');
             }
             return new \Illuminate\Http\Response(
                 204,
@@ -133,14 +134,14 @@ function runtimeRoutes(
         },
     );
     $routes->named(
-        Lara\Method::POST,
+        Hacklar\Method::POST,
         'workflow.token.resume',
         '/workflow/token/{id}',
         async $r ==> {
             $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
             $value = $r->json()['value'] ?? null;
             if (!($value is string))
-                throw new Lara\HttpError(422, 'Expected a string value');
+                throw new Hacklar\HttpError(422, 'Expected a string value');
             $token = $r->query('token');
             $digest = $r->query('value_hash');
             $request = $r->query('request_id');
@@ -149,16 +150,16 @@ function runtimeRoutes(
                 $digest === '' ||
                 $request === '' ||
                 !\hash_equals($digest, \hash('sha256', $value) as string)
-            ) throw new Lara\HttpError(403, 'Invalid workflow callback');
-            $result = await $services->get<Lara\JobQueue>()
+            ) throw new Hacklar\HttpError(403, 'Invalid workflow callback');
+            $result = await $services->get<Hacklar\JobQueue>()
                 ->resumeWorkflow(
                     $token,
                     $value,
                     $request,
                     $r->route()?->originalParameter('id') ?? '',
                 );
-            if ($result['status'] === Lara\WorkflowResumeStatus::NOT_FOUND)
-                throw new Lara\HttpError(
+            if ($result['status'] === Hacklar\WorkflowResumeStatus::NOT_FOUND)
+                throw new Hacklar\HttpError(
                     404,
                     'Workflow token has no matching owner',
                 );
@@ -170,17 +171,17 @@ function runtimeRoutes(
         },
     );
     $routes->named(
-        Lara\Method::POST,
-        Lara\WorkflowWebhook::ROUTE,
-        Lara\WorkflowWebhook::PATH,
+        Hacklar\Method::POST,
+        Hacklar\WorkflowWebhook::ROUTE,
+        Hacklar\WorkflowWebhook::PATH,
         async $request ==> {
-            $result = await Lara\WorkflowWebhook::accept(
+            $result = await Hacklar\WorkflowWebhook::accept(
                 $request,
                 $services->get<\Illuminate\Routing\UrlGenerator>(),
-                $services->get<Lara\JobQueue>(),
+                $services->get<Hacklar\JobQueue>(),
             );
-            if ($result['status'] === Lara\WorkflowResumeStatus::NOT_FOUND)
-                throw new Lara\HttpError(
+            if ($result['status'] === Hacklar\WorkflowResumeStatus::NOT_FOUND)
+                throw new Hacklar\HttpError(
                     404,
                     'Workflow token has no matching owner',
                 );
@@ -193,21 +194,21 @@ function runtimeRoutes(
     );
     foreach (
         dict[
-            'storage.download' => Lara\Method::GET,
-            'storage.upload' => Lara\Method::PUT,
+            'storage.download' => Hacklar\Method::GET,
+            'storage.upload' => Hacklar\Method::PUT,
         ] as $name => $method
     ) {
         $routes->named(
             $method,
             $name,
             '/storage/'.
-            ($method === Lara\Method::PUT ? 'upload' : 'download').
+            ($method === Hacklar\Method::PUT ? 'upload' : 'download').
             '/{key}',
             async $r ==> {
                 $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
                 $name = $r->query('disk');
                 $disk = $name === ''
-                    ? $services->get<Lara\StorageDisk>()
+                    ? $services->get<Hacklar\StorageDisk>()
                     : storageDisk(
                         $services->get<
                             \Illuminate\Filesystem\FilesystemManager,
@@ -215,20 +216,20 @@ function runtimeRoutes(
                         $name,
                     );
                 $key = $r->route()?->originalParameter('key') ?? '';
-                if ($method === Lara\Method::PUT) {
+                if ($method === Hacklar\Method::PUT) {
                     $limit = \Illuminate\Support\Env::integer(
                         'STORAGE_UPLOAD_LIMIT',
                         10485760,
                     );
                     $declared = $r->headers['content-length'] ?? null;
                     if ($declared is nonnull && (int)$declared > $limit)
-                        throw new Lara\HttpError(413, 'File is too large');
+                        throw new Hacklar\HttpError(413, 'File is too large');
                     await $disk->writeStream($key, $r->bodyStream(), $limit);
                     return new \Illuminate\Http\Response(204, '');
                 }
                 $source = await $disk->readStream($key);
                 if ($source is null)
-                    throw new Lara\HttpError(404, 'File not found');
+                    throw new Hacklar\HttpError(404, 'File not found');
                 return \Illuminate\Http\Response::fromHandle($source, dict[
                     'Content-Type' => 'application/octet-stream',
                     'Content-Disposition' => 'attachment',
@@ -238,19 +239,19 @@ function runtimeRoutes(
             },
         );
     }
-    $routes->addRoute(Lara\Method::POST, '/uploads', async $r ==> {
+    $routes->addRoute(Hacklar\Method::POST, '/uploads', async $r ==> {
         await $browser->requireUser($r);
         $file = $r->file('document');
         if ($file is null)
-            throw new Lara\HttpError(422, 'A document is required');
+            throw new Hacklar\HttpError(422, 'A document is required');
         $limit = 2 * 1024 * 1024;
         if ($file->size > $limit)
-            throw new Lara\HttpError(413, 'Uploaded file is too large');
+            throw new Hacklar\HttpError(413, 'Uploaded file is too large');
         $dimensions = \HH\Lib\Str\starts_with($file->getMimeType(), 'image/')
             ? $file->image(4096, 4096, 12000000)
             : null;
         $key = await $file->store(
-            $services->get<Lara\StorageDisk>(),
+            $services->get<Hacklar\StorageDisk>(),
             $limit,
             dict[
                 'image/png' => 'png',
@@ -291,14 +292,14 @@ function runtimeRoutes(
             if ($mounted is nonnull) return $mounted;
         }
         if ($r->path === '/app' || \HH\Lib\Str\starts_with($r->path, '/app/'))
-            throw new Lara\HttpError(404, 'Not found');
+            throw new Hacklar\HttpError(404, 'Not found');
         return \Illuminate\Http\Response::json(
             shape('message' => 'Not found'),
             404,
         );
     });
     $routes->named(
-        Lara\Method::GET,
+        Hacklar\Method::GET,
         'profile',
         '/profiles/{name}',
         async $r ==> {
@@ -308,7 +309,7 @@ function runtimeRoutes(
                 'url' => $routes->url('profile', dict['name' => $name]),
             ));
         },
-        vec[async (\Illuminate\Http\Request $r, Lara\Handler $next) ==> {
+        vec[async (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==> {
             $gate = new \Illuminate\Auth\Access\Gate<string>(
                 ($identity, $name) ==> $identity === $name,
             );
@@ -322,39 +323,48 @@ function runtimeRoutes(
     );
     $routes->get(
         '/',
-        $r ==> Lara\View::page(
-            (new Lara\Head('Hacklar'))->meta('og:title', 'Hacklar', true),
+        $r ==> Hacklar\View::page(
+            (new Hacklar\Head('Hacklar'))->meta('og:title', 'Hacklar', true),
             <home title={$r->query('title', 'Hacklar')} directory-url="/app" />,
         ),
     );
-    $routes->addRoute(Lara\Method::POST, '/slack/interactions', async $r ==> {
-        $secret = setting('SLACK_SIGNING_SECRET', '');
-        if ($secret === '') throw new Lara\HttpError(404, 'Not found');
-        $actions = new Lara\SlackActions($secret, $services->get<Lara\Clock>());
-        $actions->on(
-            'acknowledge',
-            async $interaction ==> \Illuminate\Http\Response::json(shape(
-                'response_type' => 'ephemeral',
-                'replace_original' => false,
-                'text' => 'Acknowledged by '.$interaction['user'],
-            )),
-        );
-        return await $actions->handle($r);
-    });
-    $routes->addRoute(Lara\Method::POST, '/broadcasting/auth', async $r ==> {
+    $routes->addRoute(
+        Hacklar\Method::POST,
+        '/slack/interactions',
+        async $r ==> {
+            $secret = setting('SLACK_SIGNING_SECRET', '');
+            if ($secret === '') throw new Hacklar\HttpError(404, 'Not found');
+            $actions = new Hacklar\SlackActions(
+                $secret,
+                $services->get<Hacklar\Clock>(),
+            );
+            $actions->on(
+                'acknowledge',
+                async $interaction ==> \Illuminate\Http\Response::json(shape(
+                    'response_type' => 'ephemeral',
+                    'replace_original' => false,
+                    'text' => 'Acknowledged by '.$interaction['user'],
+                )),
+            );
+            return await $actions->handle($r);
+        },
+    );
+    $routes->addRoute(Hacklar\Method::POST, '/broadcasting/auth', async $r ==> {
         $user = await $browser->requireUser($r);
         $input = $r->input();
         $socket = $input['socket_id'] ?? null;
         $channel = $input['channel_name'] ?? null;
         if (!($channel is string) || !($socket is string))
-            throw
-                new Lara\HttpError(422, 'A channel and socket id are required');
+            throw new Hacklar\HttpError(
+                422,
+                'A channel and socket id are required',
+            );
         $member = \hash('sha256', $user->id) as string;
         if (
             $channel !== 'private-announcements' &&
             $channel !== 'private-user-'.$member &&
             $channel !== 'presence-announcements'
-        ) throw new Lara\HttpError(403, 'Forbidden');
+        ) throw new Hacklar\HttpError(403, 'Forbidden');
         $reply = \Illuminate\Http\Response::json(
             broadcaster()->authorize(
                 $socket,
@@ -366,34 +376,38 @@ function runtimeRoutes(
         $reply->headers['Cache-Control'] = 'no-store';
         return $reply;
     });
-    $routes->addRoute(Lara\Method::GET, '/broadcast/{channel}', async $r ==> {
-        $user = await $browser->requireUser($r);
-        $channel = $r->route()?->originalParameter('channel') ?? '';
-        $policy = new Lara\Ability<string, string>(
-            async ($identity, $name) ==> $identity is nonnull &&
-                (
-                    $name === 'announcements' ||
-                    $name === 'user-'.(\hash('sha256', $identity) as string)
+    $routes->addRoute(
+        Hacklar\Method::GET,
+        '/broadcast/{channel}',
+        async $r ==> {
+            $user = await $browser->requireUser($r);
+            $channel = $r->route()?->originalParameter('channel') ?? '';
+            $policy = new Hacklar\Ability<string, string>(
+                async ($identity, $name) ==> $identity is nonnull &&
+                    (
+                        $name === 'announcements' ||
+                        $name === 'user-'.(\hash('sha256', $identity) as string)
+                    )
+                    ? null
+                    : new Hacklar\HttpError(403, 'Forbidden'),
+            );
+            await $policy->authorize($user->id, $channel);
+            $after = $r->query['after'] ?? '0';
+            if ((string)(int)$after !== $after || (int)$after < 0)
+                throw new Hacklar\HttpError(422, 'Invalid event cursor');
+            $events = await (
+                new Hacklar\Broadcast(
+                    $services->get<\Illuminate\Database\Connection>(),
                 )
-                ? null
-                : new Lara\HttpError(403, 'Forbidden'),
-        );
-        await $policy->authorize($user->id, $channel);
-        $after = $r->query['after'] ?? '0';
-        if ((string)(int)$after !== $after || (int)$after < 0)
-            throw new Lara\HttpError(422, 'Invalid event cursor');
-        $events = await (
-            new Lara\Broadcast(
-                $services->get<\Illuminate\Database\Connection>(),
-            )
-        )->records($channel, (int)$after);
-        $response = \Illuminate\Http\Response::json($events);
-        $response->headers['Cache-Control'] = 'private, no-store';
-        return $response;
-    });
+            )->records($channel, (int)$after);
+            $response = \Illuminate\Http\Response::json($events);
+            $response->headers['Cache-Control'] = 'private, no-store';
+            return $response;
+        },
+    );
     $routes->get('/events', async $r ==> {
         await $browser->requireUser($r);
-        $broadcast = new Lara\Broadcast(
+        $broadcast = new Hacklar\Broadcast(
             $services->get<\Illuminate\Database\Connection>(),
         );
         return await $broadcast->stream(
@@ -406,7 +420,7 @@ function runtimeRoutes(
         $r ==> $browser->guest(
             $r,
             async $r ==> {
-                $token = Lara\FormToken::issue($r);
+                $token = Hacklar\FormToken::issue($r);
                 $providers = dict[];
                 foreach (
                     dict[
@@ -422,8 +436,8 @@ function runtimeRoutes(
                     )
                         $providers[$key] = $label;
                 }
-                $page = await Lara\View::page(
-                    new Lara\Head('Sign in'),
+                $page = await Hacklar\View::page(
+                    new Hacklar\Head('Sign in'),
                     <login token={$token} providers={$providers} />,
                 );
                 $page->headers['Cache-Control'] = 'no-store';
@@ -432,12 +446,12 @@ function runtimeRoutes(
             '/me',
         ),
     );
-    $routes->addRoute(Lara\Method::POST, '/login', async $r ==> {
+    $routes->addRoute(Hacklar\Method::POST, '/login', async $r ==> {
         $form = $r->isForm();
-        if ($form) Lara\FormToken::verify($r);
+        if ($form) Hacklar\FormToken::verify($r);
         else if (($r->headers['x-lara-login'] ?? '') !== '1')
-            throw new Lara\HttpError(403, 'Login header required');
-        $limiter = $services->get<\Lara\RateLimiter>();
+            throw new Hacklar\HttpError(403, 'Login header required');
+        $limiter = $services->get<\Hacklar\RateLimiter>();
         $limit = await $limiter->consume(
             'login:'.$r->remoteAddress,
             vec[
@@ -454,14 +468,14 @@ function runtimeRoutes(
             (!$form || ($input['email'] ?? '') !== '')
         ) {
             if (!($password is string))
-                throw new Lara\HttpError(401, 'Invalid credentials');
+                throw new Hacklar\HttpError(401, 'Invalid credentials');
             $response = await (
-                new Lara\Accounts(
+                new Hacklar\Accounts(
                     $services->get<\Illuminate\Database\Connection>(),
                 )
             )->login(
                 $r,
-                Lara\Accounts::email($input['email'] ?? null),
+                Hacklar\Accounts::email($input['email'] ?? null),
                 $password,
                 $remember,
             );
@@ -470,9 +484,9 @@ function runtimeRoutes(
             if (
                 $hash === '' ||
                 !($password is string) ||
-                !\Lara\Hashing::configured()->check($password, $hash)
+                !\Hacklar\Hashing::configured()->check($password, $hash)
             )
-                throw new Lara\HttpError(401, 'Invalid credentials');
+                throw new Hacklar\HttpError(401, 'Invalid credentials');
             $response = await $auth->login($r, 'admin', $remember);
         }
         if ($form) {
@@ -485,7 +499,7 @@ function runtimeRoutes(
         return $response;
     });
     $routes->addRoute(
-        Lara\Method::GET,
+        Hacklar\Method::GET,
         '/me',
         ($r) ==> $browser->authenticate(
             $r,
@@ -501,10 +515,10 @@ function runtimeRoutes(
             },
         ),
     );
-    $routes->addRoute(Lara\Method::POST, '/logout', async $r ==> {
+    $routes->addRoute(Hacklar\Method::POST, '/logout', async $r ==> {
         $response = await $auth->logout($r);
         if (($r->headers['x-inertia'] ?? '') === 'true') {
-            Lara\Inertia::clearHistory($r);
+            Hacklar\Inertia::clearHistory($r);
             $response->status = 303;
             $response->headers['Location'] = '/app';
         }
@@ -512,8 +526,8 @@ function runtimeRoutes(
     });
 }
 
-function queueConnections(): \Lara\QueueConnections {
-    $connections = new \Lara\QueueConnections(
+function queueConnections(): \Hacklar\QueueConnections {
+    $connections = new \Hacklar\QueueConnections(
         setting('QUEUE_CONNECTION', 'database'),
         setting('QUEUE_NAME', 'default'),
     );
@@ -523,7 +537,7 @@ function queueConnections(): \Lara\QueueConnections {
             new \Illuminate\Queue\RedisQueue(redis(), $lane),
     );
     foreach (
-        Lara\CloudQueue::object(setting('REDIS_QUEUE_CONNECTIONS', '{}')) as
+        Hacklar\CloudQueue::object(setting('REDIS_QUEUE_CONNECTIONS', '{}')) as
             $name => $raw
     ) {
         $name = $name as string;
@@ -541,7 +555,7 @@ function queueConnections(): \Lara\QueueConnections {
             ) ==> new \Illuminate\Queue\RedisQueue(
                 $url is null
                     ? redis($prefix)
-                    : Lara\Redis::fromUrl($url, 0, $prefix),
+                    : Hacklar\Redis::fromUrl($url, 0, $prefix),
                 $lane,
             ),
             ($config['queue'] ?? null) as ?string,
@@ -566,7 +580,7 @@ function sqsTransport(
     $config = dict[];
     $agent = dict[];
     if ($driver === 'cloud') {
-        $description = Lara\CloudQueue::object(
+        $description = Hacklar\CloudQueue::object(
             setting('LARAVEL_CLOUD_MANAGED_QUEUES_CONFIG', ''),
         );
         $config = ($description['connection'] ?? null) as dict<_, _>;
@@ -579,7 +593,7 @@ function sqsTransport(
     );
     $cloud = null;
     $http = awsClient($endpoint, $region, 'sqs', 30);
-    $urls = Lara\CloudQueue::object(setting('SQS_QUEUE_URLS', '{}'));
+    $urls = Hacklar\CloudQueue::object(setting('SQS_QUEUE_URLS', '{}'));
     $url = (
         $urls[$lane] ??
         ($lane === 'default' ? setting('SQS_QUEUE_URL', '') : '')
@@ -605,7 +619,7 @@ function sqsTransport(
             }
         }
         if (($config['key'] ?? '') !== '') {
-            $http = new Lara\CurlClient(
+            $http = new Hacklar\CurlClient(
                 shape(
                     'origin' => $endpoint,
                     'region' => $region,
@@ -622,10 +636,10 @@ function sqsTransport(
             ($agent['enabled'] ?? false) === true
             ? (($agent['socket'] ?? '/tmp/cloud-agent.sock') as string)
             : null;
-        $cloud = new Lara\CloudQueue(
+        $cloud = new Hacklar\CloudQueue(
             $queue,
             setting('LARAVEL_CLOUD_LOG_SOCKET', 'unix:///tmp/cloud-init.sock'),
-            $socket is null ? null : new Lara\CurlClient(null, 65, $socket),
+            $socket is null ? null : new Hacklar\CurlClient(null, 65, $socket),
         );
     }
     $overflow = null;
@@ -664,10 +678,10 @@ function sqsTransport(
 }
 
 function workflowEvents(
-    Lara\Packages $packages,
+    Hacklar\Packages $packages,
     \Illuminate\Log\Logger $log,
-): Lara\WorkflowEvents {
-    $events = new Lara\WorkflowEvents($log);
+): Hacklar\WorkflowEvents {
+    $events = new Hacklar\WorkflowEvents($log);
     $packages->workflowEvents($events);
     return $events;
 }
@@ -677,12 +691,12 @@ function jobs(
     ?string $lane = null,
     ?string $connection = null,
     bool $shortPoll = false,
-    ?\Lara\QueueConnections $connections = null,
-    ?Lara\WorkflowEvents $workflowEvents = null,
-    ?Lara\MailDelivery $mailDelivery = null,
+    ?\Hacklar\QueueConnections $connections = null,
+    ?Hacklar\WorkflowEvents $workflowEvents = null,
+    ?Hacklar\MailDelivery $mailDelivery = null,
     ?WorkflowStoreSelection $workflow = null,
     ?\Illuminate\Notifications\ChannelManager $notificationDelivery = null,
-): Lara\JobQueue {
+): Hacklar\JobQueue {
     $events = new \Illuminate\Events\Dispatcher<string>();
     $storeBroadcast =
         setting('BROADCAST_CONNECTION', 'database') === 'database';
@@ -694,13 +708,13 @@ function jobs(
         ->withWorkflowEvents(
             $workflowEvents ?? workflowEvents($packages, $log),
         );
-    $broadcasts = new Lara\EventBroadcasts(
+    $broadcasts = new Hacklar\EventBroadcasts(
         $queue,
         $message ==> publishEventBroadcast($db, $log, $message),
     );
     $broadcasts->register();
     if ($storeBroadcast) {
-        $publisher = new Lara\Broadcast($db);
+        $publisher = new Hacklar\Broadcast($db);
         $events->listen(
             $message ==> $publisher->publish('announcements', $message),
         );
@@ -732,7 +746,7 @@ function jobs(
     }
     $packages->jobs($queue, $db);
     ($notificationDelivery ?? notifications())->register($queue);
-    ($mailDelivery ?? new Lara\MailDelivery(mailer<>, storageDisks<>))
+    ($mailDelivery ?? new Hacklar\MailDelivery(mailer<>, storageDisks<>))
         ->register($queue);
     $queue->register('announce', async $message ==> {
         await cache($db)->put('last-announcement', $message, 3600);
@@ -755,7 +769,7 @@ function jobs(
 }
 
 async function approvalWorkflow(
-    Lara\Workflow $flow,
+    Hacklar\Workflow $flow,
     \Illuminate\Database\Connection $db,
     string $message,
     ?string $token,
@@ -781,14 +795,14 @@ async function approvalWorkflow(
 }
 
 function approvalCacheStep(
-    Lara\Workflow $flow,
+    Hacklar\Workflow $flow,
     \Illuminate\Database\Connection $db,
     string $step,
     string $key,
     string $value,
     string $result,
 ): Awaitable<string> {
-    $write = async (Lara\Executor $scope) ==> {
+    $write = async (Hacklar\Executor $scope) ==> {
         await (new \Illuminate\Cache\Repository($scope))->put(
             $key,
             $value,

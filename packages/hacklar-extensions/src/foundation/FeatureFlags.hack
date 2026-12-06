@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Vec};
 interface FeatureStore {
@@ -12,15 +12,17 @@ interface FeatureStore {
     public function forget(string $id): Awaitable<void>;
 }
 
-final class SqlFeatureStore implements \Lara\FeatureStore {
-    public function __construct(private \Lara\Executor $db) {}
+final class SqlFeatureStore implements \Hacklar\FeatureStore {
+    public function __construct(private \Hacklar\Executor $db) {}
     public async function read(string $global, string $id): Awaitable<?string> {
         $result = await $this->db->execute(
-            \Lara\Sql::raw('SELECT enabled,contents FROM lara_features WHERE ')
-                ->then(\Lara\Sql::inList('id', vec[$global, $id]))
-                ->then(\Lara\Sql::raw(' ORDER BY CASE WHEN id = '))
-                ->then(\Lara\Sql::value($id))
-                ->then(\Lara\Sql::raw(' THEN 0 ELSE 1 END LIMIT 1')),
+            \Hacklar\Sql::raw(
+                'SELECT enabled,contents FROM lara_features WHERE ',
+            )
+                ->then(\Hacklar\Sql::inList('id', vec[$global, $id]))
+                ->then(\Hacklar\Sql::raw(' ORDER BY CASE WHEN id = '))
+                ->then(\Hacklar\Sql::value($id))
+                ->then(\Hacklar\Sql::raw(' THEN 0 ELSE 1 END LIMIT 1')),
         );
         $row = $result['rows'][0] ?? null;
         if ($row is null) return null;
@@ -28,7 +30,7 @@ final class SqlFeatureStore implements \Lara\FeatureStore {
         return $json is string
             ? $json
             : (
-                \Lara\Value::integer($row['enabled'] ?? null) === 1
+                \Hacklar\Value::integer($row['enabled'] ?? null) === 1
                     ? 'true'
                     : 'false'
             );
@@ -40,7 +42,7 @@ final class SqlFeatureStore implements \Lara\FeatureStore {
         bool $replace,
     ): Awaitable<void> {
         $fields = dict['contents' => $json, 'enabled' => (int)$active];
-        await \Lara\Writes::insert(
+        await \Hacklar\Writes::insert(
             $this->db,
             'lara_features',
             vec[\HH\Lib\Dict\merge(dict['id' => $id], $fields)],
@@ -49,14 +51,14 @@ final class SqlFeatureStore implements \Lara\FeatureStore {
     }
     public async function forget(string $id): Awaitable<void> {
         await $this->db->execute(
-            \Lara\Sql::raw('DELETE FROM lara_features WHERE id = ')->then(
-                \Lara\Sql::value($id),
+            \Hacklar\Sql::raw('DELETE FROM lara_features WHERE id = ')->then(
+                \Hacklar\Sql::value($id),
             ),
         );
     }
 }
 
-final class MemoryFeatureStore implements \Lara\FeatureStore {
+final class MemoryFeatureStore implements \Hacklar\FeatureStore {
     private dict<string, string> $values = dict[];
     public async function read(string $global, string $id): Awaitable<?string> {
         return $this->values[$id] ?? $this->values[$global] ?? null;
@@ -78,15 +80,15 @@ final class MemoryFeatureStore implements \Lara\FeatureStore {
 type FeatureHook = (function(?string): ?shape('value' => mixed));
 
 final class FeatureFlags {
-    private \Lara\FeatureStore $store;
+    private \Hacklar\FeatureStore $store;
     private dict<string, (function(?string): Awaitable<mixed>)> $resolve =
         dict[];
-    private dict<string, \Lara\FeatureHook> $before = dict[];
+    private dict<string, \Hacklar\FeatureHook> $before = dict[];
     public function __construct(
-        ?\Lara\Executor $db,
-        ?\Lara\FeatureStore $store = null,
+        ?\Hacklar\Executor $db,
+        ?\Hacklar\FeatureStore $store = null,
     ) {
-        $this->store = $store ?? new \Lara\SqlFeatureStore($db as nonnull);
+        $this->store = $store ?? new \Hacklar\SqlFeatureStore($db as nonnull);
     }
     private static function id(string $name, ?string $scope): string {
         return \hash('sha256', \json_encode(vec[$name, $scope]) as string)
@@ -95,7 +97,7 @@ final class FeatureFlags {
     public function define(
         string $name,
         (function(?string): Awaitable<mixed>) $resolve,
-        ?\Lara\FeatureHook $before = null,
+        ?\Hacklar\FeatureHook $before = null,
     ): void {
         invariant(!C\contains_key($this->resolve, $name), 'Duplicate feature');
         $this->resolve[$name] = $resolve;

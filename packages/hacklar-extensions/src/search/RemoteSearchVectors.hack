@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
 enum SearchRanking: string as string {
@@ -9,7 +9,7 @@ enum SearchRanking: string as string {
 
 type ApplicationEmbedding = shape(
     'dimensions' => int,
-    'embed' => \Lara\EmbedText,
+    'embed' => \Hacklar\EmbedText,
     ?'document' => (function(dict<string, string>): string),
 );
 
@@ -27,33 +27,33 @@ final class RemoteSearchVectors {
     const string INPUT = 'embedding_input';
 
     private function __construct(
-        private ?\Lara\ApplicationEmbedding $application,
-        private ?\Lara\EngineEmbedding $engine,
+        private ?\Hacklar\ApplicationEmbedding $application,
+        private ?\Hacklar\EngineEmbedding $engine,
     ) {}
 
     public static function application(
-        \Lara\ApplicationEmbedding $options,
-    ): \Lara\RemoteSearchVectors {
+        \Hacklar\ApplicationEmbedding $options,
+    ): \Hacklar\RemoteSearchVectors {
         invariant(
             $options['dimensions'] > 0,
             'Expected positive embedding dimensions',
         );
-        return new \Lara\RemoteSearchVectors($options, null);
+        return new \Hacklar\RemoteSearchVectors($options, null);
     }
 
     public static function engine(
-        \Lara\EngineEmbedding $options,
-    ): \Lara\RemoteSearchVectors {
-        return new \Lara\RemoteSearchVectors(null, $options);
+        \Hacklar\EngineEmbedding $options,
+    ): \Hacklar\RemoteSearchVectors {
+        return new \Hacklar\RemoteSearchVectors(null, $options);
     }
 
-    public function validate(\Lara\SearchDriver $driver): void {
+    public function validate(\Hacklar\SearchDriver $driver): void {
         $engine = $this->engine;
         if ($engine is null) return;
         $name = $engine['name'] ?? null;
         if ($name is nonnull) {
             invariant(
-                $driver === \Lara\SearchDriver::MEILI &&
+                $driver === \Hacklar\SearchDriver::MEILI &&
                     Regex\matches($name, re'/^[A-Za-z0-9_-]+$/D'),
                 'A named existing embedder is available in Meilisearch',
             );
@@ -63,7 +63,7 @@ final class RemoteSearchVectors {
             ($engine['model'] ?? '') !== '',
             'Configure an engine embedding model',
         );
-        if ($driver === \Lara\SearchDriver::MEILI) {
+        if ($driver === \Hacklar\SearchDriver::MEILI) {
             $source = $engine['source'] ?? '';
             invariant(
                 $source === 'huggingFace' ||
@@ -142,12 +142,12 @@ final class RemoteSearchVectors {
     }
 
     public async function record(
-        \Lara\SearchDriver $driver,
+        \Hacklar\SearchDriver $driver,
         dict<string, string> $fields,
     ): Awaitable<dict<string, mixed>> {
         $manual = $this->application;
         if ($manual is null) {
-            if ($driver !== \Lara\SearchDriver::TURBOPUFFER) return dict[];
+            if ($driver !== \Hacklar\SearchDriver::TURBOPUFFER) return dict[];
             $text = self::documentText($fields);
             return dict[self::INPUT => $text === '' ? ' ' : $text];
         }
@@ -155,14 +155,14 @@ final class RemoteSearchVectors {
         $text = Str\trim($document($fields));
         $vector = null;
         if ($text !== '') $vector = await $this->query($text);
-        if ($driver === \Lara\SearchDriver::MEILI)
+        if ($driver === \Hacklar\SearchDriver::MEILI)
             return dict[
                 '_vectors' => dict[
                     self::FIELD => $vector ??
                         dict['regenerate' => false, 'embeddings' => vec[]],
                 ],
             ];
-        if ($driver === \Lara\SearchDriver::TURBOPUFFER && $vector is null)
+        if ($driver === \Hacklar\SearchDriver::TURBOPUFFER && $vector is null)
             $vector = Vec\fill($manual['dimensions'], 0.0);
         return dict[self::FIELD => $vector];
     }

@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\Str;
 final class Broadcast {
@@ -7,7 +7,7 @@ final class Broadcast {
         string $channel,
         string $message,
     ): Awaitable<void> {
-        await \Lara\Writes::insert(
+        await \Hacklar\Writes::insert(
             $this->db,
             'lara_broadcasts',
             vec[dict['channel' => $channel, 'message' => $message]],
@@ -18,18 +18,18 @@ final class Broadcast {
         int $after,
     ): Awaitable<vec<shape('id' => string, 'message' => string)>> {
         $rows = await $this->db->execute(
-            \Lara\Sql::raw(
+            \Hacklar\Sql::raw(
                 'SELECT id, message FROM lara_broadcasts WHERE channel = ',
             )
-                ->then(\Lara\Sql::value($channel))
-                ->then(\Lara\Sql::raw(' AND id > '))
-                ->then(\Lara\Sql::value($after))
-                ->then(\Lara\Sql::raw(' ORDER BY id LIMIT 100')),
+                ->then(\Hacklar\Sql::value($channel))
+                ->then(\Hacklar\Sql::raw(' AND id > '))
+                ->then(\Hacklar\Sql::value($after))
+                ->then(\Hacklar\Sql::raw(' ORDER BY id LIMIT 100')),
         );
         $events = vec[];
         foreach ($rows['rows'] as $row)
             $events[] = shape(
-                'id' => (string)\Lara\Value::integer($row['id'] ?? null),
+                'id' => (string)\Hacklar\Value::integer($row['id'] ?? null),
                 'message' => ($row['message'] ?? null) as string,
             );
         return $events;

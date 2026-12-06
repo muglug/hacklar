@@ -2,7 +2,7 @@ namespace Illuminate\Process;
 
 use namespace HH\Lib\{C, Math, Regex, Str, Vec};
 final class InvokedProcess {
-    private Awaitable<\Lara\ProcessResult> $completion;
+    private Awaitable<\Hacklar\ProcessResult> $completion;
     private bool $running = true;
     private bool $finished = false;
     private ?int $stopAt = null;
@@ -12,13 +12,13 @@ final class InvokedProcess {
         resource $stdin,
         resource $stdout,
         resource $stderr,
-        \Lara\ProcessOptions $options,
+        \Hacklar\ProcessOptions $options,
         int $timeout,
     ) {
         $this->completion =
             $this->monitor($stdin, $stdout, $stderr, $options, $timeout);
     }
-    public function wait(): Awaitable<\Lara\ProcessResult> {
+    public function wait(): Awaitable<\Hacklar\ProcessResult> {
         return $this->completion;
     }
     public function signal(int $signal): bool {
@@ -50,7 +50,9 @@ final class InvokedProcess {
         }
     }
 
-    public function stop(int $graceMs = 1000): Awaitable<\Lara\ProcessResult> {
+    public function stop(
+        int $graceMs = 1000,
+    ): Awaitable<\Hacklar\ProcessResult> {
         $deadline = self::deadline($graceMs);
         if (!$this->finished) {
             if ($this->stopAt is null) $this->signal(\SIGTERM);
@@ -73,9 +75,9 @@ final class InvokedProcess {
         resource $in,
         resource $out,
         resource $err,
-        \Lara\ProcessOptions $options,
+        \Hacklar\ProcessOptions $options,
         int $timeout,
-    ): Awaitable<\Lara\ProcessResult> {
+    ): Awaitable<\Hacklar\ProcessResult> {
         // Yield before touching the child. Parallel starts can all run before
         // waiting, and short-lived children still have their pipes drained.
         await \HH\RescheduleWaitHandle::create(

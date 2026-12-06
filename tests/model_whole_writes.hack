@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace App\Models;
-use namespace Lara;
+use namespace Hacklar;
 use type Illuminate\Database\Connectors\SQLiteConnector;
 
 final class WholeWriteUser extends Models\Users {
@@ -9,14 +9,14 @@ final class WholeWriteUser extends Models\Users {
     const ?string CREATED_AT = 'email';
     const ?string UPDATED_AT = 'bio';
 
-    public Lara\Clock $clock;
+    public Hacklar\Clock $clock;
 
     public function __construct(
-        Lara\Executor $db,
+        Hacklar\Executor $db,
         ?Models\UsersInsert $attributes = null,
     ) {
         parent::__construct($db, $attributes);
-        $this->clock = new Lara\Clock('UTC', 1704067200);
+        $this->clock = new Hacklar\Clock('UTC', 1704067200);
     }
 
     <<__Override>>
@@ -31,24 +31,24 @@ async function model_whole_write_tests(): Awaitable<void> {
     $replica = await SQLiteConnector::connect(':memory:');
     try {
         foreach (vec[$primary, $replica] as $connection) {
-            await $connection->execute(Lara\Sql::raw(
+            await $connection->execute(Hacklar\Sql::raw(
                 'CREATE TABLE users (id BIGINT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, bio TEXT, score INTEGER NOT NULL)',
             ));
-            await $connection->execute(Lara\Sql::raw(
+            await $connection->execute(Hacklar\Sql::raw(
                 "INSERT INTO users VALUES (1, 'Snapshot', '2019-01-01 00:00:00', '2023-12-31 23:00:00', 10)",
             ));
         }
         await $primary->execute(
-            Lara\Sql::raw('UPDATE users SET score = 99 WHERE id = 1'),
+            Hacklar\Sql::raw('UPDATE users SET score = 99 WHERE id = 1'),
         );
-        await $primary->execute(Lara\Sql::raw(
+        await $primary->execute(Hacklar\Sql::raw(
             "CREATE TRIGGER preserve_user_identity_and_creation BEFORE UPDATE OF id, email ON users BEGIN SELECT RAISE(ABORT, 'id and creation date must be excluded from UPDATE'); END",
         ));
-        await $primary->execute(Lara\Sql::raw(
+        await $primary->execute(Hacklar\Sql::raw(
             "CREATE TRIGGER reload_user AFTER UPDATE OF name ON users WHEN substr(NEW.name, -5) <> ' [db]' BEGIN UPDATE users SET name = NEW.name || ' [db]', score = CASE WHEN NEW.name = 'Snapshot' THEN NEW.score + 1 ELSE NEW.score END WHERE id = OLD.id; END",
         ));
 
-        $db = new Lara\ReadWriteConnection($primary, $replica, false);
+        $db = new Hacklar\ReadWriteConnection($primary, $replica, false);
         $user = (await WholeWriteUser::find($db, 1)) as WholeWriteUser;
         $alias = $user;
         $identity = \spl_object_hash($user);
@@ -66,7 +66,9 @@ async function model_whole_write_tests(): Awaitable<void> {
                 $alias->score === 11 &&
                 $alias->bio === '2024-01-01 00:00:00' &&
                 ($alias->getChanges()['name'] ?? null) === 'Snapshot [db]' &&
-                Lara\Value::integer($alias->getChanges()['score'] ?? null) ===
+                Hacklar\Value::integer(
+                    $alias->getChanges()['score'] ?? null,
+                ) ===
                     11 &&
                 ($alias->getPrevious()['name'] ?? null) === 'Snapshot' &&
                 $alias->isClean(),

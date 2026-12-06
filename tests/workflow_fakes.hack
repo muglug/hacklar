@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\Vec;
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function workflow_fakes_tests(): Awaitable<void> {
@@ -25,7 +25,7 @@ async function workflow_fakes_tests(): Awaitable<void> {
 async function fake_workflow_http_and_transactions(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $queue = new Lara\JobQueue($db, null, null, null, 'workflow-fakes');
+    $queue = new Hacklar\JobQueue($db, null, null, null, 'workflow-fakes');
     $queue->workflowResult('fake.notice', async ($_run, $_input) ==> {
         invariant_violation('A captured workflow executed');
     });
@@ -35,18 +35,25 @@ async function fake_workflow_http_and_transactions(
         invariant_violation('A captured job executed');
     });
     $app = \Illuminate\Foundation\Application::configure()
-        ->withServices($services ==> $services->instance<Lara\JobQueue>($queue))
+        ->withServices(
+            $services ==> $services->instance<Hacklar\JobQueue>($queue),
+        )
         ->withRouting(($router, $services) ==> {
-            $router->addRoute(Lara\Method::POST, '/notify', async $request ==> {
-                $payload = ($request->json()['recipient'] ?? null) as string;
-                $id = await $services->get<Lara\JobQueue>()
-                    ->startWorkflow('fake.notice', $payload, null);
-                return new \Illuminate\Http\Response(202, $id);
-            });
+            $router->addRoute(
+                Hacklar\Method::POST,
+                '/notify',
+                async $request ==> {
+                    $payload = ($request->json()['recipient'] ?? null)
+                        as string;
+                    $id = await $services->get<Hacklar\JobQueue>()
+                        ->startWorkflow('fake.notice', $payload, null);
+                    return new \Illuminate\Http\Response(202, $id);
+                },
+            );
         })
         ->create();
-    $fake = new Lara\Testing\FakeWorkflows(
-        $app->service<Lara\JobQueue>(),
+    $fake = new Hacklar\Testing\FakeWorkflows(
+        $app->service<Hacklar\JobQueue>(),
         keyset['fake.notice', 'live.notice'],
         keyset['live.notice'],
     );
@@ -285,15 +292,16 @@ async function fake_workflow_http_and_transactions(
 async function fake_workflow_driver_starts(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $clock = new Lara\Clock('UTC', 100);
-    $driver = new Lara\MemoryWorkflowDriver($clock);
-    $queue = (new Lara\JobQueue($db, null, null, null, 'memory-fakes'))
+    $clock = new Hacklar\Clock('UTC', 100);
+    $driver = new Hacklar\MemoryWorkflowDriver($clock);
+    $queue = (new Hacklar\JobQueue($db, null, null, null, 'memory-fakes'))
         ->withWorkflowDriver($driver, 'memory-fakes');
     $queue->workflowResult('fake.memory', async ($_run, $_input) ==> {
         invariant_violation('A captured driver workflow executed');
     });
     $queue->workflowResult('live.memory', async ($_run, $input) ==> $input);
-    $fake = new Lara\Testing\FakeWorkflows($queue, null, keyset['live.memory']);
+    $fake =
+        new Hacklar\Testing\FakeWorkflows($queue, null, keyset['live.memory']);
     $ids = await $queue->pushMany(vec[
         shape('name' => 'fake.memory', 'payload' => 'a', 'delay' => 7),
         shape('name' => 'fake.memory', 'payload' => 'b'),
@@ -322,7 +330,7 @@ async function fake_workflow_driver_starts(
     );
     $fake->assertNotStarted('live.memory');
 
-    $separate = new Lara\JobQueue($db, null, null, null, 'unfaked-queue');
+    $separate = new Hacklar\JobQueue($db, null, null, null, 'unfaked-queue');
     $separate->workflowResult('fake.memory', async ($_run, $input) ==> $input);
     $id = await $separate->startWorkflow('fake.memory', 'other queue', null);
     invariant(

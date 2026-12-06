@@ -1,7 +1,7 @@
 namespace Illuminate\Filesystem;
 
 use namespace HH\Lib\{C, File, IO, Regex, Str, Vec};
-final class LocalFilesystemAdapter implements \Lara\ConditionalDisk {
+final class LocalFilesystemAdapter implements \Hacklar\ConditionalDisk {
     public function __construct(private string $root) {
         invariant(\is_dir($root), 'Storage root must exist');
     }
@@ -21,7 +21,8 @@ final class LocalFilesystemAdapter implements \Lara\ConditionalDisk {
         foreach (Vec\take($parts, C\count($parts) - 1) as $part) {
             $directory .= '/'.$part;
             if (\is_link($directory))
-                throw new \Lara\StoragePathError('Invalid storage directory');
+                throw
+                    new \Hacklar\StoragePathError('Invalid storage directory');
             if ($create && !\is_dir($directory))
                 invariant(
                     \mkdir($directory, 0700) || \is_dir($directory),
@@ -140,7 +141,7 @@ final class LocalFilesystemAdapter implements \Lara\ConditionalDisk {
             {
                 $handle = File\open_write_only($temp, File\WriteMode::TRUNCATE);
                 using ($handle->closeWhenDisposed()) {
-                    await \Lara\FileTransfer::pipe($source, $handle, $limit);
+                    await \Hacklar\FileTransfer::pipe($source, $handle, $limit);
                 }
             }
             self::install($temp, $path, $onlyMissing);
@@ -162,7 +163,7 @@ final class LocalFilesystemAdapter implements \Lara\ConditionalDisk {
         if (\is_file($path) || \is_link($path))
             invariant(\unlink($path), 'Cannot delete file');
     }
-    public async function stat(string $key): Awaitable<?\Lara\FileMetadata> {
+    public async function stat(string $key): Awaitable<?\Hacklar\FileMetadata> {
         $path = $this->path($key);
         if (\is_link($path) || !\is_file($path)) return null;
         $mime = \finfo_open(\FILEINFO_MIME_TYPE) as resource;

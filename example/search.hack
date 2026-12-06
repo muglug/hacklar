@@ -1,10 +1,10 @@
 namespace App;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace App\Models;
 use namespace HH\Lib\{Dict, Str, Vec};
 
-function directoryIndex(Lara\Executor $db): ?Lara\SearchIndex {
+function directoryIndex(Hacklar\Executor $db): ?Hacklar\SearchIndex {
     $name = setting('SEARCH_ENGINE', 'database');
     if ($name === 'database') return null;
     if ($name === 'semantic' || $name === 'hybrid') {
@@ -14,13 +14,13 @@ function directoryIndex(Lara\Executor $db): ?Lara\SearchIndex {
             $url !== '' && $model !== '',
             'Configure the embedding service URL and model',
         );
-        $embedder = new Lara\HttpEmbedder(
-            new Lara\CurlClient(),
+        $embedder = new Hacklar\HttpEmbedder(
+            new Hacklar\CurlClient(),
             $url,
             $model,
             setting('SEARCH_EMBEDDING_KEY', ''),
         );
-        return new Lara\VectorSearchIndex(
+        return new Hacklar\VectorSearchIndex(
             $db,
             setting('SEARCH_PREFIX', '').'users:'.$model,
             vec['name', 'bio'],
@@ -36,14 +36,14 @@ function directoryIndex(Lara\Executor $db): ?Lara\SearchIndex {
                 : null,
         );
     }
-    if ($name === 'discard') return new Lara\DiscardSearchIndex();
-    $driver = Lara\SearchDriver::assert($name);
+    if ($name === 'discard') return new Hacklar\DiscardSearchIndex();
+    $driver = Hacklar\SearchDriver::assert($name);
     switch ($driver) {
-        case Lara\SearchDriver::MEILI:
+        case Hacklar\SearchDriver::MEILI:
             $endpoint = setting('MEILISEARCH_HOST', 'http://127.0.0.1:7700');
             $key = setting('MEILISEARCH_KEY', '');
             break;
-        case Lara\SearchDriver::TYPESENSE:
+        case Hacklar\SearchDriver::TYPESENSE:
             $endpoint = setting('TYPESENSE_PROTOCOL', 'http').
                 '://'.
                 setting('TYPESENSE_HOST', '127.0.0.1').
@@ -51,7 +51,7 @@ function directoryIndex(Lara\Executor $db): ?Lara\SearchIndex {
                 setting('TYPESENSE_PORT', '8108');
             $key = setting('TYPESENSE_API_KEY', '');
             break;
-        case Lara\SearchDriver::TURBOPUFFER:
+        case Hacklar\SearchDriver::TURBOPUFFER:
             $endpoint = setting(
                 'TURBOPUFFER_ENDPOINT',
                 'https://'.
@@ -61,11 +61,11 @@ function directoryIndex(Lara\Executor $db): ?Lara\SearchIndex {
             $key = setting('TURBOPUFFER_API_KEY', '');
             break;
     }
-    $ranking = Lara\SearchRanking::assert(setting('SEARCH_RANKING', 'text'));
+    $ranking = Hacklar\SearchRanking::assert(setting('SEARCH_RANKING', 'text'));
     $vectors = directoryVectors($driver);
-    return new Lara\RemoteSearchIndex(
+    return new Hacklar\RemoteSearchIndex(
         $driver,
-        new Lara\CurlClient(),
+        new Hacklar\CurlClient(),
         Str\trim_right($endpoint, '/'),
         $key,
         setting('SEARCH_PREFIX', '').'users',
@@ -76,8 +76,8 @@ function directoryIndex(Lara\Executor $db): ?Lara\SearchIndex {
 }
 
 function directoryVectors(
-    Lara\SearchDriver $driver,
-): ?Lara\RemoteSearchVectors {
+    Hacklar\SearchDriver $driver,
+): ?Hacklar\RemoteSearchVectors {
     $dimensions =
         \Illuminate\Support\Env::integer('SEARCH_EMBEDDING_DIMENSIONS', 0);
     if ($dimensions !== 0) {
@@ -87,65 +87,66 @@ function directoryVectors(
             $url !== '' && $model !== '',
             'Configure the embedding URL and model for application vectors',
         );
-        $embedder = new Lara\HttpEmbedder(
-            new Lara\CurlClient(),
+        $embedder = new Hacklar\HttpEmbedder(
+            new Hacklar\CurlClient(),
             $url,
             $model,
             setting('SEARCH_EMBEDDING_KEY', ''),
         );
-        return Lara\RemoteSearchVectors::application(shape(
+        return Hacklar\RemoteSearchVectors::application(shape(
             'dimensions' => $dimensions,
             'embed' => (string $text) ==> $embedder->embed($text),
         ));
     }
     switch ($driver) {
-        case Lara\SearchDriver::MEILI:
+        case Hacklar\SearchDriver::MEILI:
             $name = setting('MEILISEARCH_EMBEDDER', '');
             if ($name !== '')
-                return Lara\RemoteSearchVectors::engine(shape('name' => $name));
+                return
+                    Hacklar\RemoteSearchVectors::engine(shape('name' => $name));
             $source = setting('MEILISEARCH_EMBEDDING_SOURCE', '');
             return $source === ''
                 ? null
-                : Lara\RemoteSearchVectors::engine(shape(
+                : Hacklar\RemoteSearchVectors::engine(shape(
                     'source' => $source,
                     'model' => setting('MEILISEARCH_EMBEDDING_MODEL', ''),
                     'api_key' => setting('MEILISEARCH_EMBEDDING_API_KEY', ''),
                     'url' => setting('MEILISEARCH_EMBEDDING_URL', ''),
                 ));
-        case Lara\SearchDriver::TYPESENSE:
+        case Hacklar\SearchDriver::TYPESENSE:
             $model = setting('TYPESENSE_EMBEDDING_MODEL', '');
             return $model === ''
                 ? null
-                : Lara\RemoteSearchVectors::engine(shape(
+                : Hacklar\RemoteSearchVectors::engine(shape(
                     'model' => $model,
                     'api_key' => setting('TYPESENSE_EMBEDDING_API_KEY', ''),
                     'url' => setting('TYPESENSE_EMBEDDING_URL', ''),
                 ));
-        case Lara\SearchDriver::TURBOPUFFER:
+        case Hacklar\SearchDriver::TURBOPUFFER:
             $model = setting('TURBOPUFFER_EMBEDDING_MODEL', '');
             return $model === ''
                 ? null
-                : Lara\RemoteSearchVectors::engine(shape('model' => $model));
+                : Hacklar\RemoteSearchVectors::engine(shape('model' => $model));
     }
 }
 
 async function directorySearch(
-    Lara\Executor $db,
+    Hacklar\Executor $db,
     string $terms,
 ): Awaitable<vec<Models\UsersSummary>> {
     $index = directoryIndex($db);
     if (
         $index is null ||
-        (Str\trim($terms) === '' && !($index is Lara\DiscardSearchIndex))
+        (Str\trim($terms) === '' && !($index is Hacklar\DiscardSearchIndex))
     )
         return await Models\Users::query($db)->search($terms)
             ->orderBy(#id)
             ->limit(100)
             ->getSummary();
-    return await Lara\SearchResults::hydrate(
+    return await Hacklar\SearchResults::hydrate(
         await $index->search($terms, 100),
         async (vec<string> $ids) ==> {
-            $keys = Vec\map($ids, $id ==> Lara\Value::integer($id));
+            $keys = Vec\map($ids, $id ==> Hacklar\Value::integer($id));
             $rows = await Models\Users::query($db)->whereIn(#id, $keys)
                 ->getSummary();
             return Dict\pull($rows, $r ==> $r, $r ==> (string)$r['id']);
@@ -155,7 +156,7 @@ async function directorySearch(
 
 async function syncDirectory(
     \Illuminate\Database\Connection $db,
-    Lara\SearchIndex $index,
+    Hacklar\SearchIndex $index,
     int $id,
 ): Awaitable<void> {
     $lock = await \Illuminate\Cache\Lock::acquire(
@@ -182,12 +183,12 @@ async function syncDirectory(
 
 function searchableUsers(
     \Illuminate\Database\Connection $db,
-    Lara\ReadWriteConnection $models,
-    ?(function(): Lara\JobQueue) $resolveQueue = null,
+    Hacklar\ReadWriteConnection $models,
+    ?(function(): Hacklar\JobQueue) $resolveQueue = null,
 ): Models\UsersRecords {
     $records = new Models\UsersRecords($models);
     $index = directoryIndex($db);
-    if ($index is nonnull && !($index is Lara\DiscardSearchIndex)) {
+    if ($index is nonnull && !($index is Hacklar\DiscardSearchIndex)) {
         $records->listen(async ($tx, $_event, $old, $new) ==> {
             $ids = keyset[];
             if ($old is nonnull) $ids[] = $old['id'];

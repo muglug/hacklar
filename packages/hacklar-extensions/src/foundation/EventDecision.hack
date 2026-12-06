@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 final class EventDecision {
     private function __construct(private bool $vetoed) {}

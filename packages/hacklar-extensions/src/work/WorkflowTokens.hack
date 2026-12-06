@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\C;
 enum WorkflowResumeStatus: string {
@@ -8,7 +8,7 @@ enum WorkflowResumeStatus: string {
 }
 
 type WorkflowTokenResume = shape(
-    'status' => \Lara\WorkflowResumeStatus,
+    'status' => \Hacklar\WorkflowResumeStatus,
     'run_id' => ?string,
 );
 
@@ -38,41 +38,41 @@ abstract final class WorkflowTokens {
         return \hash('sha256', $token) as string;
     }
 
-    private static function active(?\Lara\RawRow $run): bool {
+    private static function active(?\Hacklar\RawRow $run): bool {
         $state = $run['state'] ?? null;
         return $state is string && C\contains(self::ACTIVE_STATES, $state);
     }
 
     private static function current(
-        \Lara\Transaction $tx,
-        \Lara\Sql $query,
-    ): \Lara\Sql {
-        return $tx->dialect() === \Lara\Dialect::MYSQL
-            ? $query->then(\Lara\Sql::raw(' FOR UPDATE'))
+        \Hacklar\Transaction $tx,
+        \Hacklar\Sql $query,
+    ): \Hacklar\Sql {
+        return $tx->dialect() === \Hacklar\Dialect::MYSQL
+            ? $query->then(\Hacklar\Sql::raw(' FOR UPDATE'))
             : $query;
     }
 
     private static async function lockedOwner(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         string $tokenId,
     ): Awaitable<?string> {
-        $query = \Lara\Sql::raw(
+        $query = \Hacklar\Sql::raw(
             'SELECT run_id FROM lara_workflow_tokens WHERE token_id = ',
         )
-            ->then(\Lara\Sql::value($tokenId));
+            ->then(\Hacklar\Sql::value($tokenId));
         $rows = (await $tx->execute(self::current($tx, $query)))['rows'];
         return ($rows[0]['run_id'] ?? null) as ?string;
     }
 
     public static async function claim(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         string $runId,
         string $token,
     ): Awaitable<void> {
-        if (!self::active(await \Lara\WorkflowRuns::find($tx, $runId, true)))
-            throw new \Lara\WorkflowCancelled();
+        if (!self::active(await \Hacklar\WorkflowRuns::find($tx, $runId, true)))
+            throw new \Hacklar\WorkflowCancelled();
         $id = self::tokenId($token);
-        await \Lara\Writes::insert(
+        await \Hacklar\Writes::insert(
             $tx,
             'lara_workflow_tokens',
             vec[dict[
@@ -84,54 +84,54 @@ abstract final class WorkflowTokens {
         );
         $owner = await self::lockedOwner($tx, $id);
         invariant($owner is nonnull, 'Workflow token claim disappeared');
-        if ($owner !== $runId) throw new \Lara\WorkflowTokenOwned($owner);
+        if ($owner !== $runId) throw new \Hacklar\WorkflowTokenOwned($owner);
     }
 
     public static async function owner(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $token,
     ): Awaitable<?string> {
-        $query = \Lara\Sql::raw(
+        $query = \Hacklar\Sql::raw(
             'SELECT t.run_id FROM lara_workflow_tokens t JOIN lara_workflow_runs r ON r.id = t.run_id WHERE ',
-        )->then(\Lara\Sql::inList('state', self::ACTIVE_STATES))
-            ->then(\Lara\Sql::raw(' AND t.token_id = '))
-            ->then(\Lara\Sql::value(self::tokenId($token)));
+        )->then(\Hacklar\Sql::inList('state', self::ACTIVE_STATES))
+            ->then(\Hacklar\Sql::raw(' AND t.token_id = '))
+            ->then(\Hacklar\Sql::value(self::tokenId($token)));
         $rows = (await $db->execute($query))['rows'];
         return ($rows[0]['run_id'] ?? null) as ?string;
     }
 
     public static async function waiting(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $token,
     ): Awaitable<?string> {
-        $query = \Lara\Sql::raw(
+        $query = \Hacklar\Sql::raw(
             'SELECT t.run_id FROM lara_workflow_tokens t JOIN lara_workflow_runs r ON r.id = t.run_id JOIN lara_workflow_waits w ON w.run_id = t.run_id AND w.wait_key = t.inbox_id WHERE ',
-        )->then(\Lara\Sql::inList('state', self::ACTIVE_STATES))
-            ->then(\Lara\Sql::raw(' AND w.kind = '))
-            ->then(\Lara\Sql::value('token'))
-            ->then(\Lara\Sql::raw(' AND t.token_id = '))
-            ->then(\Lara\Sql::value(self::tokenId($token)))
-            ->then(\Lara\Sql::raw(' LIMIT 1'));
+        )->then(\Hacklar\Sql::inList('state', self::ACTIVE_STATES))
+            ->then(\Hacklar\Sql::raw(' AND w.kind = '))
+            ->then(\Hacklar\Sql::value('token'))
+            ->then(\Hacklar\Sql::raw(' AND t.token_id = '))
+            ->then(\Hacklar\Sql::value(self::tokenId($token)))
+            ->then(\Hacklar\Sql::raw(' LIMIT 1'));
         $rows = (await $db->execute($query))['rows'];
         return ($rows[0]['run_id'] ?? null) as ?string;
     }
 
     public static async function read(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $runId,
         string $token,
         int $position,
         ?int $deadline = null,
     ): Awaitable<?string> {
         invariant($position >= 1, 'Workflow token values start at position 1');
-        $query = \Lara\Sql::raw(
+        $query = \Hacklar\Sql::raw(
             'SELECT contents FROM lara_workflow_messages WHERE inbox_id = ',
-        )->then(\Lara\Sql::value(self::key($runId, $token)))
-            ->then(\Lara\Sql::raw(' AND position_no = '))
-            ->then(\Lara\Sql::value($position));
+        )->then(\Hacklar\Sql::value(self::key($runId, $token)))
+            ->then(\Hacklar\Sql::raw(' AND position_no = '))
+            ->then(\Hacklar\Sql::value($position));
         if ($deadline is nonnull)
-            $query = $query->then(\Lara\Sql::raw(' AND received_at <= '))
-                ->then(\Lara\Sql::value($deadline));
+            $query = $query->then(\Hacklar\Sql::raw(' AND received_at <= '))
+                ->then(\Hacklar\Sql::value($deadline));
         $rows = (await $db->execute($query))['rows'];
         $encoded = ($rows[0]['contents'] ?? null) as ?string;
         return
@@ -144,22 +144,22 @@ abstract final class WorkflowTokens {
         string $value,
         ?string $requestKey = null,
         ?string $expectedOwner = null,
-        ?\Lara\Transaction $tx = null,
-    ): Awaitable<\Lara\WorkflowTokenResume> {
+        ?\Hacklar\Transaction $tx = null,
+    ): Awaitable<\Hacklar\WorkflowTokenResume> {
         $runId = await self::owner($tx ?? $db, $token);
         $notFound = shape(
-            'status' => \Lara\WorkflowResumeStatus::NOT_FOUND,
+            'status' => \Hacklar\WorkflowResumeStatus::NOT_FOUND,
             'run_id' => null,
         );
         if ($runId is null) return $notFound;
         $id = self::tokenId($token);
         $inbox = self::key($runId, $token);
-        $stage = async (\Lara\Transaction $scope) ==> {
+        $stage = async (\Hacklar\Transaction $scope) ==> {
             // The run lock serializes delivery, wait registration and release.
             // Recheck ownership after taking it so an old link cannot cross runs.
             if (
                 !self::active(
-                    await \Lara\WorkflowRuns::find($scope, $runId, true),
+                    await \Hacklar\WorkflowRuns::find($scope, $runId, true),
                 )
             )
                 return $notFound;
@@ -175,7 +175,7 @@ abstract final class WorkflowTokens {
                 \base64_encode($value),
                 $requestKey,
             );
-            await \Lara\WorkflowRuns::requestWake(
+            await \Hacklar\WorkflowRuns::requestWake(
                 $scope,
                 $runId,
                 'token',
@@ -183,21 +183,21 @@ abstract final class WorkflowTokens {
                 $position,
                 $received,
             );
-            $query = \Lara\Sql::raw(
+            $query = \Hacklar\Sql::raw(
                 'SELECT run_id FROM lara_workflow_waits WHERE ready_at IS NOT NULL AND kind = ',
-            )->then(\Lara\Sql::value('token'))
-                ->then(\Lara\Sql::raw(' AND run_id = '))
-                ->then(\Lara\Sql::value($runId))
-                ->then(\Lara\Sql::raw(' AND wait_key = '))
-                ->then(\Lara\Sql::value($inbox))
-                ->then(\Lara\Sql::raw(' AND position_no <= '))
-                ->then(\Lara\Sql::value($position))
-                ->then(\Lara\Sql::raw(' LIMIT 1'));
+            )->then(\Hacklar\Sql::value('token'))
+                ->then(\Hacklar\Sql::raw(' AND run_id = '))
+                ->then(\Hacklar\Sql::value($runId))
+                ->then(\Hacklar\Sql::raw(' AND wait_key = '))
+                ->then(\Hacklar\Sql::value($inbox))
+                ->then(\Hacklar\Sql::raw(' AND position_no <= '))
+                ->then(\Hacklar\Sql::value($position))
+                ->then(\Hacklar\Sql::raw(' LIMIT 1'));
             $ready = await $scope->execute(self::current($scope, $query));
             return shape(
                 'status' => $ready['rows'] === vec[]
-                    ? \Lara\WorkflowResumeStatus::QUEUED
-                    : \Lara\WorkflowResumeStatus::DUE,
+                    ? \Hacklar\WorkflowResumeStatus::QUEUED
+                    : \Hacklar\WorkflowResumeStatus::DUE,
                 'run_id' => $runId,
             );
         };
@@ -205,12 +205,12 @@ abstract final class WorkflowTokens {
         return await $db->transaction(
             $stage,
             1,
-            $db->dialect() === \Lara\Dialect::SQLITE,
+            $db->dialect() === \Hacklar\Dialect::SQLITE,
         );
     }
 
     private static async function append(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         string $runId,
         string $inbox,
         string $encoded,
@@ -218,20 +218,20 @@ abstract final class WorkflowTokens {
     ): Awaitable<(int, int)> {
         if ($requestKey is nonnull)
             invariant($requestKey !== '', 'A workflow resume id is required');
-        await \Lara\WorkflowRuns::owns($tx, $runId, 'token', $inbox);
+        await \Hacklar\WorkflowRuns::owns($tx, $runId, 'token', $inbox);
         // Lock an existing sequence row. Locking a missing receipt or the end
         // of an empty inbox can deadlock with another token's first insert.
-        $stream = \Lara\Sql::raw(' WHERE run_id = ')
-            ->then(\Lara\Sql::value($runId))
-            ->then(\Lara\Sql::raw(' AND kind = '))
-            ->then(\Lara\Sql::value('token'))
-            ->then(\Lara\Sql::raw(' AND data_key = '))
-            ->then(\Lara\Sql::value($inbox));
+        $stream = \Hacklar\Sql::raw(' WHERE run_id = ')
+            ->then(\Hacklar\Sql::value($runId))
+            ->then(\Hacklar\Sql::raw(' AND kind = '))
+            ->then(\Hacklar\Sql::value('token'))
+            ->then(\Hacklar\Sql::raw(' AND data_key = '))
+            ->then(\Hacklar\Sql::value($inbox));
         $sequence =
-            \Lara\Sql::raw('SELECT token_position FROM lara_workflow_data')
+            \Hacklar\Sql::raw('SELECT token_position FROM lara_workflow_data')
                 ->then($stream);
         $rows = (await $tx->execute(self::current($tx, $sequence)))['rows'];
-        $last = \Lara\Value::integer($rows[0]['token_position'] ?? null);
+        $last = \Hacklar\Value::integer($rows[0]['token_position'] ?? null);
         invariant(
             $last < \PHP_INT_MAX,
             'Workflow token positions are exhausted',
@@ -243,7 +243,7 @@ abstract final class WorkflowTokens {
                 ? 'number:'.(string)$next
                 : 'request:'.$requestKey,
         ) as string;
-        await \Lara\Writes::insert(
+        await \Hacklar\Writes::insert(
             $tx,
             'lara_workflow_messages',
             vec[dict[
@@ -255,11 +255,11 @@ abstract final class WorkflowTokens {
             ]],
             dict['inbox_id' => $inbox],
         );
-        $query = \Lara\Sql::raw(
+        $query = \Hacklar\Sql::raw(
             'SELECT position_no, received_at, contents FROM lara_workflow_messages WHERE inbox_id = ',
-        )->then(\Lara\Sql::value($inbox))
-            ->then(\Lara\Sql::raw(' AND request_key = '))
-            ->then(\Lara\Sql::value($hash));
+        )->then(\Hacklar\Sql::value($inbox))
+            ->then(\Hacklar\Sql::raw(' AND request_key = '))
+            ->then(\Hacklar\Sql::value($hash));
         $rows = (await $tx->execute(self::current($tx, $query)))['rows'];
         $receipt = $rows[0] ?? null;
         invariant($receipt is nonnull, 'Workflow resume receipt is missing');
@@ -267,45 +267,46 @@ abstract final class WorkflowTokens {
             ($receipt['contents'] ?? null) === $encoded,
             'Workflow resume id already used with different contents',
         );
-        $position = \Lara\Value::integer($receipt['position_no'] ?? null);
+        $position = \Hacklar\Value::integer($receipt['position_no'] ?? null);
         if ($position === $next)
             await $tx->execute(
-                \Lara\Sql::raw(
+                \Hacklar\Sql::raw(
                     'UPDATE lara_workflow_data SET token_position = ',
                 )
-                    ->then(\Lara\Sql::value($next))
+                    ->then(\Hacklar\Sql::value($next))
                     ->then($stream),
             );
         return tuple(
             $position,
-            \Lara\Value::integer($receipt['received_at'] ?? null),
+            \Hacklar\Value::integer($receipt['received_at'] ?? null),
         );
     }
 
     public static async function release(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         string $runId,
         bool $discardValues,
     ): Awaitable<void> {
-        $match =
-            \Lara\Sql::raw(' WHERE run_id = ')->then(\Lara\Sql::value($runId));
+        $match = \Hacklar\Sql::raw(' WHERE run_id = ')->then(
+            \Hacklar\Sql::value($runId),
+        );
         if ($discardValues) {
-            $onlyTokens = $match->then(\Lara\Sql::raw(' AND kind = '))
-                ->then(\Lara\Sql::value('token'));
+            $onlyTokens = $match->then(\Hacklar\Sql::raw(' AND kind = '))
+                ->then(\Hacklar\Sql::value('token'));
             await $tx->execute(
-                \Lara\Sql::raw(
+                \Hacklar\Sql::raw(
                     'DELETE FROM lara_workflow_messages WHERE inbox_id IN (SELECT data_key FROM lara_workflow_data',
                 )->then($onlyTokens)
-                    ->then(\Lara\Sql::raw(')')),
+                    ->then(\Hacklar\Sql::raw(')')),
             );
             await $tx->execute(
-                \Lara\Sql::raw('DELETE FROM lara_workflow_data')->then(
+                \Hacklar\Sql::raw('DELETE FROM lara_workflow_data')->then(
                     $onlyTokens,
                 ),
             );
         }
         await $tx->execute(
-            \Lara\Sql::raw('DELETE FROM lara_workflow_tokens')->then($match),
+            \Hacklar\Sql::raw('DELETE FROM lara_workflow_tokens')->then($match),
         );
     }
 }

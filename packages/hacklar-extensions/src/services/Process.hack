@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Math, Regex, Str, Vec};
 type ProcessOptions = shape(
@@ -18,6 +18,6 @@ type ProcessResult = shape(
 interface ProcessRunner {
     public function run(
         vec<string> $argv,
-        \Lara\ProcessOptions $options = shape(),
-    ): Awaitable<\Lara\ProcessResult>;
+        \Hacklar\ProcessOptions $options = shape(),
+    ): Awaitable<\Hacklar\ProcessResult>;
 }

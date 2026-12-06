@@ -15,7 +15,7 @@ final class HandleCors {
 
     public async function handle(
         \Illuminate\Http\Request $request,
-        \Lara\Handler $next,
+        \Hacklar\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         $origin = $request->headers['origin'] ?? '';
         $allowed = $origin !== '' && C\contains($this->origins, $origin);

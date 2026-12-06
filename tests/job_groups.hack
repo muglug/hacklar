@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Str, Vec};
-use namespace Lara;
+use namespace Hacklar;
 use type HH\Lib\Ref;
 
 <<__EntryPoint>>
@@ -13,16 +13,16 @@ async function group_tests(): Awaitable<void> {
     $db = await $connection;
     try {
         if ($mysql) {
-            await $db->execute(Lara\Sql::raw(
+            await $db->execute(Hacklar\Sql::raw(
                 'CREATE TEMPORARY TABLE lara_jobs (id CHAR(48) PRIMARY KEY, queue_name VARCHAR(100) NOT NULL, name VARCHAR(160) NOT NULL, payload TEXT NOT NULL, available BIGINT NOT NULL, attempts INTEGER NOT NULL, reserved INTEGER NOT NULL DEFAULT 0, queued_at BIGINT, failed_at BIGINT)',
             ));
-            await $db->execute(Lara\Sql::raw(
+            await $db->execute(Hacklar\Sql::raw(
                 'CREATE TEMPORARY TABLE lara_job_groups (id CHAR(48) PRIMARY KEY, mode VARCHAR(10) NOT NULL, cancelled INTEGER NOT NULL)',
             ));
-            await $db->execute(Lara\Sql::raw(
+            await $db->execute(Hacklar\Sql::raw(
                 'CREATE TEMPORARY TABLE lara_job_items (group_id CHAR(48) NOT NULL, position_no INTEGER NOT NULL, name VARCHAR(160) NOT NULL, payload MEDIUMTEXT NOT NULL, completed INTEGER NOT NULL, has_error INTEGER NOT NULL, PRIMARY KEY(group_id,position_no))',
             ));
-            await $db->execute(Lara\Sql::raw(
+            await $db->execute(Hacklar\Sql::raw(
                 'CREATE TEMPORARY TABLE lara_job_group_history (id CHAR(48) PRIMARY KEY, touched BIGINT NOT NULL, finished INTEGER NOT NULL, completion_job VARCHAR(160), completion_payload MEDIUMTEXT)',
             ));
             foreach (
@@ -57,7 +57,7 @@ async function group_tests(): Awaitable<void> {
         $seen = new \HH\Lib\Ref<vec<string>>(vec[]);
         $fail = new \HH\Lib\Ref(true);
         $worker = () ==> {
-            $jobs = new Lara\JobQueue($db);
+            $jobs = new Hacklar\JobQueue($db);
             $jobs->register('item', async $value ==> {
                 if ($value === 'two' && $fail->value)
                     throw new \DomainException('try again');
@@ -71,12 +71,12 @@ async function group_tests(): Awaitable<void> {
             shape('name' => 'item', 'payload' => 'two'),
             shape('name' => 'item', 'payload' => 'three'),
         ];
-        $id = await $groups->dispatch(Lara\JobGroupMode::CHAIN, $entries);
+        $id = await $groups->dispatch(Hacklar\JobGroupMode::CHAIN, $entries);
         await $db->execute(
-            Lara\Sql::raw(
+            Hacklar\Sql::raw(
                 'UPDATE lara_job_groups SET allow_failures = NULL WHERE id = ',
             )
-                ->then(Lara\Sql::value($id)),
+                ->then(Hacklar\Sql::value($id)),
         );
         invariant(await $worker()->workOne(), 'First item');
         try {
@@ -96,7 +96,9 @@ async function group_tests(): Awaitable<void> {
             'Chain waits for preceding job retry',
         );
         await $db->execute(
-            Lara\Sql::raw('UPDATE lara_jobs SET available = 0, attempts = 2'),
+            Hacklar\Sql::raw(
+                'UPDATE lara_jobs SET available = 0, attempts = 2',
+            ),
         );
         await expect_job_failure<\DomainException>($worker());
         $legacy = (await $groups->progress($id)) as nonnull;
@@ -107,7 +109,7 @@ async function group_tests(): Awaitable<void> {
             'A group staged before this migration remains open after exhaustion',
         );
         $fail->value = false;
-        await $db->execute(Lara\Sql::raw(
+        await $db->execute(Hacklar\Sql::raw(
             'UPDATE lara_jobs SET available = 0, attempts = 0, failed_at = NULL',
         ));
         invariant(await $worker()->workOne(), 'Retry item');
@@ -120,7 +122,7 @@ async function group_tests(): Awaitable<void> {
             'Ordered completion',
         );
         $batch = await $groups->dispatch(
-            Lara\JobGroupMode::BATCH,
+            Hacklar\JobGroupMode::BATCH,
             $entries,
             null,
             null,
@@ -145,7 +147,7 @@ async function group_tests(): Awaitable<void> {
             'Pending items skipped and cancellation final callback ran once',
         );
         $extended = await $groups->dispatch(
-            Lara\JobGroupMode::CHAIN,
+            Hacklar\JobGroupMode::CHAIN,
             vec[$entries[0]],
             shape('name' => 'item', 'payload' => 'finished'),
         );
@@ -185,10 +187,10 @@ async function direct_group_lane_contract(
 ): Awaitable<void> {
     $seen = new Ref<vec<(string, string)>>(vec[]);
     $registeredLane = new Ref('direct-policy');
-    $entry = (string $name): Lara\GroupEntry ==>
+    $entry = (string $name): Hacklar\GroupEntry ==>
         shape('name' => 'direct.route', 'payload' => $name);
     $worker = (string $lane) ==> {
-        $queue = new Lara\JobQueue($db, null, null, null, $lane);
+        $queue = new Hacklar\JobQueue($db, null, null, null, $lane);
         $queue->manage(
             'direct.route',
             async ($attempt, $value) ==> {
@@ -211,7 +213,7 @@ async function direct_group_lane_contract(
     $first = $entry('override');
     $first['queue'] = 'direct-first';
     $chain = await $origin->groups()->dispatch(
-        Lara\JobGroupMode::CHAIN,
+        Hacklar\JobGroupMode::CHAIN,
         vec[
             $first,
             $entry('registered destination'),
@@ -262,7 +264,7 @@ async function direct_group_lane_contract(
     $starter = $entry('add');
     $starter['queue'] = 'direct-batch-start';
     $batch = await $origin->groups()->dispatch(
-        Lara\JobGroupMode::BATCH,
+        Hacklar\JobGroupMode::BATCH,
         vec[$starter, $entry('registered overridden by explicit group queue')],
         $entry('batch then'),
         null,
@@ -313,28 +315,29 @@ async function direct_group_lane_contract(
 
     $seen->value = vec[];
     $legacy = await $origin->groups()->dispatch(
-        Lara\JobGroupMode::BATCH,
+        Hacklar\JobGroupMode::BATCH,
         vec[$entry('legacy member')],
         $entry('legacy then'),
     );
-    $match = Lara\Sql::raw(' WHERE id = ')->then(Lara\Sql::value($legacy));
+    $match =
+        Hacklar\Sql::raw(' WHERE id = ')->then(Hacklar\Sql::value($legacy));
     await $db->execute(
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'UPDATE lara_job_groups SET origin_target = NULL, member_target = NULL, member_queue_explicit = NULL',
         )->then($match),
     );
     await $db->execute(
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'UPDATE lara_job_items SET delivery_connection = NULL, delivery_queue = NULL, delivery_route = NULL WHERE group_id = ',
-        )->then(Lara\Sql::value($legacy)),
+        )->then(Hacklar\Sql::value($legacy)),
     );
     $oldCallback = \json_encode(
         vec[vec['direct.route', \base64_encode('legacy finally')]],
     ) as string;
     await $db->execute(
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'UPDATE lara_job_group_history SET completion_target = NULL, final_callbacks = ',
-        )->then(Lara\Sql::value($oldCallback))
+        )->then(Hacklar\Sql::value($oldCallback))
             ->then($match),
     );
     for ($i = 0; $i < 3; $i++)
@@ -353,12 +356,12 @@ async function direct_group_lane_contract(
 async function terminal_release_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $jobs = new Lara\JobQueue($db);
+    $jobs = new Hacklar\JobQueue($db);
     $releases = new Ref(0);
     $callbacks = new Ref<vec<string>>(vec[]);
     $jobs->register('releasing-item', async $_ ==> {
         $releases->value++;
-        throw new Lara\ReleaseJob(0);
+        throw new Hacklar\ReleaseJob(0);
     });
     $jobs->register('terminal-callback', async $payload ==> {
         $callbacks->value[] = $payload;
@@ -369,7 +372,7 @@ async function terminal_release_contract(
     );
     $groups = $jobs->groups();
     $id = await $groups->dispatch(
-        Lara\JobGroupMode::CHAIN,
+        Hacklar\JobGroupMode::CHAIN,
         vec[
             shape('name' => 'releasing-item', 'payload' => ''),
             $callback('skipped tail'),
@@ -395,7 +398,7 @@ async function terminal_release_contract(
     try {
         await $jobs->workOne();
         throw new \LogicException('Expected exhausted group delivery');
-    } catch (Lara\JobAttemptsExhausted $_) {
+    } catch (Hacklar\JobAttemptsExhausted $_) {
     }
     $progress = (await $groups->progress($id)) as nonnull;
     $failures = await $groups->failures($id);
@@ -409,7 +412,7 @@ async function terminal_release_contract(
                 vec[shape(
                     'position' => 0,
                     'name' => 'releasing-item',
-                    'exception' => nameof Lara\JobAttemptsExhausted,
+                    'exception' => nameof Hacklar\JobAttemptsExhausted,
                 )],
         'Exhausted release settles the chain and records its exception',
     );
@@ -432,14 +435,14 @@ async function terminal_release_contract(
 async function allowed_failure_batch_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $jobs = new Lara\JobQueue($db);
+    $jobs = new Hacklar\JobQueue($db);
     $callbacks = new Ref<vec<string>>(vec[]);
     $recovery = new Ref(0);
     $jobs->register('batch-item', async $payload ==> {
         $required =
             dict['success' => 0, 'failure one' => 1, 'failure two' => 2];
         if ($recovery->value < $required[$payload])
-            throw new Lara\FailJob('Expected permanent failure');
+            throw new Hacklar\FailJob('Expected permanent failure');
         $callbacks->value[] = $payload;
     });
     $jobs->register('batch-callback', async $payload ==> {
@@ -451,7 +454,7 @@ async function allowed_failure_batch_contract(
     );
     $groups = $jobs->groups();
     $id = await $groups->dispatch(
-        Lara\JobGroupMode::BATCH,
+        Hacklar\JobGroupMode::BATCH,
         vec[
             shape('name' => 'batch-item', 'payload' => 'failure one'),
             shape('name' => 'batch-item', 'payload' => 'failure two'),
@@ -486,22 +489,22 @@ async function allowed_failure_batch_contract(
         'Allowing failures settles every item and dispatches each callback once',
     );
 
-    $other = new Lara\JobQueue($db, null, null, null, 'other-batches');
+    $other = new Hacklar\JobQueue($db, null, null, null, 'other-batches');
     invariant(
         await $other->groups()->retryFailed($id) === 0,
         'Retry cannot move a batch to another queue',
     );
-    $match = Lara\Sql::raw(' WHERE id = ')->then(Lara\Sql::value($id));
+    $match = Hacklar\Sql::raw(' WHERE id = ')->then(Hacklar\Sql::value($id));
     $stored = (
         await $db->execute(
-            Lara\Sql::raw('SELECT queue_route FROM lara_job_groups')->then(
+            Hacklar\Sql::raw('SELECT queue_route FROM lara_job_groups')->then(
                 $match,
             ),
         )
     )['rows'][0];
     $route = ($stored['queue_route'] ?? null) as string;
     await $db->execute(
-        Lara\Sql::raw('UPDATE lara_job_groups SET queue_route = NULL')->then(
+        Hacklar\Sql::raw('UPDATE lara_job_groups SET queue_route = NULL')->then(
             $match,
         ),
     );
@@ -510,8 +513,8 @@ async function allowed_failure_batch_contract(
         'Retry requires an authoritative original route',
     );
     await $db->execute(
-        Lara\Sql::raw('UPDATE lara_job_groups SET queue_route = ')
-            ->then(Lara\Sql::value($route))
+        Hacklar\Sql::raw('UPDATE lara_job_groups SET queue_route = ')
+            ->then(Hacklar\Sql::value($route))
             ->then($match),
     );
 
@@ -525,13 +528,13 @@ async function allowed_failure_batch_contract(
         'Competing operators requeue each failed item only once',
     );
     $stale = $id.':0';
-    $old = await $jobs->enqueue($db, Lara\JobQueue::GROUP_JOB, $stale, 0);
+    $old = await $jobs->enqueue($db, Hacklar\JobQueue::GROUP_JOB, $stale, 0);
     $current = $stale.':1';
     $found = await $groups->resolveMember($db, $current, $old);
     $skipped = await $groups->skipDelivery($current, $old);
     $failed = await $groups->failDelivery(
         $current,
-        new Lara\FailJob('Obsolete physical delivery'),
+        new Hacklar\FailJob('Obsolete physical delivery'),
         $old,
     );
     invariant(
@@ -539,10 +542,10 @@ async function allowed_failure_batch_contract(
         'A different physical delivery cannot settle the current generation',
     );
     await $db->execute(
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'UPDATE lara_jobs SET attempts = 3, available = -1 WHERE id = ',
         )
-            ->then(Lara\Sql::value($old)),
+            ->then(Hacklar\Sql::value($old)),
     );
     invariant(
         await $jobs->workOne(),
@@ -550,7 +553,7 @@ async function allowed_failure_batch_contract(
     );
     await $groups->failDelivery(
         $stale,
-        new Lara\FailJob('Obsolete settlement'),
+        new Hacklar\FailJob('Obsolete settlement'),
     );
     $progress = (await $groups->progress($id)) as nonnull;
     invariant(
@@ -615,7 +618,7 @@ async function allowed_failure_batch_contract(
     );
     $recovery->value = 0;
     $cancelled = await $groups->dispatch(
-        Lara\JobGroupMode::BATCH,
+        Hacklar\JobGroupMode::BATCH,
         vec[
             shape('name' => 'batch-item', 'payload' => 'failure one'),
             shape('name' => 'batch-item', 'payload' => 'success'),
@@ -624,15 +627,15 @@ async function allowed_failure_batch_contract(
         null,
         shape('allow_failures' => true),
     );
-    $skipped = Lara\Sql::raw(' WHERE payload = ')->then(
-        Lara\Sql::value($cancelled.':1'),
+    $skipped = Hacklar\Sql::raw(' WHERE payload = ')->then(
+        Hacklar\Sql::value($cancelled.':1'),
     );
     await $db->execute(
-        Lara\Sql::raw('UPDATE lara_jobs SET available = ')
-            ->then(Lara\Sql::value(\time() + 120))
+        Hacklar\Sql::raw('UPDATE lara_jobs SET available = ')
+            ->then(Hacklar\Sql::value(\time() + 120))
             ->then($skipped),
     );
-    await expect_job_failure<Lara\FailJob>($jobs);
+    await expect_job_failure<Hacklar\FailJob>($jobs);
     invariant(
         await $groups->cancel($cancelled),
         'Cancel an open partial batch',
@@ -642,19 +645,19 @@ async function allowed_failure_batch_contract(
         'A cancelled batch cannot retry failed or skipped members',
     );
     await $db->execute(
-        Lara\Sql::raw('UPDATE lara_jobs SET available = 0')->then($skipped),
+        Hacklar\Sql::raw('UPDATE lara_jobs SET available = 0')->then($skipped),
     );
     invariant(await $jobs->workOne(), 'Acknowledge the skipped delivery');
     invariant(C\count($callbacks->value) === 9, 'Skipped member never ran');
 }
 
-async function drain_batch(Lara\JobQueue $jobs): Awaitable<int> {
+async function drain_batch(Hacklar\JobQueue $jobs): Awaitable<int> {
     $failures = 0;
     while (true) {
         try {
             $ran = await $jobs->workOne();
             if (!$ran) return $failures;
-        } catch (Lara\FailJob $_) {
+        } catch (Hacklar\FailJob $_) {
             $failures++;
         }
     }
@@ -663,16 +666,18 @@ async function drain_batch(Lara\JobQueue $jobs): Awaitable<int> {
 async function missing_group_model_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    await $db->execute(Lara\Sql::raw(
+    await $db->execute(Hacklar\Sql::raw(
         'CREATE TEMPORARY TABLE lara_group_model_fixture (id INTEGER PRIMARY KEY)',
     ));
     await $db->execute(
-        Lara\Sql::raw('INSERT INTO lara_group_model_fixture (id) VALUES (7)'),
+        Hacklar\Sql::raw(
+            'INSERT INTO lara_group_model_fixture (id) VALUES (7)',
+        ),
     );
-    $jobs = new Lara\JobQueue($db, null, null, null, 'missing-group-models');
+    $jobs = new Hacklar\JobQueue($db, null, null, null, 'missing-group-models');
     $groups = $jobs->groups();
     $lookups = new Ref(0);
-    $model = new Lara\JobModel<int, int>(
+    $model = new Hacklar\JobModel<int, int>(
         'group fixture',
         $id ==> $id,
         $id ==> $id as int,
@@ -680,21 +685,21 @@ async function missing_group_model_contract(
             $lookups->value++;
             $rows = (
                 await $executor->execute(
-                    Lara\Sql::raw(
+                    Hacklar\Sql::raw(
                         'SELECT id FROM lara_group_model_fixture WHERE id = ',
                     )
-                        ->then(Lara\Sql::value($id)),
+                        ->then(Hacklar\Sql::value($id)),
                 )
             )['rows'];
             return C\is_empty($rows)
                 ? null
-                : Lara\Value::integer($rows[0]['id'] ?? null);
+                : Hacklar\Value::integer($rows[0]['id'] ?? null);
         },
     );
     $names = keyset['skippable-group-model', 'strict-group-model'];
-    $job = new Lara\TypedJob('skippable-group-model', $model->required());
-    $strict = new Lara\TypedJob('strict-group-model', $model->required());
-    $unexpected = async (Lara\JobAttempt $_attempt, int $_value) ==> {
+    $job = new Hacklar\TypedJob('skippable-group-model', $model->required());
+    $strict = new Hacklar\TypedJob('strict-group-model', $model->required());
+    $unexpected = async (Hacklar\JobAttempt $_attempt, int $_value) ==> {
         throw
             new \LogicException('Missing models must never reach the handler');
     };
@@ -733,23 +738,26 @@ async function missing_group_model_contract(
         'finally' => vec[$record('finally')],
     );
     $chain = await $groups->dispatch(
-        Lara\JobGroupMode::CHAIN,
+        Hacklar\JobGroupMode::CHAIN,
         vec[$record('head'), $job->entry(7), $record('tail')],
         $record('then'),
         null,
         $options,
     );
-    await $db->execute(Lara\Sql::raw('DELETE FROM lara_group_model_fixture'));
+    await $db->execute(
+        Hacklar\Sql::raw('DELETE FROM lara_group_model_fixture'),
+    );
     $encoded = $chain.':1';
     invariant(
         !await $groups->skipDelivery($encoded, $chain),
         'An unstaged chain tail cannot be settled by a physical delivery',
     );
     invariant(await $jobs->workOne(), 'Chain reaches its first item');
-    $extra = await $jobs->enqueue($db, Lara\JobQueue::GROUP_JOB, $encoded, 0);
+    $extra =
+        await $jobs->enqueue($db, Hacklar\JobQueue::GROUP_JOB, $encoded, 0);
     await $db->execute(
-        Lara\Sql::raw('UPDATE lara_jobs SET available = -1 WHERE id = ')
-            ->then(Lara\Sql::value($extra)),
+        Hacklar\Sql::raw('UPDATE lara_jobs SET available = -1 WHERE id = ')
+            ->then(Hacklar\Sql::value($extra)),
     );
     $skipped = await $groups->skipDelivery($encoded, $extra);
     $acknowledged = await $jobs->workOne();
@@ -773,7 +781,7 @@ async function missing_group_model_contract(
 
     $seen->value = vec[];
     $batch = await $groups->dispatch(
-        Lara\JobGroupMode::BATCH,
+        Hacklar\JobGroupMode::BATCH,
         vec[$job->entry(7), $record('sibling')],
         $record('then'),
         null,
@@ -804,13 +812,13 @@ async function missing_group_model_contract(
 
     $seen->value = vec[];
     $failed = await $groups->dispatch(
-        Lara\JobGroupMode::CHAIN,
+        Hacklar\JobGroupMode::CHAIN,
         vec[$strict->entry(7), $record('tail')],
         $record('then'),
         null,
         $options,
     );
-    await expect_job_failure<Lara\JobModelMissing>($jobs);
+    await expect_job_failure<Hacklar\JobModelMissing>($jobs);
     invariant(
         await drain_batch($jobs) === 0,
         'Terminal group callbacks run once',
@@ -829,11 +837,12 @@ async function missing_group_model_contract(
             $lookups->value === 3 &&
             $hooks->value === 0 &&
             C\count($failedJobs) === 1 &&
-            Lara\Value::integer($failedJobs[0]['attempts'] ?? null) === 1,
+            Hacklar\Value::integer($failedJobs[0]['attempts'] ?? null) === 1,
         'Opt-in missing model failure settles immediately without rehydrating',
     );
 
-    $inline = new Lara\JobQueue($db, null, null, Lara\ImmediateQueue::SYNC);
+    $inline =
+        new Hacklar\JobQueue($db, null, null, Hacklar\ImmediateQueue::SYNC);
     $inline->manageTyped(
         $job,
         $unexpected,
@@ -845,7 +854,7 @@ async function missing_group_model_contract(
     });
     $groups = $inline->groups();
     $id = await $groups->dispatch(
-        Lara\JobGroupMode::CHAIN,
+        Hacklar\JobGroupMode::CHAIN,
         vec[$job->entry(7), $record('tail')],
         $record('then'),
         null,
@@ -865,7 +874,7 @@ async function missing_group_model_contract(
 async function group_chain_policy_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $jobs = new Lara\JobQueue($db, null, null, null, 'chain-policy');
+    $jobs = new Hacklar\JobQueue($db, null, null, null, 'chain-policy');
     $calls = new Ref<vec<int>>(vec[]);
     $ids = new Ref<keyset<string>>(keyset[]);
     $tail = new Ref(false);
@@ -884,20 +893,20 @@ async function group_chain_policy_contract(
             $ids->value[] = $attempt->id;
             $lease = (
                 await $db->execute(
-                    Lara\Sql::raw(
+                    Hacklar\Sql::raw(
                         'SELECT available, reserved FROM lara_jobs WHERE id = ',
                     )
-                        ->then(Lara\Sql::value($attempt->id)),
+                        ->then(Hacklar\Sql::value($attempt->id)),
                 )
             )['rows'][0] ??
                 null;
             invariant(
-                Lara\Value::integer($lease['reserved'] ?? null) === 1 &&
-                    Lara\Value::integer($lease['available'] ?? null) >=
+                Hacklar\Value::integer($lease['reserved'] ?? null) === 1 &&
+                    Hacklar\Value::integer($lease['available'] ?? null) >=
                         \time() + 80,
                 'Reservation includes the member timeout',
             );
-            if ($attempt->number === 1) throw new Lara\ReleaseJob(7);
+            if ($attempt->number === 1) throw new Hacklar\ReleaseJob(7);
             if ($attempt->number < 4)
                 throw new \DomainException('Retry chain job');
         },
@@ -911,12 +920,12 @@ async function group_chain_policy_contract(
         $tail->value = true;
     });
     $groups = $jobs->groups();
-    $id = await $groups->dispatch(Lara\JobGroupMode::CHAIN, vec[
+    $id = await $groups->dispatch(Hacklar\JobGroupMode::CHAIN, vec[
         shape('name' => 'chain-managed', 'payload' => 'extended'),
         shape('name' => 'chain-tail', 'payload' => ''),
     ]);
-    $query = Lara\Sql::raw(' WHERE queue_name = ')->then(
-        Lara\Sql::value('chain-policy'),
+    $query = Hacklar\Sql::raw(' WHERE queue_name = ')->then(
+        Hacklar\Sql::value('chain-policy'),
     );
     for ($number = 1; $number <= 3; $number++) {
         $started = \time();
@@ -926,7 +935,7 @@ async function group_chain_policy_contract(
             await expect_job_failure<\DomainException>($jobs);
         $row = (
             await $db->execute(
-                Lara\Sql::raw(
+                Hacklar\Sql::raw(
                     'SELECT attempts, available, failed_at FROM lara_jobs',
                 )
                     ->then($query),
@@ -936,17 +945,19 @@ async function group_chain_policy_contract(
         $expectedDelay = $number === 1 ? 7 : 19;
         invariant(
             $row is nonnull &&
-                Lara\Value::integer($row['attempts'] ?? null) === $number &&
-                Lara\Value::integer($row['available'] ?? null) >=
+                Hacklar\Value::integer($row['attempts'] ?? null) === $number &&
+                Hacklar\Value::integer($row['available'] ?? null) >=
                     $started + $expectedDelay &&
-                Lara\Value::integer($row['available'] ?? null) <=
+                Hacklar\Value::integer($row['available'] ?? null) <=
                     \time() + $expectedDelay &&
                 ($row['failed_at'] ?? null) is null &&
                 !$tail->value,
             'Release and backoff use the member policy and keep the chain waiting',
         );
         await $db->execute(
-            Lara\Sql::raw('UPDATE lara_jobs SET available = 0')->then($query),
+            Hacklar\Sql::raw('UPDATE lara_jobs SET available = 0')->then(
+                $query,
+            ),
         );
     }
     invariant(await $jobs->workOne(), 'The member can succeed on attempt four');
@@ -969,9 +980,9 @@ async function group_chain_policy_contract(
 async function group_batch_policy_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $jobs = new Lara\JobQueue($db, null, null, null, 'batch-policy');
+    $jobs = new Hacklar\JobQueue($db, null, null, null, 'batch-policy');
     $recover = new Ref(false);
-    $calls = new Ref<vec<Lara\JobAttempt>>(vec[]);
+    $calls = new Ref<vec<Hacklar\JobAttempt>>(vec[]);
     $failures = new Ref<vec<string>>(vec[]);
     $sibling = new Ref(0);
     $jobs->manage(
@@ -984,7 +995,7 @@ async function group_batch_policy_contract(
                 'Managed batch job receives its actual attempt context',
             );
             $calls->value[] = $attempt;
-            if (!$recover->value) throw new Lara\ReleaseJob(0);
+            if (!$recover->value) throw new Hacklar\ReleaseJob(0);
         },
         $payload ==> shape('tries' => $payload === 'release' ? 2 : 1),
         async ($attempt, $payload, $failure) ==> {
@@ -993,7 +1004,7 @@ async function group_batch_policy_contract(
                     $attempt->number === 2 &&
                     $attempt->queue === 'batch-policy' &&
                     $payload === 'release' &&
-                    $failure is Lara\JobAttemptsExhausted,
+                    $failure is Hacklar\JobAttemptsExhausted,
                 'Member hook receives the definitive failure at the correct attempt',
             );
             $failures->value[] = $attempt->id;
@@ -1004,7 +1015,7 @@ async function group_batch_policy_contract(
     });
     $groups = $jobs->groups();
     $id = await $groups->dispatch(
-        Lara\JobGroupMode::BATCH,
+        Hacklar\JobGroupMode::BATCH,
         vec[
             shape('name' => 'batch-managed', 'payload' => 'release'),
             shape('name' => 'batch-sibling', 'payload' => ''),
@@ -1018,7 +1029,7 @@ async function group_batch_policy_contract(
         try {
             $ran = await $jobs->workOne();
             if (!$ran) break;
-        } catch (Lara\JobAttemptsExhausted $_) {
+        } catch (Hacklar\JobAttemptsExhausted $_) {
             $exhausted++;
         }
     }
@@ -1034,12 +1045,12 @@ async function group_batch_policy_contract(
     );
     $recover->value = true;
     invariant(await $groups->retryFailed($id) === 1, 'One member was requeued');
-    $old = await $jobs->enqueue($db, Lara\JobQueue::GROUP_JOB, $id.':0', 0);
+    $old = await $jobs->enqueue($db, Hacklar\JobQueue::GROUP_JOB, $id.':0', 0);
     await $db->execute(
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'UPDATE lara_jobs SET attempts = 3, available = -1 WHERE id = ',
         )
-            ->then(Lara\Sql::value($old)),
+            ->then(Hacklar\Sql::value($old)),
     );
     invariant(await $jobs->workOne(), 'Acknowledge the obsolete delivery');
     invariant(await $jobs->workOne(), 'Execute the fresh member delivery');
@@ -1059,7 +1070,7 @@ async function group_batch_policy_contract(
 async function group_retry_window_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $jobs = new Lara\JobQueue($db, null, null, null, 'batch-window');
+    $jobs = new Hacklar\JobQueue($db, null, null, null, 'batch-window');
     $runs = new Ref<vec<int>>(vec[]);
     $failures = new Ref<vec<(string, int)>>(vec[]);
     $jobs->manage(
@@ -1070,13 +1081,13 @@ async function group_retry_window_contract(
                 'Expired member cannot run',
             );
             $runs->value[] = $attempt->number;
-            throw new Lara\ReleaseJob(0);
+            throw new Hacklar\ReleaseJob(0);
         },
         $_ ==> shape('retry_for' => 10),
         async ($attempt, $payload, $failure) ==> {
             invariant(
                 $attempt->name === 'window-member' &&
-                    $failure is Lara\JobAttemptsExhausted,
+                    $failure is Hacklar\JobAttemptsExhausted,
                 'Expiry invokes the effective member hook',
             );
             $failures->value[] = tuple($payload, $attempt->number);
@@ -1084,26 +1095,26 @@ async function group_retry_window_contract(
     );
     $groups = $jobs->groups();
     $queued = \time();
-    $id = await $groups->dispatch(Lara\JobGroupMode::BATCH, vec[
+    $id = await $groups->dispatch(Hacklar\JobGroupMode::BATCH, vec[
         shape('name' => 'window-member', 'payload' => 'before first claim'),
     ]);
-    $match = Lara\Sql::raw(' WHERE queue_name = ')
-        ->then(Lara\Sql::value('batch-window'))
-        ->then(Lara\Sql::raw(' AND failed_at IS NULL'));
+    $match = Hacklar\Sql::raw(' WHERE queue_name = ')
+        ->then(Hacklar\Sql::value('batch-window'))
+        ->then(Hacklar\Sql::raw(' AND failed_at IS NULL'));
     $row = (
         await $db->execute(
-            Lara\Sql::raw('SELECT queued_at FROM lara_jobs')->then($match),
+            Hacklar\Sql::raw('SELECT queued_at FROM lara_jobs')->then($match),
         )
     )['rows'][0] ??
         null;
     invariant(
-        Lara\Value::integer($row['queued_at'] ?? null) >= $queued,
+        Hacklar\Value::integer($row['queued_at'] ?? null) >= $queued,
         'Grouped SQL storage preserves the original enqueue time',
     );
     await $db->execute(
-        Lara\Sql::raw('UPDATE lara_jobs SET queued_at = 0')->then($match),
+        Hacklar\Sql::raw('UPDATE lara_jobs SET queued_at = 0')->then($match),
     );
-    await expect_job_failure<Lara\JobAttemptsExhausted>($jobs);
+    await expect_job_failure<Hacklar\JobAttemptsExhausted>($jobs);
     $progress = (await $groups->progress($id)) as nonnull;
     invariant(
         $failures->value === vec[tuple('before first claim', 1)] &&
@@ -1111,7 +1122,7 @@ async function group_retry_window_contract(
             $progress['failed'] === 1,
         'A stale queue age settles the group without invoking the handler',
     );
-    $released = await $groups->dispatch(Lara\JobGroupMode::BATCH, vec[
+    $released = await $groups->dispatch(Hacklar\JobGroupMode::BATCH, vec[
         shape('name' => 'window-member', 'payload' => 'after release'),
     ]);
     invariant(
@@ -1119,9 +1130,9 @@ async function group_retry_window_contract(
         'A member may release before its deadline',
     );
     await $db->execute(
-        Lara\Sql::raw('UPDATE lara_jobs SET queued_at = 0')->then($match),
+        Hacklar\Sql::raw('UPDATE lara_jobs SET queued_at = 0')->then($match),
     );
-    await expect_job_failure<Lara\JobAttemptsExhausted>($jobs);
+    await expect_job_failure<Hacklar\JobAttemptsExhausted>($jobs);
     $progress = (await $groups->progress($released)) as nonnull;
     invariant(
         $runs->value === vec[1] &&
@@ -1139,7 +1150,7 @@ async function group_retry_window_contract(
 async function batch_growth_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $jobs = new Lara\JobQueue($db, null, null, null, 'batch-growth');
+    $jobs = new Hacklar\JobQueue($db, null, null, null, 'batch-growth');
     $batch = new Ref<?string>(null);
     $children = new Ref<vec<string>>(vec[]);
     $callbacks = new Ref<vec<string>>(vec[]);
@@ -1158,7 +1169,7 @@ async function batch_growth_contract(
                     ),
                 ]);
                 $attempt->cancelBatch();
-                if ($attempt->number === 1) throw new Lara\ReleaseJob(0);
+                if ($attempt->number === 1) throw new Hacklar\ReleaseJob(0);
                 throw new \DomainException('Retry the import starter');
             }
             $attempt->addToBatch(vec[
@@ -1190,7 +1201,7 @@ async function batch_growth_contract(
     });
     $groups = $jobs->groups();
     $id = await $groups->dispatch(
-        Lara\JobGroupMode::BATCH,
+        Hacklar\JobGroupMode::BATCH,
         vec[shape('name' => 'split-import', 'payload' => '')],
         shape('name' => 'import-callback', 'payload' => 'success'),
         null,
@@ -1245,7 +1256,7 @@ async function batch_growth_contract(
 async function batch_attempt_cancellation_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $jobs = new Lara\JobQueue($db, null, null, null, 'batch-attempt-cancel');
+    $jobs = new Hacklar\JobQueue($db, null, null, null, 'batch-attempt-cancel');
     $batch = new Ref<?string>(null);
     $seen = new Ref<vec<string>>(vec[]);
     $jobs->manage(
@@ -1259,7 +1270,7 @@ async function batch_attempt_cancellation_contract(
                 shape('name' => 'cancel-callback', 'payload' => 'added item'),
             ]);
             $attempt->cancelBatch();
-            throw new Lara\DeleteJob();
+            throw new Hacklar\DeleteJob();
         },
         $_ ==> shape(),
     );
@@ -1268,7 +1279,7 @@ async function batch_attempt_cancellation_contract(
     });
     $groups = $jobs->groups();
     $id = await $groups->dispatch(
-        Lara\JobGroupMode::BATCH,
+        Hacklar\JobGroupMode::BATCH,
         vec[
             shape('name' => 'cancel-import', 'payload' => ''),
             shape('name' => 'cancel-callback', 'payload' => 'pending sibling'),
@@ -1283,11 +1294,12 @@ async function batch_attempt_cancellation_contract(
         ),
     );
     $batch->value = $id;
-    $pending =
-        Lara\Sql::raw(' WHERE payload = ')->then(Lara\Sql::value($id.':1'));
+    $pending = Hacklar\Sql::raw(' WHERE payload = ')->then(
+        Hacklar\Sql::value($id.':1'),
+    );
     await $db->execute(
-        Lara\Sql::raw('UPDATE lara_jobs SET available = ')
-            ->then(Lara\Sql::value(\time() + 120))
+        Hacklar\Sql::raw('UPDATE lara_jobs SET available = ')
+            ->then(Hacklar\Sql::value(\time() + 120))
             ->then($pending),
     );
     invariant(
@@ -1304,9 +1316,9 @@ async function batch_attempt_cancellation_contract(
         'Deleting commits the batch plan and makes added and pending items ineligible',
     );
     await $db->execute(
-        Lara\Sql::raw('UPDATE lara_jobs SET available = 0')->then($pending),
+        Hacklar\Sql::raw('UPDATE lara_jobs SET available = 0')->then($pending),
     );
-    await $jobs->enqueue($db, Lara\JobQueue::GROUP_JOB, $id.':0', 0);
+    await $jobs->enqueue($db, Hacklar\JobQueue::GROUP_JOB, $id.':0', 0);
     $failures = await drain_batch($jobs);
     invariant(
         $failures === 0 && $seen->value === vec['finally'],
@@ -1317,7 +1329,7 @@ async function batch_attempt_cancellation_contract(
 async function group_workflow_retry_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $jobs = new Lara\JobQueue($db);
+    $jobs = new Hacklar\JobQueue($db);
     $canFinish = new Ref(false);
     $processed = new Ref(0);
     $jobs->workflow('batch-workflow', async ($workflow, $payload) ==> {
@@ -1325,18 +1337,19 @@ async function group_workflow_retry_contract(
             $processed->value++;
             return $payload;
         });
-        if (!$canFinish->value) throw new Lara\FailJob('Retry nested workflow');
+        if (!$canFinish->value)
+            throw new Hacklar\FailJob('Retry nested workflow');
         invariant($checkpoint === 'work', 'Restored the original step output');
     });
     $groups = $jobs->groups();
     $id = await $groups->dispatch(
-        Lara\JobGroupMode::BATCH,
+        Hacklar\JobGroupMode::BATCH,
         vec[shape('name' => 'batch-workflow', 'payload' => 'work')],
         null,
         null,
         shape('allow_failures' => true),
     );
-    await expect_job_failure<Lara\FailJob>($jobs);
+    await expect_job_failure<Hacklar\FailJob>($jobs);
     $canFinish->value = true;
     invariant(
         await $groups->retryFailed($id) === 1,

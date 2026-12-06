@@ -1,24 +1,28 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, OS, Str, Vec};
 type RedisNode = (string, int);
 
 final class RedisCluster {
-    private vec<shape('first' => int, 'last' => int, 'node' => \Lara\RedisNode)>
-        $ranges = vec[];
-    private dict<int, \Lara\RedisNode> $redirects = dict[];
+    private vec<shape(
+        'first' => int,
+        'last' => int,
+        'node' => \Hacklar\RedisNode,
+    )> $ranges = vec[];
+    private dict<int, \Hacklar\RedisNode> $redirects = dict[];
     private int $topologyExpires = 0;
 
     public function __construct(
-        private vec<\Lara\RedisNode> $seeds,
+        private vec<\Hacklar\RedisNode> $seeds,
         private (function(
-            \Lara\RedisNode,
+            \Hacklar\RedisNode,
         ): Awaitable<\Illuminate\Redis\Connections\Connection>) $connect,
         private int $timeout,
     ) {}
 
-    public async function open(
-    ): Awaitable<(\Lara\RedisNode, \Illuminate\Redis\Connections\Connection)> {
+    public async function open(): Awaitable<
+        (\Hacklar\RedisNode, \Illuminate\Redis\Connections\Connection),
+    > {
         $failure = null;
         $nodes = Vec\concat(
             $this->seeds,
@@ -41,7 +45,7 @@ final class RedisCluster {
 
     public async function request(
         vec<string> $args,
-    ): Awaitable<\Lara\RedisReply> {
+    ): Awaitable<\Hacklar\RedisReply> {
         list($node, $connection) = await $this->open();
         $seed = $node;
         $asking = false;
@@ -50,7 +54,7 @@ final class RedisCluster {
                 $slot = await $this->commandSlot($connection, $args);
                 if ($slot is nonnull)
                     $node = await $this->owner($seed, $connection, $slot);
-            } catch (\Lara\RedisCommandError $error) {
+            } catch (\Hacklar\RedisCommandError $error) {
                 // A restricted ACL may allow application commands without metadata.
                 if (!Str\starts_with($error->reply, 'NOPERM ')) throw $error;
             }
@@ -80,7 +84,7 @@ final class RedisCluster {
                             'Redis Cluster rejected ASKING',
                         );
                     return await $connection->request($args, $this->timeout);
-                } catch (\Lara\RedisCommandError $error) {
+                } catch (\Hacklar\RedisCommandError $error) {
                     $reply = Str\split($error->reply, ' ', 3);
                     $kind = $reply[0];
                     if (
@@ -128,7 +132,7 @@ final class RedisCluster {
     public async function pipeline(
         vec<vec<string>> $commands,
         bool $transaction,
-    ): Awaitable<vec<\Lara\RedisReply>> {
+    ): Awaitable<vec<\Hacklar\RedisReply>> {
         list($seed, $connection) = await $this->open();
         try {
             $slots = vec[];
@@ -206,10 +210,10 @@ final class RedisCluster {
     private async function pipelineAt(
         vec<vec<string>> $commands,
         bool $transaction,
-        \Lara\RedisNode $seed,
-        \Lara\RedisNode $node,
+        \Hacklar\RedisNode $seed,
+        \Hacklar\RedisNode $node,
         \Illuminate\Redis\Connections\Connection $origin,
-    ): Awaitable<vec<\Lara\RedisReply>> {
+    ): Awaitable<vec<\Hacklar\RedisReply>> {
         if ($node === $seed)
             return await $origin->pipeline(
                 $commands,
@@ -253,7 +257,7 @@ final class RedisCluster {
                 Vec\concat(vec['COMMAND', 'GETKEYS'], $command),
                 $this->timeout,
             );
-        } catch (\Lara\RedisCommandError $error) {
+        } catch (\Hacklar\RedisCommandError $error) {
             if ($error->reply === 'ERR The command has no key arguments')
                 return null;
             throw $error;
@@ -272,10 +276,10 @@ final class RedisCluster {
     }
 
     private async function owner(
-        \Lara\RedisNode $seed,
+        \Hacklar\RedisNode $seed,
         \Illuminate\Redis\Connections\Connection $connection,
         int $slot,
-    ): Awaitable<\Lara\RedisNode> {
+    ): Awaitable<\Hacklar\RedisNode> {
         $now = \clock_gettime_ns(\CLOCK_MONOTONIC);
         if ($now >= $this->topologyExpires) {
             // Preserve newer MOVED hints received while this request is suspended.
@@ -344,7 +348,7 @@ final class RedisCluster {
     }
 
     private static function slotNumber(arraykey $value): int {
-        $number = \Lara\Value::integer($value);
+        $number = \Hacklar\Value::integer($value);
         invariant(
             $number >= 0 && $number < 16384,
             'Invalid Redis Cluster slot',
@@ -353,7 +357,7 @@ final class RedisCluster {
     }
 
     private static function port(arraykey $value): int {
-        $number = \Lara\Value::integer($value);
+        $number = \Hacklar\Value::integer($value);
         invariant(
             $number > 0 && $number <= 65535,
             'Invalid Redis Cluster port',

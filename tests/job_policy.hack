@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace HH\Lib\C;
 
 <<__EntryPoint>>
@@ -13,7 +13,7 @@ async function job_policy_tests(): Awaitable<void> {
             $db,
             \App\migrations(),
         );
-        $jobs = new Lara\JobQueue($db, null, null, null, 'priority');
+        $jobs = new Hacklar\JobQueue($db, null, null, null, 'priority');
         $attempts = new \HH\Lib\Ref(vec[]);
         $reported = new \HH\Lib\Ref(vec[]);
         $maximum = new \HH\Lib\Ref(2);
@@ -44,7 +44,9 @@ async function job_policy_tests(): Awaitable<void> {
             'Backoff delays another delivery',
         );
         invariant(!await $jobs->workOne(), 'Delayed retry remains queued');
-        await $db->execute(Lara\Sql::raw('UPDATE lara_jobs SET available = 0'));
+        await $db->execute(
+            Hacklar\Sql::raw('UPDATE lara_jobs SET available = 0'),
+        );
         $maximum->value = 3;
         await expect_job_failure<\DomainException>($jobs);
         await expect_job_failure<\DomainException>($jobs);
@@ -79,14 +81,14 @@ async function job_policy_tests(): Awaitable<void> {
         $jobs->register(
             'release',
             async $_ ==> {
-                throw new Lara\ReleaseJob(0);
+                throw new Hacklar\ReleaseJob(0);
             },
             vec[],
             shape('tries' => 2),
         );
         await $jobs->push('release', '');
         invariant(await $jobs->workOne(), 'Release first attempt');
-        await expect_job_failure<Lara\JobAttemptsExhausted>($jobs);
+        await expect_job_failure<Hacklar\JobAttemptsExhausted>($jobs);
         invariant(
             ((await $jobs->failed())[0]['attempts'] ?? null) === 2,
             'Release counts towards configured limit',
@@ -98,7 +100,7 @@ async function job_policy_tests(): Awaitable<void> {
             'window',
             async ($attempt, $_) ==> {
                 $runs->value++;
-                if ($attempt->number === 1) throw new Lara\ReleaseJob(0);
+                if ($attempt->number === 1) throw new Hacklar\ReleaseJob(0);
                 throw new \DomainException('limit unexpected errors');
             },
             $_ ==> shape(
@@ -136,13 +138,13 @@ async function job_policy_tests(): Awaitable<void> {
         );
         await $jobs->push('timeout', '');
         $start = (float)\microtime(true);
-        await expect_job_failure<Lara\JobTimeout>($jobs);
+        await expect_job_failure<Hacklar\JobTimeout>($jobs);
         invariant(
             (float)\microtime(true) - $start < 2.0,
             'Cooperative timeout interrupts sleep',
         );
         $jobs->register('delete', async $_ ==> {
-            throw new Lara\DeleteJob();
+            throw new Hacklar\DeleteJob();
         });
         await $jobs->push('delete', '');
         invariant(await $jobs->workOne(), 'Deleted job executed');
@@ -151,10 +153,10 @@ async function job_policy_tests(): Awaitable<void> {
             'Delete skips failure recording',
         );
         $jobs->register('fatal', async $_ ==> {
-            throw new Lara\FailJob('permanent');
+            throw new Hacklar\FailJob('permanent');
         });
         await $jobs->push('fatal', '');
-        await expect_job_failure<Lara\FailJob>($jobs);
+        await expect_job_failure<Hacklar\FailJob>($jobs);
         $failed = await $jobs->failed();
         invariant(
             C\any(
@@ -175,11 +177,11 @@ async function job_policy_tests(): Awaitable<void> {
         );
         await $jobs->push('expired', '');
         await $db->execute(
-            Lara\Sql::raw(
+            Hacklar\Sql::raw(
                 'UPDATE lara_jobs SET queued_at=0 WHERE failed_at IS NULL',
             ),
         );
-        await expect_job_failure<Lara\JobAttemptsExhausted>($jobs);
+        await expect_job_failure<Hacklar\JobAttemptsExhausted>($jobs);
         invariant(
             (await $jobs->status())['failed'] === 4,
             'Retry window expires even before first delivery',
@@ -197,11 +199,11 @@ async function job_policy_tests(): Awaitable<void> {
 async function attempt_middleware_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $registry = new \Lara\QueueConnections('reporting');
-    $packages = new Lara\Packages();
+    $registry = new \Hacklar\QueueConnections('reporting');
+    $packages = new Hacklar\Packages();
     $opened = new \HH\Lib\Ref(vec[]);
     $packages->add('vendor/reporting', shape(
-        'queue_connections' => (\Lara\QueueConnections $connections) ==> {
+        'queue_connections' => (\Hacklar\QueueConnections $connections) ==> {
             $connections->add(
                 'reporting',
                 (
@@ -268,7 +270,7 @@ async function attempt_middleware_contract(
                         tuple('after', $attempt->number, $payload);
                 }
             },
-            Lara\JobLocks::withoutOverlapping($db, $v ==> $v, 60, 25),
+            Hacklar\JobLocks::withoutOverlapping($db, $v ==> $v, 60, 25),
         ],
     );
     $held = (await \Illuminate\Cache\Lock::acquire($db, 'job:report', 60))
@@ -276,7 +278,10 @@ async function attempt_middleware_contract(
     $result = await $jobs->attempt('render', 'report', 5);
     invariant(
         $result ===
-            shape('status' => Lara\JobAttemptStatus::RELEASED, 'delay' => 25) &&
+            shape(
+                'status' => Hacklar\JobAttemptStatus::RELEASED,
+                'delay' => 25,
+            ) &&
             $calls->value ===
                 vec[tuple('before', 5, 'report'), tuple('after', 5, 'report')],
         'Held lock defers the handler and middleware receives the attempt number',
@@ -284,14 +289,14 @@ async function attempt_middleware_contract(
     await $held->release();
     $runs = await $jobs->attempt('render', 'report', 6);
     invariant(
-        $runs['status'] === Lara\JobAttemptStatus::SUCCEEDED &&
+        $runs['status'] === Hacklar\JobAttemptStatus::SUCCEEDED &&
             \HH\Lib\C\contains($calls->value, tuple('handler', 6, 'report')),
         'An unblocked single attempt runs even beyond the configured budget',
     );
     $fault = await $jobs->attempt('render', 'broken');
     $status = await $jobs->status();
     invariant(
-        $fault['status'] === Lara\JobAttemptStatus::FAILED &&
+        $fault['status'] === Hacklar\JobAttemptStatus::FAILED &&
             ($fault['failure'] ?? null) is \DomainException &&
             $failureCallbacks->value === 0 &&
             $events->value === vec[] &&
@@ -314,11 +319,11 @@ async function attempt_middleware_contract(
         'The worker runs the same middleware and reports the configured connection',
     );
     $jobs->register('drop', async $_ ==> {
-        throw new Lara\DeleteJob();
+        throw new Hacklar\DeleteJob();
     });
     invariant(
         (await $jobs->attempt('drop', ''))['status'] ===
-            Lara\JobAttemptStatus::DELETED,
+            Hacklar\JobAttemptStatus::DELETED,
         'Delete is exposed as its own single-attempt outcome',
     );
 }
@@ -326,7 +331,7 @@ async function attempt_middleware_contract(
 async function sync_dispatch_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $jobs = new Lara\JobQueue($db);
+    $jobs = new Hacklar\JobQueue($db);
     $notified = new \HH\Lib\Ref(0);
     $executed = new \HH\Lib\Ref(0);
     $jobs->manage(
@@ -399,7 +404,7 @@ async function sync_dispatch_contract(
 }
 
 async function expect_job_failure<<<__Enforceable>> reify T as \Throwable>(
-    Lara\JobQueue $jobs,
+    Hacklar\JobQueue $jobs,
 ): Awaitable<void> {
     try {
         await $jobs->workOne();
@@ -411,7 +416,7 @@ async function expect_job_failure<<<__Enforceable>> reify T as \Throwable>(
 
 async function wake_delivery_contract(
     \Illuminate\Database\Connection $db,
-    Lara\JobQueue $queue,
+    Hacklar\JobQueue $queue,
 ): Awaitable<void> {
     $runs = new \HH\Lib\Ref(0);
     $queue->workflowResult('wake-delivery', async ($flow, $input) ==> {
@@ -426,21 +431,21 @@ async function wake_delivery_contract(
     });
     $id = await $queue->startWorkflow('wake-delivery', 'start', null);
     invariant(await $queue->workOne(), 'Suspend for an external signal');
-    $waiting = await Lara\WorkflowRuns::find($db, $id);
+    $waiting = await Hacklar\WorkflowRuns::find($db, $id);
     invariant(
         ($waiting['state'] ?? null) === 'waiting',
         'Signal wait is armed',
     );
-    $incoming = new Lara\Workflow($db, $id, true);
+    $incoming = new Hacklar\Workflow($db, $id, true);
     await $incoming->signal('first', 'signalled');
     for ($i = 0; $i < 3 && $runs->value < 2; $i++)
         await $queue->workOne();
-    $first = await Lara\WorkflowRuns::activeWake($db, $id);
+    $first = await Hacklar\WorkflowRuns::activeWake($db, $id);
     invariant(
         $first is nonnull && $first !== $id,
         'Signal staged a fresh delivery',
     );
-    $waiting = await Lara\WorkflowRuns::show($db, $id);
+    $waiting = await Hacklar\WorkflowRuns::show($db, $id);
     $wait = (($waiting['waits'] ?? null) as vec<_>)[0] as dict<_, _>;
     invariant(
         $runs->value === 2 && ($wait['kind'] ?? null) === 'inbox',
@@ -449,8 +454,8 @@ async function wake_delivery_contract(
     await $incoming->inbox('messages')->deliver('message-id', 'delivered');
     for ($i = 0; $i < 3 && $runs->value < 3; $i++)
         await $queue->workOne();
-    $second = await Lara\WorkflowRuns::activeWake($db, $id);
-    $finished = await Lara\WorkflowRuns::show($db, $id);
+    $second = await Hacklar\WorkflowRuns::activeWake($db, $id);
+    $finished = await Hacklar\WorkflowRuns::show($db, $id);
     invariant(
         $second is nonnull &&
             $second !== $first &&
@@ -462,11 +467,11 @@ async function wake_delivery_contract(
 }
 
 async function durable_group_failure_contract(
-    Lara\JobQueue $jobs,
+    Hacklar\JobQueue $jobs,
 ): Awaitable<void> {
     $callbacks = new \HH\Lib\Ref<keyset<string>>(keyset[]);
     $jobs->register('group-fatal', async $_ ==> {
-        throw new Lara\FailJob('Terminal group fixture');
+        throw new Hacklar\FailJob('Terminal group fixture');
     });
     $jobs->register('group-callback', async $kind ==> {
         invariant(
@@ -477,7 +482,7 @@ async function durable_group_failure_contract(
     });
     $group = $jobs->groups();
     $id = await $group->dispatch(
-        Lara\JobGroupMode::CHAIN,
+        Hacklar\JobGroupMode::CHAIN,
         vec[
             shape('name' => 'group-fatal', 'payload' => ''),
             shape('name' => 'group-callback', 'payload' => 'unexpected tail'),
@@ -491,7 +496,7 @@ async function durable_group_failure_contract(
                 vec[shape('name' => 'group-callback', 'payload' => 'finally')],
         ),
     );
-    await expect_job_failure<Lara\FailJob>($jobs);
+    await expect_job_failure<Hacklar\FailJob>($jobs);
     $status = (await $group->progress($id)) as nonnull;
     invariant(
         $status['failed'] === 1 &&
@@ -510,18 +515,18 @@ async function durable_group_failure_contract(
 }
 
 async function durable_batch_retry_contract(
-    Lara\JobQueue $jobs,
+    Hacklar\JobQueue $jobs,
 ): Awaitable<void> {
     $fail = new \HH\Lib\Ref(true);
     $outputs = new \HH\Lib\Ref<vec<string>>(vec[]);
     $jobs->register('batch-retry-item', async $value ==> {
         if ($value === 'retry' && $fail->value)
-            throw new Lara\FailJob('First provider delivery fails');
+            throw new Hacklar\FailJob('First provider delivery fails');
         $outputs->value[] = $value;
     });
     $groups = $jobs->groups();
     $id = await $groups->dispatch(
-        Lara\JobGroupMode::BATCH,
+        Hacklar\JobGroupMode::BATCH,
         vec[
             shape('name' => 'batch-retry-item', 'payload' => 'untouched'),
             shape('name' => 'batch-retry-item', 'payload' => 'retry'),
@@ -534,7 +539,7 @@ async function durable_batch_retry_contract(
     for ($i = 0; $i < 2; $i++) {
         try {
             invariant(await $jobs->workOne(), 'Each batch member is delivered');
-        } catch (Lara\FailJob $_) {
+        } catch (Hacklar\FailJob $_) {
             $rejections++;
         }
     }
@@ -564,7 +569,7 @@ async function durable_batch_retry_contract(
 }
 
 async function durable_group_member_policy_contract(
-    Lara\JobQueue $jobs,
+    Hacklar\JobQueue $jobs,
 ): Awaitable<void> {
     $visits = new \HH\Lib\Ref<dict<string, vec<(string, int)>>>(dict[]);
     $failures = new \HH\Lib\Ref<vec<(string, int, string)>>(vec[]);
@@ -583,7 +588,7 @@ async function durable_group_member_policy_contract(
             if ($payload === 'fails')
                 throw new \DomainException('Expected limited job failure');
             if ($payload === 'releases') {
-                if ($attempt->number < 4) throw new Lara\ReleaseJob(0);
+                if ($attempt->number < 4) throw new Hacklar\ReleaseJob(0);
                 $attempt->addToBatch(
                     vec[shape(
                         'name' => 'group-policy-item',
@@ -604,7 +609,7 @@ async function durable_group_member_policy_contract(
     );
     $groups = $jobs->groups();
     $id = await $groups->dispatch(
-        Lara\JobGroupMode::BATCH,
+        Hacklar\JobGroupMode::BATCH,
         vec[
             shape('name' => 'group-policy-item', 'payload' => 'releases'),
             shape('name' => 'group-policy-item', 'payload' => 'fails'),
@@ -654,7 +659,7 @@ async function durable_group_member_policy_contract(
 
 async function retry_delivery_contract(
     \Illuminate\Database\Connection $db,
-    Lara\JobQueue $queue,
+    Hacklar\JobQueue $queue,
 ): Awaitable<void> {
     $runs = new \HH\Lib\Ref(0);
     $effects = new \HH\Lib\Ref(0);
@@ -680,12 +685,12 @@ async function retry_delivery_contract(
         return $checkpoint.' '.$work;
     });
     $id = await $queue->startWorkflow('retry-delivery', 'retained input', null);
-    await expect_job_failure<Lara\PermanentStepFailure>($queue);
+    await expect_job_failure<Hacklar\PermanentStepFailure>($queue);
     invariant(
         ($runs->value === 1 && $effects->value === 1),
         'Initial delivery failed after checkpoint',
     );
-    $failed = await Lara\WorkflowRuns::show($db, $id);
+    $failed = await Hacklar\WorkflowRuns::show($db, $id);
     invariant(
         ($failed['state'] ?? null) === 'failed',
         'Workflow failure is immediately terminal',
@@ -700,11 +705,11 @@ async function retry_delivery_contract(
         await $queue->workOne(),
         'The fresh delivery continues the failed workflow',
     );
-    $done = await Lara\WorkflowRuns::show($db, $id);
+    $done = await Hacklar\WorkflowRuns::show($db, $id);
     invariant(
         ($done['state'] ?? null) === 'completed' &&
             ($done['output'] ?? null) === 'saved resumed' &&
-            Lara\Value::integer($done['retry_count'] ?? 0) === 1 &&
+            Hacklar\Value::integer($done['retry_count'] ?? 0) === 1 &&
             $runs->value === 2 &&
             $effects->value === 1,
         'Retry preserves completed steps and metadata: %s, runs %d, effects %d',
@@ -715,7 +720,7 @@ async function retry_delivery_contract(
 }
 
 async function retry_policy_transport_contract(
-    Lara\JobQueue $queue,
+    Hacklar\JobQueue $queue,
 ): Awaitable<void> {
     $attempts = new \HH\Lib\Ref(vec[]);
     $terminal = new \HH\Lib\Ref(0);
@@ -727,7 +732,7 @@ async function retry_policy_transport_contract(
                 'Provider preserves payload',
             );
             $attempts->value[] = $attempt->number;
-            if ($attempt->number === 1) throw new Lara\ReleaseJob(0);
+            if ($attempt->number === 1) throw new Hacklar\ReleaseJob(0);
             throw new \DomainException('retry until fourth delivery');
         },
         $_ ==> shape('tries' => 4, 'backoff' => vec[0]),

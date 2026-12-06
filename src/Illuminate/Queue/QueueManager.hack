@@ -2,8 +2,8 @@ namespace Illuminate\Queue;
 
 use namespace HH\Lib\{C, Regex};
 final class QueueManager {
-    private dict<string, (?\Lara\QueueTransportFactory, ?string)> $connections =
-        dict[
+    private dict<string, (?\Hacklar\QueueTransportFactory, ?string)>
+        $connections = dict[
             'database' => tuple(null, null),
             'sync' => tuple(null, null),
             'discard' => tuple(null, null),
@@ -15,7 +15,7 @@ final class QueueManager {
 
     public function add(
         string $name,
-        \Lara\QueueTransportFactory $connect,
+        \Hacklar\QueueTransportFactory $connect,
         ?string $defaultQueue = null,
     ): void {
         self::validateName($name);
@@ -66,7 +66,7 @@ final class QueueManager {
         ?string $connection = null,
         ?string $queue = null,
         bool $shortPoll = false,
-    ): ?\Lara\QueueTransport {
+    ): ?\Hacklar\QueueTransport {
         list($name, $lane) = $this->select($connection, $queue);
         $factory = $this->connections[$name][0];
         $transport = $factory is null ? null : $factory($db, $lane, $shortPoll);

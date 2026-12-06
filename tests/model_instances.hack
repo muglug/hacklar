@@ -1,8 +1,8 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace App\Models;
 use namespace HH\Lib\C;
-use namespace Lara;
+use namespace Hacklar;
 
 final class ObservedUser extends Models\Users {
     public vec<string> $events = vec[];
@@ -13,7 +13,7 @@ final class ObservedUser extends Models\Users {
     protected async function fireModelEvent(
         string $event,
         bool $halt = true,
-    ): Awaitable<Lara\EventDecision> {
+    ): Awaitable<Hacklar\EventDecision> {
         $this->events[] = $event;
         if ($event === 'updating' && $this->restoreNameOnUpdate)
             $this->setAttribute(
@@ -21,8 +21,8 @@ final class ObservedUser extends Models\Users {
                 ($this->getRawOriginal()['name'] ?? null) as string,
             );
         return $halt && $this->veto === $event
-            ? Lara\EventDecision::veto()
-            : Lara\EventDecision::allow();
+            ? Hacklar\EventDecision::veto()
+            : Hacklar\EventDecision::allow();
     }
 }
 
@@ -36,7 +36,7 @@ final class VisibleUser extends Models\Users {
     const vec<string> VISIBLE = vec['id', 'name', 'email'];
 }
 
-function model_attribute_visibility(\Lara\Executor $db): void {
+function model_attribute_visibility(\Hacklar\Executor $db): void {
     $user = new VisibleUser($db);
     $user->setRawAttributes(
         dict[
@@ -96,7 +96,7 @@ function edit_model_clone(SnapshotUser $model): SnapshotUser {
 
 function inspect_model_state(
     readonly Models\Users $model,
-)[]: dict<string, Lara\Scalar> {
+)[]: dict<string, Hacklar\Scalar> {
     return $model->getRawOriginal();
 }
 
@@ -122,13 +122,13 @@ async function model_instance_tests(): Awaitable<void> {
     );
     try {
         model_attribute_visibility($db);
-        await $db->execute(Lara\Sql::raw(
+        await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, name VARCHAR(120) NOT NULL, email VARCHAR(255) NOT NULL, bio TEXT, score INTEGER NOT NULL DEFAULT 0)',
         ));
-        await $db->execute(Lara\Sql::raw(
+        await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE posts (id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, rating DOUBLE, metadata TEXT)',
         ));
-        await $db->execute(Lara\Sql::raw(
+        await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE notes (id BIGINT PRIMARY KEY, body TEXT NOT NULL, subject_type VARCHAR(40), subject_id BIGINT)',
         ));
         $post = await Models\Posts::create($db, shape(
@@ -228,7 +228,7 @@ async function model_instance_tests(): Awaitable<void> {
             'Typed setters track changed values and ignore equivalent values',
         );
         await $db->execute(
-            Lara\Sql::raw('UPDATE users SET score = 17 WHERE id = 1'),
+            Hacklar\Sql::raw('UPDATE users SET score = 17 WHERE id = 1'),
         );
         invariant(
             await $user->save() &&
@@ -442,17 +442,17 @@ async function model_instance_tests(): Awaitable<void> {
                 $missing is null,
             'Instance delete runs its lifecycle and marks the model as absent',
         );
-        if ($db->dialect() === Lara\Dialect::SQLITE) {
+        if ($db->dialect() === Hacklar\Dialect::SQLITE) {
             $replica =
                 await \Illuminate\Database\Connectors\SQLiteConnector::connect(
                     ':memory:',
                 );
             try {
-                await $replica->execute(Lara\Sql::raw(
+                await $replica->execute(Hacklar\Sql::raw(
                     'CREATE TABLE users (id BIGINT PRIMARY KEY, name TEXT, email TEXT, bio TEXT, score INTEGER)',
                 ));
                 $connections =
-                    new Lara\ReadWriteConnection($db, $replica, false);
+                    new Hacklar\ReadWriteConnection($db, $replica, false);
                 $written = await Models\Users::create($connections, shape(
                     'id' => 5,
                     'name' => 'Primary',

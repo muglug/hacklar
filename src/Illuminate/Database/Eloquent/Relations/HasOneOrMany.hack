@@ -1,7 +1,7 @@
 namespace Illuminate\Database\Eloquent\Relations;
 
 use type Illuminate\Database\Eloquent\Builder;
-use type Lara\{Column, Comparison, Sql};
+use type Hacklar\{Column, Comparison, Sql};
 
 abstract class HasOneOrMany<
     TFields,

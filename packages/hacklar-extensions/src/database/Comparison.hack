@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 enum Comparison: string {
     EQ = '=';
     NE = '<>';

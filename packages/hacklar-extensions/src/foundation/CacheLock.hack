@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\SecureRandom;
-case type LockBackend = \Illuminate\Database\Connection | \Lara\Redis;
+case type LockBackend = \Illuminate\Database\Connection | \Hacklar\Redis;

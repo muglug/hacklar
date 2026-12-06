@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 type QueueJob = shape(
     'id' => string,
     'name' => string,
@@ -41,17 +41,21 @@ final class QueueOutbox {
     public function route(): string {
         return $this->table.':'.($this->scope ?? $this->queue);
     }
-    private function partition(): \Lara\Sql {
+    private function partition(): \Hacklar\Sql {
         return $this->scope is null
-            ? \Lara\Sql::compare(
+            ? \Hacklar\Sql::compare(
                 'queue_name',
-                \Lara\Comparison::EQ,
+                \Hacklar\Comparison::EQ,
                 $this->queue,
             )
-            : \Lara\Sql::compare('scope', \Lara\Comparison::EQ, $this->scope);
+            : \Hacklar\Sql::compare(
+                'scope',
+                \Hacklar\Comparison::EQ,
+                $this->scope,
+            );
     }
     public function put(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $id,
         string $name,
         string $payload,
@@ -67,8 +71,8 @@ final class QueueOutbox {
         ]);
     }
     public async function putMany(
-        \Lara\Executor $db,
-        vec<\Lara\QueueMessage> $messages,
+        \Hacklar\Executor $db,
+        vec<\Hacklar\QueueMessage> $messages,
     ): Awaitable<void> {
         foreach (\HH\Lib\Vec\chunk($messages, 100) as $batch) {
             $rows = vec[];
@@ -89,96 +93,99 @@ final class QueueOutbox {
                 } else $row['queue_name'] = $this->queue;
                 $rows[] = $row;
             }
-            await \Lara\Writes::insert($db, $this->table, $rows);
+            await \Hacklar\Writes::insert($db, $this->table, $rows);
         }
     }
 
     public async function staged(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $id,
     ): Awaitable<bool> {
-        $query = \Lara\Sql::raw('SELECT id FROM ')
-            ->then(\Lara\Sql::identifier($this->table))
-            ->then(\Lara\Sql::raw(' WHERE id = '))
-            ->then(\Lara\Sql::value($id));
+        $query = \Hacklar\Sql::raw('SELECT id FROM ')
+            ->then(\Hacklar\Sql::identifier($this->table))
+            ->then(\Hacklar\Sql::raw(' WHERE id = '))
+            ->then(\Hacklar\Sql::value($id));
         $query =
-            $query->then(\Lara\Sql::raw(' AND '))->then($this->partition());
+            $query->then(\Hacklar\Sql::raw(' AND '))->then($this->partition());
         return (await $db->execute($query))['rows'] !== vec[];
     }
 
-    public async function clear(\Lara\Executor $db): Awaitable<int> {
-        $query = \Lara\Sql::raw('DELETE FROM ')
-            ->then(\Lara\Sql::identifier($this->table))
-            ->then(\Lara\Sql::raw(' WHERE attempts = 0 AND '))
+    public async function clear(\Hacklar\Executor $db): Awaitable<int> {
+        $query = \Hacklar\Sql::raw('DELETE FROM ')
+            ->then(\Hacklar\Sql::identifier($this->table))
+            ->then(\Hacklar\Sql::raw(' WHERE attempts = 0 AND '))
             ->then($this->partition());
         return (await $db->execute($query))['affected'];
     }
 
     public async function forgetFailed(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $id,
     ): Awaitable<void> {
-        await \Lara\QueueTransport::removeFailed(
+        await \Hacklar\QueueTransport::removeFailed(
             $db,
             $this->table,
             $id,
             \time(),
             $this->partition(),
-            \Lara\Sql::raw('attempts >= 3 AND available <= '),
+            \Hacklar\Sql::raw('attempts >= 3 AND available <= '),
         );
     }
 
     public async function counts(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         int $now,
     ): Awaitable<(int, int)> {
-        $query = \Lara\Sql::raw(
+        $query = \Hacklar\Sql::raw(
             'SELECT COUNT(*) AS total, SUM(CASE WHEN available <= ',
         )
-            ->then(\Lara\Sql::value($now))
-            ->then(\Lara\Sql::raw(' THEN 1 ELSE 0 END) AS ready FROM '))
-            ->then(\Lara\Sql::identifier($this->table))
-            ->then(\Lara\Sql::raw(' WHERE attempts = 0 AND '))
+            ->then(\Hacklar\Sql::value($now))
+            ->then(\Hacklar\Sql::raw(' THEN 1 ELSE 0 END) AS ready FROM '))
+            ->then(\Hacklar\Sql::identifier($this->table))
+            ->then(\Hacklar\Sql::raw(' WHERE attempts = 0 AND '))
             ->then($this->partition());
         $row = (await $db->execute($query))['rows'][0] ?? null;
-        $ready = \Lara\Value::integer($row['ready'] ?? 0);
-        return tuple($ready, \Lara\Value::integer($row['total'] ?? 0) - $ready);
+        $ready = \Hacklar\Value::integer($row['ready'] ?? 0);
+        return
+            tuple($ready, \Hacklar\Value::integer($row['total'] ?? 0) - $ready);
     }
 
     public async function relay(
         \Illuminate\Database\Connection $db,
-        \Lara\QueueTransport $transport,
+        \Hacklar\QueueTransport $transport,
     ): Awaitable<void> {
         $lease = await $db->transaction(
             async $tx ==> {
                 $scope = $this->scope;
-                $table = \Lara\Sql::identifier($this->table);
-                $query = \Lara\Sql::raw('SELECT * FROM ')->then($table)
+                $table = \Hacklar\Sql::identifier($this->table);
+                $query = \Hacklar\Sql::raw('SELECT * FROM ')->then($table)
                     ->then(
-                        \Lara\Sql::raw(' WHERE attempts = 0 AND available <= '),
+                        \Hacklar\Sql::raw(
+                            ' WHERE attempts = 0 AND available <= ',
+                        ),
                     )
-                    ->then(\Lara\Sql::value(\time()));
-                $query = $query->then(\Lara\Sql::raw(' AND '))
+                    ->then(\Hacklar\Sql::value(\time()));
+                $query = $query->then(\Hacklar\Sql::raw(' AND '))
                     ->then($this->partition());
                 $query = $query->then(
-                    \Lara\Sql::raw(' ORDER BY available, id LIMIT 1'),
+                    \Hacklar\Sql::raw(' ORDER BY available, id LIMIT 1'),
                 );
-                if ($tx->dialect() === \Lara\Dialect::MYSQL)
-                    $query = $query->then(\Lara\Sql::raw(' FOR UPDATE'));
+                if ($tx->dialect() === \Hacklar\Dialect::MYSQL)
+                    $query = $query->then(\Hacklar\Sql::raw(' FOR UPDATE'));
                 $row = (await $tx->execute($query))['rows'][0] ?? null;
                 if ($row is null) return null;
                 $id = ($row['id'] ?? null) as string;
                 $now = \time();
                 $until = $now + 60;
-                $queuedAt = \Lara\Value::integer($row['queued_at'] ?? $now);
+                $queuedAt = \Hacklar\Value::integer($row['queued_at'] ?? $now);
                 await $tx->execute(
-                    \Lara\Sql::raw('UPDATE ')->then($table)
-                        ->then(\Lara\Sql::raw(' SET available = '))
-                        ->then(\Lara\Sql::value($until))
-                        ->then(\Lara\Sql::raw(', queued_at = '))
-                        ->then(\Lara\Sql::value($queuedAt))
-                        ->then(\Lara\Sql::raw(' WHERE id = '))
-                        ->then(\Lara\Sql::value($id)),
+                    \Hacklar\Sql::raw('UPDATE ')->then($table)
+                        ->then(\Hacklar\Sql::raw(' SET available = '))
+                        ->then(\Hacklar\Sql::value($until))
+                        ->then(\Hacklar\Sql::raw(', queued_at = '))
+                        ->then(\Hacklar\Sql::value($queuedAt))
+                        ->then(\Hacklar\Sql::raw(' WHERE id = '))
+                        ->then(\Hacklar\Sql::value($id)),
                 );
                 $payload = ($row['payload'] ?? null) as string;
                 if ($scope is nonnull)
@@ -186,7 +193,7 @@ final class QueueOutbox {
                 return shape(
                     'queued_at' => $queuedAt,
                     'offset' =>
-                        \Lara\Value::integer($row['offset_attempts'] ?? 0),
+                        \Hacklar\Value::integer($row['offset_attempts'] ?? 0),
                     'id' => $id,
                     'name' => ($row['name'] ?? null) as string,
                     'payload' => $payload,
@@ -194,7 +201,7 @@ final class QueueOutbox {
                 );
             },
             1,
-            $db->dialect() === \Lara\Dialect::SQLITE,
+            $db->dialect() === \Hacklar\Dialect::SQLITE,
         );
         if ($lease is null) return;
         await $transport->publishMessage(shape(
@@ -206,19 +213,19 @@ final class QueueOutbox {
             'offset' => $lease['offset'],
         ));
         await $db->execute(
-            \Lara\Sql::raw('DELETE FROM ')
-                ->then(\Lara\Sql::identifier($this->table))
-                ->then(\Lara\Sql::raw(' WHERE attempts = 0 AND id = '))
-                ->then(\Lara\Sql::value($lease['id']))
-                ->then(\Lara\Sql::raw(' AND available = '))
-                ->then(\Lara\Sql::value($lease['until'])),
+            \Hacklar\Sql::raw('DELETE FROM ')
+                ->then(\Hacklar\Sql::identifier($this->table))
+                ->then(\Hacklar\Sql::raw(' WHERE attempts = 0 AND id = '))
+                ->then(\Hacklar\Sql::value($lease['id']))
+                ->then(\Hacklar\Sql::raw(' AND available = '))
+                ->then(\Hacklar\Sql::value($lease['until'])),
         );
 
     }
 }
 
 abstract class QueueTransport {
-    abstract public function outbox(): \Lara\QueueOutbox;
+    abstract public function outbox(): \Hacklar\QueueOutbox;
     abstract public function publish(
         string $id,
         string $name,
@@ -226,7 +233,7 @@ abstract class QueueTransport {
         int $at,
     ): Awaitable<void>;
     public async function publishMessage(
-        \Lara\QueueMessage $message,
+        \Hacklar\QueueMessage $message,
     ): Awaitable<void> {
         await $this->publish(
             $message['id'],
@@ -236,31 +243,31 @@ abstract class QueueTransport {
         );
     }
     public async function publishMany(
-        vec<\Lara\QueueMessage> $messages,
+        vec<\Hacklar\QueueMessage> $messages,
     ): Awaitable<void> {
         foreach ($messages as $message)
             await $this->publishMessage($message);
     }
-    abstract public function claim(): Awaitable<?\Lara\QueueJob>;
+    abstract public function claim(): Awaitable<?\Hacklar\QueueJob>;
     abstract public function finish(
-        \Lara\QueueJob $job,
+        \Hacklar\QueueJob $job,
         ?int $resumeAt,
     ): Awaitable<void>;
     public function retryAfter(): int {
         return 60;
     }
     public async function hold(
-        \Lara\QueueJob $_job,
+        \Hacklar\QueueJob $_job,
         int $_seconds,
     ): Awaitable<void> {}
     public async function postpone(
-        \Lara\QueueJob $job,
+        \Hacklar\QueueJob $job,
         int $at,
     ): Awaitable<void> {
         await $this->finish($job, $at);
     }
     public async function reject(
-        \Lara\QueueJob $_job,
+        \Hacklar\QueueJob $_job,
         ?\Throwable $_failure = null,
     ): Awaitable<void> {}
     public async function forgetFailed(
@@ -272,22 +279,22 @@ abstract class QueueTransport {
         );
     }
     public static async function removeFailed(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         string $table,
         ?string $id,
         int $before,
-        \Lara\Sql $partition,
-        \Lara\Sql $failed,
+        \Hacklar\Sql $partition,
+        \Hacklar\Sql $failed,
     ): Awaitable<int> {
-        $sql = \Lara\Sql::raw('DELETE FROM ')
-            ->then(\Lara\Sql::identifier($table))
-            ->then(\Lara\Sql::raw(' WHERE '))
+        $sql = \Hacklar\Sql::raw('DELETE FROM ')
+            ->then(\Hacklar\Sql::identifier($table))
+            ->then(\Hacklar\Sql::raw(' WHERE '))
             ->then($failed)
-            ->then(\Lara\Sql::value($before));
+            ->then(\Hacklar\Sql::value($before));
         if ($id is nonnull)
-            $sql = $sql->then(\Lara\Sql::raw(' AND id = '))
-                ->then(\Lara\Sql::value($id));
-        $sql = $sql->then(\Lara\Sql::raw(' AND '))->then($partition);
+            $sql = $sql->then(\Hacklar\Sql::raw(' AND id = '))
+                ->then(\Hacklar\Sql::value($id));
+        $sql = $sql->then(\Hacklar\Sql::raw(' AND '))->then($partition);
         return (await $db->execute($sql))['affected'];
     }
     public async function clear(): Awaitable<?int> {
@@ -296,7 +303,7 @@ abstract class QueueTransport {
         );
     }
 
-    abstract public function status(): Awaitable<\Lara\QueueStatus>;
-    abstract public function failed(): Awaitable<vec<\Lara\RawRow>>;
+    abstract public function status(): Awaitable<\Hacklar\QueueStatus>;
+    abstract public function failed(): Awaitable<vec<\Hacklar\RawRow>>;
     abstract public function retry(string $id): Awaitable<bool>;
 }

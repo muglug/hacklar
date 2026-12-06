@@ -1,10 +1,10 @@
 namespace App\Migrations;
 
-use namespace Lara;
+use namespace Hacklar;
 
-function m_042_job_group_delivery(Lara\Dialect $_dialect): vec<Lara\Sql> {
+function m_042_job_group_delivery(Hacklar\Dialect $_dialect): vec<Hacklar\Sql> {
     return vec[
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'ALTER TABLE lara_job_items ADD COLUMN active_delivery CHAR(48)',
         ),
     ];

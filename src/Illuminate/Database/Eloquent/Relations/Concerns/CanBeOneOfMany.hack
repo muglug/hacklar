@@ -3,7 +3,7 @@ namespace Illuminate\Database\Eloquent\Relations\Concerns;
 use type HH\EnumClass\Label;
 use type Illuminate\Database\Eloquent\{Builder, OneOfManyAggregate};
 use type Illuminate\Database\Eloquent\Relations\HasOneOrMany;
-use type Lara\{Column, Direction, Scalar};
+use type Hacklar\{Column, Direction, Scalar};
 
 trait CanBeOneOfMany<
     TFields,

@@ -1,27 +1,29 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\C;
 // Raw execute() is always sent to the primary. Builders identify SELECTs at the
 // point of construction, including reads that use CTEs or provider functions.
 final class ReadWriteConnection
     implements
-        \Lara\ReadExecutor,
-        \Lara\SavepointExecutor,
-        \Lara\TransactionAwareExecutor {
+        \Hacklar\ReadExecutor,
+        \Hacklar\SavepointExecutor,
+        \Hacklar\TransactionAwareExecutor {
     private bool $wrote = false;
     public function __construct(
         private \Illuminate\Database\Connection $writer,
         private ?\Illuminate\Database\Connection $reader,
         private bool $sticky,
     ) {}
-    public function dialect(): \Lara\Dialect {
+    public function dialect(): \Hacklar\Dialect {
         return $this->writer->dialect();
     }
-    public function execute(\Lara\Sql $sql): Awaitable<\Lara\QueryResult> {
+    public function execute(
+        \Hacklar\Sql $sql,
+    ): Awaitable<\Hacklar\QueryResult> {
         $this->wrote = true;
         return $this->writer->execute($sql);
     }
-    public function select(\Lara\Sql $sql): Awaitable<\Lara\QueryResult> {
+    public function select(\Hacklar\Sql $sql): Awaitable<\Hacklar\QueryResult> {
         $reader = $this->sticky && $this->wrote
             ? $this->writer
             : ($this->reader ?? $this->writer);
@@ -38,7 +40,7 @@ final class ReadWriteConnection
     }
 
     public function transaction<T>(
-        (function(\Lara\Transaction): Awaitable<T>) $work,
+        (function(\Hacklar\Transaction): Awaitable<T>) $work,
         int $attempts = 1,
         bool $immediate = false,
     ): Awaitable<T> {
@@ -46,15 +48,16 @@ final class ReadWriteConnection
         return $this->writer->transaction($work, $attempts, $immediate);
     }
     public static function read(
-        \Lara\Executor $db,
-        \Lara\Sql $sql,
+        \Hacklar\Executor $db,
+        \Hacklar\Sql $sql,
         bool $useWritePdo = false,
-    ): Awaitable<\Lara\QueryResult> {
+    ): Awaitable<\Hacklar\QueryResult> {
         if ($useWritePdo) {
             if ($db is ReadWriteConnection) return $db->writer->execute($sql);
             return $db->execute($sql);
         }
-        return
-            $db is \Lara\ReadExecutor ? $db->select($sql) : $db->execute($sql);
+        return $db is \Hacklar\ReadExecutor
+            ? $db->select($sql)
+            : $db->execute($sql);
     }
 }

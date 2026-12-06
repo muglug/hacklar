@@ -1,4 +1,4 @@
-namespace Lara\Testing;
+namespace Hacklar\Testing;
 
 use namespace HH\Lib\{IO, Str};
 use type Illuminate\Console\Application as ConsoleApplication;
@@ -12,7 +12,7 @@ final class ConsoleCommand {
         ConsoleRunner $console,
         vec<string> $arguments,
         ?string $input = null,
-    ): Awaitable<\Lara\Testing\ConsoleResult> {
+    ): Awaitable<\Hacklar\Testing\ConsoleResult> {
         $output = new IO\MemoryHandle();
         $errors = new IO\MemoryHandle();
         $io = \Illuminate\Console\OutputStyle::scripted(
@@ -26,7 +26,7 @@ final class ConsoleCommand {
             : $console;
         $code = await $kernel->handle($arguments, $io);
         await $kernel->terminate($arguments, $code);
-        return new \Lara\Testing\ConsoleResult(
+        return new \Hacklar\Testing\ConsoleResult(
             $code,
             $output->getBuffer(),
             $errors->getBuffer(),

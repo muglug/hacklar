@@ -1,41 +1,41 @@
 namespace App;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace App\Models;
 
 type WorkflowStoreSelection = shape(
     'name' => string,
     ?'database' => \Illuminate\Database\Connection,
-    ?'driver' => Lara\WorkflowDriver,
-    ?'connections' => \Lara\QueueConnections,
+    ?'driver' => Hacklar\WorkflowDriver,
+    ?'connections' => \Hacklar\QueueConnections,
 );
 
-function cacheTable(): Lara\Sql {
-    return Lara\Sql::raw(
+function cacheTable(): Hacklar\Sql {
+    return Hacklar\Sql::raw(
         'CREATE TABLE IF NOT EXISTS lara_cache (id CHAR(64) PRIMARY KEY, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
     );
 }
 
-function checkpointTable(): Lara\Sql {
-    return Lara\Sql::raw(
+function checkpointTable(): Hacklar\Sql {
+    return Hacklar\Sql::raw(
         'CREATE TABLE IF NOT EXISTS lara_checkpoints (id CHAR(64) PRIMARY KEY, result TEXT)',
     );
 }
 
-function lockTable(): Lara\Sql {
-    return Lara\Sql::raw(
+function lockTable(): Hacklar\Sql {
+    return Hacklar\Sql::raw(
         'CREATE TABLE IF NOT EXISTS lara_locks (id CHAR(64) PRIMARY KEY, owner CHAR(48), expires BIGINT NOT NULL)',
     );
 }
 
 function migrations(
-    Lara\Dialect $dialect = Lara\Dialect::SQLITE,
-): vec<Lara\Migration> {
+    Hacklar\Dialect $dialect = Hacklar\Dialect::SQLITE,
+): vec<Hacklar\Migration> {
     return \HH\Lib\Vec\concat(
         vec[
             shape(
                 'id' => '001_create_users',
-                'statements' => vec[Lara\Sql::raw(
+                'statements' => vec[Hacklar\Sql::raw(
                     'CREATE TABLE IF NOT EXISTS users (
       id BIGINT NOT NULL PRIMARY KEY, name VARCHAR(120) NOT NULL,
       email VARCHAR(255) NOT NULL UNIQUE, bio TEXT, score INTEGER NOT NULL DEFAULT 0
@@ -44,7 +44,7 @@ function migrations(
             ),
             shape(
                 'id' => '002_create_posts',
-                'statements' => vec[Lara\Sql::raw(
+                'statements' => vec[Hacklar\Sql::raw(
                     'CREATE TABLE IF NOT EXISTS posts (
       id BIGINT NOT NULL PRIMARY KEY, user_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL,
       rating DOUBLE, FOREIGN KEY (user_id) REFERENCES users(id)
@@ -55,7 +55,7 @@ function migrations(
                 'id' => '003_runtime',
                 'statements' => vec[
                     cacheTable(),
-                    Lara\Sql::raw(
+                    Hacklar\Sql::raw(
                         'CREATE TABLE IF NOT EXISTS lara_jobs (id CHAR(48) PRIMARY KEY, name VARCHAR(160) NOT NULL, payload TEXT NOT NULL, available BIGINT NOT NULL, attempts INTEGER NOT NULL)',
                     ),
                 ],
@@ -63,18 +63,18 @@ function migrations(
             shape(
                 'id' => '004_broadcasts',
                 'statements' => vec[
-                    $dialect === Lara\Dialect::MYSQL
-                        ? Lara\Sql::raw(
+                    $dialect === Hacklar\Dialect::MYSQL
+                        ? Hacklar\Sql::raw(
                             'CREATE TABLE IF NOT EXISTS lara_broadcasts (id BIGINT PRIMARY KEY AUTO_INCREMENT, channel VARCHAR(190) NOT NULL, message TEXT NOT NULL, INDEX(channel,id))',
                         )
-                        : Lara\Sql::raw(
+                        : Hacklar\Sql::raw(
                             'CREATE TABLE IF NOT EXISTS lara_broadcasts (id INTEGER PRIMARY KEY, channel VARCHAR(190) NOT NULL, message TEXT NOT NULL)',
                         ),
                 ],
             ),
             shape(
                 'id' => '005_limits',
-                'statements' => vec[Lara\Sql::raw(
+                'statements' => vec[Hacklar\Sql::raw(
                     'CREATE TABLE IF NOT EXISTS lara_limits (id CHAR(64) PRIMARY KEY, window_start BIGINT NOT NULL, hits BIGINT NOT NULL)',
                 )],
             ),
@@ -82,24 +82,24 @@ function migrations(
                 'id' => '006_work',
                 'statements' => vec[
                     checkpointTable(),
-                    Lara\Sql::raw(
+                    Hacklar\Sql::raw(
                         'CREATE TABLE IF NOT EXISTS lara_schedule (id CHAR(64) PRIMARY KEY, last_slot BIGINT NOT NULL)',
                     ),
                 ],
             ),
             shape(
                 'id' => '007_follows',
-                'statements' => vec[Lara\Sql::raw(
+                'statements' => vec[Hacklar\Sql::raw(
                     'CREATE TABLE IF NOT EXISTS follows (follower_id BIGINT NOT NULL, followed_id BIGINT NOT NULL, PRIMARY KEY (follower_id, followed_id), FOREIGN KEY (follower_id) REFERENCES users(id), FOREIGN KEY (followed_id) REFERENCES users(id))',
                 )],
             ),
             shape(
                 'id' => '008_accounts',
                 'statements' => vec[
-                    Lara\Sql::raw(
+                    Hacklar\Sql::raw(
                         'CREATE TABLE IF NOT EXISTS lara_accounts (id CHAR(64) PRIMARY KEY, password_hash VARCHAR(255), token_hash CHAR(64), expires BIGINT)',
                     ),
-                    Lara\Sql::raw(
+                    Hacklar\Sql::raw(
                         'CREATE TABLE IF NOT EXISTS lara_sessions (id CHAR(64) PRIMARY KEY, identity_hash CHAR(64) NOT NULL, principal TEXT NOT NULL, csrf CHAR(64) NOT NULL, expires BIGINT NOT NULL)',
                     ),
                 ],
@@ -107,7 +107,7 @@ function migrations(
             shape(
                 'id' => '009_features_locks',
                 'statements' => vec[
-                    Lara\Sql::raw(
+                    Hacklar\Sql::raw(
                         'CREATE TABLE IF NOT EXISTS lara_features (id CHAR(64) PRIMARY KEY, enabled INTEGER NOT NULL)',
                     ),
                     lockTable(),
@@ -115,7 +115,7 @@ function migrations(
             ),
             shape(
                 'id' => '010_oauth',
-                'statements' => vec[Lara\Sql::raw(
+                'statements' => vec[Hacklar\Sql::raw(
                     'CREATE TABLE IF NOT EXISTS lara_oauth_states (id CHAR(64) PRIMARY KEY, verifier CHAR(64) NOT NULL, expires BIGINT NOT NULL)',
                 )],
             ),
@@ -125,7 +125,7 @@ function migrations(
     );
 }
 
-function workflowMigrations(Lara\Dialect $dialect): vec<Lara\Migration> {
+function workflowMigrations(Hacklar\Dialect $dialect): vec<Hacklar\Migration> {
     $migrations = vec[shape(
         'id' => 'workflow_runtime',
         'statements' => vec[cacheTable(), checkpointTable(), lockTable()],
@@ -162,7 +162,10 @@ function setting(string $name, string $fallback): string {
     return \Illuminate\Support\Env::get($name, $fallback);
 }
 
-function redis(?string $prefix = null, string $name = 'default'): Lara\Redis {
+function redis(
+    ?string $prefix = null,
+    string $name = 'default',
+): Hacklar\Redis {
     invariant(
         $name === 'default' || $name === 'cache',
         'Unknown example Redis connection',
@@ -186,10 +189,10 @@ function redis(?string $prefix = null, string $name = 'default'): Lara\Redis {
             \HH\Lib\Str\split($cluster, ','),
             $seed ==> \HH\Lib\Str\trim($seed),
         );
-        return Lara\Redis::cluster($seeds, $prefix);
+        return Hacklar\Redis::cluster($seeds, $prefix);
     }
-    if ($url !== '') return Lara\Redis::fromUrl($url, $database, $prefix);
-    return new Lara\Redis(
+    if ($url !== '') return Hacklar\Redis::fromUrl($url, $database, $prefix);
+    return new Hacklar\Redis(
         setting('REDIS_HOST', '127.0.0.1'),
         \Illuminate\Support\Env::integer('REDIS_PORT', 6379),
         setting('REDIS_PASSWORD', ''),
@@ -249,9 +252,9 @@ async function connect(
 async function workflowStoreIdentity(
     \Illuminate\Database\Connection $db,
 ): Awaitable<string> {
-    if ($db->dialect() === Lara\Dialect::MYSQL) {
+    if ($db->dialect() === Hacklar\Dialect::MYSQL) {
         $rows = (
-            await $db->execute(Lara\Sql::raw(
+            await $db->execute(Hacklar\Sql::raw(
                 'SELECT @@server_uuid AS server_id, DATABASE() AS db_name',
             ))
         )['rows'];
@@ -260,7 +263,9 @@ async function workflowStoreIdentity(
             ':'.
             (($rows[0]['db_name'] ?? null) as string);
     }
-    $rows = (await $db->execute(Lara\Sql::raw('PRAGMA database_list')))['rows'];
+    $rows = (
+        await $db->execute(Hacklar\Sql::raw('PRAGMA database_list'))
+    )['rows'];
     foreach ($rows as $row) {
         if (($row['name'] ?? null) !== 'main') continue;
         $file = ($row['file'] ?? null) as string;
@@ -392,9 +397,9 @@ function application(
     if (
         $endpoint !== '' || \Illuminate\Support\Env::flag('LOG_REQUESTS', false)
     )
-        $builder->withTelemetry(new Lara\Telemetry(
+        $builder->withTelemetry(new Hacklar\Telemetry(
             $logger,
-            new Lara\CurlClient(),
+            new Hacklar\CurlClient(),
             $endpoint,
             setting('OTEL_SERVICE_NAME', 'larahack'),
             (float)setting('TRACE_SAMPLE_RATE', '1'),
@@ -409,7 +414,7 @@ function application(
     if (\Illuminate\Support\Env::flag('ENCRYPT_COOKIES', false)) {
         $except = setting('COOKIE_ENCRYPT_EXCEPT', '');
         $cookies = new \Illuminate\Cookie\Middleware\EncryptCookies(
-            \Lara\EncryptionConfig::configured(),
+            \Hacklar\EncryptionConfig::configured(),
         );
         if ($except !== '')
             $cookies->disableFor(\HH\Lib\Vec\map(
@@ -418,7 +423,7 @@ function application(
             ));
         $builder->withMiddleware(($r, $next) ==> $cookies->handle($r, $next));
     }
-    $rememberLogin = new Lara\RememberLogin($db);
+    $rememberLogin = new Hacklar\RememberLogin($db);
     $builder->withMiddleware(($r, $next) ==> $rememberLogin->handle($r, $next));
     $origins = setting('CORS_ORIGINS', '');
     if ($origins !== '') {
@@ -438,8 +443,8 @@ function application(
         ));
     }
     $builder->withServices($services ==> {
-        $services->singleton<Lara\Clock>(
-            $_ ==> new Lara\Clock(setting('APP_TIMEZONE', 'UTC')),
+        $services->singleton<Hacklar\Clock>(
+            $_ ==> new Hacklar\Clock(setting('APP_TIMEZONE', 'UTC')),
         );
         $services->bind<\Illuminate\Session\FileSessionHandler>($s ==> {
             $configured = setting('SESSION_DIRECTORY', '');
@@ -452,14 +457,14 @@ function application(
                     !\HH\Lib\Str\starts_with($directory, $public.'/'),
                 'SESSION_DIRECTORY must be an existing directory outside the public root',
             );
-            return new \Illuminate\Session\FileSessionHandler($directory, $s->get<Lara\Clock>());
+            return new \Illuminate\Session\FileSessionHandler($directory, $s->get<Hacklar\Clock>());
         });
         $services->singleton<\Illuminate\Session\SessionManager>(
             $s ==> (
                 new \Illuminate\Session\SessionManager(
                     $s,
                     setting('SESSION_DRIVER', 'database'),
-                    $s->get<Lara\Clock>(),
+                    $s->get<Hacklar\Clock>(),
                 )
             )
                 ->extend(
@@ -477,18 +482,18 @@ function application(
                 \Illuminate\Support\Env::integer('SESSION_TTL', 7200),
             ),
         );
-        $services->singleton<\Lara\RateLimiter>($s ==> {
+        $services->singleton<\Hacklar\RateLimiter>($s ==> {
             $driver = setting('RATE_LIMIT_STORE', 'database');
             invariant($driver === 'database' || $driver === 'redis', 'Unknown rate limit store');
-            return new \Lara\RateLimiter($driver === 'redis' ? redis() : $db, $s->get<Lara\Clock>());
+            return new \Hacklar\RateLimiter($driver === 'redis' ? redis() : $db, $s->get<Hacklar\Clock>());
         });
         $services->singleton<\Illuminate\Cache\RateLimiter>(
             $s ==> new \Illuminate\Cache\RateLimiter(
                 $s->get<\Illuminate\Cache\Repository>(),
-                $s->get<Lara\Clock>(),
+                $s->get<Hacklar\Clock>(),
             ),
         );
-        $services->singleton<Lara\ProcessRunner>($_ ==> new \Illuminate\Process\Factory());
+        $services->singleton<Hacklar\ProcessRunner>($_ ==> new \Illuminate\Process\Factory());
         $services->singleton<\Illuminate\Log\Logger>($_ ==> $logger);
         $services->singleton<\Illuminate\Routing\UrlGenerator>($s ==> {
             $previous = setting('APP_PREVIOUS_KEYS', '');
@@ -496,33 +501,33 @@ function application(
                 setting('APP_URL', 'http://localhost:8080'),
                 setting('APP_KEY', ''),
                 $previous === '' ? vec[] : \HH\Lib\Str\split($previous, ','),
-                $s->get<Lara\Clock>(),
+                $s->get<Hacklar\Clock>(),
             );
         });
-        $services->singleton<\Illuminate\Encryption\Encrypter>($_ ==> \Lara\EncryptionConfig::configured());
+        $services->singleton<\Illuminate\Encryption\Encrypter>($_ ==> \Hacklar\EncryptionConfig::configured());
         $services->singleton<\Illuminate\Filesystem\FilesystemManager>($_ ==> storageDisks());
-        $services->singleton<Lara\StorageDisk>($s ==> storageDisk($s->get<\Illuminate\Filesystem\FilesystemManager>()));
-        $services->singleton<Lara\Mailer>($_ ==> mailer());
-        $services->singleton<Lara\MailDelivery>(
-            $s ==> new Lara\MailDelivery(
-                () ==> $s->get<Lara\Mailer>(),
+        $services->singleton<Hacklar\StorageDisk>($s ==> storageDisk($s->get<\Illuminate\Filesystem\FilesystemManager>()));
+        $services->singleton<Hacklar\Mailer>($_ ==> mailer());
+        $services->singleton<Hacklar\MailDelivery>(
+            $s ==> new Hacklar\MailDelivery(
+                () ==> $s->get<Hacklar\Mailer>(),
                 () ==> $s->get<\Illuminate\Filesystem\FilesystemManager>(),
                 () ==> $s->get<\Illuminate\Encryption\Encrypter>(),
             ),
         );
         $services->singleton<\Illuminate\Notifications\ChannelManager>(
             $s ==> notifications(
-                () ==> $s->get<Lara\MailDelivery>(),
+                () ==> $s->get<Hacklar\MailDelivery>(),
                 () ==> $s->get<\Illuminate\Encryption\Encrypter>(),
             ),
         );
-        $services->singleton<\Lara\QueueConnections>(
+        $services->singleton<\Hacklar\QueueConnections>(
             $_ ==> $workflow['connections'] ?? queueConnections(),
         );
         $services->singleton<\Illuminate\Queue\QueueManager>(
-            $s ==> $s->get<\Lara\QueueConnections>()->manager(),
+            $s ==> $s->get<\Hacklar\QueueConnections>()->manager(),
         );
-        $services->singleton<Lara\WorkflowEvents>(
+        $services->singleton<Hacklar\WorkflowEvents>(
             $_ ==> workflowEvents($packages, $logger),
         );
         $openJobs = (
@@ -534,13 +539,13 @@ function application(
             $lane,
             $connection,
             false,
-            $s->get<\Lara\QueueConnections>(),
-            $s->get<\Lara\WorkflowEvents>(),
-            $s->get<\Lara\MailDelivery>(),
+            $s->get<\Hacklar\QueueConnections>(),
+            $s->get<\Hacklar\WorkflowEvents>(),
+            $s->get<\Hacklar\MailDelivery>(),
             $workflow,
             $s->get<\Illuminate\Notifications\ChannelManager>(),
         );
-        $services->singleton<Lara\JobQueue>(
+        $services->singleton<Hacklar\JobQueue>(
             $s ==> $openJobs($s, null, null),
         );
         $resolveJobs = (
@@ -548,7 +553,7 @@ function application(
             ?string $connection,
             ?string $lane,
         ) ==> $connection is null && $lane is null
-            ? $s->get<Lara\JobQueue>()
+            ? $s->get<Hacklar\JobQueue>()
             : $openJobs($s, $connection, $lane);
         $services->singleton<\Illuminate\Bus\Dispatcher>(
             $s ==> new \Illuminate\Bus\Dispatcher(
@@ -561,7 +566,7 @@ function application(
         $services->bind<\Illuminate\Contracts\Bus\QueueingDispatcher>(
             $s ==> $s->get<\Illuminate\Bus\Dispatcher>(),
         );
-        $services->singleton<Lara\EventBroadcasts>($s ==> {
+        $services->singleton<Hacklar\EventBroadcasts>($s ==> {
             $lane = setting('BROADCAST_QUEUE', '');
             $connection = setting('BROADCAST_QUEUE_CONNECTION', '');
             $queue = $resolveJobs(
@@ -569,23 +574,23 @@ function application(
                 $connection === '' ? null : $connection,
                 $lane === '' ? null : $lane,
             );
-            return new Lara\EventBroadcasts(
+            return new Hacklar\EventBroadcasts(
                 $queue,
                 $message ==> publishEventBroadcast($db, $logger, $message),
             );
         });
-        $services->singleton<Lara\BrowserForm>(
-            $_ ==> new Lara\BrowserForm($db, '/app', keyset['id', 'name', 'email']),
+        $services->singleton<Hacklar\BrowserForm>(
+            $_ ==> new Hacklar\BrowserForm($db, '/app', keyset['id', 'name', 'email']),
         );
         $services->singleton<\Illuminate\Redis\RedisManager>($_ ==> redisConnections());
         $services->singleton<\Illuminate\Cache\Repository>($s ==> cache($db, $s->get<\Illuminate\Redis\RedisManager>()));
-        $services->singleton<Lara\BrowserAuth>(
-            $s ==> new Lara\BrowserAuth($s->get<\Illuminate\Database\Connection>()),
+        $services->singleton<Hacklar\BrowserAuth>(
+            $s ==> new Hacklar\BrowserAuth($s->get<\Illuminate\Database\Connection>()),
         );
         $services->singleton<\Illuminate\Auth\SessionGuard<BrowserUser>>($s ==> {
-            $accounts = new Lara\Accounts($s->get<\Illuminate\Database\Connection>());
+            $accounts = new Hacklar\Accounts($s->get<\Illuminate\Database\Connection>());
             return new \Illuminate\Auth\SessionGuard<BrowserUser>(
-                $s->get<Lara\BrowserAuth>(),
+                $s->get<Hacklar\BrowserAuth>(),
                 $identity ==> BrowserUser::find($accounts, $identity),
             );
         });
@@ -594,7 +599,7 @@ function application(
             $s ==> searchableUsers(
                 $db,
                 $connections->connection('default'),
-                () ==> $s->get<Lara\JobQueue>(),
+                () ==> $s->get<Hacklar\JobQueue>(),
             ),
         );
         $services->singleton<\Illuminate\Database\Connection>($_ ==> $db);
@@ -606,7 +611,7 @@ function application(
             $models = $connections->connection('default');
             $routes->get('/users', async $r ==> {
                 $rows = await Models\Users::query(
-                    Lara\TracedExecutor::wrap($models, $r->span),
+                    Hacklar\TracedExecutor::wrap($models, $r->span),
                 )->orderBy(#id)
                     ->limit(100)
                     ->getSummary();
@@ -617,15 +622,15 @@ function application(
                 $id ==> Models\Users::find($models, $id),
                 async ($_, $user) ==> \Illuminate\Http\Response::json($user->toRow()),
             );
-            $form = $services->get<Lara\BrowserForm>();
+            $form = $services->get<Hacklar\BrowserForm>();
             $sessions = $services->get<\Illuminate\Session\Middleware\StartSession>();
             $routes->group(
                 '',
                 '',
                 vec[
-                    (\Illuminate\Http\Request $r, Lara\Handler $next) ==>
+                    (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
                         $sessions->handle($r, $next),
-                    (\Illuminate\Http\Request $r, Lara\Handler $next) ==> $form->submit($r, $next),
+                    (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==> $form->submit($r, $next),
                 ],
                 $routes ==> {
                     $routes->postForm(
@@ -640,7 +645,7 @@ function application(
                                     'text/html',
                                 )
                             )
-                                Lara\Inertia::flash($request, 'notice', 'Person added.');
+                                Hacklar\Inertia::flash($request, 'notice', 'Person added.');
                             return \Illuminate\Http\Response::json($row, 201);
                         },
                     );

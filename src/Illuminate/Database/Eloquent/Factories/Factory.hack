@@ -2,7 +2,10 @@ namespace Illuminate\Database\Eloquent\Factories;
 final class Factory<TInput, TRow> {
     public function __construct(
         private (function(int): TInput) $definition,
-        private (function(\Lara\Transaction, TInput): Awaitable<TRow>) $persist,
+        private (function(
+            \Hacklar\Transaction,
+            TInput,
+        ): Awaitable<TRow>) $persist,
     ) {}
 
     public function state(
@@ -25,7 +28,7 @@ final class Factory<TInput, TRow> {
     }
 
     public async function create(
-        \Lara\Transaction $tx,
+        \Hacklar\Transaction $tx,
         int $count,
         int $first = 1,
     ): Awaitable<vec<TRow>> {

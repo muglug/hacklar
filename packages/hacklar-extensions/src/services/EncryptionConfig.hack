@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{Str, Vec};
 use type \Illuminate\Encryption\Encrypter;
@@ -22,9 +22,9 @@ final class EncryptionConfig {
         return $this->previousKeys;
     }
 
-    public static function configuredCipher(): \Lara\Cipher {
+    public static function configuredCipher(): \Hacklar\Cipher {
         $value = \getenv('APP_CIPHER');
-        return \Lara\Cipher::assert(
+        return \Hacklar\Cipher::assert(
             $value is string ? Str\lowercase($value) : 'aes-256-cbc',
         );
     }

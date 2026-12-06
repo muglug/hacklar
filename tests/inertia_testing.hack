@@ -1,19 +1,19 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\C;
-use namespace Lara;
+use namespace Hacklar;
 use type HH\Lib\Ref;
 
 <<__EntryPoint>>
 async function verify_inertia_testing(): Awaitable<void> {
     $visits = new Ref<vec<dict<string, string>>>(vec[]);
-    $client = await Lara\Testing\Client::create(
+    $client = await Hacklar\Testing\Client::create(
         \App\migrations(),
         $db ==> inertia_testing_application($db, $visits),
     );
     try {
         await $client->actingAs(
-            new Lara\BrowserAuth($client->db),
+            new Hacklar\BrowserAuth($client->db),
             'report reader',
         );
         $path = '/report?q=top%20posts&tag%5B%5D=one&tag%5B%5D=two';
@@ -111,12 +111,12 @@ function inertia_testing_application(
     \Illuminate\Database\Connection $db,
     Ref<vec<dict<string, string>>> $visits,
 ): \Illuminate\Foundation\Application {
-    $auth = new Lara\BrowserAuth($db);
+    $auth = new Hacklar\BrowserAuth($db);
     $sessions = new \Illuminate\Session\Middleware\StartSession(
         new \Illuminate\Session\DatabaseSessionHandler($db),
         60,
     );
-    $inertia = new Lara\Inertia(
+    $inertia = new Hacklar\Inertia(
         __DIR__,
         true,
         null,
@@ -134,16 +134,16 @@ function inertia_testing_application(
                 $visits->value[] = $r->headers;
                 $viewer = await $auth->user($r);
                 if (($r->headers['x-inertia'] ?? '') !== 'true') {
-                    Lara\Inertia::flash(
+                    Hacklar\Inertia::flash(
                         $r,
                         'notice',
                         dict['text' => 'Report saved'],
                     );
                 }
                 return await $inertia->page($r, 'Reports/Index', dict[
-                    'viewer' => new Lara\InertiaProp(
+                    'viewer' => new Hacklar\InertiaProp(
                         async () ==> $viewer,
-                        shape('load' => Lara\PropLoad::ALWAYS),
+                        shape('load' => Hacklar\PropLoad::ALWAYS),
                     ),
                     'posts' =>
                         vec[dict['id' => 42, 'title' => '</script> & "']],
@@ -152,14 +152,14 @@ function inertia_testing_application(
                         'team' => $r->headers['x-team'] ?? '',
                         'date' => null,
                     ],
-                    'totals' => new Lara\InertiaProp(
+                    'totals' => new Hacklar\InertiaProp(
                         async () ==> dict['visits' => 120],
-                        shape('load' => Lara\PropLoad::DEFERRED),
+                        shape('load' => Hacklar\PropLoad::DEFERRED),
                     ),
-                    'teams' => new Lara\InertiaProp(
+                    'teams' => new Hacklar\InertiaProp(
                         async () ==> vec[dict['name' => 'Editorial']],
                         shape(
-                            'load' => Lara\PropLoad::DEFERRED,
+                            'load' => Hacklar\PropLoad::DEFERRED,
                             'group' => 'sidebar',
                         ),
                     ),

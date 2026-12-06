@@ -60,7 +60,7 @@ def inspect(root, manifest, snapshot):
             "hack_method_count": sum(v["visibility"] != "private" for v in hack.values()),
             "missing_methods": [x["method"] for x in delta if x["kind"] == "missing_method"],
             "public_methods_requiring_review": [x["method"] for x in delta if x["kind"] == "unexpected_method"],
-            "extension_dependencies": sorted(set(re.findall(r'\\Lara\\[A-Za-z_]\w*(?:\\[A-Za-z_]\w*)*', source))),
+            "extension_dependencies": sorted(set(re.findall(r'\\Hacklar\\[A-Za-z_]\w*(?:\\[A-Za-z_]\w*)*', source))),
             "unresolved_php_dependencies": unresolved_php,
             "unresolved_hack_dependencies": unresolved_hack,
             "signatures": {method: {"php": php.get(method), "hack": hack.get(method)}

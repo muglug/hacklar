@@ -20,12 +20,12 @@ final class Connection {
     public async function request(
         vec<string> $args,
         ?int $timeout = null,
-    ): Awaitable<\Lara\RedisReply> {
+    ): Awaitable<\Hacklar\RedisReply> {
         $this->begin();
         try {
             await $this->write(self::encode($args));
             return await self::reply($this->reader, 0, $timeout);
-        } catch (\Lara\RedisCommandError $error) {
+        } catch (\Hacklar\RedisCommandError $error) {
             // A top-level error has no remaining bytes. An embedded error can
             // leave further elements unread, so this socket cannot be reused.
             if ($error->nested) $this->close();
@@ -42,7 +42,7 @@ final class Connection {
         vec<vec<string>> $commands,
         bool $transaction,
         ?int $timeout,
-    ): Awaitable<vec<\Lara\RedisReply>> {
+    ): Awaitable<vec<\Hacklar\RedisReply>> {
         $this->begin();
         try {
             $frames = vec[];
@@ -114,7 +114,7 @@ final class Connection {
         }
     }
 
-    public async function readMessage(): Awaitable<\Lara\RedisMessage> {
+    public async function readMessage(): Awaitable<\Hacklar\RedisMessage> {
         $this->begin();
         try {
             $reply = await self::reply($this->reader, 0, null);
@@ -149,7 +149,7 @@ final class Connection {
     }
 
     private function write(string $data): Awaitable<void> {
-        return $this->socket->writeAllAsync($data, \Lara\Redis::TIMEOUT_NS);
+        return $this->socket->writeAllAsync($data, \Hacklar\Redis::TIMEOUT_NS);
     }
 
     private static function encode(vec<string> $args): string {
@@ -165,7 +165,7 @@ final class Connection {
         IO\BufferedReader $reader,
         int $depth,
         ?int $timeout,
-    ): Awaitable<\Lara\RedisReply> {
+    ): Awaitable<\Hacklar\RedisReply> {
         invariant($depth <= 64, 'Redis reply exceeds nesting limit');
         $type = await $reader->readByteAsync($timeout);
         $line = '';
@@ -180,7 +180,8 @@ final class Connection {
             'Invalid Redis reply',
         );
         if ($type === '+') return $line;
-        if ($type === '-') throw new \Lara\RedisCommandError($line, $depth > 0);
+        if ($type === '-')
+            throw new \Hacklar\RedisCommandError($line, $depth > 0);
         $size = (int)$line;
         invariant((string)$size === $line, 'Invalid Redis integer');
         if ($type === ':') return $size;

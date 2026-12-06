@@ -1,7 +1,7 @@
 namespace App;
 
 use namespace HH\Lib\Str;
-use namespace Lara;
+use namespace Hacklar;
 
 function storageDisks(): \Illuminate\Filesystem\FilesystemManager {
     $disks = new \Illuminate\Filesystem\FilesystemManager(
@@ -27,7 +27,7 @@ function storageDisks(): \Illuminate\Filesystem\FilesystemManager {
         $primary = $registry->get(setting('FILESYSTEM_PRIMARY', 's3'));
         $fallback = $registry->get(setting('FILESYSTEM_FALLBACK', 'local'));
         invariant(
-            $primary is Lara\ConditionalDisk,
+            $primary is Hacklar\ConditionalDisk,
             'Primary disk must support conditional promotion',
         );
         invariant(
@@ -37,7 +37,7 @@ function storageDisks(): \Illuminate\Filesystem\FilesystemManager {
         return new \Illuminate\Filesystem\ReadThroughFilesystemAdapter(
             $primary,
             $fallback,
-            Lara\Promotion::assert(
+            Hacklar\Promotion::assert(
                 setting('FILESYSTEM_PROMOTION', 'best-effort'),
             ),
             logger(),
@@ -77,7 +77,7 @@ function storageS3(): \Illuminate\Filesystem\AwsS3V3Adapter {
     }
     $sign = awsCredentials($endpoint, $region, 's3');
     return new \Illuminate\Filesystem\AwsS3V3Adapter(
-        new Lara\CurlClient($sign),
+        new Hacklar\CurlClient($sign),
         $endpoint,
         $bucket,
         $sign,
@@ -89,13 +89,16 @@ function storageS3(): \Illuminate\Filesystem\AwsS3V3Adapter {
 function storageDisk(
     \Illuminate\Filesystem\FilesystemManager $disks,
     ?string $name = null,
-): Lara\StorageDisk {
+): Hacklar\StorageDisk {
     $disk = $disks->get($name);
     return setting('FILESYSTEM_ENCRYPT', '0') === '1'
-        ? new Lara\EncryptedDisk($disk, \Lara\EncryptionConfig::configured())
+        ? new Hacklar\EncryptedDisk(
+            $disk,
+            \Hacklar\EncryptionConfig::configured(),
+        )
         : $disk;
 }
 
-function disk(?string $name = null): Lara\StorageDisk {
+function disk(?string $name = null): Hacklar\StorageDisk {
     return storageDisk(storageDisks(), $name);
 }

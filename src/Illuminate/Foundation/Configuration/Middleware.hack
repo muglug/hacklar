@@ -6,8 +6,8 @@ use type Illuminate\Routing\{
     RouteMiddleware,
     RouteMiddlewareList,
 };
-use type Lara\MiddlewareEntry as MiddlewareHandler;
-use type Lara\MiddlewareReference;
+use type Hacklar\MiddlewareEntry as MiddlewareHandler;
+use type Hacklar\MiddlewareReference;
 
 case type MiddlewareList = MiddlewareHandler | vec<MiddlewareHandler>;
 

@@ -15,8 +15,8 @@ use type Illuminate\Pipeline\Pipeline;
 use type Illuminate\Routing\{RouteFileLoader, RouteFileRegistrar};
 use type Illuminate\Support\ServiceProvider;
 use type Illuminate\Validation\ValidationException;
-use type Lara\Bootstrapper;
-use type Lara\HttpLifecycleEvents;
+use type Hacklar\Bootstrapper;
+use type Hacklar\HttpLifecycleEvents;
 
 case type Provider = ServiceProvider | class<ServiceProvider>;
 
@@ -25,11 +25,11 @@ final class Application {
     private string $basePath;
     private \Illuminate\Container\Container $services;
     private \Illuminate\Routing\Router $routes;
-    private ?\Lara\Telemetry $telemetry = null;
+    private ?\Hacklar\Telemetry $telemetry = null;
     private ?\Illuminate\Http\Middleware\HandleCors $cors = null;
     private ?(function(): ?\Illuminate\Http\Response) $maintenance = null;
     private keyset<string> $healthPaths = keyset[];
-    private vec<\Lara\MiddlewareEntry> $middleware = vec[];
+    private vec<\Hacklar\MiddlewareEntry> $middleware = vec[];
     private dict<string, ServiceProvider> $serviceProviders = dict[];
     private vec<string> $providerOrder = vec[];
     private vec<class<ServiceProvider>> $configuredProviders = vec[];
@@ -479,7 +479,7 @@ final class Application {
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
-    public function withMiddleware(\Lara\MiddlewareEntry $middleware): this {
+    public function withMiddleware(\Hacklar\MiddlewareEntry $middleware): this {
         $this->middleware[] = $middleware;
         return $this;
     }
@@ -518,7 +518,7 @@ final class Application {
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
-    public function withTelemetry(\Lara\Telemetry $telemetry): this {
+    public function withTelemetry(\Hacklar\Telemetry $telemetry): this {
         $this->telemetry = $telemetry;
         return $this;
     }

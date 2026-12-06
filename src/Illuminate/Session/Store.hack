@@ -2,17 +2,17 @@ namespace Illuminate\Session;
 
 use namespace HH\Lib\{C, Dict, Regex, SecureRandom, Str, Vec};
 case type SessionKeys = string | vec<string>;
-case type SessionEntries = string | \Lara\SessionValues;
+case type SessionEntries = string | \Hacklar\SessionValues;
 case type SessionInput = vec<mixed> | dict<arraykey, mixed>;
 
 final class Store {
     const string COOKIE = '__Host-lara-data';
     private ?string $destroyed = null;
     private function __construct(
-        private \Lara\SessionStore $store,
+        private \Hacklar\SessionStore $store,
         private int $ttl,
         private string $token,
-        private \Lara\SessionValues $attributes,
+        private \Hacklar\SessionValues $attributes,
     ) {}
     private static function token(): string {
         return \bin2hex(SecureRandom\string(32)) as string;
@@ -20,7 +20,7 @@ final class Store {
     private static function id(string $token): string {
         return \hash('sha256', $token) as string;
     }
-    private static function values(mixed $source): \Lara\SessionValues {
+    private static function values(mixed $source): \Hacklar\SessionValues {
         $result = dict[];
         if ($source is dict<_, _> || $source is vec<_>) {
             foreach ($source as $key => $value)
@@ -34,15 +34,15 @@ final class Store {
             : \unserialize($contents);
     }
     private static function pack(
-        \Lara\SessionValues $attributes,
-    ): \Lara\SessionEntry {
+        \Hacklar\SessionValues $attributes,
+    ): \Hacklar\SessionEntry {
         return shape(
             'revision' => \bin2hex(SecureRandom\string(16)) as string,
             'contents' => \serialize($attributes),
         );
     }
     public static async function open(
-        \Lara\SessionStore $store,
+        \Hacklar\SessionStore $store,
         int $ttl,
         \Illuminate\Http\Request $request,
     ): Awaitable<\Illuminate\Session\Store> {
@@ -68,7 +68,7 @@ final class Store {
         return $session;
     }
 
-    private function restoreLegacyFlash(\Lara\SessionValues $stored): void {
+    private function restoreLegacyFlash(\Hacklar\SessionValues $stored): void {
         // Earlier sessions stored an envelope containing exactly data and flash.
         $data = $stored['data'] ?? null;
         $flash = $stored['flash'] ?? null;
@@ -86,11 +86,11 @@ final class Store {
         $this->put('_flash.old', $old);
     }
 
-    public function all(): \Lara\SessionValues {
+    public function all(): \Hacklar\SessionValues {
         return $this->attributes;
     }
 
-    public function only(vec<string> $keys): \Lara\SessionValues {
+    public function only(vec<string> $keys): \Hacklar\SessionValues {
         $selected = keyset($keys);
         return Dict\filter_keys(
             $this->attributes,
@@ -98,7 +98,7 @@ final class Store {
         );
     }
 
-    public function except(vec<string> $keys): \Lara\SessionValues {
+    public function except(vec<string> $keys): \Hacklar\SessionValues {
         return self::withoutKeys($this->attributes, $keys);
     }
 
@@ -186,7 +186,7 @@ final class Store {
             ($value is dict<_, _> || $value is vec<_>) && !C\is_empty($value);
     }
 
-    public function replace(\Lara\SessionValues $attributes): void {
+    public function replace(\Hacklar\SessionValues $attributes): void {
         $this->put($attributes);
     }
 
@@ -310,9 +310,9 @@ final class Store {
     }
 
     private static function withoutKeys(
-        \Lara\SessionValues $attributes,
+        \Hacklar\SessionValues $attributes,
         SessionKeys $keys,
-    ): \Lara\SessionValues {
+    ): \Hacklar\SessionValues {
         foreach ($keys is string ? vec[$keys] : $keys as $key) {
             if (C\contains_key($attributes, $key)) {
                 unset($attributes[$key]);

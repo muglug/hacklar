@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 interface EagerLoad<TModel> {
     public function name(): string;

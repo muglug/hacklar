@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use type Illuminate\Cache\RateLimiter;
 use type Illuminate\Cache\RateLimiting\{GlobalLimit, Limit, Unlimited};
 use type Illuminate\Foundation\Application;
@@ -144,7 +144,7 @@ async function named_rate_limiter_contract(
 async function throttle_middleware_contract(
     \Illuminate\Cache\Repository $cache,
 ): Awaitable<void> {
-    $clock = new Lara\Clock('UTC', 3000);
+    $clock = new Hacklar\Clock('UTC', 3000);
     $rate = new RateLimiter($cache, $clock);
     $throttle = new ThrottleRequests($rate);
     $rate->for(
@@ -167,14 +167,14 @@ async function throttle_middleware_contract(
     $rate->for('outer', (mixed ...$_args) ==> Limit::perMinute(5));
     $app = Application::configure()->withRouting(($router, $_services) ==> {
         $router->named(
-            Lara\Method::GET,
+            Hacklar\Method::GET,
             'throttle.integer',
             '/int-limit',
             async $_request ==> new Response(200, 'ok'),
             vec[$throttle->with(1, 0.5, 'integer:')],
         );
         $router->named(
-            Lara\Method::GET,
+            Hacklar\Method::GET,
             'throttle.response',
             '/named-limit',
             async $request ==> new Response(
@@ -188,21 +188,21 @@ async function throttle_middleware_contract(
             vec[$throttle->using('responses')],
         );
         $router->named(
-            Lara\Method::GET,
+            Hacklar\Method::GET,
             'throttle.direct',
             '/direct-limit',
             async $_request ==> new Response(200, 'next'),
             vec[$throttle->using('direct')],
         );
         $router->named(
-            Lara\Method::GET,
+            Hacklar\Method::GET,
             'throttle.unlimited',
             '/unlimited-limit',
             async $_request ==> new Response(204, ''),
             vec[$throttle->using('unlimited')],
         );
         $router->named(
-            Lara\Method::GET,
+            Hacklar\Method::GET,
             'throttle.outer',
             '/outer-limit',
             async $_request ==> new Response(200, '', dict[
@@ -312,10 +312,10 @@ async function cache_test(): Awaitable<void> {
         : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
     $db = await $open;
     try {
-        await $db->execute(Lara\Sql::raw(
+        await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_cache (id CHAR(64) PRIMARY KEY, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
         ));
-        await $db->execute(Lara\Sql::raw(
+        await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_locks (id CHAR(64) PRIMARY KEY, owner CHAR(48), expires BIGINT NOT NULL)',
         ));
         $cache = new \Illuminate\Cache\Repository($db);
@@ -352,8 +352,10 @@ async function cache_test(): Awaitable<void> {
         );
         await $memo->forget('memo');
         invariant((await $memo->get('memo')) is null, 'Forgot memoized value');
-        $flexible =
-            new Lara\FlexibleCache(new \Illuminate\Cache\Repository($db), $db);
+        $flexible = new Hacklar\FlexibleCache(
+            new \Illuminate\Cache\Repository($db),
+            $db,
+        );
         $pending = new \Illuminate\Support\Defer\DeferredCallbackCollection();
         $loads = new \HH\Lib\Ref(0);
         $load = async () ==> {

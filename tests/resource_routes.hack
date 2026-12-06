@@ -1,15 +1,15 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Str, Vec};
 use type Illuminate\Foundation\Application;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Routing\Router;
-use type Lara\{Method, Middleware, MiddlewareReference};
+use type Hacklar\{Method, Middleware, MiddlewareReference};
 
 function resource_route_action(
     string $action,
     string $parameter = 'id',
-): \Lara\Handler {
+): \Hacklar\Handler {
     return async (Request $request) ==> {
         $route = $request->route() as nonnull;
         $value = $route->originalParameter($parameter);
@@ -25,7 +25,7 @@ function resource_route_action(
 }
 
 function singleton_stack_marker(string $name): Middleware {
-    return async (Request $request, \Lara\Handler $next) ==> {
+    return async (Request $request, \Hacklar\Handler $next) ==> {
         $reply = await $next($request);
         $reply->headers['X-Singleton-Stack'] =
             $name.($reply->headers['X-Singleton-Stack'] ?? '');
@@ -498,7 +498,7 @@ async function resource_route_tests(): Awaitable<void> {
             '/v2',
             'v2.',
             vec[
-                async (Request $request, \Lara\Handler $next) ==> {
+                async (Request $request, \Hacklar\Handler $next) ==> {
                     $response = await $next($request);
                     $response->headers['X-Group'] = 'v2';
                     return $response;
@@ -522,7 +522,7 @@ async function resource_route_tests(): Awaitable<void> {
                         'parameters' => dict['members' => 'member-key'],
                         'middleware' => vec[async (
                             Request $request,
-                            \Lara\Handler $next,
+                            \Hacklar\Handler $next,
                         ) ==> {
                             $response = await $next($request);
                             $response->headers['X-Resource'] = 'members';

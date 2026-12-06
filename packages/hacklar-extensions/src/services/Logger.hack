@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Dict, Str};
 enum LogLevel: string as string {
@@ -14,7 +14,7 @@ enum LogFormat: string {
 }
 
 type LogChannel = shape(
-    'level' => \Lara\LogLevel,
-    'format' => \Lara\LogFormat,
+    'level' => \Hacklar\LogLevel,
+    'format' => \Hacklar\LogFormat,
     'write' => (function(string): void),
 );

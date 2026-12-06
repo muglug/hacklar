@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 // A null identity represents a guest. A policy returns null to allow the
 // action or an HttpError to preserve the denial's public status and message.
 final class Ability<TUser, TResource> {
@@ -6,19 +6,20 @@ final class Ability<TUser, TResource> {
         private (function(
             ?TUser,
             TResource,
-        ): Awaitable<?\Lara\HttpError>) $policy,
+        ): Awaitable<?\Hacklar\HttpError>) $policy,
         private ?(function(?TUser, TResource): Awaitable<?bool>) $before = null,
     ) {}
 
     private async function denial(
         ?TUser $user,
         TResource $resource,
-    ): Awaitable<?\Lara\HttpError> {
+    ): Awaitable<?\Hacklar\HttpError> {
         $before = $this->before;
         if ($before is nonnull) {
             $override = await $before($user, $resource);
             if ($override is nonnull)
-                return $override ? null : new \Lara\HttpError(403, 'Forbidden');
+                return
+                    $override ? null : new \Hacklar\HttpError(403, 'Forbidden');
         }
         $check = $this->policy;
         return await $check($user, $resource);

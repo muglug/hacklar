@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{SecureRandom, Str};
 abstract final class Identifiers {

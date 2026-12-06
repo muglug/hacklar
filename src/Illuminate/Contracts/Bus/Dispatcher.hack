@@ -1,6 +1,6 @@
 namespace Illuminate\Contracts\Bus;
 
-case type Command<T> = (function(): Awaitable<T>) | \Lara\QueuedCommand;
+case type Command<T> = (function(): Awaitable<T>) | \Hacklar\QueuedCommand;
 type DispatchResult<T> = shape(
     ?'result' => T,
     ?'job_id' => string,
@@ -14,7 +14,7 @@ interface Dispatcher {
 
     public function dispatchSync<T>(
         Command<T> $command,
-        ?\Lara\Transaction $transaction = null,
+        ?\Hacklar\Transaction $transaction = null,
     ): Awaitable<?T>;
 
     public function dispatchNow<T>(

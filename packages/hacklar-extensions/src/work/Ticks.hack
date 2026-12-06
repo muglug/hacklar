@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Math, Regex, SecureRandom, Vec};
 final class TickHost {
@@ -9,14 +9,14 @@ final class TickHost {
     ) {}
 
     public static function command(string $name): this {
-        return new \Lara\TickHost($name, null, vec[]);
+        return new \Hacklar\TickHost($name, null, vec[]);
     }
 
     public static function worker(
         string $connection,
         vec<string> $queues,
     ): this {
-        return new \Lara\TickHost(null, $connection, $queues);
+        return new \Hacklar\TickHost(null, $connection, $queues);
     }
 }
 
@@ -24,7 +24,7 @@ final class TickContext {
     public \Illuminate\Log\Context\Repository $work;
 
     public function __construct(
-        public ?\Lara\TickHost $host,
+        public ?\Hacklar\TickHost $host,
         public \Illuminate\Container\Container $services,
         public bool $shuttingDown,
     ) {
@@ -33,14 +33,14 @@ final class TickContext {
 }
 
 final class TickScope {
-    private \Lara\TaskContext $timers;
+    private \Hacklar\TaskContext $timers;
     private bool $active = true;
 
     public function __construct(
-        public \Lara\TickHost $host,
+        public \Hacklar\TickHost $host,
         public \Illuminate\Container\Container $services,
     ) {
-        $this->timers = new \Lara\TaskContext();
+        $this->timers = new \Hacklar\TaskContext();
     }
 
     public function running(): bool {
@@ -62,18 +62,18 @@ type TickOptions = shape(
     ?'immediately' => bool,
     ?'jitter_ms' => int,
     ?'run_on_shutdown' => bool,
-    ?'when' => (function(\Lara\TickHost): bool),
+    ?'when' => (function(\Hacklar\TickHost): bool),
 );
 
 type TickDefinition = shape(
     'every_ms' => int,
-    'callback' => (function(\Lara\TickContext): Awaitable<void>),
-    'options' => \Lara\TickOptions,
+    'callback' => (function(\Hacklar\TickContext): Awaitable<void>),
+    'options' => \Hacklar\TickOptions,
 );
 
 final class Ticks {
     private static bool $active = false;
-    private dict<string, \Lara\TickDefinition> $ticks = dict[];
+    private dict<string, \Hacklar\TickDefinition> $ticks = dict[];
 
     public function __construct(
         public \Illuminate\Container\Container $services,
@@ -83,8 +83,8 @@ final class Ticks {
     public function register(
         string $name,
         int $everyMs,
-        (function(\Lara\TickContext): Awaitable<void>) $callback,
-        \Lara\TickOptions $options = shape(),
+        (function(\Hacklar\TickContext): Awaitable<void>) $callback,
+        \Hacklar\TickOptions $options = shape(),
     ): void {
         $jitter = $options['jitter_ms'] ?? 0;
         invariant(
@@ -113,19 +113,20 @@ final class Ticks {
         $tick = $this->ticks[$name] ?? null;
         invariant($tick is nonnull, 'Unknown tick %s', $name);
         $callback = $tick['callback'];
-        return $callback(new \Lara\TickContext(null, $this->services, false));
+        return
+            $callback(new \Hacklar\TickContext(null, $this->services, false));
     }
 
     public async function run(
-        \Lara\TickHost $host,
-        (function(\Lara\TickScope): Awaitable<void>) $work,
+        \Hacklar\TickHost $host,
+        (function(\Hacklar\TickScope): Awaitable<void>) $work,
     ): Awaitable<void> {
         invariant(
             \php_sapi_name() === 'cli' && !self::$active,
             'Ticks require a single long-running CLI command',
         );
         self::$active = true;
-        $scope = new \Lara\TickScope($host, $this->services);
+        $scope = new \Hacklar\TickScope($host, $this->services);
         $stop = (int $_) ==> $scope->stop();
         $ticks = $this->ticks;
         try {
@@ -143,7 +144,11 @@ final class Ticks {
                 foreach ($ticks as $name => $tick) {
                     if ($tick['options']['run_on_shutdown'] ?? false)
                         await $this->invoke(
-                            new \Lara\TickContext($host, $this->services, true),
+                            new \Hacklar\TickContext(
+                                $host,
+                                $this->services,
+                                true,
+                            ),
                             $name,
                             $tick,
                         );
@@ -157,12 +162,12 @@ final class Ticks {
     }
 
     private static async function runWork(
-        \Lara\TickScope $scope,
-        (function(\Lara\TickScope): Awaitable<void>) $work,
+        \Hacklar\TickScope $scope,
+        (function(\Hacklar\TickScope): Awaitable<void>) $work,
     ): Awaitable<void> {
         try {
             await $work($scope);
-        } catch (\Lara\TaskCancelled $error) {
+        } catch (\Hacklar\TaskCancelled $error) {
             if ($scope->running()) throw $error;
         } finally {
             $scope->stop();
@@ -170,7 +175,7 @@ final class Ticks {
     }
 
     private static async function watchSignals(
-        \Lara\TickScope $scope,
+        \Hacklar\TickScope $scope,
     ): Awaitable<void> {
         try {
             while ($scope->running()) {
@@ -178,14 +183,14 @@ final class Ticks {
                 await $scope->pause(250);
                 \pcntl_signal_dispatch();
             }
-        } catch (\Lara\TaskCancelled $_) {
+        } catch (\Hacklar\TaskCancelled $_) {
         }
     }
 
     private async function repeat(
-        \Lara\TickScope $scope,
+        \Hacklar\TickScope $scope,
         string $name,
-        \Lara\TickDefinition $tick,
+        \Hacklar\TickDefinition $tick,
     ): Awaitable<void> {
         $jitter = $tick['options']['jitter_ms'] ?? 0;
         $immediate = $tick['options']['immediately'] ?? false;
@@ -199,7 +204,7 @@ final class Ticks {
                 $immediate = false;
                 if ($scope->running())
                     await $this->invoke(
-                        new \Lara\TickContext(
+                        new \Hacklar\TickContext(
                             $scope->host,
                             $this->services,
                             false,
@@ -208,14 +213,14 @@ final class Ticks {
                         $tick,
                     );
             }
-        } catch (\Lara\TaskCancelled $_) {
+        } catch (\Hacklar\TaskCancelled $_) {
         }
     }
 
     private async function invoke(
-        \Lara\TickContext $context,
+        \Hacklar\TickContext $context,
         string $name,
-        \Lara\TickDefinition $tick,
+        \Hacklar\TickDefinition $tick,
     ): Awaitable<void> {
         $host = $context->host as nonnull;
         try {
@@ -227,7 +232,7 @@ final class Ticks {
             $exception = \get_class($failure);
             try {
                 $this->log->log(
-                    \Lara\LogLevel::ERROR,
+                    \Hacklar\LogLevel::ERROR,
                     'Process tick failed',
                     dict[
                         'tick' => $name,

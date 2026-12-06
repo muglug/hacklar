@@ -7,17 +7,17 @@ final class EnsureEmailIsVerified {
 
     public async function handle(
         \Illuminate\Http\Request $request,
-        \Lara\Handler $next,
+        \Hacklar\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         $principal = $request->principal;
         if ($principal is null)
-            throw new \Lara\HttpError(401, 'Authentication required');
+            throw new \Hacklar\HttpError(401, 'Authentication required');
         if (await ($this->verified)($principal)) return await $next($request);
         if (
             ($request->method === 'GET' || $request->method === 'HEAD') &&
             $request->prefers(vec['application/json', 'text/html']) ===
                 'text/html'
-        ) return \Lara\BrowserAuth::redirect($request, $this->notice, true);
-        throw new \Lara\HttpError(403, 'Verify your email address');
+        ) return \Hacklar\BrowserAuth::redirect($request, $this->notice, true);
+        throw new \Hacklar\HttpError(403, 'Verify your email address');
     }
 }

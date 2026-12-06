@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 final class WorkflowRunInfo {
     public function __construct(
         public string $id,
@@ -10,95 +10,97 @@ final class WorkflowRunInfo {
 
 final class WorkflowCompleted {
     public function __construct(
-        public \Lara\WorkflowRunInfo $run,
+        public \Hacklar\WorkflowRunInfo $run,
         public ?string $output,
     ) {}
 }
 
 final class WorkflowFailed {
     public function __construct(
-        public \Lara\WorkflowRunInfo $run,
+        public \Hacklar\WorkflowRunInfo $run,
         public \Throwable $error,
     ) {}
 }
 
 final class WorkflowCancelledEvent {
     public function __construct(
-        public \Lara\WorkflowRunInfo $run,
+        public \Hacklar\WorkflowRunInfo $run,
         public ?string $reason,
     ) {}
 }
 
 final class WorkflowEvents {
-    private \Illuminate\Events\Dispatcher<\Lara\WorkflowCompleted> $completed;
-    private \Illuminate\Events\Dispatcher<\Lara\WorkflowFailed> $failed;
-    private \Illuminate\Events\Dispatcher<\Lara\WorkflowCancelledEvent>
+    private \Illuminate\Events\Dispatcher<\Hacklar\WorkflowCompleted>
+        $completed;
+    private \Illuminate\Events\Dispatcher<\Hacklar\WorkflowFailed> $failed;
+    private \Illuminate\Events\Dispatcher<\Hacklar\WorkflowCancelledEvent>
         $cancelled;
 
     public function __construct(
         private ?\Illuminate\Log\Logger $logger = null,
     ) {
         $this->completed =
-            new \Illuminate\Events\Dispatcher<\Lara\WorkflowCompleted>();
+            new \Illuminate\Events\Dispatcher<\Hacklar\WorkflowCompleted>();
         $this->failed =
-            new \Illuminate\Events\Dispatcher<\Lara\WorkflowFailed>();
-        $this->cancelled =
-            new \Illuminate\Events\Dispatcher<\Lara\WorkflowCancelledEvent>();
+            new \Illuminate\Events\Dispatcher<\Hacklar\WorkflowFailed>();
+        $this->cancelled = new \Illuminate\Events\Dispatcher<
+            \Hacklar\WorkflowCancelledEvent,
+        >();
     }
 
     public function completed(
-    ): \Illuminate\Events\Dispatcher<\Lara\WorkflowCompleted> {
+    ): \Illuminate\Events\Dispatcher<\Hacklar\WorkflowCompleted> {
         return $this->completed;
     }
 
     public function failed(
-    ): \Illuminate\Events\Dispatcher<\Lara\WorkflowFailed> {
+    ): \Illuminate\Events\Dispatcher<\Hacklar\WorkflowFailed> {
         return $this->failed;
     }
 
     public function cancelled(
-    ): \Illuminate\Events\Dispatcher<\Lara\WorkflowCancelledEvent> {
+    ): \Illuminate\Events\Dispatcher<\Hacklar\WorkflowCancelledEvent> {
         return $this->cancelled;
     }
 
     public async function publishCompleted(
-        \Lara\WorkflowRunInfo $run,
+        \Hacklar\WorkflowRunInfo $run,
         ?string $output = null,
     ): Awaitable<void> {
         await $this->completed->dispatchSafely(
-            new \Lara\WorkflowCompleted($run, $output),
+            new \Hacklar\WorkflowCompleted($run, $output),
             $this->reporter($run, 'completed'),
         );
     }
 
     public async function publishFailed(
-        \Lara\WorkflowRunInfo $run,
+        \Hacklar\WorkflowRunInfo $run,
         \Throwable $error,
     ): Awaitable<void> {
         await $this->failed->dispatchSafely(
-            new \Lara\WorkflowFailed($run, $error),
+            new \Hacklar\WorkflowFailed($run, $error),
             $this->reporter($run, 'failed'),
         );
     }
 
     public async function publishCancelled(
-        \Lara\WorkflowRunInfo $run,
+        \Hacklar\WorkflowRunInfo $run,
         ?string $reason = null,
     ): Awaitable<void> {
         await $this->cancelled->dispatchSafely(
-            new \Lara\WorkflowCancelledEvent($run, $reason),
+            new \Hacklar\WorkflowCancelledEvent($run, $reason),
             $this->reporter($run, 'cancelled'),
         );
     }
 
     private function reporter(
-        \Lara\WorkflowRunInfo $run,
+        \Hacklar\WorkflowRunInfo $run,
         string $kind,
     ): (function(\Throwable): void) {
         return $failure ==> {
             $log = $this->logger?->forContext($run->context);
             $log?->log(
-                \Lara\LogLevel::ERROR,
+                \Hacklar\LogLevel::ERROR,
                 'Workflow listener failed',
                 dict[
                     'run_id' => $run->id,

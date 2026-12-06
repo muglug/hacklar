@@ -4,22 +4,22 @@ use namespace HH\Lib\C;
 abstract final class Migrator {
     public static async function status(
         \Illuminate\Database\Connection $db,
-        vec<\Lara\Migration> $migrations,
+        vec<\Hacklar\Migration> $migrations,
     ): Awaitable<dict<string, bool>> {
-        $check = $db->dialect() === \Lara\Dialect::MYSQL
-            ? \Lara\Sql::raw(
+        $check = $db->dialect() === \Hacklar\Dialect::MYSQL
+            ? \Hacklar\Sql::raw(
                 'SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name = ',
             )
-            : \Lara\Sql::raw('SELECT 1 FROM sqlite_master WHERE type = ')
-                ->then(\Lara\Sql::value('table'))
-                ->then(\Lara\Sql::raw(' AND name = '));
+            : \Hacklar\Sql::raw('SELECT 1 FROM sqlite_master WHERE type = ')
+                ->then(\Hacklar\Sql::value('table'))
+                ->then(\Hacklar\Sql::raw(' AND name = '));
         $exists = await $db->execute(
-            $check->then(\Lara\Sql::value('lara_migrations')),
+            $check->then(\Hacklar\Sql::value('lara_migrations')),
         );
         $applied = keyset[];
         if (!C\is_empty($exists['rows'])) {
             $result = await $db->execute(
-                \Lara\Sql::raw('SELECT id FROM lara_migrations'),
+                \Hacklar\Sql::raw('SELECT id FROM lara_migrations'),
             );
             foreach ($result['rows'] as $row)
                 $applied[] = ($row['id'] ?? null) as string;
@@ -33,9 +33,9 @@ abstract final class Migrator {
     }
     public static async function run(
         \Illuminate\Database\Connection $db,
-        vec<\Lara\Migration> $migrations,
+        vec<\Hacklar\Migration> $migrations,
     ): Awaitable<vec<string>> {
-        if ($db->dialect() === \Lara\Dialect::SQLITE) {
+        if ($db->dialect() === \Hacklar\Dialect::SQLITE) {
             return await $db->transaction(
                 $tx ==> self::applyAll($tx, $migrations),
                 1,
@@ -43,15 +43,17 @@ abstract final class Migrator {
             );
         }
         return await $db->withConnection(async $conn ==> {
-            $lock = \Lara\Sql::raw('CONCAT(')
-                ->then(\Lara\Sql::value('lara:migrate:'))
-                ->then(\Lara\Sql::raw(', SHA1(DATABASE()))'));
+            $lock = \Hacklar\Sql::raw('CONCAT(')
+                ->then(\Hacklar\Sql::value('lara:migrate:'))
+                ->then(\Hacklar\Sql::raw(', SHA1(DATABASE()))'));
             $locked = await $conn->execute(
-                \Lara\Sql::raw('SELECT GET_LOCK(')->then($lock)
-                    ->then(\Lara\Sql::raw(', 30) AS acquired')),
+                \Hacklar\Sql::raw('SELECT GET_LOCK(')->then($lock)
+                    ->then(\Hacklar\Sql::raw(', 30) AS acquired')),
             );
             invariant(
-                \Lara\Value::integer($locked['rows'][0]['acquired'] ?? null) ===
+                \Hacklar\Value::integer(
+                    $locked['rows'][0]['acquired'] ?? null,
+                ) ===
                     1,
                 'Migration lock timed out',
             );
@@ -59,19 +61,19 @@ abstract final class Migrator {
                 return await self::applyAll($conn, $migrations);
             } finally {
                 await $conn->execute(
-                    \Lara\Sql::raw('SELECT RELEASE_LOCK(')->then($lock)
-                        ->then(\Lara\Sql::raw(')')),
+                    \Hacklar\Sql::raw('SELECT RELEASE_LOCK(')->then($lock)
+                        ->then(\Hacklar\Sql::raw(')')),
                 );
             }
         });
     }
 
     private static async function applyAll(
-        \Lara\Executor $db,
-        vec<\Lara\Migration> $migrations,
+        \Hacklar\Executor $db,
+        vec<\Hacklar\Migration> $migrations,
     ): Awaitable<vec<string>> {
         await $db->execute(
-            \Lara\Sql::raw(
+            \Hacklar\Sql::raw(
                 'CREATE TABLE IF NOT EXISTS lara_migrations (id VARCHAR(190) PRIMARY KEY)',
             ),
         );
@@ -84,20 +86,19 @@ abstract final class Migrator {
     }
 
     private static async function apply(
-        \Lara\Executor $db,
-        \Lara\Migration $migration,
+        \Hacklar\Executor $db,
+        \Hacklar\Migration $migration,
     ): Awaitable<bool> {
-        $id = \Lara\Sql::value($migration['id']);
+        $id = \Hacklar\Sql::value($migration['id']);
         $known = await $db->execute(
-            \Lara\Sql::raw('SELECT id FROM lara_migrations WHERE id = ')->then(
-                $id,
-            ),
+            \Hacklar\Sql::raw('SELECT id FROM lara_migrations WHERE id = ')
+                ->then($id),
         );
         if (!C\is_empty($known['rows'])) return false;
         foreach ($migration['statements'] as $statement)
             await $db->execute($statement);
         await $db->execute(
-            \Lara\Sql::raw('INSERT INTO lara_migrations (id) VALUES ')->then(
+            \Hacklar\Sql::raw('INSERT INTO lara_migrations (id) VALUES ')->then(
                 $id->parens(),
             ),
         );

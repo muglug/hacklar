@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\C;
 use type Illuminate\Http\{Request, Response, UploadedFile};

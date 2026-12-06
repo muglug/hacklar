@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 final class WorkflowToken {
     private int $reads = 0;
     private int $received = 0;
@@ -18,11 +18,11 @@ final class WorkflowToken {
 
     private async function take(?int $seconds): Awaitable<?string> {
         if ($this->reading)
-            throw new \Lara\PermanentStepFailure(
+            throw new \Hacklar\PermanentStepFailure(
                 'Concurrent reads of a workflow token inbox',
             );
         if ($this->reads >= 1000)
-            throw new \Lara\PermanentStepFailure(
+            throw new \Hacklar\PermanentStepFailure(
                 'Workflow token inbox reached 1000 reads',
             );
         $this->reading = true;

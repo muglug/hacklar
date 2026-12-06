@@ -2,15 +2,15 @@ namespace App;
 
 use namespace HH\Lib\{C, SecureRandom, Str};
 use type Illuminate\Queue\{Worker, WorkerOptions};
-use namespace Lara;
+use namespace Hacklar;
 
 function awsClient(
     string $endpoint,
     string $region,
     string $service,
     int $timeout,
-): Lara\CurlClient {
-    return new Lara\CurlClient(
+): Hacklar\CurlClient {
+    return new Hacklar\CurlClient(
         awsCredentials($endpoint, $region, $service),
         $timeout,
     );
@@ -20,21 +20,21 @@ function awsCredentials(
     string $endpoint,
     string $region,
     string $service,
-): Lara\AwsSigning {
+): Hacklar\AwsSigning {
     return shape(
         'origin' => $endpoint,
         'region' => $region,
         'service' => $service,
-        'credentials' => Lara\AwsCredentialChain::configured(),
+        'credentials' => Hacklar\AwsCredentialChain::configured(),
     );
 }
 
 function awsRegion(): string {
-    return Lara\AwsCredentialChain::region(\Illuminate\Support\Env::get<>);
+    return Hacklar\AwsCredentialChain::region(\Illuminate\Support\Env::get<>);
 }
 
-function maintenance(): Lara\Maintenance {
-    return new Lara\Maintenance(setting('MAINTENANCE_DIRECTORY', __DIR__));
+function maintenance(): Hacklar\Maintenance {
+    return new Hacklar\Maintenance(setting('MAINTENANCE_DIRECTORY', __DIR__));
 }
 
 function reverbCommands(
@@ -46,10 +46,10 @@ function reverbCommands(
         0,
         0,
         dict[
-            'host' => Lara\OptionType::VALUE,
-            'port' => Lara\OptionType::VALUE,
-            'path' => Lara\OptionType::VALUE,
-            'debug' => Lara\OptionType::FLAG,
+            'host' => Hacklar\OptionType::VALUE,
+            'port' => Hacklar\OptionType::VALUE,
+            'path' => Hacklar\OptionType::VALUE,
+            'debug' => Hacklar\OptionType::FLAG,
         ],
         async $input ==> {
             $arguments = vec['node', __DIR__.'/../bin/reverb.mjs'];
@@ -65,7 +65,7 @@ function reverbCommands(
                     $environment[$name] = $value;
             }
             \pcntl_exec('/usr/bin/env', $arguments, $environment);
-            throw new Lara\CommandFailed(
+            throw new Hacklar\CommandFailed(
                 'Could not start the local Reverb server',
             );
         },
@@ -82,14 +82,15 @@ function announcementMembersJson(string $encoded): vec<mixed> {
         \JSON_FB_HACK_ARRAYS,
     );
     if ($error is nonnull || !($decoded is vec<_>))
-        throw new Lara\CommandUsageError('Expected a JSON list in --members');
+        throw
+            new Hacklar\CommandUsageError('Expected a JSON list in --members');
     return $decoded;
 }
 
 function announcementGroupEntries(
     vec<string> $messages,
     ?string $encoded,
-): vec<Lara\GroupEntry> {
+): vec<Hacklar\GroupEntry> {
     $entries = \HH\Lib\Vec\map(
         $messages,
         $message ==> shape('name' => 'announce', 'payload' => $message),
@@ -98,7 +99,8 @@ function announcementGroupEntries(
         $encoded is null ? vec[] : announcementMembersJson($encoded) as $member
     ) {
         if (!($member is dict<_, _>))
-            throw new Lara\CommandUsageError('Each member must be an object');
+            throw
+                new Hacklar\CommandUsageError('Each member must be an object');
         $message = $member['message'] ?? null;
         $queue = $member['queue'] ?? null;
         $connection = $member['connection'] ?? null;
@@ -107,7 +109,7 @@ function announcementGroupEntries(
             ($queue is nonnull && !($queue is string)) ||
             ($connection is nonnull && !($connection is string))
         )
-            throw new Lara\CommandUsageError(
+            throw new Hacklar\CommandUsageError(
                 'Expected a message and optional queue and connection names',
             );
         $entry = shape('name' => 'announce', 'payload' => $message);
@@ -116,7 +118,7 @@ function announcementGroupEntries(
         $entries[] = $entry;
     }
     if (C\is_empty($entries) || C\count($entries) > 100)
-        throw new Lara\CommandUsageError(
+        throw new Hacklar\CommandUsageError(
             'Expected between 1 and 100 group members',
         );
     return $entries;
@@ -134,8 +136,8 @@ function commands(
     $services = new \Illuminate\Container\Container();
     $services->instance<\Illuminate\Database\Connection>($db);
     $services->instance<\Illuminate\Log\Logger>($log);
-    $services->instance<Lara\WorkerEvents>(new Lara\WorkerEvents());
-    $ticks = new Lara\Ticks($services, $log);
+    $services->instance<Hacklar\WorkerEvents>(new Hacklar\WorkerEvents());
+    $ticks = new Hacklar\Ticks($services, $log);
     $packages = packages();
     $packages->ticks($ticks);
     $console = (new \Illuminate\Console\Application($log))->withTicks($ticks);
@@ -160,11 +162,11 @@ function commands(
         'storage:url KEY TTL_SECONDS [GET|PUT] [--disk=DISK]',
         2,
         3,
-        dict['disk' => Lara\OptionType::VALUE],
+        dict['disk' => Hacklar\OptionType::VALUE],
         async $input ==> {
             $args = $input->arguments;
             $method = $args[2] ?? 'GET';
-            $ttl = Lara\Value::integer($args[1]);
+            $ttl = Hacklar\Value::integer($args[1]);
             invariant(
                 ($method === 'GET' || $method === 'PUT') &&
                     $ttl > 0 &&
@@ -198,7 +200,7 @@ function commands(
         );
     });
     $console->interactive('route:list', 0, 0, async ($_, $io) ==> {
-        $routes = Lara\RouteRows::fromRoutes(application($db)->routes());
+        $routes = Hacklar\RouteRows::fromRoutes(application($db)->routes());
         await $io->out((\json_encode($routes) as string)."\n");
     });
     if ($includeRouteFiles)
@@ -217,8 +219,8 @@ function commands(
             2,
             2,
             dict[
-                'from' => Lara\OptionType::VALUE,
-                'to' => Lara\OptionType::VALUE,
+                'from' => Hacklar\OptionType::VALUE,
+                'to' => Hacklar\OptionType::VALUE,
             ],
             async $input ==> {
                 $name = $input->option('from') ??
@@ -226,7 +228,7 @@ function commands(
                 $target = $input->option('to') ?? $name;
                 $from = disk($name);
                 $to = $target === $name ? $from : disk($target);
-                await Lara\FileTransfer::copy(
+                await Hacklar\FileTransfer::copy(
                     $from,
                     $input->arguments[0],
                     $to,
@@ -253,9 +255,9 @@ function commands(
         0,
         1,
         dict[
-            'recursive' => Lara\OptionType::FLAG,
-            'directories' => Lara\OptionType::FLAG,
-            'disk' => Lara\OptionType::VALUE,
+            'recursive' => Hacklar\OptionType::FLAG,
+            'directories' => Hacklar\OptionType::FLAG,
+            'disk' => Hacklar\OptionType::VALUE,
         ],
         async $input ==> {
             $disk = disk($input->option('disk'));
@@ -316,7 +318,7 @@ function commands(
         2,
         $args ==> disk($args[1] ?? null)->delete($args[0]),
     );
-    $schedule = new Lara\SchedulePlan();
+    $schedule = new Hacklar\SchedulePlan();
     $schedule->every(
         'hourly-announcement',
         3600,
@@ -330,9 +332,11 @@ function commands(
     $console->interactive('schedule:list', 0, 0, async ($_, $io) ==> {
         await $io->out((\json_encode($schedule->listing()) as string)."\n");
     });
-    $clock = new Lara\Clock(setting('APP_TIMEZONE', 'UTC'));
-    $runner =
-        new Lara\ScheduleRunner($clock, new \Illuminate\Cache\Repository($db));
+    $clock = new Hacklar\Clock(setting('APP_TIMEZONE', 'UTC'));
+    $runner = new Hacklar\ScheduleRunner(
+        $clock,
+        new \Illuminate\Cache\Repository($db),
+    );
     $concurrent = \Illuminate\Support\Env::flag('SCHEDULE_CONCURRENT', false);
     $tick = async (
         \Illuminate\Console\OutputStyle $io,
@@ -348,7 +352,7 @@ function commands(
             $concurrent,
         );
         foreach ($report->failures as $failure) {
-            $log->log(Lara\LogLevel::ERROR, 'Scheduled task failed', dict[
+            $log->log(Hacklar\LogLevel::ERROR, 'Scheduled task failed', dict[
                 'task' => $failure->name,
                 'stage' => $failure->stage,
                 'exception' => \get_class($failure->error),
@@ -374,7 +378,7 @@ function commands(
             },
         );
         if ($failed->value)
-            throw new Lara\CommandFailed('Scheduled tasks failed');
+            throw new Hacklar\CommandFailed('Scheduled tasks failed');
     });
     $console->command('schedule:interrupt', 0, 0, $_ ==> $runner->interrupt());
     $console->interactive('schedule:work [--once]', 0, 1, async (
@@ -388,7 +392,7 @@ function commands(
             $report = await $tick($io, $clock->timestamp(), false);
             if ($once) {
                 if ($report is nonnull && !C\is_empty($report->failures))
-                    throw new Lara\CommandFailed('Scheduled tasks failed');
+                    throw new Hacklar\CommandFailed('Scheduled tasks failed');
                 return;
             }
             await \HH\Asio\usleep(1000000);
@@ -396,8 +400,8 @@ function commands(
         } while (!$interrupted);
     });
     $queueOptions = dict[
-        'queue' => Lara\OptionType::VALUE,
-        'connection' => Lara\OptionType::VALUE,
+        'queue' => Hacklar\OptionType::VALUE,
+        'connection' => Hacklar\OptionType::VALUE,
     ];
     $workflowEvents = workflowEvents($packages, $log);
     $selectedQueue = (\Illuminate\Console\CommandInput $input) ==> jobs(
@@ -414,7 +418,9 @@ function commands(
         if ($text is null) return dict[];
         $pair = Str\split($text, '=', 2);
         if (C\count($pair) !== 2 || $pair[0] === '')
-            throw new Lara\CommandUsageError('Expected --attribute=name=value');
+            throw new Hacklar\CommandUsageError(
+                'Expected --attribute=name=value',
+            );
         return dict[$pair[0] => $pair[1]];
     };
     $console->options(
@@ -422,15 +428,15 @@ function commands(
         1,
         2,
         \HH\Lib\Dict\merge($queueOptions, dict[
-            'attribute' => Lara\OptionType::VALUE,
-            'purge-when-finished' => Lara\OptionType::FLAG,
-            'unique' => Lara\OptionType::VALUE,
+            'attribute' => Hacklar\OptionType::VALUE,
+            'purge-when-finished' => Hacklar\OptionType::FLAG,
+            'unique' => Hacklar\OptionType::VALUE,
         ]),
         async $input ==> {
             $once = $input->arguments[1] ?? null;
             $unique = $input->option('unique');
             if ($once is nonnull && $unique is nonnull)
-                throw new Lara\CommandUsageError(
+                throw new Hacklar\CommandUsageError(
                     'Choose an idempotency key or --unique',
                 );
             $queue = $selectedQueue($input);
@@ -513,15 +519,15 @@ function commands(
         2,
         2,
         async ($args, $io) ==> {
-            $ttl = Lara\Value::integer($args[1]);
+            $ttl = Hacklar\Value::integer($args[1]);
             if ($ttl <= 0 || $ttl > 31536000)
-                throw new Lara\CommandUsageError('Invalid URL lifetime');
+                throw new Hacklar\CommandUsageError('Invalid URL lifetime');
             $owner = await $defaultJobs()->workflowTokenOwner($args[0]);
             if ($owner is null)
-                throw new Lara\CommandUsageError(
+                throw new Hacklar\CommandUsageError(
                     'No active workflow owns the token',
                 );
-            await $io->line(Lara\WorkflowWebhook::url(
+            await $io->line(Hacklar\WorkflowWebhook::url(
                 application($db, null, $workflow),
                 $owner,
                 $args[0],
@@ -534,11 +540,11 @@ function commands(
         3,
         3,
         async ($args, $io) ==> {
-            $ttl = Lara\Value::integer($args[2]);
+            $ttl = Hacklar\Value::integer($args[2]);
             invariant($ttl > 0 && $ttl <= 31536000, 'Invalid URL lifetime');
             $owner = await $defaultJobs()->workflowTokenOwner($args[0]);
             if ($owner is null)
-                throw new Lara\CommandUsageError(
+                throw new Hacklar\CommandUsageError(
                     'No active workflow owns the token',
                 );
             await $io->line(
@@ -561,9 +567,9 @@ function commands(
         0,
         1,
         dict[
-            'attribute' => Lara\OptionType::VALUE,
-            'status' => Lara\OptionType::VALUE,
-            'name' => Lara\OptionType::VALUE,
+            'attribute' => Hacklar\OptionType::VALUE,
+            'status' => Hacklar\OptionType::VALUE,
+            'name' => Hacklar\OptionType::VALUE,
         ],
         async $input ==> {
             await $input->io->out(
@@ -584,8 +590,8 @@ function commands(
         0,
         0,
         \HH\Lib\Dict\merge($queueOptions, dict[
-            'limit' => Lara\OptionType::VALUE,
-            'grace' => Lara\OptionType::VALUE,
+            'limit' => Hacklar\OptionType::VALUE,
+            'grace' => Hacklar\OptionType::VALUE,
         ]),
         async $input ==> {
             $limit = $input->integer('limit', 100, 1, 1000);
@@ -606,7 +612,7 @@ function commands(
                     $input->arguments[0],
                 )
             )
-                throw new Lara\CommandUsageError(
+                throw new Hacklar\CommandUsageError(
                     'No retryable workflow on this queue',
                 );
         },
@@ -615,7 +621,7 @@ function commands(
         'workflow:prune [--hours=N]',
         0,
         0,
-        dict['hours' => Lara\OptionType::VALUE],
+        dict['hours' => Hacklar\OptionType::VALUE],
         async $input ==> {
             $age = $input->integer('hours', 24, 0, 2147483647);
             await $input->io->out(
@@ -630,7 +636,7 @@ function commands(
         'workflow:cancel ID [--reason=TEXT]',
         1,
         1,
-        dict['reason' => Lara\OptionType::VALUE],
+        dict['reason' => Hacklar\OptionType::VALUE],
         async $input ==> {
             invariant(
                 await $defaultJobs()->cancelWorkflow(
@@ -659,7 +665,7 @@ function commands(
         3,
         3,
         async ($args, $io) ==> {
-            $ttl = Lara\Value::integer($args[2]);
+            $ttl = Hacklar\Value::integer($args[2]);
             invariant($ttl > 0 && $ttl <= 31536000, 'Invalid URL lifetime');
             invariant(
                 await $defaultJobs()->workflowExists($args[0]),
@@ -708,7 +714,7 @@ function commands(
         async $input ==> {
             $delay = $input->arguments[1] ?? '0';
             if ((string)(int)$delay !== $delay || (int)$delay < 0)
-                throw new Lara\CommandUsageError(
+                throw new Hacklar\CommandUsageError(
                     'Delay must be a nonnegative integer',
                 );
             await $input->io->line(await $selectedQueue($input)->push(
@@ -733,7 +739,7 @@ function commands(
     );
     $groupEntryOptions = \HH\Lib\Dict\merge(
         $queueOptions,
-        dict['members' => Lara\OptionType::VALUE],
+        dict['members' => Hacklar\OptionType::VALUE],
     );
     $console->options(
         'queue:group MODE [MESSAGE...] [--members=JSON] [--allow-failures] [--queue=NAME] [--connection=DRIVER]',
@@ -741,7 +747,7 @@ function commands(
         101,
         \HH\Lib\Dict\merge(
             $groupEntryOptions,
-            dict['allow-failures' => Lara\OptionType::FLAG],
+            dict['allow-failures' => Hacklar\OptionType::FLAG],
         ),
         async $input ==> {
             $entries = announcementGroupEntries(
@@ -749,7 +755,7 @@ function commands(
                 $input->option('members'),
             );
             $group = await $selectedQueue($input)->groups()->dispatch(
-                Lara\JobGroupMode::assert($input->arguments[0]),
+                Hacklar\JobGroupMode::assert($input->arguments[0]),
                 $entries,
                 null,
                 null,
@@ -778,7 +784,7 @@ function commands(
         'queue:prune-batches [--hours=N]',
         0,
         0,
-        dict['hours' => Lara\OptionType::VALUE],
+        dict['hours' => Hacklar\OptionType::VALUE],
         async $input ==> {
             $hours = $input->integer('hours', 24, 0, 2147483647);
             await $input->io->out(
@@ -820,13 +826,13 @@ function commands(
             $count = await $selectedQueue($input)->groups()
                 ->retryFailed($input->arguments[0]);
             if ($count === 0)
-                throw new Lara\CommandUsageError(
+                throw new Hacklar\CommandUsageError(
                     'No failed members in a retryable batch on this queue',
                 );
             await $input->io->line((string)$count);
         },
     );
-    $controls = new Lara\FeatureFlags($db);
+    $controls = new Hacklar\FeatureFlags($db);
     $scope = (string $connection, string $name) ==> $connection.':'.$name;
     $operatingScope = (\Illuminate\Console\CommandInput $input) ==> {
         $name = $input->option('queue');
@@ -870,13 +876,13 @@ function commands(
         0,
         0,
         \HH\Lib\Dict\merge($queueOptions, dict[
-            'once' => Lara\OptionType::FLAG,
-            'stop-when-empty' => Lara\OptionType::FLAG,
-            'stop-when-empty-for' => Lara\OptionType::VALUE,
-            'max-jobs' => Lara\OptionType::VALUE,
-            'concurrency' => Lara\OptionType::VALUE,
-            'max-time' => Lara\OptionType::VALUE,
-            'sleep' => Lara\OptionType::VALUE,
+            'once' => Hacklar\OptionType::FLAG,
+            'stop-when-empty' => Hacklar\OptionType::FLAG,
+            'stop-when-empty-for' => Hacklar\OptionType::VALUE,
+            'max-jobs' => Hacklar\OptionType::VALUE,
+            'concurrency' => Hacklar\OptionType::VALUE,
+            'max-time' => Hacklar\OptionType::VALUE,
+            'sleep' => Hacklar\OptionType::VALUE,
         ]),
         async $input ==> {
             $once = $input->flag('once');
@@ -928,10 +934,10 @@ function commands(
                     'system.queue.restart',
                     $lane is null ? null : $scope($driver, $lane),
                 ),
-                $services->get<Lara\WorkerEvents>()->dispatcher,
+                $services->get<Hacklar\WorkerEvents>()->dispatcher,
             );
             await $ticks->run(
-                Lara\TickHost::worker($connection, $names),
+                Hacklar\TickHost::worker($connection, $names),
                 async $tickScope ==> {
                     await $worker->daemon(
                         $connection,
@@ -947,8 +953,8 @@ function commands(
     );
     $console->interactive('queue:prune-payloads', 0, 0, async ($_, $io) ==> {
         $result = await $db->execute(
-            Lara\Sql::raw('DELETE FROM lara_sqs_payloads WHERE expires <= ')
-                ->then(Lara\Sql::value(\time())),
+            Hacklar\Sql::raw('DELETE FROM lara_sqs_payloads WHERE expires <= ')
+                ->then(Hacklar\Sql::value(\time())),
         );
         await $io->out((string)$result['affected']."\n");
     });
@@ -1011,7 +1017,7 @@ function commands(
         0,
         \HH\Lib\Dict\merge(
             $queueOptions,
-            dict['hours' => Lara\OptionType::VALUE],
+            dict['hours' => Hacklar\OptionType::VALUE],
         ),
         async $input ==> {
             $age = $input->integer('hours', 0, 0, 2147483647);
@@ -1082,7 +1088,7 @@ function commands(
             $args[1] === 'on' || $args[1] === 'off',
             'Expected on or off',
         );
-        await (new Lara\FeatureFlags($db))->set(
+        await (new Hacklar\FeatureFlags($db))->set(
             $args[0],
             $args[1] === 'on',
             $args[2] ?? null,
@@ -1095,7 +1101,7 @@ function commands(
         await $io->out(
             (
                 \json_encode(
-                    await (new Lara\FeatureFlags($db))->value(
+                    await (new Hacklar\FeatureFlags($db))->value(
                         $args[0],
                         $args[1] ?? null,
                     ),
@@ -1105,14 +1111,17 @@ function commands(
         );
     });
     $console->command('feature:forget NAME [SCOPE]', 1, 2, async $args ==> {
-        await (new Lara\FeatureFlags($db))->forget($args[0], $args[1] ?? null);
+        await (new Hacklar\FeatureFlags($db))->forget(
+            $args[0],
+            $args[1] ?? null,
+        );
     });
     $console->interactive('feature:get NAME [SCOPE]', 1, 2, async (
         $args,
         $io,
     ) ==> {
         await $io->out(
-            await (new Lara\FeatureFlags($db))->enabled(
+            await (new Hacklar\FeatureFlags($db))->enabled(
                 $args[0],
                 $args[1] ?? null,
             )
@@ -1121,7 +1130,7 @@ function commands(
         );
     });
     $console->interactive('rate-limit:prune', 0, 0, async ($_, $io) ==> {
-        $removed = await (new \Lara\RateLimiter($db))->prune();
+        $removed = await (new \Hacklar\RateLimiter($db))->prune();
         await $io->line((string)$removed);
     });
     $console->command('auth:prune', 0, 0, async $_ ==> {
@@ -1137,10 +1146,10 @@ function commands(
             ] as $table
         ) {
             await $db->execute(
-                Lara\Sql::raw('DELETE FROM ')
-                    ->then(Lara\Sql::identifier($table))
-                    ->then(Lara\Sql::raw(' WHERE expires <= '))
-                    ->then(Lara\Sql::value(\time())),
+                Hacklar\Sql::raw('DELETE FROM ')
+                    ->then(Hacklar\Sql::identifier($table))
+                    ->then(Hacklar\Sql::raw(' WHERE expires <= '))
+                    ->then(Hacklar\Sql::value(\time())),
             );
         }
     });
@@ -1159,7 +1168,7 @@ function commands(
                 }
             },
             1,
-            $db->dialect() === Lara\Dialect::SQLITE,
+            $db->dialect() === Hacklar\Dialect::SQLITE,
         );
     });
     $console->interactive('migrate:status', 0, 0, async ($_, $io) ==> {

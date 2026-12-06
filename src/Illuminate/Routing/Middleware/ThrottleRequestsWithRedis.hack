@@ -17,7 +17,7 @@ final class ThrottleRequestsWithRedis extends ThrottleRequests {
     <<__Override>>
     protected async function handleRequest(
         Request $request,
-        \Lara\Handler $next,
+        \Hacklar\Handler $next,
         vec<Limit> $limits,
     ): Awaitable<Response> {
         $redis = $this->getRedisConnection();
@@ -61,7 +61,7 @@ final class ThrottleRequestsWithRedis extends ThrottleRequests {
         return $response;
     }
 
-    private function getRedisConnection(): \Lara\Redis {
+    private function getRedisConnection(): \Hacklar\Redis {
         return $this->redis->connection();
     }
 }

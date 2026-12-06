@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Configuration\Middleware;
@@ -25,7 +25,7 @@ async function global_middleware_edits_contract(): Awaitable<void> {
     $app = Application::configure()
         ->withRouting(($router, $_services) ==> {
             $router->named(
-                \Lara\Method::GET,
+                \Hacklar\Method::GET,
                 'middleware.configured',
                 '/pipeline',
                 async $_request ==> new Response(200, 'handler'),
@@ -128,8 +128,8 @@ async function explicit_global_middleware_contract(): Awaitable<void> {
     );
 }
 
-function trace_middleware(string $label): \Lara\Middleware {
-    return async (Request $request, \Lara\Handler $next) ==> {
+function trace_middleware(string $label): \Hacklar\Middleware {
+    return async (Request $request, \Hacklar\Handler $next) ==> {
         $response = await $next($request);
         $response->body = $label.'('.$response->body.')';
         return $response;

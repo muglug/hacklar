@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 type DriverStart = shape(
     'id' => string,
     'name' => string,
@@ -28,7 +28,7 @@ type DriverRun = shape(
     'error' => ?string,
     'errors' => int,
     'attributes' => dict<string, string>,
-    ?'waits' => vec<\Lara\WorkflowWait>,
+    ?'waits' => vec<\Hacklar\WorkflowWait>,
 );
 
 enum DriverClaimStatus: string {
@@ -38,8 +38,8 @@ enum DriverClaimStatus: string {
 }
 
 type DriverClaim = shape(
-    'status' => \Lara\DriverClaimStatus,
-    'run' => ?\Lara\DriverRun,
+    'status' => \Hacklar\DriverClaimStatus,
+    'run' => ?\Hacklar\DriverRun,
     'lease' => ?string,
 );
 
@@ -57,8 +57,8 @@ interface WorkflowDriver {
     public function timestamp(): int;
 
     // Reserve the unique start key and requested tokens with the initial delivery.
-    public function start(\Lara\DriverStart $start): Awaitable<string>;
-    public function find(string $id): Awaitable<?\Lara\DriverRun>;
+    public function start(\Hacklar\DriverStart $start): Awaitable<string>;
+    public function find(string $id): Awaitable<?\Hacklar\DriverRun>;
 
     // Claim requires the exact current physical delivery and generation.
     public function claim(
@@ -66,7 +66,7 @@ interface WorkflowDriver {
         string $physical,
         int $generation,
         int $ttl,
-    ): Awaitable<\Lara\DriverClaim>;
+    ): Awaitable<\Hacklar\DriverClaim>;
     public function renew(string $id, string $lease, int $ttl): Awaitable<bool>;
     public function release(string $id, string $lease): Awaitable<void>;
     public function guard(string $id, string $lease): Awaitable<void>;
@@ -81,12 +81,12 @@ interface WorkflowDriver {
         ?string $output,
         ?string $error,
         ?int $at,
-        vec<\Lara\WorkflowWait> $waits,
-    ): Awaitable<?\Lara\DriverRun>;
+        vec<\Hacklar\WorkflowWait> $waits,
+    ): Awaitable<?\Hacklar\DriverRun>;
     public function cancel(
         string $id,
         ?string $reason,
-    ): Awaitable<?\Lara\DriverRun>;
+    ): Awaitable<?\Hacklar\DriverRun>;
     public function retry(string $id, string $route): Awaitable<bool>;
 
     // Handler access checks the lease, including when replaying a saved result.
@@ -131,7 +131,7 @@ interface WorkflowDriver {
         ?string $requestKey = null,
         ?string $expectedOwner = null,
         ?string $lease = null,
-    ): Awaitable<\Lara\WorkflowTokenResume>;
+    ): Awaitable<\Hacklar\WorkflowTokenResume>;
     public function waiting(string $token): Awaitable<?string>;
     public function owner(string $token): Awaitable<?string>;
 
@@ -139,7 +139,7 @@ interface WorkflowDriver {
     public function pending(
         string $route,
         int $limit,
-    ): Awaitable<vec<\Lara\DriverDelivery>>;
+    ): Awaitable<vec<\Hacklar\DriverDelivery>>;
     public function published(string $id, string $physical): Awaitable<void>;
     // Return overdue, published runs ordered by ID, strictly beyond the cursor.
     public function recoverable(
@@ -148,13 +148,13 @@ interface WorkflowDriver {
         int $grace,
         int $limit,
         ?string $after = null,
-    ): Awaitable<vec<\Lara\DriverRun>>;
+    ): Awaitable<vec<\Hacklar\DriverRun>>;
     public function recover(string $id, string $physical): Awaitable<bool>;
     public function recent(
         int $limit,
         dict<string, string> $matching,
         ?string $state,
         ?string $name,
-    ): Awaitable<vec<\Lara\DriverRun>>;
+    ): Awaitable<vec<\Hacklar\DriverRun>>;
     public function prune(int $before): Awaitable<int>;
 }

@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{Str, Vec};
 
@@ -8,14 +8,14 @@ use type \Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 use type \Illuminate\Http\{Request, Response};
 use type \Illuminate\Routing\{RouteFileLoader, Router, UrlGenerator};
 use type \Illuminate\Support\ServiceProvider;
-use type \Lara\{Handler, Method, Middleware, Packages};
+use type \Hacklar\{Handler, Method, Middleware, Packages};
 
 final class BootstrapSteps {
     public vec<string> $events = vec[];
     public int $attempts = 0;
 }
 
-final class ProbeBootstrapper extends \Lara\Bootstrapper {
+final class ProbeBootstrapper extends \Hacklar\Bootstrapper {
     <<__Override>>
     public function bootstrap(Application $app): void {
         invariant(

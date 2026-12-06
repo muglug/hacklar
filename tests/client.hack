@@ -1,11 +1,11 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use type Facebook\XHP\HTML\{body, head, html};
 
 <<__EntryPoint>>
 async function feature_client_tests(): Awaitable<void> {
-    $client = await Lara\Testing\Client::create(
+    $client = await Hacklar\Testing\Client::create(
         \App\migrations(),
         $db ==> \App\application($db),
     );
@@ -19,7 +19,7 @@ async function feature_client_tests(): Awaitable<void> {
         );
         $fakeQueue->assertPushed('account.reset', 1);
         $stored = await $client->db
-            ->execute(Lara\Sql::raw('SELECT id FROM lara_jobs'));
+            ->execute(Hacklar\Sql::raw('SELECT id FROM lara_jobs'));
         invariant(
             $sent->status === 202 &&
                 $fakeQueue->jobs('account.reset')[0]['payload'] ===
@@ -30,7 +30,7 @@ async function feature_client_tests(): Awaitable<void> {
         $live = shape(
             'listeners' => vec[shape(
                 'channel' => shape(
-                    'type' => Lara\LiveChannelType::PRIVATE,
+                    'type' => Hacklar\LiveChannelType::PRIVATE,
                     'name' => 'orders.42',
                 ),
                 'events' => vec['OrderUpdated'],
@@ -38,32 +38,32 @@ async function feature_client_tests(): Awaitable<void> {
             'throttle' => 750,
         );
         $props = dict[
-            'lazy' => new Lara\InertiaProp(async () ==> 'loaded'),
-            'order' => new Lara\InertiaProp(
+            'lazy' => new Hacklar\InertiaProp(async () ==> 'loaded'),
+            'order' => new Hacklar\InertiaProp(
                 async () ==> 42,
-                shape('load' => Lara\PropLoad::DEFERRED, 'live' => $live),
+                shape('load' => Hacklar\PropLoad::DEFERRED, 'live' => $live),
             ),
-            'report' => new Lara\InertiaProp(
+            'report' => new Hacklar\InertiaProp(
                 async () ==> vec[1],
                 shape(
-                    'load' => Lara\PropLoad::DEFERRED,
+                    'load' => Hacklar\PropLoad::DEFERRED,
                     'group' => 'reports',
-                    'merge' => Lara\PropMerge::APPEND,
+                    'merge' => Hacklar\PropMerge::APPEND,
                 ),
             ),
-            'more' => new Lara\InertiaProp(
+            'more' => new Hacklar\InertiaProp(
                 async () ==> 'optional',
-                shape('load' => Lara\PropLoad::OPTIONAL),
+                shape('load' => Hacklar\PropLoad::OPTIONAL),
             ),
-            'version' => new Lara\InertiaProp(
+            'version' => new Hacklar\InertiaProp(
                 async () ==> 1,
                 shape('once' => 'version'),
             ),
-            'required' => new Lara\InertiaProp(
+            'required' => new Hacklar\InertiaProp(
                 async () ==> 42,
-                shape('load' => Lara\PropLoad::ALWAYS),
+                shape('load' => Hacklar\PropLoad::ALWAYS),
             ),
-            'items' => new Lara\InertiaProp(
+            'items' => new Hacklar\InertiaProp(
                 async () ==> shape('data' => vec[]),
                 shape(
                     'scroll' => $_ ==> shape(
@@ -85,7 +85,7 @@ async function feature_client_tests(): Awaitable<void> {
             ],
         );
         list($initial, $meta) =
-            await Lara\InertiaProps::resolve($r, 'List', $props);
+            await Hacklar\InertiaProps::resolve($r, 'List', $props);
         invariant(
             !\HH\Lib\C\contains_key($initial, 'version') &&
                 !\HH\Lib\C\contains_key($initial, 'more') &&
@@ -101,7 +101,7 @@ async function feature_client_tests(): Awaitable<void> {
         $r->headers['x-inertia-partial-component'] = 'List';
         $r->headers['x-inertia-partial-data'] = 'report, more';
         list($partial, $partialMeta) =
-            await Lara\InertiaProps::resolve($r, 'List', $props);
+            await Hacklar\InertiaProps::resolve($r, 'List', $props);
         invariant(
             $partial ===
                 dict[
@@ -113,13 +113,13 @@ async function feature_client_tests(): Awaitable<void> {
             'Deferred group loaded on partial visit',
         );
         $r->headers['x-inertia-partial-data'] = 'auth.user';
-        list($nested, $_nestedMetadata) = await Lara\InertiaProps::resolve(
+        list($nested, $_nestedMetadata) = await Hacklar\InertiaProps::resolve(
             $r,
             'List',
             dict[
                 'auth' => dict[
                     'user' => 'Ada',
-                    'private' => new Lara\InertiaProp(async () ==> {
+                    'private' => new Hacklar\InertiaProp(async () ==> {
                         invariant_violation('Unselected nested prop is lazy');
                     }),
                 ],
@@ -132,15 +132,17 @@ async function feature_client_tests(): Awaitable<void> {
         );
         $r->headers['x-inertia-partial-data'] = 'auth';
         $r->headers['x-inertia-partial-except'] = 'auth.private';
-        list($extended, $_extendedMetadata) = await Lara\InertiaProps::resolve(
-            $r,
-            'List',
-            dict[
-                'auth' =>
-                    new Lara\InertiaProp(async () ==> dict['user' => 'Ada']),
-                'auth.abilities' => vec['read'],
-            ],
-        );
+        list($extended, $_extendedMetadata) =
+            await Hacklar\InertiaProps::resolve(
+                $r,
+                'List',
+                dict[
+                    'auth' => new Hacklar\InertiaProp(
+                        async () ==> dict['user' => 'Ada'],
+                    ),
+                    'auth.abilities' => vec['read'],
+                ],
+            );
         invariant(
             $extended ===
                 dict[
@@ -148,10 +150,10 @@ async function feature_client_tests(): Awaitable<void> {
                 ],
             'Dotted keys extend a lazy parent',
         );
-        $inertia = new Lara\Inertia(
+        $inertia = new Hacklar\Inertia(
             __DIR__,
             true,
-            new Lara\Testing\FakeHttpClient(
+            new Hacklar\Testing\FakeHttpClient(
                 $_ ==> shape('status' => 503, 'body' => ''),
             ),
             '/render',
@@ -163,7 +165,7 @@ async function feature_client_tests(): Awaitable<void> {
                 'asset_entries' =>
                     vec['resources/js/app.tsx', 'resources/css/site.css'],
                 'asset_nonce' => $_ ==> 'inertia-fixture-nonce',
-                'root' => (Lara\InertiaRoot $parts) ==>
+                'root' => (Hacklar\InertiaRoot $parts) ==>
                     <html>
                         <head>{$parts['head']}{$parts['assets']}</head>
                         <body class="custom">{$parts['body']}</body>
@@ -184,9 +186,9 @@ async function feature_client_tests(): Awaitable<void> {
             30,
             $browser,
         );
-        Lara\Inertia::flash($browser, 'notice', 'Queued');
-        Lara\Inertia::preserveFragment($browser);
-        Lara\Inertia::clearHistory($browser);
+        Hacklar\Inertia::flash($browser, 'notice', 'Queued');
+        Hacklar\Inertia::preserveFragment($browser);
+        Hacklar\Inertia::clearHistory($browser);
         $browser->rawQuery =
             'lang=fr&item%5B%5D=one&item%5B%5D=two&space=a%20b';
         $browser->headers['x-inertia'] = 'true';
@@ -200,7 +202,7 @@ async function feature_client_tests(): Awaitable<void> {
         );
         $browser->headers['x-inertia-version'] = '2026-12';
         $reply = await $inertia->page($browser, 'List', dict[]);
-        $page = Lara\Testing\Client::jsonObject($reply);
+        $page = Hacklar\Testing\Client::jsonObject($reply);
         invariant(
             ($page['clearHistory'] ?? false) === true &&
                 ($page['encryptHistory'] ?? false) === true &&
@@ -219,7 +221,7 @@ async function feature_client_tests(): Awaitable<void> {
             null,
             shape('encrypt_history' => false),
         );
-        $page = Lara\Testing\Client::jsonObject($reply);
+        $page = Hacklar\Testing\Client::jsonObject($reply);
         invariant(
             ($page['clearHistory'] ?? true) === false &&
                 ($page['encryptHistory'] ?? true) === false &&
@@ -241,7 +243,7 @@ async function feature_client_tests(): Awaitable<void> {
             null,
             shape('preserve_big_integers' => true),
         );
-        $largePage = Lara\Testing\Client::jsonObject($large);
+        $largePage = Hacklar\Testing\Client::jsonObject($large);
         $largeProps = ($largePage['props'] ?? null) as dict<_, _>;
         invariant(
             ($largePage['preserveBigIntegers'] ?? false) === true &&
@@ -253,7 +255,7 @@ async function feature_client_tests(): Awaitable<void> {
                     ],
             'Big integers use the Inertia lossless encoding',
         );
-        $redirect = await Lara\Inertia::redirects(
+        $redirect = await Hacklar\Inertia::redirects(
             $browser,
             async $_ ==> new \Illuminate\Http\Response(
                 302,
@@ -286,7 +288,7 @@ async function feature_client_tests(): Awaitable<void> {
                 \HH\Lib\Str\contains($fallback->body, '\u003C\/script\u003E'),
             'SSR failure renders client shell in custom root',
         );
-        list($ssrHead, $ssrBody) = Lara\InertiaSsrMarkup::fromResponse(shape(
+        list($ssrHead, $ssrBody) = Hacklar\InertiaSsrMarkup::fromResponse(shape(
             'status' => 200,
             'body' =>
                 '{"head":["<title>Server</title>"],"body":"<main>Server</main>"}',
@@ -329,7 +331,7 @@ async function feature_client_tests(): Awaitable<void> {
             'Encoded download filename',
         );
         {
-            await using ($fakeDisk = Lara\Testing\FakeDisk::create()) {
+            await using ($fakeDisk = Hacklar\Testing\FakeDisk::create()) {
                 await $fakeDisk->disk
                     ->writeStream(
                         'dir/file',
@@ -342,7 +344,7 @@ async function feature_client_tests(): Awaitable<void> {
                         5,
                     );
                     invariant_violation('Expected a storage size limit');
-                } catch (Lara\HttpError $failure) {
+                } catch (Hacklar\HttpError $failure) {
                     invariant(
                         $failure->status === 413,
                         'The invalid write is rejected',
@@ -450,7 +452,7 @@ async function feature_client_tests(): Awaitable<void> {
         $routing = \Illuminate\Foundation\Application::configure()->withRouting(
             ($router, $_services) ==> {
                 $router->named(
-                    Lara\Method::PATCH,
+                    Hacklar\Method::PATCH,
                     'items',
                     '/items/{key?}',
                     async $r ==> new \Illuminate\Http\Response(
@@ -500,8 +502,8 @@ async function feature_client_tests(): Awaitable<void> {
             'Optional constrained route and override',
         );
         await catch_all_route_test();
-        $time = new Lara\Clock('UTC', 120);
-        $limit = new \Lara\RateLimiter($client->db, $time);
+        $time = new Hacklar\Clock('UTC', 120);
+        $limit = new \Hacklar\RateLimiter($client->db, $time);
         $guard = $limit->throttle($r ==> 'read:'.$r->path, 1, 60);
         $request = new \Illuminate\Http\Request('GET', '/rate');
         $ok = async (\Illuminate\Http\Request $_) ==>
@@ -514,7 +516,7 @@ async function feature_client_tests(): Awaitable<void> {
         try {
             await $guard($request, $ok);
             invariant_violation('Limit unenforced');
-        } catch (Lara\HttpError $failure) {
+        } catch (Hacklar\HttpError $failure) {
             invariant(
                 $failure->status === 429 &&
                     ($failure->headers['Retry-After'] ?? '') === '60',
@@ -541,13 +543,13 @@ async function feature_client_tests(): Awaitable<void> {
             $createdRows[1]['id'] === 20002,
             'Factory persists typed rows',
         );
-        $ability = new Lara\Ability<string, int>(
+        $ability = new Hacklar\Ability<string, int>(
             async ($user, $id) ==> {
                 $model = await \App\Models\Users::find($client->db, $id);
                 return
                     $model is nonnull && $user === $model->getAttribute(#name)
                         ? null
-                        : new Lara\HttpError(404, 'Unknown profile');
+                        : new Hacklar\HttpError(404, 'Unknown profile');
             },
             async ($user, $_id) ==> $user === 'moderator' ? true : null,
         );
@@ -560,7 +562,7 @@ async function feature_client_tests(): Awaitable<void> {
         try {
             await $ability->authorize('stranger', 20001);
             invariant_violation('Expected a policy denial');
-        } catch (Lara\HttpError $denial) {
+        } catch (Hacklar\HttpError $denial) {
             invariant(
                 $denial->status === 404 &&
                     $denial->getMessage() === 'Unknown profile',
@@ -628,7 +630,7 @@ async function feature_client_tests(): Awaitable<void> {
         $router->group(
             '/v1',
             'v1.',
-            vec[async (\Illuminate\Http\Request $r, Lara\Handler $next) ==> {
+            vec[async (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==> {
                 $response = await $next($r);
                 $response->headers['X-Group'] = 'v1';
                 return $response;
@@ -667,7 +669,7 @@ async function feature_client_tests(): Awaitable<void> {
             $running->value--;
             return 'done';
         };
-        $results = await Lara\Tasks::run(
+        $results = await Hacklar\Tasks::run(
             dict['a' => $task, 'b' => $task, 'c' => $task],
             2,
         );
@@ -676,20 +678,21 @@ async function feature_client_tests(): Awaitable<void> {
                 $peak->value === 2,
             'Bounded concurrent tasks',
         );
-        $slow = async (Lara\TaskContext $ctx) ==> {
+        $slow = async (Hacklar\TaskContext $ctx) ==> {
             await $ctx->pause(30000);
             return 'late';
         };
-        $first = await Lara\Tasks::first(vec[$slow, async $_ ==> 'ready']);
+        $first = await Hacklar\Tasks::first(vec[$slow, async $_ ==> 'ready']);
         invariant($first === 'ready', 'First task returns early');
         invariant(
-            await Lara\Tasks::timeout(30000, async $_ ==> 'ready') === 'ready',
+            await Hacklar\Tasks::timeout(30000, async $_ ==> 'ready') ===
+                'ready',
             'Early completion cancels the deadline',
         );
         try {
-            await Lara\Tasks::timeout(1, $slow);
+            await Hacklar\Tasks::timeout(1, $slow);
             invariant_violation('Task did not time out');
-        } catch (Lara\TaskTimeout $_) {
+        } catch (Hacklar\TaskTimeout $_) {
         }
         $replica =
             await \Illuminate\Database\Connectors\SQLiteConnector::connect(
@@ -699,15 +702,15 @@ async function feature_client_tests(): Awaitable<void> {
             $registry = new \Illuminate\Database\DatabaseManager();
             $registry->add('sticky', $client->db, $replica);
             $registry->add('replica', $client->db, $replica, false);
-            $count = Lara\Sql::raw('SELECT COUNT(*) AS n FROM routing_test');
+            $count = Hacklar\Sql::raw('SELECT COUNT(*) AS n FROM routing_test');
             foreach (vec[$client->db, $replica] as $connection) {
                 await $connection->execute(
-                    Lara\Sql::raw('CREATE TABLE routing_test (v INTEGER)'),
+                    Hacklar\Sql::raw('CREATE TABLE routing_test (v INTEGER)'),
                 );
             }
             $sticky = $registry->connection('sticky');
             $split = $registry->connection('replica');
-            $insert = Lara\Sql::raw('INSERT INTO routing_test VALUES (1)');
+            $insert = Hacklar\Sql::raw('INSERT INTO routing_test VALUES (1)');
             await $replica->execute($insert);
             invariant(
                 (int)((await $sticky->select($count))['rows'][0]['n'] ?? -1) ===
@@ -748,13 +751,13 @@ async function feature_client_tests(): Awaitable<void> {
             'Held lock blocks another owner',
         );
         await $client->db
-            ->execute(Lara\Sql::raw('UPDATE lara_locks SET expires = 0'));
+            ->execute(Hacklar\Sql::raw('UPDATE lara_locks SET expires = 0'));
         $successor =
             await \Illuminate\Cache\Lock::acquire($client->db, 'exclusive', 30);
         invariant($successor is nonnull, 'New owner acquires expired lock');
         invariant(!await $lock->release(), 'Stale owner cannot release');
         invariant(await $successor->release(), 'Current owner releases');
-        $flags = new Lara\FeatureFlags($client->db);
+        $flags = new Hacklar\FeatureFlags($client->db);
         await $flags->set('search', true);
         await $flags->set('search', false, 'guest');
         invariant(await $flags->enabled('search'), 'Default enabled');
@@ -768,11 +771,11 @@ async function feature_client_tests(): Awaitable<void> {
         invariant(await $cache->get('answer') === '42', 'Read cached value');
         await $cache->forget('answer');
         invariant(await $cache->get('answer') is null, 'Forget cached value');
-        $fake = new Lara\Testing\FakeHttpClient(
+        $fake = new Hacklar\Testing\FakeHttpClient(
             $_ ==> shape('status' => 200, 'body' => '{}'),
         );
         await (
-            new Lara\ResendMailer($fake, 'test-key', 'sender@example.org')
+            new Hacklar\ResendMailer($fake, 'test-key', 'sender@example.org')
         )->send('dest@example.org', 'Testing', 'Hello');
         $sent = $fake->sent()[0];
         invariant(
@@ -806,15 +809,15 @@ async function feature_client_tests(): Awaitable<void> {
                 $mailbox->messages()[2]['to'] === 'second',
             'Captures rich and multi-recipient mail',
         );
-        $broken = new Lara\Testing\FakeHttpClient(
+        $broken = new Hacklar\Testing\FakeHttpClient(
             $_ ==> shape('status' => 503, 'body' => '{}'),
         );
-        $sesHttp = new Lara\Testing\FakeHttpClient(
+        $sesHttp = new Hacklar\Testing\FakeHttpClient(
             $_ ==> shape('status' => 200, 'body' => '{}'),
         );
-        $fallback = new Lara\FailoverMailer(vec[
-            new Lara\ResendMailer($broken, 'key', 'from@example.test'),
-            new Lara\SesMailer(
+        $fallback = new Hacklar\FailoverMailer(vec[
+            new Hacklar\ResendMailer($broken, 'key', 'from@example.test'),
+            new Hacklar\SesMailer(
                 $sesHttp,
                 'https://ses.example.test',
                 'from@example.test',
@@ -841,7 +844,7 @@ async function feature_client_tests(): Awaitable<void> {
             'SES failover preserves binary inline attachment',
         );
         $attempt = new \HH\Lib\Ref(0);
-        $wire = new Lara\Testing\FakeHttpClient($_ ==> {
+        $wire = new Hacklar\Testing\FakeHttpClient($_ ==> {
             $attempt->value++;
             return shape(
                 'status' => $attempt->value === 1 ? 503 : 200,
@@ -883,15 +886,15 @@ async function feature_client_tests(): Awaitable<void> {
                 $wire->sent()[3]['body'] === 'name=a%2Bb',
             'Encoded form and binary multipart',
         );
-        $delivery = new Lara\Testing\FakeHttpClient(
+        $delivery = new Hacklar\Testing\FakeHttpClient(
             $_ ==> shape('status' => 200, 'body' => '{"ok":true}'),
         );
-        await (new Lara\SlackChannel($delivery, 'test'))->send(
+        await (new Hacklar\SlackChannel($delivery, 'test'))->send(
             'C1',
             'Ready',
             'Review posted',
         );
-        await (new Lara\SlackChannel($delivery, 'test'))->post(
+        await (new Hacklar\SlackChannel($delivery, 'test'))->post(
             'C1',
             'Review',
             vec[dict[
@@ -907,7 +910,7 @@ async function feature_client_tests(): Awaitable<void> {
             ),
             'Threaded Slack blocks',
         );
-        await (new Lara\SmsChannel($delivery, 'test', '+15555550100'))->send(
+        await (new Hacklar\SmsChannel($delivery, 'test', '+15555550100'))->send(
             '+15555550101',
             'Ready',
             'Review posted',
@@ -917,7 +920,7 @@ async function feature_client_tests(): Awaitable<void> {
                 'https://api.telnyx.com/v2/messages',
             'SMS endpoint',
         );
-        await $client->actingAs(new Lara\BrowserAuth($client->db), 'admin');
+        await $client->actingAs(new Hacklar\BrowserAuth($client->db), 'admin');
         $profile = await $client->request('GET', '/profiles/admin');
         invariant($profile->status === 200, 'Authenticated profile');
         $created = await $client->request(
@@ -949,7 +952,7 @@ async function catch_all_route_test(): Awaitable<void> {
             async $_ ==> new \Illuminate\Http\Response(200, 'exact'),
         );
         $routes->named(
-            Lara\Method::GET,
+            Hacklar\Method::GET,
             'asset',
             '/build/{asset...}',
             async $r ==> new \Illuminate\Http\Response(

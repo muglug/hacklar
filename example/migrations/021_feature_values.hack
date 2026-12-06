@@ -1,8 +1,8 @@
 namespace App\Migrations;
-use namespace Lara;
-function m_021_feature_values(Lara\Dialect $_dialect): vec<Lara\Sql> {
+use namespace Hacklar;
+function m_021_feature_values(Hacklar\Dialect $_dialect): vec<Hacklar\Sql> {
     return vec[
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'ALTER TABLE lara_features ADD COLUMN contents MEDIUMTEXT',
         ),
     ];

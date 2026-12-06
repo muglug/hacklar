@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, IO, Vec};
-use namespace Lara;
+use namespace Hacklar;
 use type HH\Lib\Ref;
 
 <<__EntryPoint>>
@@ -14,7 +14,7 @@ async function schedule_lifecycle_tests(): Awaitable<void> {
         );
         await lifecycle_contract($db);
         await legacy_schedule_tick($db);
-        if ($db->dialect() === Lara\Dialect::SQLITE)
+        if ($db->dialect() === Hacklar\Dialect::SQLITE)
             await concurrent_schedule_tick($db);
     } finally {
         await $db->close();
@@ -25,9 +25,9 @@ async function lifecycle_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $now = 1704725100;
-    $events = new \Illuminate\Events\Dispatcher<Lara\ScheduleEvent>();
-    $plan = new Lara\SchedulePlan($events);
-    $jobs = new Lara\JobQueue($db);
+    $events = new \Illuminate\Events\Dispatcher<Hacklar\ScheduleEvent>();
+    $plan = new Hacklar\SchedulePlan($events);
+    $jobs = new Hacklar\JobQueue($db);
     $journal = new Ref(vec[]);
     $receipt = new Ref(vec[]);
     $jobs->register('scheduled.fixture', async $payload ==> {
@@ -36,7 +36,7 @@ async function lifecycle_contract(
     $plan->events()->listen(async $event ==> {
         if (
             $event->name === 'lifecycle-listener' &&
-            $event->kind === Lara\ScheduleEventKind::STARTING
+            $event->kind === Hacklar\ScheduleEventKind::STARTING
         ) throw new \RuntimeException('observer failed');
     });
     $events->listen(async $event ==> {
@@ -52,7 +52,7 @@ async function lifecycle_contract(
             );
         // A lifecycle listener may reach the same DB that claimed a queued task.
         if ($event->name === 'lifecycle-dispatch')
-            await $db->execute(Lara\Sql::raw('SELECT 1'));
+            await $db->execute(Hacklar\Sql::raw('SELECT 1'));
         $journal->value[] = $event->name.
             ':'.
             (string)$event->kind.
@@ -76,7 +76,7 @@ async function lifecycle_contract(
                 );
                 $journal->value[] = 'after';
             },
-            'after_result' => async (Lara\ScheduleResult $result) ==> {
+            'after_result' => async (Hacklar\ScheduleResult $result) ==> {
                 invariant(
                     $result->succeeded() &&
                         $result->exitCode === 0 &&
@@ -115,7 +115,7 @@ async function lifecycle_contract(
                 $journal->value[] = 'after_before_failure';
                 throw new \RuntimeException('legacy after failed too');
             },
-            'on_failure' => async (Lara\ScheduleResult $result) ==> {
+            'on_failure' => async (Hacklar\ScheduleResult $result) ==> {
                 invariant(
                     $result->error?->getMessage() === $primary->getMessage() &&
                         $result->exitCode is null,
@@ -130,14 +130,14 @@ async function lifecycle_contract(
         10,
         async () ==> {},
         shape(
-            'after_result' => async (Lara\ScheduleResult $result) ==> {
+            'after_result' => async (Hacklar\ScheduleResult $result) ==> {
                 invariant(
                     $result->succeeded(),
                     'Body succeeds before the hook fails',
                 );
                 throw new \RuntimeException('typed after failed');
             },
-            'on_success' => async (Lara\ScheduleResult $result) ==> {
+            'on_success' => async (Hacklar\ScheduleResult $result) ==> {
                 invariant(
                     $result->succeeded(),
                     'Success hook eligibility is unchanged',
@@ -206,7 +206,7 @@ async function lifecycle_contract(
         60,
     );
     invariant($lock is nonnull, 'Fixture has an active overlap lock');
-    $program = new Lara\Testing\FakeProcesses(
+    $program = new Hacklar\Testing\FakeProcesses(
         ($_, $_options) ==> shape(
             'code' => 7,
             'stdout' => 'stdout',
@@ -348,7 +348,7 @@ async function lifecycle_contract(
             $receipt->value[] = $payload;
         });
         $journal->value = vec[];
-        $retryPlan = new Lara\SchedulePlan();
+        $retryPlan = new Hacklar\SchedulePlan();
         $retryPlan->every(
             'lifecycle-dispatch-failed',
             60,
@@ -399,8 +399,8 @@ async function lifecycle_contract(
 async function legacy_schedule_tick(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $jobs = new Lara\JobQueue($db);
-    $plan = new Lara\SchedulePlan();
+    $jobs = new Hacklar\JobQueue($db);
+    $plan = new Hacklar\SchedulePlan();
     $run = new Ref(false);
     $repeat = new Ref(false);
     $failure = new \LogicException('first legacy failure');
@@ -467,8 +467,8 @@ final class ScheduleTestGate {
 async function concurrent_schedule_tick(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $jobs = new Lara\JobQueue($db);
-    $plan = new Lara\SchedulePlan();
+    $jobs = new Hacklar\JobQueue($db);
+    $plan = new Hacklar\SchedulePlan();
     $journal = new Ref(vec[]);
     $release_first = new ScheduleTestGate();
     $release_earlier = new ScheduleTestGate();
@@ -477,7 +477,7 @@ async function concurrent_schedule_tick(
     $release_barrier = new ScheduleTestGate();
     $tail_finished = new ScheduleTestGate();
     $plan->events()->listen(async $event ==> {
-        if ($event->kind === Lara\ScheduleEventKind::STARTING)
+        if ($event->kind === Hacklar\ScheduleEventKind::STARTING)
             $journal->value[] = 'starting:'.$event->name;
     });
     $plan->call('concurrent-first', 60, async () ==> {

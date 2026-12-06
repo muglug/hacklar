@@ -2,7 +2,7 @@ namespace Illuminate\Bus;
 
 use type Illuminate\Contracts\Bus\{Command, DispatchResult};
 use type Illuminate\Contracts\Bus\QueueingDispatcher;
-use type Lara\{JobQueue, QueuedCommand, Transaction};
+use type Hacklar\{JobQueue, QueuedCommand, Transaction};
 
 type QueueResolver = (function(?string, ?string): JobQueue);
 

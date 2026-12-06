@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Dict, SecureRandom, Vec};
 use type HH\Lib\Ref;
@@ -23,7 +23,9 @@ async function redis_throttle_test(): Awaitable<void> {
     echo "Redis throttle OK\n";
 }
 
-async function duration_limiter_contract(\Lara\Redis $redis): Awaitable<void> {
+async function duration_limiter_contract(
+    \Hacklar\Redis $redis,
+): Awaitable<void> {
     $key = $redis->key('duration-limiter', 'slots');
     $window = new DurationLimiter($redis, 'slots', 2, 20);
     $tooMany = await $window->tooManyAttempts();
@@ -91,9 +93,9 @@ async function duration_limiter_contract(\Lara\Redis $redis): Awaitable<void> {
     await $expiring->clear();
 }
 
-async function redis_throttle_contract(\Lara\Redis $redis): Awaitable<void> {
+async function redis_throttle_contract(\Hacklar\Redis $redis): Awaitable<void> {
     $rate =
-        new RateLimiter(new Repository($redis), new \Lara\Clock('UTC', 200));
+        new RateLimiter(new Repository($redis), new \Hacklar\Clock('UTC', 200));
     $throttle = new ThrottleRequestsWithRedis($rate, new RedisManager($redis));
     $rate->for(
         'responses',
@@ -115,7 +117,7 @@ async function redis_throttle_contract(\Lara\Redis $redis): Awaitable<void> {
 
     $app = Application::configure()->withRouting(($router, $_services) ==> {
         $router->named(
-            \Lara\Method::GET,
+            \Hacklar\Method::GET,
             'redis.throttle.admission',
             '/parallel',
             async $_request ==> {
@@ -125,7 +127,7 @@ async function redis_throttle_contract(\Lara\Redis $redis): Awaitable<void> {
             vec[$throttle->with(3, 0.5, 'parallel:')],
         );
         $router->named(
-            \Lara\Method::GET,
+            \Hacklar\Method::GET,
             'redis.throttle.responses',
             '/responses',
             async $request ==> {
@@ -140,14 +142,14 @@ async function redis_throttle_contract(\Lara\Redis $redis): Awaitable<void> {
             vec[$throttle->using('responses')],
         );
         $router->named(
-            \Lara\Method::GET,
+            \Hacklar\Method::GET,
             'redis.throttle.direct',
             '/direct',
             async $_request ==> new Response(200, 'next'),
             vec[$throttle->using('direct')],
         );
         $router->named(
-            \Lara\Method::GET,
+            \Hacklar\Method::GET,
             'redis.throttle.unlimited',
             '/unlimited',
             async $_request ==> new Response(204, ''),

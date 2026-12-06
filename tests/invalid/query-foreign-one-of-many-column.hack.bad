@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace App\Models;
-use type Lara\Direction;
+use type Hacklar\Direction;
 
 function query_foreign_one_of_many_column(Models\Users $user): void {
     $user->topPost()->ofManyColumns(vec[

@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\Vec;
 final class InvalidJobPayload extends \RuntimeException {}
@@ -12,7 +12,7 @@ final class JobModelMissing extends \RuntimeException {
 final class JobPayload<T> {
     public function __construct(
         private (function(T): mixed) $encoder,
-        private (function(\Lara\Executor, mixed): Awaitable<T>) $decoder,
+        private (function(\Hacklar\Executor, mixed): Awaitable<T>) $decoder,
     ) {}
 
     public function encodeValue(T $input): mixed {
@@ -20,7 +20,7 @@ final class JobPayload<T> {
     }
 
     public function hydrateValue(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         mixed $input,
     ): Awaitable<T> {
         return ($this->decoder)($db, $input);
@@ -34,12 +34,16 @@ final class JobPayload<T> {
             \JSON_PRESERVE_ZERO_FRACTION,
         );
         if ($error is nonnull || !($json is string))
-            throw
-                new \Lara\InvalidJobPayload('Cannot encode job input as JSON');
+            throw new \Hacklar\InvalidJobPayload(
+                'Cannot encode job input as JSON',
+            );
         return $json;
     }
 
-    public function hydrate(\Lara\Executor $db, string $payload): Awaitable<T> {
+    public function hydrate(
+        \Hacklar\Executor $db,
+        string $payload,
+    ): Awaitable<T> {
         $error = null;
         $value = \json_decode_with_error(
             $payload,
@@ -49,7 +53,7 @@ final class JobPayload<T> {
             \JSON_FB_HACK_ARRAYS,
         );
         if ($error is nonnull)
-            throw new \Lara\InvalidJobPayload('Invalid job input JSON');
+            throw new \Hacklar\InvalidJobPayload('Invalid job input JSON');
         return $this->hydrateValue($db, $value);
     }
 }
@@ -59,14 +63,14 @@ final class JobModel<TModel as nonnull, TKey as nonnull> {
         private string $name,
         private (function(TModel): TKey) $key,
         private (function(mixed): TKey) $decodeKey,
-        private (function(\Lara\Executor, TKey): Awaitable<?TModel>) $load,
+        private (function(\Hacklar\Executor, TKey): Awaitable<?TModel>) $load,
     ) {}
 
     public function asRows<TRow as nonnull>(
         (function(TRow): TKey) $rowKey,
         (function(TModel): TRow) $toRow,
-    ): \Lara\JobModel<TRow, TKey> {
-        return new \Lara\JobModel(
+    ): \Hacklar\JobModel<TRow, TKey> {
+        return new \Hacklar\JobModel(
             $this->name,
             $rowKey,
             $this->decodeKey,
@@ -80,10 +84,10 @@ final class JobModel<TModel as nonnull, TKey as nonnull> {
     private function parseKey(mixed $input): TKey {
         try {
             return ($this->decodeKey)($input);
-        } catch (\Lara\InvalidJobPayload $error) {
+        } catch (\Hacklar\InvalidJobPayload $error) {
             throw $error;
         } catch (\Throwable $error) {
-            throw new \Lara\InvalidJobPayload(
+            throw new \Hacklar\InvalidJobPayload(
                 'Invalid queued key for '.$this->name,
                 0,
                 $error is \Exception ? $error : null,
@@ -92,24 +96,25 @@ final class JobModel<TModel as nonnull, TKey as nonnull> {
     }
 
     private async function loadRequired(
-        \Lara\Executor $db,
+        \Hacklar\Executor $db,
         mixed $input,
     ): Awaitable<TModel> {
         $key = $this->parseKey($input);
         $model = await ($this->load)($db, $key);
-        if ($model is null) throw new \Lara\JobModelMissing($this->name, $key);
+        if ($model is null)
+            throw new \Hacklar\JobModelMissing($this->name, $key);
         return $model;
     }
 
-    public function required(): \Lara\JobPayload<TModel> {
-        return new \Lara\JobPayload(
+    public function required(): \Hacklar\JobPayload<TModel> {
+        return new \Hacklar\JobPayload(
             $this->key,
             ($db, $input) ==> $this->loadRequired($db, $input),
         );
     }
 
-    public function optional(): \Lara\JobPayload<?TModel> {
-        return new \Lara\JobPayload(
+    public function optional(): \Hacklar\JobPayload<?TModel> {
+        return new \Hacklar\JobPayload(
             (?TModel $model) ==> $model is null ? null : ($this->key)($model),
             async ($db, $input) ==> {
                 if ($input is null) return null;
@@ -118,12 +123,12 @@ final class JobModel<TModel as nonnull, TKey as nonnull> {
         );
     }
 
-    public function many(): \Lara\JobPayload<vec<TModel>> {
-        return new \Lara\JobPayload(
+    public function many(): \Hacklar\JobPayload<vec<TModel>> {
+        return new \Hacklar\JobPayload(
             (vec<TModel> $models) ==> Vec\map($models, $this->key),
             async ($db, $input) ==> {
                 if (!($input is vec<_>))
-                    throw new \Lara\InvalidJobPayload(
+                    throw new \Hacklar\InvalidJobPayload(
                         'Expected a list of queued model keys',
                     );
                 $keys = Vec\map($input, $value ==> $this->parseKey($value));
@@ -141,10 +146,10 @@ final class JobModel<TModel as nonnull, TKey as nonnull> {
 final class TypedJob<T as nonnull> {
     public function __construct(
         public string $name,
-        public \Lara\JobPayload<T> $input,
+        public \Hacklar\JobPayload<T> $input,
     ) {}
 
-    public function entry(T $input): \Lara\GroupEntry {
+    public function entry(T $input): \Hacklar\GroupEntry {
         return shape(
             'name' => $this->name,
             'payload' => $this->input->encode($input),
@@ -156,8 +161,8 @@ final class TypedJob<T as nonnull> {
         ?string $connection = null,
         ?string $queue = null,
         int $delay = 0,
-    ): \Lara\QueuedCommand {
-        return new \Lara\QueuedCommand(
+    ): \Hacklar\QueuedCommand {
+        return new \Hacklar\QueuedCommand(
             shape(
                 'name' => $this->name,
                 'payload' => $this->input->encode($input),
@@ -170,7 +175,7 @@ final class TypedJob<T as nonnull> {
 
     /* HAKANA_IGNORE[UnusedOptionalParameter] Applications can delay typed jobs. */
     public function push(
-        \Lara\JobQueue $jobs,
+        \Hacklar\JobQueue $jobs,
         T $input,
         int $delay = 0,
     ): Awaitable<string> {
@@ -179,8 +184,8 @@ final class TypedJob<T as nonnull> {
 
     /* HAKANA_IGNORE[UnusedReturnValue] Applications can use the delivery ID. */
     public function enqueue(
-        \Lara\JobQueue $jobs,
-        \Lara\Executor $db,
+        \Hacklar\JobQueue $jobs,
+        \Hacklar\Executor $db,
         T $input,
         int $at,
     ): Awaitable<string> {
@@ -189,9 +194,9 @@ final class TypedJob<T as nonnull> {
     }
 
     public function dispatchSync(
-        \Lara\JobQueue $jobs,
+        \Hacklar\JobQueue $jobs,
         T $input,
-        ?\Lara\Transaction $tx = null,
+        ?\Hacklar\Transaction $tx = null,
     ): Awaitable<void> {
         return
             $jobs->dispatchSync($this->name, $this->input->encode($input), $tx);

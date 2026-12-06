@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 type WorkflowTokenValue<T> = shape('value' => T);
 
 /* HAKANA_IGNORE[InterfaceSingleImplementor] A generic wait uses an already reified decoder. */
@@ -8,7 +8,7 @@ interface WorkflowTokenDecoder<T> {
 }
 
 final class TypedWorkflowToken<<<__Enforceable>> reify T>
-    implements \JsonSerializable, \Lara\WorkflowTokenDecoder<T> {
+    implements \JsonSerializable, \Hacklar\WorkflowTokenDecoder<T> {
     public function __construct(private string $name) {
         invariant($name !== '', 'A workflow token is required');
     }
@@ -34,7 +34,7 @@ final class TypedWorkflowToken<<<__Enforceable>> reify T>
             );
         try {
             $this->decode($json);
-        } catch (\Lara\PermanentStepFailure $failure) {
+        } catch (\Hacklar\PermanentStepFailure $failure) {
             throw new \InvalidArgumentException(
                 'Workflow token payload must round-trip through JSON',
                 0,
@@ -46,24 +46,25 @@ final class TypedWorkflowToken<<<__Enforceable>> reify T>
 
     public function decode(string $json): T {
         try {
-            return \Lara\WorkflowJson::decode($json) as T;
+            return \Hacklar\WorkflowJson::decode($json) as T;
         } catch (\InvalidArgumentException $_) {
-            throw
-                new \Lara\PermanentStepFailure('Malformed workflow token JSON');
+            throw new \Hacklar\PermanentStepFailure(
+                'Malformed workflow token JSON',
+            );
         } catch (\TypeAssertionException $_) {
-            throw new \Lara\PermanentStepFailure(
+            throw new \Hacklar\PermanentStepFailure(
                 'Workflow token JSON has the wrong type',
             );
         }
     }
 
     public function resume(
-        \Lara\JobQueue $jobs,
+        \Hacklar\JobQueue $jobs,
         T $value,
         ?string $requestKey = null,
         ?string $expectedOwner = null,
-        ?\Lara\Transaction $tx = null,
-    ): Awaitable<\Lara\WorkflowTokenResume> {
+        ?\Hacklar\Transaction $tx = null,
+    ): Awaitable<\Hacklar\WorkflowTokenResume> {
         return $jobs->resumeWorkflow(
             $this->name,
             $this->encode($value),
@@ -76,8 +77,8 @@ final class TypedWorkflowToken<<<__Enforceable>> reify T>
 
 final class TypedWorkflowTokenInbox<T> {
     public function __construct(
-        private \Lara\WorkflowToken $inbox,
-        private \Lara\WorkflowTokenDecoder<T> $token,
+        private \Hacklar\WorkflowToken $inbox,
+        private \Hacklar\WorkflowTokenDecoder<T> $token,
     ) {}
 
     public async function next(): Awaitable<T> {
@@ -86,7 +87,7 @@ final class TypedWorkflowTokenInbox<T> {
 
     public async function nextWithin(
         int $seconds,
-    ): Awaitable<?\Lara\WorkflowTokenValue<T>> {
+    ): Awaitable<?\Hacklar\WorkflowTokenValue<T>> {
         $payload = await $this->inbox->nextWithin($seconds);
         return $payload is null
             ? null

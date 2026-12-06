@@ -10,7 +10,7 @@ use type \Illuminate\Http\{Request, Response};
 use type \Illuminate\Http\Middleware\HandleCors;
 use type \Illuminate\Routing\{RouteFileLoader, RouteFileLoaders, Router};
 use type \Illuminate\Support\ServiceProvider;
-use type \Lara\{
+use type \Hacklar\{
     HttpLifecycleEvents,
     MiddlewareEntry,
     MiddlewareReference,

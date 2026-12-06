@@ -3,7 +3,7 @@ namespace Illuminate\Http\Concerns;
 use namespace HH\Lib\{C, Str, Vec};
 use type Illuminate\Http\{UploadedFile, UploadedFileTree};
 use type Illuminate\Support\Traits\DataKeys;
-use type Lara\DataPath;
+use type Hacklar\DataPath;
 
 type RequestInputKeys = DataKeys;
 

@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace Facebook\XHP\Core;
 use type Facebook\XHP\Core\frag;
@@ -11,7 +11,7 @@ final class Head {
     private dict<string, (function(): Core\node)> $tags = dict[];
     public function __construct(private string $title) {}
 
-    public function titled(string $title): \Lara\Head {
+    public function titled(string $title): \Hacklar\Head {
         $page = clone $this;
         $page->title = $title;
         return $page;
@@ -21,7 +21,7 @@ final class Head {
         string $name,
         string $content,
         bool $property = false,
-    ): \Lara\Head {
+    ): \Hacklar\Head {
         invariant(
             Regex\matches($name, re'/^[A-Za-z][A-Za-z0-9:_-]*$/D'),
             'Invalid meta name',
@@ -34,7 +34,7 @@ final class Head {
         return $page;
     }
 
-    public function link(string $rel, string $url): \Lara\Head {
+    public function link(string $rel, string $url): \Hacklar\Head {
         invariant(
             Regex\matches($rel, re'/^[a-z][a-z-]*$/D'),
             'Invalid link relation',
@@ -55,7 +55,7 @@ final class Head {
     public function structured(
         string $key,
         dict<string, mixed> $data,
-    ): \Lara\Head {
+    ): \Hacklar\Head {
         $error = null;
         $json = \json_encode_with_error(
             $data,
@@ -76,7 +76,7 @@ final class Head {
         \Illuminate\Foundation\Vite $assets,
         vec<string> $entries,
         ?string $nonce = null,
-    ): \Lara\Head {
+    ): \Hacklar\Head {
         $page = clone $this;
         $page->tags['vite'] = () ==> {
             $rendered = $assets->render($entries, $nonce);

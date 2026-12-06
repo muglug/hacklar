@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 // Quiet model operations silence only the callback and its async descendants.
 abstract final class ModelEventContext extends \HH\MemoAgnosticImplicitContext {

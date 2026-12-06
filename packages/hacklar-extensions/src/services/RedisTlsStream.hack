@@ -1,8 +1,8 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{IO, OS, Regex, Str, Vec};
 final class CloseRedisTlsStream implements \IDisposable {
-    public function __construct(private \Lara\RedisTlsStream $stream) {}
+    public function __construct(private \Hacklar\RedisTlsStream $stream) {}
     public function __dispose(): void {
         $this->stream->close();
     }
@@ -29,7 +29,7 @@ final class RedisTlsStream implements IO\CloseableReadWriteHandle {
         int $port,
         ?string $caFile,
         int $timeout,
-    ): Awaitable<\Lara\RedisTlsStream> {
+    ): Awaitable<\Hacklar\RedisTlsStream> {
         $started = \clock_gettime_ns(\CLOCK_MONOTONIC);
         $peer = Str\strip_suffix($host, '.');
         $ip = \filter_var($peer, \FILTER_VALIDATE_IP) is string;
@@ -256,7 +256,7 @@ final class RedisTlsStream implements IO\CloseableReadWriteHandle {
 
     <<__ReturnDisposable>>
     public function closeWhenDisposed(): \IDisposable {
-        return new \Lara\CloseRedisTlsStream($this);
+        return new \Hacklar\CloseRedisTlsStream($this);
     }
 
     public function close(): void {

@@ -1,15 +1,15 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, File, SecureRandom, Vec};
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function rate_bucket_tests(): Awaitable<void> {
     $prefix = 'buckets-'.SecureRandom\string(16, '0123456789abcdef');
-    $clock = new Lara\Clock('UTC', 1000);
+    $clock = new Hacklar\Clock('UTC', 1000);
     if (\App\setting('TEST_RATE_BUCKETS_REDIS', '') === '1') {
-        $first = new \Lara\RateLimiter(\App\redis($prefix.':'), $clock);
-        $second = new \Lara\RateLimiter(\App\redis($prefix.':'), $clock);
+        $first = new \Hacklar\RateLimiter(\App\redis($prefix.':'), $clock);
+        $second = new \Hacklar\RateLimiter(\App\redis($prefix.':'), $clock);
         await rate_bucket_contract($first, $second, $clock, $prefix);
         echo "Redis token buckets passed\n";
         return;
@@ -25,10 +25,10 @@ async function rate_bucket_tests(): Awaitable<void> {
         );
         $peer = await \App\connect(null, $path);
         try {
-            $first = new \Lara\RateLimiter($db, $clock);
-            $second = new \Lara\RateLimiter($peer, $clock);
+            $first = new \Hacklar\RateLimiter($db, $clock);
+            $second = new \Hacklar\RateLimiter($peer, $clock);
             $quotas = vec[shape('maximum' => 1, 'seconds' => 3)];
-            $count = Lara\Sql::raw(
+            $count = Hacklar\Sql::raw(
                 'SELECT count(*) AS count FROM lara_token_buckets',
             );
             $before = await $db->execute($count);
@@ -54,7 +54,7 @@ async function rate_bucket_tests(): Awaitable<void> {
         } finally {
             await $peer->close();
         }
-        echo ($db->dialect() === Lara\Dialect::MYSQL ? 'MySQL' : 'SQLite').
+        echo ($db->dialect() === Hacklar\Dialect::MYSQL ? 'MySQL' : 'SQLite').
             " token buckets passed\n";
     } finally {
         await $db->close();
@@ -62,9 +62,9 @@ async function rate_bucket_tests(): Awaitable<void> {
 }
 
 async function rate_bucket_contract(
-    \Lara\RateLimiter $first,
-    \Lara\RateLimiter $second,
-    Lara\Clock $clock,
+    \Hacklar\RateLimiter $first,
+    \Hacklar\RateLimiter $second,
+    Hacklar\Clock $clock,
     string $prefix,
 ): Awaitable<void> {
     $fast = shape('maximum' => 1, 'seconds' => 2);
@@ -146,7 +146,7 @@ async function rate_bucket_contract(
     try {
         await $guard($request, $respond);
         invariant_violation('Bucket middleware accepted an exhausted request');
-    } catch (Lara\HttpError $blockedError) {
+    } catch (Hacklar\HttpError $blockedError) {
         invariant(
             $blockedError->status === 429 &&
                 ($blockedError->headers['Retry-After'] ?? null) === '3',

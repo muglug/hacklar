@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\Str;
-use namespace Lara;
+use namespace Hacklar;
 
 async function standalone_job_continuations(
     \Illuminate\Database\Connection $db,
@@ -22,15 +22,15 @@ async function standalone_nested_continuation(
 ): Awaitable<void> {
     $queue->calls = vec[];
     $queue->effects['standalone source'] = async (
-        Lara\JobAttempt $attempt,
+        Hacklar\JobAttempt $attempt,
         string $_value,
     ) ==> {
         invariant(
             $attempt->batchId() is null && $attempt->chainId() is null,
             'A standalone attempt begins outside a group',
         );
-        $batch = new Lara\JobGroupPlan(
-            Lara\JobGroupMode::BATCH,
+        $batch = new Hacklar\JobGroupPlan(
+            Hacklar\JobGroupMode::BATCH,
             vec[inherited_growth_job('standalone batch member')],
             nested_entry('standalone inner callback', NESTED_CALLBACKS),
         );
@@ -106,14 +106,14 @@ async function retrying_standalone_continuation(
     $queue->policy['standalone retry'] =
         shape('tries' => 3, 'backoff' => vec[0]);
     $queue->effects['standalone retry'] = async (
-        Lara\JobAttempt $attempt,
+        Hacklar\JobAttempt $attempt,
         string $_value,
     ) ==> {
         if ($attempt->number === 1) {
             $attempt->prependToChain(
                 vec[nested_job('released continuation', NESTED_ORIGIN)],
             );
-            throw new Lara\ReleaseJob(0);
+            throw new Hacklar\ReleaseJob(0);
         }
         if ($attempt->number === 2) {
             $attempt->appendToChain(
@@ -177,13 +177,13 @@ async function deleted_standalone_continuation(
 ): Awaitable<void> {
     $queue->calls = vec[];
     $queue->effects['standalone delete'] = async (
-        Lara\JobAttempt $attempt,
+        Hacklar\JobAttempt $attempt,
         string $_value,
     ) ==> {
         $attempt->appendToChain(
             vec[nested_job('after explicit delete', NESTED_ORIGIN)],
         );
-        throw new Lara\DeleteJob();
+        throw new Hacklar\DeleteJob();
     };
     await $queue->members->push('nested.record', 'standalone delete');
     invariant(
@@ -213,18 +213,21 @@ async function invalid_standalone_continuation(
     $queue->policy['invalid standalone'] =
         shape('tries' => 2, 'backoff' => vec[0]);
     $queue->effects['invalid standalone'] = async (
-        Lara\JobAttempt $attempt,
+        Hacklar\JobAttempt $attempt,
         string $_value,
     ) ==> {
         if ($attempt->number === 1) {
-            $invalid = new Lara\JobGroupPlan(Lara\JobGroupMode::BATCH, vec[
-                shape(
-                    'job' => shape(
-                        'name' => 'unregistered-standalone-child',
-                        'payload' => '',
+            $invalid = new Hacklar\JobGroupPlan(
+                Hacklar\JobGroupMode::BATCH,
+                vec[
+                    shape(
+                        'job' => shape(
+                            'name' => 'unregistered-standalone-child',
+                            'payload' => '',
+                        ),
                     ),
-                ),
-            ]);
+                ],
+            );
             $attempt->appendToChain(vec[
                 nested_job('partial continuation', $lane),
                 shape('group' => $invalid),
@@ -235,7 +238,7 @@ async function invalid_standalone_continuation(
             vec[nested_job('validated continuation', $lane)],
         );
     };
-    $count = Lara\Sql::raw(
+    $count = Hacklar\Sql::raw(
         'SELECT (SELECT COUNT(*) FROM lara_job_groups) AS group_total, (SELECT COUNT(*) FROM lara_job_continuations) AS receipt_total',
     );
     $before = await $db->execute($count);
@@ -287,14 +290,14 @@ async function invalid_standalone_continuation(
 
 final class ContinuationAckLost extends \RuntimeException {}
 
-final class ContinuationRedelivery extends Lara\QueueTransport {
+final class ContinuationRedelivery extends Hacklar\QueueTransport {
     const string SOURCE = 'replay.source';
-    private dict<string, Lara\QueueJob> $ready = dict[];
+    private dict<string, Hacklar\QueueJob> $ready = dict[];
     private bool $missedAck = false;
     public int $sourceClaims = 0;
 
-    public function outbox(): Lara\QueueOutbox {
-        return new Lara\QueueOutbox(
+    public function outbox(): Hacklar\QueueOutbox {
+        return new Hacklar\QueueOutbox(
             \Illuminate\Queue\RedisQueue::OUTBOX,
             null,
             'continuation-replay',
@@ -316,7 +319,7 @@ final class ContinuationRedelivery extends Lara\QueueTransport {
         );
     }
 
-    public async function claim(): Awaitable<?Lara\QueueJob> {
+    public async function claim(): Awaitable<?Hacklar\QueueJob> {
         $job = \HH\Lib\C\first($this->ready);
         if ($job is null) return null;
         $job['attempts'] = ($job['attempts'] ?? 0) + 1;
@@ -326,7 +329,7 @@ final class ContinuationRedelivery extends Lara\QueueTransport {
     }
 
     public async function finish(
-        Lara\QueueJob $job,
+        Hacklar\QueueJob $job,
         ?int $_resumeAt,
     ): Awaitable<void> {
         if ($job['name'] === self::SOURCE && !$this->missedAck) {
@@ -337,7 +340,7 @@ final class ContinuationRedelivery extends Lara\QueueTransport {
     }
 
     public async function reject(
-        Lara\QueueJob $_job,
+        Hacklar\QueueJob $_job,
         ?\Throwable $_failure = null,
     ): Awaitable<void> {
         throw new \RuntimeException(
@@ -345,7 +348,7 @@ final class ContinuationRedelivery extends Lara\QueueTransport {
         );
     }
 
-    public async function status(): Awaitable<Lara\QueueStatus> {
+    public async function status(): Awaitable<Hacklar\QueueStatus> {
         return shape(
             'ready' => \HH\Lib\C\count($this->ready),
             'delayed' => 0,
@@ -354,7 +357,7 @@ final class ContinuationRedelivery extends Lara\QueueTransport {
         );
     }
 
-    public async function failed(): Awaitable<vec<Lara\RawRow>> {
+    public async function failed(): Awaitable<vec<Hacklar\RawRow>> {
         return vec[];
     }
 
@@ -368,7 +371,7 @@ async function broker_continuation_replay(
 ): Awaitable<void> {
     $transport = new ContinuationRedelivery();
     $seen = new \HH\Lib\Ref<vec<string>>(vec[]);
-    $queue = new Lara\JobQueue(
+    $queue = new Hacklar\JobQueue(
         $db,
         $transport,
         null,

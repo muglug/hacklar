@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{IO, Str};
 abstract final class FileTransfer {
@@ -14,15 +14,15 @@ abstract final class FileTransfer {
             if ($chunk === '') return;
             $size += Str\length($chunk);
             if ($limit is nonnull && $size > $limit)
-                throw new \Lara\HttpError(413, 'File is too large');
+                throw new \Hacklar\HttpError(413, 'File is too large');
             await $destination->writeAllAsync($chunk);
         }
     }
 
     public static async function copy(
-        \Lara\StorageDisk $from,
+        \Hacklar\StorageDisk $from,
         string $source,
-        \Lara\StorageDisk $to,
+        \Hacklar\StorageDisk $to,
         string $destination,
         bool $move = false,
     ): Awaitable<void> {

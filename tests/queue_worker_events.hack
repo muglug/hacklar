@@ -1,4 +1,4 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Vec};
 use type HH\Lib\Ref;
@@ -15,7 +15,7 @@ use type Illuminate\Queue\Events\{
     WorkerStarting,
     WorkerStopping,
 };
-use type Lara\{TaskCancelled, WorkerEvents};
+use type Hacklar\{TaskCancelled, WorkerEvents};
 
 <<__EntryPoint>>
 async function queue_worker_events_test(): Awaitable<void> {

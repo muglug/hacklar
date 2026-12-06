@@ -1,17 +1,17 @@
 namespace Illuminate\Process;
 
 use namespace HH\Lib\{C, Math, Regex, Str, Vec};
-final class Factory implements \Lara\ProcessRunner {
+final class Factory implements \Hacklar\ProcessRunner {
     public function run(
         vec<string> $argv,
-        \Lara\ProcessOptions $options = shape(),
-    ): Awaitable<\Lara\ProcessResult> {
+        \Hacklar\ProcessOptions $options = shape(),
+    ): Awaitable<\Hacklar\ProcessResult> {
         return $this->start($argv, $options)->wait();
     }
 
     public function start(
         vec<string> $argv,
-        \Lara\ProcessOptions $options = shape(),
+        \Hacklar\ProcessOptions $options = shape(),
     ): \Illuminate\Process\InvokedProcess {
         invariant(
             !C\is_empty($argv) &&

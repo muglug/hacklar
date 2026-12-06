@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, File, Str};
-use namespace Lara;
+use namespace Hacklar;
 
 function aws_document(string $key, int $expires): string {
     return \json_encode(dict[
@@ -14,12 +14,12 @@ function aws_document(string $key, int $expires): string {
 }
 
 function aws_chain(
-    Lara\HttpClient $http,
-    Lara\ProcessRunner $processes,
-    Lara\Clock $clock,
+    Hacklar\HttpClient $http,
+    Hacklar\ProcessRunner $processes,
+    Hacklar\Clock $clock,
     dict<string, string> $env,
-): Lara\AwsCredentialChain {
-    return new Lara\AwsCredentialChain(
+): Hacklar\AwsCredentialChain {
+    return new Hacklar\AwsCredentialChain(
         $http,
         $http,
         $processes,
@@ -35,10 +35,10 @@ async function aws_credentials_test(): Awaitable<void> {
         await aws_network($fixture);
         return;
     }
-    $never = new Lara\Testing\FakeHttpClient($_ ==> {
+    $never = new Hacklar\Testing\FakeHttpClient($_ ==> {
         invariant_violation('Unexpected metadata request');
     });
-    $process = new Lara\Testing\FakeProcesses(($args, $options) ==> {
+    $process = new Hacklar\Testing\FakeProcesses(($args, $options) ==> {
         invariant(
             $args ===
                 vec[
@@ -59,7 +59,7 @@ async function aws_credentials_test(): Awaitable<void> {
             'stdout' => aws_document('CLIKEY', 1750000900),
         );
     });
-    $clock = new Lara\Clock('UTC', 1750000000);
+    $clock = new Hacklar\Clock('UTC', 1750000000);
     using $shared = File\temporary_file('lara-aws-credentials-');
     using $config = File\temporary_file('lara-aws-config-');
     $configFile = $config->getHandle();
@@ -82,7 +82,7 @@ async function aws_credentials_test(): Awaitable<void> {
         'Named shared credential profile',
     );
     invariant(
-        Lara\AwsCredentialChain::region(
+        Hacklar\AwsCredentialChain::region(
             ($name, $fallback) ==> $env[$name] ?? $fallback,
         ) ===
             'eu-central-1',
@@ -112,7 +112,7 @@ async function aws_credentials_test(): Awaitable<void> {
     invariant(C\count($process->calls()) === 1, 'One CLI call');
 
     $calls = new \HH\Lib\Ref(0);
-    $ecs = new Lara\Testing\FakeHttpClient($req ==> {
+    $ecs = new Hacklar\Testing\FakeHttpClient($req ==> {
         invariant(
             $req['url'] === 'http://169.254.170.2/credentials' &&
                 $req['method'] === 'GET' &&
@@ -180,7 +180,7 @@ async function aws_credentials_test(): Awaitable<void> {
         );
     }
 
-    $imds = new Lara\Testing\FakeHttpClient($req ==> {
+    $imds = new Hacklar\Testing\FakeHttpClient($req ==> {
         $url = $req['url'];
         if ($req['method'] === 'PUT') {
             invariant(
@@ -221,7 +221,7 @@ async function aws_credentials_test(): Awaitable<void> {
     using $identity = File\temporary_file('lara-aws-web-identity-');
     $handle = $identity->getHandle();
     await $handle->writeAllAsync("web-token\n");
-    $sts = new Lara\Testing\FakeHttpClient($req ==> {
+    $sts = new Hacklar\Testing\FakeHttpClient($req ==> {
         invariant(
             $req['method'] === 'POST' &&
                 $req['url'] === 'https://sts.eu-west-1.amazonaws.com/' &&
@@ -253,7 +253,7 @@ async function aws_credentials_test(): Awaitable<void> {
 }
 
 async function aws_network(string $mode): Awaitable<void> {
-    $chain = Lara\AwsCredentialChain::configured();
+    $chain = Hacklar\AwsCredentialChain::configured();
     if ($mode === 'process') {
         invariant(
             (await $chain->credentials())['access_key'] === 'PROCKEY',
@@ -285,7 +285,7 @@ async function aws_network(string $mode): Awaitable<void> {
         'region' => 'us-east-1',
         'credentials' => $chain,
     );
-    $client = new Lara\CurlClient($signing);
+    $client = new Hacklar\CurlClient($signing);
     $response = await $client->request('GET', $origin.'/signed', dict[], null);
     invariant(
         $response['status'] === 200,
@@ -298,8 +298,12 @@ async function aws_network(string $mode): Awaitable<void> {
         $signing,
     );
     $presigned = await $disk->temporaryUrl('test.txt', 'GET', 1800);
-    $response =
-        await (new Lara\CurlClient())->request('GET', $presigned, dict[], null);
+    $response = await (new Hacklar\CurlClient())->request(
+        'GET',
+        $presigned,
+        dict[],
+        null,
+    );
     invariant(
         $response['status'] === 200,
         'Live presigned URL limits expiration to the session',

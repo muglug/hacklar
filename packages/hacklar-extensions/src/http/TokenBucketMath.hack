@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Math, Vec};
 type TokenBucketSpec = shape(
@@ -11,7 +11,7 @@ type TokenBucketDecision = shape(
     'maximum' => int,
     'remaining' => int,
     'retry_after' => int,
-    'next' => ?\Lara\TokenBucketState,
+    'next' => ?\Hacklar\TokenBucketState,
 );
 
 abstract final class TokenBucketMath {
@@ -20,8 +20,8 @@ abstract final class TokenBucketMath {
     const int MAX_EXACT = 9007199254740991;
 
     public static function specs(
-        vec<\Lara\RateQuota> $quotas,
-    ): vec<\Lara\TokenBucketSpec> {
+        vec<\Hacklar\RateQuota> $quotas,
+    ): vec<\Hacklar\TokenBucketSpec> {
         $specs = dict[];
         foreach ($quotas as $quota) {
             $maximum = $quota['maximum'];
@@ -55,9 +55,9 @@ abstract final class TokenBucketMath {
     }
 
     public static function full(
-        vec<\Lara\TokenBucketSpec> $specs,
+        vec<\Hacklar\TokenBucketSpec> $specs,
         int $now,
-    ): \Lara\TokenBucketState {
+    ): \Hacklar\TokenBucketState {
         self::requireTimestamp($now);
         return shape(
             'credits' => Vec\map($specs, $spec ==> $spec['capacity']),
@@ -66,7 +66,7 @@ abstract final class TokenBucketMath {
     }
 
     public static function expires(
-        vec<\Lara\TokenBucketSpec> $specs,
+        vec<\Hacklar\TokenBucketSpec> $specs,
         int $updated,
     ): int {
         $period = 0;
@@ -76,11 +76,11 @@ abstract final class TokenBucketMath {
     }
 
     public static function assess(
-        vec<\Lara\TokenBucketSpec> $specs,
+        vec<\Hacklar\TokenBucketSpec> $specs,
         int $now,
-        ?\Lara\TokenBucketState $state,
+        ?\Hacklar\TokenBucketState $state,
         bool $consume,
-    ): \Lara\TokenBucketDecision {
+    ): \Hacklar\TokenBucketDecision {
         $state ??= self::full($specs, $now);
         $previous = $state['updated_at'];
         self::requireTimestamp($now);

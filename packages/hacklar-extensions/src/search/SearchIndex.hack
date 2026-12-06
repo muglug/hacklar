@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{C, Dict, Regex, Str, Vec};
 enum SearchDriver: string {
@@ -23,7 +23,7 @@ interface SearchIndex {
     ): Awaitable<vec<string>>;
 }
 
-final class DiscardSearchIndex implements \Lara\SearchIndex {
+final class DiscardSearchIndex implements \Hacklar\SearchIndex {
     public async function flush(): Awaitable<void> {}
     public async function deleteIndex(): Awaitable<void> {}
     public async function configure(): Awaitable<void> {}
@@ -43,20 +43,20 @@ final class DiscardSearchIndex implements \Lara\SearchIndex {
 
 // Only declared fields enter the index. The application hydrates returned IDs
 // from its database so deleted rows and local authorization scopes still apply.
-final class RemoteSearchIndex implements \Lara\SearchIndex {
+final class RemoteSearchIndex implements \Hacklar\SearchIndex {
     private string $root;
     private dict<string, string> $headers;
-    private \Lara\RemoteSearchFields $schema;
+    private \Hacklar\RemoteSearchFields $schema;
     public function __construct(
-        private \Lara\SearchDriver $driver,
-        private \Lara\HttpClient $http,
+        private \Hacklar\SearchDriver $driver,
+        private \Hacklar\HttpClient $http,
         private string $endpoint,
         string $token,
         private string $index,
         private vec<string> $fields,
-        private ?\Lara\RemoteSearchVectors $vectors = null,
-        private \Lara\SearchRanking $ranking = \Lara\SearchRanking::TEXT,
-        dict<string, \Lara\SearchAttribute> $attributes = dict[],
+        private ?\Hacklar\RemoteSearchVectors $vectors = null,
+        private \Hacklar\SearchRanking $ranking = \Hacklar\SearchRanking::TEXT,
+        dict<string, \Hacklar\SearchAttribute> $attributes = dict[],
     ) {
         invariant(
             Regex\matches($index, re'/^[a-zA-Z0-9_-]{1,128}$/D') &&
@@ -66,15 +66,15 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
         $reserved = keyset['id'];
         if ($vectors is nonnull) {
             switch ($driver) {
-                case \Lara\SearchDriver::MEILI:
+                case \Hacklar\SearchDriver::MEILI:
                     $reserved[] = '_vectors';
                     break;
-                case \Lara\SearchDriver::TYPESENSE:
-                    $reserved[] = \Lara\RemoteSearchVectors::FIELD;
+                case \Hacklar\SearchDriver::TYPESENSE:
+                    $reserved[] = \Hacklar\RemoteSearchVectors::FIELD;
                     break;
-                case \Lara\SearchDriver::TURBOPUFFER:
-                    $reserved[] = \Lara\RemoteSearchVectors::FIELD;
-                    $reserved[] = \Lara\RemoteSearchVectors::INPUT;
+                case \Hacklar\SearchDriver::TURBOPUFFER:
+                    $reserved[] = \Hacklar\RemoteSearchVectors::FIELD;
+                    $reserved[] = \Hacklar\RemoteSearchVectors::INPUT;
                     break;
             }
         }
@@ -85,22 +85,22 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
                 'Invalid searchable field',
             );
         $this->schema =
-            new \Lara\RemoteSearchFields($fields, $attributes, $reserved);
+            new \Hacklar\RemoteSearchFields($fields, $attributes, $reserved);
         invariant(
-            $ranking === \Lara\SearchRanking::TEXT || $vectors is nonnull,
+            $ranking === \Hacklar\SearchRanking::TEXT || $vectors is nonnull,
             'Select an embedder for semantic or hybrid search',
         );
         $vectors?->validate($driver);
-        $this->root = $driver === \Lara\SearchDriver::TYPESENSE
+        $this->root = $driver === \Hacklar\SearchDriver::TYPESENSE
             ? '/collections/'.$index
             : (
-                $driver === \Lara\SearchDriver::MEILI
+                $driver === \Hacklar\SearchDriver::MEILI
                     ? '/indexes/'.$index
                     : '/v2/namespaces/'.$index
             );
         $this->headers = dict['Content-Type' => 'application/json'];
         if ($token !== '') {
-            if ($driver === \Lara\SearchDriver::TYPESENSE)
+            if ($driver === \Hacklar\SearchDriver::TYPESENSE)
                 $this->headers['X-TYPESENSE-API-KEY'] = $token;
             else $this->headers['Authorization'] = 'Bearer '.$token;
         }
@@ -126,7 +126,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
         );
         if ($missingOk && $reply['status'] === 404) return dict[];
         invariant(
-            $this->driver !== \Lara\SearchDriver::TURBOPUFFER ||
+            $this->driver !== \Hacklar\SearchDriver::TURBOPUFFER ||
                 $reply['status'] !== 202,
             'Turbopuffer is still building the search index',
         );
@@ -141,7 +141,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
         dict<arraykey, mixed> $task,
         bool $missingOk = false,
     ): Awaitable<void> {
-        $id = \Lara\Value::integer($task['taskUid'] ?? null);
+        $id = \Hacklar\Value::integer($task['taskUid'] ?? null);
         $end = \clock_gettime_ns(\CLOCK_MONOTONIC) + 30000000000;
         do {
             $result = await $this->call('GET', '/tasks/'.(string)$id);
@@ -170,18 +170,20 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
 
     private async function deletePath(string $path): Awaitable<void> {
         $task = await $this->call('DELETE', $path, null, true);
-        if ($this->driver === \Lara\SearchDriver::MEILI && !C\is_empty($task))
+        if (
+            $this->driver === \Hacklar\SearchDriver::MEILI && !C\is_empty($task)
+        )
             await $this->waitMeili($task, true);
     }
     public async function flush(): Awaitable<void> {
         switch ($this->driver) {
-            case \Lara\SearchDriver::MEILI:
+            case \Hacklar\SearchDriver::MEILI:
                 await $this->deletePath($this->root.'/documents');
                 break;
-            case \Lara\SearchDriver::TYPESENSE:
+            case \Hacklar\SearchDriver::TYPESENSE:
                 await $this->deletePath($this->root.'/documents?truncate=true');
                 break;
-            case \Lara\SearchDriver::TURBOPUFFER:
+            case \Hacklar\SearchDriver::TURBOPUFFER:
                 await $this->deleteIndex();
                 break;
         }
@@ -190,7 +192,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
         await $this->deletePath($this->root);
     }
     public async function configure(): Awaitable<void> {
-        if ($this->driver === \Lara\SearchDriver::MEILI) {
+        if ($this->driver === \Hacklar\SearchDriver::MEILI) {
             $existing = await $this->call('GET', $this->root, null, true);
             if (C\is_empty($existing))
                 await $this->waitMeili(await $this->call(
@@ -208,12 +210,12 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
             await $this->waitMeili(
                 await $this->call('PATCH', $this->root.'/settings', $settings),
             );
-        } else if ($this->driver === \Lara\SearchDriver::TYPESENSE) {
+        } else if ($this->driver === \Hacklar\SearchDriver::TYPESENSE) {
             $existing = await $this->call('GET', $this->root, null, true);
             $fields = $this->schema->typesenseFields();
             $embedding = $this->vectors?->typesenseField($this->fields);
             if ($embedding is nonnull)
-                $fields[\Lara\RemoteSearchVectors::FIELD] = $embedding;
+                $fields[\Hacklar\RemoteSearchVectors::FIELD] = $embedding;
             if (C\is_empty($existing))
                 await $this->call(
                     'POST',
@@ -287,22 +289,22 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
             $doc =
                 Dict\merge($doc, await $vectors->record($this->driver, $text));
         switch ($this->driver) {
-            case \Lara\SearchDriver::MEILI:
+            case \Hacklar\SearchDriver::MEILI:
                 await $this->waitMeili(await $this->call(
                     'POST',
                     $this->root.'/documents?primaryKey=id',
                     vec[$doc],
                 ));
                 break;
-            case \Lara\SearchDriver::TYPESENSE:
+            case \Hacklar\SearchDriver::TYPESENSE:
                 if (
-                    C\contains_key($doc, \Lara\RemoteSearchVectors::FIELD) &&
-                    $doc[\Lara\RemoteSearchVectors::FIELD] is null
+                    C\contains_key($doc, \Hacklar\RemoteSearchVectors::FIELD) &&
+                    $doc[\Hacklar\RemoteSearchVectors::FIELD] is null
                 ) {
                     // Typesense 29 can retain the old ANN entry after upserting a
                     // document without its optional vector. Recreate the text row.
                     await $this->remove($id);
-                    unset($doc[\Lara\RemoteSearchVectors::FIELD]);
+                    unset($doc[\Hacklar\RemoteSearchVectors::FIELD]);
                 }
                 await $this->call(
                     'POST',
@@ -310,7 +312,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
                     $doc,
                 );
                 break;
-            case \Lara\SearchDriver::TURBOPUFFER:
+            case \Hacklar\SearchDriver::TURBOPUFFER:
                 $write = dict[
                     'schema' => $this->pufferSchema(),
                     'upsert_rows' => vec[$doc],
@@ -329,7 +331,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
     }
 
     public async function remove(string $id): Awaitable<void> {
-        if ($this->driver === \Lara\SearchDriver::TURBOPUFFER) {
+        if ($this->driver === \Hacklar\SearchDriver::TURBOPUFFER) {
             await $this->call(
                 'POST',
                 $this->root,
@@ -344,7 +346,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
         string $terms,
         int $limit,
         dict<string, mixed> $options = dict[],
-        \Lara\SearchConstraints $constraints = shape(),
+        \Hacklar\SearchConstraints $constraints = shape(),
     ): Awaitable<vec<string>> {
         return Vec\take(
             self::ids(await $this->raw($terms, $limit, $options, $constraints)),
@@ -378,12 +380,12 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
         string $terms,
         int $page,
         int $perPage,
-        \Lara\SearchHydrator<T> $load,
+        \Hacklar\SearchHydrator<T> $load,
         dict<string, mixed> $options = dict[],
-        \Lara\SearchConstraints $constraints = shape(),
+        \Hacklar\SearchConstraints $constraints = shape(),
     ): Awaitable<shape('data' => vec<T>, 'has_more' => bool)> {
         invariant($perPage < 250, 'Search pages can contain up to 249 entries');
-        $offset = \Lara\Pagination::offset($page, $perPage);
+        $offset = \Hacklar\Pagination::offset($page, $perPage);
         $paging = keyset[
             'page',
             'per_page',
@@ -403,7 +405,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
         );
         $ids = self::ids($reply);
         return shape(
-            'data' => await \Lara\SearchResults::hydrate(
+            'data' => await \Hacklar\SearchResults::hydrate(
                 Vec\take($ids, $perPage),
                 $load,
             ),
@@ -417,7 +419,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
         string $terms,
         int $limit,
         dict<string, mixed> $options = dict[],
-        \Lara\SearchConstraints $constraints = shape(),
+        \Hacklar\SearchConstraints $constraints = shape(),
     ): Awaitable<dict<arraykey, mixed>> {
         return await $this->fetch($terms, $limit, $options, $constraints, null);
     }
@@ -426,14 +428,14 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
         string $terms,
         int $limit,
         dict<string, mixed> $options,
-        \Lara\SearchConstraints $constraints,
+        \Hacklar\SearchConstraints $constraints,
         ?int $offset,
     ): Awaitable<dict<arraykey, mixed>> {
         invariant(
             $limit > 0 && $limit <= 250,
             'Expected search limit between 1 and 250',
         );
-        $ranking = \Lara\SearchRanking::assert(
+        $ranking = \Hacklar\SearchRanking::assert(
             ($options['ranking'] ?? $this->ranking) as string,
         );
         $textWeight = (float)(($options['text_weight'] ?? 1) as num);
@@ -444,7 +446,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
         unset($options['semantic_weight']);
         unset($options['min_similarity']);
         $mix = null;
-        if ($ranking === \Lara\SearchRanking::HYBRID) {
+        if ($ranking === \Hacklar\SearchRanking::HYBRID) {
             invariant(
                 \is_finite($textWeight) &&
                     \is_finite($semanticWeight) &&
@@ -453,9 +455,10 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
                     ($textWeight > 0 || $semanticWeight > 0),
                 'Invalid hybrid search weights',
             );
-            if ($textWeight === 0.0) $ranking = \Lara\SearchRanking::SEMANTIC;
+            if ($textWeight === 0.0)
+                $ranking = \Hacklar\SearchRanking::SEMANTIC;
             else if ($semanticWeight === 0.0)
-                $ranking = \Lara\SearchRanking::TEXT;
+                $ranking = \Hacklar\SearchRanking::TEXT;
             else {
                 $scale = \HH\Lib\Math\maxva($textWeight, $semanticWeight);
                 $mix = ($semanticWeight / $scale) /
@@ -467,7 +470,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
         if ($compiled is null) return dict[];
         $options = Dict\merge($options, $compiled);
         $vector = null;
-        if ($ranking !== \Lara\SearchRanking::TEXT) {
+        if ($ranking !== \Hacklar\SearchRanking::TEXT) {
             if (Str\trim($terms) === '') return dict[];
             $vectors = $this->vectors;
             invariant(
@@ -480,7 +483,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
                     $similarity is num &&
                         $similarity >=
                             (
-                                $this->driver === \Lara\SearchDriver::MEILI
+                                $this->driver === \Hacklar\SearchDriver::MEILI
                                     ? 0
                                     : -1
                             ) &&
@@ -488,20 +491,20 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
                     'Invalid minimum search similarity',
                 );
                 invariant(
-                    $this->driver !== \Lara\SearchDriver::TURBOPUFFER,
+                    $this->driver !== \Hacklar\SearchDriver::TURBOPUFFER,
                     'Turbopuffer does not support a similarity cutoff',
                 );
             }
         }
         switch ($this->driver) {
-            case \Lara\SearchDriver::MEILI:
+            case \Hacklar\SearchDriver::MEILI:
                 $args = dict[
                     'q' => $terms,
                     'limit' => $limit,
                     'attributesToRetrieve' => vec['id'],
                 ];
                 if ($offset is nonnull) $args['offset'] = $offset;
-                if ($ranking !== \Lara\SearchRanking::TEXT) {
+                if ($ranking !== \Hacklar\SearchRanking::TEXT) {
                     $vectors = $this->vectors as nonnull;
                     $args['hybrid'] = dict[
                         'embedder' => $vectors->meiliName(),
@@ -517,7 +520,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
                     Dict\merge($args, $options),
                     true,
                 );
-            case \Lara\SearchDriver::TYPESENSE:
+            case \Hacklar\SearchDriver::TYPESENSE:
                 return await $this->typesenseSearch(
                     $terms,
                     $limit,
@@ -528,7 +531,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
                     $options,
                     $offset,
                 );
-            case \Lara\SearchDriver::TURBOPUFFER:
+            case \Hacklar\SearchDriver::TURBOPUFFER:
                 return await $this->pufferSearch(
                     $terms,
                     $limit,
@@ -545,7 +548,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
     private async function typesenseSearch(
         string $terms,
         int $limit,
-        \Lara\SearchRanking $ranking,
+        \Hacklar\SearchRanking $ranking,
         ?vec<float> $vector,
         ?float $mix,
         ?num $similarity,
@@ -566,7 +569,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
             $args['offset'] = (string)$offset;
             $args['limit'] = (string)$limit;
         }
-        if ($ranking === \Lara\SearchRanking::TEXT) {
+        if ($ranking === \Hacklar\SearchRanking::TEXT) {
             $pairs = vec[];
             foreach ($args as $key => $value)
                 $pairs[] = \rawurlencode($key).'='.\rawurlencode($value);
@@ -578,9 +581,9 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
             );
         }
 
-        $field = \Lara\RemoteSearchVectors::FIELD;
+        $field = \Hacklar\RemoteSearchVectors::FIELD;
         if ($vector is null) {
-            if ($ranking === \Lara\SearchRanking::SEMANTIC) {
+            if ($ranking === \Hacklar\SearchRanking::SEMANTIC) {
                 $args['query_by'] = $field;
                 $args['prefix'] = 'false';
                 unset($args['query_by_weights']);
@@ -598,7 +601,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
                 if (isset($args['query_by_weights']))
                     $args['query_by_weights'] .= ',0';
             }
-        } else if ($ranking === \Lara\SearchRanking::SEMANTIC) {
+        } else if ($ranking === \Hacklar\SearchRanking::SEMANTIC) {
             $args['q'] = '*';
         }
         $query =
@@ -632,7 +635,7 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
     private async function pufferSearch(
         string $terms,
         int $limit,
-        \Lara\SearchRanking $ranking,
+        \Hacklar\SearchRanking $ranking,
         ?vec<float> $vector,
         float $textWeight,
         float $semanticWeight,
@@ -643,9 +646,9 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
             Vec\map($this->fields, $field ==> vec[$field, 'BM25', $terms]);
         $text = $terms === '' ? vec['id', 'asc'] : vec['Sum', $scores];
         $args = Dict\merge(dict['top_k' => $limit], $options);
-        if ($offset is nonnull && $ranking !== \Lara\SearchRanking::HYBRID)
+        if ($offset is nonnull && $ranking !== \Hacklar\SearchRanking::HYBRID)
             $args['offset'] = $offset;
-        if ($ranking === \Lara\SearchRanking::TEXT) {
+        if ($ranking === \Hacklar\SearchRanking::TEXT) {
             return await $this->call(
                 'POST',
                 $this->root.'/query',
@@ -654,9 +657,13 @@ final class RemoteSearchIndex implements \Lara\SearchIndex {
             );
         }
         $semantic = $vector is null
-            ? vec[\Lara\RemoteSearchVectors::INPUT, 'ANN', vec['Embed', $terms]]
-            : vec[\Lara\RemoteSearchVectors::FIELD, 'ANN', $vector];
-        if ($ranking === \Lara\SearchRanking::SEMANTIC) {
+            ? vec[
+                \Hacklar\RemoteSearchVectors::INPUT,
+                'ANN',
+                vec['Embed', $terms],
+            ]
+            : vec[\Hacklar\RemoteSearchVectors::FIELD, 'ANN', $vector];
+        if ($ranking === \Hacklar\SearchRanking::SEMANTIC) {
             return await $this->call(
                 'POST',
                 $this->root.'/query',

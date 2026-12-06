@@ -3,20 +3,21 @@ namespace Illuminate\Notifications;
 use namespace HH\Lib\{C, Regex, Vec};
 final class ChannelManager {
     const string JOB = 'notification.send';
-    private dict<string, (function(): \Lara\NotificationChannel)> $channels =
+    private dict<string, (function(): \Hacklar\NotificationChannel)> $channels =
         dict[];
-    private \Lara\QueuedDelivery $queued;
+    private \Hacklar\QueuedDelivery $queued;
 
     public function __construct(
-        private ?(function(): \Lara\MailDelivery) $mail = null,
+        private ?(function(): \Hacklar\MailDelivery) $mail = null,
         ?(function(): \Illuminate\Encryption\Encrypter) $queueEncryption = null,
     ) {
-        $this->queued = new \Lara\QueuedDelivery(self::JOB, $queueEncryption);
+        $this->queued =
+            new \Hacklar\QueuedDelivery(self::JOB, $queueEncryption);
     }
 
     public function channel(
         string $name,
-        (function(): \Lara\NotificationChannel) $resolve,
+        (function(): \Hacklar\NotificationChannel) $resolve,
     ): void {
         invariant(
             $name !== '' && !\HH\Lib\C\contains_key($this->channels, $name),
@@ -26,19 +27,19 @@ final class ChannelManager {
     }
 
     public async function send(
-        \Lara\NotificationMessage $message,
+        \Hacklar\NotificationMessage $message,
     ): Awaitable<void> {
         await $this->deliver($message, null);
     }
 
     private function deliver(
-        \Lara\NotificationMessage $message,
+        \Hacklar\NotificationMessage $message,
         ?string $idempotencyKey,
     ): Awaitable<void> {
         $resolve = $this->channels[$message['channel']] ?? null;
         invariant($resolve is nonnull, 'Unknown notification channel');
         $channel = $resolve();
-        if ($channel is \Lara\SmsChannel && $idempotencyKey is nonnull)
+        if ($channel is \Hacklar\SmsChannel && $idempotencyKey is nonnull)
             return $channel->sendQueued(
                 $message['to'],
                 $message['subject'],
@@ -53,7 +54,7 @@ final class ChannelManager {
     }
 
     public async function sendTo<T>(
-        \Lara\NotificationPlan<T> $plan,
+        \Hacklar\NotificationPlan<T> $plan,
     ): Awaitable<void> {
         $outgoing = await $this->prepare($plan);
         foreach ($outgoing as $recipient) {
@@ -67,9 +68,9 @@ final class ChannelManager {
     }
 
     public async function enqueueTo<T>(
-        \Lara\Transaction $tx,
-        \Lara\NotificationPlan<T> $plan,
-        (function(string): \Lara\JobQueue) $selectQueue,
+        \Hacklar\Transaction $tx,
+        \Hacklar\NotificationPlan<T> $plan,
+        (function(string): \Hacklar\JobQueue) $selectQueue,
         int $at,
     ): Awaitable<vec<string>> {
         $outgoing = await $this->prepare($plan);
@@ -104,7 +105,7 @@ final class ChannelManager {
         });
     }
 
-    private function mailDelivery(): \Lara\MailDelivery {
+    private function mailDelivery(): \Hacklar\MailDelivery {
         $resolve = $this->mail;
         invariant(
             $resolve is nonnull,
@@ -114,8 +115,8 @@ final class ChannelManager {
     }
 
     private async function prepare<T>(
-        \Lara\NotificationPlan<T> $plan,
-    ): Awaitable<vec<\Lara\PreparedNotification>> {
+        \Hacklar\NotificationPlan<T> $plan,
+    ): Awaitable<vec<\Hacklar\PreparedNotification>> {
         $outgoing = vec[];
         $routes = $plan['routes'];
         $messages = $plan['messages'];
@@ -132,7 +133,7 @@ final class ChannelManager {
                 $message = $mail['message'];
                 $message['to'] =
                     Vec\unique(Vec\concat(vec[$address], $message['to']));
-                \Lara\MessageMailer::validateMetadata($message);
+                \Hacklar\MessageMailer::validateMetadata($message);
                 $mail['message'] = $message;
             }
             $channels = vec[];
@@ -160,7 +161,7 @@ final class ChannelManager {
         return $outgoing;
     }
 
-    public function register(\Lara\JobQueue $jobs): void {
+    public function register(\Hacklar\JobQueue $jobs): void {
         $jobs->manage(
             self::JOB,
             async ($attempt, $payload) ==> {
@@ -173,16 +174,17 @@ final class ChannelManager {
     }
 
     private static function decode(
-        \Lara\OpenQueuedDelivery $opened,
+        \Hacklar\OpenQueuedDelivery $opened,
         string $jobId,
-    ): (\Lara\NotificationMessage, string) {
+    ): (\Hacklar\NotificationMessage, string) {
         try {
             $data = self::decodeObject($opened['payload']);
             if ($opened['legacy']) {
                 $key = \hash('sha256', self::JOB."\0".$jobId) as string;
-                return tuple($data as \Lara\NotificationMessage, $key);
+                return tuple($data as \Hacklar\NotificationMessage, $key);
             }
-            $message = ($data['message'] ?? null) as \Lara\NotificationMessage;
+            $message = ($data['message'] ?? null)
+                as \Hacklar\NotificationMessage;
             $key = ($data['delivery'] ?? null) as string;
             invariant(
                 Regex\matches(
@@ -193,7 +195,7 @@ final class ChannelManager {
             );
             return tuple($message, $key);
         } catch (\Throwable $_) {
-            throw new \Lara\InvalidJobPayload('Invalid queued notification');
+            throw new \Hacklar\InvalidJobPayload('Invalid queued notification');
         }
     }
 
@@ -205,9 +207,9 @@ final class ChannelManager {
     }
 
     public async function enqueue(
-        \Lara\JobQueue $jobs,
-        \Lara\Executor $tx,
-        \Lara\NotificationMessage $message,
+        \Hacklar\JobQueue $jobs,
+        \Hacklar\Executor $tx,
+        \Hacklar\NotificationMessage $message,
         int $at,
     ): Awaitable<string> {
         invariant(
@@ -216,7 +218,7 @@ final class ChannelManager {
         );
         $payload = \json_encode(shape(
             'message' => $message,
-            'delivery' => \Lara\Identifiers::uuid4(),
+            'delivery' => \Hacklar\Identifiers::uuid4(),
         ));
         invariant($payload is string, 'Cannot encode queued notification');
         return await $jobs->enqueue(

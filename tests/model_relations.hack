@@ -1,8 +1,8 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace App\Models;
 use namespace HH\Lib\{C, Vec};
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function model_relationship_tests(): Awaitable<void> {
@@ -14,10 +14,10 @@ async function model_relationship_tests(): Awaitable<void> {
             )
     );
     try {
-        await $db->execute(Lara\Sql::raw(
+        await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, name VARCHAR(120) NOT NULL, email VARCHAR(255) NOT NULL, bio TEXT, score INTEGER NOT NULL DEFAULT 0)',
         ));
-        await $db->execute(Lara\Sql::raw(
+        await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE posts (id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, rating DOUBLE, metadata TEXT)',
         ));
         $owner = await Models\Users::create($db, shape(
@@ -157,7 +157,7 @@ async function model_relationship_tests(): Awaitable<void> {
 }
 
 async function one_of_many_relationships(
-    Lara\Executor $connection,
+    Hacklar\Executor $connection,
 ): Awaitable<void> {
     await Models\Users::insertMany($connection, vec[
         shape('id' => 80, 'name' => 'Rated', 'email' => 'rated@example.test'),
@@ -225,7 +225,7 @@ async function one_of_many_relationships(
     $sole = await $parent->topPost()->sole();
     $filtered = await $parent->topPost()->getQuery()->where(#id, 83)->first();
     $lowest = await $parent->topPost()
-        ->ofMany(#rating, Lara\Direction::ASC)
+        ->ofMany(#rating, Hacklar\Direction::ASC)
         ->getResults();
     $missing = await $unrated->topPost()->getResults();
     invariant(
@@ -253,12 +253,13 @@ async function one_of_many_relationships(
         'One-of-many helpers default to the primary key and break ties on a separate key by its maximum',
     );
 
-    $highestRating = tuple(Models\PostsFields::rating, Lara\Direction::DESC);
-    $lowestRating = tuple(Models\PostsFields::rating, Lara\Direction::ASC);
-    $lowestMetadata = tuple(Models\PostsFields::metadata, Lara\Direction::ASC);
+    $highestRating = tuple(Models\PostsFields::rating, Hacklar\Direction::DESC);
+    $lowestRating = tuple(Models\PostsFields::rating, Hacklar\Direction::ASC);
+    $lowestMetadata =
+        tuple(Models\PostsFields::metadata, Hacklar\Direction::ASC);
     $highestMetadata =
-        tuple(Models\PostsFields::metadata, Lara\Direction::DESC);
-    $lowestId = tuple(Models\PostsFields::id, Lara\Direction::ASC);
+        tuple(Models\PostsFields::metadata, Hacklar\Direction::DESC);
+    $lowestId = tuple(Models\PostsFields::id, Hacklar\Direction::ASC);
     $byRating = await $parent->topPost()
         ->ofManyColumns(vec[$highestRating, $lowestMetadata])
         ->getResults();
@@ -293,7 +294,7 @@ async function one_of_many_relationships(
             $query,
     ) ==> {
         $calls->value++;
-        $query->where(#id, 84, Lara\Comparison::NE);
+        $query->where(#id, 84, Hacklar\Comparison::NE);
     });
     try {
         $scoped = await $parent->topPost()->getResults();
@@ -324,22 +325,24 @@ async function one_of_many_relationships(
     }
 }
 
-final class EagerQueryCounter implements Lara\Executor {
+final class EagerQueryCounter implements Hacklar\Executor {
     public int $queries = 0;
 
-    public function __construct(private Lara\Executor $connection) {}
+    public function __construct(private Hacklar\Executor $connection) {}
 
-    public function dialect(): Lara\Dialect {
+    public function dialect(): Hacklar\Dialect {
         return $this->connection->dialect();
     }
 
-    public function execute(Lara\Sql $sql): Awaitable<Lara\QueryResult> {
+    public function execute(Hacklar\Sql $sql): Awaitable<Hacklar\QueryResult> {
         $this->queries++;
         return $this->connection->execute($sql);
     }
 }
 
-async function builder_relationship_loads(Lara\Executor $db): Awaitable<void> {
+async function builder_relationship_loads(
+    Hacklar\Executor $db,
+): Awaitable<void> {
     await Models\Users::insert($db, shape(
         'id' => 2,
         'name' => 'No posts',
@@ -431,7 +434,7 @@ async function builder_relationship_loads(Lara\Executor $db): Awaitable<void> {
 }
 
 async function nested_builder_relationship_loads(
-    Lara\Executor $connection,
+    Hacklar\Executor $connection,
 ): Awaitable<void> {
     $db = new EagerQueryCounter($connection);
     $posts = Models\UsersRelations::posts;
@@ -502,7 +505,7 @@ async function nested_builder_relationship_loads(
     await one_of_many_relationships($connection);
 }
 
-function model_relation_array_cycles(Lara\Executor $connection): void {
+function model_relation_array_cycles(Hacklar\Executor $connection): void {
     $db = new EagerQueryCounter($connection);
     $owner = new Models\Users($db, shape(
         'id' => 40,
@@ -570,7 +573,7 @@ function model_relation_array_cycles(Lara\Executor $connection): void {
 }
 
 async function nested_instance_relationship_loads(
-    Lara\Executor $connection,
+    Hacklar\Executor $connection,
 ): Awaitable<void> {
     $db = new EagerQueryCounter($connection);
     $posts = Models\UsersRelations::posts;
@@ -644,18 +647,20 @@ async function nested_instance_relationship_loads(
     );
 }
 
-final class PausingEagerExecutor implements Lara\Executor {
+final class PausingEagerExecutor implements Hacklar\Executor {
     public int $queries = 0;
     public bool $started = false;
     public bool $resume = false;
 
-    public function __construct(private Lara\Executor $connection) {}
+    public function __construct(private Hacklar\Executor $connection) {}
 
-    public function dialect(): Lara\Dialect {
+    public function dialect(): Hacklar\Dialect {
         return $this->connection->dialect();
     }
 
-    public async function execute(Lara\Sql $sql): Awaitable<Lara\QueryResult> {
+    public async function execute(
+        Hacklar\Sql $sql,
+    ): Awaitable<Hacklar\QueryResult> {
         $this->queries++;
         if ($this->queries === 1) {
             $this->started = true;
@@ -667,7 +672,7 @@ final class PausingEagerExecutor implements Lara\Executor {
 }
 
 async function nested_missing_load_preserves_concurrent_cache(
-    Lara\Executor $connection,
+    Hacklar\Executor $connection,
 ): Awaitable<void> {
     $db = new PausingEagerExecutor($connection);
     $posts = Models\UsersRelations::posts;

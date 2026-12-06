@@ -1,16 +1,16 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
-use type Lara\Method;
+use type Hacklar\Method;
 
 type ResourceActions = shape(
-    ?'index' => \Lara\Handler,
-    ?'create' => \Lara\Handler,
-    ?'store' => \Lara\Handler,
-    ?'show' => \Lara\Handler,
-    ?'edit' => \Lara\Handler,
-    ?'update' => \Lara\Handler,
-    ?'destroy' => \Lara\Handler,
+    ?'index' => \Hacklar\Handler,
+    ?'create' => \Hacklar\Handler,
+    ?'store' => \Hacklar\Handler,
+    ?'show' => \Hacklar\Handler,
+    ?'edit' => \Hacklar\Handler,
+    ?'update' => \Hacklar\Handler,
+    ?'destroy' => \Hacklar\Handler,
 );
 
 case type ResourceNames = string | dict<string, string>;
@@ -219,7 +219,7 @@ final class ResourceRegistrar {
 
     private function registerDefinitions(
         string $name,
-        vec<(string, vec<Method>, string, ?\Lara\Handler)> $definitions,
+        vec<(string, vec<Method>, string, ?\Hacklar\Handler)> $definitions,
         ResourceOptions $options,
         bool $inferred = false,
     ): vec<Route> {

@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 use namespace HH\Lib\{Regex, SecureRandom, Str};
 type FormFeedback =
@@ -21,7 +21,7 @@ final class BrowserForm {
 
     public async function submit(
         \Illuminate\Http\Request $request,
-        \Lara\Handler $next,
+        \Hacklar\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         $accept = Str\lowercase($request->headers['accept'] ?? '');
         if (
@@ -57,7 +57,7 @@ final class BrowserForm {
             $token = SecureRandom\string(64, '0123456789abcdef');
             $json = \json_encode(shape('errors' => $errors, 'old' => $old))
                 as string;
-            await \Lara\Writes::insert(
+            await \Hacklar\Writes::insert(
                 $this->db,
                 'lara_form_flash',
                 vec[dict[
@@ -87,7 +87,7 @@ final class BrowserForm {
 
     public async function pull(
         \Illuminate\Http\Request $request,
-    ): Awaitable<?\Lara\FormFeedback> {
+    ): Awaitable<?\Hacklar\FormFeedback> {
         $token = $request->cookies[$this->cookie] ?? null;
         if (
             $request->method !== 'GET' ||
@@ -95,29 +95,29 @@ final class BrowserForm {
             $token is null ||
             !Regex\matches($token, re'/^[a-f0-9]{64}$/D')
         ) return null;
-        $id = \Lara\Sql::value(\hash('sha256', $token) as string);
+        $id = \Hacklar\Sql::value(\hash('sha256', $token) as string);
         $json = await $this->db->transaction(
             async $tx ==> {
-                $sql = \Lara\Sql::raw(
+                $sql = \Hacklar\Sql::raw(
                     'SELECT contents FROM lara_form_flash WHERE id = ',
                 )
                     ->then($id)
-                    ->then(\Lara\Sql::raw(' AND page = '))
-                    ->then(\Lara\Sql::value($this->page))
-                    ->then(\Lara\Sql::raw(' AND expires > '))
-                    ->then(\Lara\Sql::value(\time()));
-                if ($tx->dialect() === \Lara\Dialect::MYSQL)
-                    $sql = $sql->then(\Lara\Sql::raw(' FOR UPDATE'));
+                    ->then(\Hacklar\Sql::raw(' AND page = '))
+                    ->then(\Hacklar\Sql::value($this->page))
+                    ->then(\Hacklar\Sql::raw(' AND expires > '))
+                    ->then(\Hacklar\Sql::value(\time()));
+                if ($tx->dialect() === \Hacklar\Dialect::MYSQL)
+                    $sql = $sql->then(\Hacklar\Sql::raw(' FOR UPDATE'));
                 $row = (await $tx->execute($sql))['rows'][0] ?? null;
                 if ($row is null) return null;
                 await $tx->execute(
-                    \Lara\Sql::raw('DELETE FROM lara_form_flash WHERE id = ')
+                    \Hacklar\Sql::raw('DELETE FROM lara_form_flash WHERE id = ')
                         ->then($id),
                 );
                 return ($row['contents'] ?? null) as string;
             },
             1,
-            $this->db->dialect() === \Lara\Dialect::SQLITE,
+            $this->db->dialect() === \Hacklar\Dialect::SQLITE,
         );
         if ($json is null) return null;
         $data = self::decode($json);

@@ -1,45 +1,48 @@
-namespace Lara;
+namespace Hacklar;
 final class RateLimiter {
     public function __construct(
-        private \Lara\LockBackend $db,
-        private ?\Lara\Clock $clock = null,
+        private \Hacklar\LockBackend $db,
+        private ?\Hacklar\Clock $clock = null,
     ) {}
 
     public function check(
         string $key,
-        vec<\Lara\RateQuota> $limits,
-    ): Awaitable<\Lara\RateLimitResult> {
+        vec<\Hacklar\RateQuota> $limits,
+    ): Awaitable<\Hacklar\RateLimitResult> {
         return $this->evaluate($key, $limits, false);
     }
 
     public function consume(
         string $key,
-        vec<\Lara\RateQuota> $limits,
-    ): Awaitable<\Lara\RateLimitResult> {
+        vec<\Hacklar\RateQuota> $limits,
+    ): Awaitable<\Hacklar\RateLimitResult> {
         return $this->evaluate($key, $limits, true);
     }
 
     public async function clear(
         string $key,
-        vec<\Lara\RateQuota> $limits,
+        vec<\Hacklar\RateQuota> $limits,
     ): Awaitable<void> {
-        $id = self::bucketId($key, \Lara\TokenBucketMath::specs($limits));
+        $id = self::bucketId($key, \Hacklar\TokenBucketMath::specs($limits));
         $db = $this->db;
-        if ($db is \Lara\Redis) await \Lara\RedisTokenBuckets::clear($db, $id);
-        else await \Lara\SqlTokenBuckets::clear($db, $id);
+        if ($db is \Hacklar\Redis)
+            await \Hacklar\RedisTokenBuckets::clear($db, $id);
+        else await \Hacklar\SqlTokenBuckets::clear($db, $id);
     }
 
     public async function prune(): Awaitable<int> {
         $db = $this->db;
-        if ($db is \Lara\Redis) return 0;
-        return
-            await \Lara\SqlTokenBuckets::prune($db, $this->nowMicroseconds());
+        if ($db is \Hacklar\Redis) return 0;
+        return await \Hacklar\SqlTokenBuckets::prune(
+            $db,
+            $this->nowMicroseconds(),
+        );
     }
 
     public function throttleBuckets(
         (function(\Illuminate\Http\Request): string) $key,
-        vec<\Lara\RateQuota> $limits,
-    ): \Lara\Middleware {
+        vec<\Hacklar\RateQuota> $limits,
+    ): \Hacklar\Middleware {
         return $this->throttled(
             $request ==> $this->consume($key($request), $limits),
         );
@@ -48,11 +51,11 @@ final class RateLimiter {
     private function throttled(
         (function(
             \Illuminate\Http\Request,
-        ): Awaitable<\Lara\RateLimitResult>) $limit,
-    ): \Lara\Middleware {
+        ): Awaitable<\Hacklar\RateLimitResult>) $limit,
+    ): \Hacklar\Middleware {
         return async (
             \Illuminate\Http\Request $request,
-            \Lara\Handler $next,
+            \Hacklar\Handler $next,
         ) ==> {
             $result = await $limit($request);
             $result->enforce('Too many requests');
@@ -64,13 +67,13 @@ final class RateLimiter {
     }
 
     private function nowMicroseconds(): int {
-        return
-            $this->clock?->microseconds() ?? \Lara\Clock::systemMicroseconds();
+        return $this->clock?->microseconds() ??
+            \Hacklar\Clock::systemMicroseconds();
     }
 
     private static function bucketId(
         string $key,
-        vec<\Lara\TokenBucketSpec> $specs,
+        vec<\Hacklar\TokenBucketSpec> $specs,
     ): string {
         return \hash(
             'sha256',
@@ -82,23 +85,23 @@ final class RateLimiter {
 
     private async function evaluate(
         string $key,
-        vec<\Lara\RateQuota> $limits,
+        vec<\Hacklar\RateQuota> $limits,
         bool $consume,
-    ): Awaitable<\Lara\RateLimitResult> {
-        $specs = \Lara\TokenBucketMath::specs($limits);
+    ): Awaitable<\Hacklar\RateLimitResult> {
+        $specs = \Hacklar\TokenBucketMath::specs($limits);
         $id = self::bucketId($key, $specs);
         $now = $this->nowMicroseconds();
         $db = $this->db;
         $decision = await (
-            $db is \Lara\Redis
-                ? \Lara\RedisTokenBuckets::evaluate(
+            $db is \Hacklar\Redis
+                ? \Hacklar\RedisTokenBuckets::evaluate(
                     $db,
                     $id,
                     $specs,
                     $now,
                     $consume,
                 )
-                : \Lara\SqlTokenBuckets::evaluate(
+                : \Hacklar\SqlTokenBuckets::evaluate(
                     $db,
                     $id,
                     $specs,
@@ -109,7 +112,7 @@ final class RateLimiter {
         $maximum = $decision['maximum'];
         $retry = $decision['retry_after'];
         $hits = $retry === 0 ? $maximum - $decision['remaining'] : $maximum + 1;
-        return new \Lara\RateLimitResult($maximum, $hits, $retry);
+        return new \Hacklar\RateLimitResult($maximum, $hits, $retry);
     }
 
     public async function allow(
@@ -123,7 +126,7 @@ final class RateLimiter {
         (function(\Illuminate\Http\Request): string) $key,
         int $maximum,
         int $seconds,
-    ): \Lara\Middleware {
+    ): \Hacklar\Middleware {
         return $this->throttled(
             $request ==> $this->hit($key($request), $maximum, $seconds),
         );
@@ -132,21 +135,22 @@ final class RateLimiter {
         string $key,
         int $maximum,
         int $seconds,
-    ): Awaitable<\Lara\RateLimitResult> {
+    ): Awaitable<\Hacklar\RateLimitResult> {
         invariant($maximum > 0 && $seconds > 0, 'Invalid rate limit');
         $now = $this->clock?->timestamp() ?? \time();
         $id = \hash('sha256', $key) as string;
         $db = $this->db;
-        if ($db is \Lara\Redis) {
+        if ($db is \Hacklar\Redis) {
             $cache = new \Illuminate\Cache\Repository($db);
             $counterKey = 'limit:'.$id;
             await $cache->add($counterKey.':timer', $now + $seconds, $seconds);
             await $cache->add($counterKey, 0, $seconds);
             $counter = await $cache->increment($counterKey);
             invariant($counter is int, 'Missing rate limit counter');
-            $expiry =
-                \Lara\Value::integer(await $cache->get($counterKey.':timer'));
-            return new \Lara\RateLimitResult(
+            $expiry = \Hacklar\Value::integer(
+                await $cache->get($counterKey.':timer'),
+            );
+            return new \Hacklar\RateLimitResult(
                 $maximum,
                 $counter,
                 \HH\Lib\Math\maxva(0, $expiry - $now),
@@ -154,59 +158,59 @@ final class RateLimiter {
         }
         $hits = await $db->transaction(
             async $tx ==> {
-                $sql = \Lara\Sql::raw(
+                $sql = \Hacklar\Sql::raw(
                     'INSERT INTO lara_limits (id, window_start, hits) VALUES ',
                 )
                     ->then(
-                        \Lara\Sql::join(
+                        \Hacklar\Sql::join(
                             vec[
-                                \Lara\Sql::value($id),
-                                \Lara\Sql::value($now),
-                                \Lara\Sql::value(1),
+                                \Hacklar\Sql::value($id),
+                                \Hacklar\Sql::value($now),
+                                \Hacklar\Sql::value(1),
                             ],
-                            \Lara\Sql::raw(', '),
+                            \Hacklar\Sql::raw(', '),
                         )->parens(),
                     )
                     ->then(
-                        $tx->dialect() === \Lara\Dialect::MYSQL
-                            ? \Lara\Sql::raw(
+                        $tx->dialect() === \Hacklar\Dialect::MYSQL
+                            ? \Hacklar\Sql::raw(
                                 ' ON DUPLICATE KEY UPDATE hits = CASE WHEN ',
                             )
-                            : \Lara\Sql::raw(
+                            : \Hacklar\Sql::raw(
                                 ' ON CONFLICT(id) DO UPDATE SET hits = CASE WHEN ',
                             ),
                     )
-                    ->then(\Lara\Sql::raw('window_start + '))
-                    ->then(\Lara\Sql::value($seconds))
-                    ->then(\Lara\Sql::raw(' <= '))
-                    ->then(\Lara\Sql::value($now))
-                    ->then(\Lara\Sql::raw(
+                    ->then(\Hacklar\Sql::raw('window_start + '))
+                    ->then(\Hacklar\Sql::value($seconds))
+                    ->then(\Hacklar\Sql::raw(' <= '))
+                    ->then(\Hacklar\Sql::value($now))
+                    ->then(\Hacklar\Sql::raw(
                         ' THEN 1 ELSE hits + 1 END, window_start = CASE WHEN window_start + ',
                     ))
-                    ->then(\Lara\Sql::value($seconds))
-                    ->then(\Lara\Sql::raw(' <= '))
-                    ->then(\Lara\Sql::value($now))
-                    ->then(\Lara\Sql::raw(' THEN '))
-                    ->then(\Lara\Sql::value($now))
-                    ->then(\Lara\Sql::raw(' ELSE window_start END'));
+                    ->then(\Hacklar\Sql::value($seconds))
+                    ->then(\Hacklar\Sql::raw(' <= '))
+                    ->then(\Hacklar\Sql::value($now))
+                    ->then(\Hacklar\Sql::raw(' THEN '))
+                    ->then(\Hacklar\Sql::value($now))
+                    ->then(\Hacklar\Sql::raw(' ELSE window_start END'));
                 await $tx->execute($sql);
                 $result = await $tx->execute(
-                    \Lara\Sql::raw(
+                    \Hacklar\Sql::raw(
                         'SELECT hits, window_start FROM lara_limits WHERE id = ',
-                    )->then(\Lara\Sql::value($id)),
+                    )->then(\Hacklar\Sql::value($id)),
                 );
                 return tuple(
-                    \Lara\Value::integer($result['rows'][0]['hits'] ?? null),
-                    \Lara\Value::integer(
+                    \Hacklar\Value::integer($result['rows'][0]['hits'] ?? null),
+                    \Hacklar\Value::integer(
                         $result['rows'][0]['window_start'] ?? null,
                     ),
                 );
             },
             1,
-            $db->dialect() === \Lara\Dialect::SQLITE,
+            $db->dialect() === \Hacklar\Dialect::SQLITE,
         );
         list($count, $start) = $hits;
-        return new \Lara\RateLimitResult(
+        return new \Hacklar\RateLimitResult(
             $maximum,
             $count,
             \HH\Lib\Math\maxva(0, $start + $seconds - $now),

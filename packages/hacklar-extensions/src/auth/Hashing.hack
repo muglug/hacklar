@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 
 abstract final class Hashing {
     public static function configured(): \Illuminate\Hashing\BcryptHasher {

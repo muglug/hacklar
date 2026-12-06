@@ -3,7 +3,7 @@ namespace Illuminate\Database\Eloquent\Concerns;
 use namespace HH\Lib\{C, Vec};
 use type Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use type Illuminate\Database\Eloquent\Model;
-use type Lara\{
+use type Hacklar\{
     EventDecision,
     Executor,
     ModelEventDispatch,
@@ -186,7 +186,7 @@ trait HasEvents<TModel> {
         string $event,
         bool $halt = true,
     ): Awaitable<bool> {
-        if (\Lara\ModelEventContext::isQuiet()) return true;
+        if (\Hacklar\ModelEventContext::isQuiet()) return true;
         $decision = await $this->fireModelEvent($event, $halt);
         return !$decision->isVeto();
     }
@@ -195,7 +195,8 @@ trait HasEvents<TModel> {
         string $event,
         bool $halt = true,
     ): Awaitable<EventDecision> {
-        if (\Lara\ModelEventContext::isQuiet()) return EventDecision::allow();
+        if (\Hacklar\ModelEventContext::isQuiet())
+            return EventDecision::allow();
         $result = await $this->fireCustomModelEvent($event, $halt);
         if ($result is EventDecision) return $result;
         if (self::hasModelEventResult($result)) return EventDecision::allow();
@@ -299,6 +300,6 @@ trait HasEvents<TModel> {
     }
 
     public static function withoutEvents<T>((function(): T) $callback): T {
-        return \Lara\ModelEventContext::without($callback);
+        return \Hacklar\ModelEventContext::without($callback);
     }
 }

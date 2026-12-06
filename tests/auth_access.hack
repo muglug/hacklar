@@ -1,10 +1,10 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use type Illuminate\Auth\Access\{AuthorizationException, Gate, Response};
 use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Http\FormRequest;
 use type Illuminate\Http\{Request, Response as HttpResponse};
-use type Lara\HttpError;
+use type Hacklar\HttpError;
 
 final class TestAccessResponse extends Response {}
 

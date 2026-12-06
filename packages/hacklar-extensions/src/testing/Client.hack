@@ -1,8 +1,8 @@
-namespace Lara\Testing;
+namespace Hacklar\Testing;
 
 use namespace HH\Lib\{C, Dict, Str};
 use type Illuminate\Contracts\Http\Kernel;
-use namespace Lara;
+use namespace Hacklar;
 // Each instance owns its migrated in-memory database and application container.
 final class Client {
     private dict<string, string> $cookies = dict[];
@@ -13,11 +13,11 @@ final class Client {
     ) {}
 
     public static async function create(
-        vec<\Lara\Migration> $migrations,
+        vec<\Hacklar\Migration> $migrations,
         (function(
             \Illuminate\Database\Connection,
         ): \Illuminate\Foundation\Application) $build,
-    ): Awaitable<\Lara\Testing\Client> {
+    ): Awaitable<\Hacklar\Testing\Client> {
         $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
             ':memory:',
         );
@@ -26,7 +26,7 @@ final class Client {
                 $db,
                 $migrations,
             );
-            return new \Lara\Testing\Client($db, $build($db));
+            return new \Hacklar\Testing\Client($db, $build($db));
         } catch (\Throwable $error) {
             await $db->close();
             throw $error;
@@ -34,7 +34,7 @@ final class Client {
     }
 
     public async function actingAs(
-        \Lara\BrowserAuth $auth,
+        \Hacklar\BrowserAuth $auth,
         string $identity,
     ): Awaitable<void> {
         $login = await $auth->login(
@@ -57,7 +57,7 @@ final class Client {
         keyset<string> $except = keyset[],
     ): \Illuminate\Support\Testing\Fakes\QueueFake {
         return new \Illuminate\Support\Testing\Fakes\QueueFake(
-            $this->app->service<\Lara\JobQueue>(),
+            $this->app->service<\Hacklar\JobQueue>(),
             $only,
             $except,
         );
@@ -67,7 +67,7 @@ final class Client {
         $mailer = new \Illuminate\Support\Testing\Fakes\MailFake();
         $this->app
             ->withServices(
-                $services ==> $services->instance<\Lara\Mailer>($mailer),
+                $services ==> $services->instance<\Hacklar\Mailer>($mailer),
             );
         return $mailer;
     }
@@ -132,26 +132,28 @@ final class Client {
     public async function inertia(
         string $path,
         dict<string, string> $headers = dict[],
-    ): Awaitable<\Lara\Testing\InertiaPage> {
+    ): Awaitable<\Hacklar\Testing\InertiaPage> {
         $headers = Dict\merge(dict['accept' => 'text/html'], $headers);
         $response = await $this->request('GET', $path, dict[], $headers);
-        return new \Lara\Testing\InertiaPage($this, $path, $response, $headers);
+        return
+            new \Hacklar\Testing\InertiaPage($this, $path, $response, $headers);
     }
 
     public async function assertDatabaseHas(
         string $table,
-        dict<string, \Lara\Scalar> $fields,
+        dict<string, \Hacklar\Scalar> $fields,
     ): Awaitable<void> {
         invariant(!C\is_empty($fields), 'Expected at least one field to match');
         $where = vec[];
         foreach ($fields as $name => $value)
-            $where[] = \Lara\Sql::compare($name, \Lara\Comparison::EQ, $value);
+            $where[] =
+                \Hacklar\Sql::compare($name, \Hacklar\Comparison::EQ, $value);
         $result = await $this->db->execute(
-            \Lara\Sql::raw('SELECT 1 AS present FROM ')
-                ->then(\Lara\Sql::identifier($table))
-                ->then(\Lara\Sql::raw(' WHERE '))
-                ->then(\Lara\Sql::allOf($where))
-                ->then(\Lara\Sql::raw(' LIMIT 1')),
+            \Hacklar\Sql::raw('SELECT 1 AS present FROM ')
+                ->then(\Hacklar\Sql::identifier($table))
+                ->then(\Hacklar\Sql::raw(' WHERE '))
+                ->then(\Hacklar\Sql::allOf($where))
+                ->then(\Hacklar\Sql::raw(' LIMIT 1')),
         );
         invariant(
             !C\is_empty($result['rows']),

@@ -2,7 +2,7 @@ namespace Illuminate\Pagination;
 
 use namespace HH\Lib\{C, Math, Vec};
 use type Facebook\XHP\Core\node;
-use type Lara\PaginationLinks;
+use type Hacklar\PaginationLinks;
 
 type PaginationLink = shape(
     'url' => ?string,
@@ -140,7 +140,7 @@ final class LengthAwarePaginator<TItem> extends AbstractPaginator<TItem> {
         (function(TItem): TValue) $project,
         int $options = 0,
     ): string {
-        return \Lara\Pagination::encode($this->toArray($project), $options);
+        return \Hacklar\Pagination::encode($this->toArray($project), $options);
     }
 
     /* HAKANA_IGNORE[UnusedOptionalParameter] Callers can combine JSON options with pretty formatting. */

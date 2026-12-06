@@ -36,7 +36,7 @@ final class Response {
     ): \Illuminate\Http\Response {
         $handle = \fopen($path, 'rb');
         if (!($handle is resource))
-            throw new \Lara\HttpError(404, 'File not found');
+            throw new \Hacklar\HttpError(404, 'File not found');
         $response = self::stream($type, () ==> self::readChunks($handle));
         if ($downloadName is nonnull) {
             invariant(

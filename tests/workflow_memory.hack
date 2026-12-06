@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use namespace HH\Lib\{File, Str};
-use namespace Lara;
+use namespace Hacklar;
 use type HH\Lib\Ref;
 
 <<__EntryPoint>>
@@ -14,22 +14,22 @@ async function verify_workflow_memory_driver(): Awaitable<void> {
             $app,
             \App\migrations($app->dialect()),
         );
-        if ($app->dialect() === Lara\Dialect::SQLITE) {
+        if ($app->dialect() === Hacklar\Dialect::SQLITE) {
             // This SQLite file belongs to the fixture. Remove state tables to make
             // even accidental reads through the SQL workflow backend fail.
             foreach (portable_workflow_sql_state_tables() as $table) {
                 await $app->execute(
-                    Lara\Sql::raw('DROP TABLE ')->then(
-                        Lara\Sql::identifier($table),
+                    Hacklar\Sql::raw('DROP TABLE ')->then(
+                        Hacklar\Sql::identifier($table),
                     ),
                 );
             }
         }
         $appWorker = await \App\connect(null, $path);
         try {
-            $driver = new Lara\MemoryWorkflowDriver();
+            $driver = new Hacklar\MemoryWorkflowDriver();
             $lane = 'portable-workflows';
-            $connections = new \Lara\QueueConnections('database', $lane);
+            $connections = new \Hacklar\QueueConnections('database', $lane);
             $connections->addWorkflowDriver('portable', $driver);
             $producer = $connections->open($app)
                 ->withWorkflowDriver(
@@ -49,12 +49,12 @@ async function verify_workflow_memory_driver(): Awaitable<void> {
         } finally {
             await $appWorker->close();
         }
-        if ($app->dialect() === Lara\Dialect::MYSQL) {
+        if ($app->dialect() === Hacklar\Dialect::MYSQL) {
             foreach (portable_workflow_sql_state_tables() as $table) {
                 $result = await $app->execute(
-                    Lara\Sql::raw('SELECT 1 FROM ')
-                        ->then(Lara\Sql::identifier($table))
-                        ->then(Lara\Sql::raw(' LIMIT 1')),
+                    Hacklar\Sql::raw('SELECT 1 FROM ')
+                        ->then(Hacklar\Sql::identifier($table))
+                        ->then(Hacklar\Sql::raw(' LIMIT 1')),
                 );
                 invariant(
                     $result['rows'] === vec[],
@@ -92,8 +92,8 @@ function portable_workflow_sql_state_tables(): vec<string> {
 
 async function memory_driver_replays_values(
     \Illuminate\Database\Connection $app,
-    Lara\JobQueue $producer,
-    Lara\JobQueue $worker,
+    Hacklar\JobQueue $producer,
+    Hacklar\JobQueue $worker,
     string $lane,
 ): Awaitable<void> {
     $calls = new Ref(0);
@@ -108,7 +108,7 @@ async function memory_driver_replays_values(
             $first = await $inbox->next();
             $second = await $inbox->next();
             if ($fail->value)
-                throw new Lara\PermanentStepFailure('Retry the memory run');
+                throw new Hacklar\PermanentStepFailure('Retry the memory run');
             return Str\join(vec[$saved, $first, $second], '|');
         });
     }
@@ -137,7 +137,7 @@ async function memory_driver_replays_values(
     );
     assert_token_resume(
         await $producer->resumeWorkflow($token, 'first', 'receipt-1'),
-        Lara\WorkflowResumeStatus::QUEUED,
+        Hacklar\WorkflowResumeStatus::QUEUED,
         $run,
     );
     $duplicate = await $producer->resumeWorkflow($token, 'first', 'receipt-1');
@@ -166,7 +166,7 @@ async function memory_driver_replays_values(
     );
     assert_token_resume(
         await $producer->resumeWorkflow($token, 'second', 'receipt-2'),
-        Lara\WorkflowResumeStatus::DUE,
+        Hacklar\WorkflowResumeStatus::DUE,
         $run,
     );
     invariant(
@@ -180,7 +180,7 @@ async function memory_driver_replays_values(
     );
     assert_token_resume(
         await $producer->resumeWorkflow($token, 'after failure'),
-        Lara\WorkflowResumeStatus::NOT_FOUND,
+        Hacklar\WorkflowResumeStatus::NOT_FOUND,
         null,
     );
     $fail->value = false;
@@ -202,12 +202,12 @@ async function memory_driver_recovers_timer(
     \Illuminate\Database\Connection $app,
     \Illuminate\Database\Connection $appWorker,
 ): Awaitable<void> {
-    $clock = new Lara\Clock('UTC', \time());
-    $driver = new Lara\MemoryWorkflowDriver($clock);
+    $clock = new Hacklar\Clock('UTC', \time());
+    $driver = new Hacklar\MemoryWorkflowDriver($clock);
     $lane = 'portable-timers';
-    $producer = (new Lara\JobQueue($app, null, null, null, $lane))
+    $producer = (new Hacklar\JobQueue($app, null, null, null, $lane))
         ->withWorkflowDriver($driver, 'timer-test');
-    $worker = (new Lara\JobQueue($appWorker, null, null, null, $lane))
+    $worker = (new Hacklar\JobQueue($appWorker, null, null, null, $lane))
         ->withWorkflowDriver($driver, 'timer-test');
     $attempts = new Ref<vec<int>>(vec[]);
     foreach (vec[$producer, $worker] as $queue) {
@@ -215,7 +215,7 @@ async function memory_driver_recovers_timer(
             await $flow->sleep('portable timer', 2);
             return await $flow->retryValueStep(
                 'retry after timer',
-                async (Lara\StepAttempt $attempt) ==> {
+                async (Hacklar\StepAttempt $attempt) ==> {
                     $attempts->value[] = $attempt['attempt'];
                     if ($attempt['attempt'] === 1)
                         throw new \DomainException('Retry portable value');
@@ -234,8 +234,8 @@ async function memory_driver_recovers_timer(
         'The app queue holds the delayed delivery',
     );
     await $app->execute(
-        Lara\Sql::raw('DELETE FROM lara_jobs WHERE queue_name = ')->then(
-            Lara\Sql::value($lane),
+        Hacklar\Sql::raw('DELETE FROM lara_jobs WHERE queue_name = ')->then(
+            Hacklar\Sql::value($lane),
         ),
     );
     $waiting = await $producer->inspectWorkflow($run);
@@ -264,8 +264,8 @@ async function memory_driver_recovers_timer(
 }
 
 async function memory_driver_fences_cancelled_steps(
-    Lara\JobQueue $producer,
-    Lara\JobQueue $worker,
+    Hacklar\JobQueue $producer,
+    Hacklar\JobQueue $worker,
 ): Awaitable<void> {
     $entered = new Ref(false);
     $returned = new Ref(false);
@@ -302,8 +302,8 @@ async function memory_driver_fences_cancelled_steps(
 }
 
 async function memory_driver_retires_broker_delivery(
-    Lara\JobQueue $producer,
-    Lara\JobQueue $worker,
+    Hacklar\JobQueue $producer,
+    Hacklar\JobQueue $worker,
 ): Awaitable<void> {
     $calls = new Ref(0);
     foreach (vec[$producer, $worker] as $queue) {
@@ -385,12 +385,12 @@ async function memory_driver_fences_expired_lease(
     \Illuminate\Database\Connection $app,
     \Illuminate\Database\Connection $appWorker,
 ): Awaitable<void> {
-    $clock = new Lara\Clock('UTC', \time());
-    $driver = new Lara\MemoryWorkflowDriver($clock);
-    $producer = (new Lara\JobQueue($app, null, null, null, 'portable-lease'))
+    $clock = new Hacklar\Clock('UTC', \time());
+    $driver = new Hacklar\MemoryWorkflowDriver($clock);
+    $producer = (new Hacklar\JobQueue($app, null, null, null, 'portable-lease'))
         ->withWorkflowDriver($driver, 'lease-test');
     $worker =
-        (new Lara\JobQueue($appWorker, null, null, null, 'portable-lease'))
+        (new Hacklar\JobQueue($appWorker, null, null, null, 'portable-lease'))
             ->withWorkflowDriver($driver, 'lease-test');
     $attempts = new Ref(0);
     $accepted = new Ref<vec<string>>(vec[]);
@@ -411,7 +411,7 @@ async function memory_driver_fences_expired_lease(
                     );
                     invariant(
                         $successor['status'] ===
-                            Lara\DriverClaimStatus::CLAIMED,
+                            Hacklar\DriverClaimStatus::CLAIMED,
                         'A successor takes the expired advance lease',
                     );
                     $replacement = await $driver->finish(

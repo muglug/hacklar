@@ -1,7 +1,7 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
 use type HH\Lib\Ref;
-use namespace Lara;
+use namespace Hacklar;
 
 <<__EntryPoint>>
 async function verify_workflow_retry(): Awaitable<void> {
@@ -35,24 +35,24 @@ async function verify_workflow_retry(): Awaitable<void> {
 async function cancelled_workflow_inbox_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $queue = new Lara\JobQueue($db, null, null, null, 'cancelled-inbox');
+    $queue = new Hacklar\JobQueue($db, null, null, null, 'cancelled-inbox');
     $queue->workflowResult('buffered-inbox', async ($_flow, $input) ==> $input);
     $id = await $queue->startWorkflow('buffered-inbox', '', null);
-    await (new Lara\Workflow($db, $id, true))->inbox('messages')
+    await (new Hacklar\Workflow($db, $id, true))->inbox('messages')
         ->deliver('message', 'already buffered');
-    $lease = (await Lara\WorkflowLease::acquire($db, $id, 60)) as nonnull;
+    $lease = (await Hacklar\WorkflowLease::acquire($db, $id, 60)) as nonnull;
     try {
-        $handler = new Lara\Workflow($db, $id, true, 0, null, $lease);
+        $handler = new Hacklar\Workflow($db, $id, true, 0, null, $lease);
         invariant(
             await $queue->cancelWorkflow($id, 'operator stop'),
             'Cancel the run',
         );
         $key = \hash('sha256', $id."\0messages") as string;
         $buffered = await $db->execute(
-            Lara\Sql::raw(
+            Hacklar\Sql::raw(
                 'SELECT contents FROM lara_workflow_messages WHERE inbox_id = ',
             )
-                ->then(Lara\Sql::value($key)),
+                ->then(Hacklar\Sql::value($key)),
         );
         invariant(
             ($buffered['rows'][0]['contents'] ?? null) === 'already buffered',
@@ -61,7 +61,7 @@ async function cancelled_workflow_inbox_contract(
         try {
             await $handler->inbox('messages')->next();
             invariant_violation('A cancelled run returned a buffered message');
-        } catch (Lara\WorkflowCancelled $_) {
+        } catch (Hacklar\WorkflowCancelled $_) {
         }
     } finally {
         await $lease->release();
@@ -71,32 +71,40 @@ async function cancelled_workflow_inbox_contract(
 async function workflow_recovery_respects_lease(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $queue = new Lara\JobQueue($db, null, null, null, 'active-lease-recovery');
+    $queue =
+        new Hacklar\JobQueue($db, null, null, null, 'active-lease-recovery');
     $queue->workflowResult(
         'leased-recovery',
         async ($_flow, $input) ==> $input,
     );
     $id =
         await $queue->startWorkflow('leased-recovery', 'retained input', null);
-    $lease = (await Lara\WorkflowLease::acquire($db, $id, 60)) as nonnull;
+    $lease = (await Hacklar\WorkflowLease::acquire($db, $id, 60)) as nonnull;
     try {
-        $input =
-            await Lara\WorkflowRuns::advanceInput($db, $id, '', 0, $id, $lease);
+        $input = await Hacklar\WorkflowRuns::advanceInput(
+            $db,
+            $id,
+            '',
+            0,
+            $id,
+            $lease,
+        );
         invariant($input is nonnull, 'Start the leased workflow');
-        $match = Lara\Sql::raw(' WHERE id = ')->then(Lara\Sql::value($id));
+        $match =
+            Hacklar\Sql::raw(' WHERE id = ')->then(Hacklar\Sql::value($id));
         await $db->execute(
-            Lara\Sql::raw('DELETE FROM lara_jobs')->then($match),
+            Hacklar\Sql::raw('DELETE FROM lara_jobs')->then($match),
         );
         await $db->execute(
-            Lara\Sql::raw('UPDATE lara_workflow_runs SET updated_at = ')
-                ->then(Lara\Sql::value(\time() - 180))
+            Hacklar\Sql::raw('UPDATE lara_workflow_runs SET updated_at = ')
+                ->then(Hacklar\Sql::value(\time() - 180))
                 ->then($match),
         );
         await $db->execute(
-            Lara\Sql::raw(
+            Hacklar\Sql::raw(
                 'UPDATE lara_workflow_inputs SET recover_at = 0 WHERE run_id = ',
             )
-                ->then(Lara\Sql::value($id)),
+                ->then(Hacklar\Sql::value($id)),
         );
         invariant(
             await $lease->owns($db),
@@ -117,8 +125,8 @@ async function workflow_recovery_respects_lease(
             null,
         );
         await $db->execute(
-            Lara\Sql::raw('DELETE FROM lara_jobs WHERE id = ')
-                ->then(Lara\Sql::value($abandoned)),
+            Hacklar\Sql::raw('DELETE FROM lara_jobs WHERE id = ')
+                ->then(Hacklar\Sql::value($abandoned)),
         );
         invariant(
             await $queue->recoverWorkflows(1, 60) === 1,
@@ -128,7 +136,7 @@ async function workflow_recovery_respects_lease(
             await $queue->workOne(),
             'Recovery delivers the unleased run',
         );
-        $restaged = await Lara\WorkflowRuns::find($db, $abandoned);
+        $restaged = await Hacklar\WorkflowRuns::find($db, $abandoned);
         invariant(
             ($restaged['state'] ?? null) === 'completed',
             'The later candidate finishes before the leased candidate becomes eligible',
@@ -141,7 +149,7 @@ async function workflow_recovery_respects_lease(
         'Releasing the lease makes the stale run recoverable',
     );
     invariant(await $queue->workOne(), 'Recovery delivers the run');
-    $run = await Lara\WorkflowRuns::find($db, $id);
+    $run = await Hacklar\WorkflowRuns::find($db, $id);
     invariant(
         ($run['state'] ?? null) === 'completed',
         'The recovered run completes',
@@ -151,7 +159,7 @@ async function workflow_recovery_respects_lease(
 async function workflow_redelivery_after_lease_loss(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $queue = new Lara\JobQueue($db, null, null, null, 'lease-recovery');
+    $queue = new Hacklar\JobQueue($db, null, null, null, 'lease-recovery');
     $runs = new Ref(0);
     $outputs = new Ref<vec<?string>>(vec[]);
     $queue->workflowEvents()->completed()->listen(async $event ==> {
@@ -161,9 +169,9 @@ async function workflow_redelivery_after_lease_loss(
         $runs->value++;
         if ($runs->value === 1) {
             await $db->execute(
-                Lara\Sql::raw('DELETE FROM lara_locks WHERE id = ')
+                Hacklar\Sql::raw('DELETE FROM lara_locks WHERE id = ')
                     ->then(
-                        Lara\Sql::value(
+                        Hacklar\Sql::value(
                             \hash('sha256', 'workflow:'.$flow->id) as string,
                         ),
                     ),
@@ -177,14 +185,14 @@ async function workflow_redelivery_after_lease_loss(
         await $queue->workOne(),
         'Worker receives the first physical delivery',
     );
-    $state = await Lara\WorkflowRuns::find($db, $id);
+    $state = await Hacklar\WorkflowRuns::find($db, $id);
     invariant(
         ($state['state'] ?? null) === 'running' && $outputs->value === vec[],
         'An advance that lost ownership cannot publish completion',
     );
     await $db->execute(
-        Lara\Sql::raw('UPDATE lara_jobs SET available = 0 WHERE id = ')
-            ->then(Lara\Sql::value($id)),
+        Hacklar\Sql::raw('UPDATE lara_jobs SET available = 0 WHERE id = ')
+            ->then(Hacklar\Sql::value($id)),
     );
     invariant(
         await $queue->workOne(),
@@ -201,49 +209,49 @@ async function temporary_workflow_tables(
 ): Awaitable<void> {
     // The MySQL target can run against an existing database.
     $tables = vec[
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_workflow_runs (id CHAR(48) PRIMARY KEY, request_key CHAR(64) NOT NULL UNIQUE, name VARCHAR(160) NOT NULL, state VARCHAR(16) NOT NULL, resume_at BIGINT, last_error TEXT, updated_at BIGINT NOT NULL, retry_count INTEGER NOT NULL DEFAULT 0)',
         ),
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_workflow_inputs (run_id CHAR(48) PRIMARY KEY, payload LONGTEXT, result LONGTEXT, recover_at BIGINT NOT NULL, purge_on_finish INTEGER NOT NULL, queue_route CHAR(64), active_delivery CHAR(48), run_context MEDIUMTEXT)',
         ),
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_workflow_attributes (run_id CHAR(48) NOT NULL, label VARCHAR(80) NOT NULL, contents VARCHAR(255) NOT NULL, PRIMARY KEY (run_id,label))',
         ),
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_workflow_messages (inbox_id CHAR(64) NOT NULL, position_no BIGINT NOT NULL, request_key CHAR(64) NOT NULL, contents TEXT, received_at BIGINT NOT NULL, PRIMARY KEY (inbox_id,position_no), UNIQUE (inbox_id,request_key))',
         ),
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_workflow_tokens (token_id CHAR(64) PRIMARY KEY, run_id CHAR(48) NOT NULL, inbox_id CHAR(64) NOT NULL, INDEX lara_token_run (run_id))',
         ),
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_workflow_starts (start_id CHAR(64) PRIMARY KEY, run_id CHAR(48) NOT NULL UNIQUE)',
         ),
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_workflow_data (run_id CHAR(48) NOT NULL, kind VARCHAR(10) NOT NULL, data_key CHAR(64) NOT NULL, token_position BIGINT NOT NULL DEFAULT 0, PRIMARY KEY (run_id,kind,data_key))',
         ),
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_checkpoints (id CHAR(64) PRIMARY KEY, result TEXT)',
         ),
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_workflow_steps (run_id CHAR(48) NOT NULL, step_id CHAR(64) NOT NULL, name MEDIUMTEXT NOT NULL, kind VARCHAR(20) NOT NULL, generation INTEGER NOT NULL, attempts INTEGER NOT NULL, status VARCHAR(16) NOT NULL, started_at BIGINT NOT NULL, updated_at BIGINT NOT NULL, resume_at BIGINT, error MEDIUMTEXT, PRIMARY KEY (run_id,step_id))',
         ),
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_workflow_signal_times (id CHAR(64) PRIMARY KEY, received_at BIGINT NOT NULL)',
         ),
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_workflow_waits (run_id CHAR(48) NOT NULL, wait_key CHAR(64) NOT NULL, position_no BIGINT NOT NULL, kind VARCHAR(8) NOT NULL, name MEDIUMTEXT NOT NULL, deadline BIGINT, ready_at BIGINT, PRIMARY KEY (run_id,wait_key,position_no))',
         ),
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_workflow_wake_deliveries (id CHAR(48) PRIMARY KEY, run_id CHAR(48) NOT NULL)',
         ),
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_workflow_deliveries (id CHAR(48) PRIMARY KEY, run_id CHAR(48) NOT NULL, generation INTEGER NOT NULL, UNIQUE(run_id,generation))',
         ),
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_jobs (id CHAR(48) PRIMARY KEY, name VARCHAR(160), payload MEDIUMTEXT, available BIGINT, attempts INT, failed_at BIGINT, queued_at BIGINT, reserved INTEGER NOT NULL DEFAULT 0, queue_name VARCHAR(100) NOT NULL)',
         ),
-        Lara\Sql::raw(
+        Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_locks (id CHAR(64) PRIMARY KEY, expires BIGINT NOT NULL, owner CHAR(48))',
         ),
     ];
@@ -257,10 +265,10 @@ async function workflow_lifecycle_contract(
     $history = new Ref<vec<(string, string, int)>>(vec[]);
     $reentry = new Ref(0);
     $recovered = new Ref(false);
-    $queue = new Lara\JobQueue($db, null, null, null, 'lifecycle');
+    $queue = new Hacklar\JobQueue($db, null, null, null, 'lifecycle');
     $events = $queue->workflowEvents();
     $events->completed()->listen(async $event ==> {
-        $run = await Lara\WorkflowRuns::find($db, $event->run->id);
+        $run = await Hacklar\WorkflowRuns::find($db, $event->run->id);
         invariant(
             ($run['state'] ?? null) === 'completed' &&
                 $event->output === "output\0bytes" &&
@@ -271,13 +279,13 @@ async function workflow_lifecycle_contract(
             tuple('completed', $event->run->id, $event->run->generation);
     });
     $events->failed()->listen(async $event ==> {
-        $run = await Lara\WorkflowRuns::find($db, $event->run->id);
+        $run = await Hacklar\WorkflowRuns::find($db, $event->run->id);
         invariant(
             ($run['state'] ?? null) === 'failed' &&
                 $event->run->context->get('hidden') === 7 &&
                 (
-                    $event->error is Lara\FailJob ||
-                    $event->error is Lara\JobAttemptsExhausted
+                    $event->error is Hacklar\FailJob ||
+                    $event->error is Hacklar\JobAttemptsExhausted
                 ),
             'Failure event follows durable failure and exposes the exception',
         );
@@ -285,13 +293,13 @@ async function workflow_lifecycle_contract(
             tuple('failed', $event->run->id, $event->run->generation);
     });
     $events->cancelled()->listen(async $event ==> {
-        $run = await Lara\WorkflowRuns::show($db, $event->run->id);
+        $run = await Hacklar\WorkflowRuns::show($db, $event->run->id);
         $purged = (
             await $db->execute(
-                Lara\Sql::raw(
+                Hacklar\Sql::raw(
                     'SELECT run_context FROM lara_workflow_inputs WHERE run_id = ',
                 )
-                    ->then(Lara\Sql::value($event->run->id)),
+                    ->then(Hacklar\Sql::value($event->run->id)),
             )
         )['rows'][0] ??
             null;
@@ -320,11 +328,11 @@ async function workflow_lifecycle_contract(
             if (!$recovered->value) {
                 if ($reentry->value === 1)
                     throw new \DomainException('Transient');
-                throw new Lara\FailJob('Do not retry this generation');
+                throw new Hacklar\FailJob('Do not retry this generation');
             }
             return "output\0bytes";
         },
-        async (Lara\WorkflowFailed $event, string $input) ==> {
+        async (Hacklar\WorkflowFailed $event, string $input) ==> {
             invariant(
                 $input === "input\0bytes" &&
                     $event->run->context->get('tenant') === 'original',
@@ -355,11 +363,10 @@ async function workflow_lifecycle_contract(
         'Transient failure emits no terminal event',
     );
     await $db->execute(
-        Lara\Sql::raw('UPDATE lara_jobs SET available = 0 WHERE id = ')->then(
-            Lara\Sql::value($failed),
-        ),
+        Hacklar\Sql::raw('UPDATE lara_jobs SET available = 0 WHERE id = ')
+            ->then(Hacklar\Sql::value($failed)),
     );
-    await expect_job_failure<Lara\FailJob>($queue);
+    await expect_job_failure<Hacklar\FailJob>($queue);
     invariant(
         $history->value ===
             vec[tuple('hook', $failed, 0), tuple('failed', $failed, 0)],
@@ -406,14 +413,14 @@ async function workflow_lifecycle_contract(
 async function workflow_retry_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $run = await Lara\WorkflowRuns::create(
+    $run = await Hacklar\WorkflowRuns::create(
         $db,
-        Lara\Identifiers::uuid4(),
+        Hacklar\Identifiers::uuid4(),
         'refund',
         null,
         false,
     );
-    await Lara\WorkflowRuns::keepInput(
+    await Hacklar\WorkflowRuns::keepInput(
         $db,
         $run,
         "stored\0input",
@@ -421,9 +428,9 @@ async function workflow_retry_contract(
         false,
         'isolated-route',
     );
-    $workflow = new Lara\Workflow($db, $run, true, 0);
+    $workflow = new Hacklar\Workflow($db, $run, true, 0);
     $calls = new Ref(0);
-    $once = async (Lara\Transaction $_) ==> {
+    $once = async (Hacklar\Transaction $_) ==> {
         $calls->value++;
         return 'receipt';
     };
@@ -433,7 +440,7 @@ async function workflow_retry_contract(
     );
     $observed = new Ref<vec<(string, int)>>(vec[]);
     $broken = new Ref(true);
-    $charge = async (Lara\Transaction $_, Lara\StepAttempt $attempt) ==> {
+    $charge = async (Hacklar\Transaction $_, Hacklar\StepAttempt $attempt) ==> {
         $observed->value[] = tuple($attempt['key'], $attempt['attempt']);
         if ($broken->value || $attempt['attempt'] === 1)
             throw new \DomainException('Refund provider rejected the request');
@@ -442,10 +449,10 @@ async function workflow_retry_contract(
     try {
         await $workflow->retryStep('refund', $charge, 2, vec[0]);
         invariant_violation('Expected failure after attempts run out');
-    } catch (Lara\PermanentStepFailure $_) {
+    } catch (Hacklar\PermanentStepFailure $_) {
     }
     invariant(
-        await Lara\WorkflowRuns::finish(
+        await Hacklar\WorkflowRuns::finish(
             $db,
             $run,
             'failed',
@@ -456,15 +463,15 @@ async function workflow_retry_contract(
         'Finish failed run',
     );
     invariant(
-        await Lara\WorkflowRuns::advance($db, $run, '', 0) is null,
+        await Hacklar\WorkflowRuns::advance($db, $run, '', 0) is null,
         'Ignore stale delivery until operator retries',
     );
     invariant(
-        !await Lara\WorkflowRuns::update($db, $run, 'cancelled'),
+        !await Hacklar\WorkflowRuns::update($db, $run, 'cancelled'),
         'An ordinary state update cannot reopen a terminal failure',
     );
 
-    $show = await Lara\WorkflowRuns::show($db, $run);
+    $show = await Hacklar\WorkflowRuns::show($db, $run);
     $steps = ($show['steps'] ?? null) as vec<_>;
     $indexed = dict[];
     foreach ($steps as $step) {
@@ -483,7 +490,7 @@ async function workflow_retry_contract(
     try {
         await $db->transaction(
             async $tx ==> {
-                $wrong = await Lara\WorkflowRuns::prepareRetry(
+                $wrong = await Hacklar\WorkflowRuns::prepareRetry(
                     $tx,
                     $run,
                     'other-route',
@@ -494,7 +501,7 @@ async function workflow_retry_contract(
                     'Retry belongs to its original queue',
                 );
                 invariant(
-                    await Lara\WorkflowRuns::prepareRetry(
+                    await Hacklar\WorkflowRuns::prepareRetry(
                         $tx,
                         $run,
                         'isolated-route',
@@ -506,21 +513,25 @@ async function workflow_retry_contract(
                 throw new \DomainException('Wake-up staging rolled back');
             },
             1,
-            $db->dialect() === Lara\Dialect::SQLITE,
+            $db->dialect() === Hacklar\Dialect::SQLITE,
         );
     } catch (\DomainException $_) {
     }
-    $rolled_back = await Lara\WorkflowRuns::find($db, $run);
+    $rolled_back = await Hacklar\WorkflowRuns::find($db, $run);
     invariant(
         ($rolled_back['state'] ?? null) === 'failed',
         'Rollback preserves failed state',
     );
 
     $retry = () ==> $db->transaction(
-        $tx ==>
-            Lara\WorkflowRuns::prepareRetry($tx, $run, 'isolated-route', false),
+        $tx ==> Hacklar\WorkflowRuns::prepareRetry(
+            $tx,
+            $run,
+            'isolated-route',
+            false,
+        ),
         1,
-        $db->dialect() === Lara\Dialect::SQLITE,
+        $db->dialect() === Hacklar\Dialect::SQLITE,
     );
     concurrent {
         $first = await $retry();
@@ -532,16 +543,16 @@ async function workflow_retry_contract(
         'Only one operator can prepare the retry',
     );
     invariant(
-        await Lara\WorkflowRuns::advance($db, $run, 'wrong input', 1) ===
+        await Hacklar\WorkflowRuns::advance($db, $run, 'wrong input', 1) ===
             "stored\0input",
         'Retry uses the retained input',
     );
     invariant(
-        await Lara\WorkflowRuns::advance($db, $run, '', 0) is null,
+        await Hacklar\WorkflowRuns::advance($db, $run, '', 0) is null,
         'The old delivery cannot start the newer generation',
     );
     invariant(
-        !await Lara\WorkflowRuns::finish(
+        !await Hacklar\WorkflowRuns::finish(
             $db,
             $run,
             'completed',
@@ -552,20 +563,20 @@ async function workflow_retry_contract(
         'The old delivery cannot finish the newer generation',
     );
     invariant(
-        !await Lara\WorkflowRuns::update($db, $run, 'waiting', 0, null, 0),
+        !await Hacklar\WorkflowRuns::update($db, $run, 'waiting', 0, null, 0),
         'The old delivery cannot change the newer generation state',
     );
     try {
         await $workflow->step('stale', $once);
         invariant_violation('The old delivery cannot write checkpoints');
-    } catch (Lara\WorkflowCancelled $_) {
+    } catch (Hacklar\WorkflowCancelled $_) {
     }
     try {
         await $workflow->inbox('pending')->nextWithin(0);
         invariant_violation('The old delivery cannot write inbox checkpoints');
-    } catch (Lara\WorkflowCancelled $_) {
+    } catch (Hacklar\WorkflowCancelled $_) {
     }
-    $workflow = new Lara\Workflow($db, $run, true, 1);
+    $workflow = new Hacklar\Workflow($db, $run, true, 1);
     invariant(
         await $workflow->step('receipt', $once) === 'receipt' &&
             $calls->value === 1,
@@ -583,19 +594,19 @@ async function workflow_retry_contract(
         'Reuse external idempotency key and reset attempt numbers',
     );
     invariant(
-        await Lara\WorkflowRuns::finish($db, $run, 'completed', 'done'),
+        await Hacklar\WorkflowRuns::finish($db, $run, 'completed', 'done'),
         'Complete recovered run',
     );
     invariant(await $retry() is null, 'Completed run is terminal');
 
-    $legacy = await Lara\WorkflowRuns::create(
+    $legacy = await Hacklar\WorkflowRuns::create(
         $db,
-        Lara\Identifiers::uuid4(),
+        Hacklar\Identifiers::uuid4(),
         'legacy',
         null,
         false,
     );
-    await Lara\WorkflowRuns::keepInput(
+    await Hacklar\WorkflowRuns::keepInput(
         $db,
         $legacy,
         'legacy input',
@@ -609,35 +620,35 @@ async function workflow_retry_contract(
             $step => $outcome
     ) {
         $data = \hash('sha256', $legacy."\0attempt:1\0".$step) as string;
-        await Lara\Writes::insert(
+        await Hacklar\Writes::insert(
             $db,
             'lara_checkpoints',
             vec[dict['id' => $data, 'result' => $outcome]],
         );
-        await Lara\WorkflowRuns::owns($db, $legacy, 'checkpoint', $data);
+        await Hacklar\WorkflowRuns::owns($db, $legacy, 'checkpoint', $data);
     }
     invariant(
-        await Lara\WorkflowRuns::finish($db, $legacy, 'failed'),
+        await Hacklar\WorkflowRuns::finish($db, $legacy, 'failed'),
         'Legacy run failed',
     );
     $prepared = await $db->transaction(
-        $tx ==> Lara\WorkflowRuns::prepareRetry(
+        $tx ==> Hacklar\WorkflowRuns::prepareRetry(
             $tx,
             $legacy,
             'isolated-route',
             false,
         ),
         1,
-        $db->dialect() === Lara\Dialect::SQLITE,
+        $db->dialect() === Hacklar\Dialect::SQLITE,
     );
     invariant($prepared === 'legacy', 'Retry legacy run with retained input');
-    $legacy_inbox = new Lara\WorkflowInbox($db, $legacy, 'legacy');
+    $legacy_inbox = new Hacklar\WorkflowInbox($db, $legacy, 'legacy');
     try {
         await $legacy_inbox->next();
         invariant_violation('Expected an empty legacy inbox to suspend');
-    } catch (Lara\WorkflowSuspended $_) {
+    } catch (Hacklar\WorkflowSuspended $_) {
     }
-    $legacy_workflow = new Lara\Workflow($db, $legacy, true);
+    $legacy_workflow = new Hacklar\Workflow($db, $legacy, true);
     $old = await $legacy_workflow->retryStep(
         'success',
         async ($_tx, $_attempt) ==> 'unexpected',
@@ -653,14 +664,14 @@ async function workflow_retry_contract(
         'Import legacy success while replacing legacy failure after explicit retry',
     );
 
-    $purged = await Lara\WorkflowRuns::create(
+    $purged = await Hacklar\WorkflowRuns::create(
         $db,
-        Lara\Identifiers::uuid4(),
+        Hacklar\Identifiers::uuid4(),
         'purged',
         null,
         false,
     );
-    await Lara\WorkflowRuns::keepInput(
+    await Hacklar\WorkflowRuns::keepInput(
         $db,
         $purged,
         'sensitive input',
@@ -668,29 +679,29 @@ async function workflow_retry_contract(
         true,
         'isolated-route',
     );
-    await (new Lara\Workflow($db, $purged, true))->step(
+    await (new Hacklar\Workflow($db, $purged, true))->step(
         'private action',
         async $_ ==> 'sensitive checkpoint',
     );
     invariant(
-        await Lara\WorkflowRuns::finish($db, $purged, 'failed'),
+        await Hacklar\WorkflowRuns::finish($db, $purged, 'failed'),
         'Finish purged run',
     );
-    $record = await Lara\WorkflowRuns::show($db, $purged);
+    $record = await Hacklar\WorkflowRuns::show($db, $purged);
     invariant(
         ($record['steps'] ?? null) === vec[] &&
             ($record['purged'] ?? null) === true,
         'Purge removes step inspection data',
     );
     $unavailable = await $db->transaction(
-        $tx ==> Lara\WorkflowRuns::prepareRetry(
+        $tx ==> Hacklar\WorkflowRuns::prepareRetry(
             $tx,
             $purged,
             'isolated-route',
             false,
         ),
         1,
-        $db->dialect() === Lara\Dialect::SQLITE,
+        $db->dialect() === Hacklar\Dialect::SQLITE,
     );
     invariant($unavailable is null, 'A purged input cannot restart');
 }
@@ -699,15 +710,15 @@ async function workflow_wake_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $route = 'signal-queue';
-    $id = await Lara\WorkflowRuns::create(
+    $id = await Hacklar\WorkflowRuns::create(
         $db,
-        Lara\Identifiers::uuid4(),
+        Hacklar\Identifiers::uuid4(),
         'review',
         null,
         false,
     );
-    await Lara\WorkflowRuns::keepInput($db, $id, 'case', 0, false, $route);
-    $workflow = new Lara\Workflow($db, $id, true);
+    await Hacklar\WorkflowRuns::keepInput($db, $id, 'case', 0, false, $route);
+    $workflow = new Hacklar\Workflow($db, $id, true);
     $inbox = $workflow->inbox('reviewers');
     // Each replay begins with the first item, and this run has consumed one.
     await $inbox->deliver('reviewer-1', 'seen');
@@ -728,23 +739,23 @@ async function workflow_wake_contract(
             2,
         );
         invariant_violation('Expected both parallel reads to suspend');
-    } catch (Lara\WorkflowSuspended $wait) {
+    } catch (Hacklar\WorkflowSuspended $wait) {
         invariant(
             \HH\Lib\C\count($wait->waits) === 2,
             'Parallel suspension keeps every wait target',
         );
         invariant(
-            await Lara\WorkflowRuns::suspend(
+            await Hacklar\WorkflowRuns::suspend(
                 $db,
                 $id,
-                new Lara\WorkflowSuspended($later, $wait->waits),
+                new Hacklar\WorkflowSuspended($later, $wait->waits),
                 0,
             ) ===
                 $later,
             'Arm a future wake with no early delivery',
         );
     }
-    $details = await Lara\WorkflowRuns::show($db, $id);
+    $details = await Hacklar\WorkflowRuns::show($db, $id);
     $waits = ($details['waits'] ?? null) as vec<_>;
     invariant(
         \HH\Lib\C\count($waits) === 2,
@@ -753,14 +764,14 @@ async function workflow_wake_contract(
     await $workflow->signal('unrelated', 'early');
     await $inbox->deliver('reviewer-1', 'seen');
     invariant(
-        await Lara\WorkflowRuns::wakeCandidates($db, $route, false, 10) ===
+        await Hacklar\WorkflowRuns::wakeCandidates($db, $route, false, 10) ===
             vec[],
         'Other signals and duplicate inbox messages do not wake the run',
     );
     await $inbox->deliver('reviewer-2', 'arrived');
     await $workflow->signal('decision', 'approved');
     invariant(
-        await Lara\WorkflowRuns::wakeCandidates(
+        await Hacklar\WorkflowRuns::wakeCandidates(
             $db,
             'another-queue',
             false,
@@ -770,33 +781,42 @@ async function workflow_wake_contract(
         'Only the matching queue sees the wait',
     );
     invariant(
-        await Lara\WorkflowRuns::wakeCandidates($db, $route, false, 10) ===
+        await Hacklar\WorkflowRuns::wakeCandidates($db, $route, false, 10) ===
             vec[$id],
         'Multiple eligible waits share one run wake',
     );
     $delivery = 'wake-delivery';
     $take = () ==> $db->transaction(
         async $tx ==> {
-            $wake = await Lara\WorkflowRuns::takeWake($tx, $id, $route, false);
+            $wake =
+                await Hacklar\WorkflowRuns::takeWake($tx, $id, $route, false);
             if ($wake is nonnull)
-                await Lara\WorkflowRuns::setWakeDelivery($tx, $id, $delivery);
+                await Hacklar\WorkflowRuns::setWakeDelivery(
+                    $tx,
+                    $id,
+                    $delivery,
+                );
             return $wake;
         },
         1,
-        $db->dialect() === Lara\Dialect::SQLITE,
+        $db->dialect() === Hacklar\Dialect::SQLITE,
     );
     try {
         await $db->transaction(
             async $tx ==> {
                 invariant(
-                    await Lara\WorkflowRuns::takeWake($tx, $id, $route, false)
-                        is nonnull,
+                    await Hacklar\WorkflowRuns::takeWake(
+                        $tx,
+                        $id,
+                        $route,
+                        false,
+                    ) is nonnull,
                     'Claim notification under lock',
                 );
                 throw new \DomainException('Could not stage wake');
             },
             1,
-            $db->dialect() === Lara\Dialect::SQLITE,
+            $db->dialect() === Hacklar\Dialect::SQLITE,
         );
     } catch (\DomainException $_) {
     }
@@ -809,21 +829,21 @@ async function workflow_wake_contract(
         await $take() is null,
         'Same notifications cannot schedule multiple wakes',
     );
-    $updated = await Lara\WorkflowRuns::find($db, $id);
+    $updated = await Hacklar\WorkflowRuns::find($db, $id);
     invariant(
-        Lara\Value::integer($updated['resume_at'] ?? null) < $later,
+        Hacklar\Value::integer($updated['resume_at'] ?? null) < $later,
         'Claiming a notification advances the run immediately',
     );
     invariant(
-        await Lara\WorkflowRuns::activeWake($db, $id) === $delivery,
+        await Hacklar\WorkflowRuns::activeWake($db, $id) === $delivery,
         'Wake staging records the active physical delivery',
     );
     invariant(
-        await Lara\WorkflowRuns::advance($db, $id, '', 0, $id) is null,
+        await Hacklar\WorkflowRuns::advance($db, $id, '', 0, $id) is null,
         'The older physical delivery cannot advance the run',
     );
     invariant(
-        !await Lara\WorkflowRuns::finish(
+        !await Hacklar\WorkflowRuns::finish(
             $db,
             $id,
             'failed',
@@ -835,7 +855,8 @@ async function workflow_wake_contract(
         'An exhausted older delivery cannot terminate the run',
     );
     invariant(
-        await Lara\WorkflowRuns::advance($db, $id, '', 0, $delivery) === 'case',
+        await Hacklar\WorkflowRuns::advance($db, $id, '', 0, $delivery) ===
+            'case',
         'Wake delivery advances with the retained input',
     );
     invariant(
@@ -850,12 +871,12 @@ async function workflow_wake_contract(
     try {
         await $workflow->waitFor('between-read-and-suspend');
         invariant_violation('Expected unregistered signal to wait');
-    } catch (Lara\WorkflowSuspended $wait) {
+    } catch (Hacklar\WorkflowSuspended $wait) {
         await $workflow->signal('between-read-and-suspend', 'received');
-        $armed = await Lara\WorkflowRuns::suspend(
+        $armed = await Hacklar\WorkflowRuns::suspend(
             $db,
             $id,
-            new Lara\WorkflowSuspended($later, $wait->waits),
+            new Hacklar\WorkflowSuspended($later, $wait->waits),
             0,
         );
         invariant(
@@ -864,12 +885,12 @@ async function workflow_wake_contract(
         );
     }
     invariant(
-        await Lara\WorkflowRuns::wakeCandidates($db, $route, false, 10) ===
+        await Hacklar\WorkflowRuns::wakeCandidates($db, $route, false, 10) ===
             vec[],
         'Registering an already received signal asks for no duplicate wake',
     );
     invariant(
-        await Lara\WorkflowRuns::finish(
+        await Hacklar\WorkflowRuns::finish(
             $db,
             $id,
             'completed',
@@ -880,7 +901,7 @@ async function workflow_wake_contract(
         ),
         'Finish notified run',
     );
-    $details = await Lara\WorkflowRuns::show($db, $id);
+    $details = await Hacklar\WorkflowRuns::show($db, $id);
     invariant(
         ($details['waits'] ?? null) === vec[],
         'Terminal run has no pending waits',
@@ -890,7 +911,7 @@ async function workflow_wake_contract(
 async function stale_wake_delivery_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $queue = new Lara\JobQueue($db);
+    $queue = new Hacklar\JobQueue($db);
     $entries = new Ref(0);
     $queue->workflow('multiple-reads', async ($flow, $_) ==> {
         $entries->value++;
@@ -899,19 +920,18 @@ async function stale_wake_delivery_contract(
         await $flow->waitFor('third');
     });
     $id = await $queue->startWorkflow('multiple-reads', '', null);
-    $flow = new Lara\Workflow($db, $id, true);
+    $flow = new Hacklar\Workflow($db, $id, true);
     invariant(await $queue->workOne(), 'First signal wait');
     await $flow->signal('first', 'one');
     invariant(
         await $queue->workOne(),
         'First fresh wake enters the second wait',
     );
-    $first = await Lara\WorkflowRuns::activeWake($db, $id);
+    $first = await Hacklar\WorkflowRuns::activeWake($db, $id);
     invariant($first is nonnull, 'First wake delivery');
     $rows = await $db->execute(
-        Lara\Sql::raw('SELECT name, payload FROM lara_jobs WHERE id = ')->then(
-            Lara\Sql::value($first),
-        ),
+        Hacklar\Sql::raw('SELECT name, payload FROM lara_jobs WHERE id = ')
+            ->then(Hacklar\Sql::value($first)),
     );
     $previous = $rows['rows'][0] ?? null;
     invariant($previous is nonnull, 'First wake queued a continuation');
@@ -920,12 +940,12 @@ async function stale_wake_delivery_contract(
         await $queue->workOne(),
         'Second fresh wake enters the third wait',
     );
-    $second = await Lara\WorkflowRuns::activeWake($db, $id);
+    $second = await Hacklar\WorkflowRuns::activeWake($db, $id);
     invariant(
         $second is nonnull && $first !== $second && $entries->value === 3,
         'New wake replaced the prior delivery',
     );
-    $count = await Lara\Writes::insert($db, 'lara_jobs', vec[dict[
+    $count = await Hacklar\Writes::insert($db, 'lara_jobs', vec[dict[
         'id' => $first,
         'name' => ($previous['name'] ?? null) as string,
         'payload' => ($previous['payload'] ?? null) as string,
@@ -941,7 +961,7 @@ async function stale_wake_delivery_contract(
         $entries->value === 3,
         'The obsolete wake never re-enters the workflow',
     );
-    $run = await Lara\WorkflowRuns::show($db, $id);
+    $run = await Hacklar\WorkflowRuns::show($db, $id);
     $waits = ($run['waits'] ?? null) as vec<_>;
     $wait = ($waits[0] ?? null) as dict<_, _>;
     invariant(
@@ -951,7 +971,7 @@ async function stale_wake_delivery_contract(
     );
     await $flow->signal('third', 'three');
     invariant(await $queue->workOne(), 'The third signal wakes the workflow');
-    $run = await Lara\WorkflowRuns::show($db, $id);
+    $run = await Hacklar\WorkflowRuns::show($db, $id);
     invariant(
         ($run['state'] ?? null) === 'completed' && $entries->value === 4,
         'The active delivery completes the workflow once',

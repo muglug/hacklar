@@ -1,6 +1,6 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace App\Models;
 
 <<__EntryPoint>>
@@ -10,7 +10,7 @@ async function encrypted_models_test(): Awaitable<void> {
         : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
     $db = await $connection;
     try {
-        await $db->execute(Lara\Sql::raw(
+        await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE secrets (secret_key VARCHAR(190) PRIMARY KEY, contents TEXT NOT NULL, labels TEXT, metadata TEXT)',
         ));
         $written = await Models\Secrets::insert($db, shape(
@@ -20,9 +20,9 @@ async function encrypted_models_test(): Awaitable<void> {
             'metadata' => dict['a' => vec[2]],
         ));
         invariant($written === 1, "Expected affected rows");
-        $select = Lara\Sql::raw(
+        $select = Hacklar\Sql::raw(
             'SELECT contents, labels, metadata FROM secrets WHERE secret_key = ',
-        )->then(Lara\Sql::value('one'));
+        )->then(Hacklar\Sql::value('one'));
         $raw = (await $db->execute($select))['rows'][0];
         $ciphertext = $raw['contents'] ?? null;
         invariant(
@@ -63,13 +63,13 @@ async function encrypted_models_test(): Awaitable<void> {
         );
         $old = new \Illuminate\Encryption\Encrypter(
             'fedcba9876543210fedcba9876543210',
-            Lara\Cipher::AES256CBC,
+            Hacklar\Cipher::AES256CBC,
         );
         await $db->execute(
-            Lara\Sql::raw('UPDATE secrets SET contents = ')
-                ->then(Lara\Sql::value($old->encryptString('legacy')))
-                ->then(Lara\Sql::raw(' WHERE secret_key = '))
-                ->then(Lara\Sql::value('one')),
+            Hacklar\Sql::raw('UPDATE secrets SET contents = ')
+                ->then(Hacklar\Sql::value($old->encryptString('legacy')))
+                ->then(Hacklar\Sql::raw(' WHERE secret_key = '))
+                ->then(Hacklar\Sql::value('one')),
         );
         invariant(
             await Models\Secrets::rotateEncryption($db, 'one'),
@@ -87,7 +87,7 @@ async function encrypted_models_test(): Awaitable<void> {
         );
         $current = new \Illuminate\Encryption\Encrypter(
             '0123456789abcdef0123456789abcdef',
-            Lara\Cipher::AES256CBC,
+            Hacklar\Cipher::AES256CBC,
         );
         invariant(
             $current->decryptString(
@@ -120,21 +120,21 @@ async function encrypted_models_test(): Awaitable<void> {
         );
         invariant(
             \HH\Lib\Regex\matches(
-                Lara\Identifiers::uuid4(),
+                Hacklar\Identifiers::uuid4(),
                 re'/^[0-9a-f-]{14}4[0-9a-f-]{4}[89ab][0-9a-f-]{16}$/D',
             ),
             'UUID4 format',
         );
         invariant(
             \HH\Lib\Str\starts_with(
-                Lara\Identifiers::uuid7(0),
+                Hacklar\Identifiers::uuid7(0),
                 '00000000-0000-7',
             ) &&
                 \HH\Lib\Str\starts_with(
-                    Lara\Identifiers::ulid(1),
+                    Hacklar\Identifiers::ulid(1),
                     '0000000001',
                 ) &&
-                \HH\Lib\Str\length(Lara\Identifiers::ulid()) === 26,
+                \HH\Lib\Str\length(Hacklar\Identifiers::ulid()) === 26,
             'Time-ordered identifiers',
         );
         $attached = await Models\Secrets::create($db, shape(

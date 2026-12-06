@@ -1,8 +1,8 @@
 namespace Illuminate\Support\Testing\Fakes;
 
-use namespace Lara;
-final class MailFake implements \Lara\Mailer {
-    private vec<\Lara\MailMessage> $deliveries = vec[];
+use namespace Hacklar;
+final class MailFake implements \Hacklar\Mailer {
+    private vec<\Hacklar\MailMessage> $deliveries = vec[];
     public function send(
         string $recipient,
         string $subject,
@@ -16,10 +16,12 @@ final class MailFake implements \Lara\Mailer {
             ),
         );
     }
-    public async function deliver(\Lara\MailMessage $message): Awaitable<void> {
+    public async function deliver(
+        \Hacklar\MailMessage $message,
+    ): Awaitable<void> {
         $this->deliveries[] = $message;
     }
-    public function deliveries(): vec<\Lara\MailMessage> {
+    public function deliveries(): vec<\Hacklar\MailMessage> {
         return $this->deliveries;
     }
     public function messages(

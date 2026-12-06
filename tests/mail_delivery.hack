@@ -1,16 +1,16 @@
-namespace Lara\Test;
+namespace Hacklar\Test;
 
-use namespace Lara;
+use namespace Hacklar;
 use namespace HH\Lib\{C, Str};
 
 final class MailWorkerFixture {
-    public ?Lara\JobQueue $queue = null;
+    public ?Hacklar\JobQueue $queue = null;
     public ?\Illuminate\Container\Container $services = null;
 }
 
 <<__EntryPoint>>
 async function mail_delivery_test(): Awaitable<void> {
-    await using ($disk = Lara\Testing\FakeDisk::create()) {
+    await using ($disk = Hacklar\Testing\FakeDisk::create()) {
         $storage = new \Illuminate\Filesystem\FilesystemManager(
             'private',
             'https://example.test',
@@ -21,12 +21,12 @@ async function mail_delivery_test(): Awaitable<void> {
         $previousKey = Str\repeat('p', 32);
         $original = new \Illuminate\Encryption\Encrypter(
             $previousKey,
-            Lara\Cipher::AES256CBC,
+            Hacklar\Cipher::AES256CBC,
         );
         $rotated = (
             new \Illuminate\Encryption\Encrypter(
                 Str\repeat('k', 32),
-                Lara\Cipher::AES256CBC,
+                Hacklar\Cipher::AES256CBC,
             )
         )->previousKeys(vec[$previousKey]);
         $binary = "\x00\xff".'embedded';
@@ -65,7 +65,7 @@ async function mail_delivery_test(): Awaitable<void> {
                 'variables' => dict['ORDER_ID' => 73, 'COURIER' => 'Acme'],
             ),
         );
-        $client = await Lara\Testing\Client::create(
+        $client = await Hacklar\Testing\Client::create(
             \App\migrations(),
             $db ==> {
                 $app = \App\application($db);
@@ -79,11 +79,11 @@ async function mail_delivery_test(): Awaitable<void> {
                     >($storage);
                 });
                 $app->withRouting(($router, $services) ==> {
-                    $queue = $services->get<Lara\JobQueue>();
+                    $queue = $services->get<Hacklar\JobQueue>();
                     $worker->queue = $queue;
-                    $delivery = $services->get<Lara\MailDelivery>();
+                    $delivery = $services->get<Hacklar\MailDelivery>();
                     $router->addRoute(
-                        Lara\Method::POST,
+                        Hacklar\Method::POST,
                         '/_test/mail/send',
                         async $_ ==> {
                             await $delivery->send($message, $stored);
@@ -94,7 +94,7 @@ async function mail_delivery_test(): Awaitable<void> {
                     );
                     foreach (vec['queue', 'rollback'] as $action) {
                         $router->addRoute(
-                            Lara\Method::POST,
+                            Hacklar\Method::POST,
                             '/_test/mail/'.$action,
                             async $_ ==> {
                                 $id = await $db->transaction(async $tx ==> {
@@ -106,7 +106,7 @@ async function mail_delivery_test(): Awaitable<void> {
                                         $stored,
                                     );
                                     if ($action === 'rollback')
-                                        throw new Lara\HttpError(
+                                        throw new Hacklar\HttpError(
                                             409,
                                             'Discard transaction',
                                         );
@@ -119,7 +119,7 @@ async function mail_delivery_test(): Awaitable<void> {
                         );
                     }
                     $router->addRoute(
-                        Lara\Method::POST,
+                        Hacklar\Method::POST,
                         '/_test/mail/template',
                         async $_ ==> {
                             $id = await $db->transaction(
@@ -161,10 +161,11 @@ async function mail_delivery_test(): Awaitable<void> {
             $queued = await $client->request('POST', '/_test/mail/queue');
             $rows = await $client->db
                 ->execute(
-                    Lara\Sql::raw('SELECT id, name, payload FROM lara_jobs'),
+                    Hacklar\Sql::raw('SELECT id, name, payload FROM lara_jobs'),
                 );
             $pending = $rows['rows'][0] ?? dict[];
-            $queuedId = Lara\Testing\Client::jsonObject($queued)['id'] ?? null;
+            $queuedId =
+                Hacklar\Testing\Client::jsonObject($queued)['id'] ?? null;
             $payload = ($pending['payload'] ?? null) as string;
             invariant(
                 $rolledBack->status === 409 &&
@@ -173,8 +174,8 @@ async function mail_delivery_test(): Awaitable<void> {
                     C\count($fake->deliveries()) === 1 &&
                     $queuedId is string &&
                     $queuedId === ($pending['id'] ?? null) &&
-                    ($pending['name'] ?? null) === Lara\MailDelivery::JOB &&
-                    Str\starts_with($payload, Lara\QueuedDelivery::PREFIX) &&
+                    ($pending['name'] ?? null) === Hacklar\MailDelivery::JOB &&
+                    Str\starts_with($payload, Hacklar\QueuedDelivery::PREFIX) &&
                     !Str\contains($payload, 'report.txt') &&
                     !Str\contains($payload, 'recipient@example.test') &&
                     !Str\contains($payload, 'Delivery notice'),
@@ -212,7 +213,7 @@ async function mail_delivery_test(): Awaitable<void> {
             );
             await $disk->disk->write(
                 'notices/report.txt',
-                Str\repeat('x', Lara\MailDelivery::MAX_ATTACHMENT_BYTES),
+                Str\repeat('x', Hacklar\MailDelivery::MAX_ATTACHMENT_BYTES),
             );
             $oversized = await $client->request('POST', '/_test/mail/send');
             invariant(
@@ -247,14 +248,14 @@ async function mail_delivery_test(): Awaitable<void> {
 }
 
 async function mail_queue_rollout_test(
-    Lara\JobQueue $jobs,
+    Hacklar\JobQueue $jobs,
     \Illuminate\Encryption\Encrypter $crypt,
     \Illuminate\Support\Testing\Fakes\MailFake $fake,
-    Lara\MailMessage $template,
+    Hacklar\MailMessage $template,
 ): Awaitable<void> {
     $legacy = \json_encode(shape('message' => $template, 'stored' => vec[]))
         as string;
-    await $jobs->push(Lara\MailDelivery::JOB, $legacy);
+    await $jobs->push(Hacklar\MailDelivery::JOB, $legacy);
     invariant(
         await $jobs->workOne(),
         'A pending legacy JSON job remains readable',
@@ -265,16 +266,16 @@ async function mail_queue_rollout_test(
     );
 
     await $jobs->push(
-        Lara\MailDelivery::JOB,
-        Lara\QueuedDelivery::PREFIX.$legacy,
+        Hacklar\MailDelivery::JOB,
+        Hacklar\QueuedDelivery::PREFIX.$legacy,
     );
-    await expect_job_failure<Lara\InvalidJobPayload>($jobs);
-    $other = new Lara\QueuedDelivery(
+    await expect_job_failure<Hacklar\InvalidJobPayload>($jobs);
+    $other = new Hacklar\QueuedDelivery(
         \Illuminate\Notifications\ChannelManager::JOB,
         () ==> $crypt,
     );
-    await $jobs->push(Lara\MailDelivery::JOB, $other->seal($legacy));
-    await expect_job_failure<Lara\InvalidJobPayload>($jobs);
+    await $jobs->push(Hacklar\MailDelivery::JOB, $other->seal($legacy));
+    await expect_job_failure<Hacklar\InvalidJobPayload>($jobs);
     $failed = await $jobs->failed();
     invariant(
         C\count($fake->deliveries()) === 4 && C\count($failed) === 2,
@@ -284,22 +285,22 @@ async function mail_queue_rollout_test(
 
 async function mail_metadata_transport_test(
     \Illuminate\Filesystem\LocalFilesystemAdapter $disk,
-    Lara\MailMessage $message,
-    Lara\MailMessage $template,
+    Hacklar\MailMessage $message,
+    Hacklar\MailMessage $template,
 ): Awaitable<void> {
-    $http = new Lara\Testing\FakeHttpClient(
+    $http = new Hacklar\Testing\FakeHttpClient(
         $_ ==> shape('status' => 200, 'body' => '{}'),
     );
     $resend =
-        new Lara\ResendMailer($http, 'local-test', 'default@example.test');
-    $ses = new Lara\SesMailer(
+        new Hacklar\ResendMailer($http, 'local-test', 'default@example.test');
+    $ses = new Hacklar\SesMailer(
         $http,
         'https://ses.example.test',
         'default@example.test',
     );
     await $resend->deliver($message);
     await $ses->deliver($message);
-    await (new Lara\FailoverMailer(vec[$ses, $resend]))->deliver($template);
+    await (new Hacklar\FailoverMailer(vec[$ses, $resend]))->deliver($template);
 
     $calls = $http->sent();
     $resendBody = mail_transport_body($calls[0]['body'] ?? '');
@@ -341,7 +342,7 @@ async function mail_metadata_transport_test(
         'The hosted template remains Resend-only and supplies its body and subject',
     );
 
-    await (new Lara\FileMailer($disk))->deliver($message);
+    await (new Hacklar\FileMailer($disk))->deliver($message);
     $name = C\onlyx(await $disk->files('', false));
     $local = mail_transport_body((await $disk->read($name)) as nonnull);
     invariant(

@@ -1,4 +1,4 @@
-namespace Lara;
+namespace Hacklar;
 // Each action waits for its predecessor, including a failed one.
 final class SerialQueue {
     private ?Awaitable<void> $tail = null;
