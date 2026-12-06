@@ -1,9 +1,14 @@
 namespace Lara\Test;
 
+use namespace HH\Lib\{Str, Vec};
+
+use type \Illuminate\Container\Container;
 use type \Illuminate\Foundation\Application;
 use type \Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 use type \Illuminate\Http\{Request, Response};
+use type \Illuminate\Routing\{RouteFileLoader, Router, UrlGenerator};
 use type \Illuminate\Support\ServiceProvider;
+use type \Lara\{Handler, Method, Middleware, Packages};
 
 final class BootstrapSteps {
     public vec<string> $events = vec[];
@@ -48,6 +53,234 @@ final class RetryBootstrapProvider extends ServiceProvider {
     public function boot(): void {
         $this->app->service<BootstrapSteps>()->events[] = 'retry boot';
     }
+}
+
+function foundation_route_file(string $name, string $uri): RouteFileLoader {
+    return (Router $router, Container $services) ==> {
+        $services->get<BootstrapSteps>()->events[] = $name;
+        $router->named(
+            Method::GET,
+            $name,
+            $uri,
+            async $_ ==> new Response(200, $name),
+        );
+    };
+}
+
+function foundation_route_group_header(string $label): Middleware {
+    return async (Request $request, Handler $next) ==> {
+        $response = await $next($request);
+        $response->headers['X-Route-Group'] = $label;
+        return $response;
+    };
+}
+
+async function foundation_route_files_contract(): Awaitable<void> {
+    $steps = new BootstrapSteps();
+    $app = Application::configure()
+        ->withServices($services ==> {
+            $services->instance<BootstrapSteps>($steps);
+            $services->instance<UrlGenerator>(
+                new UrlGenerator('https://example.test', 'test-signing-key'),
+            );
+        })
+        ->withProviders(vec[BootstrapTestProvider::class])
+        ->withRouting(
+            foundation_route_file('inline', '/inline'),
+            shape(
+                'api' => vec[
+                    foundation_route_file('api.first', '/first'),
+                    foundation_route_file('api.second', '/second'),
+                ],
+                'api_prefix' => '/v3/api/',
+                'web' => foundation_route_file('web', '/index'),
+                'then' => foundation_route_file('then', '/tail'),
+            ),
+        )
+        ->withMiddlewareConfiguration($middleware ==> {
+            $middleware->group(
+                'api',
+                vec[foundation_route_group_header('api')],
+            );
+        })
+        ->create();
+
+    $packages = new Packages();
+    $packages->add('fixture/routes', shape(
+        'routes' => foundation_route_file('package', '/vendor/routes'),
+    ));
+    $packages->web($app);
+    $app->booted($application ==> {
+        invariant(
+            $application->isBooted(),
+            'The booted callback observes a booted app',
+        );
+        $steps->events[] = 'booted';
+    });
+    invariant(
+        !$app->isBooted() && $steps->events === vec['inline', 'package'],
+        'Inline and package registration stay eager while route files wait for boot',
+    );
+
+    $signed = $app->signedRoute('api.second', dict[], 2000000000);
+    invariant(
+        Str\starts_with(
+            $signed,
+            'https://example.test/v3/api/second?expires=2000000000&signature=',
+        ),
+        'Signed URLs can resolve named file routes before a request',
+    );
+    $order = vec[
+        'inline',
+        'package',
+        'register',
+        'boot',
+        'api.first',
+        'api.second',
+        'web',
+        'then',
+        'booted',
+    ];
+    invariant(
+        $steps->events === $order &&
+            Vec\map($app->routes(), $route ==> $route->uri()) ===
+                vec[
+                    '/inline',
+                    '/vendor/routes',
+                    '/v3/api/first',
+                    '/v3/api/second',
+                    '/index',
+                    '/tail',
+                ],
+        'File routes follow provider boot and precede booted callbacks in list order',
+    );
+
+    $app->configureMiddleware($middleware ==> {
+        $middleware->group('web', vec[foundation_route_group_header('web')]);
+    });
+    foreach (
+        vec[
+            tuple('/v3/api/first', 'api.first', 'api'),
+            tuple('/v3/api/second', 'api.second', 'api'),
+            tuple('/index', 'web', 'web'),
+            tuple('/tail', 'then', null),
+            tuple('/inline', 'inline', null),
+            tuple('/vendor/routes', 'package', null),
+        ] as list($path, $name, $group)
+    ) {
+        $reply = await $app->handle(new Request('GET', $path));
+        invariant(
+            $reply->status === 200 &&
+                $reply->body === $name &&
+                ($reply->headers['X-Route-Group'] ?? null) === $group,
+            'The expected route file and middleware group handle %s',
+            $path,
+        );
+    }
+    invariant(
+        $steps->events === $order,
+        'Handling does not replay the route loaders',
+    );
+}
+
+async function foundation_route_file_recovery_contract(): Awaitable<void> {
+    $steps = new BootstrapSteps();
+    $app = Application::configure()
+        ->withServices(
+            $services ==> $services->instance<BootstrapSteps>($steps),
+        )
+        ->withProviders(vec[BootstrapTestProvider::class])
+        ->withRouting(null, shape(
+            'api' => foundation_route_file('api.stable', '/stable'),
+            'web' => (Router $routes, Container $services) ==> {
+                $state = $services->get<BootstrapSteps>();
+                $state->attempts++;
+                if ($state->attempts === 1) {
+                    $routes->get(
+                        '/partial',
+                        async $_ ==> new Response(200, 'partial'),
+                    );
+                    $routes->get(
+                        '/api/stable',
+                        async $_ ==> new Response(200, 'overwritten'),
+                    );
+                    throw new \DomainException('Temporary route file failure');
+                }
+                foundation_route_file('recovered', '/recovered')(
+                    $routes,
+                    $services,
+                );
+            },
+        ))
+        ->create();
+    $failed = await $app->handle(new Request('GET', '/recovered'));
+    invariant(
+        $failed->status === 500 &&
+            !$app->isBooted() &&
+            $steps->events === vec['register', 'boot', 'api.stable'],
+        'A route file failure reaches the normal bootstrap error handler',
+    );
+    invariant(
+        Vec\map($app->routes(), $route ==> $route->uri()) ===
+            vec['/api/stable', '/recovered'] &&
+            $steps->attempts === 2 &&
+            $steps->events ===
+                vec['register', 'boot', 'api.stable', 'recovered'],
+        'Early listing retries only the failed file and drops its partial route changes',
+    );
+    $stable = await $app->handle(new Request('GET', '/api/stable'));
+    $partial = await $app->handle(new Request('GET', '/partial'));
+    invariant(
+        $stable->body === 'api.stable' && $partial->status === 404,
+        'The failed file rolls back both added and overwritten routes',
+    );
+
+    $attempts = new \HH\Lib\Ref(0);
+    try {
+        $app->withRouteFiles(vec[
+            foundation_route_file('late.stable', '/late-stable'),
+            (Router $routes, Container $services) ==> {
+                $attempts->value++;
+                if ($attempts->value === 1) {
+                    $app->withRouteFiles(vec[
+                        foundation_route_file(
+                            'late.discarded',
+                            '/late-discarded',
+                        ),
+                    ]);
+                    throw new \DomainException(
+                        'Temporary late route file failure',
+                    );
+                }
+                foundation_route_file('late.recovered', '/late-recovered')(
+                    $routes,
+                    $services,
+                );
+            },
+        ]);
+        invariant_violation('Expected the late route registration failure');
+    } catch (\DomainException $error) {
+        invariant(
+            $error->getMessage() === 'Temporary late route file failure',
+            'The late file preserves its failure',
+        );
+    }
+    $recovered = await $app->handle(new Request('GET', '/late-recovered'));
+    $discarded = await $app->handle(new Request('GET', '/late-discarded'));
+    invariant(
+        $recovered->body === 'late.recovered' &&
+            $discarded->status === 404 &&
+            $steps->events ===
+                vec[
+                    'register',
+                    'boot',
+                    'api.stable',
+                    'recovered',
+                    'late.stable',
+                    'late.recovered',
+                ],
+        'A request retries late files without replaying successful files or keeping a failed loader’s additions',
+    );
 }
 
 <<__EntryPoint>>
@@ -173,5 +406,8 @@ async function foundation_bootstrap_tests(): Awaitable<void> {
         $direct->isBooted() && $directSteps->events === vec['register', 'boot'],
         'Direct boot retains configured provider support in its own application',
     );
-    echo "Foundation bootstrap stages and provider recovery passed\n";
+    await foundation_route_files_contract();
+    await foundation_route_file_recovery_contract();
+    echo
+        "Foundation bootstrap stages, route files and provider recovery passed\n";
 }

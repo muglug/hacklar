@@ -1,18 +1,86 @@
 namespace Illuminate\Database\Eloquent\Concerns;
 
+use namespace HH\Lib\{C, Vec};
+use type Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use type Illuminate\Database\Eloquent\{
     GlobalScope,
     GlobalScopeKey,
     GlobalScopeRegistration,
+    Model,
     Scope,
 };
+use type Lara\ModelScopeProvider;
 
 trait HasGlobalScopes<TFields, TModel> {
+    private static keyset<string> $bootedScopedModels = keyset[];
+    private static keyset<string> $bootingScopedModels = keyset[];
+
     abstract public static function getAllGlobalScopes(
     ): dict<string, dict<string, GlobalScope<TFields, TModel>>>;
     abstract public static function setAllGlobalScopes(
         dict<string, dict<string, GlobalScope<TFields, TModel>>> $scopes,
     ): void;
+
+    protected function bootHasGlobalScopes(): void {
+        $model = nameof static;
+        if (C\contains(self::$bootedScopedModels, $model)) return;
+        invariant(
+            !C\contains(self::$bootingScopedModels, $model),
+            'Circular global scope registration for %s',
+            $model,
+        );
+        self::$bootingScopedModels[] = $model;
+        try {
+            $providers = static::resolveGlobalScopeAttributes();
+            if (!C\is_empty($providers)) {
+                $previous = static::getAllGlobalScopes()[$model] ?? null;
+                try {
+                    $register = Vec\map(
+                        $providers,
+                        $provider ==>
+                            $provider::registration()->prepareFor($this),
+                    );
+                    foreach ($register as $install)
+                        $install();
+                } catch (\Throwable $error) {
+                    $registry = static::getAllGlobalScopes();
+                    if ($previous is null) {
+                        unset($registry[$model]);
+                    } else {
+                        $registry[$model] = $previous;
+                    }
+                    static::setAllGlobalScopes($registry);
+                    throw $error;
+                }
+            }
+            self::$bootedScopedModels[] = $model;
+        } finally {
+            unset(self::$bootingScopedModels[$model]);
+        }
+    }
+
+    <<__NeedsConcrete>>
+    public static function resolveGlobalScopeAttributes(
+    ): vec<class<ModelScopeProvider>> {
+        $providers = vec[];
+        $reflection = new \ReflectionClass(static::class);
+        while (
+            $reflection is \ReflectionClass &&
+            $reflection->getName() !== (string)(nameof Model)
+        ) {
+            $local =
+                $reflection->getAttributeClass(ScopedBy::class)?->classes ??
+                vec[];
+            foreach ($reflection->getTraits() as $trait) {
+                $attribute = $trait->getAttributeClass(ScopedBy::class);
+                if ($attribute is nonnull)
+                    $local = Vec\concat($local, $attribute->classes);
+            }
+            $providers = Vec\concat($local, $providers);
+            $reflection = $reflection->getParentClass();
+        }
+        return $providers;
+    }
 
     <<__NeedsConcrete>>
     public static function addGlobalScope(

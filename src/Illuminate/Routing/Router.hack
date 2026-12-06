@@ -26,6 +26,23 @@ final class Router {
     private string $namePrefix = '';
     private vec<RouteMiddleware> $groupMiddleware = vec[];
 
+    public function loadRoutes((function(Router): void) $routes): void {
+        $previous = clone $this;
+        try {
+            $routes($this);
+        } catch (\Throwable $error) {
+            $this->registration = $previous->registration;
+            $this->constraints = $previous->constraints;
+            $this->names = $previous->names;
+            $this->fallback = $previous->fallback;
+            $this->middleware = $previous->middleware;
+            $this->middlewareGroups = $previous->middlewareGroups;
+            $this->middlewarePriority = $previous->middlewarePriority;
+            $this->middlewarePriorityEdits = $previous->middlewarePriorityEdits;
+            throw $error;
+        }
+    }
+
     public function group(
         string $prefix,
         string $namePrefix,

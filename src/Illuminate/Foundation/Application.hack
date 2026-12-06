@@ -8,6 +8,7 @@ use type Illuminate\Foundation\Configuration\Middleware;
 use type Illuminate\Foundation\Http\Kernel;
 use type Illuminate\Pagination\PaginationState;
 use type Illuminate\Pipeline\Pipeline;
+use type Illuminate\Routing\{RouteFileLoader, RouteFileRegistrar};
 use type Illuminate\Support\ServiceProvider;
 use type Lara\Bootstrapper;
 use type Lara\HttpLifecycleEvents;
@@ -41,6 +42,9 @@ final class Application {
     private int $nextBootingCallback = 0;
     private bool $booting = false;
     private bool $booted = false;
+    private vec<RouteFileLoader> $routeFiles = vec[];
+    private int $nextRouteFile = 0;
+    private bool $loadingRouteFiles = false;
     private vec<(function(): Awaitable<void>)> $terminatingCallbacks = vec[];
     public function __construct(
         ?string $basePath = null,
@@ -351,6 +355,7 @@ final class Application {
                 if (!C\contains($this->bootedProviders, $name))
                     $this->bootProvider($this->serviceProviders[$name]);
             }
+            $this->loadRouteFiles();
             $this->booted = true;
             foreach ($this->bootedCallbacks as $callback)
                 $callback($this);
@@ -377,12 +382,55 @@ final class Application {
         return $this;
     }
 
+    public function withRouteFiles(vec<RouteFileLoader> $files): void {
+        $this->routeFiles = Vec\concat($this->routeFiles, $files);
+        if ($this->isBooted()) $this->loadRouteFiles();
+    }
+
+    private function loadRouteFiles(): void {
+        if (
+            $this->loadingRouteFiles ||
+            $this->nextRouteFile >= C\count($this->routeFiles)
+        ) return;
+
+        $this->loadingRouteFiles = true;
+        $registrar = new RouteFileRegistrar($this->routes);
+        try {
+            while ($this->nextRouteFile < C\count($this->routeFiles)) {
+                $pending = $this->routeFiles;
+                try {
+                    $registrar->register(
+                        $pending[$this->nextRouteFile],
+                        $this->services,
+                    );
+                } catch (\Throwable $failure) {
+                    $this->routeFiles = $pending;
+                    throw $failure;
+                }
+                $this->nextRouteFile++;
+            }
+        } finally {
+            $this->loadingRouteFiles = false;
+        }
+    }
+
+    private function bootstrapPendingRoutes(): void {
+        if (
+            $this->booting ||
+            $this->loadingRouteFiles ||
+            $this->nextRouteFile >= C\count($this->routeFiles)
+        ) return;
+        if ($this->isBooted()) $this->loadRouteFiles();
+        else $this->bootstrapHttp();
+    }
+
     public function signedRoute(
         string $name,
         dict<string, string> $parameters,
         int $expires,
         dict<string, string> $query = dict[],
     ): string {
+        $this->bootstrapPendingRoutes();
         return $this->services
             ->get<\Illuminate\Routing\UrlGenerator>()
             ->route($this->routes, $name, $parameters, $query, $expires);
@@ -424,6 +472,7 @@ final class Application {
     }
 
     public function routes(): vec<\Illuminate\Routing\Route> {
+        $this->bootstrapPendingRoutes();
         return $this->routes->getRoutes();
     }
     public function terminating((function(): Awaitable<void>) $callback): this {
@@ -489,15 +538,17 @@ final class Application {
     }
 
     public function bootstrapHttp(): void {
-        if (
-            $this->bootstrappingHttp ||
-            ($this->hasBeenBootstrapped() && $this->isBooted())
-        ) return;
+        if ($this->bootstrappingHttp) return;
+        if ($this->hasBeenBootstrapped() && $this->isBooted()) {
+            $this->loadRouteFiles();
+            return;
+        }
         $this->bootstrappingHttp = true;
         try {
             $this->bootstrapWith(
                 vec[RegisterProviders::class, BootProviders::class],
             );
+            if ($this->isBooted()) $this->loadRouteFiles();
         } finally {
             $this->bootstrappingHttp = false;
         }

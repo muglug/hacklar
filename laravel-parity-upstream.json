@@ -455,6 +455,10 @@
       "git_blob": "32a9fffc07ca71ddc2f86cb7b20d03bead888029",
       "sha256": "215f0aca87b7f4f6cf1208a704cee71c3400425dbba3d9e4f8216e75a5942673"
     },
+    "src/Illuminate/Database/Eloquent/Attributes/ScopedBy.php": {
+      "git_blob": "2b8855f8925b1e3e4977547d4423dfc1d652edf1",
+      "sha256": "0a8be2df7f48b9e4da9e55ba01a2fd3e2eee4a67d4536020027ab84d6933d6aa"
+    },
     "src/Illuminate/Database/Eloquent/Builder.php": {
       "git_blob": "b737532d8e4c76e7873cd1a8a245527cc23fb706",
       "sha256": "fd227cbfe507575d339e3ddd93f2fe51c6dd9d1b7e0ca73e9a19caffe2287faa"
@@ -950,6 +954,10 @@
     "src/Illuminate/Routing/Route.php": {
       "git_blob": "4e9f316a2cc4ea5cfd778e4e324363c30a19941a",
       "sha256": "cecef297382ad30b0f15c5348bdda253c3e81b6eeaa2b55a0e1abc577629bf54"
+    },
+    "src/Illuminate/Routing/RouteFileRegistrar.php": {
+      "git_blob": "f94e31d8d57eed5fa64d835bf738e9598e053a7e",
+      "sha256": "719a04600b26e5a7e070048e3172329ea224e46e8ac62aae9705d9b6bf8f7e39"
     },
     "src/Illuminate/Routing/Router.php": {
       "git_blob": "b97a15c06bd142755b428782182e0a989d424ff4",
@@ -30261,6 +30269,40 @@
         "__construct": {
           "origin": "Illuminate\\Database\\Eloquent\\Attributes\\ObservedBy",
           "path": "src/Illuminate/Database/Eloquent/Attributes/ObservedBy.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "classes",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public array|string $classes)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\ScopedBy": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/ScopedBy.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\ScopedBy",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/ScopedBy.php",
           "line": 15,
           "visibility": "public",
           "static": false,
@@ -107851,6 +107893,63 @@
           "return_type": "",
           "doc_return": "mixed",
           "signature": "function __get($key)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\RouteFileRegistrar": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/RouteFileRegistrar.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\RouteFileRegistrar",
+          "path": "src/Illuminate/Routing/RouteFileRegistrar.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "router",
+              "type": "Router",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Router"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Router $router)"
+        },
+        "register": {
+          "origin": "Illuminate\\Routing\\RouteFileRegistrar",
+          "path": "src/Illuminate/Routing/RouteFileRegistrar.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "routes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function register($routes)"
         }
       }
     },

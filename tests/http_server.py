@@ -353,7 +353,9 @@ with tempfile.TemporaryDirectory() as directory:
     artisan("queue:retry", "all")
     artisan("queue:work", "--concurrency=2", "--stop-when-empty")
     assert json.loads(artisan("queue:failed")) == []
-    assert any(route["name"] == "workflow.resume" and route["method"] == "POST" for route in json.loads(artisan("route:list")))
+    routes = json.loads(artisan("route:list"))
+    assert any(route["name"] == "workflow.resume" and route["method"] == "POST" for route in routes)
+    assert any(route["path"] == "/up" and route["method"] == "GET" for route in routes)
     assert b"workflow:signal ID DECISION" in artisan("help")
     assert artisan("queue:work", "--help") == artisan("help", "queue:work")
     assert b"--max-jobs" in artisan("help", "queue:work")

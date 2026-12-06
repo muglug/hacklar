@@ -11,6 +11,10 @@
       "hack": "src/Illuminate/Database/Eloquent/Attributes/ObservedBy.hack",
       "php": "src/Illuminate/Database/Eloquent/Attributes/ObservedBy.php"
     },
+    "Illuminate\\Database\\Eloquent\\Attributes\\ScopedBy": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/ScopedBy.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/ScopedBy.php"
+    },
     "Illuminate\\Database\\Eloquent\\Concerns\\HasAttributes": {
       "hack": "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.hack",
       "php": "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.php"
@@ -98,6 +102,10 @@
     "Illuminate\\Routing\\SortedMiddleware": {
       "hack": "src/Illuminate/Routing/SortedMiddleware.hack",
       "php": "src/Illuminate/Routing/SortedMiddleware.php"
+    },
+    "Illuminate\\Routing\\RouteFileRegistrar": {
+      "hack": "src/Illuminate/Routing/RouteFileRegistrar.hack",
+      "php": "src/Illuminate/Routing/RouteFileRegistrar.php"
     },
     "Illuminate\\Routing\\ResourceRegistrar": {
       "hack": "src/Illuminate/Routing/ResourceRegistrar.hack",
@@ -685,6 +693,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "dd4e3cc4d66edb3aca572e8474ba28b776bd52d97a79b472c392159e69921d08",
+  "upstream_snapshot_sha256": "66fa12f324b83c59944b1df8fa2cf3bac71a7877f7a235456b619d0a91356a6b",
   "baseline": "laravel-parity-baseline.json"
 }

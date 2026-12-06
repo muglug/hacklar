@@ -599,14 +599,11 @@ function application(
         );
         $services->singleton<\Illuminate\Database\Connection>($_ ==> $db);
     })
+        ->withRouting(null, shape('web' => \App\Routes\web<>))
         ->withRouting(($routes, $services) ==> {
             runtimeRoutes($routes, $services);
             $db = $services->get<\Illuminate\Database\Connection>();
             $models = $connections->connection('default');
-            $routes->get(
-                '/up',
-                async $_ ==> \Illuminate\Http\Response::json(shape('status' => 'ok')),
-            );
             $routes->get('/users', async $r ==> {
                 $rows = await Models\Users::query(
                     Lara\TracedExecutor::wrap($models, $r->span),

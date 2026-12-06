@@ -5,8 +5,18 @@ use namespace HH\Lib\Vec;
 use namespace Illuminate\Database\Eloquent;
 use namespace Lara;
 
+use type Illuminate\Database\Eloquent\Attributes\{ObservedBy, ScopedBy};
+
 final class VisibleUserScope
-    implements Eloquent\Scope<Models\UsersFields, Models\Users> {
+    implements
+        Eloquent\Scope<Models\UsersFields, Models\Users>,
+        Lara\ModelScopeProvider {
+    public static function registration(): Lara\ModelScopeRegistration {
+        return Lara\ModelScopeRegistration::forModel<Models\Users>($model ==> {
+            $model::addGlobalScope(new self());
+        });
+    }
+
     public function apply(
         Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
         Models\Users $model,
@@ -24,6 +34,95 @@ final class VisibleUserScope
 }
 
 final class OtherScopedUser extends Models\Users {}
+
+final class RecentUserScope
+    implements
+        Eloquent\Scope<Models\UsersFields, Models\Users>,
+        Lara\ModelScopeProvider {
+    public static int $registrations = 0;
+
+    public static function registration(): Lara\ModelScopeRegistration {
+        return Lara\ModelScopeRegistration::forModel<Models\Users>($model ==> {
+            self::$registrations++;
+            $model::addGlobalScope(new self());
+        });
+    }
+
+    public function apply(
+        Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
+        Models\Users $_model,
+    ): void {
+        $builder->where(#id, 4, Lara\Comparison::LT);
+    }
+}
+
+final class ContactableUserScope
+    implements
+        Eloquent\Scope<Models\UsersFields, Models\Users>,
+        Lara\ModelScopeProvider {
+    public static function registration(): Lara\ModelScopeRegistration {
+        return Lara\ModelScopeRegistration::forModel<Models\Users>($model ==> {
+            $model::addGlobalScope(new self());
+        });
+    }
+
+    public function apply(
+        Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
+        Models\Users $_model,
+    ): void {
+        $builder->where(#bio, null, Lara\Comparison::NE);
+    }
+}
+
+<<ScopedBy(ContactableUserScope::class)>>
+trait ContactableUsers {}
+
+<<ScopedBy(VisibleUserScope::class)>>
+abstract class DeclarativelyVisibleUsers extends Models\Users {}
+
+<<ScopedBy(RecentUserScope::class), ObservedBy(ScopedUserObserver::class)>>
+final class DeclarativelyScopedUsers extends DeclarativelyVisibleUsers {
+    use ContactableUsers;
+}
+
+final class ScopedUserObserver implements Lara\ModelObserverProvider {
+    public static int $registrations = 0;
+
+    public static function registration(): Lara\ModelObserverRegistration {
+        invariant(
+            DeclarativelyScopedUsers::hasGlobalScope(
+                (string)(nameof RecentUserScope),
+            ),
+            'Model boot installs declared global scopes before observers',
+        );
+        self::$registrations++;
+        return Lara\ModelObserverRegistration::forModel<
+            DeclarativelyScopedUsers,
+        >(dict[]);
+    }
+}
+
+<<ScopedBy(VisibleUserScope::class)>>
+final class InvalidScopedPosts extends Models\Posts {}
+
+final class RetriableScopeProvider implements Lara\ModelScopeProvider {
+    private static bool $failFirst = true;
+
+    public static function registration(): Lara\ModelScopeRegistration {
+        return Lara\ModelScopeRegistration::forModel<Models\Users>($model ==> {
+            $model::addGlobalScope('retry', $builder ==> {
+                $builder->where(#id, 1);
+            });
+            if (self::$failFirst) {
+                self::$failFirst = false;
+                throw new \RuntimeException('Scope registration interrupted');
+            }
+        });
+    }
+}
+
+<<ScopedBy(VisibleUserScope::class, RetriableScopeProvider::class)>>
+final class RetriableScopedUsers extends Models\Users {}
 
 <<__EntryPoint>>
 async function model_scope_tests(): Awaitable<void> {
@@ -69,6 +168,7 @@ async function model_scope_tests(): Awaitable<void> {
                 'score' => 0,
             ),
         ]);
+        await declarative_global_scope_reads($db);
         await local_scope_reads($db);
         await global_scope_reads($db);
         await global_scope_restoration($db);
@@ -77,6 +177,78 @@ async function model_scope_tests(): Awaitable<void> {
         Models\Users::setAllGlobalScopes($previousScopes);
         await $db->close();
     }
+}
+
+async function declarative_global_scope_reads(
+    Lara\Executor $db,
+): Awaitable<void> {
+    DeclarativelyScopedUsers::addGlobalScope('application', $builder ==> {
+        $builder->where(#id, 0, Lara\Comparison::GT);
+    });
+    $scoped = await DeclarativelyScopedUsers::query($db)->orderBy(#id)
+        ->pluck(#id);
+    $loaded = new DeclarativelyScopedUsers($db);
+    $all = await $loaded->newQueryWithoutScopes()->orderBy(#id)->pluck(#id);
+    $withoutTrait = await $loaded
+        ->newQueryWithoutScope((string)(nameof ContactableUserScope))
+        ->orderBy(#id)
+        ->pluck(#id);
+    $withoutParent = await DeclarativelyScopedUsers::query($db)
+        ->withoutGlobalScope(new VisibleUserScope())
+        ->orderBy(#id)
+        ->pluck(#id);
+    invariant(
+        $scoped === vec[1] &&
+            $all === vec[1, 2, 3, 4] &&
+            $withoutTrait === vec[1, 3] &&
+            $withoutParent === vec[1, 2] &&
+            RecentUserScope::$registrations === 1 &&
+            ScopedUserObserver::$registrations === 1 &&
+            Vec\keys($loaded->getGlobalScopes()) ===
+                vec[
+                    'application',
+                    (string)(nameof VisibleUserScope),
+                    (string)(nameof RecentUserScope),
+                    (string)(nameof ContactableUserScope),
+                ] &&
+            !Models\Users::hasGlobalScope(new VisibleUserScope()),
+        'Declarative scopes boot once in parent, class and trait order and preserve escape hatches',
+    );
+    try {
+        new InvalidScopedPosts($db);
+        invariant_violation('A scope cannot register on an unrelated model');
+    } catch (\InvalidArgumentException $error) {
+        invariant(
+            \HH\Lib\Str\contains($error->getMessage(), 'InvalidScopedPosts'),
+            'The incompatibility identifies the concrete model',
+        );
+    }
+
+    invariant(
+        RetriableScopedUsers::resolveGlobalScopeAttributes() ===
+            vec[VisibleUserScope::class, RetriableScopeProvider::class],
+        'The attribute resolves multiple providers in declaration order',
+    );
+    RetriableScopedUsers::addGlobalScope('application', $builder ==> {
+        $builder->where(#id, 4, Lara\Comparison::LT);
+    });
+    try {
+        new RetriableScopedUsers($db);
+        invariant_violation('The first registration should fail');
+    } catch (\RuntimeException $error) {
+        invariant(
+            $error->getMessage() === 'Scope registration interrupted' &&
+                RetriableScopedUsers::hasGlobalScope('application') &&
+                !RetriableScopedUsers::hasGlobalScope('retry') &&
+                !RetriableScopedUsers::hasGlobalScope(new VisibleUserScope()),
+            'A failed declaration restores previously registered application scopes',
+        );
+    }
+    $retried = await RetriableScopedUsers::query($db)->pluck(#id);
+    invariant(
+        $retried === vec[1] && RetriableScopedUsers::hasGlobalScope('retry'),
+        'A failed boot can install all declarations on its next attempt',
+    );
 }
 
 async function local_scope_reads(Lara\Executor $db): Awaitable<void> {

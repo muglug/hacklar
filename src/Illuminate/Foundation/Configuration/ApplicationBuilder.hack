@@ -1,11 +1,20 @@
 namespace Illuminate\Foundation\Configuration;
 
+use namespace HH\Lib\Str;
+
 use type \Illuminate\Container\Container;
 use type \Illuminate\Foundation\Application;
 use type \Illuminate\Http\Middleware\HandleCors;
-use type \Illuminate\Routing\Router;
+use type \Illuminate\Routing\{RouteFileLoader, RouteFileLoaders, Router};
 use type \Illuminate\Support\ServiceProvider;
-use type \Lara\{MiddlewareEntry, Telemetry};
+use type \Lara\{MiddlewareEntry, MiddlewareReference, Telemetry};
+
+type RouteFileConfiguration = shape(
+    ?'web' => RouteFileLoaders,
+    ?'api' => RouteFileLoaders,
+    ?'api_prefix' => string,
+    ?'then' => RouteFileLoader,
+);
 
 final class ApplicationBuilder {
     public function __construct(private Application $app) {}
@@ -31,10 +40,40 @@ final class ApplicationBuilder {
     }
 
     public function withRouting(
-        (function(Router, Container): void) $using,
+        ?RouteFileLoader $using = null,
+        RouteFileConfiguration $configuration = shape(),
     ): this {
-        $this->app->withRouting($using);
+        if ($using is nonnull) $this->app->withRouting($using);
+        $this->app->withRouteFiles($this->buildRoutingCallback($configuration));
         return $this;
+    }
+
+    protected function buildRoutingCallback(
+        RouteFileConfiguration $configuration,
+    ): vec<RouteFileLoader> {
+        $web = $configuration['web'] ?? null;
+        $api = $configuration['api'] ?? null;
+        $then = $configuration['then'] ?? null;
+        $apiPath = Str\trim($configuration['api_prefix'] ?? 'api', '/');
+        $files = vec[];
+        foreach (dict['api' => $api, 'web' => $web] as $group => $loaders) {
+            if ($loaders is null) continue;
+            $prefix = $group === 'api' && $apiPath !== '' ? '/'.$apiPath : '';
+            foreach ($loaders is vec<_> ? $loaders : vec[$loaders] as $loader) {
+                $files[] = (Router $router, Container $services) ==> {
+                    if (!$router->hasMiddlewareGroup($group))
+                        $router->middlewareGroup($group, vec[]);
+                    $router->group(
+                        $prefix,
+                        '',
+                        vec[MiddlewareReference::group($group)],
+                        $routes ==> $loader($routes, $services),
+                    );
+                };
+            }
+        }
+        if ($then is nonnull) $files[] = $then;
+        return $files;
     }
 
     public function withMiddleware(MiddlewareEntry $middleware): this {
