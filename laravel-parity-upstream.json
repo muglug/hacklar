@@ -563,6 +563,14 @@
       "git_blob": "0039f295d2f58e4c7d3310583013f68477f82b58",
       "sha256": "4c683e86c637701502ac7dbcbc0b1d8e692e522cf9bb1509518a793666da0f70"
     },
+    "src/Illuminate/Foundation/Bootstrap/BootProviders.php": {
+      "git_blob": "2c0bcb0bec0a308a7f3283024821d52c9dd1c8b0",
+      "sha256": "c003454b0b5cde8dae4cd29e5420404e9dc88818200e6c3344aada3309c4ac69"
+    },
+    "src/Illuminate/Foundation/Bootstrap/RegisterProviders.php": {
+      "git_blob": "2c608430063f12bfb13aadd0c58d10e6a50c942b",
+      "sha256": "5a2cb89c753886ac2e6dccc1564ff8d72c098819d8da00f72b3f190d35729801"
+    },
     "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php": {
       "git_blob": "bb64fb8bb6d7d5d5339b7b721a109f05e274c041",
       "sha256": "d520db0a5aff88251de7ecb9595f7174e5cd3fc5de227f1df500ece2bb75c78c"
@@ -782,6 +790,10 @@
     "src/Illuminate/Routing/ResolvesRouteDependencies.php": {
       "git_blob": "ee0da613c677b8f6096e63566c0386ea4c7f4e1b",
       "sha256": "28ab5a163c46f9adefa241ee716ad12cfbf5a9ef91bdade0d29e9ce66b55799b"
+    },
+    "src/Illuminate/Routing/ResourceRegistrar.php": {
+      "git_blob": "968c2e0fc68d10433b4f13b554c68718a83eed5c",
+      "sha256": "095fa63cdf727323ea2a16a778968b1d02047e99f874c8610290ed95838fd33d"
     },
     "src/Illuminate/Routing/Route.php": {
       "git_blob": "4e9f316a2cc4ea5cfd778e4e324363c30a19941a",
@@ -71903,6 +71915,142 @@
         }
       }
     },
+    "Illuminate\\Foundation\\Bootstrap\\BootProviders": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Bootstrap/BootProviders.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "bootstrap": {
+          "origin": "Illuminate\\Foundation\\Bootstrap\\BootProviders",
+          "path": "src/Illuminate/Foundation/Bootstrap/BootProviders.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "Illuminate\\Contracts\\Foundation\\Application",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function bootstrap(Application $app)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Bootstrap\\RegisterProviders": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Bootstrap/RegisterProviders.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "bootstrap": {
+          "origin": "Illuminate\\Foundation\\Bootstrap\\RegisterProviders",
+          "path": "src/Illuminate/Foundation/Bootstrap/RegisterProviders.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "Illuminate\\Contracts\\Foundation\\Application",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function bootstrap(Application $app)"
+        },
+        "mergeAdditionalProviders": {
+          "origin": "Illuminate\\Foundation\\Bootstrap\\RegisterProviders",
+          "path": "src/Illuminate/Foundation/Bootstrap/RegisterProviders.php",
+          "line": 45,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "Illuminate\\Contracts\\Foundation\\Application",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Foundation\\Application"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function mergeAdditionalProviders(Application $app)"
+        },
+        "merge": {
+          "origin": "Illuminate\\Foundation\\Bootstrap\\RegisterProviders",
+          "path": "src/Illuminate/Foundation/Bootstrap/RegisterProviders.php",
+          "line": 75,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "providers",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "bootstrapProviderPath",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function merge(array $providers, ?string $bootstrapProviderPath = null)"
+        },
+        "flushState": {
+          "origin": "Illuminate\\Foundation\\Bootstrap\\RegisterProviders",
+          "path": "src/Illuminate/Foundation/Bootstrap/RegisterProviders.php",
+          "line": 89,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flushState()"
+        }
+      }
+    },
     "Illuminate\\Foundation\\Configuration\\ApplicationBuilder": {
       "kind": "class",
       "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
@@ -95829,6 +95977,1161 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function spliceIntoParameters(array &$parameters, $offset, $value)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\ResourceRegistrar": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 66,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "router",
+              "type": "Router",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Router"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Router $router)"
+        },
+        "register": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 79,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteCollection",
+          "signature": "function register($name, $controller, array $options = [])"
+        },
+        "singleton": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 146,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\RouteCollection",
+          "signature": "function singleton($name, $controller, array $options = [])"
+        },
+        "prefixedResource": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 209,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Router",
+          "signature": "function prefixedResource($name, $controller, array $options)"
+        },
+        "prefixedSingleton": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 231,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Router",
+          "signature": "function prefixedSingleton($name, $controller, array $options)"
+        },
+        "getResourcePrefix": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 251,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getResourcePrefix($name)"
+        },
+        "getResourceMethods": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 270,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "defaults",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getResourceMethods($defaults, $options)"
+        },
+        "addResourceIndex": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 294,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "base",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function addResourceIndex($name, $base, $controller, $options)"
+        },
+        "addResourceCreate": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 314,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "base",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function addResourceCreate($name, $base, $controller, $options)"
+        },
+        "addResourceStore": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 334,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "base",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function addResourceStore($name, $base, $controller, $options)"
+        },
+        "addResourceShow": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 354,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "base",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function addResourceShow($name, $base, $controller, $options)"
+        },
+        "addResourceEdit": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 374,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "base",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function addResourceEdit($name, $base, $controller, $options)"
+        },
+        "addResourceUpdate": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 394,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "base",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function addResourceUpdate($name, $base, $controller, $options)"
+        },
+        "addResourceDestroy": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 414,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "base",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function addResourceDestroy($name, $base, $controller, $options)"
+        },
+        "addSingletonCreate": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 433,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function addSingletonCreate($name, $controller, $options)"
+        },
+        "addSingletonStore": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 452,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function addSingletonStore($name, $controller, $options)"
+        },
+        "addSingletonShow": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 471,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function addSingletonShow($name, $controller, $options)"
+        },
+        "addSingletonEdit": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 490,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function addSingletonEdit($name, $controller, $options)"
+        },
+        "addSingletonUpdate": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 509,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function addSingletonUpdate($name, $controller, $options)"
+        },
+        "addSingletonDestroy": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 528,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\Route",
+          "signature": "function addSingletonDestroy($name, $controller, $options)"
+        },
+        "getShallowName": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 546,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getShallowName($name, $options)"
+        },
+        "setResourceBindingFields": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 560,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "bindingFields",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setResourceBindingFields($route, $bindingFields)"
+        },
+        "getResourceUri": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 577,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "resource",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getResourceUri($resource)"
+        },
+        "getNestedResourceUri": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 599,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "segments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getNestedResourceUri(array $segments)"
+        },
+        "getResourceWildcard": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 615,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getResourceWildcard($value)"
+        },
+        "getResourceAction": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 637,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "resource",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getResourceAction($resource, $controller, $method, $options)"
+        },
+        "getResourceRouteName": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 677,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "resource",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getResourceRouteName($resource, $method, $options)"
+        },
+        "singularParameters": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 706,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "singular",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function singularParameters($singular = true)"
+        },
+        "getParameters": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 716,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getParameters()"
+        },
+        "setParameters": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 727,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setParameters(array $parameters = [])"
+        },
+        "verbs": {
+          "origin": "Illuminate\\Routing\\ResourceRegistrar",
+          "path": "src/Illuminate/Routing/ResourceRegistrar.php",
+          "line": 738,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "verbs",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function verbs(array $verbs = [])"
         }
       }
     },

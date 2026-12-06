@@ -72,11 +72,13 @@ test-sqlite: hhbc
 	DB_CONNECTION=sqlite APP_KEY=0123456789abcdef0123456789abcdef APP_PREVIOUS_KEYS=fedcba9876543210fedcba9876543210 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/encrypted_models.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/encryption.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/signed.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/foundation_bootstrap.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/telemetry.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/session.hack
 	DB_CONNECTION=sqlite "$(HHVM_BIN)" $(HHBC_FLAGS) tests/integration.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/migrations.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/client.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/resource_routes.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/http_client_parity.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inertia_testing.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/mail_delivery.hack

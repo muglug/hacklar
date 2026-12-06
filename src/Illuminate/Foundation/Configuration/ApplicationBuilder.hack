@@ -13,10 +13,7 @@ final class ApplicationBuilder {
   public function withProviders(
     vec<class<ServiceProvider>> $providers = vec[],
   ): this {
-    $this->app->booting($app ==> {
-      foreach ($providers as $provider)
-        $app->register($provider);
-    });
+    $this->app->configureProviders($providers);
     return $this;
   }
 

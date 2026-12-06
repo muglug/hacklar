@@ -1,6 +1,9 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
+
+case type RouteMethods = \Lara\Method | vec<\Lara\Method>;
+
 final class Router {
   private dict<
     string,
@@ -44,34 +47,33 @@ final class Router {
       : $this->prefix.$path;
   }
 
+  public function resource(
+    string $name,
+    string $path,
+    ResourceActions $actions,
+    ResourceOptions $options = shape(),
+  ): vec<Route> {
+    return (new ResourceRegistrar($this))->register(
+      $name,
+      $path,
+      $actions,
+      $options,
+    );
+  }
+
   public function apiResource(
     string $name,
     string $path,
-    shape(
-      'index' => \Lara\Handler,
-      'store' => \Lara\Handler,
-      'show' => \Lara\Handler,
-      'update' => \Lara\Handler,
-      'destroy' => \Lara\Handler,
-    ) $actions,
+    ResourceActions $actions,
+    ResourceOptions $options = shape(),
   ): void {
-    $item = $path.'/{id}';
-    $this->named(\Lara\Method::GET, $name.'.index', $path, $actions['index']);
-    $this->named(\Lara\Method::POST, $name.'.store', $path, $actions['store']);
-    $this->named(\Lara\Method::GET, $name.'.show', $item, $actions['show']);
-    $this->named(\Lara\Method::PUT, $name.'.update', $item, $actions['update']);
-    $this->addRoute(\Lara\Method::PATCH, $item, $actions['update']);
-    $this->named(
-      \Lara\Method::DELETE,
-      $name.'.destroy',
-      $item,
-      $actions['destroy'],
-    );
+    $options['only'] ??= vec['index', 'store', 'show', 'update', 'destroy'];
+    (new ResourceRegistrar($this))->register($name, $path, $actions, $options);
   }
 
   /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
   public function named(
-    \Lara\Method $method,
+    RouteMethods $method,
     string $name,
     string $path,
     \Lara\Handler $handler,
@@ -182,7 +184,7 @@ final class Router {
       !Regex\matches($part, re'#[/\\\\\x00-\x1f\x7f]#');
   }
 
-  private static function match(
+  private static function matchPath(
     string $pattern,
     string $path,
   ): ?dict<string, string> {
@@ -237,17 +239,20 @@ final class Router {
   }
 
   private function registerRoute(
-    \Lara\Method $method,
+    RouteMethods $method,
     string $path,
     \Lara\Handler $handler,
     vec<\Lara\Middleware> $middleware = vec[],
     ?string $name = null,
     bool $model = false,
   ): Route {
-    $methods = $method === \Lara\Method::GET
-      ? vec[$method, \Lara\Method::HEAD]
-      : vec[$method];
-    $previous = $this->registration[$method.' '.$path]['route'] ?? null;
+    $expanded = $method is vec<_> ? keyset($method) : keyset[$method];
+    invariant(!C\is_empty($expanded), 'A route needs at least one verb');
+    if (C\contains($expanded, \Lara\Method::GET))
+      $expanded[] = \Lara\Method::HEAD;
+    $methods = vec($expanded);
+    $primary = $methods[0];
+    $previous = $this->registration[$primary.' '.$path]['route'] ?? null;
     $route = new Route(
       $methods,
       $path,
@@ -268,13 +273,21 @@ final class Router {
   }
 
   public function addRoute(
-    \Lara\Method $method,
+    RouteMethods $method,
     string $path,
     \Lara\Handler $handler,
   ): Route {
     $path = $this->path($path);
     self::validatePath($path);
     return $this->registerRoute($method, $path, $handler);
+  }
+
+  public function match(
+    vec<\Lara\Method> $methods,
+    string $path,
+    \Lara\Handler $handler,
+  ): Route {
+    return $this->addRoute($methods, $path, $handler);
   }
 
   public function get(string $path, \Lara\Handler $handler): Route {
@@ -355,7 +368,7 @@ final class Router {
     foreach ($this->registration as $entry) {
       $route = $entry['route'];
       $method = $entry['method'];
-      $parameters = self::match($route->uri(), $request->path);
+      $parameters = self::matchPath($route->uri(), $request->path);
       if ($parameters is null) continue;
       $matches = true;
       foreach (

@@ -27,6 +27,14 @@
       "hack": "src/Illuminate/Foundation/Application.hack",
       "php": "src/Illuminate/Foundation/Application.php"
     },
+    "Illuminate\\Foundation\\Bootstrap\\RegisterProviders": {
+      "hack": "src/Illuminate/Foundation/Bootstrap/RegisterProviders.hack",
+      "php": "src/Illuminate/Foundation/Bootstrap/RegisterProviders.php"
+    },
+    "Illuminate\\Foundation\\Bootstrap\\BootProviders": {
+      "hack": "src/Illuminate/Foundation/Bootstrap/BootProviders.hack",
+      "php": "src/Illuminate/Foundation/Bootstrap/BootProviders.php"
+    },
     "Illuminate\\Foundation\\Exceptions\\Handler": {
       "hack": "src/Illuminate/Foundation/Exceptions/Handler.hack",
       "php": "src/Illuminate/Foundation/Exceptions/Handler.php"
@@ -34,6 +42,10 @@
     "Illuminate\\Routing\\Router": {
       "hack": "src/Illuminate/Routing/Router.hack",
       "php": "src/Illuminate/Routing/Router.php"
+    },
+    "Illuminate\\Routing\\ResourceRegistrar": {
+      "hack": "src/Illuminate/Routing/ResourceRegistrar.hack",
+      "php": "src/Illuminate/Routing/ResourceRegistrar.php"
     },
     "Illuminate\\Routing\\UrlGenerator": {
       "hack": "src/Illuminate/Routing/UrlGenerator.hack",
@@ -470,6 +482,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "5c1f0dafdfa1eb34750a1074384d5d3932339c1fd95e0b97546fd3fb1d415663",
+  "upstream_snapshot_sha256": "a033590a41067c88a22891ae2307a9d7e2bde1c6e0583d38528290f1ee539bdc",
   "baseline": "laravel-parity-baseline.json"
 }

@@ -2,7 +2,7 @@
 
 The PHP framework is the behavioral and naming reference. Approved adaptations include native async MySQL, PDO SQLite, XHP views, typed model attributes, and whole-row `save()` for existing models. Components without an upstream counterpart belong in `packages/larahack-extensions`.
 
-The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 111 current declarations with their PHP source paths. The source-backed snapshot in `laravel-parity-upstream.json` contains 227 PHP declarations, including the required parents, interfaces and traits. It records verified Git blob hashes, signatures, documented contracts, trait aliases and source locations. The manifest pins its checksum.
+The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 114 current declarations with their PHP source paths. The source-backed snapshot in `laravel-parity-upstream.json` contains 230 PHP declarations, including the required parents, interfaces and traits. It records verified Git blob hashes, signatures, documented contracts, trait aliases and source locations. The manifest pins its checksum.
 
 `bin/laravel-parity --report` compares effective APIs rather than direct method-name lists. It reports missing and unexpected methods, visibility/staticness, required and total parameter counts, parameter names/defaults/types, variadic/reference behavior, return contracts and extension dependencies. Inherited and trait methods retain their declaring source. Explicit forwarding edges cover Eloquent's model/query forwarding; documented macro methods are included. Unresolved external dependencies remain visible. Static comparison still requires behavioral tests and review of dynamic dispatch, type adapters and callback semantics.
 
@@ -44,7 +44,8 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - The core rate limiter exposes Laravel counters, timers, callback gating and named limit descriptors. Named callbacks resolve distinct fallback keys for stacked limits. The custom quota and token-bucket interface is `Lara\RateLimiter` in the extension package. Missing queued models fail by default. Single-server schedule claims require opt-in.
 - The typed routing middleware uses named or integer throttle settings, handles stacked and response-dependent limits, and returns rate-limit headers through the application exception handler.
 - `Application::configure()->create()` uses the canonical application builder with a base path and typed registration callbacks.
-- The application registers providers and invokes application and provider boot callbacks. Explicitly configured providers boot before the first handled request, and late registrations boot immediately.
+- HTTP startup calls the provider registration and boot stages before dispatch. Each application can attach callbacks before and after a stage. Providers registered after boot initialize immediately.
+- Typed resource routes expose action selection, naming, parameters, and middleware. PUT and PATCH share a named update route.
 
 ## Model attributes and Hack capabilities
 
@@ -66,7 +67,7 @@ This is an initial migration, not a completed PHP-compatible framework.
 
 - Public methods and signatures still differ in mapped classes. The audit reports these for review; moving or renaming a class does not certify its implementation.
 - Observer registration, local scopes, soft deletes, quiet and bulk timestamp APIs, and remaining casts are open. Relation state, automatic eager loading, exact one-of-many constraints and remaining relation objects still need work, along with paginator rendering, serialization and request binding, and Laravel’s full queued model identifier and relation restoration.
-- Kernel and provider bootstrapping, route grouping and resource registration, validation rule factories, and parts of the session and authentication APIs still use custom interfaces. These need the remaining Laravel builders, validation API and middleware contracts.
+- Full kernel bootstrapping, provider discovery and deferral, nested and singleton resources, validation rule factories, and parts of the session and authentication APIs still need the remaining Laravel lifecycle, validation API and middleware contracts.
 - The core `QueueManager` resolves transports. `Lara\QueueConnections` registers workflow drivers and opens the extension job queues. Queue worker, bus and remaining transport contracts still need to be ported.
 - Framework code still imports extension types and runtime bridges. Physical package separation is complete; dependency separation is not. The audit lists those imports explicitly.
 - HTTP retries and deadlines, hashing drivers, session handler integration, and remaining service APIs need further source-level and runtime parity checks.

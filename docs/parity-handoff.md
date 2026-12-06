@@ -22,17 +22,18 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `700d134`: route registration creates typed `Illuminate\Routing\Route` objects. Matching binds a request-owned instance, middleware runs through the router, and `route:list` projects the route objects to compatibility rows.
 - `051d6a6`: model global scopes apply to query clones, with an explicit unscoped path for queued restoration and instance refresh. Eloquent pagination returns typed paginator objects, retains earlier cursor token compatibility, and has extension adapters for row shapes.
 - `e17d1a2`: the typed container tracks registered and resolved services, restores a shadowed factory when an instance is forgotten, and detects circular dependencies. Form requests run preparation, async authorization, typed validation, and completion hooks before dispatching the route action.
-- Generated model scalar properties are mutable and support readonly parameters. `save()` writes every schema-writable field except identity and creation columns, refreshes the update timestamp, and reloads the same instance from the primary. `update(shape(...))` writes and reloads only the accepted fields plus the update timestamp, with other edits still pending in memory.
+- `d8f41ca`: generated model scalar properties are mutable and support readonly parameters. `save()` writes every schema-writable field except identity and creation columns, refreshes the update timestamp, and reloads the same instance from the primary. `update(shape(...))` writes and reloads only the accepted fields plus the update timestamp, with other edits still pending in memory.
+- HTTP startup registers and boots providers through typed `RegisterProviders` and `BootProviders` stages. The app exposes per-stage callbacks. Resource routing registers typed CRUD actions with naming and selection options. PUT and PATCH share one update definition.
 
-All seven CI jobs passed through `e17d1a2`. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `d8f41ca`. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 111 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 227 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,044 unresolved structural findings**. The relation, paginator and FormRequest mappings expose inherited and forwarded APIs. Each finding still needs review.
+- `laravel-parity.json` maps 114 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 230 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **9,096 unresolved structural findings**. Recent mappings include resource registration and the provider stages.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -54,7 +55,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 1. Implement observer and dispatcher registration, local scopes, global scope discovery and extensions, soft deletes, remaining casts and accessors, and quiet and bulk timestamp behavior. Port model relation state, eager loading, exact one-of-many constraints and the remaining relation objects. Port paginator rendering, serialization and request binding, and Laravel’s full model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and response collection helpers. Encryption still needs canonical provider bootstrapping and the complete encrypted-cookie middleware surface. Rate limiting still needs its Redis middleware, route middleware string configuration and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
-3. Port kernel bootstrapping, provider discovery and deferred providers, route-file discovery, the middleware configuration DSL, the remaining container API, route grouping and resource APIs, validation and FormRequest, and guard and provider contracts.
+3. Port the HTTP and console kernels, provider discovery and deferred providers, route-file discovery, middleware configuration, the remaining container API, nested and singleton resource routing, validation and FormRequest, and guard and provider contracts.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
 5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.
 

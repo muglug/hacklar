@@ -1,8 +1,10 @@
 namespace Illuminate\Foundation;
 
-use namespace HH\Lib\{C, Dict, Str};
+use namespace HH\Lib\{C, Dict, Str, Vec};
+use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 use type Illuminate\Foundation\Configuration\ApplicationBuilder;
 use type Illuminate\Support\ServiceProvider;
+use type Lara\Bootstrapper;
 
 case type Provider = ServiceProvider | class<ServiceProvider>;
 
@@ -16,6 +18,15 @@ final class Application {
   private vec<\Lara\Middleware> $middleware = vec[];
   private dict<string, ServiceProvider> $serviceProviders = dict[];
   private vec<string> $providerOrder = vec[];
+  private vec<class<ServiceProvider>> $configuredProviders = vec[];
+  private int $nextConfiguredProvider = 0;
+  private bool $registeringConfiguredProviders = false;
+  private dict<string, vec<(function(Application): void)>>
+    $bootstrappingCallbacks = dict[];
+  private dict<string, vec<(function(Application): void)>>
+    $bootstrappedCallbacks = dict[];
+  private bool $hasBeenBootstrapped = false;
+  private bool $bootstrappingHttp = false;
   private keyset<string> $bootedProviders = keyset[];
   private vec<(function(Application): void)> $bootingCallbacks = vec[];
   private vec<(function(Application): void)> $bootedCallbacks = vec[];
@@ -70,6 +81,64 @@ final class Application {
 
   public function service<<<__Enforceable>> reify T as nonnull>(): T {
     return $this->services->get<T>();
+  }
+
+  public function bootstrapWith(vec<class<Bootstrapper>> $bootstrappers): void {
+    $this->hasBeenBootstrapped = true;
+    foreach ($bootstrappers as $bootstrapper) {
+      $name = \HH\class_to_classname($bootstrapper);
+      foreach ($this->bootstrappingCallbacks[$name] ?? vec[] as $callback)
+        $callback($this);
+      (new $bootstrapper())->bootstrap($this);
+      foreach ($this->bootstrappedCallbacks[$name] ?? vec[] as $callback)
+        $callback($this);
+    }
+  }
+
+  public function beforeBootstrapping(
+    class<Bootstrapper> $bootstrapper,
+    (function(Application): void) $callback,
+  ): void {
+    $name = \HH\class_to_classname($bootstrapper);
+    $this->bootstrappingCallbacks[$name] ??= vec[];
+    $this->bootstrappingCallbacks[$name][] = $callback;
+  }
+
+  public function afterBootstrapping(
+    class<Bootstrapper> $bootstrapper,
+    (function(Application): void) $callback,
+  ): void {
+    $name = \HH\class_to_classname($bootstrapper);
+    $this->bootstrappedCallbacks[$name] ??= vec[];
+    $this->bootstrappedCallbacks[$name][] = $callback;
+  }
+
+  public function hasBeenBootstrapped(): bool {
+    return $this->hasBeenBootstrapped;
+  }
+
+  public function configureProviders(
+    vec<class<ServiceProvider>> $providers,
+  ): void {
+    $this->configuredProviders =
+      Vec\concat($this->configuredProviders, $providers);
+  }
+
+  public function registerConfiguredProviders(): void {
+    if ($this->registeringConfiguredProviders) return;
+    $this->registeringConfiguredProviders = true;
+    try {
+      while (
+        $this->nextConfiguredProvider < C\count($this->configuredProviders)
+      ) {
+        $this->register(
+          $this->configuredProviders[$this->nextConfiguredProvider],
+        );
+        $this->nextConfiguredProvider++;
+      }
+    } finally {
+      $this->registeringConfiguredProviders = false;
+    }
   }
 
   public function register(
@@ -131,13 +200,19 @@ final class Application {
   }
 
   public function boot(): void {
-    if ($this->isBooted() || $this->booting) return;
+    if (
+      $this->isBooted() ||
+      $this->booting ||
+      $this->registeringConfiguredProviders
+    ) return;
     $this->booting = true;
     try {
+      $this->registerConfiguredProviders();
       while ($this->nextBootingCallback < C\count($this->bootingCallbacks)) {
         $callback = $this->bootingCallbacks[$this->nextBootingCallback];
         $callback($this);
         $this->nextBootingCallback++;
+        $this->registerConfiguredProviders();
       }
       for ($i = 0; $i < C\count($this->providerOrder); $i++) {
         $name = $this->providerOrder[$i];
@@ -206,7 +281,7 @@ final class Application {
     \Illuminate\Http\Request $request,
   ): Awaitable<\Illuminate\Http\Response> {
     try {
-      $this->boot();
+      $this->bootstrapHttp();
     } catch (\Throwable $error) {
       return await $this->errors->handleAsync($request, $error);
     }
@@ -227,6 +302,19 @@ final class Application {
     $response = await $reply;
     if ($request->method === 'HEAD') $response->withoutBody();
     return $response;
+  }
+
+  private function bootstrapHttp(): void {
+    if (
+      $this->bootstrappingHttp ||
+      ($this->hasBeenBootstrapped() && $this->isBooted())
+    ) return;
+    $this->bootstrappingHttp = true;
+    try {
+      $this->bootstrapWith(vec[RegisterProviders::class, BootProviders::class]);
+    } finally {
+      $this->bootstrappingHttp = false;
+    }
   }
 
   private function handleCors(
