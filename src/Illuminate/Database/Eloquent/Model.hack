@@ -124,6 +124,48 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         $callback($this, $keys, $exception);
     }
 
+    protected function upsertWithTimestamps(
+        class<Builder<TFields, TModel>> $query,
+        dict<string, \Lara\Scalar> $row,
+        dict<string, \Lara\Scalar> $changes,
+    ): Awaitable<int> {
+        if ($this->usesTimestamps()) {
+            $timestamp = $this->freshTimestampString();
+            $updated = $this->getUpdatedAtColumn();
+            foreach (vec[$this->getCreatedAtColumn(), $updated] as $column) {
+                if (
+                    $column is nonnull &&
+                    C\contains($query::FIELDS, $column) &&
+                    !C\contains_key($query::ENCRYPTED, $column) &&
+                    !C\contains_key($row, $column)
+                ) {
+                    $row[$column] = $timestamp;
+                }
+            }
+            if (
+                $updated is nonnull &&
+                C\contains($query::UPDATE_FIELDS, $updated) &&
+                !C\contains_key($query::ENCRYPTED, $updated) &&
+                !C\contains_key($changes, $updated) &&
+                C\contains_key($row, $updated)
+            ) {
+                return \Lara\Writes::upsertWithIncoming(
+                    $this->connection,
+                    $query::TABLE,
+                    $row,
+                    $changes,
+                    $updated,
+                );
+            }
+        }
+        return \Lara\Writes::insert(
+            $this->connection,
+            $query::TABLE,
+            vec[$row],
+            C\is_empty($changes) ? null : $changes,
+        );
+    }
+
     protected async function performInsert(): Awaitable<void> {
         throw new \LogicException('Model does not support instance inserts');
     }

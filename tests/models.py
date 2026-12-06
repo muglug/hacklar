@@ -215,6 +215,8 @@ class GeneratorTest(unittest.TestCase):
         self.assertIn("?NotesCreateAttributes $attributes = null", code["Notes.hack"])
         self.assertIn("function create(Lara\\Executor $db, NotesCreateAttributes $attributes)", code["Notes.hack"])
         self.assertIn("function insert(Lara\\Executor $db, NotesInsert $row)", code["Notes.hack"])
+        self.assertIn("function upsert(Lara\\Executor $db, NotesInsert $row, NotesUpdate $changes)", code["Notes.hack"])
+        self.assertIn("upsertWithTimestamps(NotesQuery::class, self::fields($row), $update)", code["Notes.hack"])
         config = self.snapshot.with_suffix(".json")
         config.write_text(json.dumps({"timestamps": {"updated_at": "revised_at"}}))
         code = models["render"](self.snapshot)

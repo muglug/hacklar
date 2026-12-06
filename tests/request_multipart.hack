@@ -59,6 +59,20 @@ function test_request_multipart(): void {
             ($withoutBlank['rows'] ?? null) === dict['kept' => 'typed value'],
         'Combined selection sees uploaded files while keyed input and filled use form data',
     );
+    $uploadSubset = dict[
+        'list' => dict[0 => $list],
+        'rows' => dict['blank' => $blank],
+    ];
+    invariant(
+        $request->array() === $request->input() &&
+            $request->collect() === $request->input() &&
+            $request->array('list.0') === dict[] &&
+            $request->collect('rows.blank') === dict[0 => '  '] &&
+            $request->array(vec['list.0', 'rows.blank', 'absent']) ===
+                $uploadSubset &&
+            $request->collect(vec['list.0', 'rows.blank']) === $uploadSubset,
+        'Selecting a list of keys can include uploads while direct projections use input',
+    );
     $validator = new Validator($request->all());
     $validator->field('list.0', vec[Validator::required()]);
     $validator->field('rows.kept', vec[Validator::required()]);

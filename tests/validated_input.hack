@@ -88,6 +88,25 @@ function project_declared_input(): void {
                 dict['nickname' => null],
         'Safe input helpers cannot expose an omitted sibling',
     );
+    invariant(
+        $safe->array() === $expected &&
+            $safe->collect() === $expected &&
+            $safe->array('rows') ===
+                dict[0 => dict['name' => 'one'], 1 => dict['name' => 'two']] &&
+            $safe->collect('map') === $expected['map'] &&
+            $safe->array('profile.name') === dict[0 => 'Ada'] &&
+            $safe->collect('profile.nickname') === dict[] &&
+            $safe->array('profile.admin') === dict[] &&
+            $safe->array(
+                vec['profile.nickname', 'profile.admin', 'enabled'],
+            ) ===
+                dict[
+                    'profile' => dict['nickname' => null],
+                    'enabled' => 'selected',
+                ] &&
+            $safe->collect(vec[]) === dict[],
+        'Array and collect expose only the validated data and retain nested selection',
+    );
     $merged = $safe->merge(dict['extra' => true, 'enabled' => 'overridden']);
     invariant(
         $merged->input('extra') === true &&

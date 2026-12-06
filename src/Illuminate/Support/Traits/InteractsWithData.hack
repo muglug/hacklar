@@ -1,6 +1,7 @@
 namespace Illuminate\Support\Traits;
 
 use namespace HH\Lib\{C, Legacy_FIXME, Math, Str, Vec};
+use type Illuminate\Contracts\Support\Arrayable;
 use type Lara\DataPath;
 
 case type DataKeys = arraykey | vec<arraykey>;
@@ -126,6 +127,54 @@ trait InteractsWithData {
                     : $default
             );
         return Math\minva(Math\maxva($number, $min), $max);
+    }
+
+    public function array(?DataKeys $key = null): dict<arraykey, mixed> {
+        return self::projectDataArray($this->dataForProjection($key));
+    }
+
+    public function collect(?DataKeys $key = null): dict<arraykey, mixed> {
+        $value = $this->dataForProjection($key);
+        if ($value is resource) {
+            throw new \InvalidArgumentException(
+                'Items cannot be represented by a scalar value.',
+            );
+        }
+        return self::projectDataArray($value);
+    }
+
+    private function dataForProjection(?DataKeys $key): mixed {
+        return $key is vec<_> ? $this->only($key) : $this->data($key);
+    }
+
+    private static function projectDataArray(
+        mixed $value,
+    ): dict<arraykey, mixed> {
+        if ($value is dict<_, _>) return $value;
+        if ($value is Arrayable<_, _>) return $value->toArray();
+        if ($value is KeyedTraversable<_, _>) {
+            $items = dict[];
+            foreach ($value as $key => $item) {
+                /* HAKANA_IGNORE[RedundantTypeComparison] Native Hack narrows erased iterable keys from mixed. */
+                if (!($key is arraykey)) {
+                    throw new \InvalidArgumentException(
+                        'A data projection requires integer or string keys',
+                    );
+                }
+                $items[$key] = $item;
+            }
+            return $items;
+        }
+        if ($value is Traversable<_>) return dict(vec($value));
+        if ($value is \JsonSerializable) $value = $value->jsonSerialize();
+
+        if ($value is dict<_, _> || $value is vec<_> || $value is keyset<_>)
+            return dict($value);
+        if (\is_object($value)) {
+            /* HAKANA_IGNORE[PHPStandardLibrary] Match PHP array-cast semantics for object properties. */
+            return dict(\HH\object_prop_array($value));
+        }
+        return $value is null ? dict[] : dict[0 => $value];
     }
 
     public function only(

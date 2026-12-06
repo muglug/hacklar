@@ -2,6 +2,7 @@ namespace Lara\Test;
 
 use namespace HH\Lib\{C, Ref, Str};
 use namespace Illuminate\Http\Client;
+use type Illuminate\Contracts\Support\Arrayable;
 use type Illuminate\Support\Fluent;
 
 <<__EntryPoint>>
@@ -113,6 +114,7 @@ async function http_client_parity_tests(): Awaitable<void> {
             'Disabling response exceptions does not suppress transport failures',
         );
     }
+    fluent_data_projections();
     await http_client_response_contract();
     verify_fluent_response();
     echo "HTTP client Laravel parity passed\n";
@@ -161,6 +163,81 @@ function verify_fluent_response(): void {
                 $fluent->toJson(),
         'Fluent JSON preserves list and empty-array serialization',
     );
+}
+
+final class DataProjectionArrayable
+    implements Arrayable<string, int>, \JsonSerializable {
+    public function toArray(): dict<string, int> {
+        return dict['typed' => 9];
+    }
+
+    public function jsonSerialize(): dict<string, int> {
+        return dict['json-only' => 17];
+    }
+}
+
+final class DataProjectionJson implements \JsonSerializable {
+    public function jsonSerialize(): vec<int> {
+        return vec[3, 4];
+    }
+}
+
+final class DataProjectionProperties {
+    public int $plain = 5;
+}
+
+function fluent_data_projections(): void {
+    $resource = \fopen('php://temp', 'w+b') as resource;
+    try {
+        $object = new DataProjectionProperties();
+        $data = Fluent::make(dict[
+            'typed' => new DataProjectionArrayable(),
+            'keyed' => new Map(dict[9 => null, 'raw' => vec[1, 2]]),
+            'json' => new DataProjectionJson(),
+            'object' => $object,
+            'nested' => dict['enabled' => false, 'nil' => null],
+            'handle' => $resource,
+        ]);
+        foreach (
+            dict[
+                'typed' => dict['typed' => 9],
+                'keyed' => dict[9 => null, 'raw' => vec[1, 2]],
+                'json' => dict[0 => 3, 1 => 4],
+                'object' => dict['plain' => $object->plain],
+                'nested.nil' => dict[],
+                'missing' => dict[],
+            ] as $key => $expected
+        ) {
+            invariant(
+                $data->array($key) === $expected &&
+                    $data->collect($key) === $expected,
+                'Fluent projects the data at %s into a native dict',
+                $key,
+            );
+        }
+        $keys = vec['nested.enabled', 'nested.nil', 'absent'];
+        invariant(
+            $data->array() === $data->all() &&
+                $data->collect() === $data->all() &&
+                $data->array($keys) ===
+                    dict['nested' => dict['enabled' => false, 'nil' => null]] &&
+                $data->collect($keys) === $data->only($keys) &&
+                $data->array('handle') === dict[0 => $resource],
+            'Key lists preserve nested selection and array wraps raw resources',
+        );
+        try {
+            $data->collect('handle');
+            invariant_violation('A resource cannot be collected');
+        } catch (\InvalidArgumentException $error) {
+            invariant(
+                $error->getMessage() ===
+                    'Items cannot be represented by a scalar value.',
+                'Collection projection rejects a raw resource',
+            );
+        }
+    } finally {
+        \fclose($resource);
+    }
 }
 
 async function http_client_response_contract(): Awaitable<void> {

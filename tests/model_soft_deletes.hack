@@ -44,6 +44,7 @@ async function model_soft_delete_tests(): Awaitable<void> {
         await model_soft_delete_bulk($db);
         await model_soft_delete_creation($db);
         await model_soft_delete_creation_savepoints($db);
+        await model_timestamped_upsert($db);
         echo "Eloquent soft deletion, restoration, and force deletion passed\n";
     } finally {
         Models\SoftDeleteRecord::setAllGlobalScopes($previousScopes);
@@ -486,4 +487,85 @@ async function model_savepoint_sibling_isolation(
         );
     }
     await $sibling;
+}
+
+async function model_timestamped_upsert(Lara\Executor $db): Awaitable<void> {
+    $row = shape('id' => 80, 'name' => 'Timestamped upsert');
+    $stamp = '2026-12-06 15:01:00';
+    $supplied = '2012-03-04 00:00:00';
+    $insert = await ObservedSoftDeleteRecord::upsert($db, $row, shape());
+    $record = await Models\SoftDeleteRecord::query($db)->findOrFail(80);
+    invariant(
+        $insert === 1 && $record->updated_at === $stamp,
+        'Upsert inserts omitted optional timestamps from the model clock',
+    );
+
+    $conflict = await ObservedSoftDeleteRecord::upsert(
+        $db,
+        shape('id' => 80, 'name' => 'Incoming data', 'updated_at' => $supplied),
+        shape('name' => 'Conflict data'),
+    );
+    $record = await Models\SoftDeleteRecord::query($db)->findOrFail(80);
+    invariant(
+        $conflict > 0 &&
+            $record->name === 'Conflict data' &&
+            $record->updated_at === $supplied,
+        'The conflict takes the incoming timestamp and applies the explicit assignments',
+    );
+
+    $implicit = await ObservedSoftDeleteRecord::upsert($db, $row, shape());
+    $record = await Models\SoftDeleteRecord::query($db)->findOrFail(80);
+    invariant(
+        $implicit > 0 &&
+            $record->name === 'Conflict data' &&
+            $record->updated_at === $stamp,
+        'An omitted conflict timestamp advances even with an empty changes shape',
+    );
+
+    $explicitNull = await ObservedSoftDeleteRecord::upsert(
+        $db,
+        shape('id' => 80, 'name' => 'Incoming data', 'updated_at' => $supplied),
+        shape('updated_at' => null),
+    );
+    $record = await Models\SoftDeleteRecord::query($db)->findOrFail(80);
+    invariant(
+        $explicitNull > 0 && $record->updated_at is null,
+        'An explicit conflict null overrides the incoming timestamp',
+    );
+
+    $withNull =
+        shape('id' => 81, 'name' => 'Explicit null', 'updated_at' => null);
+    $insertNull =
+        await ObservedSoftDeleteRecord::upsert($db, $withNull, shape());
+    $record = await Models\SoftDeleteRecord::query($db)->findOrFail(81);
+    invariant(
+        $insertNull === 1 && $record->updated_at is null,
+        'An explicit incoming null is also retained on insert',
+    );
+
+    await ObservedSoftDeleteRecord::upsert($db, $row, shape());
+    await ObservedSoftDeleteRecord::withoutTimestamps(async () ==> {
+        await ObservedSoftDeleteRecord::upsert(
+            $db,
+            shape(
+                'id' => 80,
+                'name' => 'Incoming data',
+                'updated_at' => $supplied,
+            ),
+            shape('name' => 'Suppressed conflict'),
+        );
+        await ObservedSoftDeleteRecord::upsert(
+            $db,
+            shape('id' => 82, 'name' => 'Suppressed insert'),
+            shape(),
+        );
+    });
+    $record = await Models\SoftDeleteRecord::query($db)->findOrFail(80);
+    $suppressed = await Models\SoftDeleteRecord::query($db)->findOrFail(82);
+    invariant(
+        $record->name === 'Suppressed conflict' &&
+            $record->updated_at === $stamp &&
+            $suppressed->updated_at is null,
+        'Suppression leaves both the existing timestamp and nullable insert default intact',
+    );
 }

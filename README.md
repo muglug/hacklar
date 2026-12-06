@@ -109,7 +109,7 @@ Put one CREATE TABLE snapshot in each `database/schema/<table>.sql` file. A same
 
 Generated models use their schema write fields as the default mass-assignment allowlist. Set `fillable` to replace the allowlist, or configure `guarded` to start with an empty allowlist and deny selected columns. Constructors, `create`, `fill`, and instance `update` apply those rules. Direct property assignments and typed `setAttribute` calls bypass mass-assignment restrictions. Enable `preventSilentlyDiscardingAttributes` to receive an exception when a model discards input.
 
-Model inserts fill omitted `created_at` and `updated_at` string columns when the schema defines them. On an attached model, `save()` replaces the update timestamp with the current time and preserves the stored creation timestamp. A partial `update()` can explicitly supply the update timestamp. Set `timestamps` to `false` to disable automatic writes or map `created_at` and `updated_at` to custom columns. Raw inserts retain the SQL schema's required fields. Bulk query updates fill the configured update timestamp when the column is writable and the update omits it. Explicit values, including null on nullable columns, take precedence.
+Model inserts fill omitted `created_at` and `updated_at` string columns when the schema defines them. On an attached model, `save()` replaces the update timestamp with the current time and preserves the stored creation timestamp. A partial `update()` can explicitly supply the update timestamp. Set `timestamps` to `false` to disable automatic writes or map `created_at` and `updated_at` to custom columns. Raw inserts retain the SQL schema's required fields. Bulk query updates fill the configured update timestamp when the column is writable and the update omits it. Explicit values, including null on nullable columns, take precedence. For timestamp-configured models, `upsert()` fills omitted optional insert timestamps. On conflict, the incoming update timestamp is used unless the changes shape supplies one. Insert fields with no default and a non-null schema type are required in the upsert input.
 
 ```sh
 bin/models
@@ -182,7 +182,7 @@ Form requests support JSON and URL-encoded or multipart form fields through `Req
 
 Set a form request's `$redirect` and `$errorBag` for browser error feedback. The handler redirects and flashes the named errors through the active session middleware. JSON validation failures default to HTTP 422. `ValidationException::withMessages()` builds a failure from field messages and accepts a custom status.
 
-Requests and `Fluent` expose `boolean()`, `integer()`, `float()` and `clamp()` for dotted input paths. The scalar accessors accept typed defaults. Pass `true` as the third argument for strict validation. `clamp()` applies its bounds to the numeric input or fallback.
+Requests, `Fluent`, and `ValidatedInput` expose `boolean()`, `integer()`, `float()` and `clamp()` for dotted input paths. The scalar accessors accept typed defaults. Pass `true` as the third argument for strict validation. `clamp()` applies its bounds to the numeric input or fallback. `array()` and `collect()` return native Hack dicts for the input, a dotted path, or a vector of field paths.
 
 Use `Request::merge()` to normalize input with dotted paths, `mergeIfMissing()` to fill absent values, and `replace()` to replace the active input source. JSON normalization updates the decoded input while preserving the raw request body.
 

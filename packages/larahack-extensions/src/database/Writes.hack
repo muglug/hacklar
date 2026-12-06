@@ -30,11 +30,32 @@ abstract final class Writes {
         return \Lara\Sql::join($parts, \Lara\Sql::raw(', '));
     }
 
-    public static async function insert(
+    public static function insert(
         \Lara\Executor $db,
         string $table,
         vec<dict<string, \Lara\Scalar>> $rows,
         ?dict<string, \Lara\Scalar> $onConflict = null,
+    ): Awaitable<int> {
+        return self::insertRows($db, $table, $rows, $onConflict, null);
+    }
+
+    public static function upsertWithIncoming(
+        \Lara\Executor $db,
+        string $table,
+        dict<string, \Lara\Scalar> $row,
+        dict<string, \Lara\Scalar> $changes,
+        string $incomingColumn,
+    ): Awaitable<int> {
+        return
+            self::insertRows($db, $table, vec[$row], $changes, $incomingColumn);
+    }
+
+    private static async function insertRows(
+        \Lara\Executor $db,
+        string $table,
+        vec<dict<string, \Lara\Scalar>> $rows,
+        ?dict<string, \Lara\Scalar> $onConflict,
+        ?string $incomingColumn,
     ): Awaitable<int> {
         if (C\is_empty($rows)) return 0;
         $first = $rows[0];
@@ -85,9 +106,30 @@ abstract final class Writes {
                     ? \Lara\Sql::raw(' ON CONFLICT DO UPDATE SET ')
                     : \Lara\Sql::raw(' ON DUPLICATE KEY UPDATE '),
             )
-                ->then(self::assignments($onConflict));
+                ->then(self::conflictAssignments(
+                    $db->dialect(),
+                    $onConflict,
+                    $incomingColumn,
+                ));
         }
         $result = await $db->execute($sql);
         return $result['affected'];
+    }
+
+    private static function conflictAssignments(
+        \Lara\Dialect $dialect,
+        dict<string, \Lara\Scalar> $changes,
+        ?string $incomingColumn,
+    ): \Lara\Sql {
+        if ($incomingColumn is null) return self::assignments($changes);
+        $column = \Lara\Sql::identifier($incomingColumn);
+        $value = $dialect === \Lara\Dialect::SQLITE
+            ? \Lara\Sql::raw('excluded.')->then($column)
+            : \Lara\Sql::raw('VALUES')->then($column->parens());
+        $incoming = $column->then(\Lara\Sql::raw(' = '))->then($value);
+        return C\is_empty($changes)
+            ? $incoming
+            : self::assignments($changes)->then(\Lara\Sql::raw(', '))
+                ->then($incoming);
     }
 }

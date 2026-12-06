@@ -272,6 +272,24 @@ function request_keyed_data(): void {
             !$request->anyFilled(vec[]),
         'Booleans, zero and empty arrays count as filled',
     );
+    invariant(
+        $request->array() === $request->input() &&
+            $request->collect() === $request->input() &&
+            $request->array('rows.*.name') ===
+                dict[0 => 'Ada', 1 => null, 2 => null] &&
+            $request->collect('count') === dict[0 => 0] &&
+            $request->array('false') === dict[0 => false] &&
+            $request->array('rows.1.name') === dict[] &&
+            $request->collect(5) === dict[0 => 'numeric'] &&
+            $request->array(vec[]) === dict[] &&
+            $request->collect(vec['rows.1.name', 'query.page', 'absent', 5]) ===
+                dict[
+                    'rows' => dict[1 => dict['name' => null]],
+                    'query' => dict['page' => '2'],
+                    5 => 'numeric',
+                ],
+        'Array and collect project keyed input and use only for lists of keys',
+    );
     $only = $request->only(
         'rows.1.name',
         'rows.*.name',

@@ -694,9 +694,12 @@ def render(path):
              "    $values = vec[];", "    foreach ($rows as $row) $values[] = self::fields($row);",
              f"    return Lara\\Writes::insert($db, {cls}Query::TABLE, $values);", "  }")
         if update:
-            emit("", f"  public static function upsert(Lara\\Executor $db, {cls}Insert $row, {cls}Update $changes): Awaitable<int> {{",
+            upsert = (f"return (new static($db))->upsertWithTimestamps({cls}Query::class, self::fields($row), $update);"
+                      if timestamps else f"return Lara\\Writes::insert($db, {cls}Query::TABLE, vec[self::fields($row)], $update);")
+            emit("", *(["  <<__NeedsConcrete>>"] if timestamps else []),
+                 f"  public static function upsert(Lara\\Executor $db, {cls}Insert $row, {cls}Update $changes): Awaitable<int> {{",
                  f"    $update = {encode('changes', cls+'Query::UPDATE_FIELDS')};",
-                 f"    return Lara\\Writes::insert($db, {cls}Query::TABLE, vec[self::fields($row)], $update);", "  }")
+                 f"    {upsert}", "  }")
     for method, (kind, key, targets) in morphs.items():
         family, name = cls + camel(method), camel(method)
         nullable = columns[key].startswith("?")

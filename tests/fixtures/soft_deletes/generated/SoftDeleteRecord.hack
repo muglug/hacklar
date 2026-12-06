@@ -491,6 +491,7 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
         return Lara\Writes::insert($db, SoftDeleteRecordQuery::TABLE, $values);
     }
 
+    <<__NeedsConcrete>>
     public static function upsert(
         Lara\Executor $db,
         SoftDeleteRecordInsert $row,
@@ -500,10 +501,9 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
             Shapes::toDict($changes),
             SoftDeleteRecordQuery::UPDATE_FIELDS,
         );
-        return Lara\Writes::insert(
-            $db,
-            SoftDeleteRecordQuery::TABLE,
-            vec[self::fields($row)],
+        return (new static($db))->upsertWithTimestamps(
+            SoftDeleteRecordQuery::class,
+            self::fields($row),
             $update,
         );
     }
