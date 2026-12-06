@@ -4,6 +4,7 @@ use namespace HH\Lib\{C, Str, Vec};
 use type HH\Lib\Ref;
 use type Illuminate\Foundation\Application;
 use type Illuminate\Http\{Request, Response};
+use type Illuminate\Queue\WorkerStopReason;
 use type Illuminate\Routing\{PendingResourceRegistration, Router};
 use type Hacklar\{Method, Middleware, MiddlewareReference};
 
@@ -253,6 +254,225 @@ function pending_resource_rollbacks(): void {
         $router->getRoutes() === Vec\concat($index, $fresh),
         'A rolled-back pending object can register fresh routes',
     );
+}
+
+async function shallow_resource_routes(): Awaitable<void> {
+    $app = Application::configure()->withRouting(($router, $_services) ==> {
+        $router->group(
+            '/v6/{region}',
+            'v6.',
+            vec[singleton_stack_marker('S')],
+            $group ==> {
+                $routes = $group->pendingResource(
+                    'admin/owners.projects.tasks',
+                    null,
+                    shape(
+                        'index' => resource_route_action('index', 'project'),
+                        'create' => resource_route_action('create', 'owner'),
+                        'store' => resource_route_action('store', 'project'),
+                        'show' => resource_route_action('show', 'task_id'),
+                        'edit' => resource_route_action('edit', 'task_id'),
+                        'update' => resource_route_action('update', 'task_id'),
+                        'destroy' =>
+                            resource_route_action('destroy', 'task_id'),
+                    ),
+                )
+                    ->parameters(dict[
+                        'owners' => 'owner',
+                        'projects' => 'project',
+                        'tasks' => 'task-id',
+                    ])
+                    ->name('update', 'tasks.change')
+                    ->where(dict[
+                        'owner' => $owner ==> $owner === 'team',
+                        'task_id' => $task ==> $task === '123',
+                    ])
+                    ->shallow()
+                    ->register();
+                $collection =
+                    '/v6/{region}/admin/owners/{owner}/projects/{project}/tasks';
+                $member = '/v6/{region}/admin/tasks/{task_id}';
+                invariant(
+                    Vec\map($routes, $route ==> $route->uri()) ===
+                        vec[
+                            $collection,
+                            $collection.'/create',
+                            $collection,
+                            $member,
+                            $member.'/edit',
+                            $member,
+                            $member,
+                        ] &&
+                        Vec\map($routes, $route ==> $route->getName()) ===
+                            vec[
+                                'v6.owners.projects.tasks.index',
+                                'v6.owners.projects.tasks.create',
+                                'v6.owners.projects.tasks.store',
+                                'v6.tasks.show',
+                                'v6.tasks.edit',
+                                'v6.tasks.change',
+                                'v6.tasks.destroy',
+                            ] &&
+                        $group->url(
+                            'v6.tasks.change',
+                            dict['region' => 'north', 'task_id' => '123'],
+                        ) ===
+                            '/v6/north/admin/tasks/123',
+                    'Shallow member routes retain the group and slash prefixes and member-specific route names',
+                );
+            },
+        );
+        $deep = $router->pendingApiResource('owners.notes', null, shape(
+            'show' => resource_route_action('deep show'),
+        ))
+            ->parameter('owners', 'owner')
+            ->shallow()
+            ->shallow(false)
+            ->only('show')
+            ->register();
+        $shallow = $router->resource(
+            'owners.events',
+            null,
+            shape(
+                'show' => resource_route_action('immediate show'),
+            ),
+            shape(
+                'parameters' => dict['owners' => 'owner'],
+                'only' => vec['show'],
+                'shallow' => true,
+            ),
+        );
+        invariant(
+            $deep[0]->uri() === '/owners/{owner}/notes/{id}' &&
+                $deep[0]->getName() === 'owners.notes.show' &&
+                $shallow[0]->uri() === '/events/{id}' &&
+                $shallow[0]->getName() === 'events.show',
+            'Shallow routing is opt-in for immediate and pending resources',
+        );
+    })
+        ->create();
+
+    $base = '/v6/north/admin/owners/team/projects/blue/tasks';
+    $item = '/v6/north/admin/tasks/123';
+    foreach (
+        vec[
+            tuple('GET', $base, 200, 'index:blue', 'S'),
+            tuple('GET', $base.'/create', 200, 'create:team', 'S'),
+            tuple('POST', $base, 200, 'store:blue', 'S'),
+            tuple('GET', $base.'/123', 404, null, ''),
+            tuple(
+                'GET',
+                '/v6/north/admin/owners/other/projects/blue/tasks',
+                404,
+                null,
+                '',
+            ),
+            tuple('GET', $item, 200, 'show:123', 'S'),
+            tuple('GET', $item.'/edit', 200, 'edit:123', 'S'),
+            tuple('PUT', $item, 200, 'update:123', 'S'),
+            tuple('PATCH', $item, 200, 'update:123', 'S'),
+            tuple('DELETE', $item, 200, 'destroy:123', 'S'),
+            tuple('GET', '/v6/north/admin/tasks/other', 404, null, ''),
+            tuple('GET', '/owners/team/notes/4', 200, 'deep show:4', ''),
+            tuple('GET', '/events/4', 200, 'immediate show:4', ''),
+        ] as list($method, $uri, $status, $body, $stack)
+    ) {
+        $reply = await $app->handle(new Request($method, $uri));
+        invariant(
+            $reply->status === $status &&
+                ($body is null || $reply->body === $body) &&
+                ($reply->headers['X-Singleton-Stack'] ?? '') === $stack,
+            '%s %s selects the expected shallow or nested route',
+            $method,
+            $uri,
+        );
+    }
+}
+
+async function resource_route_constraints(): Awaitable<void> {
+    $app = Application::configure()->withRouting(($router, $_services) ==> {
+        $render = resource_route_action('constrained');
+        $range = $router->get('/range/{region}/{year}/{month}/{tag}', $render)
+            ->whereAlpha('region')
+            ->whereNumber(vec['year', 'month'])
+            ->whereAlphaNumeric('tag');
+        $choices = $router->get('/choices/{code}', $render)
+            ->whereIn(
+                'code',
+                vec[WorkerStopReason::TimedOut, 'a.b', 'zero|one', 7],
+            );
+        $ids = $router->get('/ids/{uuid}/{ulid}', $render)
+            ->whereUuid('uuid')
+            ->whereUlid('ulid');
+        $router->named(Method::GET, 'override', '/override/{code}', $render)
+            ->whereAlpha('code');
+        $router->where('override', 'code', $code ==> $code === '7');
+        $router
+            ->fallback(resource_route_action('fallback', 'fallbackPlaceholder'))
+            ->whereIn('fallbackPlaceholder', vec['allowed/path']);
+        $events = $router
+            ->pendingApiResource('events', null, shape('show' => $render))
+            ->only('show')
+            ->whereNumber('id')
+            ->register();
+        $profile = $router->pendingSingleton(
+            'teams.projects.profile',
+            null,
+            shape('show' => $render),
+        )
+            ->only('show')
+            ->parameters(dict['teams' => 'team', 'projects' => 'project'])
+            ->whereAlpha('team')
+            ->whereNumber('project')
+            ->register();
+        invariant(
+            C\count($range->wheres) === 4 &&
+                C\count($choices->wheres) === 1 &&
+                C\count($ids->wheres) === 2 &&
+                C\contains_key($events[0]->wheres, 'id') &&
+                C\contains_key($profile[0]->wheres, 'project') &&
+                !C\contains_key($profile[0]->wheres, 'team'),
+            'Route helper calls add constraints and pending calls replace the current map',
+        );
+    })
+        ->create();
+
+    $uuid = '550E8400-e29b-41d4-a716-446655440000';
+    $ulid = '01arz3ndektsv4rrffq69g5fav';
+    foreach (
+        dict[
+            '/range/north/2026/06/a8' => 200,
+            '/range/north2/2026/06/a8' => 404,
+            '/range/north/2026/+6/a8' => 404,
+            '/range/north/2026/06/a-8' => 404,
+            '/choices/timed_out' => 200,
+            '/choices/a.b' => 200,
+            '/choices/axb' => 404,
+            '/choices/zero%7Cone' => 200,
+            '/choices/zero' => 404,
+            '/choices/7' => 200,
+            '/choices/07' => 404,
+            '/ids/'.$uuid.'/'.$ulid => 200,
+            '/ids/invalid/'.$ulid => 404,
+            '/ids/'.$uuid.'/81arz3ndektsv4rrffq69g5fav' => 404,
+            '/ids/'.$uuid.'/01arz3ndektsv4rrffq69g5fai' => 404,
+            '/override/7' => 200,
+            '/override/abc' => 404,
+            '/allowed/path' => 200,
+            '/other/path' => 404,
+            '/events/123' => 200,
+            '/events/later' => 404,
+            '/teams/7/projects/123/profile' => 200,
+            '/teams/7/projects/later/profile' => 404,
+        ] as $uri => $status
+    ) {
+        $response = await $app->handle(new Request('GET', $uri));
+        invariant(
+            $response->status === $status,
+            'Constraint result for %s',
+            $uri,
+        );
+    }
 }
 
 async function singleton_resource_routes(): Awaitable<void> {
@@ -908,5 +1128,7 @@ async function resource_route_tests(): Awaitable<void> {
     await inferred_collection_resource_routes();
     await pending_resource_routes();
     pending_resource_rollbacks();
+    await shallow_resource_routes();
+    await resource_route_constraints();
     echo "Typed resource and singleton routes passed\n";
 }

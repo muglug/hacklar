@@ -3,7 +3,6 @@ namespace Illuminate\Routing;
 use namespace HH\Lib\Vec;
 
 case type ResourceActionList = string | vec<string>;
-type ResourceConstraints = dict<string, (function(string): bool)>;
 type RegisterPendingResource = (function(
     ResourceOptions,
     (function(): void),
@@ -11,6 +10,8 @@ type RegisterPendingResource = (function(
 
 <<__Sealed(PendingSingletonResourceRegistration::class)>>
 class PendingResourceRegistration {
+    use CreatesRegularExpressionRouteConstraints;
+
     private ?vec<Route> $registered = null;
 
     public function __construct(
@@ -104,8 +105,14 @@ class PendingResourceRegistration {
         return $this;
     }
 
+    <<__Override>>
     public function where(ResourceConstraints $wheres): this {
         $this->options['wheres'] = $wheres;
+        return $this;
+    }
+
+    public function shallow(bool $shallow = true): this {
+        $this->options['shallow'] = $shallow;
         return $this;
     }
 

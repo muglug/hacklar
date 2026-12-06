@@ -1,6 +1,6 @@
 namespace Illuminate\Routing;
 
-use namespace HH\Lib\{C, Regex, Str, Vec};
+use namespace HH\Lib\{C, Dict, Regex, Str, Vec};
 use type HH\Lib\Ref;
 use type Illuminate\Pipeline\Pipeline;
 use type Illuminate\Validation\ValidationException;
@@ -569,6 +569,21 @@ final class Router {
         return $r;
     }
 
+    private function satisfiesConstraints(
+        Route $route,
+        dict<string, string> $parameters,
+    ): bool {
+        $rules = Dict\merge(
+            $route->wheres,
+            $this->constraints[$route->getName() ?? ''] ?? dict[],
+        );
+        foreach ($rules as $key => $allows) {
+            $value = $parameters[$key] ?? null;
+            if ($value is nonnull && !$allows($value)) return false;
+        }
+        return true;
+    }
+
     public async function dispatch(
         \Illuminate\Http\Request $request,
         ?ValidationRedirectRenderer $renderValidationRedirect = null,
@@ -580,19 +595,10 @@ final class Router {
             $route = $entry['route'];
             $method = $entry['method'];
             $parameters = self::matchPath($route->uri(), $request->path);
-            if ($parameters is null) continue;
-            $matches = true;
-            foreach (
-                $this->constraints[$route->getName() ?? ''] ?? dict[] as
-                    $key => $allows
-            ) {
-                $value = $parameters[$key] ?? null;
-                if ($value is nonnull && !$allows($value)) {
-                    $matches = false;
-                    break;
-                }
-            }
-            if (!$matches) continue;
+            if (
+                $parameters is null ||
+                !$this->satisfiesConstraints($route, $parameters)
+            ) continue;
             $allowed[] = $method;
             if ($method !== $request->method) continue;
             $bound = (clone $route)->bind($parameters);
@@ -615,15 +621,18 @@ final class Router {
             $fallback is nonnull &&
             C\contains(keyset['GET', 'HEAD'], $request->method)
         ) {
-            $bound = (clone $fallback)->bind(dict[
+            $parameters = dict[
                 'fallbackPlaceholder' =>
                     \rawurldecode(Str\strip_prefix($request->path, '/')),
-            ]);
-            return await $this->runRouteWithinStack(
-                $bound,
-                $request->setRouteResolver(() ==> $bound),
-                $renderValidationRedirect,
-            );
+            ];
+            if ($this->satisfiesConstraints($fallback, $parameters)) {
+                $bound = (clone $fallback)->bind($parameters);
+                return await $this->runRouteWithinStack(
+                    $bound,
+                    $request->setRouteResolver(() ==> $bound),
+                    $renderValidationRedirect,
+                );
+            }
         }
         if (!C\is_empty($allowed))
             return self::methodError($request->method, vec($allowed));

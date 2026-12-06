@@ -388,6 +388,10 @@ Use `singleton()` for a named resource with one instance per URL. It registers s
 
 Use `pendingResource()`, `pendingApiResource()`, `pendingSingleton()`, or `pendingApiSingleton()` to configure routes before publishing them. Chain action selection, route names, parameter names, middleware, exclusions, and `where()` predicates, then call `register()` to receive the routes. Pending registration retains the group where it was created. Repeated calls return the same routes, and a failed route load can be retried.
 
+For an inferred nested collection resource, `shallow()` keeps collection actions beneath the parent and moves show, edit, update, and destroy to the leaf resource path. The enclosing group and slash prefixes still apply. For example, `teams.members` can keep `teams.members.index` and expose `members.show` at `/members/{id}`. Set `shallow` to `true` in the immediate registration options for the same behavior.
+
+Routes and pending registrations offer `whereAlpha()`, `whereAlphaNumeric()`, `whereNumber()`, `whereUuid()`, `whereUlid()`, and `whereIn()`. `whereIn()` checks the supplied scalar or enum values literally. Use `where()` with typed predicates for other checks.
+
 Subscribe through the console application's `events()` dispatcher to receive `CommandStarting` and `CommandFinished` for registered commands. Both carry the command name, original arguments and configured output. Completion reports the exit status after deferred output drains.
 
 Register interval and calendar jobs with `SchedulePlan::every` and `SchedulePlan::cron`. A five-field expression accepts lists, ranges, steps, and weekday and month names. Supply an IANA time zone and an optional predicate. Run `schedule:list` to inspect the plan and `schedule:run` to run due tasks. Register foreground callbacks with `call`, console commands with `command`, and external argument vectors with `program`. They run in registration order and accept an interval in seconds or a cron expression. Set `overlap_ttl` to a lease longer than the maximum task duration.

@@ -123,6 +123,10 @@
       "hack": "src/Illuminate/Routing/ResourceRegistrar.hack",
       "php": "src/Illuminate/Routing/ResourceRegistrar.php"
     },
+    "Illuminate\\Routing\\CreatesRegularExpressionRouteConstraints": {
+      "hack": "src/Illuminate/Routing/CreatesRegularExpressionRouteConstraints.hack",
+      "php": "src/Illuminate/Routing/CreatesRegularExpressionRouteConstraints.php"
+    },
     "Illuminate\\Routing\\PendingResourceRegistration": {
       "hack": "src/Illuminate/Routing/PendingResourceRegistration.hack",
       "php": "src/Illuminate/Routing/PendingResourceRegistration.php"

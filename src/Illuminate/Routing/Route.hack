@@ -1,13 +1,16 @@
 namespace Illuminate\Routing;
 
-use namespace HH\Lib\{C, Vec};
+use namespace HH\Lib\{C, Dict, Vec};
 use type \Illuminate\Http\{Request, Response};
 
 final class Route {
+    use CreatesRegularExpressionRouteConstraints;
+
     private ?dict<string, mixed> $parameters = null;
     private ?dict<string, string> $originalParameters = null;
     private vec<RouteMiddleware> $excludedMiddleware = vec[];
     public bool $isFallback = false;
+    public ResourceConstraints $wheres = dict[];
 
     public function __construct(
         private vec<\Hacklar\Method> $methods,
@@ -61,6 +64,12 @@ final class Route {
 
     public function excludedMiddleware(): vec<RouteMiddleware> {
         return $this->excludedMiddleware;
+    }
+
+    <<__Override>>
+    public function where(ResourceConstraints $wheres): this {
+        $this->wheres = Dict\merge($this->wheres, $wheres);
+        return $this;
     }
 
     public function fallback(): this {

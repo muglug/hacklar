@@ -26,6 +26,7 @@ type ResourceOptions = shape(
     ?'excluded_middleware' => vec<RouteMiddleware>,
     ?'excluded_middleware_for' => dict<string, vec<RouteMiddleware>>,
     ?'wheres' => ResourceConstraints,
+    ?'shallow' => bool,
     ?'creatable' => bool,
     ?'destroyable' => bool,
 );
@@ -39,11 +40,19 @@ final class ResourceRegistrar {
         ResourceActions $actions,
         ResourceOptions $options = shape(),
     ): vec<Route> {
+        $shallow = $options['shallow'] ?? false;
+        invariant(
+            !$shallow || $path is null,
+            'Shallow resource routes require an inferred path',
+        );
         $parameters = $options['parameters'] ?? dict[];
-        list($name, $base) = $this->resourceLocation($name, $path, $parameters);
+        list($name, $base, $prefix) =
+            $this->resourceLocation($name, $path, $parameters);
         $collection = $base === '' ? '/' : $base;
         $parameter = $this->getResourceWildcard($name, $parameters);
-        $item = $base.'/{'.$parameter.'}';
+        $memberName = $this->getShallowName($name, $options);
+        $memberBase = $memberName === $name ? $base : $prefix.'/'.$memberName;
+        $item = $memberBase.'/{'.$parameter.'}';
 
         $definitions = vec[
             tuple(
@@ -89,6 +98,7 @@ final class ResourceRegistrar {
             $definitions,
             $options,
             $path is null,
+            $memberName,
         );
     }
 
@@ -98,7 +108,11 @@ final class ResourceRegistrar {
         ResourceActions $actions,
         ResourceOptions $options = shape(),
     ): vec<Route> {
-        list($name, $base) = $this->resourceLocation(
+        invariant(
+            !($options['shallow'] ?? false),
+            'Shallow routing applies to collection resources',
+        );
+        list($name, $base, $_prefix) = $this->resourceLocation(
             $name,
             $path,
             $options['parameters'] ?? dict[],
@@ -155,12 +169,14 @@ final class ResourceRegistrar {
         string $name,
         ?string $path,
         dict<string, string> $parameters,
-    ): (string, string) {
-        if ($path is nonnull) return tuple($name, self::basePath($name, $path));
+    ): (string, string, string) {
+        if ($path is nonnull)
+            return tuple($name, self::basePath($name, $path), '');
 
         list($resource, $prefix) = $this->getResourcePrefix($name);
+        $prefix = $prefix === '' ? '' : '/'.$prefix;
         $uri = $this->getResourceUri($resource, $parameters);
-        return tuple($resource, '/'.($prefix === '' ? '' : $prefix.'/').$uri);
+        return tuple($resource, $prefix.'/'.$uri, $prefix);
     }
 
     protected function getResourcePrefix(string $name): (string, string) {
@@ -226,6 +242,7 @@ final class ResourceRegistrar {
         vec<(string, vec<Method>, string, ?\Hacklar\Handler)> $definitions,
         ResourceOptions $options,
         bool $inferred = false,
+        ?string $memberName = null,
     ): vec<Route> {
         $only = $options['only'] ?? null;
         $except = $options['except'] ?? vec[];
@@ -252,9 +269,13 @@ final class ResourceRegistrar {
                     $uri,
                 );
             }
+            $resource = $memberName is nonnull &&
+                C\contains(keyset['show', 'edit', 'update', 'destroy'], $method)
+                ? $memberName
+                : $name;
             $selected[] = tuple(
                 $method,
-                $this->getResourceRouteName($name, $method, $options),
+                $this->getResourceRouteName($resource, $method, $options),
                 $verbs,
                 $uri,
                 $action,
@@ -269,7 +290,8 @@ final class ResourceRegistrar {
                 $options['middleware'] ??
                 vec[];
             $route = $this->router
-                ->named($verbs, $routeName, $uri, $action, $middleware);
+                ->named($verbs, $routeName, $uri, $action, $middleware)
+                ->where($options['wheres'] ?? dict[]);
             $excluded = Vec\concat(
                 $options['excluded_middleware'] ?? vec[],
                 $options['excluded_middleware_for'][$method] ?? vec[],
@@ -278,19 +300,6 @@ final class ResourceRegistrar {
                 $route = $route->withoutMiddleware(
                     Router::uniqueMiddleware($excluded),
                 );
-            foreach ($options['wheres'] ?? dict[] as $parameter => $allows) {
-                $segments = Str\split($route->uri(), '/');
-                if (
-                    C\contains($segments, '{'.$parameter.'}') ||
-                    C\contains($segments, '{'.$parameter.'?}') ||
-                    C\contains($segments, '{'.$parameter.'...}')
-                )
-                    $this->router->where(
-                        $route->getName() as nonnull,
-                        $parameter,
-                        $allows,
-                    );
-            }
             $routes[] = $route;
         }
         return $routes;
@@ -308,6 +317,15 @@ final class ResourceRegistrar {
             $parameter,
         );
         return $parameter;
+    }
+
+    protected function getShallowName(
+        string $name,
+        ResourceOptions $options,
+    ): string {
+        return ($options['shallow'] ?? false)
+            ? C\lastx(Str\split($name, '.'))
+            : $name;
     }
 
     private function getResourceRouteName(
