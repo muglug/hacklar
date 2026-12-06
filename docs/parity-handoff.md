@@ -2,7 +2,9 @@
 
 The user wants continued PHP Laravel behavioral parity, with canonical file, folder, class and method names so comparisons are auditable. Commit and push tested checkpoints. Do not interpret a green regression suite or a clean naming check as completed parity.
 
-Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, XHP views, typed model attributes, and whole-row `save()` for existing models. Respect Hack/HHVM types and asynchronous I/O. Components without a PHP counterpart belong in `packages/larahack-extensions`.
+Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, XHP views, typed model attributes, and whole-row `save()` for existing models. Respect Hack/HHVM types and asynchronous I/O. Components without a PHP counterpart belong in `packages/hacklar-extensions`.
+
+Hacklar’s public Hack API uses the `Lara` namespace. Existing installations continue to use their database, Redis, storage, cookie, and queue identifiers, which are needed to read their persisted state.
 
 ## Completed checkpoints
 
@@ -130,7 +132,7 @@ bin/laravel-parity --refresh-upstream /path/to/pinned/framework
 bin/laravel-parity --write-baseline
 ```
 
-The snapshot refresh verifies the upstream checkout revision. A connector-materialized checkout can instead supply `--source-index` with the pinned revision and official Git blob hashes. Local intermediate copies used for this checkpoint were in `/tmp/larahack-php-upstream` and `/tmp/larahack-upstream-index.json`; they are reproducible and are not required for normal audits.
+The snapshot refresh verifies the upstream checkout revision. A connector-materialized checkout can instead supply `--source-index` with the pinned revision and official Git blob hashes. Normal audits use the checked-in snapshot and run offline.
 
 Type normalization recognizes some Hack container/async/callable idioms. It is deliberately coarse and does not prove callback semantics, container element compatibility, dynamic macros or behavior. Continue adding source-level and runtime comparisons instead of baselining away regressions.
 

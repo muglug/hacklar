@@ -9,7 +9,7 @@ function frontendInertia(): Lara\Inertia {
         setting('INERTIA_DEV', '0') === '1',
         setting('INERTIA_SSR', '0') === '1' ? new Lara\CurlClient() : null,
         setting('INERTIA_SSR_URL', 'http://127.0.0.1:13714/render'),
-        dict['appName' => setting('APP_NAME', 'LaraHack')],
+        dict['appName' => setting('APP_NAME', 'Hacklar')],
         shape(
             'encrypt_history' => true,
             'asset_origin' => setting('VITE_DEV_ORIGIN', ''),

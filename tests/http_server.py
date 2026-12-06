@@ -125,6 +125,7 @@ exercise_multipart_input()
 
 with tempfile.TemporaryDirectory() as directory:
     env = dict(os.environ, DB_CONNECTION="sqlite", DB_DATABASE=directory + "/app.sqlite")
+    env.pop("APP_NAME", None)
     env["EXAMPLE_PASSWORD_HASH"] = "$2y$04$aMyXIlpYcHDg5hNza2e8duK7jkWKHWiJ7vOovLFLT2/gfo.nYERCO"
     mailbox = Path(directory) / 'mail'
     mailbox.mkdir(mode=0o700)
@@ -653,6 +654,10 @@ with tempfile.TemporaryDirectory() as directory:
                 assert head.status == 200 and head.read() == b""
             with urlopen(Request(f"http://127.0.0.1:{port}/up", method="OPTIONS")) as allowed:
                 assert {"HEAD", "GET"} <= set(allowed.headers["Allow"].split(", "))
+            with urlopen(f"http://127.0.0.1:{port}/") as response:
+                html = response.read()
+                assert b"<title>Hacklar</title>" in html and b"<h1>Hacklar</h1>" in html
+                assert b'property="og:title" content="Hacklar"' in html
             with urlopen(f"http://127.0.0.1:{port}/?title=%3Ctest%3E") as response:
                 assert b"<h1>&lt;test&gt;</h1>" in response.read()
             assert request("/me")[0] == 401
@@ -970,6 +975,7 @@ with tempfile.TemporaryDirectory() as directory:
             with urlopen(Request(base + "/app/users/1", headers=visit)) as response:
                 page = json.load(response)
                 assert page["props"]["name"] == "Ada" and page["component"] == "Profile"
+                assert page["props"]["appName"] == "Hacklar"
                 assert response.headers["X-Inertia"] == "true" and response.headers["Vary"] == "X-Inertia"
             partial = {**visit, "X-Inertia-Partial-Component": "Profile", "X-Inertia-Partial-Data": "name"}
             with urlopen(Request(base + "/app/users/1", headers=partial)) as response:

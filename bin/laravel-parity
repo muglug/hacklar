@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def inspect(root, manifest, snapshot):
     failures, report, findings = [], [], []
     symbols, mapped = {}, set()
-    for folder in [root / "src", root / "packages/larahack-extensions/src"]:
+    for folder in [root / "src", root / "packages/hacklar-extensions/src"]:
         for path in sorted(folder.rglob("*.hack")):
             try:
                 symbols.update(parse(path.read_text(), str(path.relative_to(root))))

@@ -37,12 +37,12 @@ jobs:
       mysql:
         image: ${{ matrix.target == 'test-mysql' && 'mysql:8.4' || '' }}
         env:
-          MYSQL_DATABASE: larahack_test
-          MYSQL_USER: larahack
+          MYSQL_DATABASE: hacklar_test
+          MYSQL_USER: hacklar
           MYSQL_PASSWORD: ci-test-password
           MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
         options: >-
-          --health-cmd="mysql --protocol=TCP -h127.0.0.1 -ularahack -pci-test-password larahack_test -e 'SELECT 1'"
+          --health-cmd="mysql --protocol=TCP -h127.0.0.1 -uhacklar -pci-test-password hacklar_test -e 'SELECT 1'"
           --health-interval=5s --health-timeout=5s --health-retries=24
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,7 +57,7 @@ jobs:
           [[ "$image" =~ ^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/hhvm-runtime@sha256:[a-f0-9]{64}$ ]]
           registry=${image%%/*}
           aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
-          docker build --platform linux/arm64 --build-arg HHVM_IMAGE="$image" -t larahack:test -f ci/Dockerfile ci
+          docker build --platform linux/arm64 --build-arg HHVM_IMAGE="$image" -t hacklar:test -f ci/Dockerfile ci
       - name: Run ${{ matrix.suite }} checks
         env:
           MAKE_TARGET: ${{ matrix.target }}
@@ -69,10 +69,10 @@ jobs:
             args+=(--network "container:${SERVICE_CONTAINER:?Missing database service container}")
           fi
           if [[ "$MAKE_TARGET" == test-mysql ]]; then
-            args+=(-e DB_HOST=127.0.0.1 -e DB_DATABASE=larahack_test
-                   -e DB_USERNAME=larahack -e DB_PASSWORD=ci-test-password)
+            args+=(-e DB_HOST=127.0.0.1 -e DB_DATABASE=hacklar_test
+                   -e DB_USERNAME=hacklar -e DB_PASSWORD=ci-test-password)
           fi
-          docker run "${args[@]}" larahack:test make "$MAKE_TARGET"
+          docker run "${args[@]}" hacklar:test make "$MAKE_TARGET"
 
   websocket:
     name: WebSocket gateways
@@ -94,13 +94,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: larahack
+          path: hacklar
       - name: Restore the pinned checker
         id: checker
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: bin/hakana
-          key: hakana-ubuntu24-x64-${{ env.HAKANA_REVISION }}
+          key: hakana-ubuntu24-x64-${{ github.repository }}-${{ env.HAKANA_REVISION }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         # The debug binary reads HHVM declarations from this checkout on cache hits too.
         with:
@@ -120,11 +120,11 @@ jobs:
           cargo build --locked --bin hakana
           install -D target/debug/hakana ../bin/hakana
       - name: Check Hack formatting
-        working-directory: larahack
+        working-directory: hacklar
         run: make check-format HAKANA_BIN=../bin/hakana
       - name: Check generated files and the parity audit
-        working-directory: larahack
+        working-directory: hacklar
         run: make test-models HAKANA_BIN=../bin/hakana
       - name: Check Hakana types and negative fixtures
-        working-directory: larahack
+        working-directory: hacklar
         run: make check-hakana HAKANA_BIN=../bin/hakana

@@ -1,4 +1,4 @@
-# LaraHack extensions
+# Hacklar extensions
 
 This package contains features with no PHP Laravel framework counterpart, including durable workflows, workflow testing, custom search integrations, and related application helpers. These APIs retain the `Lara` namespace rather than acquiring misleading `Illuminate` names.
 

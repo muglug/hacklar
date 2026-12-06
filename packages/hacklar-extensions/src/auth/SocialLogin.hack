@@ -386,7 +386,7 @@ final class SocialLogin {
                 dict[
                     'Authorization' => 'Bearer '.$token,
                     'Accept' => 'application/vnd.github+json',
-                    'User-Agent' => 'LaraHack',
+                    'User-Agent' => 'Hacklar',
                 ],
                 null,
             );
@@ -507,7 +507,7 @@ final class SocialLogin {
             dict[
                 'Authorization' => 'Bearer '.$token,
                 'Accept' => 'application/json',
-                'User-Agent' => 'LaraHack',
+                'User-Agent' => 'Hacklar',
             ],
             null,
         );

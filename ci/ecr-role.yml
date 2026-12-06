@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Allow LaraHack main-branch CI to pull the shared HHVM runtime.
+Description: Allow Hacklar main-branch CI to pull the shared HHVM runtime.
 Resources:
   RuntimePullRole:
     Type: AWS::IAM::Role
@@ -15,7 +15,7 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: repo:muglug@2292638/larahack@1485043621:ref:refs/heads/main
+                token.actions.githubusercontent.com:sub: repo:muglug@2292638/hacklar@1485043621:ref:refs/heads/main
       Policies:
         - PolicyName: PullHhvmRuntime
           PolicyDocument:

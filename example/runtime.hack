@@ -323,11 +323,8 @@ function runtimeRoutes(
     $routes->get(
         '/',
         $r ==> Lara\View::page(
-            (new Lara\Head('LaraHack'))->meta('og:title', 'LaraHack', true),
-            <home
-                title={$r->query('title', 'LaraHack')}
-                directory-url="/app"
-            />,
+            (new Lara\Head('Hacklar'))->meta('og:title', 'Hacklar', true),
+            <home title={$r->query('title', 'Hacklar')} directory-url="/app" />,
         ),
     );
     $routes->addRoute(Lara\Method::POST, '/slack/interactions', async $r ==> {

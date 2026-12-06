@@ -1,6 +1,6 @@
 # PHP Laravel parity migration
 
-The PHP framework is the behavioral and naming reference. Approved adaptations include native async MySQL, PDO SQLite, XHP views, typed model attributes, and whole-row `save()` for existing models. Components without an upstream counterpart belong in `packages/larahack-extensions`.
+The PHP framework is the behavioral and naming reference. Approved adaptations include native async MySQL, PDO SQLite, XHP views, typed model attributes, and whole-row `save()` for existing models. Components without an upstream counterpart belong in `packages/hacklar-extensions`.
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 131 current declarations with their PHP source paths. The source-backed snapshot in `laravel-parity-upstream.json` contains 244 PHP declarations, including the required parents, interfaces and traits. It records verified Git blob hashes, signatures, documented contracts, trait aliases and source locations. The manifest pins its checksum.
 

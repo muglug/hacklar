@@ -14,7 +14,7 @@ models:
 
 hhbc:
 	mkdir -p build
-	"$(HHVM_BIN)" --hphp --input-dir . --output-dir build --dir third-party/xhp-lib/src --dir src --dir packages/larahack-extensions/src --dir generated --dir example --dir tests --inputs artisan.hack
+	"$(HHVM_BIN)" --hphp --input-dir . --output-dir build --dir third-party/xhp-lib/src --dir src --dir packages/hacklar-extensions/src --dir generated --dir example --dir tests --inputs artisan.hack
 
 migrate: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) artisan.hack migrate

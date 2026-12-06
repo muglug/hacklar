@@ -1,10 +1,10 @@
-# LaraHack
+# Hacklar
 
 PHP Laravel is the compatibility target. Framework ports use upstream `src/Illuminate` directories, namespaces, class names, and method names for source comparison. Approved adaptations include native asynchronous MySQL, PDO SQLite, XHP views, typed model fields, and whole-row `save()` for existing mutable models. Matching names alone does not establish behavioral compatibility.
 
 `laravel-parity.json` pins the PHP reference to a commit and records source and method inventories. Run `bin/laravel-parity --check` to verify canonical paths and declarations, or `bin/laravel-parity --report` to inspect source links, unmatched method names, and framework files that still need mappings. The migration is incomplete; unmatched methods and dependencies on extension helpers remain visible in that report.
 
-LaraHack is a Laravel-style HTTP and database framework for Hack. It includes application bootstrapping, typed singleton services, middleware, form requests, route model binding, migrations, and schema-generated models. The example exposes JSON endpoints for creating, listing, and fetching users.
+Hacklar is a Laravel-style HTTP and database framework for Hack. It includes application bootstrapping, typed singleton services, middleware, form requests, route model binding, migrations, and schema-generated models. The example exposes JSON endpoints for creating, listing, and fetching users.
 
 ## Run the example
 
@@ -129,7 +129,7 @@ Keep migration history in `App\migrations()` and update the model snapshots when
 
 ```sh
 make verify
-DB_DATABASE=larahack_test DB_USERNAME=larahack DB_PASSWORD=... make test-mysql
+DB_DATABASE=hacklar_test DB_USERNAME=hacklar DB_PASSWORD=... make test-mysql
 ```
 
 `.hhconfig` sets four-space indentation for Hack. `make check-format` runs the same read-only Hakana formatting check as CI, including generated models, vendored Hack, and negative fixtures. Model, migration, and scaffold output follows the same config.
@@ -148,9 +148,9 @@ Each runtime job assumes the repository's dedicated ECR pull role using GitHub O
 
 The PHP source pinned in `laravel-parity.json` is authoritative for framework behavior and naming. The Go and Rust comparisons below describe feature coverage and do not define compatibility.
 
-The feature comparison covers Laravel Go and Rust v0.2.0 and their application skeletons. LaraHack exposes the features through Hack types, HHVM entry points, and explicit SQL migrations. [Laravel Go](https://github.com/laravel/go) · [Laravel Rust](https://github.com/laravel/rust)
+The feature comparison covers Laravel Go and Rust v0.2.0 and their application skeletons. Hacklar exposes the features through Hack types, HHVM entry points, and explicit SQL migrations. [Laravel Go](https://github.com/laravel/go) · [Laravel Rust](https://github.com/laravel/rust)
 
-| Area | Available in LaraHack | Where to exercise it |
+| Area | Available in Hacklar | Where to exercise it |
 | --- | --- | --- |
 | Accounts and browser security | Session and bearer authentication, account recovery, email verification, OAuth with PKCE, CSRF, signed URLs, trusted proxies, authorization policies | [Account routes](example/accounts.hack) and [browser integration tests](tests/http_server.py) |
 | Background work | Durable jobs, chains, batches, scheduled jobs and foreground tasks, workflow steps, timers, signals and replayable inboxes | [Console commands](example/commands.hack) and [worker tests](tests/inline_queue.hack) |
@@ -324,7 +324,7 @@ Direct jobs go to SQS. Transactional jobs and delays beyond SQS's per-message li
 
 Set `SQS_OVERFLOW_ENABLED=1` to keep oversized message bodies in a shared cache for fifteen days. `SQS_OVERFLOW_STORE` accepts `database` (default) or `redis`. Run `queue:prune-payloads` periodically to remove expired SQL overflow data. `make test-sqs` exercises the configured test queue, including failure and retry, and consumes its messages. Use a dedicated empty queue.
 
-With `QUEUE_CONNECTION=cloud`, the application reads the connection and agent settings from `LARAVEL_CLOUD_MANAGED_QUEUES_CONFIG`. It signs SQS requests with the supplied credentials, resolves named queues, and inserts configured suffixes before `.fifo`. If the runtime agent is enabled, workers request messages and report results over its Unix socket. The event socket in `LARAVEL_CLOUD_LOG_SOCKET` receives queue activity and terminal failures. The worker sends the failed-job record before acknowledging the delivery. Use `queue:retry HTTPS_DASHBOARD_EXPORT_URL` to republish failed LaraHack jobs from an encrypted dashboard export. The export must belong to the configured queue, and `APP_KEY` or a previous key must decrypt it.
+With `QUEUE_CONNECTION=cloud`, the application reads the connection and agent settings from `LARAVEL_CLOUD_MANAGED_QUEUES_CONFIG`. It signs SQS requests with the supplied credentials, resolves named queues, and inserts configured suffixes before `.fifo`. If the runtime agent is enabled, workers request messages and report results over its Unix socket. The event socket in `LARAVEL_CLOUD_LOG_SOCKET` receives queue activity and terminal failures. The worker sends the failed-job record before acknowledging the delivery. Use `queue:retry HTTPS_DASHBOARD_EXPORT_URL` to republish failed Hacklar jobs from an encrypted dashboard export. The export must belong to the configured queue, and `APP_KEY` or a previous key must decrypt it.
 
 For local synchronous dispatch, set `QUEUE_CONNECTION=sync`. Ordinary jobs run before dispatch returns, including jobs dispatched with a delay. Jobs enqueued through a transaction run after commit and can start their own transaction. A rollback drops the callbacks. A workflow waiting for an external signal holds the synchronous caller open, so use a durable queue for interactive approvals. Set `QUEUE_CONNECTION=discard` to consume dispatches without running handlers or starting a worker.
 
@@ -521,11 +521,11 @@ Browser visitors who request HTML at `/me` are redirected to a session-backed si
 
 ### Native XHP views
 
-XHP is LaraHack's server-side view system. Write views and layouts as namespaced `xhp class` components extending `Facebook\XHP\Core\element`. Declare typed inputs with `attribute` and return a node from `renderAsync`. Use `View::page` with a `Head` for a complete page, `View::render` for a node response, and `View::document` for standalone HTML such as mail. XHP escapes dynamic text and attributes and validates the component tree. Construct a fresh node for each render. Package views are imported by Hack namespace and compiled into the HHVM repo with the application. The sign-in, recovery, email, error, and Inertia views use this path. [Sign-in component](example/xhp/Login.hack)
+XHP is Hacklar's server-side view system. Write views and layouts as namespaced `xhp class` components extending `Facebook\XHP\Core\element`. Declare typed inputs with `attribute` and return a node from `renderAsync`. Use `View::page` with a `Head` for a complete page, `View::render` for a node response, and `View::document` for standalone HTML such as mail. XHP escapes dynamic text and attributes and validates the component tree. Construct a fresh node for each render. Package views are imported by Hack namespace and compiled into the HHVM repo with the application. The sign-in, recovery, email, error, and Inertia views use this path. [Sign-in component](example/xhp/Login.hack)
 
 Use `Head::withAssets` with `ViteAssets` and a list of source entries to load scripts and styles in a standalone XHP page. Inertia uses the same resolver and supports an `asset_entries` option. `ViteAssets::url` resolves versioned images and fonts by source path. Production tags include imported styles, module preloads, and integrity attributes supplied by the build manifest. A CSP middleware can pass its request nonce when rendering tags. `VITE_DEV_ORIGIN` optionally points the example's asset tags at a separate development server. Its default uses paths on the current origin for Vite's proxy. For a standalone page that uses a separate dev origin, allow that origin in the page's CSP.
 
-LaraHack vendors the [XHP library from Hakana](https://github.com/slackhq/hakana/tree/df4bdbe08cd676387c27d943517800f8e09b99cb/third-party/xhp-lib), with its [MIT license](third-party/xhp-lib/LICENSE). The local adaptations use HSL for async mapping and align a few imports, scalar checks, and reflection calls with the pinned HHVM release. [Upstream XHP library](https://github.com/hhvm/xhp-lib)
+Hacklar vendors the [XHP library from Hakana](https://github.com/slackhq/hakana/tree/df4bdbe08cd676387c27d943517800f8e09b99cb/third-party/xhp-lib), with its [MIT license](third-party/xhp-lib/LICENSE). The local adaptations use HSL for async mapping and align a few imports, scalar checks, and reflection calls with the pinned HHVM release. [Upstream XHP library](https://github.com/hhvm/xhp-lib)
 
 Run `route:list` to inspect registered methods, paths and names. Routes support a final optional parameter such as `{page?}`, a final catch-all such as `{path...}` for one or more segments, and named parameter constraints with `where`. GET handlers also answer HEAD. OPTIONS reports the allowed methods. HTML forms can send `_method=PUT`, `PATCH` or `DELETE` in a POST body.
 

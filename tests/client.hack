@@ -155,7 +155,7 @@ async function feature_client_tests(): Awaitable<void> {
                 $_ ==> shape('status' => 503, 'body' => ''),
             ),
             '/render',
-            dict['site' => 'LaraHack'],
+            dict['site' => 'Hacklar'],
             shape(
                 'share' => async (\Illuminate\Http\Request $request) ==>
                     dict['lang' => $request->query['lang'] ?? 'en'],

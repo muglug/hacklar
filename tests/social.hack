@@ -329,6 +329,10 @@ async function github_verified_email_tests(
                 );
             }
             if ($request['url'] === 'https://api.github.com/user') {
+                invariant(
+                    ($request['headers']['User-Agent'] ?? null) === 'Hacklar',
+                    'The profile request identifies Hacklar',
+                );
                 return shape(
                     'status' => 200,
                     'body' =>
@@ -339,8 +343,9 @@ async function github_verified_email_tests(
             invariant(
                 $request['url'] === 'https://api.github.com/user/emails' &&
                     ($request['headers']['Authorization'] ?? null) ===
-                        'Bearer fixture-access',
-                'Email lookup sends the same bearer token to GitHub',
+                        'Bearer fixture-access' &&
+                    ($request['headers']['User-Agent'] ?? null) === 'Hacklar',
+                'The email lookup identifies Hacklar and sends the same bearer token',
             );
             return shape('status' => $status, 'body' => $addresses);
         });
