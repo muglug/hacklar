@@ -402,10 +402,10 @@ with tempfile.TemporaryDirectory() as directory:
                     pass
                 return
             if self.path == "/await/blocked":
-                self.server.release_await.wait(5)
+                released = self.server.release_await.wait(5)
                 self.send_response(200)
                 self.end_headers()
-                self.wfile.write(b"released")
+                self.wfile.write(b"released" if released else b"timed out")
                 return
             if self.path == "/await/release":
                 self.server.release_await.set()
