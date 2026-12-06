@@ -65,17 +65,7 @@ trait InteractsWithInput {
             $keys === 0
         ) return $input;
 
-        $selected = dict[];
-        $paths = $keys is vec<_> ? $keys : Vec\concat(vec[$keys], $more);
-        foreach ($paths as $path) {
-            $value = self::readInputPath($input, $path, null);
-            if ($path is int) {
-                $selected[$path] = $value;
-            } else {
-                self::writeInputPath(inout $selected, $path, $value);
-            }
-        }
-        return $selected;
+        return self::selectInputPaths($input, $keys, $more);
     }
 
     protected function data(

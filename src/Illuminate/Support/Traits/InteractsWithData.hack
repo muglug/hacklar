@@ -169,6 +169,23 @@ trait InteractsWithData {
         return $key is vec<_> ? $key : Vec\concat(vec[$key], $more);
     }
 
+    protected static function selectInputPaths(
+        dict<arraykey, mixed> $input,
+        DataKeys $keys,
+        vec<arraykey> $more,
+    ): dict<arraykey, mixed> {
+        $selected = dict[];
+        foreach (self::keyList($keys, $more) as $path) {
+            $value = self::readInputPath($input, $path, null);
+            if ($path is int) {
+                $selected[$path] = $value;
+            } else {
+                self::writeInputPath(inout $selected, $path, $value);
+            }
+        }
+        return $selected;
+    }
+
     protected static function readInputPath(
         dict<arraykey, mixed> $input,
         arraykey $key,

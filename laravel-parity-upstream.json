@@ -375,6 +375,10 @@
       "git_blob": "f15ce730d478d780c0ee8794ab1fd2ecf3aa2dc2",
       "sha256": "c58e7bc63232570793b1f8a2ab5278ae52325cc956a65adf220e248c2bfbff55"
     },
+    "src/Illuminate/Contracts/Support/ValidatedData.php": {
+      "git_blob": "8e7a5207886e23ce484a8ec30267728ca43fb22d",
+      "sha256": "df98cf7afa78bc0217aee7cbd13433c77e3119f34209f2345e0766a68006c17f"
+    },
     "src/Illuminate/Contracts/Validation/ValidatesWhenResolved.php": {
       "git_blob": "4e6b7577b2a3da97e42f3d6083bcf464a97b0c87",
       "sha256": "a46cfcbba100ddac76a33cc487d9cdd55cd085f6eb7693edd1aa35c07aa6edcf"
@@ -1094,6 +1098,10 @@
     "src/Illuminate/Support/Traits/Tappable.php": {
       "git_blob": "06acd3fa7763a56ac89ed71aa7f7d5f7fc3b8618",
       "sha256": "1b70baff99bcb36dc7c06a1ce0d8c4f94a7919a4a982700f390a33b0bc995249"
+    },
+    "src/Illuminate/Support/ValidatedInput.php": {
+      "git_blob": "9cbcbf2ddba39ee4c4882b147782fc0b14c2fe39",
+      "sha256": "3dce63063b7823f9ef5964b4441672014379b4a29fd1c2b83afa064f30763ecd"
     },
     "src/Illuminate/Validation/Concerns/FormatsMessages.php": {
       "git_blob": "74f64123d203a22aa7a91bd45dbd302a4bc5243e",
@@ -22731,6 +22739,20 @@
           "signature": "function getMessageBag()"
         }
       }
+    },
+    "Illuminate\\Contracts\\Support\\ValidatedData": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Support/ValidatedData.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Arrayable",
+        "ArrayAccess",
+        "IteratorAggregate"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Contracts\\Validation\\ValidatesWhenResolved": {
       "kind": "interface",
@@ -132711,6 +132733,450 @@
           "return_type": "?string",
           "doc_return": "class-string<*>|null",
           "signature": "function resolveResourceCollectionFromAttribute(string $class): ?string"
+        }
+      }
+    },
+    "Illuminate\\Support\\ValidatedInput": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/ValidatedInput.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\ValidatedData"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Dumpable",
+        "Illuminate\\Support\\Traits\\InteractsWithData"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array $input)"
+        },
+        "merge": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function merge(array $items)"
+        },
+        "all": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 49,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "keys",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function all($keys = null)"
+        },
+        "data": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 71,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function data($key = null, $default = null)"
+        },
+        "keys": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 81,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function keys()"
+        },
+        "input": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 93,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function input($key = null, $default = null)"
+        },
+        "file": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 107,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\UploadedFile|null",
+          "signature": "function file($key, $default = null)"
+        },
+        "dump": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 120,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "keys",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function dump(...$keys)"
+        },
+        "toArray": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 132,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function toArray()"
+        },
+        "__get": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 143,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __get($name)"
+        },
+        "__set": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 155,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __set($name, $value)"
+        },
+        "__isset": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 166,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function __isset($name)"
+        },
+        "__unset": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 177,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function __unset($name)"
+        },
+        "offsetExists": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 188,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function offsetExists($key): bool"
+        },
+        "offsetGet": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 199,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": "mixed",
+          "signature": "function offsetGet($key): mixed"
+        },
+        "offsetSet": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 211,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetSet($key, $value): void"
+        },
+        "offsetUnset": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 226,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetUnset($key): void"
+        },
+        "getIterator": {
+          "origin": "Illuminate\\Support\\ValidatedInput",
+          "path": "src/Illuminate/Support/ValidatedInput.php",
+          "line": 236,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Traversable",
+          "doc_return": "ArrayIterator",
+          "signature": "function getIterator(): Traversable"
         }
       }
     },

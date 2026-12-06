@@ -1,6 +1,6 @@
 namespace Illuminate\Support;
 
-use namespace HH\Lib\{C, Vec};
+use namespace HH\Lib\C;
 use type Illuminate\Support\Traits\DataKeys;
 use type Lara\DataPath;
 
@@ -61,19 +61,9 @@ final class Fluent implements \JsonSerializable {
         ?DataKeys $keys = null,
         arraykey ...$more
     ): dict<arraykey, mixed> {
-        if ($keys is null || $keys === vec[]) return $this->attributes;
-        $selected = dict[];
-        foreach (
-            $keys is vec<_> ? $keys : Vec\concat(vec[$keys], $more) as $key
-        ) {
-            $value = self::readInputPath($this->attributes, $key, null);
-            if ($key is int) {
-                $selected[$key] = $value;
-            } else {
-                self::writeInputPath(inout $selected, $key, $value);
-            }
-        }
-        return $selected;
+        return $keys is null || $keys === vec[]
+            ? $this->attributes
+            : self::selectInputPaths($this->attributes, $keys, $more);
     }
 
     <<__Override>>

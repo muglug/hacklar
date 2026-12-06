@@ -1,0 +1,165 @@
+namespace Lara\Test;
+
+use type HH\Lib\Ref;
+use type Illuminate\Validation\{ValidationException, Validator};
+
+<<__EntryPoint>>
+function validated_input_tests(): void {
+    project_declared_input();
+    project_sparse_input();
+    reject_invalid_projection();
+    echo "Validated input projection passed\n";
+}
+
+function project_declared_input(): void {
+    $input = dict[
+        'profile' => dict['name' => 'Ada', 'nickname' => null, 'admin' => true],
+        'rows' => vec[
+            dict['name' => 'one', 'hidden' => 'remove'],
+            dict['name' => 'two', 'hidden' => 'remove'],
+        ],
+        'map' => dict[
+            9 => dict['keep' => 'int', 'discard' => 'secret'],
+            '09' => dict['keep' => 'string', 'discard' => 'secret'],
+            'with.dot' => dict['keep' => 'dot', 'discard' => 'secret'],
+        ],
+        'unvalidated_parent' => dict['secret' => 'remove'],
+        'empty' => vec[],
+        'enabled' => 'selected',
+        'disabled' => 'unselected',
+        'undeclared' => 'remove',
+    ];
+    $runs = new Ref(0);
+    $validator = new Validator($input);
+    $validator->field('profile', vec[Validator::required()]);
+    $validator->field('profile.name', vec[
+        $value ==> {
+            $runs->value++;
+            return $value === 'Ada' ? null : 'Unexpected name';
+        },
+    ]);
+    $validator->field(
+        'profile.nickname',
+        vec[Validator::nullable(Validator::text(10))],
+    );
+    $validator->field('rows.1.name', vec[Validator::text(10)]);
+    $validator->field('rows.0.name', vec[Validator::text(10)]);
+    $validator->field('rows', vec[Validator::listOf(2, 3)]);
+    $validator->field('map.*.keep', vec[Validator::text(10)]);
+    $validator->field('map.9.keep', vec[Validator::required()]);
+    $validator->field('unvalidated_parent', vec[Validator::required()]);
+    $validator->field('unvalidated_parent.optional', vec[Validator::text(10)]);
+    $validator->field('empty', vec[Validator::listOf(0, 1)]);
+    $validator->field('empty.*.name', vec[Validator::text(10)]);
+    $validator->field('not_present', vec[Validator::text(10)]);
+    $validator->sometimes('enabled', $_ ==> true, vec[Validator::text(10)]);
+    $validator->sometimes('disabled', $_ ==> false, vec[Validator::text(10)]);
+
+    $expected = dict[
+        'profile' => dict['name' => 'Ada', 'nickname' => null],
+        'rows' => vec[dict['name' => 'one'], dict['name' => 'two']],
+        'map' => dict[
+            9 => dict['keep' => 'int'],
+            '09' => dict['keep' => 'string'],
+            'with.dot' => dict['keep' => 'dot'],
+        ],
+        'empty' => vec[],
+        'enabled' => 'selected',
+    ];
+    $projected = $validator->validated();
+    $safe = $validator->safe();
+    invariant(
+        $projected === $expected &&
+            $safe->all() === $expected &&
+            $safe->toArray() === $expected &&
+            $runs->value === 1,
+        'Validation projects only declared concrete fields without re-running rules',
+    );
+    invariant(
+        $safe->keys() === vec['profile', 'rows', 'map', 'empty', 'enabled'] &&
+            $safe->input('profile.nickname', 'fallback') is null &&
+            $safe->has('profile.nickname') &&
+            $safe->input('profile.admin', 'fallback') === 'fallback' &&
+            $safe->only(vec['profile.nickname', 'profile.admin']) ===
+                dict['profile' => dict['nickname' => null]] &&
+            $safe->all(vec['enabled', 'disabled']) ===
+                dict['enabled' => 'selected', 'disabled' => null] &&
+            ($safe->except('profile.name')['profile'] ?? null) ===
+                dict['nickname' => null],
+        'Safe input helpers cannot expose an omitted sibling',
+    );
+    $merged = $safe->merge(dict['extra' => true, 'enabled' => 'overridden']);
+    invariant(
+        $merged->input('extra') === true &&
+            $merged->input('enabled') === 'overridden' &&
+            $safe->input('enabled') === 'selected' &&
+            !$safe->has('extra'),
+        'Merging creates another input snapshot',
+    );
+}
+
+function project_sparse_input(): void {
+    $validator = new Validator(dict[
+        'rows' => vec[
+            dict['name' => 'first'],
+            dict['ignored' => true],
+            dict['name' => 'third'],
+        ],
+        'whole' => vec['a', 'b'],
+    ]);
+    $validator->field('rows', vec[Validator::listOf(3, 3)]);
+    $validator->field(
+        'rows.*.name',
+        vec[Validator::nullable(Validator::text(10))],
+    );
+    $validator->field('whole', vec[Validator::listOf(2, 2)]);
+    invariant(
+        $validator->safe()->all() ===
+            dict[
+                'rows' => dict[
+                    0 => dict['name' => 'first'],
+                    2 => dict['name' => 'third'],
+                ],
+                'whole' => vec['a', 'b'],
+            ],
+        'Sparse projections keep source indexes and explicitly selected lists',
+    );
+    $numbered = new Validator(dict[4 => 'validated', 7 => 'omit']);
+    $numbered->field('4', vec[Validator::required()]);
+    invariant(
+        $numbered->safe()->merge(dict[4 => 'added'])->all() ===
+            dict[0 => 'validated', 1 => 'added'],
+        'Merging appends and renumbers integer keys',
+    );
+}
+
+function reject_invalid_projection(): void {
+    $validator = new Validator(dict[
+        'rows' => dict[3 => dict['name' => ''], 7 => dict[]],
+    ]);
+    $validator->field('rows.*.name', vec[Validator::required()]);
+    $validator->add('manual', 'Another validation failure');
+    $errors = dict[
+        'rows.3.name' => vec['This field is required.'],
+        'rows.7.name' => vec['This field is required.'],
+        'manual' => vec['Another validation failure'],
+    ];
+    try {
+        $validator->validated();
+        invariant_violation('Expected the validated projection to throw');
+    } catch (ValidationException $failure) {
+        invariant(
+            $failure->errors === $errors,
+            'Validated reports every accumulated error on concrete paths',
+        );
+    }
+    try {
+        $validator->safe();
+        invariant_violation('Expected safe input to throw');
+    } catch (ValidationException $failure) {
+        invariant(
+            $failure->errors === $errors,
+            'Safe input propagates the same validation failures',
+        );
+    }
+}

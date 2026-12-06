@@ -2,6 +2,7 @@ namespace Lara\Test;
 
 use namespace HH\Lib\C;
 use type Illuminate\Http\{Request, Response, UploadedFile};
+use type Illuminate\Validation\Validator;
 
 <<__EntryPoint>>
 function test_request_multipart(): void {
@@ -57,6 +58,16 @@ function test_request_multipart(): void {
             (($pickedList[0] ?? null) as UploadedFile)->name === 'list.txt' &&
             ($withoutBlank['rows'] ?? null) === dict['kept' => 'typed value'],
         'Combined selection sees uploaded files while keyed input and filled use form data',
+    );
+    $validator = new Validator($request->all());
+    $validator->field('list.0', vec[Validator::required()]);
+    $validator->field('rows.kept', vec[Validator::required()]);
+    $safe = $validator->safe();
+    invariant(
+        $safe->file('list.0') === $list &&
+            $safe->file('rows.blank') is null &&
+            $safe->file('rows.kept', $blank) === $blank,
+        'Validated files retain the upload and use the fallback for non-files',
     );
     Response::json(dict['ok' => true])->send();
 }

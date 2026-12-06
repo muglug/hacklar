@@ -1,6 +1,5 @@
 namespace Lara;
 
-use namespace HH\Lib\{C, Str};
 case type Rule = \Lara\ValidationRule | (function(mixed): ?string);
 
 final class ValidationRule {
@@ -9,4 +8,10 @@ final class ValidationRule {
         public bool $implicit = false,
         public bool $nullable = false,
     ) {}
+}
+
+// A rule declaration marks its concrete path even if the value is absent.
+final class ValidationSelection {
+    public bool $selected = false;
+    public dict<arraykey, ValidationSelection> $children = dict[];
 }

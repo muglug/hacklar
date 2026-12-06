@@ -1,10 +1,16 @@
 namespace Illuminate\Validation;
 
-use namespace HH\Lib\{C, Str};
+use namespace HH\Lib\{C, Str, Vec};
+use type Illuminate\Support\ValidatedInput;
+use type Lara\{DataPath, ValidationSelection};
+
 final class Validator {
     private dict<string, vec<string>> $errors = dict[];
+    private ValidationSelection $selection;
 
-    public function __construct(private dict<arraykey, mixed> $input) {}
+    public function __construct(private dict<arraykey, mixed> $input) {
+        $this->selection = new ValidationSelection();
+    }
 
     public static function text(int $max): \Lara\Rule {
         return new \Lara\ValidationRule(
@@ -152,17 +158,27 @@ final class Validator {
         if ($when($this->input)) $this->field($field, $rules);
     }
     public function field(string $path, vec<\Lara\Rule> $rules): void {
-        $this->walk($this->input, Str\split($path, '.'), 0, '', $rules, true);
+        $this->walk(
+            $this->input,
+            Str\split($path, '.'),
+            0,
+            vec[],
+            $rules,
+            true,
+        );
     }
+
     private function walk(
         mixed $node,
         vec<string> $path,
         int $i,
-        string $prefix,
+        vec<arraykey> $concrete,
         vec<\Lara\Rule> $rules,
         bool $present,
     ): void {
         if ($i === C\count($path)) {
+            $selection = $this->declare($concrete);
+            $selection->selected = false;
             $nullable = C\any(
                 $rules,
                 $rule ==> $rule is \Lara\ValidationRule && $rule->nullable,
@@ -180,50 +196,93 @@ final class Validator {
                 $error = $rule is \Lara\ValidationRule
                     ? ($rule->validate)($node)
                     : $rule($node);
-                if ($error is nonnull) $this->add($prefix, $error);
+                if ($error is nonnull) {
+                    $name = Str\join(
+                        Vec\map($concrete, $key ==> (string)$key),
+                        '.',
+                    );
+                    $this->add($name, $error);
+                }
             }
+            $selection->selected = $present;
             return;
         }
-        $key = $path[$i];
-        $prefix = $prefix === '' ? '' : $prefix.'.';
-        if ($key === '*') {
-            if (!($node is vec<_>) && !($node is dict<_, _>)) {
-                return;
-            }
-            foreach ($node as $index => $item)
+
+        $segment = $path[$i];
+        $container = $node is vec<_> || $node is dict<_, _> ? $node : null;
+        if ($segment === '*') {
+            if ($container is null) return;
+            foreach ($container as $index => $item) {
                 $this->walk(
                     $item,
                     $path,
                     $i + 1,
-                    $prefix.(string)$index,
+                    Vec\concat($concrete, vec[$index]),
                     $rules,
                     true,
                 );
-        } else {
-            $item = $node is dict<_, _>
-                ? ($node[$key] ?? null)
-                : (
-                    $node is vec<_> && (string)(int)$key === $key
-                        ? ($node[(int)$key] ?? null)
-                        : null
-                );
-            $exists = $node is dict<_, _>
-                ? C\contains_key($node, $key)
-                : (
-                    $node is vec<_> &&
-                    (string)(int)$key === $key &&
-                    C\contains_key($node, (int)$key)
-                );
-            $this->walk(
-                $item,
-                $path,
-                $i + 1,
-                $prefix.$key,
-                $rules,
-                $present && $exists,
-            );
+            }
+            return;
         }
+
+        $key =
+            $container is null ? $segment : DataPath::key($container, $segment);
+        $exists = $container is nonnull && C\contains_key($container, $key);
+        $this->walk(
+            $exists ? \HH\idx($container, $key) : null,
+            $path,
+            $i + 1,
+            Vec\concat($concrete, vec[$key]),
+            $rules,
+            $exists,
+        );
     }
+
+    private function declare(vec<arraykey> $path): ValidationSelection {
+        $selection = $this->selection;
+        foreach ($path as $key) {
+            $child = $selection->children[$key] ?? new ValidationSelection();
+            $selection->children[$key] = $child;
+            $selection = $child;
+        }
+        return $selection;
+    }
+
+    public function validated(): dict<arraykey, mixed> {
+        $this->check();
+        return self::project($this->input, $this->selection);
+    }
+
+    public function safe(): ValidatedInput {
+        return new ValidatedInput($this->validated());
+    }
+
+    private static function project(
+        KeyedContainer<arraykey, mixed> $input,
+        ValidationSelection $selection,
+    ): dict<arraykey, mixed> {
+        $result = dict[];
+        foreach ($input as $key => $value) {
+            $field = $selection->children[$key] ?? null;
+            if ($field is null) continue;
+            if (
+                ($value is vec<_> || $value is dict<_, _>) &&
+                !C\is_empty($field->children)
+            ) {
+                $children = self::project($value, $field);
+                if (!C\is_empty($children)) {
+                    $result[$key] =
+                        $value is vec<_> && \HH\is_list_like($children)
+                            ? vec($children)
+                            : $children;
+                }
+            } else if ($field->selected) {
+                $result[$key] = $value;
+            }
+        }
+        return $result;
+    }
+
     public function add(string $field, string $message): void {
         $messages = $this->errors[$field] ?? vec[];
         $messages[] = $message;
