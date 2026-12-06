@@ -64,12 +64,15 @@ async function model_timestamp_tests(): Awaitable<void> {
     );
     try {
         await $db->execute(Lara\Sql::raw(
-            'CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, name VARCHAR(40) NOT NULL, email VARCHAR(255) NOT NULL, bio TEXT, score INTEGER NOT NULL DEFAULT 0)',
+            'CREATE TEMPORARY TABLE users (id BIGINT PRIMARY KEY, name VARCHAR(40) NOT NULL, email VARCHAR(255) NOT NULL, bio TEXT, score INTEGER NOT NULL DEFAULT 0, CONSTRAINT users_score_nonnegative CHECK (score >= 0))',
         ));
         $legacy = new Models\Users($db);
         $legacyTouched = await $legacy->touch();
+        $legacyQuietlyTouched = await $legacy->touchQuietly();
         invariant(
-            !$legacy->usesTimestamps() && !$legacyTouched,
+            !$legacy->usesTimestamps() &&
+                !$legacyTouched &&
+                !$legacyQuietlyTouched,
             'Generated tables without timestamp columns disable automatic writes',
         );
         $user = new TimestampedUser($db);
@@ -213,6 +216,7 @@ async function model_timestamp_tests(): Awaitable<void> {
         await bulk_timestamped_updates($user);
         await scoped_bulk_touch($user);
         await relation_timestamped_updates($user);
+        await quiet_instance_touch($user);
         echo "Eloquent model timestamps passed\n";
     } finally {
         await $db->close();
@@ -400,5 +404,63 @@ async function relation_timestamped_updates(
     invariant(
         $explicit === 1 && $cleared->metadata is null,
         'An explicitly supplied null update timestamp is preserved',
+    );
+}
+
+async function quiet_instance_touch(TimestampedUser $user): Awaitable<void> {
+    $db = $user->getConnection();
+    $alias = $user;
+    $created = '2013-04-05 00:00:00';
+    await Models\Users::query($db)->where(#id, 1)
+        ->update(shape('bio' => $created));
+    $stale = $alias->bio;
+    $user->clock->advance(60);
+    $user->score = 17;
+    $user->events->value = vec[];
+    $touched = await $user->touchQuietly();
+    $stored = await Models\Users::query($db)->findOrFail(1);
+    invariant(
+        $touched &&
+            $stored->name === '2024-01-01 00:09:00' &&
+            $stored->score === 17 &&
+            $stale !== $created &&
+            $alias->bio === $created &&
+            $alias->name === $stored->name &&
+            !$alias->isDirty() &&
+            $user->events->value === vec[],
+        'Quiet touch saves the model clock and pending fields and refreshes the same instance',
+    );
+
+    $user->clock->advance(60);
+    $user->score = -1;
+    try {
+        await $user->touchQuietly();
+        invariant_violation('Quiet touch must propagate a database failure');
+    } catch (\Exception $error) {
+        invariant(
+            ($error is \PDOException || $error is \AsyncMysqlQueryException) &&
+                \HH\Lib\Str\contains(
+                    $error->getMessage(),
+                    'users_score_nonnegative',
+                ),
+            'Quiet touch preserves the database constraint error',
+        );
+    }
+    $unchanged = await Models\Users::query($db)->findOrFail(1);
+    invariant(
+        $unchanged->name === $stored->name &&
+            $unchanged->score === 17 &&
+            $user->events->value === vec[],
+        'The failed quiet touch leaves the stored row and event trace unchanged',
+    );
+
+    $user->score = 18;
+    $touched = await $user->touch();
+    invariant(
+        $touched &&
+            $user->name === '2024-01-01 00:10:00' &&
+            \HH\Lib\Vec\map($user->events->value, $event ==> $event[0]) ===
+                vec['saving', 'updating', 'updated', 'saved'],
+        'A subsequent ordinary touch dispatches events',
     );
 }

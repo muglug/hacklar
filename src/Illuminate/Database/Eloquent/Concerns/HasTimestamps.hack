@@ -16,6 +16,9 @@ trait HasTimestamps {
         string ...$more
     ): bool;
     abstract public function save(): Awaitable<bool>;
+    abstract public static function withoutEvents<T>(
+        (function(): T) $callback,
+    ): T;
     abstract public function getDateFormat(): string;
     abstract public function fromDateTime(TimestampValue $value): ?string;
     abstract protected function setRawAttribute(
@@ -32,6 +35,10 @@ trait HasTimestamps {
     public async function touch(): Awaitable<bool> {
         if (!$this->usesTimestamps()) return false;
         return await $this->updateTimestamps()->save();
+    }
+
+    public function touchQuietly(): Awaitable<bool> {
+        return static::withoutEvents(() ==> $this->touch());
     }
 
     public function updateTimestamps(): this {
