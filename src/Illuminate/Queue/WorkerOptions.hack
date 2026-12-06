@@ -8,5 +8,6 @@ final class WorkerOptions {
         public int $maxTime = 0,
         public int $concurrency = 1,
         public bool $once = false,
+        public int $stopWhenEmptyFor = 0,
     ) {}
 }

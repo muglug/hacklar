@@ -866,12 +866,13 @@ function commands(
         ),
     );
     $console->options(
-        'queue:work [--once] [--stop-when-empty] [--max-jobs=N] [--concurrency=N] [--max-time=SECONDS] [--sleep=SECONDS] [--queue=NAME,...] [--connection=DRIVER]',
+        'queue:work [--once] [--stop-when-empty] [--stop-when-empty-for=SECONDS] [--max-jobs=N] [--concurrency=N] [--max-time=SECONDS] [--sleep=SECONDS] [--queue=NAME,...] [--connection=DRIVER]',
         0,
         0,
         \HH\Lib\Dict\merge($queueOptions, dict[
             'once' => Lara\OptionType::FLAG,
             'stop-when-empty' => Lara\OptionType::FLAG,
+            'stop-when-empty-for' => Lara\OptionType::VALUE,
             'max-jobs' => Lara\OptionType::VALUE,
             'concurrency' => Lara\OptionType::VALUE,
             'max-time' => Lara\OptionType::VALUE,
@@ -880,6 +881,8 @@ function commands(
         async $input ==> {
             $once = $input->flag('once');
             $drain = $input->flag('stop-when-empty');
+            $idleLimit =
+                $input->integer('stop-when-empty-for', 0, 0, 2147483647);
             $limit = $input->integer('max-jobs', 0, 1, \PHP_INT_MAX);
             $width = $input->integer('concurrency', 1, 1, 256);
             $duration = $input->integer('max-time', 0, 1, 2147483647);
@@ -891,6 +894,7 @@ function commands(
                 $duration,
                 $width,
                 $once,
+                $idleLimit,
             );
             $startedAt = (float)\microtime(true);
             $sequence = $input->option('queue');

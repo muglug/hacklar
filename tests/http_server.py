@@ -143,8 +143,11 @@ with tempfile.TemporaryDirectory() as directory:
     env["MAINTENANCE_DIRECTORY"] = directory
     env["STORAGE_ROOT"] = directory
     env["STORAGE_UPLOAD_LIMIT"] = "1048576"
-    def artisan(*args, data=None):
-        return subprocess.check_output([hhvm, *repo_flags, "artisan.hack", *args], cwd=root, env=env, input=data)
+    def artisan(*args, data=None, timeout=None):
+        return subprocess.check_output(
+            [hhvm, *repo_flags, "artisan.hack", *args],
+            cwd=root, env=env, input=data, timeout=timeout,
+        )
 
     env.update(LOG_CHANNEL="stderr,daily", LOG_FORMAT="json", LOG_DAILY_FORMAT="text",
                LOG_DIRECTORY=str(Path(directory) / "logs"))
@@ -404,13 +407,19 @@ with tempfile.TemporaryDirectory() as directory:
     assert any(route["path"] == "/up" and route["method"] == "GET" for route in routes)
     assert b"workflow:signal ID DECISION" in artisan("help")
     assert artisan("queue:work", "--help") == artisan("help", "queue:work")
-    assert b"--max-jobs" in artisan("help", "queue:work")
+    worker_help = artisan("help", "queue:work")
+    assert b"--max-jobs" in worker_help and b"--stop-when-empty-for" in worker_help
     artisan("queue:work", "--max-jobs", "2", "--stop-when-empty")
-    try:
-        artisan("queue:work", "--max-jobs=bad")
-        raise AssertionError("Invalid option was accepted")
-    except subprocess.CalledProcessError as error:
-        assert error.returncode == 2
+    idle_started = time.monotonic()
+    artisan("queue:work", "--queue=timed-idle-fixture", "--stop-when-empty-for=1", "--sleep=1", timeout=10)
+    assert time.monotonic() - idle_started >= 1
+    artisan("queue:work", "--once", "--stop-when-empty-for=0", timeout=10)
+    for invalid in ("--max-jobs=bad", "--stop-when-empty-for=-1"):
+        try:
+            artisan("queue:work", invalid, timeout=10)
+            raise AssertionError("Invalid option was accepted")
+        except subprocess.CalledProcessError as error:
+            assert error.returncode == 2
     class BroadcastReceiver(BaseHTTPRequestHandler):
         def do_POST(self):
             raw = self.rfile.read(int(self.headers["Content-Length"]))

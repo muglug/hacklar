@@ -22,6 +22,8 @@ async function queue_worker_events_test(): Awaitable<void> {
     await worker_lane_event_contract();
     await worker_completion_event_contract();
     await worker_stop_event_contract();
+    await worker_idle_limit_event_contract();
+    await worker_idle_limit_resets_on_delivery();
     echo "Queue worker lifecycle events OK\n";
 }
 
@@ -218,5 +220,132 @@ async function worker_stop_event_contract(): Awaitable<void> {
             $last->jobsProcessed is null &&
             $last->lastJobProcessedAt is null,
         'An explicit stop exposes its status without changing the process',
+    );
+}
+
+async function worker_idle_limit_event_contract(): Awaitable<void> {
+    $events = (new WorkerEvents())->dispatcher;
+    $idle = new Ref(0);
+    $stopped = new Ref<vec<WorkerStopping>>(vec[]);
+    $events->listen(async $event ==> {
+        if ($event is WorkerIdle) $idle->value++;
+        if ($event is WorkerStopping) $stopped->value[] = $event;
+    });
+    $blocked = new Ref(false);
+    $generation = new Ref('initial');
+    $worker = new Worker(
+        () ==> false,
+        async ($_connection, $name) ==> $name is null && $blocked->value,
+        async ($_connection, $name) ==>
+            $name is null ? $generation->value : null,
+        $events,
+    );
+    $polls = new Ref(0);
+    $queues = dict[
+        'empty' => async () ==> {
+            $polls->value++;
+            return false;
+        },
+    ];
+    $sleeps = new Ref<vec<int>>(vec[]);
+    $running = () ==> C\count($sleeps->value) < 4;
+    $start = (float)\microtime(true) - 2.0;
+    $empty = await $worker->daemon(
+        'database',
+        $queues,
+        new WorkerOptions(0.5, false, 0, 0, 1, false, 1),
+        $running,
+        async $milliseconds ==> {
+            $sleeps->value[] = $milliseconds;
+        },
+        $start,
+    );
+
+    $blocked->value = true;
+    $paused = await $worker->daemon(
+        'database',
+        $queues,
+        new WorkerOptions(0.5, false, 0, 1, 1, false, 1),
+        $running,
+        async $milliseconds ==> {
+            $sleeps->value[] = $milliseconds;
+        },
+        $start,
+    );
+
+    $blocked->value = false;
+    $restarted = await $worker->daemon(
+        'database',
+        $queues,
+        new WorkerOptions(0.5, false, 0, 1, 1, false, 1),
+        $running,
+        async $milliseconds ==> {
+            $sleeps->value[] = $milliseconds;
+            $generation->value = 'restarted';
+        },
+        $start,
+    );
+
+    $stopping = C\firstx($stopped->value);
+    invariant(
+        $empty === Worker::EXIT_SUCCESS &&
+            $paused === Worker::EXIT_SUCCESS &&
+            $restarted === Worker::EXIT_SUCCESS &&
+            Vec\map($stopped->value, $event ==> $event->reason) ===
+                vec[
+                    WorkerStopReason::QueueEmptyFor,
+                    WorkerStopReason::QueueEmptyFor,
+                    WorkerStopReason::ReceivedRestartSignal,
+                ] &&
+            $stopping->workerOptions?->stopWhenEmptyFor === 1 &&
+            $stopping->jobsProcessed === 0 &&
+            $stopping->lastJobProcessedAt is null &&
+            $idle->value === 2 &&
+            $polls->value === 2 &&
+            $sleeps->value === vec[500, 0, 0],
+        'Empty and paused workers expire from start, with restart taking precedence over the idle deadline',
+    );
+}
+
+async function worker_idle_limit_resets_on_delivery(): Awaitable<void> {
+    $events = (new WorkerEvents())->dispatcher;
+    $stopped = new Ref<?WorkerStopping>(null);
+    $events->listen(async $event ==> {
+        if ($event is WorkerStopping) $stopped->value = $event;
+    });
+    $polls = new Ref(0);
+    $pauses = new Ref(0);
+    $worker = new Worker(
+        () ==> false,
+        async ($_connection, $_name) ==> false,
+        async ($_connection, $_name) ==> null,
+        $events,
+    );
+    $status = await $worker->daemon(
+        'database',
+        dict[
+            'priority' => async () ==> {
+                $polls->value++;
+                return $polls->value === 1;
+            },
+        ],
+        new WorkerOptions(0, false, 0, 5, 2, false, 1),
+        () ==> $pauses->value < 3,
+        async $_milliseconds ==> {
+            $pauses->value++;
+            if ($pauses->value === 2) await \HH\Asio\usleep(1100000);
+        },
+        (float)\microtime(true) - 2.0,
+    );
+    $event = $stopped->value as nonnull;
+    $completed = $event->lastJobProcessedAt;
+    invariant(
+        $status === Worker::EXIT_SUCCESS &&
+            $event->reason === WorkerStopReason::QueueEmptyFor &&
+            $event->jobsProcessed === 1 &&
+            $completed is nonnull &&
+            (float)\microtime(true) - (float)$completed >= 1.0 &&
+            $pauses->value === 2,
+        'A completed concurrent delivery starts a new idle interval',
     );
 }

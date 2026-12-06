@@ -52,11 +52,14 @@ final class Worker {
             'Worker concurrency must be positive',
         );
         invariant(
-            $options->maxJobs >= 0 && $options->maxTime >= 0,
+            $options->maxJobs >= 0 &&
+                $options->maxTime >= 0 &&
+                $options->stopWhenEmptyFor >= 0,
             'Worker limits must be nonnegative',
         );
         $sleepMillis = (int)$sleep;
-        $deadline = ($startedAt ?? (float)\microtime(true)) + $options->maxTime;
+        $startTime = $startedAt ?? (float)\microtime(true);
+        $deadline = $startTime + $options->maxTime;
         $names = Vec\keys($queues);
         $queue = Str\join($names, ',');
         $scopes = Vec\concat(vec[null], $names);
@@ -125,24 +128,44 @@ final class Worker {
                     break;
                 }
 
+                $idleDeadline = $ran === 0 && $options->stopWhenEmptyFor > 0
+                    ? ($lastJobProcessedAt ?? $startTime) +
+                    $options->stopWhenEmptyFor
+                    : null;
+                $now = (float)\microtime(true);
                 $remaining = $options->maxTime === 0
                     ? $sleepMillis
-                    : (int)(1000 * ($deadline - (float)\microtime(true)));
-                if ($options->maxTime > 0 && $remaining <= 0) {
+                    : (int)(1000 * ($deadline - $now));
+                if (
+                    $options->maxTime > 0 &&
+                    $remaining <= 0 &&
+                    ($idleDeadline is null || $now < $idleDeadline)
+                ) {
                     $reason = WorkerStopReason::MaxTimeExceeded;
                     break;
                 }
-                if ($ran === 0)
-                    await $pause(Math\minva($remaining, $sleepMillis));
-                if (
-                    $options->maxTime > 0 &&
-                    (float)\microtime(true) >= $deadline
-                ) {
+                if ($ran === 0) {
+                    await $pause(
+                        Math\minva(Math\maxva($remaining, 0), $sleepMillis),
+                    );
+                }
+
+                $now = (float)\microtime(true);
+                $emptyFor = $idleDeadline is nonnull && $now >= $idleDeadline;
+                if ($emptyFor && !$running()) {
+                    $reason = WorkerStopReason::Interrupted;
+                    break;
+                }
+                if (!$emptyFor && $options->maxTime > 0 && $now >= $deadline) {
                     $reason = WorkerStopReason::MaxTimeExceeded;
                     break;
                 }
                 if ((await $generations()) !== $started) {
                     $reason = WorkerStopReason::ReceivedRestartSignal;
+                    break;
+                }
+                if ($emptyFor) {
+                    $reason = WorkerStopReason::QueueEmptyFor;
                     break;
                 }
             }
