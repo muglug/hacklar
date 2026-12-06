@@ -204,11 +204,131 @@ function request_input_collection(): void {
     );
 }
 
+function request_keyed_data(): void {
+    $request = new Request(
+        'POST',
+        '/',
+        '',
+        dict[],
+        dict[],
+        dict['query' => dict['page' => '2'], 'count' => 12],
+        '',
+        dict[
+            'rows' => vec[
+                dict['id' => 1, 'name' => 'Ada'],
+                dict['id' => 2, 'name' => null],
+                dict['id' => 3],
+            ],
+            'exact.only' => 'literal',
+            'literal.dot' => 'outer',
+            'literal' => dict['dot' => 'inner'],
+            'markers' => dict[
+                '*' => 'star',
+                '{first}' => 'literal first',
+                '{last}' => 'literal last',
+            ],
+            'blank' => " \t\n",
+            'false' => false,
+            'count' => 0,
+            'empty' => vec[],
+            5 => 'numeric',
+        ],
+    );
+    invariant(
+        $request->has('rows.1.name', 'query.page', 5) &&
+            $request->exists(vec['exact.only', 'literal.dot']) &&
+            !$request->missing(vec['rows.1.name', 'query.page']) &&
+            $request->missing(vec['rows.1.name', 'rows.3.name']) &&
+            !$request->has('rows.*.name') &&
+            $request->hasAny(vec['missing', 'rows.1.name']) &&
+            !$request->hasAny(vec[]) &&
+            $request->has(vec[]) &&
+            $request->has('markers.*'),
+        'Presence finds nulls and exact keys, preserving Laravel quantifiers',
+    );
+    invariant(
+        $request->inputValue('literal.dot') === 'inner' &&
+            $request->inputValue('exact.only', 'fallback') === 'fallback' &&
+            $request->inputValue('rows.1.name', 'fallback') is null &&
+            $request->inputValue('rows.2.name', () ==> 'computed') ===
+                'computed' &&
+            $request->inputValue('rows.*.name') === vec['Ada', null, null] &&
+            $request->inputValue('rows.{first}.name') === 'Ada' &&
+            $request->inputValue('rows.{last}.id') === 3 &&
+            $request->inputValue('markers.\\*') === 'star' &&
+            $request->inputValue('markers.\\{first}') === 'literal first' &&
+            $request->inputValue('markers.\\{last}') === 'literal last' &&
+            $request->inputValue(5) === 'numeric' &&
+            $request->inputValue('query.page') === '2' &&
+            $request->inputValue('count') === 0,
+        'Keyed input follows data navigation and leaves present nulls intact',
+    );
+    invariant(
+        $request->filled('false', 'count', 'empty') &&
+            !$request->filled('rows.1.name') &&
+            $request->isNotFilled('rows.1.name', 'blank', 'missing') &&
+            !$request->isNotFilled('rows.1.name', 'count') &&
+            $request->anyFilled(vec['blank', 'count']) &&
+            !$request->anyFilled(vec[]),
+        'Booleans, zero and empty arrays count as filled',
+    );
+    $only = $request->only(
+        'rows.1.name',
+        'rows.*.name',
+        'markers.\\*',
+        'exact.only',
+        'query.page',
+    );
+    invariant(
+        $only ===
+            dict[
+                'rows' => dict[
+                    1 => dict['name' => null],
+                    '*' => dict['name' => vec['Ada', null, null]],
+                ],
+                'markers' => dict['\\*' => 'star'],
+                'query' => dict['page' => '2'],
+            ],
+        'Only skips absent paths and keeps the requested selection structure',
+    );
+    $trimmed = $request->except('literal.dot', 'rows.1.name', 'markers.*');
+    $withHole = $request->except('rows.0')['rows'] ?? null;
+    $contiguous = $request->except('rows.2')['rows'] ?? null;
+    invariant(
+        !C\contains_key($trimmed, 'literal.dot') &&
+            ($trimmed['literal'] ?? null) === dict['dot' => 'inner'] &&
+            ($trimmed['rows'] ?? null) ===
+                vec[
+                    dict['id' => 1, 'name' => 'Ada'],
+                    dict['id' => 2],
+                    dict['id' => 3],
+                ] &&
+            ($trimmed['markers'] ?? null) ===
+                dict[
+                    '{first}' => 'literal first',
+                    '{last}' => 'literal last',
+                ] &&
+            $withHole ===
+                dict[
+                    1 => dict['id' => 2, 'name' => null],
+                    2 => dict['id' => 3],
+                ] &&
+            $contiguous ===
+                vec[
+                    dict['id' => 1, 'name' => 'Ada'],
+                    dict['id' => 2, 'name' => null],
+                ] &&
+            $request->exists('literal.dot', 'rows.1.name'),
+        'Except removes literal and nested keys without mutation or reindexing',
+    );
+}
+
 <<__EntryPoint>>
 function test_request_input(): void {
     request_form_mutation();
     request_query_mutation();
     request_json_mutation();
     request_input_collection();
+    request_keyed_data();
     echo "Request input mutation passed\n";
 }

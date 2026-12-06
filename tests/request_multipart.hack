@@ -44,5 +44,19 @@ function test_request_multipart(): void {
             $selected['missing'] is null,
         'All files retains kept uploads and input selection preserves nested paths',
     );
+
+    $picked = $request->only('list.0', 'rows.blank', 'page');
+    $pickedList = ($picked['list'] ?? null) as dict<_, _>;
+    $withoutBlank = $request->except('rows.blank');
+    invariant(
+        $request->exists('rows.blank', 'list.0', 'page') &&
+            $request->hasAny(vec['missing', 'list.0']) &&
+            $request->isNotFilled('list.0', 'rows.blank') &&
+            $request->filled('rows.kept') &&
+            $request->inputValue('list.0', 'fallback') === 'fallback' &&
+            (($pickedList[0] ?? null) as UploadedFile)->name === 'list.txt' &&
+            ($withoutBlank['rows'] ?? null) === dict['kept' => 'typed value'],
+        'Combined selection sees uploaded files while keyed input and filled use form data',
+    );
     Response::json(dict['ok' => true])->send();
 }

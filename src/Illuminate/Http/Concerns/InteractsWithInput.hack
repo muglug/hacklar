@@ -2,10 +2,14 @@ namespace Illuminate\Http\Concerns;
 
 use namespace HH\Lib\{C, Str, Vec};
 use type Illuminate\Http\{UploadedFile, UploadedFileTree};
+use type Illuminate\Support\Traits\DataKeys;
+use type Lara\DataPath;
 
-case type RequestInputKeys = arraykey | vec<arraykey>;
+type RequestInputKeys = DataKeys;
 
 trait InteractsWithInput {
+    use \Illuminate\Support\Traits\InteractsWithData;
+
     public dict<string, string> $headers = dict[];
     public dict<string, string> $cookies = dict[];
     private dict<arraykey, mixed> $uploads = dict[];
@@ -72,6 +76,19 @@ trait InteractsWithInput {
             }
         }
         return $selected;
+    }
+
+    protected function data(
+        ?arraykey $key = null,
+        mixed $default = null,
+    ): mixed {
+        return $key is null
+            ? $this->input()
+            : DataPath::get($this->input(), $key, $default);
+    }
+
+    public function inputValue(arraykey $key, mixed $default = null): mixed {
+        return $this->data($key, $default);
     }
 
     public function allFiles(): dict<arraykey, UploadedFileTree> {
@@ -142,51 +159,4 @@ trait InteractsWithInput {
         return $input;
     }
 
-    protected static function inputPathKey(
-        KeyedContainer<arraykey, mixed> $input,
-        string $segment,
-    ): arraykey {
-        if (C\contains_key($input, $segment)) return $segment;
-        $index = (int)$segment;
-        return (string)$index === $segment ? $index : $segment;
-    }
-
-    protected static function readInputPath(
-        dict<arraykey, mixed> $input,
-        arraykey $key,
-        mixed $default,
-    ): mixed {
-        if (C\contains_key($input, $key)) return $input[$key];
-        if ($key is int) return $default;
-        $value = $input;
-        foreach (Str\split($key, '.') as $segment) {
-            if (!($value is dict<_, _> || $value is vec<_>)) return $default;
-            $index = self::inputPathKey($value, $segment);
-            if (!C\contains_key($value, $index)) return $default;
-            $value = \HH\idx($value, $index);
-        }
-        return $value;
-    }
-
-    protected static function writeInputPath(
-        inout dict<arraykey, mixed> $input,
-        string $path,
-        mixed $value,
-    ): void {
-        $parts = Str\split($path, '.', 2);
-        $key = self::inputPathKey($input, $parts[0]);
-        $tail = $parts[1] ?? null;
-        if ($tail is null) {
-            $input[$key] = $value;
-            return;
-        }
-        $current = $input[$key] ?? null;
-        $child = $current is dict<_, _> || $current is vec<_>
-            ? dict($current)
-            : dict[];
-        self::writeInputPath(inout $child, $tail, $value);
-        $input[$key] = $current is vec<_> && \HH\is_list_like($child)
-            ? vec($child)
-            : $child;
-    }
 }

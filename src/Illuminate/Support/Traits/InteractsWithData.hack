@@ -1,0 +1,171 @@
+namespace Illuminate\Support\Traits;
+
+use namespace HH\Lib\{C, Str, Vec};
+use type Lara\DataPath;
+
+case type DataKeys = arraykey | vec<arraykey>;
+
+trait InteractsWithData {
+    abstract public function all(
+        ?DataKeys $keys = null,
+        arraykey ...$more
+    ): dict<arraykey, mixed>;
+
+    abstract protected function data(
+        ?arraykey $key = null,
+        mixed $default = null,
+    ): mixed;
+
+    public function exists(DataKeys $key, arraykey ...$more): bool {
+        return $this->has($key, ...$more);
+    }
+
+    public function has(DataKeys $key, arraykey ...$more): bool {
+        $input = $this->all();
+        $missing = new \stdClass();
+        return C\every(
+            self::keyList($key, $more),
+            $path ==> self::readInputPath($input, $path, $missing) !== $missing,
+        );
+    }
+
+    public function missing(DataKeys $key, arraykey ...$more): bool {
+        return !$this->has($key, ...$more);
+    }
+
+    public function hasAny(DataKeys $keys, arraykey ...$more): bool {
+        $input = $this->all();
+        $missing = new \stdClass();
+        return C\any(
+            self::keyList($keys, $more),
+            $path ==> self::readInputPath($input, $path, $missing) !== $missing,
+        );
+    }
+
+    public function filled(DataKeys $key, arraykey ...$more): bool {
+        return C\every(
+            self::keyList($key, $more),
+            $path ==> !$this->isEmptyString($path),
+        );
+    }
+
+    public function isNotFilled(DataKeys $key, arraykey ...$more): bool {
+        return C\every(
+            self::keyList($key, $more),
+            $path ==> $this->isEmptyString($path),
+        );
+    }
+
+    public function anyFilled(DataKeys $keys, arraykey ...$more): bool {
+        return C\any(
+            self::keyList($keys, $more),
+            $path ==> !$this->isEmptyString($path),
+        );
+    }
+
+    protected function isEmptyString(arraykey $key): bool {
+        $value = $this->data($key);
+        return $value is null || ($value is string && Str\trim($value) === '');
+    }
+
+    public function only(
+        DataKeys $keys,
+        arraykey ...$more
+    ): dict<arraykey, mixed> {
+        $input = $this->all();
+        $missing = new \stdClass();
+        $selected = dict[];
+        foreach (self::keyList($keys, $more) as $path) {
+            $value = DataPath::get($input, $path, $missing);
+            if ($value === $missing) continue;
+            if ($path is int) {
+                $selected[$path] = $value;
+            } else {
+                self::writeInputPath(inout $selected, $path, $value);
+            }
+        }
+        return $selected;
+    }
+
+    public function except(
+        DataKeys $keys,
+        arraykey ...$more
+    ): dict<arraykey, mixed> {
+        $input = $this->all();
+        foreach (self::keyList($keys, $more) as $path) {
+            if (C\contains_key($input, $path)) {
+                unset($input[$path]);
+            } else if ($path is string) {
+                self::removeInputPath(inout $input, $path);
+            }
+        }
+        return $input;
+    }
+
+    private static function keyList(
+        DataKeys $key,
+        vec<arraykey> $more,
+    ): vec<arraykey> {
+        return $key is vec<_> ? $key : Vec\concat(vec[$key], $more);
+    }
+
+    protected static function readInputPath(
+        dict<arraykey, mixed> $input,
+        arraykey $key,
+        mixed $default,
+    ): mixed {
+        if (C\contains_key($input, $key)) return $input[$key];
+        if ($key is int) return $default;
+        $value = $input;
+        foreach (Str\split($key, '.') as $segment) {
+            if (!($value is dict<_, _> || $value is vec<_>)) return $default;
+            $index = DataPath::key($value, $segment);
+            if (!C\contains_key($value, $index)) return $default;
+            $value = \HH\idx($value, $index);
+        }
+        return $value;
+    }
+
+    protected static function writeInputPath(
+        inout dict<arraykey, mixed> $input,
+        string $path,
+        mixed $value,
+    ): void {
+        $parts = Str\split($path, '.', 2);
+        $key = DataPath::key($input, $parts[0]);
+        $tail = $parts[1] ?? null;
+        if ($tail is null) {
+            $input[$key] = $value;
+            return;
+        }
+        $current = $input[$key] ?? null;
+        $child = $current is dict<_, _> || $current is vec<_>
+            ? dict($current)
+            : dict[];
+        self::writeInputPath(inout $child, $tail, $value);
+        $input[$key] = $current is vec<_> && \HH\is_list_like($child)
+            ? vec($child)
+            : $child;
+    }
+
+    private static function removeInputPath(
+        inout dict<arraykey, mixed> $input,
+        string $path,
+    ): void {
+        $parts = Str\split($path, '.', 2);
+        $key = DataPath::key($input, $parts[0]);
+        $tail = $parts[1] ?? null;
+        if ($tail is null) {
+            unset($input[$key]);
+            return;
+        }
+        $current = $input[$key] ?? null;
+        if (!($current is dict<_, _> || $current is vec<_>)) return;
+
+        $child = dict($current);
+        self::removeInputPath(inout $child, $tail);
+        $input[$key] = $current is vec<_> && \HH\is_list_like($child)
+            ? vec($child)
+            : $child;
+    }
+}

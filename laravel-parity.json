@@ -351,6 +351,10 @@
       "hack": "src/Illuminate/Support/Lottery.hack",
       "php": "src/Illuminate/Support/Lottery.php"
     },
+    "Illuminate\\Support\\Traits\\InteractsWithData": {
+      "hack": "src/Illuminate/Support/Traits/InteractsWithData.hack",
+      "php": "src/Illuminate/Support/Traits/InteractsWithData.php"
+    },
     "Illuminate\\Log\\Context\\Repository": {
       "hack": "src/Illuminate/Log/Context/Repository.hack",
       "php": "src/Illuminate/Log/Context/Repository.php"

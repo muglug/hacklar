@@ -172,6 +172,8 @@ Use `Request::header()` for case-insensitive header names, `cookie()` for case-s
 
 Use `Request::all()` to combine form or JSON input with uploaded files. Files fill blank fields and preserve nonempty values. Pass a list of dotted paths to select fields, or use `allFiles()` for the typed upload tree.
 
+Use `inputValue($path, $default)` to read a single form, JSON, or query value. It follows dotted paths and supports `*`, `{first}`, `{last}`, and escaped markers. `has()` and `exists()` check exact top-level keys before following dots, including literal dotted keys and keys whose values are null. `only()` and `except()` select from the combined input and files. `filled()` checks the input bag and treats missing values, nulls, and whitespace-only strings as empty.
+
 Gate callbacks and FormRequest authorization can return an `Illuminate\Auth\Access\Response`. Use `deny($message, $code)` to attach a reason or `denyAsNotFound()` to return a 404. A denied form request skips validation and the route action.
 
 `Lara\Testing\Client::create` builds a fresh application against a migrated, private in-memory SQLite database. Feature tests can call `actingAs`, send JSON requests through the middleware and router, inspect the response, and assert persisted rows with `assertDatabaseHas`. The example in `tests/client.hack` exercises authenticated requests, database writes, and logout. Close the client's database in a finally block.

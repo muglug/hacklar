@@ -144,7 +144,7 @@ final class Response {
         }
         return $key is null
             ? $this->decoded
-            : self::jsonValue($this->decoded, Str\split($key, '.'), $default);
+            : \Lara\DataPath::get($this->decoded, $key, $default);
     }
 
     public function object(?int $flags = null): mixed {
@@ -154,71 +154,6 @@ final class Response {
             512,
             $flags ?? self::$defaultJsonDecodingFlags,
         );
-    }
-
-    private static function jsonValue(
-        mixed $value,
-        vec<string> $path,
-        mixed $default = null,
-    ): mixed {
-        foreach ($path as $position => $segment) {
-            if ($segment === '*') {
-                if (!($value is vec<_> || $value is dict<_, _>))
-                    return self::defaultValue($default);
-
-                $remaining = Vec\drop($path, $position + 1);
-                $collapse = C\contains($remaining, '*');
-                $result = vec[];
-                foreach ($value as $item) {
-                    $matched = self::jsonValue($item, $remaining);
-                    if (!$collapse) {
-                        $result[] = $matched;
-                    } else if ($matched is vec<_>) {
-                        foreach ($matched as $entry)
-                            $result[] = $entry;
-                    }
-                }
-                return $result;
-            }
-
-            if ($segment === '{first}' || $segment === '{last}') {
-                if (!($value is vec<_> || $value is dict<_, _>))
-                    throw new \InvalidArgumentException(
-                        'Items cannot be represented by a scalar value.',
-                    );
-                if (C\is_empty($value)) return self::defaultValue($default);
-                $value =
-                    $segment === '{first}' ? C\first($value) : C\last($value);
-                continue;
-            }
-            if (
-                $segment === '\\*' ||
-                $segment === '\\{first}' ||
-                $segment === '\\{last}'
-            )
-                $segment = Str\slice($segment, 1);
-            if ($value is dict<_, _> && C\contains_key($value, $segment)) {
-                $value = $value[$segment];
-                continue;
-            }
-            $index = (int)$segment;
-            if (
-                (string)$index === $segment &&
-                ($value is vec<_> || $value is dict<_, _>) &&
-                C\contains_key($value, $index)
-            ) {
-                $value = $value[$index];
-                continue;
-            }
-            return self::defaultValue($default);
-        }
-        return $value;
-    }
-
-    private static function defaultValue(mixed $default): mixed {
-        if (!($default is \Closure)) return $default;
-        /* HH_FIXME[4009] The closure signature is erased by the mixed default. */
-        return $default();
     }
 
     public static function flushState(): void {
