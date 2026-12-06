@@ -68,6 +68,7 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - Hakana analysis runs by default again with the pinned recursive case type support and focused fixes for the diagnostics it reports.
 - Attached models accept nested typed labels in `load()` and `loadMissing()`. Common prefixes share a batch. `loadMissing()` traverses cached models and preserves cached values even when they are set while a query is pending.
 - Route middleware priorities apply after alias and group expansion and route exclusions. Configuration can set the priority list or insert relative to existing entries. Sorting retains repeated callables and the relative order of unranked entries.
+- Deferred providers advertise typed service keys and register on demand through application or container resolution. Cached instances bypass activation. Unresolved factory bindings allow the provider to register before the container selects a factory. Failed activation rolls back container and provider registrations, including nested activations. Side effects from user callbacks remain visible.
 
 All seven CI jobs passed on `b833c6f` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
 
@@ -77,7 +78,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 159 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 270 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **10,209 unresolved structural findings**. The middleware priority checkpoint adds the pinned `SortedMiddleware` and its inherited PHP collection surface. The auditor does not yet compare enum members such as `WorkerStopReason`.
+- `laravel-parity-baseline.json` records **10,214 unresolved structural findings**. This includes the inherited PHP collection surface of `SortedMiddleware` and typed signatures for deferred provider registration. The auditor does not yet compare enum members such as `WorkerStopReason`.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -99,7 +100,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 1. Implement custom model events and dispatcher integration, observer discovery, declarative local scope discovery, global scope discovery and extensions, remaining casts and accessors, and bulk timestamp behavior. Extend eager loading to polymorphic relations. Port exact one-of-many constraints, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and response collection helpers. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration, blocking duration acquisition and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
-3. Extend HTTP kernel termination middleware and console discovery and command events. Port provider discovery and deferred providers, route-file discovery, the remaining container API, nested and singleton resource routing, validation and FormRequest, and guard and provider contracts.
+3. Extend HTTP kernel termination middleware and console discovery and command events. Port provider discovery, the deferred provider manifest, route-file discovery, the remaining container API, nested and singleton resource routing, validation and FormRequest, and guard and provider contracts.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
 5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.
 

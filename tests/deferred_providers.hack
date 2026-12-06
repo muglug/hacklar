@@ -1,0 +1,288 @@
+namespace Lara\Test;
+
+use namespace HH\Lib\Str;
+use type Illuminate\Container\Container;
+use type Illuminate\Foundation\Application;
+use type Illuminate\Support\ServiceProvider;
+
+/* HAKANA_IGNORE[InterfaceSingleImplementor] Exercise a distinct typed key for the same deferred service. */
+interface FirstDeferredAlias {}
+
+/* HAKANA_IGNORE[InterfaceSingleImplementor] Resolve the provider through a second typed key. */
+interface SecondDeferredAlias {}
+
+final class DeferredService
+    implements FirstDeferredAlias, SecondDeferredAlias {}
+final class OtherDeferredService {}
+
+final class DeferredProbe {
+    public vec<string> $events = vec[];
+    public bool $cycle = true;
+    public bool $fail = true;
+}
+
+final class EagerDeferredProbeProvider extends ServiceProvider {
+    <<__Override>>
+    public function register(): void {
+        $this->app->service<DeferredProbe>()->events[] = 'eager register';
+    }
+
+    <<__Override>>
+    public function boot(): void {
+        $this->app->service<DeferredProbe>()->events[] = 'eager boot';
+    }
+}
+
+final class DeferredAliasesProvider extends ServiceProvider {
+    <<__Override>>
+    public function register(): void {
+        $probe = $this->app->service<DeferredProbe>();
+        $probe->events[] = 'deferred register';
+        $this->app->withServices($services ==> {
+            $services->singletonIf<DeferredService>(
+                $_ ==> new DeferredService(),
+            );
+            $services->singletonIf<FirstDeferredAlias>(
+                $container ==> $container->get<DeferredService>(),
+            );
+            $services->singleton<SecondDeferredAlias>(
+                $container ==> $container->get<DeferredService>(),
+            );
+            invariant(
+                $services->get<FirstDeferredAlias>() is DeferredService,
+                'The registering provider can resolve its bound alias',
+            );
+        });
+    }
+
+    <<__Override>>
+    public function boot(): void {
+        $this->app->service<DeferredProbe>()->events[] = 'deferred boot';
+    }
+}
+
+final class FailingDeferredProvider extends ServiceProvider {
+    <<__Override>>
+    public function register(): void {
+        $probe = $this->app->service<DeferredProbe>();
+        $probe->events[] = 'failing register';
+        $nested = $this->app->service<OtherDeferredService>();
+        $this->app->withServices($services ==> {
+            $value = new DeferredService();
+            $services->singleton<DeferredService>($_ ==> $value);
+            invariant(
+                $services->get<DeferredService>() === $value &&
+                    $services->get<OtherDeferredService>() === $nested,
+                'A provider can resolve bindings added during nested activation',
+            );
+        });
+        if ($probe->fail)
+            throw new \DomainException('Deferred registration failed');
+    }
+
+    <<__Override>>
+    public function boot(): void {
+        $this->app->service<DeferredProbe>()->events[] = 'failing boot';
+    }
+}
+
+final class DependentDeferredProvider extends ServiceProvider {
+    <<__Override>>
+    public function register(): void {
+        $probe = $this->app->service<DeferredProbe>();
+        $probe->events[] = 'nested register';
+        if ($probe->cycle) {
+            $this->app->service<DeferredService>();
+        }
+        $this->app->withServices($services ==> {
+            $services->instance<OtherDeferredService>(
+                new OtherDeferredService(),
+            );
+        });
+    }
+
+    <<__Override>>
+    public function boot(): void {
+        $this->app->service<DeferredProbe>()->events[] = 'nested boot';
+    }
+}
+
+function deferred_aliases_application(DeferredProbe $probe): Application {
+    return Application::configure()
+        ->withServices($services ==> $services->instance<DeferredProbe>($probe))
+        ->withProviders(vec[EagerDeferredProbeProvider::class])
+        ->withDeferredProvider(
+            DeferredAliasesProvider::class,
+            vec[
+                DeferredService::class,
+                FirstDeferredAlias::class,
+                SecondDeferredAlias::class,
+            ],
+        )
+        ->create();
+}
+
+function deferred_aliases_before_boot(): void {
+    $probe = new DeferredProbe();
+    $app = deferred_aliases_application($probe);
+    $app->booting($_ ==> {
+        $probe->events[] = 'booting';
+    });
+    $app->withServices($services ==> {
+        invariant(
+            $services->bound<FirstDeferredAlias>() &&
+                $services->has<SecondDeferredAlias>() &&
+                !$services->resolved<FirstDeferredAlias>() &&
+                $app->getProvider(DeferredAliasesProvider::class) is null &&
+                $app->isDeferredService(FirstDeferredAlias::class) &&
+                $probe->events === vec[],
+            'Checking advertised aliases leaves the provider dormant',
+        );
+        $first = $services->get<FirstDeferredAlias>();
+        invariant(
+            $first === $services->make<SecondDeferredAlias>() &&
+                $first === $app->service<DeferredService>() &&
+                $app->getProvider(DeferredAliasesProvider::class) is nonnull &&
+                !$app->isDeferredService(FirstDeferredAlias::class) &&
+                !$app->isDeferredService(SecondDeferredAlias::class) &&
+                $probe->events === vec['deferred register'],
+            'Direct container resolution activates both aliases once',
+        );
+    });
+    $app->boot();
+    $app->boot();
+    invariant(
+        $probe->events ===
+            vec[
+                'deferred register',
+                'eager register',
+                'booting',
+                'deferred boot',
+                'eager boot',
+            ],
+        'An early activation schedules one boot before the ordinary provider loop',
+    );
+}
+
+function deferred_aliases_after_boot(): void {
+    $probe = new DeferredProbe();
+    $app = deferred_aliases_application($probe);
+    $app->withServices($services ==> {
+        $instance = new DeferredService();
+        $factory = new DeferredService();
+        $services->instance<FirstDeferredAlias>($instance);
+        $services->singleton<SecondDeferredAlias>($_ ==> $factory);
+        $app->boot();
+        invariant(
+            $services->get<FirstDeferredAlias>() === $instance &&
+                $probe->events === vec['eager register', 'eager boot'] &&
+                $app->isDeferredService(FirstDeferredAlias::class),
+            'An explicit instance keeps its deferred provider dormant',
+        );
+        $second = $services->make<SecondDeferredAlias>();
+        $service = $app->service<DeferredService>();
+        $app->loadDeferredProvider(FirstDeferredAlias::class);
+        $app->loadDeferredProviders();
+        invariant(
+            $second === $service &&
+                $second !== $factory &&
+                $services->get<FirstDeferredAlias>() === $instance &&
+                $services->get<SecondDeferredAlias>() === $second &&
+                $probe->events ===
+                    vec[
+                        'eager register',
+                        'eager boot',
+                        'deferred register',
+                        'deferred boot',
+                    ],
+            'Resolving a factory activates its deferred provider before selecting the binding',
+        );
+    });
+}
+
+function deferred_registration_recovery(): void {
+    $probe = new DeferredProbe();
+    $app = Application::configure()
+        ->withServices($services ==> $services->instance<DeferredProbe>($probe))
+        ->withDeferredProvider(
+            FailingDeferredProvider::class,
+            vec[DeferredService::class],
+        )
+        ->withDeferredProvider(
+            DependentDeferredProvider::class,
+            vec[OtherDeferredService::class],
+        )
+        ->create();
+    $app->withServices($services ==> {
+        try {
+            $services->make<DeferredService>();
+            invariant_violation('Expected a deferred provider cycle');
+        } catch (\HH\InvariantException $failure) {
+            invariant(
+                Str\contains(
+                    $failure->getMessage(),
+                    'Circular deferred provider dependency',
+                ),
+                'The cycle reports the deferred provider already being activated',
+            );
+        }
+        invariant(
+            $app->isDeferredService(DeferredService::class) &&
+                $app->isDeferredService(OtherDeferredService::class) &&
+                $app->getProvider(DependentDeferredProvider::class) is null &&
+                $app->getProvider(FailingDeferredProvider::class) is null,
+            'Cycle detection preserves both pending providers',
+        );
+        $probe->cycle = false;
+        try {
+            $app->service<DeferredService>();
+            invariant_violation('Expected a deferred registration failure');
+        } catch (\DomainException $failure) {
+            invariant(
+                $failure->getMessage() === 'Deferred registration failed',
+                'The original registration error is surfaced',
+            );
+        }
+        invariant(
+            !$services->resolved<DeferredService>() &&
+                !$services->resolved<OtherDeferredService>() &&
+                $app->isDeferredService(DeferredService::class) &&
+                $app->isDeferredService(OtherDeferredService::class) &&
+                $app->getProvider(DependentDeferredProvider::class) is null &&
+                $app->getProvider(FailingDeferredProvider::class) is null,
+            'Failure removes nested registrations and cached services from the attempt',
+        );
+        $probe->fail = false;
+        $app->loadDeferredProviders();
+        invariant(
+            !$app->isDeferredService(DeferredService::class) &&
+                !$app->isDeferredService(OtherDeferredService::class) &&
+                $services->get<DeferredService>() ===
+                    $app->service<DeferredService>(),
+            'Preloading retries and leaves the successfully resolved service available',
+        );
+    });
+    $app->boot();
+    invariant(
+        $probe->events ===
+            vec[
+                'failing register',
+                'nested register',
+                'failing register',
+                'nested register',
+                'failing register',
+                'nested register',
+                'nested boot',
+                'failing boot',
+            ],
+        'A successful retry boots each provider once after previous failed attempts',
+    );
+}
+
+<<__EntryPoint>>
+function deferred_provider_tests(): void {
+    deferred_aliases_before_boot();
+    deferred_aliases_after_boot();
+    deferred_registration_recovery();
+    echo "Deferred provider registration, lifecycle, and recovery passed\n";
+}

@@ -12,14 +12,27 @@ final class Container {
     private keyset<string> $resolved = keyset[];
     private keyset<string> $resolving = keyset[];
 
+    public function __construct(
+        private ?(function(string): void) $loadDeferred = null,
+        private ?(function(string): bool) $hasDeferred = null,
+    ) {}
+
     private static function key<reify T as nonnull>(): string {
         return (string)\HH\ReifiedGenerics\get_classname<T>();
     }
 
     public function bound<reify T as nonnull>(): bool {
         $key = self::key<T>();
-        return C\contains_key($this->bindings, $key) ||
-            C\contains_key($this->instances, $key);
+        if (
+            C\contains_key($this->bindings, $key) ||
+            C\contains_key($this->instances, $key)
+        ) return true;
+        return $this->hasPendingDeferred($key);
+    }
+
+    private function hasPendingDeferred(string $key): bool {
+        $hasDeferred = $this->hasDeferred;
+        return $hasDeferred is nonnull && $hasDeferred($key);
     }
 
     public function has<reify T as nonnull>(): bool {
@@ -89,6 +102,16 @@ final class Container {
         $existing = $this->instances[$key] ?? null;
         if ($existing is nonnull) return $existing as T;
         $binding = $this->bindings[$key] ?? null;
+        $loadDeferred = $this->loadDeferred;
+        if (
+            $loadDeferred is nonnull &&
+            ($binding is null || $this->hasPendingDeferred($key))
+        ) {
+            $loadDeferred($key);
+            $existing = $this->instances[$key] ?? null;
+            if ($existing is nonnull) return $existing as T;
+            $binding = $this->bindings[$key] ?? null;
+        }
         invariant($binding is nonnull, 'Unknown service %s', $key);
         invariant(
             !C\contains_key($this->resolving, $key),
@@ -103,6 +126,21 @@ final class Container {
             return $value;
         } finally {
             unset($this->resolving[$key]);
+        }
+    }
+
+    // Restore container registrations if a deferred provider fails partway through.
+    public function registerBindings((function(): void) $register): void {
+        $bindings = $this->bindings;
+        $instances = $this->instances;
+        $resolved = $this->resolved;
+        try {
+            $register();
+        } catch (\Throwable $failure) {
+            $this->bindings = $bindings;
+            $this->instances = $instances;
+            $this->resolved = $resolved;
+            throw $failure;
         }
     }
 

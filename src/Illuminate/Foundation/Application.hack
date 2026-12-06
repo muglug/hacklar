@@ -27,6 +27,8 @@ final class Application {
     private vec<class<ServiceProvider>> $configuredProviders = vec[];
     private int $nextConfiguredProvider = 0;
     private bool $registeringConfiguredProviders = false;
+    private dict<string, class<ServiceProvider>> $deferredServices = dict[];
+    private keyset<string> $loadingDeferredProviders = keyset[];
     private dict<string, vec<(function(Application): void)>>
         $bootstrappingCallbacks = dict[];
     private dict<string, vec<(function(Application): void)>>
@@ -49,7 +51,10 @@ final class Application {
         $this->errors =
             $errors ?? new \Illuminate\Foundation\Exceptions\Handler();
         $this->routes = new \Illuminate\Routing\Router();
-        $this->services = new \Illuminate\Container\Container();
+        $this->services = new \Illuminate\Container\Container(
+            $key ==> $this->loadDeferredService($key),
+            $key ==> $this->hasDeferredBinding($key),
+        );
         $this->services
             ->singleton<HttpLifecycleEvents>($_ ==> new HttpLifecycleEvents());
         $this->services->singleton<Kernel>($_ ==> new Kernel($this));
@@ -141,6 +146,112 @@ final class Application {
             Vec\concat($this->configuredProviders, $providers);
     }
 
+    public function addDeferredServices(
+        class<ServiceProvider> $provider,
+        vec<class<nonnull>> $services,
+    ): void {
+        foreach ($services as $service) {
+            $key = (string)\HH\class_to_classname($service);
+            $this->deferredServices[$key] = $provider;
+        }
+    }
+
+    public function isDeferredService(class<nonnull> $service): bool {
+        return C\contains_key(
+            $this->deferredServices,
+            (string)\HH\class_to_classname($service),
+        );
+    }
+
+    public function loadDeferredProvider(class<nonnull> $service): void {
+        $this->loadDeferredService((string)\HH\class_to_classname($service));
+    }
+
+    public function loadDeferredProviders(): void {
+        foreach ($this->deferredServices as $key => $_provider) {
+            $this->loadDeferredService($key);
+        }
+    }
+
+    private function hasDeferredBinding(string $key): bool {
+        $provider = $this->deferredServices[$key] ?? null;
+        return $provider is nonnull &&
+            !C\contains(
+                $this->loadingDeferredProviders,
+                (string)\HH\class_to_classname($provider),
+            );
+    }
+
+    private function loadDeferredService(string $key): void {
+        $provider = $this->deferredServices[$key] ?? null;
+        if ($provider is nonnull) $this->registerDeferredProvider($provider);
+    }
+
+    private function registerDeferredProvider(
+        class<ServiceProvider> $provider,
+    ): void {
+        $name = (string)\HH\class_to_classname($provider);
+        invariant(
+            !C\contains($this->loadingDeferredProviders, $name),
+            'Circular deferred provider dependency %s',
+            $name,
+        );
+
+        if ($this->getProvider($provider) is nonnull) {
+            $this->removeDeferredProviderServices($provider);
+            return;
+        }
+
+        // Nested activations commit together if this registration succeeds.
+        $deferredServices = $this->deferredServices;
+        $serviceProviders = $this->serviceProviders;
+        $providerOrder = $this->providerOrder;
+        $bootedProviders = $this->bootedProviders;
+        $bootstrappingCallbacks = $this->bootstrappingCallbacks;
+        $bootstrappedCallbacks = $this->bootstrappedCallbacks;
+        $bootingCallbacks = $this->bootingCallbacks;
+        $bootedCallbacks = $this->bootedCallbacks;
+        $configuredProviders = $this->configuredProviders;
+        $nextConfiguredProvider = $this->nextConfiguredProvider;
+        $this->loadingDeferredProviders[] = $name;
+        try {
+            $this->services->registerBindings(() ==> {
+                $this->register($provider);
+                if (!$this->isBooted()) {
+                    $this->booting($_app ==> {
+                        if (!C\contains($this->bootedProviders, $name)) {
+                            $this->bootProvider($this->serviceProviders[$name]);
+                        }
+                    });
+                }
+                $this->removeDeferredProviderServices($provider);
+            });
+        } catch (\Throwable $failure) {
+            $this->deferredServices = $deferredServices;
+            $this->serviceProviders = $serviceProviders;
+            $this->providerOrder = $providerOrder;
+            $this->bootedProviders = $bootedProviders;
+            $this->bootstrappingCallbacks = $bootstrappingCallbacks;
+            $this->bootstrappedCallbacks = $bootstrappedCallbacks;
+            $this->bootingCallbacks = $bootingCallbacks;
+            $this->bootedCallbacks = $bootedCallbacks;
+            $this->configuredProviders = $configuredProviders;
+            $this->nextConfiguredProvider = $nextConfiguredProvider;
+            throw $failure;
+        } finally {
+            unset($this->loadingDeferredProviders[$name]);
+        }
+    }
+
+    private function removeDeferredProviderServices(
+        class<ServiceProvider> $provider,
+    ): void {
+        foreach ($this->deferredServices as $service => $candidate) {
+            if ($candidate === $provider)
+                unset($this->deferredServices[$service]);
+        }
+    }
+
     public function registerConfiguredProviders(): void {
         if ($this->registeringConfiguredProviders) return;
         $this->registeringConfiguredProviders = true;
@@ -221,7 +332,8 @@ final class Application {
         if (
             $this->isBooted() ||
             $this->booting ||
-            $this->registeringConfiguredProviders
+            $this->registeringConfiguredProviders ||
+            !C\is_empty($this->loadingDeferredProviders)
         ) return;
         $this->booting = true;
         try {

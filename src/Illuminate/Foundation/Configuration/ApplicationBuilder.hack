@@ -17,6 +17,14 @@ final class ApplicationBuilder {
         return $this;
     }
 
+    public function withDeferredProvider(
+        class<ServiceProvider> $provider,
+        vec<class<nonnull>> $services,
+    ): this {
+        $this->app->addDeferredServices($provider, $services);
+        return $this;
+    }
+
     public function withServices((function(Container): void) $register): this {
         $this->app->withServices($register);
         return $this;
