@@ -2,6 +2,7 @@ namespace Lara\Test;
 
 use namespace HH\Lib\Str;
 use namespace Lara;
+use type Illuminate\Contracts\Encryption\DecryptException;
 
 <<__EntryPoint>>
 function encryption_tests(): void {
@@ -66,7 +67,44 @@ function encryption_tests(): void {
     try {
       $wrong->decryptString($payload);
       throw new \LogicException('Accepted ciphertext under wrong key');
-    } catch (\Illuminate\Contracts\Encryption\DecryptException $_) {
+    } catch (DecryptException $error) {
+      $expected = Str\ends_with($cipher, '-cbc')
+        ? 'The MAC is invalid.'
+        : 'Could not decrypt the data.';
+      invariant(
+        $error->getMessage() === $expected,
+        'The decrypter distinguishes MAC failure from AEAD decryption failure',
+      );
+    }
+    try {
+      $enc->decryptString(\base64_encode('{}'));
+      throw new \LogicException('Accepted incomplete encryption payload');
+    } catch (DecryptException $error) {
+      invariant(
+        $error->getMessage() === 'The payload is invalid.',
+        'Malformed envelopes fail before decryption',
+      );
+    }
+    $decoded = \json_decode(
+      \base64_decode($payload, true) as string,
+      true,
+      512,
+      \JSON_FB_HACK_ARRAYS,
+    ) as dict<_, _>;
+    $parts = dict($decoded);
+    $cbc = Str\ends_with($cipher, '-cbc');
+    $parts['tag'] = $cbc ? \base64_encode('invalid tag') : '';
+    try {
+      $enc->decryptString(\base64_encode(\json_encode($parts) as string));
+      throw new \LogicException('Accepted an invalid authentication tag');
+    } catch (DecryptException $error) {
+      $expected = $cbc
+        ? 'Unable to use tag because the cipher algorithm does not support AEAD.'
+        : 'Could not decrypt the data.';
+      invariant(
+        $error->getMessage() === $expected,
+        'Tag validation follows the selected cipher',
+      );
     }
   }
   echo "Encryption interoperability passed\n";

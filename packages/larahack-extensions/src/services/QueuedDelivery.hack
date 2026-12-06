@@ -45,7 +45,7 @@ final class QueuedDelivery {
   }
 
   private function encrypter(): \Illuminate\Encryption\Encrypter {
-    $resolve = $this->resolve ?? \Illuminate\Encryption\Encrypter::configured<>;
+    $resolve = $this->resolve ?? \Lara\EncryptionConfig::configured<>;
     return $resolve();
   }
 }

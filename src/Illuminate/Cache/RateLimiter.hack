@@ -1,14 +1,66 @@
 namespace Illuminate\Cache;
 
-use namespace HH\Lib\{Math, Regex};
+use namespace HH\Lib\{C, Math, Regex};
+use type Illuminate\Cache\RateLimiting\Limit;
+use type Illuminate\Http\Response;
 
 case type Decay = int | \DateInterval | \DateTime | \DateTimeImmutable;
 
+case type LimiterResult = null
+  | Limit
+  | vec<Limit>
+  | dict<arraykey, Limit>
+  | Response;
+type LimiterCallback = (function(mixed...): LimiterResult);
+
 final class RateLimiter {
+  private dict<string, LimiterCallback> $limiters = dict[];
+
   public function __construct(
     private \Illuminate\Contracts\Cache\Store $cache,
     private ?\Lara\Clock $clock = null,
   ) {}
+
+  public function for(arraykey $name, LimiterCallback $callback): this {
+    $this->limiters[$this->resolveLimiterName($name)] = $callback;
+    return $this;
+  }
+
+  public function limiter(arraykey $name): ?LimiterCallback {
+    $limiter = $this->limiters[$this->resolveLimiterName($name)] ?? null;
+    if ($limiter is null) return null;
+
+    return (mixed ...$args) ==> {
+      $result = $limiter(...$args);
+      if ($result is vec<_> || $result is dict<_, _>) {
+        $seen = vec[];
+        $duplicates = vec[];
+        foreach ($result as $limit) {
+          $key = $limit->key;
+          if (C\any($seen, $seenKey ==> self::keysMatch($seenKey, $key))) {
+            $duplicates[] = $key;
+          } else {
+            $seen[] = $key;
+          }
+        }
+        foreach ($result as $limit) {
+          if (C\any($duplicates, $key ==> self::keysMatch($key, $limit->key))) {
+            $limit->key = $limit->fallbackKey();
+          }
+        }
+      }
+      return $result;
+    };
+  }
+
+  private function resolveLimiterName(arraykey $name): string {
+    return (string)$name;
+  }
+
+  private static function keysMatch(arraykey $left, arraykey $right): bool {
+    return $left === $right ||
+      (\is_numeric($left) && \is_numeric($right) && $left == $right);
+  }
 
   public async function attempt(
     string $key,

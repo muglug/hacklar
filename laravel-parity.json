@@ -350,6 +350,22 @@
     "Illuminate\\Database\\Eloquent\\Relations\\Relation": {
       "hack": "src/Illuminate/Database/Eloquent/Relations/Relation.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/Relation.php"
+    },
+    "Illuminate\\Cookie\\CookieValuePrefix": {
+      "hack": "src/Illuminate/Cookie/CookieValuePrefix.hack",
+      "php": "src/Illuminate/Cookie/CookieValuePrefix.php"
+    },
+    "Illuminate\\Cache\\RateLimiting\\Limit": {
+      "hack": "src/Illuminate/Cache/RateLimiting/Limit.hack",
+      "php": "src/Illuminate/Cache/RateLimiting/Limit.php"
+    },
+    "Illuminate\\Cache\\RateLimiting\\GlobalLimit": {
+      "hack": "src/Illuminate/Cache/RateLimiting/GlobalLimit.hack",
+      "php": "src/Illuminate/Cache/RateLimiting/GlobalLimit.php"
+    },
+    "Illuminate\\Cache\\RateLimiting\\Unlimited": {
+      "hack": "src/Illuminate/Cache/RateLimiting/Unlimited.hack",
+      "php": "src/Illuminate/Cache/RateLimiting/Unlimited.php"
     }
   },
   "php_dependency_paths": {
@@ -369,6 +385,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "5e374422ee3cb9650cc834194b94f736cbe253951e7b1ebb6d6a0fd5f47a4b89",
+  "upstream_snapshot_sha256": "65219ddfa1428f0343818a4db291d2c1312495e7145463b70f247ee7ab797ff2",
   "baseline": "laravel-parity-baseline.json"
 }

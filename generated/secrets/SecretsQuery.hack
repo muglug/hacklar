@@ -54,7 +54,7 @@ final class SecretsQuery
       Shapes::toDict($changes),
       self::UPDATE_FIELDS,
       SecretsQuery::ENCRYPTED,
-      \Illuminate\Encryption\Encrypter::configured(),
+      \Lara\EncryptionConfig::configured(),
     ));
   }
 

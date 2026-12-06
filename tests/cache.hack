@@ -1,6 +1,13 @@
 namespace Lara\Test;
 
 use namespace Lara;
+use type Illuminate\Cache\RateLimiter;
+use type Illuminate\Cache\RateLimiting\{GlobalLimit, Limit, Unlimited};
+use type Illuminate\Http\{Request, Response};
+
+enum NamedCacheLimiter: string {
+  BY_USER = 'by-user';
+}
 
 async function cache_contract(
   \Illuminate\Cache\Repository $cache,
@@ -32,6 +39,101 @@ async function cache_contract(
   invariant($a is int && $b is int, 'Existing counters increment successfully');
   invariant($a + $b === 3 && $decremented === 1, 'Atomic signed counters');
 }
+async function named_rate_limiter_contract(
+  \Illuminate\Cache\Repository $cache,
+): Awaitable<void> {
+  $rate = new RateLimiter($cache);
+  invariant($rate->limiter('missing') is null, 'Missing limiter is absent');
+  $rate->for(NamedCacheLimiter::BY_USER, (mixed ...$args) ==> {
+    $key = ($args[0] as string).':'.($args[1] as string);
+    return vec[
+      Limit::perSecond(1, 30)->by($key),
+      Limit::perMinute(5, 2)->by($key),
+      Limit::perHour(10)->by('other'),
+    ];
+  })
+    ->for(7, (mixed ...$_args) ==> Limit::none());
+
+  $byUser = $rate->limiter('by-user') as nonnull;
+  $alice = $byUser('tenant', 'alice');
+  $bob = $byUser('tenant', 'bob');
+  invariant($alice is vec<_> && $bob is vec<_>, 'Expected stacked limits');
+  invariant(
+    $alice[0]->key === 'tenant:alice:attempts:1:decay:30' &&
+      $alice[1]->key === 'tenant:alice:attempts:5:decay:120' &&
+      $alice[2]->key === 'other' &&
+      $bob[0]->key === 'tenant:bob:attempts:1:decay:30',
+    'Duplicate keys preserve their prefix and separate the configured windows',
+  );
+  await $rate->hit((string)$alice[0]->key, $alice[0]->decaySeconds);
+  $fastLimited = await $rate->tooManyAttempts((string)$alice[0]->key, 1);
+  $slowLimited = await $rate->tooManyAttempts((string)$alice[1]->key, 5);
+  $otherLimited = await $rate->tooManyAttempts((string)$bob[0]->key, 1);
+  invariant(
+    $fastLimited && !$slowLimited && !$otherLimited,
+    'The resolved keys isolate cache counters by window and user',
+  );
+
+  $unlimited = $rate->limiter('7') as nonnull;
+  $none = $unlimited();
+  invariant(
+    $none is Unlimited &&
+      $none->key === '' &&
+      $none->maxAttempts === \PHP_INT_MAX &&
+      $none->decaySeconds === 60,
+    'Integer names normalize and none returns an unlimited global limit',
+  );
+
+  $rate->for('by-user', (mixed ...$_args) ==> new Response(409, 'override'));
+  $replacement = $rate->limiter(NamedCacheLimiter::BY_USER) as nonnull;
+  $override = $replacement();
+  invariant(
+    $override is Response &&
+      $override->status === 409 &&
+      $byUser('tenant', 'alice') is vec<_>,
+    'Re-registration updates later lookups and preserves a resolved callback',
+  );
+
+  $rate->for(
+    'global',
+    (mixed ...$_args) ==> dict[
+      'one' => new GlobalLimit(4, 5),
+      'two' => Limit::perMinutes(2, 8),
+      'three' => Limit::perDay(11, 2)->by('separate'),
+    ],
+  );
+  $global = ($rate->limiter('global') as nonnull)();
+  invariant($global is dict<_, _>, 'Expected the original dictionary');
+  $other = $global['three'] ?? null;
+  invariant(
+    ($global['one'] ?? null)?->key === 'attempts:4:decay:5' &&
+      ($global['two'] ?? null)?->key === 'attempts:8:decay:120' &&
+      $other?->key === 'separate' &&
+      $other?->decaySeconds === 172800,
+    'Global duplicates receive unprefixed keys and preserve named entries',
+  );
+
+  $keyed = Limit::perSecond(2)->by('0')
+    ->after($response ==> $response->status === 500)
+    ->response(
+      ($_request, $headers) ==>
+        new Response(429, (string)($headers['Retry-After'] ?? 0)),
+    );
+  $rate->for('one', (mixed ...$_args) ==> $keyed);
+  $single = ($rate->limiter('one') as nonnull)();
+  invariant($single is Limit, 'Single limits pass through');
+  $after = $single->afterCallback as nonnull;
+  $response = $single->responseCallback as nonnull;
+  invariant(
+    $single->key === '0' &&
+      $single->fallbackKey() === 'attempts:2:decay:1' &&
+      $after(new Response(500, '')) &&
+      $response(new Request('GET', '/'), dict['Retry-After' => 2])->body ===
+        '2',
+    'Single limits retain their key and both configured callbacks',
+  );
+}
+
 <<__EntryPoint>>
 async function cache_test(): Awaitable<void> {
   $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
@@ -46,7 +148,9 @@ async function cache_test(): Awaitable<void> {
     await $db->execute(Lara\Sql::raw(
       'CREATE TEMPORARY TABLE lara_locks (id CHAR(64) PRIMARY KEY, owner CHAR(48), expires BIGINT NOT NULL)',
     ));
-    await cache_contract(new \Illuminate\Cache\Repository($db));
+    $cache = new \Illuminate\Cache\Repository($db);
+    await cache_contract($cache);
+    await named_rate_limiter_contract($cache);
     $fallback = new \Illuminate\Cache\Repository(
       $db,
       'missing_cache_table',

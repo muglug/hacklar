@@ -193,7 +193,7 @@ function commands(
     await $io->out(
       'base64:'.
       \base64_encode(\Illuminate\Encryption\Encrypter::generateKey(
-        \Illuminate\Encryption\Encrypter::configuredCipher(),
+        \Lara\EncryptionConfig::configuredCipher(),
       )).
       "\n",
     );

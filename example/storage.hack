@@ -90,10 +90,7 @@ function storageDisk(
 ): Lara\StorageDisk {
   $disk = $disks->get($name);
   return setting('FILESYSTEM_ENCRYPT', '0') === '1'
-    ? new Lara\EncryptedDisk(
-        $disk,
-        \Illuminate\Encryption\Encrypter::configured(),
-      )
+    ? new Lara\EncryptedDisk($disk, \Lara\EncryptionConfig::configured())
     : $disk;
 }
 

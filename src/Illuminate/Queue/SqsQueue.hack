@@ -403,8 +403,8 @@ final class SqsQueue extends \Lara\QueueTransport {
       return await $cloud->retryDashboard(
         $id,
         new \Lara\CurlClient(),
-        \Illuminate\Encryption\Encrypter::configured(),
-        \Illuminate\Encryption\Encrypter::configuredCipher(),
+        \Lara\EncryptionConfig::configured(),
+        \Lara\EncryptionConfig::configuredCipher(),
         ($job, $name, $data) ==> $this->publish($job, $name, $data, 0),
       );
     $result = await $this->db->execute(

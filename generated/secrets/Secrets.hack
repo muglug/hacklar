@@ -246,7 +246,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
   ): Awaitable<bool> {
     return Lara\EncryptedColumns::rotate(
       $db,
-      \Illuminate\Encryption\Encrypter::configured(),
+      \Lara\EncryptionConfig::configured(),
       SecretsQuery::TABLE,
       dict['secret_key' => $secret_key],
       \HH\Lib\Vec\keys(SecretsQuery::ENCRYPTED),
@@ -261,7 +261,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
       Shapes::toDict($row),
       SecretsQuery::FIELDS,
       SecretsQuery::ENCRYPTED,
-      \Illuminate\Encryption\Encrypter::configured(),
+      \Lara\EncryptionConfig::configured(),
     );
   }
 
@@ -292,7 +292,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
       Shapes::toDict($changes),
       SecretsQuery::UPDATE_FIELDS,
       SecretsQuery::ENCRYPTED,
-      \Illuminate\Encryption\Encrypter::configured(),
+      \Lara\EncryptionConfig::configured(),
     );
     return Lara\Writes::insert(
       $db,

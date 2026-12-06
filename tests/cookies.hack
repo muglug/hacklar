@@ -2,9 +2,28 @@ namespace Lara\Test;
 
 use namespace Lara;
 use namespace HH\Lib\Str;
+use type \Illuminate\Cookie\{CookieJar, CookieValuePrefix};
+use type \Illuminate\Cookie\Middleware\EncryptCookies;
+use type \Illuminate\Http\{Request, Response};
+
+final class SerializedCookies extends EncryptCookies {
+  public static function enableSerialization(): void {
+    static::$serialize = true;
+  }
+}
 
 <<__EntryPoint>>
 async function cookies_test(): Awaitable<void> {
+  $prefix = CookieValuePrefix::create('theme', 'fixture-key');
+  invariant(
+    $prefix === '39d9bdf5b71150784ac019293a18eb5587e7ddc5|' &&
+      CookieValuePrefix::remove($prefix.'blue') === 'blue' &&
+      CookieValuePrefix::remove('short') === '' &&
+      CookieValuePrefix::validate('theme', $prefix, vec['fixture-key']) ===
+        '' &&
+      CookieValuePrefix::validate('copy', $prefix, vec['fixture-key']) is null,
+    'Laravel CookieValuePrefix creates, removes and validates the wire prefix',
+  );
   $key = \Illuminate\Encryption\Encrypter::generateKey(Lara\Cipher::AES256CBC);
   $old = new \Illuminate\Encryption\Encrypter($key, Lara\Cipher::AES256CBC);
   $crypt = (
@@ -13,11 +32,15 @@ async function cookies_test(): Awaitable<void> {
       Lara\Cipher::AES256CBC,
     )
   )->previousKeys(vec[$key]);
-  $middleware =
-    new \Illuminate\Cookie\Middleware\EncryptCookies($crypt, keyset['clear']);
-  $token = $old->sealCookie('theme', 'blue');
-  $xsrf = $old->sealCookie('XSRF-TOKEN', 'csrf-fixture');
-  $request = new \Illuminate\Http\Request(
+  $middleware = new EncryptCookies($crypt);
+  $middleware->disableFor('clear');
+  EncryptCookies::except(vec['global']);
+  $token = $old->encryptString(CookieValuePrefix::create('theme', $key).'blue');
+  $xsrf = $old->encryptString(
+    CookieValuePrefix::create('XSRF-TOKEN', $key).'csrf-fixture',
+  );
+  $empty = $old->encryptString(CookieValuePrefix::create('empty', $key));
+  $request = new Request(
     'GET',
     '/',
     '',
@@ -27,36 +50,37 @@ async function cookies_test(): Awaitable<void> {
       'copied' => $token,
       'damaged' => 'invalid',
       'clear' => 'ok',
+      'global' => 'plain',
+      'empty' => $empty,
     ],
   );
   $response = await $middleware->handle($request, async $r ==> {
     invariant(
-      $r->cookies === dict['theme' => 'blue', 'clear' => 'ok'],
-      'Rotation, name binding, exclusions and tampering',
+      $r->cookies ===
+        dict[
+          'theme' => 'blue',
+          'clear' => 'ok',
+          'global' => 'plain',
+          'empty' => '',
+        ],
+      'Rotation, name binding, exclusions, empty values and tampering',
     );
     invariant(
       ($r->headers['x-xsrf-token'] ?? '') === 'csrf-fixture',
       'Encrypted XSRF-TOKEN echoed in a header',
     );
-    $out = new \Illuminate\Http\Response(200, '');
-    \Illuminate\Cookie\CookieJar::set(
-      $out,
-      'theme',
-      'black; blue',
-      shape('max_age' => 60),
-    );
-    \Illuminate\Cookie\CookieJar::set($out, 'clear', 'ok');
-    \Illuminate\Cookie\CookieJar::forget(
-      $out,
-      'removed',
-      shape('path' => '/specific'),
-    );
+    $out = new Response(200, '');
+    CookieJar::set($out, 'theme', 'black; blue', shape('max_age' => 60));
+    CookieJar::set($out, 'clear', 'ok');
+    CookieJar::forget($out, 'removed', shape('path' => '/specific'));
     return $out;
   });
   $line = $response->headers['Set-Cookie'] ?? '';
   $value = Str\strip_prefix(Str\split($line, ';')[0], 'theme=');
+  $plaintext = $crypt->decryptString(\rawurldecode($value));
   invariant(
-    $crypt->openCookie('theme', \rawurldecode($value)) === 'black; blue' &&
+    CookieValuePrefix::validate('theme', $plaintext, vec[$crypt->getKey()]) ===
+      'black; blue' &&
       Str\contains($line, 'Max-Age=60'),
     'Cookie ciphertext and attributes',
   );
@@ -64,5 +88,48 @@ async function cookies_test(): Awaitable<void> {
     Str\starts_with($response->additionalCookies[0], 'clear=ok;') &&
       Str\contains($response->additionalCookies[1], 'Max-Age=0'),
     'Multiple cookies and expiry',
+  );
+  EncryptCookies::flushState();
+  invariant(
+    $middleware->isDisabled('clear') && !$middleware->isDisabled('global'),
+    'Flushing global exclusions preserves the instance exclusions',
+  );
+
+  SerializedCookies::enableSerialization();
+  $legacy = new SerializedCookies($crypt);
+  $legacyToken =
+    $old->encrypt(CookieValuePrefix::create('theme', $key).'legacy');
+  $legacyResponse = await $legacy->handle(
+    new Request('GET', '/', '', dict[], dict[
+      'theme' => $legacyToken,
+      'invalid-type' => $old->encrypt(123),
+    ]),
+    async $r ==> {
+      invariant(
+        $r->cookies === dict['theme' => 'legacy'],
+        'Configured serialized cookie values are read as strings',
+      );
+      $out = new Response(200, '');
+      CookieJar::set($out, 'theme', 'serialized');
+      return $out;
+    },
+  );
+  $line = $legacyResponse->headers['Set-Cookie'] ?? '';
+  $value = Str\strip_prefix(Str\split($line, ';')[0], 'theme=');
+  $plaintext = $crypt->decrypt(\rawurldecode($value));
+  invariant(
+    $plaintext is string &&
+      CookieValuePrefix::validate(
+        'theme',
+        $plaintext,
+        vec[$crypt->getKey()],
+      ) ===
+        'serialized',
+    'Configured serialized cookie values are written for Laravel compatibility',
+  );
+  SerializedCookies::flushState();
+  invariant(
+    !SerializedCookies::serialized('theme'),
+    'Flush resets the serialization flag',
   );
 }

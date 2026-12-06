@@ -55,6 +55,18 @@
       "git_blob": "b6d0f98d04f3f982779b186ce8530bff4c0b334f",
       "sha256": "254712e9339fa17a68d0ffd09af53ffef4bf1c27b02c7f339e32d1afdabddca9"
     },
+    "src/Illuminate/Cache/RateLimiting/GlobalLimit.php": {
+      "git_blob": "e068ce5da12fa5b7d2b837a39893c8a7873e11ef",
+      "sha256": "c1fa91a9223203cd64fd3ed359d555394c356c6f0f4d5e216b32cee33214908a"
+    },
+    "src/Illuminate/Cache/RateLimiting/Limit.php": {
+      "git_blob": "1aae4694ffeaa7706cb6bfccc8145b4fbddd4175",
+      "sha256": "2a21fff9e8aaaee7fdf8cd290779737da0037dceac975003f96d684639198c9c"
+    },
+    "src/Illuminate/Cache/RateLimiting/Unlimited.php": {
+      "git_blob": "7597570fc6d96d2abe610c36b646d2574385d30f",
+      "sha256": "b13d599cfb9fa46f52fef07004983ac703e4aba8a2dbd90320abd196d4af48a9"
+    },
     "src/Illuminate/Cache/Repository.php": {
       "git_blob": "27734ce265af5964213f42bbfe75b692f121acb3",
       "sha256": "2cb6ef626de824444b0ff886f54c9ccbada15f1897e5f1770a95a6e9b4ef81c3"
@@ -306,6 +318,10 @@
     "src/Illuminate/Cookie/CookieJar.php": {
       "git_blob": "858dff1aef8a23ca66546e7ef3cddbc1931a11a4",
       "sha256": "42a4713e05bb0aab0cebed485c6b73c835832999edd5babf2c1d80e959a580d8"
+    },
+    "src/Illuminate/Cookie/CookieValuePrefix.php": {
+      "git_blob": "4e7206685e8761506f31fe3fff985c511b84f38c",
+      "sha256": "f1a581eeb75ed56457959d27f55e763e70a6288c3c53c3079c9deea5a77f54d1"
     },
     "src/Illuminate/Cookie/Middleware/EncryptCookies.php": {
       "git_blob": "d62b73ef61b704ee14040d12780c1c00b9ad6996",
@@ -6269,6 +6285,384 @@
           "return_type": "string",
           "doc_return": "string",
           "signature": "function resolveLimiterName($name): string"
+        }
+      }
+    },
+    "Illuminate\\Cache\\RateLimiting\\GlobalLimit": {
+      "kind": "class",
+      "path": "src/Illuminate/Cache/RateLimiting/GlobalLimit.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\Cache\\RateLimiting\\Limit"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Cache\\RateLimiting\\GlobalLimit",
+          "path": "src/Illuminate/Cache/RateLimiting/GlobalLimit.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "maxAttempts",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "decaySeconds",
+              "type": "int",
+              "optional": true,
+              "default": "60",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(int $maxAttempts, int $decaySeconds = 60)"
+        }
+      }
+    },
+    "Illuminate\\Cache\\RateLimiting\\Limit": {
+      "kind": "class",
+      "path": "src/Illuminate/Cache/RateLimiting/Limit.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Cache\\RateLimiting\\Limit",
+          "path": "src/Illuminate/Cache/RateLimiting/Limit.php",
+          "line": 49,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "maxAttempts",
+              "type": "int",
+              "optional": true,
+              "default": "60",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "decaySeconds",
+              "type": "int",
+              "optional": true,
+              "default": "60",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($key = '', int $maxAttempts = 60, int $decaySeconds = 60)"
+        },
+        "perSecond": {
+          "origin": "Illuminate\\Cache\\RateLimiting\\Limit",
+          "path": "src/Illuminate/Cache/RateLimiting/Limit.php",
+          "line": 63,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "maxAttempts",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "decaySeconds",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function perSecond($maxAttempts, $decaySeconds = 1)"
+        },
+        "perMinute": {
+          "origin": "Illuminate\\Cache\\RateLimiting\\Limit",
+          "path": "src/Illuminate/Cache/RateLimiting/Limit.php",
+          "line": 75,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "maxAttempts",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "decayMinutes",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function perMinute($maxAttempts, $decayMinutes = 1)"
+        },
+        "perMinutes": {
+          "origin": "Illuminate\\Cache\\RateLimiting\\Limit",
+          "path": "src/Illuminate/Cache/RateLimiting/Limit.php",
+          "line": 87,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "decayMinutes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "maxAttempts",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function perMinutes($decayMinutes, $maxAttempts)"
+        },
+        "perHour": {
+          "origin": "Illuminate\\Cache\\RateLimiting\\Limit",
+          "path": "src/Illuminate/Cache/RateLimiting/Limit.php",
+          "line": 99,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "maxAttempts",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "decayHours",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function perHour($maxAttempts, $decayHours = 1)"
+        },
+        "perDay": {
+          "origin": "Illuminate\\Cache\\RateLimiting\\Limit",
+          "path": "src/Illuminate/Cache/RateLimiting/Limit.php",
+          "line": 111,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "maxAttempts",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "decayDays",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function perDay($maxAttempts, $decayDays = 1)"
+        },
+        "none": {
+          "origin": "Illuminate\\Cache\\RateLimiting\\Limit",
+          "path": "src/Illuminate/Cache/RateLimiting/Limit.php",
+          "line": 121,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Cache\\RateLimiting\\Unlimited",
+          "signature": "function none()"
+        },
+        "by": {
+          "origin": "Illuminate\\Cache\\RateLimiting\\Limit",
+          "path": "src/Illuminate/Cache/RateLimiting/Limit.php",
+          "line": 132,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function by($key)"
+        },
+        "after": {
+          "origin": "Illuminate\\Cache\\RateLimiting\\Limit",
+          "path": "src/Illuminate/Cache/RateLimiting/Limit.php",
+          "line": 145,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function after($callback)"
+        },
+        "response": {
+          "origin": "Illuminate\\Cache\\RateLimiting\\Limit",
+          "path": "src/Illuminate/Cache/RateLimiting/Limit.php",
+          "line": 158,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function response(callable $callback)"
+        },
+        "fallbackKey": {
+          "origin": "Illuminate\\Cache\\RateLimiting\\Limit",
+          "path": "src/Illuminate/Cache/RateLimiting/Limit.php",
+          "line": 170,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function fallbackKey()"
+        }
+      }
+    },
+    "Illuminate\\Cache\\RateLimiting\\Unlimited": {
+      "kind": "class",
+      "path": "src/Illuminate/Cache/RateLimiting/Unlimited.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\Cache\\RateLimiting\\GlobalLimit"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Cache\\RateLimiting\\Unlimited",
+          "path": "src/Illuminate/Cache/RateLimiting/Unlimited.php",
+          "line": 10,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct()"
         }
       }
     },
@@ -20255,6 +20649,113 @@
           "return_type": "",
           "doc_return": "$this",
           "signature": "function flushQueuedCookies()"
+        }
+      }
+    },
+    "Illuminate\\Cookie\\CookieValuePrefix": {
+      "kind": "class",
+      "path": "src/Illuminate/Cookie/CookieValuePrefix.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "create": {
+          "origin": "Illuminate\\Cookie\\CookieValuePrefix",
+          "path": "src/Illuminate/Cookie/CookieValuePrefix.php",
+          "line": 14,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "cookieName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function create($cookieName, $key)"
+        },
+        "remove": {
+          "origin": "Illuminate\\Cookie\\CookieValuePrefix",
+          "path": "src/Illuminate/Cookie/CookieValuePrefix.php",
+          "line": 25,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "cookieValue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function remove($cookieValue)"
+        },
+        "validate": {
+          "origin": "Illuminate\\Cookie\\CookieValuePrefix",
+          "path": "src/Illuminate/Cookie/CookieValuePrefix.php",
+          "line": 38,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "cookieName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "cookieValue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "keys",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function validate($cookieName, $cookieValue, array $keys)"
         }
       }
     },

@@ -8,23 +8,20 @@ enum class SecretsFields: Lara\NamedColumn {
     new Lara\Column('secret_key', $v ==> $v as string);
   Lara\Column<string> contents = new Lara\Column(
     'contents',
-    ($v)[defaults] ==> \Illuminate\Encryption\Encrypter::configured()
-      ->decryptString($v as string),
     ($v)[defaults] ==>
-      \Illuminate\Encryption\Encrypter::configured()->encryptString($v),
+      \Lara\EncryptionConfig::configured()->decryptString($v as string),
+    ($v)[defaults] ==> \Lara\EncryptionConfig::configured()->encryptString($v),
   );
   Lara\Column<?vec<mixed>> labels = new Lara\Column(
     'labels',
     ($v)[defaults] ==> $v is null
       ? null
       : Lara\EncryptedColumns::json(
-          \Illuminate\Encryption\Encrypter::configured()->decryptString(
-            $v as string,
-          ),
+          \Lara\EncryptionConfig::configured()->decryptString($v as string),
         ) as vec<_>,
     ($v)[defaults] ==> $v is null
       ? null
-      : \Illuminate\Encryption\Encrypter::configured()->encryptString((
+      : \Lara\EncryptionConfig::configured()->encryptString((
         \json_encode($v) as string
       )),
   );
@@ -33,13 +30,11 @@ enum class SecretsFields: Lara\NamedColumn {
     ($v)[defaults] ==> $v is null
       ? null
       : Lara\EncryptedColumns::json(
-          \Illuminate\Encryption\Encrypter::configured()->decryptString(
-            $v as string,
-          ),
+          \Lara\EncryptionConfig::configured()->decryptString($v as string),
         ) as dict<_, _>,
     ($v)[defaults] ==> $v is null
       ? null
-      : \Illuminate\Encryption\Encrypter::configured()->encryptString((
+      : \Lara\EncryptionConfig::configured()->encryptString((
         \json_encode($v) as string
       )),
   );

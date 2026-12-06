@@ -1,6 +1,7 @@
 namespace Lara;
 
 use namespace HH\Lib\{C, Vec};
+use type Illuminate\Contracts\Encryption\DecryptException;
 abstract final class EncryptedColumns {
   public static function fields(
     dict<arraykey, mixed> $values,
@@ -37,6 +38,7 @@ abstract final class EncryptedColumns {
     vec<string> $columns,
   ): Awaitable<bool> {
     invariant(!C\is_empty($keys), 'Rotation requires a primary key');
+    $current = (clone $crypt)->previousKeys(vec[]);
     $matches = vec[];
     foreach ($keys as $key => $value)
       $matches[] = \Lara\Sql::compare($key, \Lara\Comparison::EQ, $value);
@@ -58,9 +60,14 @@ abstract final class EncryptedColumns {
         foreach ($columns as $column) {
           $bytes = $row[$column] ?? null;
           if ($bytes is null) continue;
-          $decoded = $crypt->decryptWithKey($bytes as string);
-          if ($decoded['previous'])
-            $updates[$column] = $crypt->encryptString($decoded['value']);
+          $ciphertext = $bytes as string;
+          try {
+            $current->decryptString($ciphertext);
+          } catch (DecryptException $error) {
+            if (C\is_empty($crypt->getPreviousKeys())) throw $error;
+            $updates[$column] =
+              $crypt->encryptString($crypt->decryptString($ciphertext));
+          }
         }
         if (C\is_empty($updates)) return false;
         await $tx->execute(

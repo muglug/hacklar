@@ -398,14 +398,13 @@ function application(
   if (\Illuminate\Support\Env::flag('ENCRYPT_COOKIES', false)) {
     $except = setting('COOKIE_ENCRYPT_EXCEPT', '');
     $cookies = new \Illuminate\Cookie\Middleware\EncryptCookies(
-      \Illuminate\Encryption\Encrypter::configured(),
-      $except === ''
-        ? keyset[]
-        : keyset(\HH\Lib\Vec\map(
-          \HH\Lib\Str\split($except, ','),
-          $name ==> \HH\Lib\Str\trim($name),
-        )),
+      \Lara\EncryptionConfig::configured(),
     );
+    if ($except !== '')
+      $cookies->disableFor(\HH\Lib\Vec\map(
+        \HH\Lib\Str\split($except, ','),
+        $name ==> \HH\Lib\Str\trim($name),
+      ));
     $app->withMiddleware(($r, $next) ==> $cookies->handle($r, $next));
   }
   $rememberLogin = new Lara\RememberLogin($db);
@@ -461,7 +460,7 @@ function application(
         $s->get<Lara\Clock>(),
       );
     });
-    $services->singleton<\Illuminate\Encryption\Encrypter>($_ ==> \Illuminate\Encryption\Encrypter::configured());
+    $services->singleton<\Illuminate\Encryption\Encrypter>($_ ==> \Lara\EncryptionConfig::configured());
     $services->singleton<\Illuminate\Filesystem\FilesystemManager>($_ ==> storageDisks());
     $services->singleton<Lara\StorageDisk>($s ==> storageDisk($s->get<\Illuminate\Filesystem\FilesystemManager>()));
     $services->singleton<Lara\Mailer>($_ ==> mailer());

@@ -98,9 +98,7 @@ trait HasAttributes<TFields> {
     if (
       $cast is nonnull &&
       Str\starts_with($cast, 'encrypted') &&
-      !C\is_empty(
-        \Illuminate\Encryption\Encrypter::configured()->getPreviousKeys(),
-      )
+      !C\is_empty(\Lara\EncryptionConfig::configured()->getPreviousKeys())
     ) return false;
     if ($cast is nonnull)
       return $this->castAttribute($key, $attribute) ===
