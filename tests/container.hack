@@ -27,6 +27,8 @@ function container_tests(): void {
     container_resolution_recovery();
     container_resolution_callbacks();
     container_resolution_callback_failure();
+    container_before_resolution_callbacks();
+    container_before_resolution_recovery();
     echo "Container registration, resolution and cache lifetimes passed\n";
 }
 
@@ -332,6 +334,110 @@ function container_resolution_callback_failure(): void {
                     'after transient 3',
                 ],
         'A failed callback unwinds the resolution guard and transient hooks remain repeatable',
+    );
+}
+
+function container_before_resolution_callbacks(): void {
+    $services = new Container();
+    $trace = new Ref<vec<string>>(vec[]);
+    $services->beforeResolving<ContainerTestService>(($type, $container) ==> {
+        invariant(
+            (string)$type === (string)(nameof ContainerTestService) &&
+                $container === $services,
+            'Typed before callbacks receive the requested class handle and container',
+        );
+        $trace->value[] = 'typed first';
+    });
+    $services->beforeResolvingAny(($_type, $_container) ==> {
+        $trace->value[] = 'global first';
+    });
+    $services->beforeResolving<ContainerTestService>(($_type, $_container) ==> {
+        $trace->value[] = 'typed second';
+    });
+    $services->beforeResolvingAny(($_type, $_container) ==> {
+        $trace->value[] = 'global second';
+    });
+    $services->beforeResolving<ContainerTestValue>(($_type, $_container) ==> {
+        $trace->value[] = 'concrete';
+    });
+    $services->afterResolving<ContainerTestService>(($_value, $_container) ==> {
+        $trace->value[] = 'after';
+    });
+    $value = new ContainerTestValue('built');
+    $services->singleton<ContainerTestService>($_ ==> {
+        $trace->value[] = 'factory';
+        return $value;
+    });
+    $built = $services->make<ContainerTestService>();
+    invariant(
+        $built === $value &&
+            $trace->value ===
+                vec[
+                    'global first',
+                    'global second',
+                    'typed first',
+                    'typed second',
+                    'factory',
+                    'after',
+                ],
+        'Before callbacks run global then exact-key before construction and after callbacks',
+    );
+
+    $trace->value = vec[];
+    $cached = $services->get<ContainerTestService>();
+    $services->instance<ContainerTestValue>($value);
+    $explicit = $services->get<ContainerTestValue>();
+    invariant(
+        $cached === $value &&
+            $explicit === $value &&
+            $trace->value ===
+                vec[
+                    'global first',
+                    'global second',
+                    'typed first',
+                    'typed second',
+                    'global first',
+                    'global second',
+                    'concrete',
+                ],
+        'Every lookup fires before callbacks, including cached and explicit instances',
+    );
+}
+
+function container_before_resolution_recovery(): void {
+    $services = new Container();
+    $cycle = new Ref(true);
+    $override = new Ref(false);
+    $replacement = new ContainerTestValue('replacement');
+    $services->beforeResolving<ContainerTestService>(($_type, $container) ==> {
+        if ($cycle->value) $container->make<ContainerTestService>();
+        if ($override->value) {
+            $container->instance<ContainerTestService>($replacement);
+        } else {
+            $container->singletonIf<ContainerTestService>(
+                $_ ==> new ContainerTestValue('seeded'),
+            );
+        }
+    });
+    expect_container_failure(
+        () ==> {
+            $services->get<ContainerTestService>();
+        },
+        'Circular service dependency',
+    );
+    invariant(
+        !$services->bound<ContainerTestService>(),
+        'A recursive before callback fails before the existing factory lookup',
+    );
+    $cycle->value = false;
+    invariant(
+        $services->get<ContainerTestService>()->label() === 'seeded',
+        'A before callback can install the initial factory, including after a cycle',
+    );
+    $override->value = true;
+    invariant(
+        $services->make<ContainerTestService>() === $replacement,
+        'A before callback can replace an instance before the cache is read',
     );
 }
 

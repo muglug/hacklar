@@ -2,6 +2,11 @@ namespace Illuminate\Container;
 
 use namespace HH\Lib\C;
 
+type BeforeResolutionCallback = (function(
+    classname<nonnull>,
+    \Illuminate\Container\Container,
+): void);
+
 type ResolutionCallback = (function(
     nonnull,
     \Illuminate\Container\Container,
@@ -16,6 +21,11 @@ final class Container {
     private dict<string, nonnull> $instances = dict[];
     private keyset<string> $resolved = keyset[];
     private keyset<string> $resolving = keyset[];
+    private keyset<string> $notifyingBeforeResolution = keyset[];
+    private vec<BeforeResolutionCallback> $globalBeforeResolvingCallbacks =
+        vec[];
+    private dict<string, vec<BeforeResolutionCallback>>
+        $beforeResolvingCallbacks = dict[];
     private vec<ResolutionCallback> $globalResolvingCallbacks = vec[];
     private vec<ResolutionCallback> $globalAfterResolvingCallbacks = vec[];
     private dict<string, vec<ResolutionCallback>> $resolvingCallbacks = dict[];
@@ -103,6 +113,20 @@ final class Container {
         $this->instances[$key] = $value;
     }
 
+    public function beforeResolving<reify T as nonnull>(
+        BeforeResolutionCallback $callback,
+    ): void {
+        $key = self::key<T>();
+        $this->beforeResolvingCallbacks[$key] ??= vec[];
+        $this->beforeResolvingCallbacks[$key][] = $callback;
+    }
+
+    public function beforeResolvingAny(
+        BeforeResolutionCallback $callback,
+    ): void {
+        $this->globalBeforeResolvingCallbacks[] = $callback;
+    }
+
     public function resolving<<<__Enforceable>> reify T as nonnull>(
         (function(T, \Illuminate\Container\Container): void) $callback,
     ): void {
@@ -138,6 +162,34 @@ final class Container {
         };
     }
 
+    private function fireBeforeResolutionCallbacks(
+        classname<nonnull> $type,
+        string $key,
+    ): void {
+        if (
+            C\is_empty($this->globalBeforeResolvingCallbacks) &&
+            !C\contains_key($this->beforeResolvingCallbacks, $key)
+        ) return;
+        invariant(
+            !C\contains_key($this->notifyingBeforeResolution, $key),
+            'Circular service dependency %s',
+            $key,
+        );
+        $this->notifyingBeforeResolution[] = $key;
+        try {
+            foreach ($this->globalBeforeResolvingCallbacks as $callback) {
+                $callback($type, $this);
+            }
+            foreach (
+                $this->beforeResolvingCallbacks[$key] ?? vec[] as $callback
+            ) {
+                $callback($type, $this);
+            }
+        } finally {
+            unset($this->notifyingBeforeResolution[$key]);
+        }
+    }
+
     private function fireResolutionCallbacks(nonnull $value): void {
         foreach ($this->globalResolvingCallbacks as $callback) {
             $callback($value, $this);
@@ -160,20 +212,24 @@ final class Container {
     }
 
     public function make<<<__Enforceable>> reify T as nonnull>(): T {
-        $key = self::key<T>();
-        $existing = $this->instances[$key] ?? null;
-        if ($existing is nonnull) return $existing as T;
-        $binding = $this->bindings[$key] ?? null;
+        $type = \HH\ReifiedGenerics\get_classname<T>();
+        $key = (string)$type;
         $loadDeferred = $this->loadDeferred;
         if (
             $loadDeferred is nonnull &&
-            ($binding is null || $this->hasPendingDeferred($key))
+            !C\contains_key($this->instances, $key) &&
+            (
+                !C\contains_key($this->bindings, $key) ||
+                $this->hasPendingDeferred($key)
+            )
         ) {
             $loadDeferred($key);
-            $existing = $this->instances[$key] ?? null;
-            if ($existing is nonnull) return $existing as T;
-            $binding = $this->bindings[$key] ?? null;
         }
+
+        $this->fireBeforeResolutionCallbacks($type, $key);
+        $existing = $this->instances[$key] ?? null;
+        if ($existing is nonnull) return $existing as T;
+        $binding = $this->bindings[$key] ?? null;
         invariant($binding is nonnull, 'Unknown service %s', $key);
         invariant(
             !C\contains_key($this->resolving, $key),
@@ -197,6 +253,8 @@ final class Container {
         $bindings = $this->bindings;
         $instances = $this->instances;
         $resolved = $this->resolved;
+        $globalBeforeResolvingCallbacks = $this->globalBeforeResolvingCallbacks;
+        $beforeResolvingCallbacks = $this->beforeResolvingCallbacks;
         $globalResolvingCallbacks = $this->globalResolvingCallbacks;
         $globalAfterResolvingCallbacks = $this->globalAfterResolvingCallbacks;
         $resolvingCallbacks = $this->resolvingCallbacks;
@@ -207,6 +265,9 @@ final class Container {
             $this->bindings = $bindings;
             $this->instances = $instances;
             $this->resolved = $resolved;
+            $this->globalBeforeResolvingCallbacks =
+                $globalBeforeResolvingCallbacks;
+            $this->beforeResolvingCallbacks = $beforeResolvingCallbacks;
             $this->globalResolvingCallbacks = $globalResolvingCallbacks;
             $this->globalAfterResolvingCallbacks =
                 $globalAfterResolvingCallbacks;

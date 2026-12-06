@@ -287,10 +287,35 @@ function deferred_registration_recovery(): void {
     );
 }
 
+function deferred_before_resolution_order(): void {
+    $probe = new DeferredProbe();
+    $app = deferred_aliases_application($probe);
+    $app->withServices($services ==> {
+        $services->beforeResolving<SecondDeferredAlias>((
+            $_type,
+            $container,
+        ) ==> {
+            invariant(
+                $app->getProvider(DeferredAliasesProvider::class) is nonnull &&
+                    $container->bound<SecondDeferredAlias>(),
+                'Deferred registration runs before the request callback',
+            );
+            $probe->events[] = 'before';
+        });
+        $services->get<SecondDeferredAlias>();
+        $services->get<SecondDeferredAlias>();
+    });
+    invariant(
+        $probe->events === vec['deferred register', 'before', 'before'],
+        'First and cached deferred service requests each fire before callbacks',
+    );
+}
+
 <<__EntryPoint>>
 function deferred_provider_tests(): void {
     deferred_aliases_before_boot();
     deferred_aliases_after_boot();
     deferred_registration_recovery();
+    deferred_before_resolution_order();
     echo "Deferred provider registration, lifecycle, and recovery passed\n";
 }

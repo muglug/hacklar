@@ -328,6 +328,8 @@ Register a lazy provider with `withDeferredProvider(ExampleProvider::class, vec[
 
 Use `resolving<T>()` and `afterResolving<T>()` to observe freshly built services that match a type. Each callback receives the service and its container. `resolvingAny()` and `afterResolvingAny()` apply to all freshly built services and run before the typed callbacks in their respective phases.
 
+Use `beforeResolving<T>()` to observe lookups for a specific typed key, including cached services. The callback receives the requested classname and the container, so it can supply a binding before lookup. `beforeResolvingAny()` runs for every key before the matching typed hooks.
+
 To configure encryption through the application, bind `Lara\EncryptionConfig` in `withServices()` and register `Illuminate\Encryption\EncryptionServiceProvider`. Use `EncryptionConfig::fromEnvironment()` to read app keys from the environment. The provider resolves the concrete encrypter and both encryption contracts to the same instance.
 
 Use `withMiddlewareConfiguration()` to prepend, append, replace or remove global middleware. Pass the original callable when replacing or removing an entry. Use `withMiddleware()` to add one middleware directly.
