@@ -17,7 +17,7 @@ if not binary:
 binary = str(Path(binary).resolve())
 with tempfile.TemporaryDirectory() as tmp:
     project = Path(tmp) / "project"
-    shutil.copytree(root, project, ignore=shutil.ignore_patterns(".git", ".hakana_cache", "*.sqlite*"))
+    shutil.copytree(root, project, ignore=shutil.ignore_patterns(".git", "build", ".hakana_cache", "*.sqlite*"))
     cmd = ([binary, "check", str(project)] if args.checker == "hh" else
            [binary, "analyze", "--standalone", "--no-cache"])
     for source in sorted((root / "tests/invalid").glob("*.bad")):

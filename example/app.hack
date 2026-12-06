@@ -43,29 +43,9 @@ async function connect(): Awaitable<Lara\Database> {
     );
   }
   invariant($driver === 'sqlite', 'Unknown DB_CONNECTION %s', $driver);
-  return await Lara\SqliteDriver::connect(setting('DB_DATABASE', __DIR__.'/app.sqlite'));
-}
-
-final class CreateUser extends Lara\FormRequest<Models\UsersInsert> {
-  public function validate(Lara\Request $request): Models\UsersInsert {
-    $data = $request->jsonObject();
-    $id = $data['id'] ?? null;
-    $name = $data['name'] ?? null;
-    $email = $data['email'] ?? null;
-    if (
-      !($id is int) ||
-      $id < 1 ||
-      !($name is string) ||
-      \trim($name) === '' ||
-      \strlen($name) > 120 ||
-      !($email is string) ||
-      \strlen($email) > 255 ||
-      \filter_var($email, \FILTER_VALIDATE_EMAIL) === false
-    ) {
-      throw new Lara\HttpError(422, 'Expected a positive integer id, name and valid email');
-    }
-    return shape('id' => $id, 'name' => $name, 'email' => $email);
-  }
+  return await Lara\SqliteDriver::connect(
+    setting('DB_DATABASE', __DIR__.'/app.sqlite'),
+  );
 }
 
 function application(Lara\Database $db): Lara\Application {
@@ -74,9 +54,14 @@ function application(Lara\Database $db): Lara\Application {
   })
     ->withRouting(($routes, $services) ==> {
       $db = $services->get<Lara\Database>();
-      $routes->get('/up', async $_ ==> Lara\Response::json(shape('status' => 'ok')));
+      $routes->get(
+        '/up',
+        async $_ ==> Lara\Response::json(shape('status' => 'ok')),
+      );
       $routes->get('/users', async $_ ==> {
-        $rows = await Models\Users::query($db)->orderBy(#id)->limit(100)->getSummary();
+        $rows = await Models\Users::query($db)->orderBy(#id)
+          ->limit(100)
+          ->getSummary();
         return Lara\Response::json($rows);
       });
       $routes->getModel(

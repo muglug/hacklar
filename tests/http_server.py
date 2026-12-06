@@ -14,15 +14,16 @@ root = Path(__file__).resolve().parents[1]
 hhvm = shutil.which(os.environ.get("HHVM_BIN", "hhvm"))
 if not hhvm:
     raise SystemExit("Set HHVM_BIN to the HHVM executable")
+repo_flags = ["-vRepo.Authoritative=true", f"-vRepo.Path={root / 'build/hhvm.hhbc'}", f"-vServer.SourceRoot={root}"]
 with tempfile.TemporaryDirectory() as directory:
     env = dict(os.environ, DB_CONNECTION="sqlite", DB_DATABASE=directory + "/app.sqlite")
-    subprocess.run([hhvm, "artisan.hack", "migrate"], check=True, cwd=root, env=env)
+    subprocess.run([hhvm, *repo_flags, "artisan.hack", "migrate"], check=True, cwd=root, env=env)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    command = [hhvm, "-m", "server", "-vServer.Type=proxygen", "-vServer.IP=127.0.0.1",
+    command = [hhvm, "-m", "server", *repo_flags, "-vServer.Type=proxygen", "-vServer.IP=127.0.0.1",
                f"-vServer.Port={port}", "-vAdminServer.Port=0", "-vServer.ThreadCount=2",
-               "-vServer.GlobalDocument=/index.php", f"-vServer.SourceRoot={root / 'example/public'}"]
+               "-vServer.GlobalDocument=/example/public/index.php"]
     with tempfile.TemporaryFile(mode="w+") as log:
         server = subprocess.Popen(command, cwd=root, env=env, stdout=log, stderr=log)
         def request(path, data=None):

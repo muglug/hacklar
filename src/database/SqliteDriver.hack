@@ -4,7 +4,10 @@ final class SqliteDriver implements Driver {
   private function __construct(private ?\PDO $connection) {}
 
   // The optional executable argument is retained for existing callers.
-  public static async function connect(string $path, string $_hhvm = 'hhvm'): Awaitable<Database> {
+  public static async function connect(
+    string $path,
+    string $_hhvm = 'hhvm',
+  ): Awaitable<Database> {
     $pdo = new \PDO('sqlite:'.$path);
     $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
     $pdo->setAttribute(\PDO::ATTR_TIMEOUT, 0);
@@ -20,14 +23,19 @@ final class SqliteDriver implements Driver {
   private static function startStatement(\PDO $pdo, Sql $sql): \PDOStatement {
     $stmt = $pdo->prepare($sql->text()) as \PDOStatement;
     foreach ($sql->bindings() as $index => $value) {
-      $type = $value is null ? \PDO::PARAM_NULL : ($value is int ? \PDO::PARAM_INT : \PDO::PARAM_STR);
+      $type = $value is null
+        ? \PDO::PARAM_NULL
+        : ($value is int ? \PDO::PARAM_INT : \PDO::PARAM_STR);
       $stmt->bindValue($index + 1, $value, $type);
     }
     $stmt->execute();
     return $stmt;
   }
 
-  public async function execute(Sql $sql, bool $inside_transaction = false): Awaitable<QueryResult> {
+  public async function execute(
+    Sql $sql,
+    bool $inside_transaction = false,
+  ): Awaitable<QueryResult> {
     $pdo = $this->connection;
     invariant($pdo is nonnull, 'SQLite connection is closed');
     // A competing transaction may need this request's scheduler to release its lock.
@@ -40,9 +48,12 @@ final class SqliteDriver implements Driver {
         break;
       } catch (\PDOException $error) {
         $info = $error->errorInfo;
-        if (!($info is vec<_>) || ($info[1] ?? null) !== 5 /* SQLITE_BUSY */ ||
-            $inside_transaction ||
-            \clock_gettime_ns(\CLOCK_MONOTONIC) >= $deadline) {
+        if (
+          !($info is vec<_>) ||
+          ($info[1] ?? null) !== 5 /* SQLITE_BUSY */ ||
+          $inside_transaction ||
+          \clock_gettime_ns(\CLOCK_MONOTONIC) >= $deadline
+        ) {
           throw $error;
         }
         await \HH\Asio\usleep(10000);

@@ -1,5 +1,7 @@
 namespace Lara;
 
+use namespace HH\Lib\C;
+
 // A container per application. Reified keys support binding an interface and
 // preserve its result type when a handler resolves it.
 final class Services {
@@ -7,9 +9,15 @@ final class Services {
   private dict<string, nonnull> $instances = dict[];
   private keyset<string> $resolving = keyset[];
 
-  public function singleton<reify T as nonnull>((function(Services): T) $factory): void {
+  public function singleton<reify T as nonnull>(
+    (function(Services): T) $factory,
+  ): void {
     $key = (string)\HH\ReifiedGenerics\get_classname<T>();
-    invariant(!\array_key_exists($key, $this->factories), 'Duplicate service %s', $key);
+    invariant(
+      !C\contains_key($this->factories, $key),
+      'Duplicate service %s',
+      $key,
+    );
     $this->factories[$key] = $factory;
   }
 
@@ -19,7 +27,11 @@ final class Services {
     if ($existing is nonnull) return $existing as T;
     $factory = $this->factories[$key] ?? null;
     invariant($factory is nonnull, 'Unknown service %s', $key);
-    invariant(!\array_key_exists($key, $this->resolving), 'Circular service dependency %s', $key);
+    invariant(
+      !C\contains_key($this->resolving, $key),
+      'Circular service dependency %s',
+      $key,
+    );
     $this->resolving[] = $key;
     try {
       $value = $factory($this) as T;

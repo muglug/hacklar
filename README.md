@@ -4,13 +4,11 @@ LaraHack is a Laravel-style HTTP and database framework for Hack. It includes ap
 
 ## Run the example
 
-Use HHVM with the async MySQL and PDO SQLite extensions. Python 3 is needed for model generation and the verification scripts. Run these commands from the repository root with the HHVM binary on your PATH.
+Use HHVM with the async MySQL and PDO SQLite extensions. Model generation uses Python 3 and Hakana. The runtime targets use the checked-in generated models. Run these commands from the repository root with the HHVM binary on your PATH.
 
 ```sh
-hhvm artisan.hack migrate
-hhvm -m server -vServer.Type=proxygen -vServer.IP=127.0.0.1 \
-  -vServer.Port=8080 -vAdminServer.Port=0 -vServer.GlobalDocument=/index.php \
-  -vServer.SourceRoot="$PWD/example/public"
+make migrate
+make serve
 ```
 
 ```sh
@@ -18,6 +16,8 @@ curl -i -H 'Content-Type: application/json' -d \
   '{"id":1,"name":"Ada","email":"ada@example.org"}' http://127.0.0.1:8080/users
 curl http://127.0.0.1:8080/users/1
 ```
+
+Both targets compile the Hack sources into `build/hhvm.hhbc` and run HHVM in repo-authoritative mode. Use `make hhbc` to build the bytecode on its own.
 
 The default database is `example/app.sqlite`. Set `DB_DATABASE` to choose another file. For MySQL, set `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` before running migrations and starting the server. The MySQL database must already exist.
 
@@ -51,15 +51,15 @@ Generated writes accept separate insert and update shapes. Updates and deletes r
 
 ## Database execution
 
-MySQL uses `AsyncMysqlConnectionPool::connect` and `AsyncMysqlConnection::queryAsync`. Each statement builds a native query tree with typed value and identifier placeholders. SQLite prepares and executes statements on a request-local PDO connection. Its query API is awaitable, and PDO executes each statement synchronously on the request thread. File-backed SQLite and `:memory:` both retain connection state between statements.
+MySQL uses `AsyncMysqlClient::connect` and `AsyncMysqlConnection::queryAsync`. Each statement builds a native query tree with typed value and identifier placeholders. SQLite prepares and executes statements on a request-local PDO connection. Its query API is awaitable, and PDO executes each statement synchronously on the request thread. File-backed SQLite and `:memory:` both retain connection state between statements.
 
 Each `Database` serializes its connection's commands. A transaction holds its queue position through commit or rollback. Use the supplied `$tx` for every operation in the callback. A failed statement rolls back the transaction even when the callback catches its exception. Scoped executors expire when the callback returns. Await `close()` in a `finally` block to release the connection. SQLite yields while waiting for a lock on a standalone statement or transaction boundary (up to 60 seconds). A busy statement inside a managed transaction rolls back through the usual transaction error path.
 
-The query builder renders predicates as checked MySQL format strings and SQLite prepared statements. Use `Sql::raw` for literal SQL syntax, `Sql::identifier` for identifiers and `Sql::value` for data. MySQL's native format parser expects data, including quoted string literals, to come through value placeholders. One localized Hack suppression forwards an already checked literal format string to HHVM's native query constructor. Hakana's configuration disables its PHP-standard-library style lint because this project uses HHVM's bundled functions directly.
+The query builder renders predicates as checked MySQL format strings and SQLite prepared statements. Use `Sql::raw` for literal SQL syntax, `Sql::identifier` for identifiers and `Sql::value` for data. MySQL's native format parser expects data, including quoted string literals, to come through value placeholders. One localized Hack suppression forwards an already checked literal format string to HHVM's native query constructor. Hakana checks for PHP standard-library calls with HSL equivalents.
 
 ## Schema and migrations
 
-Put one CREATE TABLE snapshot in each `database/schema/<table>.sql` file. A same-named JSON sidecar accepts `class_name`, `update_skip_fields`, `skip_insert`, `skip_update`, `column_sets`, `belongs_to`, and `has_many`. The generator reads column order, defaults, nullability, auto-increment markers, and single or compound primary keys. It accepts common SQLite and MySQL declarations, including backticked identifiers and MySQL index annotations. It handles a defined DDL subset and rejects unknown column types. The generator emits Hack into `generated/`.
+Put one CREATE TABLE snapshot in each `database/schema/<table>.sql` file. A same-named JSON sidecar accepts `class_name`, `update_skip_fields`, `skip_insert`, `skip_update`, `column_sets`, `belongs_to`, and `has_many`. The generator reads column order, defaults, nullability, auto-increment markers, and single or compound primary keys. It accepts common SQLite and MySQL declarations, including backticked identifiers and MySQL index annotations. It handles a defined DDL subset and rejects unknown column types. Each table has a directory under `generated/` containing its model, query, field enum, and a `types.hack` for its row and write shapes. The generator formats these files with `hakana format`.
 
 ```sh
 bin/models
@@ -67,7 +67,7 @@ bin/models --table users
 bin/models --check
 ```
 
-Row fields are required, including nullable fields. Generated insert fields become optional for nullable, defaulted, and explicitly auto-incrementing columns. SQLite's implicit rowid inference is outside the generator's DDL subset. Integer columns map to Hack `int`, approximate numerics to `float`, and text, binary, date, JSON and decimal columns to `string`. For exact decimals in SQLite, use TEXT storage to preserve precision. The example bootstrap explicitly loads its generated models. Add new models there when extending the example.
+Row fields are required, including nullable fields. Generated insert fields become optional for nullable, defaulted, and explicitly auto-incrementing columns. SQLite's implicit rowid inference is outside the generator's DDL subset. Integer columns map to Hack `int`, approximate numerics to `float`, and text, binary, date, JSON and decimal columns to `string`. For exact decimals in SQLite, use TEXT storage to preserve precision. The HHBC build automatically includes new models.
 
 Keep migration history in `App\migrations()` and update the model snapshots when the schema changes. Migration IDs are recorded once. SQLite migrations acquire a write transaction. MySQL migrations acquire a database-specific advisory lock. MySQL implicitly commits DDL, so write restartable migration statements such as `CREATE TABLE IF NOT EXISTS`.
 
@@ -78,9 +78,11 @@ make verify
 DB_DATABASE=larahack_test DB_USERNAME=larahack DB_PASSWORD=... make test-mysql
 ```
 
-`make verify` checks the project with `hh check` and Hakana, verifies that both checkers reject nine invalid API calls (including passing a runtime string to `Sql::raw`), checks generated-file drift, and runs the generator, SQLite, migration, and HTTP tests. The concurrency test also checks that the Hack scheduler resumes while a MySQL query is still running. The MySQL integration target creates connection-local temporary tables. It requires a database account with permission to create them.
+`make check-format` runs the same read-only Hakana formatting check as CI, including generated models and negative fixtures.
 
-Set `HH_BIN`, `HHVM_BIN`, and `HAKANA_BIN` to use specific binaries. The default Hakana path is `../hakana/target/release/hakana`. When HHVM and Hakana are on different machines, run `make check-hh test` in the HHVM environment and `make check-hakana` on the host.
+`make verify` checks formatting, checks the project with `hh check` and Hakana, verifies that both checkers reject nine invalid API calls (including passing a runtime string to `Sql::raw`), checks generated-file drift, and runs the generator, SQLite, migration, and HTTP tests. The concurrency test also checks that the Hack scheduler resumes while a MySQL query is still running. The MySQL integration target creates connection-local temporary tables. It requires a database account with permission to create them.
+
+Set `HH_BIN`, `HHVM_BIN`, and `HAKANA_BIN` to use specific binaries. The default Hakana path is `../hakana/target/release/hakana`. When HHVM and Hakana are on different machines, run `make check-hh test-runtime` in the HHVM environment and `make check-hakana test-models` on the host.
 
 ### GitHub Actions
 
