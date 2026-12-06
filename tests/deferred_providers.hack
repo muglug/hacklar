@@ -68,6 +68,12 @@ final class FailingDeferredProvider extends ServiceProvider {
         $probe->events[] = 'failing register';
         $nested = $this->app->service<OtherDeferredService>();
         $this->app->withServices($services ==> {
+            $services->afterResolving<DeferredService>((
+                $_value,
+                $_services,
+            ) ==> {
+                $probe->events[] = 'failing callback';
+            });
             $value = new DeferredService();
             $services->singleton<DeferredService>($_ ==> $value);
             invariant(
@@ -270,8 +276,10 @@ function deferred_registration_recovery(): void {
                 'nested register',
                 'failing register',
                 'nested register',
+                'failing callback',
                 'failing register',
                 'nested register',
+                'failing callback',
                 'nested boot',
                 'failing boot',
             ],

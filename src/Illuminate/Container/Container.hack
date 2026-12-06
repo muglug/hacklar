@@ -2,6 +2,11 @@ namespace Illuminate\Container;
 
 use namespace HH\Lib\C;
 
+type ResolutionCallback = (function(
+    nonnull,
+    \Illuminate\Container\Container,
+): void);
+
 // Reified service keys preserve interface types across registration and resolution.
 final class Container {
     private dict<string, shape(
@@ -11,6 +16,11 @@ final class Container {
     private dict<string, nonnull> $instances = dict[];
     private keyset<string> $resolved = keyset[];
     private keyset<string> $resolving = keyset[];
+    private vec<ResolutionCallback> $globalResolvingCallbacks = vec[];
+    private vec<ResolutionCallback> $globalAfterResolvingCallbacks = vec[];
+    private dict<string, vec<ResolutionCallback>> $resolvingCallbacks = dict[];
+    private dict<string, vec<ResolutionCallback>> $afterResolvingCallbacks =
+        dict[];
 
     public function __construct(
         private ?(function(string): void) $loadDeferred = null,
@@ -93,6 +103,58 @@ final class Container {
         $this->instances[$key] = $value;
     }
 
+    public function resolving<<<__Enforceable>> reify T as nonnull>(
+        (function(T, \Illuminate\Container\Container): void) $callback,
+    ): void {
+        $key = self::key<T>();
+        $this->resolvingCallbacks[$key] ??= vec[];
+        $this->resolvingCallbacks[$key][] = self::forService<T>($callback);
+    }
+
+    public function afterResolving<<<__Enforceable>> reify T as nonnull>(
+        (function(T, \Illuminate\Container\Container): void) $callback,
+    ): void {
+        $key = self::key<T>();
+        $this->afterResolvingCallbacks[$key] ??= vec[];
+        $this->afterResolvingCallbacks[$key][] = self::forService<T>($callback);
+    }
+
+    public function resolvingAny(ResolutionCallback $callback): void {
+        $this->globalResolvingCallbacks[] = $callback;
+    }
+
+    public function afterResolvingAny(ResolutionCallback $callback): void {
+        $this->globalAfterResolvingCallbacks[] = $callback;
+    }
+
+    private static function forService<<<__Enforceable>> reify T as nonnull>(
+        (function(T, \Illuminate\Container\Container): void) $callback,
+    ): ResolutionCallback {
+        return (
+            nonnull $value,
+            \Illuminate\Container\Container $container,
+        ): void ==> {
+            if ($value is T) $callback($value, $container);
+        };
+    }
+
+    private function fireResolutionCallbacks(nonnull $value): void {
+        foreach ($this->globalResolvingCallbacks as $callback) {
+            $callback($value, $this);
+        }
+        foreach ($this->resolvingCallbacks as $callbacks) {
+            foreach ($callbacks as $callback)
+                $callback($value, $this);
+        }
+        foreach ($this->globalAfterResolvingCallbacks as $callback) {
+            $callback($value, $this);
+        }
+        foreach ($this->afterResolvingCallbacks as $callbacks) {
+            foreach ($callbacks as $callback)
+                $callback($value, $this);
+        }
+    }
+
     public function get<<<__Enforceable>> reify T as nonnull>(): T {
         return $this->make<T>();
     }
@@ -122,6 +184,7 @@ final class Container {
         try {
             $value = ($binding['factory'])($this) as T;
             if ($binding['shared']) $this->instances[$key] = $value;
+            $this->fireResolutionCallbacks($value);
             $this->resolved[] = $key;
             return $value;
         } finally {
@@ -134,12 +197,21 @@ final class Container {
         $bindings = $this->bindings;
         $instances = $this->instances;
         $resolved = $this->resolved;
+        $globalResolvingCallbacks = $this->globalResolvingCallbacks;
+        $globalAfterResolvingCallbacks = $this->globalAfterResolvingCallbacks;
+        $resolvingCallbacks = $this->resolvingCallbacks;
+        $afterResolvingCallbacks = $this->afterResolvingCallbacks;
         try {
             $register();
         } catch (\Throwable $failure) {
             $this->bindings = $bindings;
             $this->instances = $instances;
             $this->resolved = $resolved;
+            $this->globalResolvingCallbacks = $globalResolvingCallbacks;
+            $this->globalAfterResolvingCallbacks =
+                $globalAfterResolvingCallbacks;
+            $this->resolvingCallbacks = $resolvingCallbacks;
+            $this->afterResolvingCallbacks = $afterResolvingCallbacks;
             throw $failure;
         }
     }

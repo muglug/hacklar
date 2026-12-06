@@ -1,6 +1,6 @@
 namespace Lara\Test;
 
-use namespace HH\Lib\Str;
+use namespace HH\Lib\{C, Str};
 use type HH\Lib\Ref;
 use type Illuminate\Container\Container;
 
@@ -25,6 +25,8 @@ final class ContainerTestConsumer {
 function container_tests(): void {
     container_binding_lifetimes();
     container_resolution_recovery();
+    container_resolution_callbacks();
+    container_resolution_callback_failure();
     echo "Container registration, resolution and cache lifetimes passed\n";
 }
 
@@ -197,6 +199,156 @@ function container_resolution_recovery(): void {
             $container->make<ContainerTestValue>()->label() === 'stable',
         'A failed flush leaves the container and the active factory recoverable',
     );
+}
+
+function container_resolution_callbacks(): void {
+    $container = new Container();
+    $trace = new Ref<vec<string>>(vec[]);
+    $container->resolving<ContainerTestService>(($service, $services) ==> {
+        $trace->value[] = 'interface '.$service->label();
+        invariant(
+            $services->get<ContainerTestService>() === $service,
+            'The singleton is published before the first callback',
+        );
+    });
+    $container->resolving<ContainerTestValue>(($service, $_) ==> {
+        $trace->value[] = 'concrete '.$service->label();
+    });
+    $container->resolving<ContainerTestService>(($service, $_) ==> {
+        $trace->value[] = 'same key '.$service->label();
+    });
+    $container->resolving<ContainerTestConsumer>(($_value, $_services) ==> {
+        invariant_violation('An unrelated typed callback must stay dormant');
+    });
+    $container->resolvingAny(($service, $services) ==> {
+        if ($service is ContainerTestService) {
+            $trace->value[] = 'global '.$service->label();
+        }
+        invariant(
+            $services === $container,
+            'A global callback receives the resolving container',
+        );
+    });
+    $container->afterResolving<ContainerTestValue>(($service, $_) ==> {
+        $trace->value[] = 'after concrete '.$service->label();
+    });
+    $container->afterResolvingAny(($service, $_) ==> {
+        if ($service is ContainerTestService) {
+            $trace->value[] = 'after global '.$service->label();
+        }
+    });
+    $service = new ContainerTestValue('fresh');
+    $container->singleton<ContainerTestService>($_ ==> {
+        $trace->value[] = 'factory';
+        return $service;
+    });
+
+    $resolved = $container->make<ContainerTestService>();
+    $cached = $container->get<ContainerTestService>();
+    $override = new ContainerTestValue('override');
+    $container->instance<ContainerTestService>($override);
+    invariant(
+        $resolved === $service &&
+            $cached === $service &&
+            $container->get<ContainerTestService>() === $override &&
+            $trace->value ===
+                vec[
+                    'factory',
+                    'global fresh',
+                    'interface fresh',
+                    'same key fresh',
+                    'concrete fresh',
+                    'after global fresh',
+                    'after concrete fresh',
+                ],
+        'Fresh resolution calls each stage for matching types in Laravel order',
+    );
+    $container->flush();
+    $trace->value = vec[];
+    $container->singleton<ContainerTestService>($_ ==> $service);
+    $container->make<ContainerTestService>();
+    invariant(
+        C\count($trace->value) === 6,
+        'Flushing bindings keeps the container resolution callbacks',
+    );
+}
+
+function container_resolution_callback_failure(): void {
+    $container = new Container();
+    $trace = new Ref<vec<string>>(vec[]);
+    $fail = new Ref(true);
+    $failure = new \DomainException('callback failure');
+    $container->resolving<ContainerTestValue>(($value, $_) ==> {
+        $trace->value[] = 'resolving '.$value->label();
+        if ($fail->value) throw $failure;
+    });
+    $container->afterResolving<ContainerTestService>(($value, $_) ==> {
+        $trace->value[] = 'after '.$value->label();
+    });
+
+    $singleton = new ContainerTestValue('singleton');
+    $container->singleton<ContainerTestValue>($_ ==> $singleton);
+    expect_callback_failure(
+        () ==> {
+            $container->get<ContainerTestValue>();
+        },
+        $failure,
+    );
+    invariant(
+        $container->resolved<ContainerTestValue>() &&
+            $container->get<ContainerTestValue>() === $singleton &&
+            $trace->value === vec['resolving singleton'],
+        'A shared result published before a failed callback remains cached',
+    );
+
+    $count = new Ref(0);
+    $container->bind<ContainerTestService>($_ ==> {
+        $count->value++;
+        return new ContainerTestValue('transient '.(string)$count->value);
+    });
+    expect_callback_failure(
+        () ==> {
+            $container->make<ContainerTestService>();
+        },
+        $failure,
+    );
+    invariant(
+        !$container->resolved<ContainerTestService>(),
+        'A failed transient callback leaves the binding unresolved',
+    );
+    $fail->value = false;
+    $first = $container->make<ContainerTestService>();
+    $second = $container->make<ContainerTestService>();
+    invariant(
+        $container->resolved<ContainerTestService>() &&
+            $first !== $second &&
+            $trace->value ===
+                vec[
+                    'resolving singleton',
+                    'resolving transient 1',
+                    'resolving transient 2',
+                    'after transient 2',
+                    'resolving transient 3',
+                    'after transient 3',
+                ],
+        'A failed callback unwinds the resolution guard and transient hooks remain repeatable',
+    );
+}
+
+function expect_callback_failure(
+    (function(): void) $operation,
+    \DomainException $failure,
+): void {
+    try {
+        $operation();
+    } catch (\DomainException $observed) {
+        invariant(
+            $observed === $failure,
+            'Resolution preserves callback failure identity',
+        );
+        return;
+    }
+    invariant_violation('Expected the resolution callback to fail');
 }
 
 function expect_container_failure(

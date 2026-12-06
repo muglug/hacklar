@@ -70,6 +70,7 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - Route middleware priorities apply after alias and group expansion and route exclusions. Configuration can set the priority list or insert relative to existing entries. Sorting retains repeated callables and the relative order of unranked entries.
 - Deferred providers advertise typed service keys and register on demand through application or container resolution. Cached instances bypass activation. Unresolved factory bindings allow the provider to register before the container selects a factory. Failed activation rolls back container and provider registrations, including nested activations. Side effects from user callbacks remain visible.
 - `singleton()` and `apiSingleton()` register typed named routes immediately. They apply action filters, support optional creation and deletion, and use explicit paths that can include a parent parameter without an identifier for the singleton itself.
+- Typed container callbacks observe freshly built services through `resolving()` and `afterResolving()`. Global callbacks run before the matching type callbacks in each phase. Singleton instances enter the cache before callbacks run. Failed deferred provider registration also restores the callback registries.
 
 All seven CI jobs passed on `b833c6f` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
 
@@ -79,7 +80,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 159 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 270 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **10,229 unresolved structural findings**. This includes the inherited PHP collection surface of `SortedMiddleware` and typed signatures for provider and singleton registration. The auditor does not yet compare enum members such as `WorkerStopReason`.
+- `laravel-parity-baseline.json` records **10,235 unresolved structural findings**. This includes the inherited PHP collection surface of `SortedMiddleware` and typed signatures for provider registration, singleton routing and container callbacks. The auditor does not yet compare enum members such as `WorkerStopReason`.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
