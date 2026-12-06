@@ -57,4 +57,15 @@ final class NoteLinksQuery
             ->where(#linked_id, $linked_id)
             ->first();
     }
+
+    public async function findOrFail(
+        int $note_id,
+        string $linked_type,
+        int $linked_id,
+    ): Awaitable<NoteLinks> {
+        return $this->requireModel(
+            await $this->find($note_id, $linked_type, $linked_id),
+            vec[$note_id, $linked_type, $linked_id],
+        );
+    }
 }

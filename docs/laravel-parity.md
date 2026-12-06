@@ -41,7 +41,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - Opt-in soft deletion applies a default scope to generated queries and supports instance and bulk restore and force deletion. Soft deletion reloads the persisted timestamp fields and leaves unrelated local edits pending.
 - Model events support ordered, typed sync and async listeners and explicit observer maps registered by class. Quiet operations silence model events within their own async scope.
 - Generated direct relationship labels support typed cache access, lazy loading, `load`, and `loadMissing`. Refresh reloads cached direct relationships.
-- Builders and direct relations support `firstOrFail()` and `sole()` with typed missing-record and cardinality exceptions. Missing-record exceptions render as HTTP 404.
+- Builders and direct relations support `firstOrFail()` and `sole()` with typed missing-record and cardinality exceptions. Keyed models also expose generated `findOrFail()` methods with ordered typed identifiers. Missing-model exceptions render as HTTP 404.
 - Pending HTTP requests mutate in place. Retry arguments, callback inputs, HTTP error eligibility, POST retries and response-exception defaults follow the pinned PHP implementation. Retry-After no longer overrides the configured delay.
 - Buffered HTTP client calls and request exceptions expose the canonical response object, with status predicates, headers, cURL transfer metadata, JSON lookup and throw helpers. Exception messages follow the global or per-request body truncation policy. The extension retains a typed shape adapter for existing consumers.
 - Encryption exposes the canonical contracts, key management, payload validation and cookie prefixes. Serialized arrays use HHVM's PHP-compatible wire format. Existing string storage uses the string methods. Environment configuration and encrypted-column rotation live in the extension package.
@@ -85,4 +85,4 @@ This is an initial migration, not a completed PHP-compatible framework.
 
 CI runs seven jobs covering HHVM SQLite/CLI, MySQL, HTTP, Redis, native Hack types, Hakana, and WebSocket gateways. Model regressions cover object identity, clone isolation, readonly inspection, public fields, encrypted attributes, lifecycle, partial writes, and primary reload after database triggers. Runtime checks use the pinned HHVM v6 container.
 
-Local `make check-format check-hakana test-models` and `make check-hh` pass. The native checker verifies 16 shared and three native-specific negative fixtures. Hakana verifies the shared fixtures. Generator checks include generated-file drift and 13 generator tests. The audit has 14 regression tests.
+Local `make check-format check-hakana test-models` and `make check-hh` pass. The native checker verifies 16 shared and three native-specific negative fixtures. Hakana verifies the shared fixtures. Generator checks include generated-file drift and 14 generator tests. The audit has 14 regression tests.

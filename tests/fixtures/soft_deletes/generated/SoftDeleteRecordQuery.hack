@@ -116,4 +116,8 @@ final class SoftDeleteRecordQuery
     public function find(int $id): Awaitable<?SoftDeleteRecord> {
         return $this->where(#id, $id)->first();
     }
+
+    public async function findOrFail(int $id): Awaitable<SoftDeleteRecord> {
+        return $this->requireModel(await $this->find($id), vec[$id]);
+    }
 }

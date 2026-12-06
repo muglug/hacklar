@@ -90,4 +90,8 @@ final class UsersQuery
     public function find(int $id): Awaitable<?Users> {
         return $this->where(#id, $id)->first();
     }
+
+    public async function findOrFail(int $id): Awaitable<Users> {
+        return $this->requireModel(await $this->find($id), vec[$id]);
+    }
 }

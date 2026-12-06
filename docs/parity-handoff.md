@@ -34,7 +34,8 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `31290a3`: Redis route throttling uses atomic fixed windows and tracks admission and response headers per request. It supports named, stacked, and response-dependent limits.
 - `7544b9a`: authored and generated Hack declarations around checker suppressions use four-space indentation. Model templates apply indentation before formatting the protected lines.
 - `685814c`: Eloquent builders and direct relations support `firstOrFail()` and `sole()`. Missing records render as HTTP 404. A `sole()` query with multiple matches raises the typed cardinality exception.
-- The application builder's typed middleware configuration edits the global stack and retains the existing callback registration API.
+- `3e575ba`: the application builder's typed middleware configuration edits the global stack and retains the existing callback registration API.
+- Keyed generated models expose typed `findOrFail()` on model classes and query builders. Missing exceptions retain identifier values in primary-key order.
 
 All seven CI jobs passed through `685814c`. Check the latest commit’s Actions run when resuming.
 
@@ -44,7 +45,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 126 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 239 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,375 unresolved structural findings**. The most recent mapping covers Foundation middleware configuration.
+- `laravel-parity-baseline.json` records **9,376 unresolved structural findings**. The recent mapping covers Foundation middleware configuration. Generated `findOrFail()` adds a shared typed helper for lookup failures.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -77,7 +78,7 @@ make check-format check-hakana test-models
 make check-hh HH_BIN=../hhvm/hphp/hack/src/target/release/hh
 ```
 
-`test-models` includes 13 generator tests and 14 audit regression tests. Native Hack runs 16 shared plus three native-only negative fixtures. Hakana runs the shared fixtures. The checker revision is pinned in `.github/workflows/verify.yml`.
+`test-models` includes 14 generator tests and 14 audit regression tests. Native Hack runs 16 shared plus three native-only negative fixtures. Hakana runs the shared fixtures. The checker revision is pinned in `.github/workflows/verify.yml`.
 
 HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven jobs: SQLite/CLI, MySQL, HTTP, Redis, native Hack, Hakana and WebSocket gateways. The local Lima runtime is described in sibling `../hhvm`; its launcher is `/Users/matthewbrown/.local/share/hhvm-arm-bench/lima/bin/limactl`, VM `hhvm-arm-bench`. The VM is reachable in the desktop session. Its cached HHVM image has a different revision, so use Actions for pinned runtime validation.
 

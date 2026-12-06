@@ -116,4 +116,8 @@ final class NotesQuery
     public function find(int $id): Awaitable<?Notes> {
         return $this->where(#id, $id)->first();
     }
+
+    public async function findOrFail(int $id): Awaitable<Notes> {
+        return $this->requireModel(await $this->find($id), vec[$id]);
+    }
 }

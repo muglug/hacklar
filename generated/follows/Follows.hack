@@ -241,6 +241,16 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
         return static::query($db)->find($follower_id, $followed_id);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
+    <<__NeedsConcrete>>
+    public static function findOrFail(
+        Lara\Executor $db,
+        int $follower_id,
+        int $followed_id,
+    ): Awaitable<Follows> {
+        return static::query($db)->findOrFail($follower_id, $followed_id);
+    }
+
     protected function setKeysForSaveQuery(): Lara\Sql {
         return $this->keysForAttributes($this->getRawOriginal());
     }

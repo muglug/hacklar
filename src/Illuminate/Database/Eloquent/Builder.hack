@@ -504,23 +504,27 @@ abstract class Builder<TFields, TModel> {
     }
 
     public async function firstOrFail(): Awaitable<TModel> {
-        $model = await $this->first();
-        if ($model is null) throw $this->modelNotFound();
-        return $model;
+        return $this->requireModel(await $this->first());
     }
 
     public async function sole(): Awaitable<TModel> {
         $models = await $this->limit(2, $this->skip ?? 0)->get();
         $count = C\count($models);
-        if ($count === 0) throw $this->modelNotFound();
         if ($count > 1) throw new MultipleRecordsFoundException($count);
-        return C\firstx($models);
+        return $this->requireModel(C\first($models));
     }
 
-    private function modelNotFound(): ModelNotFoundException {
-        return (new ModelNotFoundException())->setModel(
-            \get_class($this->getModel()),
-        );
+    protected function requireModel(
+        ?TModel $model,
+        MissingModelIds $ids = vec[],
+    ): TModel {
+        if ($model is null) {
+            throw (new ModelNotFoundException())->setModel(
+                \get_class($this->getModel()),
+                $ids,
+            );
+        }
+        return $model;
     }
 
     public async function firstPerGroup<T>(

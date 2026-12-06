@@ -266,6 +266,18 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
         return static::query($db)->find($note_id, $linked_type, $linked_id);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
+    <<__NeedsConcrete>>
+    public static function findOrFail(
+        Lara\Executor $db,
+        int $note_id,
+        string $linked_type,
+        int $linked_id,
+    ): Awaitable<NoteLinks> {
+        return
+            static::query($db)->findOrFail($note_id, $linked_type, $linked_id);
+    }
+
     protected function setKeysForSaveQuery(): Lara\Sql {
         return $this->keysForAttributes($this->getRawOriginal());
     }

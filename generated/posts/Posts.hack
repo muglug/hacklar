@@ -320,6 +320,15 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         return static::query($db)->find($id);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
+    <<__NeedsConcrete>>
+    public static function findOrFail(
+        Lara\Executor $db,
+        int $id,
+    ): Awaitable<Posts> {
+        return static::query($db)->findOrFail($id);
+    }
+
     protected function setKeysForSaveQuery(): Lara\Sql {
         return $this->keysForAttributes($this->getRawOriginal());
     }

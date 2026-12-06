@@ -1,6 +1,6 @@
 namespace Lara\Test;
 
-use type App\Models\{Posts, Users, UsersFields};
+use type App\Models\{NoteLinks, Posts, Users, UsersFields};
 use type Illuminate\Database\Connectors\SQLiteConnector;
 use type Illuminate\Database\Eloquent\{Builder, ModelNotFoundException};
 use type Illuminate\Database\{
@@ -23,12 +23,14 @@ function model_lookup_exception_metadata(): void {
                 'No query results for model ['.nameof Users.'] 15',
         'A missing model reports its class name and a single identifier',
     );
-    $missing = $missing->setModel(nameof Posts, vec[2, 'published']);
+    $missing = $missing->setModel(nameof Posts, vec[2, 'published', 1.25]);
     invariant(
         $missing->getModel() === nameof Posts &&
-            $missing->getIds() === vec[2, 'published'] &&
+            $missing->getIds() === vec[2, 'published', 1.25] &&
             $missing->getMessage() ===
-                'No query results for model ['.nameof Posts.'] 2, published',
+                'No query results for model ['.
+                nameof Posts.
+                '] 2, published, 1.25',
         'Setting a missing model replaces the ordered identifiers and message',
     );
     $previous = new \Exception('source');
@@ -100,6 +102,59 @@ async function model_lookup_queries(Executor $db): Awaitable<void> {
         invariant(
             $error->getCount() === 2,
             'Sole fetches only the two rows needed to identify ambiguity',
+        );
+    }
+}
+
+async function model_find_or_fail(Executor $db): Awaitable<void> {
+    $found = await LookupUser::findOrFail($db, 4);
+    invariant(
+        $found is LookupUser && $found->exists && $found->id === 4,
+        'The static lookup attaches the concrete model',
+    );
+    try {
+        await LookupUser::findOrFail($db, 1);
+        invariant_violation('The static lookup must honor model scopes');
+    } catch (ModelNotFoundException $error) {
+        invariant(
+            $error->getModel() === nameof LookupUser &&
+                $error->getIds() === vec[1],
+            'A scoped-out key appears in the lookup error',
+        );
+    }
+    try {
+        await Users::query($db)->where(#score, 20)->findOrFail(2);
+        invariant_violation('The query lookup must honor existing predicates');
+    } catch (ModelNotFoundException $error) {
+        invariant(
+            $error->getModel() === nameof Users && $error->getIds() === vec[2],
+            'A query constraint can exclude an existing primary key',
+        );
+    }
+
+    await NoteLinks::insert(
+        $db,
+        shape('note_id' => 7, 'linked_type' => '007', 'linked_id' => 11),
+    );
+    $link = await NoteLinks::findOrFail($db, 7, '007', 11);
+    invariant(
+        $link->exists &&
+            $link->linked_type === '007' &&
+            $link->linked_id === 11,
+        'A composite lookup preserves the typed string component',
+    );
+    try {
+        await NoteLinks::query($db)->findOrFail(7, '007', 12);
+        invariant_violation('A missing composite key must fail');
+    } catch (ModelNotFoundException $error) {
+        invariant(
+            $error->getModel() === nameof NoteLinks &&
+                $error->getIds() === vec[7, '007', 12] &&
+                $error->getMessage() ===
+                    'No query results for model ['.
+                    nameof NoteLinks.
+                    '] 7, 007, 12',
+            'The missing key keeps every component in primary-key order',
         );
     }
 }
@@ -189,6 +244,9 @@ async function test_model_lookup(): Awaitable<void> {
         await $db->execute(Sql::raw(
             'CREATE TEMPORARY TABLE posts (id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, rating DOUBLE, metadata TEXT)',
         ));
+        await $db->execute(Sql::raw(
+            'CREATE TEMPORARY TABLE note_links (note_id BIGINT NOT NULL, linked_type VARCHAR(40) NOT NULL, linked_id BIGINT NOT NULL, PRIMARY KEY (note_id, linked_type, linked_id))',
+        ));
         foreach (vec[0, 10, 10, 20] as $index => $score) {
             $id = $index + 1;
             await Users::insert($db, shape(
@@ -206,6 +264,7 @@ async function test_model_lookup(): Awaitable<void> {
 
         model_lookup_exception_metadata();
         await model_lookup_queries($db);
+        await model_find_or_fail($db);
         await model_lookup_relations($db);
         await model_lookup_http($db);
         echo "Model lookup exceptions passed\n";

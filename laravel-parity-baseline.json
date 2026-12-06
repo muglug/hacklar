@@ -9081,6 +9081,7 @@
     "unexpected_method:Illuminate\\Database\\Eloquent\\Builder::pageBy": "4752c49b1e8632ba92a0130eb7a2f9d943676459936a51810039dd9853f59dbe",
     "unexpected_method:Illuminate\\Database\\Eloquent\\Builder::pluckJson": "a61a2aba6af117afabc7a865a7df7a06f2687d4f08866a2b11d325c1894d026b",
     "unexpected_method:Illuminate\\Database\\Eloquent\\Builder::relatedKeys": "570824ebb7e7975f172b92cb7da8797e304254e75d689df25ecf58977816b20b",
+    "unexpected_method:Illuminate\\Database\\Eloquent\\Builder::requireModel": "d4b58882f49be7edd499d5695f41f59ae2b39902728f643b97f118cbd3950fc2",
     "unexpected_method:Illuminate\\Database\\Eloquent\\Builder::searchColumns": "c3f1a2b0ad478ab513769631d85730f9057569b0e6524ebe1551edb7022412a5",
     "unexpected_method:Illuminate\\Database\\Eloquent\\Builder::selectFields": "8bd1642022d3f3860075c72c47880db6506aa8d37fb053ec311910d98393c19d",
     "unexpected_method:Illuminate\\Database\\Eloquent\\Builder::updateFields": "5b638b586af44deb768334edacc96c51c7a69ade2479ff167e151ec40d5b2760",

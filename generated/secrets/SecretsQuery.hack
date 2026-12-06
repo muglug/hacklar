@@ -96,4 +96,11 @@ final class SecretsQuery
     public function find(string $secret_key): Awaitable<?Secrets> {
         return $this->where(#secret_key, $secret_key)->first();
     }
+
+    public async function findOrFail(string $secret_key): Awaitable<Secrets> {
+        return $this->requireModel(
+            await $this->find($secret_key),
+            vec[$secret_key],
+        );
+    }
 }

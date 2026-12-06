@@ -69,6 +69,29 @@ class GeneratorTest(unittest.TestCase):
         self.assertIn("Lara\\JobModel<Notes, (string, float, int)>", model)
         self.assertIn("tuple($value[0] as string, $value[1] as float, $value[2] as int)", model)
 
+    def test_find_or_fail_uses_exact_primary_key_types(self):
+        self.snapshot.write_text("""
+            CREATE TABLE notes (
+              id INT NOT NULL, label VARCHAR(20) NOT NULL, point DOUBLE NOT NULL,
+              PRIMARY KEY (label, point, id)
+            );
+        """)
+        files = models["render"](self.snapshot)
+        signature = "string $label, float $point, int $id): Awaitable<Notes>"
+        self.assertIn("findOrFail(Lara\\Executor $db, " + signature, files["Notes.hack"])
+        self.assertIn("static::query($db)->findOrFail($label, $point, $id)", files["Notes.hack"])
+        self.assertIn("findOrFail(" + signature, files["NotesQuery.hack"])
+        self.assertIn("->where(#label, $label)->where(#point, $point)->where(#id, $id)", files["NotesQuery.hack"])
+        self.assertIn(
+            "requireModel(await $this->find($label, $point, $id), vec[$label, $point, $id])",
+            files["NotesQuery.hack"],
+        )
+
+        self.snapshot.write_text("CREATE TABLE notes (label TEXT NOT NULL);")
+        files = models["render"](self.snapshot)
+        self.assertNotIn("function findOrFail", files["Notes.hack"])
+        self.assertNotIn("function findOrFail", files["NotesQuery.hack"])
+
     def test_compound_record_keys_and_search(self):
         config = self.snapshot.with_suffix(".json")
         config.write_text(json.dumps({"record_events": True, "searchable": ["body"]}))

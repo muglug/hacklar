@@ -279,6 +279,15 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
         return static::query($db)->find($secret_key);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
+    <<__NeedsConcrete>>
+    public static function findOrFail(
+        Lara\Executor $db,
+        string $secret_key,
+    ): Awaitable<Secrets> {
+        return static::query($db)->findOrFail($secret_key);
+    }
+
     protected function setKeysForSaveQuery(): Lara\Sql {
         return $this->keysForAttributes($this->getRawOriginal());
     }

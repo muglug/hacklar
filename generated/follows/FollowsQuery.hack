@@ -54,4 +54,14 @@ final class FollowsQuery
             ->where(#followed_id, $followed_id)
             ->first();
     }
+
+    public async function findOrFail(
+        int $follower_id,
+        int $followed_id,
+    ): Awaitable<Follows> {
+        return $this->requireModel(
+            await $this->find($follower_id, $followed_id),
+            vec[$follower_id, $followed_id],
+        );
+    }
 }

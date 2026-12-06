@@ -328,6 +328,10 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
          "  <<__NeedsConcrete>>",
          f"  public static function find(Lara\\Executor $db, {args}): Awaitable<?{cls}> {{",
          f"    return static::query($db)->find({values});", "  }", "",
+         "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */",
+         "  <<__NeedsConcrete>>",
+         rf"  public static function findOrFail(Lara\Executor $db, {args}): Awaitable<{cls}> {{",
+         f"    return static::query($db)->findOrFail({values});", "  }", "",
          "  protected function setKeysForSaveQuery(): Lara\\Sql {",
          "    return $this->keysForAttributes($this->getRawOriginal());", "  }", "",
          "  private function keysForAttributes(dict<string, Lara\\Scalar> $stored): Lara\\Sql {",
@@ -590,9 +594,12 @@ def render(path):
              f"      $cursor = $models[$n - 1]->getAttribute(#{key});", "    } while ($n === $size);", "  }")
     if pk:
         args = ", ".join(columns[k] + " $" + k for k in pk)
-        filters = "".join(f"->where(#{k}, $" + k + ")" for k in pk)
+        values = ", ".join("$" + k for k in pk)
+        filters = "".join(f"->where(#{k}, ${k})" for k in pk)
         emit("", f"  public function find({args}): Awaitable<?{cls}> {{",
-             f"    return $this{filters}->first();", "  }")
+             f"    return $this{filters}->first();", "  }", "",
+             f"  public async function findOrFail({args}): Awaitable<{cls}> {{",
+             f"    return $this->requireModel(await $this->find({values}), vec[{values}]);", "  }")
     emit("}")
     lines = unit(cls, "use namespace Lara;")
     insert_type = cls + "Insert" if insert else "nothing"

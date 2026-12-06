@@ -96,8 +96,7 @@ async function model_soft_delete_lifecycle(Lara\Executor $db): Awaitable<void> {
     $active = await Models\SoftDeleteRecord::withoutTrashed($db)->count();
     $activeViaFlag =
         await Models\SoftDeleteRecord::withTrashed($db, false)->count();
-    $archived = (await Models\SoftDeleteRecord::onlyTrashed($db)->find(1))
-        as nonnull;
+    $archived = await Models\SoftDeleteRecord::onlyTrashed($db)->findOrFail(1);
     invariant(
         $invisible is null &&
             $all === 1 &&
