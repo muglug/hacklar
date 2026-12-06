@@ -148,6 +148,8 @@ async function model_relationship_tests(): Awaitable<void> {
         await builder_relationship_loads($db);
         await nested_builder_relationship_loads($db);
         model_relation_array_cycles($db);
+        await nested_instance_relationship_loads($db);
+        await nested_missing_load_preserves_concurrent_cache($db);
         echo "model relationships ok\n";
     } finally {
         await $db->close();
@@ -395,5 +397,142 @@ function model_relation_array_cycles(Lara\Executor $connection): void {
         $unloaded->relationsToArray() === dict['author' => null] &&
             $db->queries === 0,
         'Loaded null relationships remain present without database access',
+    );
+}
+
+async function nested_instance_relationship_loads(
+    Lara\Executor $connection,
+): Awaitable<void> {
+    $db = new EagerQueryCounter($connection);
+    $posts = Models\UsersRelations::posts;
+    $top = Models\UsersRelations::topPost;
+    $author = Models\PostsRelations::author;
+
+    $owner = await Models\Users::query($db)->findOrFail(1);
+    await $owner->load($posts);
+    $originalPosts = $owner->getRelation($posts);
+    $cachedAuthor = new Models\Users($db, shape(
+        'id' => 1,
+        'name' => 'Cached author',
+        'email' => 'cached-author@example.test',
+    ));
+    $originalPosts[0]->setRelation($author, $cachedAuthor);
+    $cachedAuthor->setRelation($top, null);
+
+    $withTop = $posts->with($author->with($top));
+    $withPosts = $posts->with($author->with($posts));
+    $loaded = await $owner->loadMissing($withTop, $withPosts, $posts, $withTop);
+    $loadedPosts = $owner->getRelation($posts);
+    $otherAuthor = $loadedPosts[1]->getRelation($author);
+    $firstAuthor = $loadedPosts[0]->getRelation($author);
+    invariant(
+        $db->queries === 5 &&
+            $loaded === $owner &&
+            $loadedPosts[0] === $originalPosts[0] &&
+            $firstAuthor === $cachedAuthor &&
+            $cachedAuthor->getRelation($top) is null &&
+            C\count($cachedAuthor->getRelation($posts)) === 2 &&
+            $otherAuthor is nonnull &&
+            $otherAuthor->getRelation($top)?->id === 3 &&
+            C\count($otherAuthor->getRelation($posts)) === 2,
+        'Load-missing traverses cached models, preserves cached descendants, and batches overlapping prefixes',
+    );
+
+    await $owner->loadMissing($withTop, $withPosts);
+    $empty = new Models\Users($db);
+    $empty->setRelation($posts, vec[]);
+    await $empty->loadMissing($withTop, $withPosts);
+    $orphan = new Models\Posts($db);
+    $orphan->setRelation($author, null);
+    await $orphan->loadMissing($author->with($posts));
+    invariant(
+        $db->queries === 5 &&
+            $empty->getRelation($posts) === vec[] &&
+            $orphan->getRelation($author) is null,
+        'Cached paths, empty collections and null parents skip queries',
+    );
+
+    $reloaded = await $owner->load($withTop, $posts, $withTop);
+    $newPosts = $reloaded->getRelation($posts);
+    $newAuthor = $newPosts[0]->getRelation($author);
+    $sameAuthor = $newPosts[1]->getRelation($author);
+    invariant(
+        $db->queries === 8 &&
+            $reloaded === $owner &&
+            $newPosts[0] !== $originalPosts[0] &&
+            $newAuthor is nonnull &&
+            $newAuthor === $sameAuthor &&
+            $newAuthor->getRelation($top)?->id === 3,
+        'Load replaces cached relations and shares batches across repeated prefixes',
+    );
+
+    await $owner->refresh();
+    invariant(
+        $db->queries === 10 &&
+            $owner->relationLoaded($posts) &&
+            !$owner->getRelation($posts)[0]->relationLoaded($author),
+        'Refresh reloads the model and its direct relations without replaying nested plans',
+    );
+}
+
+final class PausingEagerExecutor implements Lara\Executor {
+    public int $queries = 0;
+    public bool $started = false;
+    public bool $resume = false;
+
+    public function __construct(private Lara\Executor $connection) {}
+
+    public function dialect(): Lara\Dialect {
+        return $this->connection->dialect();
+    }
+
+    public async function execute(Lara\Sql $sql): Awaitable<Lara\QueryResult> {
+        $this->queries++;
+        if ($this->queries === 1) {
+            $this->started = true;
+            while (!$this->resume)
+                await \HH\Asio\usleep(1000);
+        }
+        return await $this->connection->execute($sql);
+    }
+}
+
+async function nested_missing_load_preserves_concurrent_cache(
+    Lara\Executor $connection,
+): Awaitable<void> {
+    $db = new PausingEagerExecutor($connection);
+    $posts = Models\UsersRelations::posts;
+    $author = Models\PostsRelations::author;
+    $top = Models\UsersRelations::topPost;
+    $parent = new Models\Users($db);
+    $post = new Models\Posts($db, shape(
+        'id' => 1,
+        'user_id' => 1,
+        'title' => 'Cached post',
+    ));
+    $parent->setRelation($posts, vec[$post]);
+
+    $pending = $parent->loadMissing(
+        $posts->with($author->with($top)),
+        $posts->with($author),
+    );
+    while (!$db->started)
+        await \HH\Asio\usleep(1000);
+    $newer = new Models\Users($db, shape(
+        'id' => 2,
+        'name' => 'Newly cached author',
+        'email' => 'newly-cached@example.test',
+    ));
+    $post->setRelation($author, $newer);
+    $db->resume = true;
+    await $pending;
+
+    $result = $post->getRelation($author);
+    invariant(
+        $db->queries === 2 &&
+            $result === $newer &&
+            $newer->relationLoaded($top) &&
+            $newer->getRelation($top) is null,
+        'A nested load-missing resumes with the instance cached while its query was pending',
     );
 }

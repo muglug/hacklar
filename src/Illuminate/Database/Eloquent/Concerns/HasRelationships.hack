@@ -67,14 +67,14 @@ trait HasRelationships<TModel> {
     }
 
     public async function load(
-        Lara\NamedRelation<TModel> ...$relations
+        Lara\EagerLoad<TModel> ...$relations
     ): Awaitable<this> {
         await $this->loadRelations($relations, false);
         return $this;
     }
 
     public async function loadMissing(
-        Lara\NamedRelation<TModel> ...$relations
+        Lara\EagerLoad<TModel> ...$relations
     ): Awaitable<this> {
         await $this->loadRelations($relations, true);
         return $this;
@@ -88,17 +88,13 @@ trait HasRelationships<TModel> {
     }
 
     private async function loadRelations(
-        vec<Lara\NamedRelation<TModel>> $relations,
+        vec<Lara\EagerLoad<TModel>> $relations,
         bool $missing,
     ): Awaitable<void> {
+        $state = new Lara\EagerLoadState($missing);
         $models = vec[$this->modelForRelations()];
-        $byName = Dict\from_values($relations, $relation ==> $relation->name());
-        foreach ($byName as $relation) {
-            await $relation->loadEagerly(
-                $this->getConnection(),
-                $models,
-                $missing ? $_ ==> !$this->relationLoaded($relation) : null,
-            );
-        }
+        $db = $this->getConnection();
+        foreach ($relations as $relation)
+            await $relation->eagerLoad($db, $models, $state);
     }
 }

@@ -66,8 +66,9 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `12c5413`: the HTTP request pagination context remains active during response events, streaming, and termination. Separate kernel calls restore their own request context.
 - `0aef661`: route exclusions resolve against the active alias and group registry and filter callables by identity. Remaining middleware retains its order and repetitions.
 - Hakana analysis runs by default again with the pinned recursive case type support and focused fixes for the diagnostics it reports.
+- Attached models accept nested typed labels in `load()` and `loadMissing()`. Common prefixes share a batch. `loadMissing()` traverses cached models and preserves cached values even when they are set while a query is pending.
 
-All seven CI jobs passed through `5942912` during the temporary Hakana analysis pause. Check the latest commit’s Actions run for validation with analysis enabled.
+All seven CI jobs passed on `b833c6f` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
 
 ## Source audit
 
@@ -75,7 +76,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 158 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 266 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **10,009 unresolved structural findings**. The latest checkpoint adds route middleware exclusions. The auditor does not yet compare enum members such as `WorkerStopReason`.
+- `laravel-parity-baseline.json` records **10,009 unresolved structural findings**. The latest checkpoint extends nested relation loading to attached models. The auditor does not yet compare enum members such as `WorkerStopReason`.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -95,7 +96,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 ## Next work
 
-1. Implement custom model events and dispatcher integration, observer discovery, declarative local scope discovery, global scope discovery and extensions, remaining casts and accessors, and bulk timestamp behavior. Extend instance loading to nested relations and eager loading to polymorphic relations. Port exact one-of-many constraints, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
+1. Implement custom model events and dispatcher integration, observer discovery, declarative local scope discovery, global scope discovery and extensions, remaining casts and accessors, and bulk timestamp behavior. Extend eager loading to polymorphic relations. Port exact one-of-many constraints, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and response collection helpers. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration, blocking duration acquisition and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
 3. Extend HTTP kernel termination middleware and console discovery and command events. Port provider discovery and deferred providers, route-file discovery, middleware priorities and exclusions, the remaining container API, nested and singleton resource routing, validation and FormRequest, and guard and provider contracts.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
@@ -108,7 +109,7 @@ make check-format check-hakana test-models
 make check-hh HH_BIN=../hhvm/hphp/hack/src/target/release/hh
 ```
 
-`test-models` includes 16 generator tests and 14 audit regression tests. Native Hack runs 21 shared plus three native-only negative fixtures. Hakana runs the shared fixtures. `hakana.json` ignores `StrictObjectEquality` in tests and `UnusedPublicOrProtectedMethod` in generated models and generated test fixtures. `.github/workflows/verify.yml` pins `24a1030a404722dcd545ba095a05ba758f58d634` for recursive case types and method `where` constraints inside closures.
+`test-models` includes 16 generator tests and 14 audit regression tests. Native Hack runs 22 shared plus three native-only negative fixtures. Hakana runs the shared fixtures. `hakana.json` ignores `StrictObjectEquality` in tests and `UnusedPublicOrProtectedMethod` in generated models and generated test fixtures. `.github/workflows/verify.yml` pins `24a1030a404722dcd545ba095a05ba758f58d634` for recursive case types and method `where` constraints inside closures.
 
 HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven jobs: SQLite/CLI, MySQL, HTTP, Redis, native Hack, Hakana and WebSocket gateways. The local Lima runtime is described in sibling `../hhvm`; its launcher is `/Users/matthewbrown/.local/share/hhvm-arm-bench/lima/bin/limactl`, VM `hhvm-arm-bench`. The VM is reachable in the desktop session. Its cached HHVM image has a different revision, so use Actions for pinned runtime validation.
 

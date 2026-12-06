@@ -1,9 +1,12 @@
 namespace Lara;
 
 use namespace HH\Lib\C;
+use type Illuminate\Database\Eloquent\Model;
 
 final class EagerLoadState {
     private dict<string, keyset<string>> $matched = dict[];
+
+    public function __construct(private bool $missingOnly = false) {}
 
     public async function load<TModel>(
         Executor $db,
@@ -20,7 +23,14 @@ final class EagerLoadState {
             $pending[] = $model;
         }
         if (C\is_empty($pending)) return;
-        await $relation->loadEagerly($db, $pending);
+        $name = $relation->name();
+        $shouldLoad = $this->missingOnly
+            ? (TModel $model) ==> !(
+                $model is Model<_, _, _, _> &&
+                C\contains_key($model->getRelations(), $name)
+            )
+            : null;
+        await $relation->loadEagerly($db, $pending, $shouldLoad);
         $this->matched[$label] = $matched;
     }
 }
