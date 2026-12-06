@@ -926,7 +926,16 @@ def render(path):
             empty = "vec[]" if many else "null"
             decode = (f"\\HH\\Lib\\Vec\\map($value as vec<_>, $item ==> $item as {target_cls})"
                       if many else f"$value as {result}")
-            label = f"Lara\\RelationLabel<{cls}, {result}>"
+            label = f"Lara\\RelatedRelationLabel<{cls}, {target_cls}, {result}>"
+            if many:
+                cached = ["    ($model, $relation)[defaults] ==> $model->getRelation($relation),"]
+            else:
+                cached = [
+                    "    ($model, $relation)[defaults] ==> {",
+                    "      $related = $model->getRelation($relation);",
+                    "      return $related is null ? vec[] : vec[$related];",
+                    "    },",
+                ]
             emit(f"  {label} {method} = new {label}(",
                  f"    '{method}',",
                  f"    ($model)[defaults] ==> $model->{method}()->getResults(),",
@@ -939,6 +948,7 @@ def render(path):
                  "    },",
                  "    ($model, $relation, $value)[defaults] ==> { $model->setRelation($relation, $value); },",
                  f"    $value ==> {decode},",
+                 *cached,
                  "  );")
         emit("}")
     if config.get("record_events", False):

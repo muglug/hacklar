@@ -1,0 +1,11 @@
+namespace Lara\Test;
+
+use namespace App\Models;
+
+function query_foreign_nested_relation(
+    Models\UsersQuery $query,
+): Models\UsersQuery {
+    return $query->with(
+        Models\UsersRelations::posts->with(Models\UsersRelations::topPost),
+    );
+}

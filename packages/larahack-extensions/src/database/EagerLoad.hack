@@ -1,0 +1,11 @@
+namespace Lara;
+
+interface EagerLoad<TModel> {
+    public function name(): string;
+
+    public function eagerLoad(
+        Executor $db,
+        vec<TModel> $models,
+        EagerLoadState $state,
+    ): Awaitable<void>;
+}

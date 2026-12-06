@@ -25,7 +25,7 @@ abstract class Builder<TFields, TModel> {
     abstract protected function getDefaultPerPage(): int;
     abstract protected function getModelAttributes(TModel $model): \Lara\RawRow;
 
-    private dict<string, \Lara\NamedRelation<TModel>> $eagerLoad = dict[];
+    private dict<string, vec<\Lara\EagerLoad<TModel>>> $eagerLoad = dict[];
     private dict<string, GlobalScope<TFields, TModel>> $scopes = dict[];
     private vec<string> $removedScopes = vec[];
     private bool $applyingScopes = false;
@@ -42,9 +42,12 @@ abstract class Builder<TFields, TModel> {
 
     public function __construct(protected \Lara\Executor $db) {}
 
-    public function with(\Lara\NamedRelation<TModel> ...$relations): this {
-        foreach ($relations as $relation)
-            $this->eagerLoad[$relation->name()] = $relation;
+    public function with(\Lara\EagerLoad<TModel> ...$relations): this {
+        foreach ($relations as $relation) {
+            $name = $relation->name();
+            $this->eagerLoad[$name] ??= vec[];
+            $this->eagerLoad[$name][] = $relation;
+        }
         return $this;
     }
 
@@ -54,7 +57,7 @@ abstract class Builder<TFields, TModel> {
         return $this;
     }
 
-    public function withOnly(\Lara\NamedRelation<TModel> ...$relations): this {
+    public function withOnly(\Lara\EagerLoad<TModel> ...$relations): this {
         $this->eagerLoad = dict[];
         return $this->with(...$relations);
     }
@@ -540,9 +543,11 @@ abstract class Builder<TFields, TModel> {
     public async function eagerLoadRelations(
         vec<TModel> $models,
     ): Awaitable<vec<TModel>> {
-        if (C\is_empty($models)) return $models;
-        foreach ($this->eagerLoad as $relation)
-            await $relation->loadEagerly($this->db, $models);
+        if (C\is_empty($models) || C\is_empty($this->eagerLoad)) return $models;
+        $state = new \Lara\EagerLoadState();
+        foreach ($this->eagerLoad as $selections)
+            foreach ($selections as $selection)
+                await $selection->eagerLoad($this->db, $models, $state);
         return $models;
     }
 

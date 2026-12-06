@@ -4,27 +4,27 @@ namespace App\Models;
 use namespace Lara;
 
 enum class UsersRelations: Lara\NamedRelation<Users> {
-    Lara\RelationLabel<Users, vec<Posts>> posts = new Lara\RelationLabel<
-        Users,
-        vec<Posts>,
-    >(
-        'posts',
-        ($model)[defaults] ==> $model->posts()->getResults(),
-        async ($db, $models)[defaults] ==> {
-            $loaded = await Users::loadPosts($db, $models);
-            return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
-                if (($model->getAttributes()['id'] ?? null) is null)
-                    return vec[];
-                return $loaded[$model->getAttribute(#id)] ?? vec[];
-            });
-        },
-        ($model, $relation, $value)[defaults] ==> {
-            $model->setRelation($relation, $value);
-        },
-        $value ==> \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as Posts),
-    );
-    Lara\RelationLabel<Users, ?Posts> topPost =
-        new Lara\RelationLabel<Users, ?Posts>(
+    Lara\RelatedRelationLabel<Users, Posts, vec<Posts>> posts =
+        new Lara\RelatedRelationLabel<Users, Posts, vec<Posts>>(
+            'posts',
+            ($model)[defaults] ==> $model->posts()->getResults(),
+            async ($db, $models)[defaults] ==> {
+                $loaded = await Users::loadPosts($db, $models);
+                return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
+                    if (($model->getAttributes()['id'] ?? null) is null)
+                        return vec[];
+                    return $loaded[$model->getAttribute(#id)] ?? vec[];
+                });
+            },
+            ($model, $relation, $value)[defaults] ==> {
+                $model->setRelation($relation, $value);
+            },
+            $value ==>
+                \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as Posts),
+            ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        );
+    Lara\RelatedRelationLabel<Users, Posts, ?Posts> topPost =
+        new Lara\RelatedRelationLabel<Users, Posts, ?Posts>(
             'topPost',
             ($model)[defaults] ==> $model->topPost()->getResults(),
             async ($db, $models)[defaults] ==> {
@@ -39,5 +39,9 @@ enum class UsersRelations: Lara\NamedRelation<Users> {
                 $model->setRelation($relation, $value);
             },
             $value ==> $value as ?Posts,
+            ($model, $relation)[defaults] ==> {
+                $related = $model->getRelation($relation);
+                return $related is null ? vec[] : vec[$related];
+            },
         );
 }

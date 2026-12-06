@@ -62,6 +62,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - `queue:work` uses `Illuminate\Queue\Worker` with typed `WorkerOptions`. The worker processes ordered lanes through asynchronous job callbacks and supports concurrency, job and time limits, pause, restart, and maintenance. Worker events, resource limits, and exit reasons remain open.
 - The typed bus dispatcher resolves through both bus contracts and uses the configured queue for named payloads. Automatic dispatch returns a shape containing the command result or queue delivery ID.
 - Eloquent local scopes run typed callbacks on the current concrete builder and group the filters added by each callback. Callbacks can capture arguments and retain fluent ordering and eager loading.
+- Typed nested eager paths are selected through `with()` and reuse each common prefix's batched results and cached model instances.
 
 ## Model attributes and Hack capabilities
 

@@ -4,8 +4,8 @@ namespace App\Models;
 use namespace Lara;
 
 enum class PostsRelations: Lara\NamedRelation<Posts> {
-    Lara\RelationLabel<Posts, ?Users> author =
-        new Lara\RelationLabel<Posts, ?Users>(
+    Lara\RelatedRelationLabel<Posts, Users, ?Users> author =
+        new Lara\RelatedRelationLabel<Posts, Users, ?Users>(
             'author',
             ($model)[defaults] ==> $model->author()->getResults(),
             async ($db, $models)[defaults] ==> {
@@ -20,5 +20,9 @@ enum class PostsRelations: Lara\NamedRelation<Posts> {
                 $model->setRelation($relation, $value);
             },
             $value ==> $value as ?Users,
+            ($model, $relation)[defaults] ==> {
+                $related = $model->getRelation($relation);
+                return $related is null ? vec[] : vec[$related];
+            },
         );
 }

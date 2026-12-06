@@ -146,6 +146,7 @@ async function model_relationship_tests(): Awaitable<void> {
             'Unset-relations empties the cache',
         );
         await builder_relationship_loads($db);
+        await nested_builder_relationship_loads($db);
         echo "model relationships ok\n";
     } finally {
         await $db->close();
@@ -255,5 +256,61 @@ async function builder_relationship_loads(Lara\Executor $db): Awaitable<void> {
             Vec\map($grouped, $model ==> $model->relationLoaded($author)) ===
                 vec[true, true],
         'Simple and cursor pagination and grouped model reads eager load their attached results',
+    );
+}
+
+async function nested_builder_relationship_loads(
+    Lara\Executor $connection,
+): Awaitable<void> {
+    $db = new EagerQueryCounter($connection);
+    $posts = Models\UsersRelations::posts;
+    $top = Models\UsersRelations::topPost;
+    $author = Models\PostsRelations::author;
+    $query = Models\Users::query($db)->orderBy(#id)
+        ->with($posts->with($author))
+        ->with($posts->with($author->with($top)), $posts)
+        ->with($posts->with($author->with($posts)));
+    $users = await $query->get();
+    $loadedPosts = $users[0]->getRelation($posts);
+    $firstAuthor = $loadedPosts[0]->getRelation($author);
+    $sameAuthor = $loadedPosts[1]->getRelation($author);
+    invariant(
+        $db->queries === 5 &&
+            C\count($loadedPosts) === 2 &&
+            $users[1]->getRelation($posts) === vec[] &&
+            $firstAuthor is nonnull &&
+            $sameAuthor is nonnull &&
+            \spl_object_hash($firstAuthor) === \spl_object_hash($sameAuthor) &&
+            $sameAuthor->getRelation($top)?->id === 3 &&
+            C\count($sameAuthor->getRelation($posts)) === 2,
+        'Nested paths batch shared prefixes and retain the same related objects',
+    );
+
+    $removed = await (clone $query)->without($posts)->get();
+    invariant(
+        $db->queries === 6 && !$removed[0]->relationLoaded($posts),
+        'Removing a parent label clears its nested paths on the cloned query',
+    );
+    $page = await (clone $query)->withOnly($posts->with($author))
+        ->simplePaginate(1);
+    $pagedAuthor = $page->items()[0]->getRelation($posts)[0]
+        ->getRelation($author);
+    invariant(
+        $db->queries === 9 &&
+            $pagedAuthor is nonnull &&
+            $pagedAuthor->id === 1 &&
+            !$pagedAuthor->relationLoaded($top),
+        'Pagination matches nested relations using the replacement selection',
+    );
+
+    $orphan = await Models\Posts::query($db)->where(#id, 2)
+        ->with($author->with($posts))
+        ->first();
+    invariant(
+        $db->queries === 11 &&
+            $orphan is nonnull &&
+            $orphan->relationLoaded($author) &&
+            $orphan->getRelation($author) is null,
+        'A null nested parent is cached and skips its child query',
     );
 }

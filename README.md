@@ -63,7 +63,7 @@ Generated writes accept separate insert and update shapes. Updates and deletes a
 
 Generated direct relationships also have typed model relation labels. For an attached user, `await $user->getRelationValue(UsersRelations::posts)` loads and caches the posts. `await $user->load(UsersRelations::posts, UsersRelations::topPost)` eagerly reloads both relations on the same model. Use `loadMissing()` to keep cached values, including empty collections and null. `relationLoaded()` checks the cache and `getRelation()` reads it. `refresh()` reloads the attached row and its cached relationships.
 
-Use `Users::query($db)->with(UsersRelations::posts)->get()` to eager load direct relationships for the returned models in batches. `without()` removes selected relation labels and `withOnly()` replaces the selection. Pagination items carry the same loaded relations.
+Use `Users::query($db)->with(UsersRelations::posts)->get()` to eager load direct relationships for the returned models in batches. `without()` removes selected relation labels and `withOnly()` replaces the selection. Pagination items carry the same loaded relations. To load a nested path, use `UsersRelations::posts->with(PostsRelations::author)` as the argument to the query’s `with()`. Multiple paths share the batches and cached model instances for their common prefixes. `without(UsersRelations::posts)` removes the posts selection and its nested paths.
 
 Use `$query->callScope($q ==> $q->where(#score, 10, Lara\Comparison::GT))` to apply a typed local scope. Pass several synchronous callbacks to `scopes()` to apply them in order. Each callback receives the current concrete query. It may capture typed arguments and set ordering or limits. Predicates it adds form their own group.
 

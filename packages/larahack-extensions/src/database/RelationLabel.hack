@@ -3,7 +3,8 @@ namespace Lara;
 use namespace HH\Lib\{C, Vec};
 
 // Invariance ties the cached value to this relation's result type.
-final class RelationLabel<TModel, TValue> extends NamedRelation<TModel> {
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Generated labels add a typed related model. */
+class RelationLabel<TModel, TValue> extends NamedRelation<TModel> {
     public function __construct(
         string $name,
         private (function(TModel): Awaitable<TValue>) $lazy,
