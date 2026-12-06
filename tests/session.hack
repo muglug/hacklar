@@ -2,6 +2,12 @@ namespace Hacklar\Test;
 
 use namespace Hacklar;
 use namespace HH\Lib\Str;
+use type Hacklar\{Handler, Method};
+use type Illuminate\Http\{Request, Response};
+use type Illuminate\Http\Middleware\TrustProxies;
+use type Illuminate\Routing\Router;
+use type Illuminate\Session\Middleware\StartSession;
+use type Illuminate\Session\Store;
 
 function session_request(
     \Illuminate\Http\Response $response,
@@ -438,6 +444,183 @@ async function request_flash_contract(
             $lastSession->get('notice') === 'keep' &&
             $lastSession->get('cart') === 'keep',
         'The next request sees the flushed input and retains unrelated session data',
+    );
+}
+
+function session_navigation_urls(): void {
+    $root = new Request('GET', '/', '', dict['Host' => 'EXAMPLE.COM:80']);
+    $root->rawQuery = 'z=2&a=first+item&a=%2f';
+    $path = new Request(
+        'GET',
+        '/some%20path///',
+        '',
+        dict['Host' => '[2001:DB8::1]:8443'],
+    );
+    $path->scheme = 'https';
+    $path->query = dict['mutated' => 'data only'];
+    invariant(
+        $root->url() === 'http://example.com' &&
+            $root->fullUrl() === 'http://example.com/?z=2&a=first+item&a=%2f' &&
+            $path->url() === 'https://[2001:db8::1]:8443/some%20path' &&
+            $path->fullUrl() === $path->url(),
+        'Request URLs normalize the authority and preserve wire path and query outside input mutation',
+    );
+    foreach (
+        vec[
+            'bad.test:65536',
+            'a..b',
+            'a.test@b.test',
+            'a.test, b.test',
+            '[1234]',
+        ] as $host
+    ) {
+        $unsafe = new Request(
+            'GET',
+            "//\\\t//location.test/page",
+            '',
+            dict['Host' => $host],
+        );
+        $unsafe->rawQuery = 'x=1';
+        invariant(
+            $unsafe->url() === '/location.test/page' &&
+                $unsafe->fullUrl() === '/location.test/page?x=1',
+            'Malformed authority falls back to an origin-relative URL',
+        );
+    }
+    invariant(
+        (new Request('GET', '/'))->fullUrl() === '/',
+        'A request without a host retains its relative root path',
+    );
+}
+
+async function session_navigation_contract(
+    Hacklar\SessionStore $store,
+): Awaitable<void> {
+    $router = new Router();
+    $sessions = new StartSession($store, 60);
+    $stack = vec[
+        (Request $request, Handler $next) ==>
+            $sessions->handle($request, $next),
+    ];
+    $previous = async (Request $request) ==> {
+        $session = $request->session as nonnull;
+        if (!$session->hasPreviousUri()) $session->passwordConfirmed();
+        if ($request->path === '/accepted') {
+            $request->acceptPrecognition();
+            $session->put('preview_only', true);
+        }
+        return Response::json(shape(
+            'url' => $session->previousUrl(),
+            'route' => $session->previousRoute(),
+            'precognitive' => $request->isPrecognitive(),
+        ));
+    };
+    $router->named(
+        vec[Method::GET, Method::POST],
+        'navigation.page',
+        '/page',
+        $previous,
+        $stack,
+    );
+    $router->named(
+        Method::GET,
+        'navigation.accepted',
+        '/accepted',
+        $previous,
+        $stack,
+    );
+    $router->get('/unnamed', $previous)->middleware($stack);
+
+    $proxies = new TrustProxies(vec['10.0.0.0/8']);
+    $request = new Request('GET', '/page', '', dict[
+        'Host' => 'internal.example',
+        'x-forwarded-host' => 'PUBLIC.EXAMPLE:8443',
+        'x-forwarded-proto' => 'https',
+    ]);
+    $request->remoteAddress = '10.0.0.12';
+    $request->rawQuery = 'z=2&a=first+item&a=%2f';
+    $before = \time();
+    $first = await $proxies->handle(
+        $request,
+        $current ==> $router->dispatch($current),
+    );
+    $cookie = session_request($first)->cookies;
+    $saved = await Store::open($store, 60, session_request($first));
+    $stamp = $saved->get('auth.password_confirmed_at');
+    $public = 'https://public.example:8443/page?z=2&a=first+item&a=%2f';
+    invariant(
+        $first->body === '{"url":null,"route":null,"precognitive":false}' &&
+            $saved->hasPreviousUri() &&
+            $saved->previousUrl() === $public &&
+            $saved->previousRoute() === 'navigation.page' &&
+            $stamp is int &&
+            $stamp >= $before &&
+            $stamp <= \time(),
+        'Navigation is visible only after the handler returns and passwords confirm with a Unix timestamp',
+    );
+
+    $attempt = new Request(
+        'GET',
+        '/page',
+        '',
+        dict['Precognition' => 'true'],
+        $cookie,
+    );
+    $attempt->rawQuery = 'step=attempt';
+    $attempted = await $router->dispatch($attempt);
+    $saved = await Store::open($store, 60, session_request($attempted));
+    invariant(
+        $attempt->isAttemptingPrecognition() &&
+            !$attempt->isPrecognitive() &&
+            $saved->previousUrl() === '/page?step=attempt' &&
+            $saved->previousRoute() === 'navigation.page',
+        'A precognition header alone does not suppress navigation',
+    );
+    foreach (
+        vec[
+            tuple('GET', '/page', dict['X-Requested-With' => 'XMLHttpRequest']),
+            tuple('GET', '/page', dict['X-Moz' => 'PreFetch']),
+            tuple('GET', '/page', dict['Purpose' => 'PREFETCH']),
+            tuple('GET', '/page', dict['Sec-Purpose' => ' PREFETCH;prerender']),
+            tuple('GET', '/accepted', dict['Precognition' => 'true']),
+            tuple('HEAD', '/page', dict[]),
+            tuple('POST', '/page', dict[]),
+        ] as list($method, $pathName, $headers)
+    ) {
+        $ignored = new Request($method, $pathName, '', $headers, $cookie);
+        $ignored->rawQuery = 'step=ignored';
+        $reply = await $router->dispatch($ignored);
+        $saved = await Store::open($store, 60, session_request($reply));
+        invariant(
+            $ignored->isPrecognitive() === ($pathName === '/accepted') &&
+                $saved->previousUrl() === '/page?step=attempt' &&
+                $saved->previousRoute() === 'navigation.page' &&
+                !$saved->exists('preview_only'),
+            'The %s %s request preserves saved navigation and precognition leaves saved attributes untouched',
+            $method,
+            $pathName,
+        );
+    }
+    $unmatched = await $sessions->handle(
+        new Request('GET', '/unmatched', '', dict[], $cookie),
+        $previous,
+    );
+    $saved = await Store::open($store, 60, session_request($unmatched));
+    invariant(
+        $saved->previousUrl() === '/page?step=attempt',
+        'A route-less request preserves the saved URL',
+    );
+
+    $unnamed = await $router->dispatch(
+        new Request('GET', '/unnamed', '', dict[], $cookie),
+    );
+    $saved = await Store::open($store, 60, session_request($unnamed));
+    invariant(
+        $saved->previousUrl() === '/unnamed' &&
+            $saved->previousRoute() is null &&
+            $saved->exists('_previous.route') &&
+            $saved->get('auth.password_confirmed_at') === $stamp,
+        'An unnamed route stores its URL and clears the previous name',
     );
 }
 
@@ -1030,6 +1213,7 @@ async function file_session_handler_contract(): Awaitable<void> {
 
 <<__EntryPoint>>
 async function session_tests(): Awaitable<void> {
+    session_navigation_urls();
     await request_guard_contract();
     session_manager_selection();
     await in_memory_session_handlers();
@@ -1056,6 +1240,7 @@ async function session_tests(): Awaitable<void> {
         await session_data_contract($store);
         await session_flash_contract($store);
         await request_flash_contract($store);
+        await session_navigation_contract($store);
         await csrf_contract($store);
         await session_manager_application($db);
     } finally {

@@ -1,6 +1,6 @@
 namespace Illuminate\Http;
 
-use namespace HH\Lib\{C, Dict, IO, Str};
+use namespace HH\Lib\{C, Dict, IO, Regex, Str};
 use type \Illuminate\Routing\Route;
 use type \Illuminate\Support\Traits\DataKeys;
 final class Request {
@@ -18,6 +18,7 @@ final class Request {
     private ?(function(): ?Route) $routeResolver = null;
     private ?nonnull $authenticatedUser = null;
     private int $sessionAuthVersion = 0;
+    private bool $precognitive = false;
     private ?shape(
         'body' => string,
         'input' => dict<arraykey, mixed>,
@@ -130,6 +131,79 @@ final class Request {
     public function bodyStream(): IO\ReadHandle {
         return $this->rawBody ?? new IO\MemoryHandle($this->body);
     }
+
+    public function url(): string {
+        return $this->requestUrl(false);
+    }
+
+    public function fullUrl(): string {
+        return $this->requestUrl(true);
+    }
+
+    private function requestUrl(bool $withQuery): string {
+        $origin = $this->urlOrigin();
+        $path = Str\split($this->path, '?', 2)[0];
+        // A missing origin must never turn the request target into a network-path reference.
+        $path = '/'.Str\trim_right(Str\trim_left($path, "/\\\t\r\n"), '/');
+        $query =
+            $withQuery && $this->rawQuery !== '' ? '?'.$this->rawQuery : '';
+        if ($origin !== '' && $path === '/' && $query === '') return $origin;
+        return $origin.$path.$query;
+    }
+
+    private function urlOrigin(): string {
+        $scheme = $this->scheme;
+        if ($scheme !== 'http' && $scheme !== 'https') return '';
+        $authority = Regex\first_match(
+            $this->header('host') ?? '',
+            re'/^(\[[A-Fa-f0-9:.]+\]|[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.?)((?::[0-9]{1,5})?)$/D',
+        );
+        if ($authority is null) return '';
+        $host = Str\lowercase($authority[1]);
+        if (Str\starts_with($host, '[')) {
+            $address = Str\slice($host, 1, Str\length($host) - 2);
+            if (
+                !(
+                    \filter_var(
+                        $address,
+                        \FILTER_VALIDATE_IP,
+                        \FILTER_FLAG_IPV6,
+                    ) is string
+                )
+            ) {
+                return '';
+            }
+        }
+        $origin = $scheme.'://'.$host;
+        $port = Str\strip_prefix($authority[2], ':');
+        if ($port === '') return $origin;
+        $number = (int)$port;
+        if ($number < 1 || $number > 65535) return '';
+        $default = $scheme === 'https' ? 443 : 80;
+        return $number === $default ? $origin : $origin.':'.(string)$number;
+    }
+
+    public function prefetch(): bool {
+        return Str\lowercase($this->header('x-moz') ?? '') === 'prefetch' ||
+            Str\lowercase($this->header('purpose') ?? '') === 'prefetch' ||
+            Str\lowercase(Str\trim(
+                Str\split($this->header('sec-purpose') ?? '', ';', 2)[0],
+            )) ===
+                'prefetch';
+    }
+
+    public function isAttemptingPrecognition(): bool {
+        return $this->header('precognition') === 'true';
+    }
+
+    public function acceptPrecognition(): void {
+        $this->precognitive = $this->isAttemptingPrecognition();
+    }
+
+    public function isPrecognitive(): bool {
+        return $this->precognitive;
+    }
+
     public function isForm(): bool {
         $type = Str\lowercase(
             Str\trim(Str\split($this->header('content-type') ?? '', ';', 2)[0]),

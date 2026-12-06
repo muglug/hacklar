@@ -324,6 +324,8 @@ For `SESSION_DRIVER=file`, set `SESSION_DIRECTORY` to an existing readable and w
 
 Sessions save their request snapshot, so the last concurrent writer wins. Flash data ages when saving. `regenerate()` retains the old session by default, `regenerate(true)` destroys it, and `invalidate()` clears data and destroys the old session. The browser receives an opaque secure, HTTP-only cookie. Account authentication and password-reset revocation continue to use the SQL identity store.
 
+`StartSession` saves the previous URL and route name after a matched GET. AJAX and prefetch leave the previous navigation alone. Accepted precognitive requests skip session persistence. `Request::fullUrl()` preserves the original query spelling and order and uses a relative path when the request lacks a valid HTTP authority.
+
 For in-memory sessions, pass an `Illuminate\Session\ArraySessionHandler` to `StartSession` and reuse that handler across requests. Pass `Illuminate\Session\NullSessionHandler` to keep session data only for the current request.
 
 ## Amazon SQS

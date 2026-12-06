@@ -179,6 +179,32 @@ final class Store {
         return self::read($this->get('_old_input', dict[]), $key, $default);
     }
 
+    public function hasPreviousUri(): bool {
+        return $this->previousUrl() is nonnull;
+    }
+
+    public function previousUrl(): ?string {
+        $url = $this->get('_previous.url');
+        return $url is string ? $url : null;
+    }
+
+    public function setPreviousUrl(string $url): void {
+        $this->put('_previous.url', $url);
+    }
+
+    public function previousRoute(): ?string {
+        $route = $this->get('_previous.route');
+        return $route is string ? $route : null;
+    }
+
+    public function setPreviousRoute(?string $route): void {
+        $this->put('_previous.route', $route);
+    }
+
+    public function passwordConfirmed(): void {
+        $this->put('auth.password_confirmed_at', \time());
+    }
+
     public function hasOldInput(?string $key = null): bool {
         $value = $this->getOldInput($key);
         if ($key is nonnull) return $value is nonnull;
@@ -439,6 +465,20 @@ final class Store {
     }
     public async function save(
         \Illuminate\Http\Response $response,
+        bool $persist = true,
+    ): Awaitable<void> {
+        if ($persist) await $this->saveAttributes($response);
+        $response->cookie(
+            self::COOKIE.
+            '='.
+            $this->token.
+            '; Path=/; Secure; HttpOnly; SameSite=Lax',
+        );
+        $response->headers['Cache-Control'] = 'private, no-store';
+    }
+
+    private async function saveAttributes(
+        \Illuminate\Http\Response $response,
     ): Awaitable<void> {
         $saved = clone $this;
         if (
@@ -454,12 +494,5 @@ final class Store {
             $this->ttl,
         );
         $this->attributes = $saved->attributes;
-        $response->cookie(
-            self::COOKIE.
-            '='.
-            $this->token.
-            '; Path=/; Secure; HttpOnly; SameSite=Lax',
-        );
-        $response->headers['Cache-Control'] = 'private, no-store';
     }
 }

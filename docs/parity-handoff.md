@@ -109,6 +109,7 @@ Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs us
 - Builder `touch()` writes the model's update timestamp to scoped rows, returning null when automatic timestamps are unavailable or an affected-row count when a write runs. An explicit writable string label selects a single timestamp column even during timestamp suppression.
 - Configured browser validation redirects flash old input through the session. It preserves raw input precedence and indexes, excludes uploads and password fields, and supports additional dotted exclusions through `dontFlash()`. `Request::old()` reads it on the next request.
 - `Request` exposes `flash()`, `flashOnly()`, `flashExcept()`, and `flush()`. Explicit selection uses raw input, preserves nulls and indexes, and removes uploads. Clearing old input preserves other session values. Numeric exclusion paths cover both the string key and its integer alias.
+- Session middleware stores the URL and route name after a matched navigation GET. AJAX and prefetch keep the previous values, and accepted precognitive requests skip session persistence. The request URL helpers retain the original query string and use the effective HTTP authority when available. `passwordConfirmed()` records the current Unix timestamp in the session.
 - Requests, `Fluent`, and `ValidatedInput` expose `date()` with a typed optional format and timezone. It uses native immutable dates, returns null for blank or missing data, and reports parse failures with `InvalidArgumentException`.
 - Requests, `Fluent`, and `ValidatedInput` accept Hack enum pointers in `enum()` and `enums()`. Coercion applies to integers and strings. Enum collections preserve sparse keys, and `str()` and `string()` return native strings. Scalar enum and string defaults may be lazy.
 - Generated polymorphic parent, reverse, and pivot labels support eager and lazy loading. Parent relations batch by discriminator and key. A typed `morphWith()` selector picks related models for a nested load, and array export traverses the underlying models with cycle protection.
@@ -116,7 +117,7 @@ Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs us
 - `queue:work --stop-when-empty-for=SECONDS` stops an idle worker after the configured time since its last completed delivery or startup. The worker reports `QueueEmptyFor`, and a restart signal takes precedence when both conditions occur on the same poll.
 - Queue daemons support a memory threshold, forced processing during maintenance, and rest intervals between completed waves. Memory, restart, empty, run time, and delivery limits follow Laravel's precedence once concurrent work has settled. Memory-limit stops report `MaxMemoryExceeded` with exit status 12 through Artisan.
 
-All seven CI jobs passed on `d16fbea` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
+All seven CI jobs passed on `119f72c` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
 
 ## Source audit
 
@@ -124,7 +125,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 175 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 285 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **10,704 unresolved structural findings**. This includes the PHP traits used by `Fluent` and `ValidatedInput` and by pending resource registrations, the inherited PHP collection surface of `SortedMiddleware`, and the remaining one-of-many helpers.
+- `laravel-parity-baseline.json` records **10,694 unresolved structural findings**. This includes the PHP traits used by `Fluent` and `ValidatedInput` and by pending resource registrations, the inherited PHP collection surface of `SortedMiddleware`, and the remaining one-of-many helpers.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - Grouped imports resolve aliases in inheritance, trait origins and signatures. Fully qualified references and quoted shape keys retain their meaning when an import uses the same name.
