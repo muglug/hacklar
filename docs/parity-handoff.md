@@ -11,6 +11,7 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `6897c90`: pending-request configuration mutates in place. Retry arguments, callbacks, delay arrays/functions, POST replay, HTTP-error eligibility and response-exception defaults follow the pinned PHP implementation. Automatic Retry-After delays and the unkeyed-POST replay restriction were removed. Transport failures still throw.
 - `ea5d30c`: the audit uses source-backed declarations, inheritance, traits/aliases, documented methods, explicit Eloquent forwarding and signature comparisons. All seven CI jobs passed.
 - Eloquent reads now return attached models across `get`, `first`, batching, pagination entries, generated relationships and queued model restoration. Typed relation methods use the parent model’s executor and batched helpers return attached targets. Queued model restoration uses the write connection and keeps the durable identifier format. Row users can project via `toRow()`, `findRow`, `Lara\EloquentRows`, or the queue extension’s `JobModel::asRows()`.
+- Session flash data uses Laravel’s `_flash` age metadata and supports dotted keys, `now`, `keep`, and `reflash`. Session attributes retain native Hack serialization to preserve vec and dict values. Old session envelopes remain readable.
 
 All seven CI jobs passed for the first four commits. Check the latest commit’s Actions run when resuming.
 
@@ -20,7 +21,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 78 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 189 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **6,193 unresolved structural findings** after the read migration. The count includes repeated inherited APIs and type adaptations. Each finding still needs review.
+- `laravel-parity-baseline.json` records **6,190 unresolved structural findings** after the session flash checkpoint. The count includes repeated inherited APIs and type adaptations. Each finding still needs review.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -41,7 +42,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 ## Next work
 
 1. Implement the remaining model traits and contracts, including automatic timestamps, assignment guarding, observer and dispatcher registration, scopes, soft deletes, and remaining casts and accessors. Port canonical relation objects, model relation state and eager loading. Port paginator objects and Laravel’s full model identifier, collection and relation restoration semantics.
-2. Finish the four recently corrected areas rather than assuming their entire classes are ported. HTTP responses are still `Lara\ClientResponse` shapes; construction and several convenience APIs are custom. Encryption still has custom configuration/cookie/rotation helpers in core and lacks some canonical protected helpers. The core limiter still needs named limiters and remaining trait APIs. Session construction, handlers, cookies, serialization/flash representation and `save(response)` remain custom; nested removal through vec children and dotted flash keys need further work.
+2. Continue parity for HTTP responses, encryption, rate limiting and sessions. HTTP responses still use `Lara\ClientResponse` shapes, with custom construction and convenience APIs. Encryption has custom configuration, cookie and rotation helpers in core and lacks some protected helpers. The core limiter needs named limiters and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
 3. Port `ApplicationBuilder`, kernel/provider bootstrapping, the remaining container API, actual `Route` objects, route grouping/resource APIs, validation/FormRequest and guard/provider contracts.
 4. Separate queue transport, worker and bus responsibilities from custom workflows. `QueueManager` still exposes workflow registration methods, and the transport/worker APIs remain custom.
 5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.

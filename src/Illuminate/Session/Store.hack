@@ -1,18 +1,16 @@
 namespace Illuminate\Session;
 
-use namespace HH\Lib\{C, Dict, Regex, SecureRandom};
+use namespace HH\Lib\{C, Regex, SecureRandom, Str, Vec};
 case type SessionKeys = string | vec<string>;
 
 final class Store {
   const string COOKIE = '__Host-lara-data';
-  private \Lara\SessionValues $flashes = dict[];
-  private \Lara\SessionValues $openingFlash = dict[];
   private ?string $destroyed = null;
   private function __construct(
     private \Lara\SessionStore $store,
     private int $ttl,
     private string $token,
-    private \Lara\SessionValues $visible,
+    private \Lara\SessionValues $attributes,
   ) {}
   private static function token(): string {
     return \bin2hex(SecureRandom\string(32)) as string;
@@ -22,28 +20,23 @@ final class Store {
   }
   private static function values(mixed $source): \Lara\SessionValues {
     $result = dict[];
-    foreach (($source as dict<_, _>) as $key => $value)
-      $result[(string)$key] = $value;
+    if ($source is dict<_, _> || $source is vec<_>) {
+      foreach ($source as $key => $value)
+        $result[(string)$key] = $value;
+    }
     return $result;
   }
   private static function decode(string $contents): mixed {
-    return \HH\Lib\Str\starts_with($contents, '{')
+    return Str\starts_with($contents, '{')
       ? \json_decode($contents, true, 512, \JSON_FB_HACK_ARRAYS)
       : \unserialize($contents);
   }
-  private static function unpack(
-    \Lara\SessionEntry $entry,
-  ): \Lara\SessionState {
-    $data = self::decode($entry['contents']) as dict<_, _>;
-    return shape(
-      'data' => self::values($data['data'] ?? dict[]),
-      'flash' => self::values($data['flash'] ?? dict[]),
-    );
-  }
-  private static function pack(\Lara\SessionState $state): \Lara\SessionEntry {
+  private static function pack(
+    \Lara\SessionValues $attributes,
+  ): \Lara\SessionEntry {
     return shape(
       'revision' => \bin2hex(SecureRandom\string(16)) as string,
-      'contents' => \serialize($state),
+      'contents' => \serialize($attributes),
     );
   }
   public static async function open(
@@ -57,14 +50,10 @@ final class Store {
     if (Regex\matches($token, re'/^[a-f0-9]{64}$/D')) {
       $entry = await $store->read(self::id($token));
       if ($entry is nonnull) {
-        $state = self::unpack($entry);
-        $session = new \Illuminate\Session\Store(
-          $store,
-          $ttl,
-          $token,
-          Dict\merge($state['data'], $state['flash']),
-        );
-        $session->openingFlash = $state['flash'];
+        $attributes = self::values(self::decode($entry['contents']));
+        $session =
+          new \Illuminate\Session\Store($store, $ttl, $token, $attributes);
+        $session->restoreLegacyFlash($attributes);
       }
     }
     $session ??=
@@ -72,8 +61,27 @@ final class Store {
     if (!($session->get('_token') is string)) $session->regenerateToken();
     return $session;
   }
+
+  private function restoreLegacyFlash(\Lara\SessionValues $stored): void {
+    // Earlier sessions stored an envelope containing exactly data and flash.
+    $data = $stored['data'] ?? null;
+    $flash = $stored['flash'] ?? null;
+    if (
+      C\count($stored) !== 2 ||
+      !($data is dict<_, _> || $data is vec<_>) ||
+      !($flash is dict<_, _> || $flash is vec<_>)
+    ) return;
+    $this->attributes = self::values($data);
+    $old = vec[];
+    foreach (self::values($flash) as $key => $value) {
+      $this->put($key, $value);
+      $old[] = $key;
+    }
+    $this->put('_flash.old', $old);
+  }
+
   public function get(string $key, mixed $default = null): mixed {
-    return self::read($this->visible, $key, $default);
+    return self::read($this->attributes, $key, $default);
   }
   private static function read(
     mixed $values,
@@ -83,7 +91,7 @@ final class Store {
     if ($values is dict<_, _> && C\contains_key($values, $key))
       return $values[$key];
     $node = $values;
-    foreach (\HH\Lib\Str\split($key, '.') as $part) {
+    foreach (Str\split($key, '.') as $part) {
       if ($node is dict<_, _> && C\contains_key($node, $part)) {
         $node = $node[$part];
       } else if (
@@ -101,11 +109,11 @@ final class Store {
     return $node;
   }
   public function put(string $key, mixed $value): void {
-    $parts = \HH\Lib\Str\split($key, '.', 2);
+    $parts = Str\split($key, '.', 2);
     $tail = $parts[1] ?? null;
-    $this->visible[$parts[0]] = $tail is null
+    $this->attributes[$parts[0]] = $tail is null
       ? $value
-      : self::write($this->visible[$parts[0]] ?? null, $tail, $value);
+      : self::write($this->attributes[$parts[0]] ?? null, $tail, $value);
   }
   private static function write(
     mixed $values,
@@ -114,7 +122,7 @@ final class Store {
   ): dict<arraykey, mixed> {
     $result =
       $values is dict<_, _> || $values is vec<_> ? dict($values) : dict[];
-    $parts = \HH\Lib\Str\split($key, '.', 2);
+    $parts = Str\split($key, '.', 2);
     $head = (string)(int)$parts[0] === $parts[0] ? (int)$parts[0] : $parts[0];
     $tail = $parts[1] ?? null;
     $result[$head] = $tail is null
@@ -124,25 +132,40 @@ final class Store {
   }
   public function forget(SessionKeys $keys): void {
     foreach ($keys is string ? vec[$keys] : $keys as $key) {
-      $this->visible = self::removeKey($this->visible, $key);
-      $this->flashes = self::removeKey($this->flashes, $key);
-      $this->openingFlash = self::removeKey($this->openingFlash, $key);
+      if (C\contains_key($this->attributes, $key)) {
+        unset($this->attributes[$key]);
+        continue;
+      }
+      $parts = Str\split($key, '.', 2);
+      $head = $parts[0];
+      $tail = $parts[1] ?? null;
+      if ($tail is nonnull && C\contains_key($this->attributes, $head))
+        $this->attributes[$head] =
+          self::removeNestedKey($this->attributes[$head], $tail);
     }
   }
-  private static function removeKey(
-    \Lara\SessionValues $values,
-    string $key,
-  ): \Lara\SessionValues {
-    if (C\contains_key($values, $key)) {
-      unset($values[$key]);
-      return $values;
-    }
-    $parts = \HH\Lib\Str\split($key, '.', 2);
+  private static function removeNestedKey(mixed $node, string $key): mixed {
+    if (!($node is dict<_, _> || $node is vec<_>)) return $node;
+    $parts = Str\split($key, '.', 2);
+    $part = $parts[0];
+    $index = (int)$part;
+    $head = $node is dict<_, _> && C\contains_key($node, $part)
+      ? $part
+      : ((string)$index === $part ? $index : $part);
+    if (!C\contains_key($node, $head)) return $node;
     $tail = $parts[1] ?? null;
-    $child = $values[$parts[0]] ?? null;
-    if ($tail is nonnull && $child is dict<_, _>)
-      $values[$parts[0]] = self::removeKey(self::values($child), $tail);
-    return $values;
+    if ($tail is null) {
+      $remaining = dict($node);
+      unset($remaining[$head]);
+      return $remaining;
+    }
+    if ($node is vec<_>) {
+      $position = $head as int;
+      $node[$position] = self::removeNestedKey($node[$position], $tail);
+    } else {
+      $node[$head] = self::removeNestedKey($node[$head], $tail);
+    }
+    return $node;
   }
   /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel pull accepts a fallback for missing values. */
   public function pull(string $key, mixed $default = null): mixed {
@@ -150,14 +173,63 @@ final class Store {
     $this->forget($key);
     return $value;
   }
-  public function flash(string $key, mixed $value): void {
-    $this->flashes[$key] = $value;
-    $this->visible[$key] = $value;
-    unset($this->openingFlash[$key]);
+  public function flash(string $key, mixed $value = true): void {
+    $this->put($key, $value);
+    $new = $this->flashKeys('_flash.new');
+    $new[] = $key;
+    $this->put('_flash.new', $new);
+    $this->removeFromOldFlashData(vec[$key]);
   }
+
+  public function now(string $key, mixed $value): void {
+    $this->put($key, $value);
+    $old = $this->flashKeys('_flash.old');
+    $old[] = $key;
+    $this->put('_flash.old', $old);
+  }
+
+  public function keep(?SessionKeys $keys = null, string ...$more): void {
+    $selected = $keys is vec<_>
+      ? $keys
+      : Vec\concat($keys is null ? vec[] : vec[$keys], $more);
+    $this->mergeNewFlashes($selected);
+    $this->removeFromOldFlashData($selected);
+  }
+
   public function reflash(): void {
-    $this->flashes = Dict\merge($this->openingFlash, $this->flashes);
-    $this->openingFlash = dict[];
+    $this->mergeNewFlashes($this->flashKeys('_flash.old'));
+    $this->put('_flash.old', vec[]);
+  }
+
+  private function flashKeys(string $key): vec<string> {
+    $value = $this->get($key);
+    if (!($value is vec<_> || $value is dict<_, _>)) return vec[];
+    $keys = vec[];
+    foreach ($value as $item)
+      if ($item is string) $keys[] = $item;
+    return $keys;
+  }
+
+  protected function mergeNewFlashes(vec<string> $keys): void {
+    $new = keyset($this->flashKeys('_flash.new'));
+    foreach ($keys as $key)
+      $new[] = $key;
+    $this->put('_flash.new', vec($new));
+  }
+
+  protected function removeFromOldFlashData(vec<string> $keys): void {
+    $removed = keyset($keys);
+    $old = Vec\filter(
+      $this->flashKeys('_flash.old'),
+      $key ==> !C\contains($removed, $key),
+    );
+    $this->put('_flash.old', $old);
+  }
+
+  public function ageFlashData(): void {
+    $this->forget($this->flashKeys('_flash.old'));
+    $this->put('_flash.old', $this->flashKeys('_flash.new'));
+    $this->put('_flash.new', vec[]);
   }
   public function regenerateToken(): void {
     $this->put('_token', self::token());
@@ -169,31 +241,27 @@ final class Store {
     $this->regenerateToken();
   }
   public function invalidate(): void {
-    $this->visible = dict[];
-    $this->flashes = dict[];
-    $this->openingFlash = dict[];
+    $this->attributes = dict[];
     $this->destroyed = self::id($this->token);
     $this->token = self::token();
   }
   public async function save(
     \Illuminate\Http\Response $response,
   ): Awaitable<void> {
+    $saved = clone $this;
     if (
       $response->status === 409 &&
       ($response->headers['X-Inertia-Location'] ?? null) is nonnull
-    ) $this->reflash();
-    $data = $this->visible;
-    foreach ($this->openingFlash as $key => $_)
-      unset($data[$key]);
-    foreach ($this->flashes as $key => $_)
-      unset($data[$key]);
+    ) $saved->reflash();
+    $saved->ageFlashData();
     if ($this->destroyed is nonnull)
       await $this->store->destroy($this->destroyed);
     await $this->store->write(
       self::id($this->token),
-      self::pack(shape('data' => $data, 'flash' => $this->flashes)),
+      self::pack($saved->attributes),
       $this->ttl,
     );
+    $this->attributes = $saved->attributes;
     $response->cookie(
       self::COOKIE.'='.$this->token.'; Path=/; Secure; HttpOnly; SameSite=Lax',
     );

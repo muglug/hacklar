@@ -103,6 +103,82 @@ async function sessions_contract(Lara\SessionStore $store): Awaitable<void> {
     await \Illuminate\Session\Store::open($store, 60, session_request($fresh));
   invariant($empty->get('cart') is null, 'Invalidation clears data');
 }
+
+async function session_flash_contract(
+  Lara\SessionStore $store,
+): Awaitable<void> {
+  $token = Str\repeat('b', 64);
+  $request = new \Illuminate\Http\Request(
+    'GET',
+    '/',
+    '',
+    dict[],
+    dict[\Illuminate\Session\Store::COOKIE => $token],
+  );
+  await $store->write(
+    \hash('sha256', $token) as string,
+    shape(
+      'revision' => Str\repeat('b', 32),
+      'contents' => \serialize(shape(
+        'data' => dict['notice' => dict['sibling' => 'persisted']],
+        'flash' => dict['notice.legacy' => 'from the previous format'],
+      )),
+    ),
+    60,
+  );
+  $first = await \Illuminate\Session\Store::open($store, 60, $request);
+  invariant(
+    $first->get('notice.legacy') === 'from the previous format' &&
+      $first->get('notice.sibling') === 'persisted',
+    'Earlier flash records load as nested values alongside regular data',
+  );
+  $first->put('items', vec[dict['label' => 'first', 'keep' => 1], 'second']);
+  invariant(
+    $first->pull('items.0.label') === 'first' &&
+      $first->get('items.0.keep') === 1,
+    'Nested removal traverses vectors and keeps siblings',
+  );
+  $first->forget('items.0');
+  invariant(
+    $first->get('items.0') is null && $first->get('items.1') === 'second',
+    'Removing a vector index preserves the remaining index',
+  );
+  $first->keep();
+  $first->keep(vec['notice.legacy']);
+  $first->flash('notice.next');
+  invariant($first->get('notice.next') === true, 'Flash defaults to true');
+  $first->put('notice.next', 'edited');
+  $first->now('notice.current', 'only this request');
+  invariant(
+    $first->get('notice.current') === 'only this request',
+    'Now exposes its value immediately',
+  );
+  await $first->save(new \Illuminate\Http\Response(200, ''));
+  $second = await \Illuminate\Session\Store::open($store, 60, $request);
+  invariant(
+    $second->get('notice.current') is null &&
+      $second->get('notice.next') === 'edited' &&
+      $second->get('notice.legacy') === 'from the previous format',
+    'Save keeps the latest new and retained values and expires current-only flash',
+  );
+  $second->flash('notice.legacy', 'flashed again');
+  await $second->save(new \Illuminate\Http\Response(200, ''));
+  $third = await \Illuminate\Session\Store::open($store, 60, $request);
+  invariant(
+    $third->get('notice.next') is null &&
+      $third->get('notice.legacy') === 'flashed again' &&
+      $third->get('notice.sibling') === 'persisted',
+    'Old dotted flash keys expire independently and flashing again renews a key',
+  );
+  $third->reflash();
+  await $third->save(new \Illuminate\Http\Response(200, ''));
+  $fourth = await \Illuminate\Session\Store::open($store, 60, $request);
+  invariant(
+    $fourth->get('notice.legacy') === 'flashed again',
+    'Reflash retains all old flash values for another request',
+  );
+}
+
 async function csrf_contract(Lara\SessionStore $store): Awaitable<void> {
   $sessions = new \Illuminate\Session\Middleware\StartSession($store, 60);
   $csrf = new \Illuminate\Foundation\Http\Middleware\PreventRequestForgery(
@@ -387,6 +463,7 @@ async function session_tests(): Awaitable<void> {
     }
     $store = new \Illuminate\Session\DatabaseSessionHandler($db);
     await sessions_contract($store);
+    await session_flash_contract($store);
     await csrf_contract($store);
   } finally {
     await $db->close();
