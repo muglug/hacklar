@@ -22,8 +22,8 @@ with tempfile.TemporaryDirectory() as tmp:
            [binary, "analyze", "--standalone", "--no-cache"])
     sources = list((root / "tests/invalid").glob("*.bad"))
     if args.checker == "hh":
-        # The pinned Hakana checker does not diagnose readonly/coeffects or
-        # trait-private visibility; retain those regressions in the native gate.
+        # The pinned Hakana checker misses these readonly, coeffect,
+        # visibility, and observer callback type regressions.
         sources.extend((root / "tests/invalid-hh").glob("*.bad"))
     for source in sorted(sources):
         dest = project / "invalid_fixture.hack"

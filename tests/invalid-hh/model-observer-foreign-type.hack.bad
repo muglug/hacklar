@@ -1,0 +1,10 @@
+namespace Lara\Test;
+
+use type App\Models\{Posts, Users};
+use type Lara\ModelObserverRegistration;
+
+function model_observer_foreign_type(): void {
+    ModelObserverRegistration::forModel<Users>(dict[
+        'saving' => (Posts $_) ==> null,
+    ]);
+}

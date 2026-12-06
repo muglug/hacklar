@@ -1,24 +1,32 @@
 namespace Illuminate\Database\Eloquent\Concerns;
 
 use namespace HH\Lib\{C, Vec};
+use type Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use type Illuminate\Database\Eloquent\Model;
 use type Lara\{
     EventDecision,
     Executor,
     ModelEventDispatch,
+    ModelObserverProvider,
+    ModelObserverRegistration,
     TransactionAwareExecutor,
 };
 
 case type ModelEventResult = null | EventDecision | Awaitable<?EventDecision>;
 type ModelEventListener<TModel> = (function(TModel): ModelEventResult);
 type ModelObserver<TModel> = dict<string, ModelEventListener<TModel>>;
-case type ModelObservers<TModel> = ModelObserver<TModel>
-| vec<ModelObserver<TModel>>;
+case type ModelObserverDefinition<TModel> = ModelObserver<TModel>
+| ModelObserverRegistration;
+case type ModelObservers<TModel> = ModelObserverDefinition<TModel>
+| vec<ModelObserverDefinition<TModel>>;
 type ModelEventRegistry<TModel> =
     dict<string, dict<string, vec<ModelEventListener<TModel>>>>;
 case type ObservableEventNames = string | vec<string>;
 
 trait HasEvents<TModel> {
     private vec<string> $observables = vec[];
+    private static keyset<string> $observedClasses = keyset[];
+    private static keyset<string> $registeringObservers = keyset[];
 
     abstract protected static function getModelEventListeners(
     ): ModelEventRegistry<TModel>;
@@ -27,6 +35,45 @@ trait HasEvents<TModel> {
     ): void;
     abstract protected function modelForEvent(): TModel;
     abstract public function getConnection(): Executor;
+
+    <<__NeedsConcrete>>
+    public static function bootHasEvents(): void {
+        $model = nameof static;
+        if (C\contains(self::$observedClasses, $model)) return;
+        invariant(
+            !C\contains(self::$registeringObservers, $model),
+            'Circular observer registration for %s',
+            $model,
+        );
+        self::$registeringObservers[] = $model;
+        try {
+            self::registerObservers(Vec\map(
+                static::resolveObserveAttributes(),
+                (class<ModelObserverProvider> $observer) ==>
+                    $observer::registration(),
+            ));
+            self::$observedClasses[] = $model;
+        } finally {
+            unset(self::$registeringObservers[$model]);
+        }
+    }
+
+    <<__NeedsConcrete>>
+    public static function resolveObserveAttributes(
+    ): vec<class<ModelObserverProvider>> {
+        $classes = vec[];
+        $reflection = new \ReflectionClass(static::class);
+        while (
+            $reflection is \ReflectionClass &&
+            $reflection->getName() !== (string)(nameof Model)
+        ) {
+            $attribute = $reflection->getAttributeClass(ObservedBy::class);
+            if ($attribute is nonnull)
+                $classes = Vec\concat($attribute->classes, $classes);
+            $reflection = $reflection->getParentClass();
+        }
+        return $classes;
+    }
 
     protected static function customModelEvents(
     ): dict<string, ModelEventDispatch<TModel>> {
@@ -40,12 +87,41 @@ trait HasEvents<TModel> {
 
     <<__NeedsConcrete>>
     public static function observe(ModelObservers<TModel> $observers): void {
-        foreach (
-            $observers is vec<_> ? $observers : vec[$observers] as $observer
-        ) {
-            foreach ($observer as $event => $listener)
-                static::registerModelEvent($event, $listener);
+        static::bootHasEvents();
+        self::registerObservers(
+            $observers is vec<_> ? $observers : vec[$observers],
+        );
+    }
+
+    <<__NeedsConcrete>>
+    private static function registerObservers(
+        vec<ModelObserverDefinition<TModel>> $observers,
+    ): void {
+        $model = nameof static;
+        $additions = dict[];
+        foreach ($observers as $observer) {
+            $callbacks = $observer is ModelObserverRegistration
+                ? \HH\Lib\Dict\map(
+                    $observer->listenersFor($model),
+                    (ModelEventListener<nonnull> $listener) ==> (
+                        TModel $value,
+                    ): ModelEventResult ==> $listener($value as nonnull),
+                )
+                : $observer;
+            foreach ($callbacks as $event => $callback) {
+                $additions[$event] ??= vec[];
+                $additions[$event][] = $callback;
+            }
         }
+        if (C\is_empty($additions)) return;
+
+        $registry = static::getModelEventListeners();
+        $listeners = $registry[$model] ?? dict[];
+        foreach ($additions as $event => $callbacks)
+            $listeners[$event] =
+                Vec\concat($listeners[$event] ?? vec[], $callbacks);
+        $registry[$model] = $listeners;
+        static::setModelEventListeners($registry);
     }
 
     public function getObservableEvents(): vec<string> {
@@ -102,13 +178,8 @@ trait HasEvents<TModel> {
         string $event,
         ModelEventListener<TModel> $callback,
     ): void {
-        $listeners = static::getModelEventListeners();
-        $modelListeners = $listeners[nameof static] ?? dict[];
-        $eventListeners = $modelListeners[$event] ?? vec[];
-        $eventListeners[] = $callback;
-        $modelListeners[$event] = $eventListeners;
-        $listeners[nameof static] = $modelListeners;
-        static::setModelEventListeners($listeners);
+        static::bootHasEvents();
+        self::registerObservers(vec[dict[$event => $callback]]);
     }
 
     final protected async function dispatchModelEvent(

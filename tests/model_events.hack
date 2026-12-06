@@ -4,6 +4,7 @@ use namespace App\Models;
 use namespace Lara;
 use type HH\Lib\Ref;
 use type Illuminate\Database\Connection;
+use type Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use type Illuminate\Events\Dispatcher;
 use type Illuminate\Support\Testing\Fakes\EventFake;
 
@@ -21,6 +22,78 @@ final class EventUser extends Models\Users {
 }
 
 final class ModelEventCallbackFailed extends \RuntimeException {}
+
+<<
+    ObservedBy(ParentUserObserver::class),
+    __Sealed(ChildObservedUser::class, RetriedObservedUser::class),
+>>
+class DeclaredObserverUser extends Models\Users {
+    public vec<string> $trace = vec[];
+}
+
+<<ObservedBy(ChildUserObserver::class, OtherUserObserver::class)>>
+final class ChildObservedUser extends DeclaredObserverUser {}
+
+final class ParentUserObserver implements Lara\ModelObserverProvider {
+    public static int $registrations = 0;
+
+    public static function registration(): Lara\ModelObserverRegistration {
+        self::$registrations++;
+        return Lara\ModelObserverRegistration::forModel<DeclaredObserverUser>(
+            dict[
+                'saving' => (DeclaredObserverUser $model) ==> {
+                    $model->trace[] = 'parent';
+                    return null;
+                },
+            ],
+        );
+    }
+}
+
+final class ChildUserObserver implements Lara\ModelObserverProvider {
+    public static function registration(): Lara\ModelObserverRegistration {
+        return Lara\ModelObserverRegistration::forModel<ChildObservedUser>(dict[
+            'saving' => (ChildObservedUser $model) ==> {
+                $model->trace[] = 'child';
+                return null;
+            },
+        ]);
+    }
+}
+
+final class OtherUserObserver implements Lara\ModelObserverProvider {
+    public static function registration(): Lara\ModelObserverRegistration {
+        return Lara\ModelObserverRegistration::forModel<ChildObservedUser>(dict[
+            'saving' => (ChildObservedUser $model) ==> {
+                $model->trace[] = 'other';
+                return null;
+            },
+        ]);
+    }
+}
+
+<<ObservedBy(RetryUserObserver::class)>>
+final class RetriedObservedUser extends DeclaredObserverUser {}
+
+final class RetryUserObserver implements Lara\ModelObserverProvider {
+    public static bool $wrongModel = true;
+
+    public static function registration(): Lara\ModelObserverRegistration {
+        if (self::$wrongModel) {
+            return Lara\ModelObserverRegistration::forModel<Models\Posts>(dict[
+                'saving' => $_ ==> null,
+            ]);
+        }
+        return Lara\ModelObserverRegistration::forModel<RetriedObservedUser>(
+            dict[
+                'saving' => (RetriedObservedUser $model) ==> {
+                    $model->trace[] = 'retried';
+                    return null;
+                },
+            ],
+        );
+    }
+}
 
 final class SavingUserEvent {
     public function __construct(public Models\Users $model) {}
@@ -75,6 +148,7 @@ async function model_event_tests(): Awaitable<void> {
         await model_event_soft_deletes($db);
         await custom_model_events($db);
         await dispatcher_event_decisions();
+        await declared_model_observers($db);
         echo
             "Eloquent typed model events, veto and async quiet writes passed\n";
     } finally {
@@ -86,6 +160,89 @@ async function model_event_tests(): Awaitable<void> {
     }
 }
 
+async function declared_model_observers(Connection $db): Awaitable<void> {
+    invariant(
+        ChildObservedUser::resolveObserveAttributes() ===
+            vec[
+                ParentUserObserver::class,
+                ChildUserObserver::class,
+                OtherUserObserver::class,
+            ],
+        'Observer declarations resolve from parent to child and retain list order',
+    );
+    ChildObservedUser::saving($model ==> {
+        invariant(
+            $model is ChildObservedUser,
+            'The child listener receives its model',
+        );
+        $model->trace[] = 'manual';
+        return null;
+    });
+    ChildObservedUser::observe(
+        Lara\ModelObserverRegistration::forModel<ChildObservedUser>(dict[
+            'saving' => (ChildObservedUser $model) ==> {
+                $model->trace[] = 'registered';
+                return null;
+            },
+        ]),
+    );
+    $child = await ChildObservedUser::create($db, shape(
+        'id' => 20,
+        'name' => 'Child',
+        'email' => 'child-observer@example.org',
+    ));
+    $other = await ChildObservedUser::findOrFail($db, 20);
+    invariant(
+        $child is ChildObservedUser &&
+            $child->trace ===
+                vec['parent', 'child', 'other', 'manual', 'registered'] &&
+            $other is ChildObservedUser &&
+            ParentUserObserver::$registrations === 1,
+        'Explicit registration boots discovered listeners first and repeated models do not duplicate them',
+    );
+    $parent = await DeclaredObserverUser::create($db, shape(
+        'id' => 21,
+        'name' => 'Parent',
+        'email' => 'parent-observer@example.org',
+    ));
+    invariant(
+        $parent is DeclaredObserverUser && $parent->trace === vec['parent'],
+        'Parent models keep their own listener list',
+    );
+
+    try {
+        new RetriedObservedUser($db);
+        invariant_violation(
+            'Expected the observer declaration to reject the unrelated model',
+        );
+    } catch (\InvalidArgumentException $error) {
+        invariant(
+            \HH\Lib\Str\contains($error->getMessage(), 'cannot observe'),
+            'An incompatible observer fails while constructing the model',
+        );
+    }
+    RetryUserObserver::$wrongModel = false;
+    $retried = await RetriedObservedUser::create($db, shape(
+        'id' => 22,
+        'name' => 'Retry',
+        'email' => 'retry-observer@example.org',
+    ));
+    invariant(
+        $retried is RetriedObservedUser &&
+            $retried->trace === vec['parent', 'retried'],
+        'A boot retry does not duplicate listeners registered before the failure',
+    );
+    ChildObservedUser::flushEventListeners();
+    $unobserved = await ChildObservedUser::create($db, shape(
+        'id' => 23,
+        'name' => 'Flushed',
+        'email' => 'flush-observer@example.org',
+    ));
+    invariant(
+        $unobserved is ChildObservedUser && $unobserved->trace === vec[],
+        'Flushing listeners leaves the concrete model booted',
+    );
+}
 async function custom_model_events(Connection $db): Awaitable<void> {
     $saving = new Dispatcher<SavingUserEvent>();
     $saved = new Dispatcher<SavedUserEvent>();

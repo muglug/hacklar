@@ -7,6 +7,10 @@
     "Models: typed public scalar fields and column labels, whole-row save for existing models, explicit partial update"
   ],
   "classes": {
+    "Illuminate\\Database\\Eloquent\\Attributes\\ObservedBy": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/ObservedBy.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/ObservedBy.php"
+    },
     "Illuminate\\Database\\Eloquent\\Concerns\\HasAttributes": {
       "hack": "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.hack",
       "php": "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.php"
@@ -673,6 +677,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "83fb454254856c22702a422f877fe3f328a8d7ba5f04ffe38a7aa8080839bcdd",
+  "upstream_snapshot_sha256": "12c2d0af2e4cfc0a32f735e2656c8f8d11526337dceb62ccdced9ad7bb895cf6",
   "baseline": "laravel-parity-baseline.json"
 }

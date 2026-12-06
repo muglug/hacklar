@@ -28,6 +28,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     const vec<string> INSTANCE_PRIMARY_KEY = vec[];
 
     public function __construct(protected \Lara\Executor $connection) {
+        static::bootHasEvents();
         $this->initializeHasTimestamps();
         $this->initializeHidesAttributes();
     }
