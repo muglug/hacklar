@@ -60,6 +60,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - Global and route middleware run through a shared typed async pipeline. Pipes preserve order and short-circuiting, and pipeline cleanup runs after either completion or failure.
 - The bound HTTP kernel handles bootstrap and request termination. The public entry point sends the response before terminating, and the testing client invokes the same lifecycle without emitting a response.
 - The default kernel emits `RequestHandled` before sending the response and `Terminating` afterward. It then drains request-owned deferred work and awaits the application's terminating callbacks in registration order.
+- Artisan and the scripted console test helper use the typed console kernel, which boots the existing command registry and passes through input, output, and exit status. Its optional termination callback receives the original arguments and status.
 - Offset and cursor pagination resolve their named input and path from the current async request. `withQueryString()` retains filters while each URL replaces its own position parameter. Explicit resolvers and CLI defaults remain available.
 - Length-aware, simple, and cursor paginators export their Laravel navigation fields with an explicit typed item projection. `toJson()` and `toPrettyJson()` serialize the projected data and metadata.
 - Typed resource routes expose action selection, naming, parameters, and middleware. PUT and PATCH share a named update route.

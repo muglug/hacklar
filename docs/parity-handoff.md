@@ -60,7 +60,8 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `63f900a`: the HTTP kernel emits typed response and termination events. Application termination uses an ordered snapshot of its async callbacks after request-owned deferred work.
 - `526b556`: request content negotiation exposes typed Accept, JSON, AJAX, and PJAX methods. Explicit `prefers()` calls retain zero-quality exclusions and the first offered type for open requests.
 - `bc68f73`: each paginator exports its Laravel navigation fields with a typed item projection. JSON output uses the same metadata and projected items.
-- Explicit model array export includes cached relations, respects visibility before relation key conversion, and handles cycles without new database queries.
+- `cd2b979`: explicit model array export includes cached relations, respects visibility before relation key conversion, and handles cycles without new database queries.
+- Artisan and the console test helper share a typed console kernel over the existing command registry and preserve argument, output, status, and cleanup behavior.
 
 All seven CI jobs passed through `526b556` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
 
@@ -68,9 +69,9 @@ All seven CI jobs passed through `526b556` with Hakana analysis paused. Check th
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 155 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 264 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,944 unresolved structural findings**. Model array exports resolve three missing methods. The auditor does not yet compare enum members such as `WorkerStopReason`.
+- `laravel-parity.json` maps 157 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 266 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **9,994 unresolved structural findings**. The latest map covers the typed console kernel. The auditor does not yet compare enum members such as `WorkerStopReason`.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -92,7 +93,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 1. Implement custom model events and dispatcher integration, observer discovery, declarative local scope discovery, global scope discovery and extensions, remaining casts and accessors, and bulk timestamp behavior. Extend instance loading to nested relations and eager loading to polymorphic relations. Port exact one-of-many constraints, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and response collection helpers. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration, blocking duration acquisition and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
-3. Extend HTTP kernel termination and port the console kernel, provider discovery and deferred providers, route-file discovery, middleware priorities and exclusions, the remaining container API, nested and singleton resource routing, validation and FormRequest, and guard and provider contracts.
+3. Extend HTTP kernel termination middleware and console discovery and command events. Port provider discovery and deferred providers, route-file discovery, middleware priorities and exclusions, the remaining container API, nested and singleton resource routing, validation and FormRequest, and guard and provider contracts.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
 5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.
 

@@ -2,6 +2,7 @@ namespace Lara\Test;
 
 use namespace Lara;
 use namespace HH\Lib\Vec;
+use type Illuminate\Foundation\Console\Kernel;
 
 <<__EntryPoint>>
 async function console_test(): Awaitable<void> {
@@ -66,5 +67,9 @@ async function console_test(): Awaitable<void> {
         }
     });
     $args = \HH\global_get('argv') as vec<_>;
-    exit(await $cli->run(Vec\map(Vec\drop($args, 1), $arg ==> $arg as string)));
+    $arguments = Vec\map(Vec\drop($args, 1), $arg ==> $arg as string);
+    $kernel = new Kernel(() ==> $cli);
+    $status = await $kernel->handle($arguments);
+    await $kernel->terminate($arguments, $status);
+    exit($status);
 }

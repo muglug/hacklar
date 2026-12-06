@@ -167,6 +167,10 @@
       "git_blob": "ba628c9f215d2976cc74d6beaf100071fc25bce7",
       "sha256": "16a8048561c95b925c180d688a453a4e97d55759aced16a2441057420a60f04b"
     },
+    "src/Illuminate/Contracts/Console/Kernel.php": {
+      "git_blob": "842f5a6a954715033bfa0975a2e65316bca8024f",
+      "sha256": "5fe2291c18ff52a202ac9a3124b7ac541b1d50363ece756a22c1639c20d9b697"
+    },
     "src/Illuminate/Contracts/Container/Container.php": {
       "git_blob": "e09b4764786b35e25f04b5a942f643142b7d166c",
       "sha256": "cca1c6c4c50aa8bf7007e786cde473cc9bab83317367f384ab711a0c4d305611"
@@ -630,6 +634,10 @@
     "src/Illuminate/Foundation/Configuration/Middleware.php": {
       "git_blob": "edf11b5bf4adc5676343575da803665a202e66ef",
       "sha256": "d68e340238f763a58e3087538765a38c72632a3ccf3ec60749f4ec473688640a"
+    },
+    "src/Illuminate/Foundation/Console/Kernel.php": {
+      "git_blob": "ba2671110d60b475ba861c3decd6853cb72758f6",
+      "sha256": "f375ca95a332af4ab9d503e805d834249c7a1ff66437ef865d4c7caa36d2f84d"
     },
     "src/Illuminate/Foundation/Events/Terminating.php": {
       "git_blob": "a74a21e012203008765a9aee40a3b129b5644542",
@@ -15051,6 +15059,193 @@
           "return_type": "",
           "doc_return": "string",
           "signature": "function output()"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Console\\Kernel": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Console/Kernel.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "bootstrap": {
+          "origin": "Illuminate\\Contracts\\Console\\Kernel",
+          "path": "src/Illuminate/Contracts/Console/Kernel.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function bootstrap()"
+        },
+        "handle": {
+          "origin": "Illuminate\\Contracts\\Console\\Kernel",
+          "path": "src/Illuminate/Contracts/Console/Kernel.php",
+          "line": 21,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function handle($input, $output = null)"
+        },
+        "call": {
+          "origin": "Illuminate\\Contracts\\Console\\Kernel",
+          "path": "src/Illuminate/Contracts/Console/Kernel.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "outputBuffer",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function call($command, array $parameters = [], $outputBuffer = null)"
+        },
+        "queue": {
+          "origin": "Illuminate\\Contracts\\Console\\Kernel",
+          "path": "src/Illuminate/Contracts/Console/Kernel.php",
+          "line": 40,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Foundation\\Bus\\PendingDispatch",
+          "signature": "function queue($command, array $parameters = [])"
+        },
+        "all": {
+          "origin": "Illuminate\\Contracts\\Console\\Kernel",
+          "path": "src/Illuminate/Contracts/Console/Kernel.php",
+          "line": 47,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function all()"
+        },
+        "output": {
+          "origin": "Illuminate\\Contracts\\Console\\Kernel",
+          "path": "src/Illuminate/Contracts/Console/Kernel.php",
+          "line": 54,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function output()"
+        },
+        "terminate": {
+          "origin": "Illuminate\\Contracts\\Console\\Kernel",
+          "path": "src/Illuminate/Contracts/Console/Kernel.php",
+          "line": 63,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function terminate($input, $status)"
         }
       }
     },
@@ -76248,6 +76443,743 @@
           "return_type": "",
           "doc_return": "array",
           "signature": "function getMiddlewarePriorityAppends()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Console\\Kernel": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/Kernel.php",
+      "line": 36,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Console\\Kernel"
+      ],
+      "traits": [
+        "Illuminate\\Support\\InteractsWithTime"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 145,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "Illuminate\\Contracts\\Foundation\\Application",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            },
+            {
+              "name": "events",
+              "type": "Illuminate\\Contracts\\Events\\Dispatcher",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Events\\Dispatcher"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Application $app, Dispatcher $events)"
+        },
+        "rerouteSymfonyCommandEvents": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 168,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function rerouteSymfonyCommandEvents()"
+        },
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 196,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function handle($input, $output = null)"
+        },
+        "cloudLogOutput": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 224,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Console\\Output\\StreamOutput|null",
+          "signature": "function cloudLogOutput()"
+        },
+        "terminate": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 242,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function terminate($input, $status)"
+        },
+        "whenCommandLifecycleIsLongerThan": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 272,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "threshold",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface|Illuminate\\Support\\Carbon\\CarbonInterval|float|int"
+            },
+            {
+              "name": "handler",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function whenCommandLifecycleIsLongerThan($threshold, $handler)"
+        },
+        "commandStartedAt": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 293,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Carbon|null",
+          "signature": "function commandStartedAt()"
+        },
+        "schedule": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 304,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "schedule",
+              "type": "Illuminate\\Console\\Scheduling\\Schedule",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Scheduling\\Schedule"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function schedule(Schedule $schedule)"
+        },
+        "resolveConsoleSchedule": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 314,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Console\\Scheduling\\Schedule",
+          "signature": "function resolveConsoleSchedule()"
+        },
+        "scheduleTimezone": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 326,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\DateTimeZone|string|null",
+          "signature": "function scheduleTimezone()"
+        },
+        "scheduleCache": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 338,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function scheduleCache()"
+        },
+        "commands": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 350,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function commands()"
+        },
+        "command": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 362,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "signature",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Foundation\\Console\\ClosureCommand",
+          "signature": "function command($signature, Closure $callback)"
+        },
+        "load": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 377,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "paths",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function load($paths)"
+        },
+        "findCommands": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 420,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "paths",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Finder\\Finder",
+          "signature": "function findCommands(array $paths)"
+        },
+        "commandClassFromFile": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 432,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "file",
+              "type": "SplFileInfo",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "SplFileInfo"
+            },
+            {
+              "name": "namespace",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": "string",
+          "signature": "function commandClassFromFile(SplFileInfo $file, string $namespace): string"
+        },
+        "registerCommand": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 447,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Command\\Command"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerCommand($command)"
+        },
+        "call": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 462,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Command\\Command|string"
+            },
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "outputBuffer",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function call($command, array $parameters = [], $outputBuffer = null)"
+        },
+        "queue": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 480,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Foundation\\Bus\\PendingDispatch",
+          "signature": "function queue($command, array $parameters = [])"
+        },
+        "findCommand": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 491,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Console\\Command\\Command|null",
+          "signature": "function findCommand($name)"
+        },
+        "all": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 503,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function all()"
+        },
+        "output": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 515,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function output()"
+        },
+        "bootstrap": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 527,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function bootstrap()"
+        },
+        "discoverCommands": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 551,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function discoverCommands()"
+        },
+        "bootstrapWithoutBootingProviders": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 569,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function bootstrapWithoutBootingProviders()"
+        },
+        "shouldDiscoverCommands": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 583,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function shouldDiscoverCommands()"
+        },
+        "getArtisan": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 593,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Console\\Application",
+          "signature": "function getArtisan()"
+        },
+        "setArtisan": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 615,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "artisan",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\Application|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setArtisan($artisan)"
+        },
+        "addCommands": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 626,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "commands",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function addCommands(array $commands)"
+        },
+        "addCommandPaths": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 639,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "paths",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function addCommandPaths(array $paths)"
+        },
+        "addCommandRoutePaths": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 652,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "paths",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function addCommandRoutePaths(array $paths)"
+        },
+        "bootstrappers": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 664,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function bootstrappers()"
+        },
+        "reportException": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 675,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "e",
+              "type": "Throwable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function reportException(Throwable $e)"
+        },
+        "renderException": {
+          "origin": "Illuminate\\Foundation\\Console\\Kernel",
+          "path": "src/Illuminate/Foundation/Console/Kernel.php",
+          "line": 687,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            },
+            {
+              "name": "e",
+              "type": "Throwable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function renderException($output, Throwable $e)"
         }
       }
     },

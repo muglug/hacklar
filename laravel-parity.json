@@ -67,6 +67,14 @@
       "hack": "src/Illuminate/Contracts/Http/Kernel.hack",
       "php": "src/Illuminate/Contracts/Http/Kernel.php"
     },
+    "Illuminate\\Foundation\\Console\\Kernel": {
+      "hack": "src/Illuminate/Foundation/Console/Kernel.hack",
+      "php": "src/Illuminate/Foundation/Console/Kernel.php"
+    },
+    "Illuminate\\Contracts\\Console\\Kernel": {
+      "hack": "src/Illuminate/Contracts/Console/Kernel.hack",
+      "php": "src/Illuminate/Contracts/Console/Kernel.php"
+    },
     "Illuminate\\Pipeline\\Pipeline": {
       "hack": "src/Illuminate/Pipeline/Pipeline.hack",
       "php": "src/Illuminate/Pipeline/Pipeline.php"
@@ -646,6 +654,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "dc6111dab0324eed2e2dd0229af209ba2097a1ec257d630388cdd72175ccddba",
+  "upstream_snapshot_sha256": "2d1f7ef406172c5d18895f737bbb3b51568a38e83fa526e3434c389dcd847f86",
   "baseline": "laravel-parity-baseline.json"
 }
