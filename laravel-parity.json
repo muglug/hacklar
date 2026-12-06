@@ -99,6 +99,10 @@
       "hack": "src/Illuminate/Http/Concerns/InteractsWithInput.hack",
       "php": "src/Illuminate/Http/Concerns/InteractsWithInput.php"
     },
+    "Illuminate\\Http\\Concerns\\InteractsWithContentTypes": {
+      "hack": "src/Illuminate/Http/Concerns/InteractsWithContentTypes.hack",
+      "php": "src/Illuminate/Http/Concerns/InteractsWithContentTypes.php"
+    },
     "Illuminate\\Http\\Response": {
       "hack": "src/Illuminate/Http/Response.hack",
       "php": "src/Illuminate/Http/Response.php"

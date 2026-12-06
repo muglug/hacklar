@@ -58,6 +58,108 @@ function request_headers_and_cookies(): void {
     );
 }
 
+function request_content_negotiation(): void {
+    $request = new Request('GET', '/');
+    $types = vec['text/html', 'application/json'];
+    invariant(
+        $request->acceptsAnyContentType() &&
+            $request->acceptsHtml() &&
+            $request->acceptsJson() &&
+            !$request->wantsJson() &&
+            !$request->expectsJson() &&
+            $request->prefers($types) === 'text/html' &&
+            $request->prefers(vec[]) is null,
+        'An open Accept header allows either type and prefers the first offer',
+    );
+    $request->headers['aCcEpT'] = '  ';
+    $request->headers['x-ReQUEstEd-With'] = 'XMLHttpRequest';
+    invariant(
+        $request->ajax() && !$request->pjax() && $request->expectsJson(),
+        'AJAX on an open Accept header expects JSON',
+    );
+    $request->headers['X-PjAx'] = 'false';
+    invariant(
+        $request->pjax() && !$request->expectsJson(),
+        'PJAX suppresses AJAX inference when the header has a truthy value',
+    );
+    $request->headers['X-PjAx'] = '0';
+    $request->headers['aCcEpT'] = '*';
+    invariant(
+        !$request->pjax() &&
+            $request->expectsJson() &&
+            $request->prefers($types) === 'text/html',
+        'The bare wildcard opens negotiation and zero is a false PJAX value',
+    );
+    $request->headers['x-ReQUEstEd-With'] = 'xmlhttprequest';
+    invariant(
+        !$request->ajax() && !$request->expectsJson(),
+        'Only the header name is case insensitive in AJAX detection',
+    );
+    $request->headers['x-ReQUEstEd-With'] = 'XMLHttpRequest';
+    $request->headers['X-PjAx'] = '1';
+    $request->headers['Content-TYPe'] =
+        'Application/vnd.example+JSON; charset=UTF-8';
+    $request->headers['aCcEpT'] =
+        'Application/vnd.example+JSON, text/html;q=0.8';
+    invariant(
+        $request->isJson() &&
+            $request->wantsJson() &&
+            $request->expectsJson() &&
+            !$request->acceptsJson() &&
+            $request->acceptsHtml() &&
+            !$request->acceptsAnyContentType() &&
+            $request->accepts(
+                vec['image/png', 'application/vnd.example+json'],
+            ) &&
+            $request->prefers($types) === 'application/json',
+        'Explicit vendor JSON overrides the PJAX heuristic and prefers generic JSON',
+    );
+    $request->headers['aCcEpT'] = 'application/json';
+    invariant(
+        $request->accepts('application/vnd.example+json') &&
+            $request->prefers('application/vnd.example+json') is null &&
+            Request::matchesType(
+                'application/json',
+                'application/vnd.example+json',
+            ) &&
+            !Request::matchesType(
+                'application/json',
+                'text/vnd.example+json',
+            ) &&
+            !Request::matchesType(
+                'application/json',
+                'application/vnd.example-json',
+            ),
+        'Vendor suffix matching is directional and preserves the major media type',
+    );
+    $request->headers['aCcEpT'] =
+        'text/html;note="a\";q=0, b";q="0.7", application/json;Q=0.7';
+    invariant(
+        !$request->wantsJson() &&
+            $request->acceptsJson() &&
+            $request->prefers(vec['application/json', 'text/html']) ===
+                'text/html',
+        'Quoted delimiters preserve the quality and ties use header order',
+    );
+    $request->headers['aCcEpT'] =
+        'application/json;q=0, application/*;q=0.9, */*;q=0.2';
+    invariant(
+        !$request->wantsJson() &&
+            !$request->acceptsJson() &&
+            $request->acceptsHtml() &&
+            $request->prefers($types) === 'text/html',
+        'An exact refusal controls the representation even with broader ranges',
+    );
+    $request->headers['aCcEpT'] = 'application/json;q=0, */*;q=0';
+    invariant(
+        !$request->wantsJson() &&
+            !$request->acceptsAnyContentType() &&
+            !$request->accepts($types) &&
+            $request->prefers($types) is null,
+        'A header refusing every representation is distinct from an open one',
+    );
+}
+
 function request_bearer_tokens(): void {
     $request = new Request('GET', '/');
     invariant($request->bearerToken() is null, 'No header gives no token');
@@ -144,6 +246,7 @@ async function token_guard_header_lookup(): Awaitable<void> {
 <<__EntryPoint>>
 async function test_request_headers(): Awaitable<void> {
     request_headers_and_cookies();
+    request_content_negotiation();
     request_bearer_tokens();
     await token_guard_header_lookup();
     echo "Request header and cookie lookup passed\n";

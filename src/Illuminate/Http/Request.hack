@@ -4,6 +4,7 @@ use namespace HH\Lib\{C, Dict, IO, Str};
 use type \Illuminate\Routing\Route;
 final class Request {
     use Concerns\InteractsWithInput;
+    use Concerns\InteractsWithContentTypes;
 
     public \Illuminate\Support\Defer\DeferredCallbackCollection $deferred;
     public \Illuminate\Log\Context\Repository $context;
@@ -126,60 +127,6 @@ final class Request {
     public function bodyStream(): IO\ReadHandle {
         return $this->rawBody ?? new IO\MemoryHandle($this->body);
     }
-    public function prefers(vec<string> $offered): ?string {
-        $accept = Str\lowercase($this->header('accept') ?? '');
-        if (Str\trim($accept) === '') return $offered[0] ?? null;
-        $best = null;
-        $bestQuality = 0.0;
-        $bestPosition = \PHP_INT_MAX;
-        foreach ($offered as $type) {
-            $candidate = Str\lowercase($type);
-            $major = Str\split($candidate, '/', 2)[0];
-            $specificity = -1;
-            $quality = 0.0;
-            $position = 0;
-            foreach (Str\split($accept, ',') as $i => $range) {
-                $parts = Str\split($range, ';');
-                $media = Str\trim($parts[0]);
-                $match = $media === $candidate
-                    ? 2
-                    : (
-                        $media === $major.'/*' ? 1 : ($media === '*/*' ? 0 : -1)
-                    );
-                if ($match < 0 || $match < $specificity) continue;
-                $q = 1.0;
-                foreach (\HH\Lib\Vec\drop($parts, 1) as $parameter) {
-                    $p = Str\split(Str\trim($parameter), '=', 2);
-                    if (Str\trim($p[0]) === 'q') {
-                        $weight = Str\trim($p[1] ?? '');
-                        $q = \HH\Lib\Regex\matches(
-                            $weight,
-                            re'/^(?:0(?:\.[0-9]{0,3})?|1(?:\.0{0,3})?)$/D',
-                        )
-                            ? (float)$weight
-                            : 0.0;
-                    }
-                }
-                if ($match === $specificity && $q <= $quality) continue;
-                $specificity = $match;
-                $quality = $q;
-                $position = $i;
-            }
-            if (
-                $quality > 0.0 &&
-                (
-                    $quality > $bestQuality ||
-                    ($quality === $bestQuality && $position < $bestPosition)
-                )
-            ) {
-                $best = $type;
-                $bestQuality = $quality;
-                $bestPosition = $position;
-            }
-        }
-        return $best;
-    }
-
     public function isForm(): bool {
         $type = Str\lowercase(
             Str\trim(Str\split($this->header('content-type') ?? '', ';', 2)[0]),
@@ -238,11 +185,6 @@ final class Request {
 
     private function usesQueryInput(): bool {
         return C\contains(keyset['GET', 'HEAD'], Str\uppercase($this->method));
-    }
-
-    public function isJson(): bool {
-        $type = Str\lowercase($this->header('content-type') ?? '');
-        return Str\contains($type, '/json') || Str\contains($type, '+json');
     }
 
     /* HAKANA_IGNORE[UnusedOptionalParameter] Query consumers may supply a fallback. */

@@ -172,6 +172,8 @@ Use `Request::merge()` to normalize input with dotted paths, `mergeIfMissing()` 
 
 Use `Request::header()` for case-insensitive header names, `cookie()` for case-sensitive cookie names, and `bearerToken()` to read a bearer token. `hasHeader()` and `hasCookie()` also recognize values that are empty strings.
 
+Use `Request::prefers()` to choose from offered MIME types. `accepts()`, `wantsJson()`, and `expectsJson()` expose the request's content preferences, including vendor JSON and AJAX requests.
+
 Use `Request::all()` to combine form or JSON input with uploaded files. Files fill blank fields and preserve nonempty values. Pass a list of dotted paths to select fields, or use `allFiles()` for the typed upload tree.
 
 Use `inputValue($path, $default)` to read a single form, JSON, or query value. It follows dotted paths and supports `*`, `{first}`, `{last}`, and escaped markers. `has()` and `exists()` check exact top-level keys before following dots, including literal dotted keys and keys whose values are null. `only()` and `except()` select from the combined input and files. `filled()` checks the input bag and treats missing values, nulls, and whitespace-only strings as empty.

@@ -635,8 +635,8 @@ with tempfile.TemporaryDirectory() as directory:
                 assert response.read() == binary and response.headers["Content-Disposition"] == "attachment"
             form_browser = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
             jar = {}
-            def visit(method, path, fields=None):
-                headers = {"Accept": "text/html", "Cookie": "; ".join(f"{k}={v}" for k, v in jar.items())}
+            def visit(method, path, fields=None, accept="text/html"):
+                headers = {"Accept": accept, "Cookie": "; ".join(f"{k}={v}" for k, v in jar.items())}
                 if fields is not None:
                     headers["Content-Type"] = "application/x-www-form-urlencoded"
                 form_browser.request(method, path, fields, headers)
@@ -648,6 +648,8 @@ with tempfile.TemporaryDirectory() as directory:
                 return res.status, res.headers, res.read()
             status, headers, _ = visit("GET", "/me?from=mail")
             assert status == 303 and headers["Location"] == "/login"
+            assert visit("GET", "/me", accept="Application/Vnd.Example+JSON, text/html;q=0.5")[0] == 401
+            assert visit("GET", "/me", accept="text/*;q=0.9, text/html;q=0, application/json;q=0.5")[0] == 401
             status, _, html = visit("GET", "/login")
             token = re.search(rb'name="_token" value="([a-f0-9]{64})"', html)[1].decode()
             assert visit("POST", "/login", "password=fixture-password&_token=wrong")[0] == 403
