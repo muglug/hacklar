@@ -57,6 +57,8 @@ For a single string primary key, set `generated_key` to `uuid4`, `uuid7` or `uli
 
 Eloquent pagination returns Laravel-style paginator objects. Call `items()` for the attached models and `nextPageUrl()` or `previousPageUrl()` for navigation. The first pagination argument is the page size, which defaults to the model's `getPerPage()` setting. Pass an explicit page or cursor using that argument's name. `Lara\EloquentRows` provides the earlier row and metadata shapes for callers that use them.
 
+Length-aware paginators support `linkCollection()` for numbered link data and `links()` for default XHP controls. Use `onEachSide()` to adjust the number of neighboring page links.
+
 Generated writes accept separate insert and update shapes. Updates and deletes accept unfiltered queries, as in PHP Laravel. Bulk inserts use one multi-row statement and require matching field sets across rows. Upserts use the driver's conflict syntax. Direct relationships return typed objects such as `HasMany` and `BelongsTo`. Use `getResults()` for the relation's result and `getQuery()` to add typed filters. Batched loaders collect results for keyed parents and include empty groups for missing children.
 
 Generated direct relationships also have typed model relation labels. For an attached user, `await $user->getRelationValue(UsersRelations::posts)` loads and caches the posts. `await $user->load(UsersRelations::posts, UsersRelations::topPost)` eagerly reloads both relations on the same model. Use `loadMissing()` to keep cached values, including empty collections and null. `relationLoaded()` checks the cache and `getRelation()` reads it. `refresh()` reloads the attached row and its cached relationships.

@@ -69,6 +69,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_relations.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_whole_writes.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_scopes.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/pagination_links.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_lookup.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_soft_deletes.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_events.hack

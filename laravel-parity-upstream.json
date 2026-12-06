@@ -759,6 +759,10 @@
       "git_blob": "5033210215b830bd6dba57b1aacb91d29b9c9316",
       "sha256": "71c282222fc5e90a13fffc7d66ea3dfaa26549eda5f21861c8d52aa4a9d9fcda"
     },
+    "src/Illuminate/Pagination/UrlWindow.php": {
+      "git_blob": "863d4c598c488b2393e1609c2dc00f9a968a1bd3",
+      "sha256": "90300aee65503bcdeb73b5a11ef4ad602c0080e1ab952b53481a2f4dc55753d6"
+    },
     "src/Illuminate/Process/Factory.php": {
       "git_blob": "b5f5928c0438451700d7f02fb4fda20ce42ec2f6",
       "sha256": "590d99ceee5155706a9cbbf2386313d488c572cd66500db68aecca1cd4fa8c77"
@@ -92053,6 +92057,287 @@
       },
       "documented_methods": {},
       "mixins": []
+    },
+    "Illuminate\\Pagination\\UrlWindow": {
+      "kind": "class",
+      "path": "src/Illuminate/Pagination/UrlWindow.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Pagination\\UrlWindow",
+          "path": "src/Illuminate/Pagination/UrlWindow.php",
+          "line": 21,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "paginator",
+              "type": "Illuminate\\Contracts\\Pagination\\LengthAwarePaginator",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Pagination\\LengthAwarePaginator"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(PaginatorContract $paginator)"
+        },
+        "make": {
+          "origin": "Illuminate\\Pagination\\UrlWindow",
+          "path": "src/Illuminate/Pagination/UrlWindow.php",
+          "line": 32,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "paginator",
+              "type": "Illuminate\\Contracts\\Pagination\\LengthAwarePaginator",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Pagination\\LengthAwarePaginator"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function make(PaginatorContract $paginator)"
+        },
+        "get": {
+          "origin": "Illuminate\\Pagination\\UrlWindow",
+          "path": "src/Illuminate/Pagination/UrlWindow.php",
+          "line": 42,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function get()"
+        },
+        "getSmallSlider": {
+          "origin": "Illuminate\\Pagination\\UrlWindow",
+          "path": "src/Illuminate/Pagination/UrlWindow.php",
+          "line": 58,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getSmallSlider()"
+        },
+        "getUrlSlider": {
+          "origin": "Illuminate\\Pagination\\UrlWindow",
+          "path": "src/Illuminate/Pagination/UrlWindow.php",
+          "line": 73,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "onEachSide",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getUrlSlider($onEachSide)"
+        },
+        "getSliderTooCloseToBeginning": {
+          "origin": "Illuminate\\Pagination\\UrlWindow",
+          "path": "src/Illuminate/Pagination/UrlWindow.php",
+          "line": 108,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "window",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "onEachSide",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getSliderTooCloseToBeginning($window, $onEachSide)"
+        },
+        "getSliderTooCloseToEnding": {
+          "origin": "Illuminate\\Pagination\\UrlWindow",
+          "path": "src/Illuminate/Pagination/UrlWindow.php",
+          "line": 124,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "window",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "onEachSide",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getSliderTooCloseToEnding($window, $onEachSide)"
+        },
+        "getFullSlider": {
+          "origin": "Illuminate\\Pagination\\UrlWindow",
+          "path": "src/Illuminate/Pagination/UrlWindow.php",
+          "line": 144,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "onEachSide",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getFullSlider($onEachSide)"
+        },
+        "getAdjacentUrlRange": {
+          "origin": "Illuminate\\Pagination\\UrlWindow",
+          "path": "src/Illuminate/Pagination/UrlWindow.php",
+          "line": 159,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "onEachSide",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getAdjacentUrlRange($onEachSide)"
+        },
+        "getStart": {
+          "origin": "Illuminate\\Pagination\\UrlWindow",
+          "path": "src/Illuminate/Pagination/UrlWindow.php",
+          "line": 172,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getStart()"
+        },
+        "getFinish": {
+          "origin": "Illuminate\\Pagination\\UrlWindow",
+          "path": "src/Illuminate/Pagination/UrlWindow.php",
+          "line": 182,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getFinish()"
+        },
+        "hasPages": {
+          "origin": "Illuminate\\Pagination\\UrlWindow",
+          "path": "src/Illuminate/Pagination/UrlWindow.php",
+          "line": 195,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasPages()"
+        },
+        "currentPage": {
+          "origin": "Illuminate\\Pagination\\UrlWindow",
+          "path": "src/Illuminate/Pagination/UrlWindow.php",
+          "line": 205,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function currentPage()"
+        },
+        "lastPage": {
+          "origin": "Illuminate\\Pagination\\UrlWindow",
+          "path": "src/Illuminate/Pagination/UrlWindow.php",
+          "line": 215,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function lastPage()"
+        }
+      }
     },
     "Illuminate\\Process\\Factory": {
       "kind": "class",

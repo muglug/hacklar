@@ -14,6 +14,8 @@ abstract class AbstractPaginator<TItem>
     private static ?(function(): string) $currentPathResolver = null;
     private static ?(function(string): int) $currentPageResolver = null;
 
+    public int $onEachSide = 3;
+
     private string $path;
     private dict<arraykey, mixed> $query;
     private ?string $fragment;
@@ -121,6 +123,20 @@ abstract class AbstractPaginator<TItem>
         $query = $this->query;
         $query[$this->pageName] = $page < 1 ? 1 : $page;
         return \Lara\Pagination::buildUrl($this->path, $query, $this->fragment);
+    }
+
+    public function getUrlRange(int $start, int $end): dict<int, string> {
+        $urls = dict[];
+        $step = $start <= $end ? 1 : -1;
+        for ($page = $start; ; $page += $step) {
+            $urls[$page] = $this->url($page);
+            if ($page === $end) return $urls;
+        }
+    }
+
+    public function onEachSide(int $count): this {
+        $this->onEachSide = $count;
+        return $this;
     }
 
     public function previousPageUrl(): ?string {

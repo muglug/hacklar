@@ -519,6 +519,10 @@
       "hack": "src/Illuminate/Pagination/LengthAwarePaginator.hack",
       "php": "src/Illuminate/Pagination/LengthAwarePaginator.php"
     },
+    "Illuminate\\Pagination\\UrlWindow": {
+      "hack": "src/Illuminate/Pagination/UrlWindow.hack",
+      "php": "src/Illuminate/Pagination/UrlWindow.php"
+    },
     "Illuminate\\Pagination\\Cursor": {
       "hack": "src/Illuminate/Pagination/Cursor.hack",
       "php": "src/Illuminate/Pagination/Cursor.php"
@@ -546,6 +550,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "2895497742ddc9ee9b22c0bfdfd75cc22ebeb463fec7118a6d371b55bf8d5400",
+  "upstream_snapshot_sha256": "5b5e29191c036cf2526cbcd3f394c49de4c41f0a1b603afa106f2b1b657dca00",
   "baseline": "laravel-parity-baseline.json"
 }
