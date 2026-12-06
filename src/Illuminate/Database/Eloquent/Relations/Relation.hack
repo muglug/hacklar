@@ -24,6 +24,14 @@ abstract class Relation<
         return $this->query->first();
     }
 
+    public function firstOrFail(): Awaitable<TModel> {
+        return $this->query->firstOrFail();
+    }
+
+    public function sole(): Awaitable<TModel> {
+        return $this->query->sole();
+    }
+
     public function getQuery(): TQuery {
         return $this->query;
     }

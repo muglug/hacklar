@@ -3,6 +3,7 @@ namespace Illuminate\Database\Eloquent;
 use namespace HH\Lib\{C, Str, Vec};
 
 use type HH\EnumClass\Label;
+use type Illuminate\Database\MultipleRecordsFoundException;
 use type Illuminate\Pagination\{
     Cursor,
     CursorPaginator,
@@ -500,6 +501,26 @@ abstract class Builder<TFields, TModel> {
     public async function first(): Awaitable<?TModel> {
         $models = await $this->limit(1, $this->skip ?? 0)->get();
         return $models[0] ?? null;
+    }
+
+    public async function firstOrFail(): Awaitable<TModel> {
+        $model = await $this->first();
+        if ($model is null) throw $this->modelNotFound();
+        return $model;
+    }
+
+    public async function sole(): Awaitable<TModel> {
+        $models = await $this->limit(2, $this->skip ?? 0)->get();
+        $count = C\count($models);
+        if ($count === 0) throw $this->modelNotFound();
+        if ($count > 1) throw new MultipleRecordsFoundException($count);
+        return C\firstx($models);
+    }
+
+    private function modelNotFound(): ModelNotFoundException {
+        return (new ModelNotFoundException())->setModel(
+            \get_class($this->getModel()),
+        );
     }
 
     public async function firstPerGroup<T>(

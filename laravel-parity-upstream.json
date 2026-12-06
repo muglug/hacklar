@@ -471,6 +471,10 @@
       "git_blob": "dd113315a9546efea13dfa8b17291f3cfea2d5bb",
       "sha256": "6cc643f12225f160a2005735cb33a33ac248d6834cd396ae99cfd4d1e2b2d4b2"
     },
+    "src/Illuminate/Database/Eloquent/ModelNotFoundException.php": {
+      "git_blob": "96950a25e1179fb298b425aed77c974aad1a53a6",
+      "sha256": "0a351aca2b389f4980bf8b9718025f51eb99a458439edb347b0ea53a005f08d6"
+    },
     "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php": {
       "git_blob": "8e5eb620ee1fc2a3fe44dd4df064037c70ee4910",
       "sha256": "22d3cd92a192a77fe555a7c6fd5b297b606ab5719655ebb22521ae783e6426b2"
@@ -539,9 +543,17 @@
       "git_blob": "99b64c07261e103e8355800ee9d5717b4aba0b16",
       "sha256": "890b4a679ca17c39e943bc37c0a26cc97a49c79f9df4ac029823ae34a88954b6"
     },
+    "src/Illuminate/Database/MultipleRecordsFoundException.php": {
+      "git_blob": "baeee221194c2b0b70c2d2437d29c49693a59703",
+      "sha256": "71f66900039be7241ccf461194d2e66560df5d5ec6ad397af2c1362e989804e1"
+    },
     "src/Illuminate/Database/Query/Builder.php": {
       "git_blob": "5aee5cfb95f96ce60b394fec43e56b2a15df8531",
       "sha256": "8e3418e3944fdb86165d85a97ec5e611a7c1473add47705124ae4132d96411a3"
+    },
+    "src/Illuminate/Database/RecordsNotFoundException.php": {
+      "git_blob": "3e0d9557581da4a3cdc86bc28def42f57f9606ea",
+      "sha256": "95bf37b223235b5a9537d81bea5a60f5827dd2796d5c034481e3f09b6cd16697"
     },
     "src/Illuminate/Encryption/Encrypter.php": {
       "git_blob": "d92b9fb095805efb63c569567246b25ba6ab4471",
@@ -46892,6 +46904,79 @@
         }
       }
     },
+    "Illuminate\\Database\\Eloquent\\ModelNotFoundException": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/ModelNotFoundException.php",
+      "line": 13,
+      "parents": [
+        "Illuminate\\Database\\RecordsNotFoundException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "setModel": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelNotFoundException",
+          "path": "src/Illuminate/Database/Eloquent/ModelNotFoundException.php",
+          "line": 36,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<TModel>"
+            },
+            {
+              "name": "ids",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, int|string>|int|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setModel($model, $ids = [])"
+        },
+        "getModel": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelNotFoundException",
+          "path": "src/Illuminate/Database/Eloquent/ModelNotFoundException.php",
+          "line": 58,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "class-string<TModel>",
+          "signature": "function getModel()"
+        },
+        "getIds": {
+          "origin": "Illuminate\\Database\\Eloquent\\ModelNotFoundException",
+          "path": "src/Illuminate/Database/Eloquent/ModelNotFoundException.php",
+          "line": 68,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<int, int|string>",
+          "signature": "function getIds()"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
     "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo": {
       "kind": "class",
       "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
@@ -57139,6 +57224,73 @@
         }
       }
     },
+    "Illuminate\\Database\\MultipleRecordsFoundException": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/MultipleRecordsFoundException.php",
+      "line": 7,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\MultipleRecordsFoundException",
+          "path": "src/Illuminate/Database/MultipleRecordsFoundException.php",
+          "line": 23,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "count",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "code",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "previous",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Throwable|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($count, $code = 0, $previous = null)"
+        },
+        "getCount": {
+          "origin": "Illuminate\\Database\\MultipleRecordsFoundException",
+          "path": "src/Illuminate/Database/MultipleRecordsFoundException.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function getCount()"
+        }
+      }
+    },
     "Illuminate\\Database\\Query\\Builder": {
       "kind": "class",
       "path": "src/Illuminate/Database/Query/Builder.php",
@@ -65745,6 +65897,18 @@
           "signature": "function __call($method, $parameters)"
         }
       }
+    },
+    "Illuminate\\Database\\RecordsNotFoundException": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/RecordsNotFoundException.php",
+      "line": 7,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Encryption\\Encrypter": {
       "kind": "class",

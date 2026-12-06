@@ -187,6 +187,18 @@
       "hack": "src/Illuminate/Database/Eloquent/Model.hack",
       "php": "src/Illuminate/Database/Eloquent/Model.php"
     },
+    "Illuminate\\Database\\Eloquent\\ModelNotFoundException": {
+      "hack": "src/Illuminate/Database/Eloquent/ModelNotFoundException.hack",
+      "php": "src/Illuminate/Database/Eloquent/ModelNotFoundException.php"
+    },
+    "Illuminate\\Database\\RecordsNotFoundException": {
+      "hack": "src/Illuminate/Database/RecordsNotFoundException.hack",
+      "php": "src/Illuminate/Database/RecordsNotFoundException.php"
+    },
+    "Illuminate\\Database\\MultipleRecordsFoundException": {
+      "hack": "src/Illuminate/Database/MultipleRecordsFoundException.hack",
+      "php": "src/Illuminate/Database/MultipleRecordsFoundException.php"
+    },
     "Illuminate\\Database\\Eloquent\\SoftDeletes": {
       "hack": "src/Illuminate/Database/Eloquent/SoftDeletes.hack",
       "php": "src/Illuminate/Database/Eloquent/SoftDeletes.php"
@@ -514,6 +526,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "f97c86288923a03ac754d1aa4ff46857095ac3410e371c53102664dae73c55ab",
+  "upstream_snapshot_sha256": "efbfef2e93327f9ca353a46178b09c2791de33188eb206d934b0f0dc61c7f48a",
   "baseline": "laravel-parity-baseline.json"
 }

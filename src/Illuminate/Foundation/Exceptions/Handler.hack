@@ -3,6 +3,8 @@ namespace Illuminate\Foundation\Exceptions;
 use namespace HH\Lib\Str;
 use type Facebook\XHP\HTML\{h1, main, p};
 use type Illuminate\Auth\Access\AuthorizationException;
+use type Illuminate\Database\Eloquent\ModelNotFoundException;
+use type Illuminate\Database\RecordsNotFoundException;
 use type Illuminate\Http\Exceptions\{
     HttpResponseException,
     ThrottleRequestsException,
@@ -32,6 +34,7 @@ final class Handler {
         if ($error is HttpResponseException)
             return $error->getResponse()->status;
         if ($error is AuthorizationException) return $error->status() ?? 403;
+        if ($error is RecordsNotFoundException) return 404;
         $status = $error is \Illuminate\Validation\ValidationException
             ? 422
             : (
@@ -99,9 +102,15 @@ final class Handler {
         int $status,
     ): Awaitable<\Illuminate\Http\Response> {
         if ($error is HttpResponseException) return $error->getResponse();
-        $message = $status >= 500 && !$this->debug
-            ? 'Server Error'
-            : $error->getMessage();
+        $message = $error->getMessage();
+        if ($status >= 500 && !$this->debug) {
+            $message = 'Server Error';
+        } else if (
+            $error is RecordsNotFoundException &&
+            !($error is ModelNotFoundException)
+        ) {
+            $message = 'Not found.';
+        }
         $json = dict['message' => $message];
         if ($error is \Illuminate\Validation\ValidationException)
             $json['errors'] = $error->errors;
