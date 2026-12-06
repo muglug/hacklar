@@ -17,6 +17,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 - Cache values accept general values; nonpositive TTLs delete values; missing database counters return false. Cache reads support defaults, writes and deletion return success, and pull uses get followed by forget.
 - Sessions age flash data on save, use last-writer-wins snapshots, retain the previous session on default regeneration, and support explicit destruction.
 - Bcrypt uses the upstream hashing contract and abstract hasher, with constructor and per-call options, optional byte limits, algorithm verification, metadata, configuration verification and fluent rounds. Account configuration lives in the extension package.
+- Generated writable models hold private attributes and their connection, with typed getters/setters, instance persistence, dirty tracking, lifecycle stages, primary-key changes, encrypted values and primary-backed refresh. `find` and `create` return model instances. The legacy transactional record service lives in the extension package.
 - Missing queued models fail by default. Rate limit windows begin at the first hit. Single-server schedule claims require opt-in.
 
 ## Remaining parity work
@@ -34,4 +35,6 @@ This is an initial migration, not a completed PHP-compatible framework.
 
 ## Verification
 
-`make check-format check-hakana test-models` covers formatting, all 14 negative type fixtures, generated-file drift checks and 10 generator tests. `tests/laravel_parity.hack` passed in the HHVM SQLite CI job for `4e5f688`; the broader CI suites exposed additional fixture, type and cursor-pagination failures being addressed separately. The native `hh` checker and all 14 negative fixtures also pass locally using the sibling HHVM checkout. Runtime checks use the pinned HHVM CI container because the local session cannot connect to the Lima SSH/socket endpoint. These checks cover selected regressions, not complete framework parity.
+All seven [CI jobs for `99f2789`](https://github.com/muglug/larahack/actions/runs/47674519010) passed: HHVM SQLite/CLI, MySQL, HTTP, Redis, native Hack types, Hakana, and WebSocket gateways. These include attached model persistence, encrypted attributes, lifecycle ordering, partial writes, original-key updates and primary reads with a lagging replica.
+
+`make check-format check-hakana test-models` also passes locally, covering all 14 negative type fixtures, generated-file drift and 10 generator tests. The native `hh` checker and all 14 negative fixtures pass using the sibling HHVM checkout. Runtime checks use the pinned HHVM CI container because this session cannot connect to the local Lima SSH/socket endpoint. These checks cover the implemented surface and selected regressions, not complete framework parity.
