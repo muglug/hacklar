@@ -15,6 +15,12 @@ type SoftDeleteRecordInsert = shape(
     ?'updated_at' => ?string,
 );
 
+type SoftDeleteRecordRestoreCreateValues = shape(
+    'name' => string,
+    ?'archived_at' => ?string,
+    ?'updated_at' => ?string,
+);
+
 type SoftDeleteRecordUpdate = shape(
     ?'name' => string,
     ?'updated_at' => ?string,

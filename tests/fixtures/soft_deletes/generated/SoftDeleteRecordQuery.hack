@@ -95,6 +95,38 @@ final class SoftDeleteRecordQuery
         return $this->withTrashed()->updateFields($columns);
     }
 
+    public function restoreOrCreate(
+        int $key,
+        SoftDeleteRecordRestoreCreateValues $values,
+    ): Awaitable<SoftDeleteRecord> {
+        return $this->createAndRestore($key, $values, true);
+    }
+
+    public function createOrRestore(
+        int $key,
+        SoftDeleteRecordRestoreCreateValues $values,
+    ): Awaitable<SoftDeleteRecord> {
+        return $this->createAndRestore($key, $values, false);
+    }
+
+    private function createAndRestore(
+        int $key,
+        SoftDeleteRecordRestoreCreateValues $values,
+        bool $findFirst,
+    ): Awaitable<SoftDeleteRecord> {
+        $this->withTrashed();
+        $attributes = $values;
+        $attributes['id'] = $key;
+        $prototype = $this->getModel();
+        return Lara\SoftDeleteCreation::run(
+            $findFirst,
+            $write ==>
+                ($write ? $this->useWritePdo() : clone $this)->find($key),
+            () ==> $prototype::create($this->db, $attributes),
+            $model ==> $model->restore(),
+        );
+    }
+
     public function pageAfter(?int $cursor, int $size): this {
         return $this->pageBy(#id, $cursor, $size);
     }

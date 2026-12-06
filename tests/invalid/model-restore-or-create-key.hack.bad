@@ -1,0 +1,9 @@
+namespace Lara\Test;
+
+use namespace App\Models;
+
+function restore_with_invalid_key(
+    Models\SoftDeleteRecordQuery $query,
+): Awaitable<Models\SoftDeleteRecord> {
+    return $query->restoreOrCreate('1', shape('name' => 'Invalid key'));
+}

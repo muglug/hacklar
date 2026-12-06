@@ -21,7 +21,8 @@ final class ObservedSoftDeleteRecord extends Models\SoftDeleteRecord {
     ): Awaitable<bool> {
         $this->events[] =
             tuple($event, $this->exists, $this->isForceDeleting());
-        return !$halt || $this->veto !== $event;
+        if ($halt && $this->veto === $event) return false;
+        return await parent::fireModelEvent($event, $halt);
     }
 }
 
@@ -37,10 +38,11 @@ async function model_soft_delete_tests(): Awaitable<void> {
     $previousScopes = Models\SoftDeleteRecord::getAllGlobalScopes();
     try {
         await $db->execute(Lara\Sql::raw(
-            'CREATE TEMPORARY TABLE soft_delete_records (id BIGINT NOT NULL PRIMARY KEY, name VARCHAR(120) NOT NULL, archived_at DATETIME NULL, updated_at DATETIME NULL)',
+            'CREATE TEMPORARY TABLE soft_delete_records (id BIGINT NOT NULL PRIMARY KEY, name VARCHAR(120) NOT NULL UNIQUE, archived_at DATETIME NULL, updated_at DATETIME NULL)',
         ));
         await model_soft_delete_lifecycle($db);
         await model_soft_delete_bulk($db);
+        await model_soft_delete_creation($db);
         echo "Eloquent soft deletion, restoration, and force deletion passed\n";
     } finally {
         Models\SoftDeleteRecord::setAllGlobalScopes($previousScopes);
@@ -224,5 +226,116 @@ async function model_soft_delete_bulk(Lara\Executor $db): Awaitable<void> {
             $forced === 1 &&
             $remaining === vec[2],
         'Bulk soft delete and restore keep other scopes while force delete uses the base query',
+    );
+}
+
+final class SoftDeleteReplicaProbe implements Lara\ReadExecutor {
+    public int $reads = 0;
+
+    public function __construct(private Lara\Executor $primary) {}
+
+    public function dialect(): Lara\Dialect {
+        return $this->primary->dialect();
+    }
+
+    public function execute(Lara\Sql $sql): Awaitable<Lara\QueryResult> {
+        return $this->primary->execute($sql);
+    }
+
+    public async function select(Lara\Sql $_sql): Awaitable<Lara\QueryResult> {
+        $this->reads++;
+        return shape('rows' => vec[], 'affected' => 0);
+    }
+}
+
+async function model_soft_delete_creation(
+    \Illuminate\Database\Connection $db,
+): Awaitable<void> {
+    await Models\SoftDeleteRecord::insert(
+        $db,
+        shape('id' => 10, 'name' => 'Original'),
+    );
+    await Models\SoftDeleteRecord::query($db)->where(#id, 10)->delete();
+
+    $creates = new \HH\Lib\Ref(0);
+    $restoring = new \HH\Lib\Ref<?Models\SoftDeleteRecord>(null);
+    ObservedSoftDeleteRecord::creating($_model ==> {
+        $creates->value++;
+        return null;
+    });
+    ObservedSoftDeleteRecord::restoring($model ==> {
+        $restoring->value = $model;
+        return $model->id === 12 ? false : null;
+    });
+    try {
+        $matched = await ObservedSoftDeleteRecord::query($db)
+            ->restoreOrCreate(10, shape('name' => 'Replacement'));
+        invariant(
+            $creates->value === 0 &&
+                $matched is ObservedSoftDeleteRecord &&
+                $matched->name === 'Original' &&
+                !$matched->wasRecentlyCreated &&
+                !$matched->trashed() &&
+                $restoring->value is nonnull &&
+                \spl_object_hash($restoring->value) ===
+                    \spl_object_hash($matched),
+            'Find-first restores the matched instance and keeps its existing values',
+        );
+
+        $created = await ObservedSoftDeleteRecord::query($db)
+            ->restoreOrCreate(11, shape('name' => 'Created'));
+        invariant(
+            $created is ObservedSoftDeleteRecord &&
+                $created->exists &&
+                $created->wasRecentlyCreated &&
+                $created->getAttribute(#updated_at) === $created->now &&
+                \HH\Lib\C\contains(
+                    $created->events,
+                    tuple('restored', true, false),
+                ),
+            'The creation path preserves the subclass, factory timestamps, and restore events',
+        );
+
+        $first = await ObservedSoftDeleteRecord::query($db)
+            ->createOrRestore(12, shape('name' => 'Vetoed'));
+        await $first->delete();
+        $replica = new SoftDeleteReplicaProbe($db);
+        $vetoed = await ObservedSoftDeleteRecord::query($replica)
+            ->createOrRestore(12, shape('name' => 'Ignored'));
+        invariant(
+            $replica->reads === 0 &&
+                $creates->value === 3 &&
+                $vetoed->trashed() &&
+                $vetoed->name === 'Vetoed' &&
+                $restoring->value is nonnull &&
+                \spl_object_hash($restoring->value) ===
+                    \spl_object_hash($vetoed),
+            'Create-first tries the factory, looks up a duplicate on the primary, and returns the same model after a restore veto',
+        );
+
+        await $db->transaction(async $tx ==> {
+            $matchedInTx = await ObservedSoftDeleteRecord::query($tx)
+                ->createOrRestore(10, shape('name' => 'Still original'));
+            invariant(
+                $matchedInTx->name === 'Original' &&
+                    \spl_object_hash($matchedInTx->getConnection()) ===
+                        \spl_object_hash($tx),
+                'A duplicate can be restored through its original transaction executor',
+            );
+        });
+    } finally {
+        ObservedSoftDeleteRecord::flushEventListeners();
+    }
+
+    $failure = null;
+    try {
+        await Models\SoftDeleteRecord::query($db)
+            ->createOrRestore(99, shape('name' => 'Original'));
+    } catch (\Throwable $error) {
+        $failure = $error;
+    }
+    invariant(
+        $failure is \PDOException || $failure is \AsyncMysqlQueryException,
+        'A duplicate for another primary key preserves the driver error',
     );
 }

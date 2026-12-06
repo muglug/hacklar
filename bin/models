@@ -472,11 +472,17 @@ def render(path):
     if insert:
         insert_optional = {n for n, _, null, default in fields if null or default or (generated_key and n == pk[0])}
         shape("Insert", names, insert_optional)
+        create_optional = insert_optional
         if timestamps:
             create_optional = insert_optional | {n for n in timestamp_fields if n is not None}
             if create_optional != insert_optional:
                 shape("CreateAttributes", names, create_optional)
                 create_type = f"{cls}CreateAttributes"
+        if deleted_at:
+            restore_values = [name for name in names if name not in pk]
+            shape("RestoreCreateValues", restore_values, create_optional)
+            if len(pk) > 1:
+                shape("RestoreKey", pk, [])
     if update:
         mutable = [n for n in names if n not in skip]
         shape("Update", mutable, mutable)
@@ -584,6 +590,26 @@ def render(path):
              "    $updated = $model->getUpdatedAtColumn();",
              "    if ($model->usesTimestamps() && $updated is nonnull) $columns[$updated] = $model->freshTimestampString();",
              "    return $this->withTrashed()->updateFields($columns);", "  }")
+        if insert:
+            key_type = columns[pk[0]] if len(pk) == 1 else f"{cls}RestoreKey"
+            key_expressions = ["$key"] if len(pk) == 1 else [f"$key['{key}']" for key in pk]
+            keys = ", ".join(key_expressions)
+            values_type = f"{cls}RestoreCreateValues"
+            default = " = shape()" if all(name in create_optional for name in restore_values) else ""
+            for method, find_first in (("restoreOrCreate", "true"), ("createOrRestore", "false")):
+                emit("", f"  public function {method}({key_type} $key, {values_type} $values{default}): Awaitable<{cls}> {{",
+                     f"    return $this->createAndRestore($key, $values, {find_first});", "  }")
+            emit("", f"  private function createAndRestore({key_type} $key, {values_type} $values, bool $findFirst): Awaitable<{cls}> {{",
+                 "    $this->withTrashed();",
+                 "    $attributes = $values;",
+                 *(f"    $attributes['{key}'] = {value};" for key, value in zip(pk, key_expressions)),
+                 "    $prototype = $this->getModel();",
+                 "    return Lara\\SoftDeleteCreation::run(",
+                 "      $findFirst,",
+                 f"      $write ==> ($write ? $this->useWritePdo() : clone $this)->find({keys}),",
+                 "      () ==> $prototype::create($this->db, $attributes),",
+                 "      $model ==> $model->restore(),",
+                 "    );", "  }")
     if len(pk) == 1 and columns[pk[0]] in {"int", "string"}:
         key = pk[0]
         emit("", f"  public function pageAfter(?{columns[key]} $cursor, int $size): this {{",

@@ -160,6 +160,31 @@ class GeneratorTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "soft_deletes requires"):
                 models["render"](self.snapshot)
 
+    def test_soft_delete_creation_uses_typed_keys_and_factory_defaults(self):
+        config = self.snapshot.with_suffix(".json")
+        config.write_text(json.dumps({"soft_deletes": True}))
+        self.snapshot.write_text("""
+            CREATE TABLE notes (
+              team TEXT NOT NULL, id INT NOT NULL,
+              body TEXT NOT NULL DEFAULT 'untitled', deleted_at TIMESTAMP NULL,
+              PRIMARY KEY (team, id)
+            );
+        """)
+        code = models["render"](self.snapshot)
+        indent = models["indentation"]()
+        self.assertIn(f"type NotesRestoreKey = shape(\n{indent}'team' => string,\n{indent}'id' => int,",
+                      code["types.hack"])
+        self.assertIn(f"type NotesRestoreCreateValues = shape(\n{indent}?'body' => string,", code["types.hack"])
+        self.assertIn("restoreOrCreate(NotesRestoreKey $key, NotesRestoreCreateValues $values = shape())",
+                      code["NotesQuery.hack"])
+        self.assertIn("$attributes['team'] = $key['team'];", code["NotesQuery.hack"])
+        self.assertIn("->find($key['team'], $key['id'])", code["NotesQuery.hack"])
+
+        config.write_text(json.dumps({"soft_deletes": True, "skip_insert": True}))
+        code = models["render"](self.snapshot)
+        self.assertNotIn("function restoreOrCreate", code["NotesQuery.hack"])
+        self.assertNotIn("function createOrRestore", code["NotesQuery.hack"])
+
     def test_timestamp_column_configuration(self):
         code = models["render"](self.snapshot)
         self.assertIn("const bool TIMESTAMPS = false;", code["Notes.hack"])

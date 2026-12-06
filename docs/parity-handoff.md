@@ -48,9 +48,10 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `e1f4a32`: the typed bus dispatcher handles direct callables and queueable named payloads. Both contracts resolve the same application dispatcher and reuse the existing queued job pipeline.
 - `4c32b3f`: Eloquent builder eager loading accepts nested typed labels. Shared paths reuse the same relation queries and cached instances.
 - `93ada29`: route middleware supports typed aliases and nested groups registered through the router or application configuration.
-- Queue workers emit typed startup, idle, lane pause and resume, and stop events. Stop status and reason preserve CLI shutdown behavior. Delivery metadata reflects the existing boolean queue adapters.
+- `67791a7`: queue workers emit typed startup, idle, lane pause and resume, and stop events. Stop status and reason preserve CLI shutdown behavior. Delivery metadata reflects the existing boolean queue adapters.
+- Soft-delete builders expose typed `restoreOrCreate()` and `createOrRestore()`. Duplicate-key fallback reads on the primary and runs the existing restore lifecycle on the same model instance.
 
-All seven CI jobs passed through `4c32b3f` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `93ada29` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
@@ -78,7 +79,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 ## Next work
 
-1. Implement custom model events and dispatcher integration, observer discovery, declarative local scope discovery, global scope discovery and extensions, soft-delete creation helpers, remaining casts and accessors, and bulk timestamp behavior. Extend instance loading to nested relations and eager loading to polymorphic relations. Port exact one-of-many constraints, the remaining relation objects, and paginator serialization, request binding, and remaining rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
+1. Implement custom model events and dispatcher integration, observer discovery, declarative local scope discovery, global scope discovery and extensions, savepoints around soft-delete creation attempts, remaining casts and accessors, and bulk timestamp behavior. Extend instance loading to nested relations and eager loading to polymorphic relations. Port exact one-of-many constraints, the remaining relation objects, and paginator serialization, request binding, and remaining rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and response collection helpers. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration, blocking duration acquisition and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
 3. Port the HTTP and console kernels, provider discovery and deferred providers, route-file discovery, middleware priorities and exclusions, the remaining container API, nested and singleton resource routing, validation and FormRequest, and guard and provider contracts.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
@@ -91,7 +92,7 @@ make check-format test-models
 make check-hh HH_BIN=../hhvm/hphp/hack/src/target/release/hh
 ```
 
-`test-models` includes 14 generator tests and 14 audit regression tests. Native Hack runs 19 shared plus three native-only negative fixtures. Hakana analysis and its negative fixtures are paused because the pinned analyzer overflows its stack on a recursive case type. Run `make check-hakana HAKANA_ANALYSIS=1` with a fixed binary, then restore the default and update the checker revision pinned in `.github/workflows/verify.yml`.
+`test-models` includes 15 generator tests and 14 audit regression tests. Native Hack runs 21 shared plus three native-only negative fixtures. Hakana analysis and its negative fixtures are paused because the pinned analyzer overflows its stack on a recursive case type. Run `make check-hakana HAKANA_ANALYSIS=1` with a fixed binary, then restore the default and update the checker revision pinned in `.github/workflows/verify.yml`.
 
 HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven jobs: SQLite/CLI, MySQL, HTTP, Redis, native Hack, Hakana and WebSocket gateways. The local Lima runtime is described in sibling `../hhvm`; its launcher is `/Users/matthewbrown/.local/share/hhvm-arm-bench/lima/bin/limactl`, VM `hhvm-arm-bench`. The VM is reachable in the desktop session. Its cached HHVM image has a different revision, so use Actions for pinned runtime validation.
 
