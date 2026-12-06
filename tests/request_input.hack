@@ -1,7 +1,7 @@
 namespace Lara\Test;
 
 use namespace HH\Lib\C;
-use type Illuminate\Http\Request;
+use type Illuminate\Http\{Request, UploadedFile};
 
 function request_form_mutation(): void {
     $request = new Request(
@@ -163,10 +163,52 @@ function request_json_mutation(): void {
     );
 }
 
+function request_input_collection(): void {
+    $noFile = dict['empty' => dict['error' => \UPLOAD_ERR_NO_FILE]];
+    $request = new Request(
+        'POST',
+        '/',
+        '',
+        dict[],
+        dict[],
+        dict['count' => 4, 'page' => 2],
+        '',
+        dict[
+            'count' => 0,
+            'rows' => vec[dict['name' => null]],
+            'a.b' => 'literal',
+        ],
+        '',
+        'http',
+        $noFile,
+    );
+    invariant(
+        $request->all() === $request->input() &&
+            $request->all(vec[]) === $request->input() &&
+            $request->keys() === vec['count', 'rows', 'a.b', 'page', 'empty'] &&
+            !$request->hasFile('empty') &&
+            $request->allFiles() === dict[] &&
+            UploadedFile::collect($noFile, 'empty') === dict[],
+        'Input collection retains values and skips an unselected file',
+    );
+    invariant(
+        $request->all('rows.0.name', 'a.b', 'count', 'missing') ===
+            dict[
+                'rows' => dict[0 => dict['name' => null]],
+                'a' => dict['b' => 'literal'],
+                'count' => 0,
+                'missing' => null,
+            ] &&
+            $request->all(vec['page']) === dict['page' => 2],
+        'All selects exact or dotted paths and includes absent keys as null',
+    );
+}
+
 <<__EntryPoint>>
 function test_request_input(): void {
     request_form_mutation();
     request_query_mutation();
     request_json_mutation();
+    request_input_collection();
     echo "Request input mutation passed\n";
 }

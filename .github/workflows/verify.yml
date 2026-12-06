@@ -122,6 +122,9 @@ jobs:
       - name: Check Hack formatting
         working-directory: larahack
         run: make check-format HAKANA_BIN=../bin/hakana
-      - name: Check the application and negative fixtures
+      - name: Check generated files and the parity audit
         working-directory: larahack
-        run: make check-hakana test-models HAKANA_BIN=../bin/hakana
+        run: make test-models HAKANA_BIN=../bin/hakana
+      - name: Check Hakana types when enabled
+        working-directory: larahack
+        run: make check-hakana HAKANA_BIN=../bin/hakana

@@ -43,7 +43,8 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `8fd7c0f`: requests expose case-insensitive header lookup, case-sensitive cookie lookup, and the pinned PHP bearer extraction behavior through the typed input concern.
 - `b7f36b7`: `queue:work` uses `Illuminate\Queue\Worker` and typed worker options. The existing transports and workflow operations provide per-lane job callbacks.
 - `1aa655c`: Eloquent builders apply typed local callbacks through `callScope()` and `scopes()`, grouping the newly added predicates and preserving the original builder and its other settings.
-- The example selects session drivers through `SessionManager`. It caches typed handlers and opens a fresh request store. Custom factories can register more drivers.
+- `de4b9da`: the example selects session drivers through `SessionManager`. It caches typed handlers and opens a fresh request store. Custom factories can register more drivers.
+- Request input collection merges multipart files into blank fields and offers dotted selection. Uploads use a recursive Hack case type. Hakana analysis is paused while the checker gains support.
 
 All seven CI jobs passed through `1aa655c`. Check the latest commit’s Actions run when resuming.
 
@@ -53,7 +54,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 135 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 247 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,626 unresolved structural findings**. The latest map covers the typed session manager.
+- `laravel-parity-baseline.json` records **9,641 unresolved structural findings**. The latest checkpoint covers multipart request input collection.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -82,11 +83,11 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 ## Checks and runtime
 
 ```sh
-make check-format check-hakana test-models
+make check-format test-models
 make check-hh HH_BIN=../hhvm/hphp/hack/src/target/release/hh
 ```
 
-`test-models` includes 14 generator tests and 14 audit regression tests. Native Hack runs 18 shared plus three native-only negative fixtures. Hakana runs the shared fixtures. The checker revision is pinned in `.github/workflows/verify.yml`.
+`test-models` includes 14 generator tests and 14 audit regression tests. Native Hack runs 18 shared plus three native-only negative fixtures. Hakana analysis and its negative fixtures are paused because the pinned analyzer overflows its stack on a recursive case type. Run `make check-hakana HAKANA_ANALYSIS=1` with a fixed binary, then restore the default and update the checker revision pinned in `.github/workflows/verify.yml`.
 
 HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven jobs: SQLite/CLI, MySQL, HTTP, Redis, native Hack, Hakana and WebSocket gateways. The local Lima runtime is described in sibling `../hhvm`; its launcher is `/Users/matthewbrown/.local/share/hhvm-arm-bench/lima/bin/limactl`, VM `hhvm-arm-bench`. The VM is reachable in the desktop session. Its cached HHVM image has a different revision, so use Actions for pinned runtime validation.
 

@@ -1,0 +1,48 @@
+namespace Lara\Test;
+
+use namespace HH\Lib\C;
+use type Illuminate\Http\{Request, Response, UploadedFile};
+
+<<__EntryPoint>>
+function test_request_multipart(): void {
+    $request = Request::capture();
+    $blank = $request->file('rows.blank') as nonnull;
+    $kept = $request->file('rows.kept') as nonnull;
+    $list = $request->file('list.0') as nonnull;
+    invariant(
+        $blank->name === 'blank.txt' &&
+            $kept->name === 'kept.txt' &&
+            $list->name === 'list.txt' &&
+            $request->hasFile('rows') &&
+            $request->hasFile('rows.blank') &&
+            !$request->hasFile('rows.missing') &&
+            $request->keys() === vec['rows', 'page', 'rows', 'list'],
+        'Multipart fields keep their paths and identify uploaded files',
+    );
+    $inputs = $request->all();
+    $rows = ($inputs['rows'] ?? null) as dict<_, _>;
+    $file = ($rows['blank'] ?? null) as UploadedFile;
+    $formRows = ($request->input()['rows'] ?? null) as dict<_, _>;
+    invariant(
+        \spl_object_hash($file) === \spl_object_hash($blank) &&
+            ($rows['kept'] ?? null) === 'typed value' &&
+            ($inputs['page'] ?? null) === '2' &&
+            ($formRows['blank'] ?? null) === '  ',
+        'Files fill blank input and preserve nonempty input and the raw form bag',
+    );
+    $files = $request->allFiles();
+    $fileRows = ($files['rows'] ?? null) as dict<_, _>;
+    $request->mergeIfMissing(dict['list.0' => 'do not replace the upload']);
+    $selected = $request->all(vec['rows.kept', 'list.0', 'missing']);
+    $selectedList = ($selected['list'] ?? null) as dict<_, _>;
+    invariant(
+        (($fileRows['kept'] ?? null) as UploadedFile)->name === 'kept.txt' &&
+            (($selectedList[0] ?? null) as UploadedFile)->name === 'list.txt' &&
+            !C\contains_key($request->input(), 'list') &&
+            ($selected['rows'] ?? null) === dict['kept' => 'typed value'] &&
+            C\contains_key($selected, 'missing') &&
+            $selected['missing'] is null,
+        'All files retains kept uploads and input selection preserves nested paths',
+    );
+    Response::json(dict['ok' => true])->send();
+}

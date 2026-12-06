@@ -30,11 +30,12 @@ final class Request {
         public dict<arraykey, mixed> $form = dict[],
         public string $rawQuery = '',
         public string $scheme = 'http',
-        private dict<arraykey, mixed> $uploads = dict[],
+        dict<arraykey, mixed> $uploads = dict[],
         private ?IO\ReadHandle $rawBody = null,
     ) {
         $this->headers = $headers;
         $this->cookies = $cookies;
+        $this->uploads = $uploads;
         $this->deferred =
             new \Illuminate\Support\Defer\DeferredCallbackCollection();
         $this->context = new \Illuminate\Log\Context\Repository();
@@ -179,15 +180,6 @@ final class Request {
         return $best;
     }
 
-    public function files(
-        string $field,
-    ): dict<string, \Illuminate\Http\UploadedFile> {
-        return \Illuminate\Http\UploadedFile::collect($this->uploads, $field);
-    }
-    public function file(string $path): ?\Illuminate\Http\UploadedFile {
-        $base = Str\split($path, '.', 2)[0];
-        return $this->files($base)[$path] ?? null;
-    }
     public function isForm(): bool {
         $type = Str\lowercase(
             Str\trim(Str\split($this->header('content-type') ?? '', ';', 2)[0]),
@@ -215,11 +207,14 @@ final class Request {
     }
 
     public function mergeIfMissing(dict<arraykey, mixed> $input): this {
-        $current = $this->input();
+        if (C\is_empty($input)) return $this;
+        $current = $this->all();
+        $missing = new \stdClass();
         return $this->merge(
             Dict\filter_keys(
                 $input,
-                $key ==> !self::hasInputPath($current, $key),
+                $key ==>
+                    self::readInputPath($current, $key, $missing) === $missing,
             ),
         );
     }
@@ -243,53 +238,6 @@ final class Request {
 
     private function usesQueryInput(): bool {
         return C\contains(keyset['GET', 'HEAD'], Str\uppercase($this->method));
-    }
-
-    private static function inputPathKey(
-        KeyedContainer<arraykey, mixed> $input,
-        string $segment,
-    ): arraykey {
-        if (C\contains_key($input, $segment)) return $segment;
-        $index = (int)$segment;
-        return (string)$index === $segment ? $index : $segment;
-    }
-
-    private static function hasInputPath(
-        dict<arraykey, mixed> $input,
-        arraykey $key,
-    ): bool {
-        if (C\contains_key($input, $key)) return true;
-        if ($key is int) return false;
-        $value = $input;
-        foreach (Str\split($key, '.') as $segment) {
-            if (!($value is dict<_, _> || $value is vec<_>)) return false;
-            $index = self::inputPathKey($value, $segment);
-            if (!C\contains_key($value, $index)) return false;
-            $value = \HH\idx($value, $index);
-        }
-        return true;
-    }
-
-    private static function writeInputPath(
-        inout dict<arraykey, mixed> $input,
-        string $path,
-        mixed $value,
-    ): void {
-        $parts = Str\split($path, '.', 2);
-        $key = self::inputPathKey($input, $parts[0]);
-        $tail = $parts[1] ?? null;
-        if ($tail is null) {
-            $input[$key] = $value;
-            return;
-        }
-        $current = $input[$key] ?? null;
-        $child = $current is dict<_, _> || $current is vec<_>
-            ? dict($current)
-            : dict[];
-        self::writeInputPath(inout $child, $tail, $value);
-        $input[$key] = $current is vec<_> && \HH\is_list_like($child)
-            ? vec($child)
-            : $child;
     }
 
     public function isJson(): bool {

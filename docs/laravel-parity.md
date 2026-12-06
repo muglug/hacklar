@@ -58,6 +58,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - Typed resource routes expose action selection, naming, parameters, and middleware. PUT and PATCH share a named update route.
 - Gate and FormRequest honor typed authorization responses and carry denial messages, reason codes, and statuses. The existing typed Gate continues to resolve one policy callback per instance.
 - Request headers and cookies expose typed lookup and presence methods. Header names are case-insensitive. Bearer token extraction follows the pinned PHP request API.
+- `Request::all()` includes multipart uploads while retaining nonempty input at the same paths. `allFiles()` returns a recursive case type with typed file leaves and nested lists or dictionaries.
 - `queue:work` uses `Illuminate\Queue\Worker` with typed `WorkerOptions`. The worker processes ordered lanes through asynchronous job callbacks and supports concurrency, job and time limits, pause, restart, and maintenance. Worker events, resource limits, and exit reasons remain open.
 - Eloquent local scopes run typed callbacks on the current concrete builder and group the filters added by each callback. Callbacks can capture arguments and retain fluent ordering and eager loading.
 
@@ -92,4 +93,4 @@ This is an initial migration, not a completed PHP-compatible framework.
 
 CI runs seven jobs covering HHVM SQLite/CLI, MySQL, HTTP, Redis, native Hack types, Hakana, and WebSocket gateways. Model regressions cover object identity, clone isolation, readonly inspection, public fields, encrypted attributes, lifecycle, partial writes, and primary reload after database triggers. Runtime checks use the pinned HHVM v6 container.
 
-Local `make check-format check-hakana test-models` and `make check-hh` pass. The native checker verifies 17 shared and three native-specific negative fixtures. Hakana verifies the shared fixtures. Generator checks include generated-file drift and 14 generator tests. The audit has 14 regression tests.
+Local `make check-format test-models` and `make check-hh` pass. The native checker verifies 18 shared and three native-specific negative fixtures. Hakana analysis is paused pending recursive case type support. Generator checks include generated-file drift and 14 generator tests. The audit has 14 regression tests.

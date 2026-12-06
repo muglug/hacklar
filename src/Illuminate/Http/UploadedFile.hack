@@ -1,6 +1,13 @@
+<<file: __EnableUnstableFeatures('recursive_case_types')>>
+
 namespace Illuminate\Http;
 
 use namespace HH\Lib\{C, Dict, File, SecureRandom, Str};
+
+case type UploadedFileTree = UploadedFile
+    | dict<arraykey, UploadedFileTree>
+    | vec<UploadedFileTree>;
+
 final class UploadedFile {
     private function __construct(
         private string $path,
@@ -14,21 +21,40 @@ final class UploadedFile {
         dict<arraykey, mixed> $files,
         string $field,
     ): dict<string, \Illuminate\Http\UploadedFile> {
-        $data = $files[$field] ?? null;
-        if (!($data is dict<_, _>)) return dict[];
+        return self::flatten($field, self::convert($files[$field] ?? null));
+    }
+
+    public static function convert(mixed $data): ?UploadedFileTree {
+        if (!($data is dict<_, _>)) return null;
         return self::walk(
-            $field,
             $data['name'] ?? null,
             $data['tmp_name'] ?? null,
             $data['error'] ?? null,
         );
     }
-    private static function walk(
+
+    public static function flatten(
         string $field,
+        ?UploadedFileTree $file,
+    ): dict<string, UploadedFile> {
+        if ($file is UploadedFile) return dict[$field => $file];
+        $out = dict[];
+        if ($file is dict<_, _> || $file is vec<_>) {
+            foreach ($file as $key => $child) {
+                $out = Dict\merge(
+                    $out,
+                    self::flatten($field.'.'.(string)$key, $child),
+                );
+            }
+        }
+        return $out;
+    }
+
+    private static function walk(
         mixed $names,
         mixed $paths,
         mixed $errors,
-    ): dict<string, \Illuminate\Http\UploadedFile> {
+    ): ?UploadedFileTree {
         if ($errors is dict<_, _> || $errors is vec<_>) {
             $names = $names is vec<_> || $names is dict<_, _>
                 ? dict($names)
@@ -37,16 +63,18 @@ final class UploadedFile {
                 ? dict($paths)
                 : dict[];
             $out = dict[];
-            foreach ($errors as $key => $value)
-                $out = Dict\merge($out, self::walk(
-                    $field.'.'.(string)$key,
+            foreach ($errors as $key => $value) {
+                $file = self::walk(
                     $names[$key] ?? null,
                     $paths[$key] ?? null,
                     $value,
-                ));
-            return $out;
+                );
+                if ($file is nonnull) $out[$key] = $file;
+            }
+            return
+                $errors is vec<_> && \HH\is_list_like($out) ? vec($out) : $out;
         }
-        if ($errors === \UPLOAD_ERR_NO_FILE) return dict[];
+        if ($errors === \UPLOAD_ERR_NO_FILE) return null;
         if (
             $errors === \UPLOAD_ERR_INI_SIZE ||
             $errors === \UPLOAD_ERR_FORM_SIZE
@@ -61,9 +89,7 @@ final class UploadedFile {
         $size = \filesize($paths);
         invariant($size is int && $size >= 0, 'Cannot read file size');
         $name = C\lastx(Str\split(Str\replace($names, "\\", '/'), '/'));
-        return dict[
-            $field => new \Illuminate\Http\UploadedFile($paths, $name, $size),
-        ];
+        return new UploadedFile($paths, $name, $size);
     }
 
     public function getMimeType(): string {

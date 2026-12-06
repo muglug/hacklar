@@ -27,6 +27,44 @@ hhvm = shutil.which(os.environ.get("HHVM_BIN", "hhvm"))
 if not hhvm:
     raise SystemExit("Set HHVM_BIN to the HHVM executable")
 repo_flags = ["-vRepo.Authoritative=true", f"-vRepo.Path={root / 'build/hhvm.hhbc'}", f"-vServer.SourceRoot={root}"]
+
+def exercise_multipart_input():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    command = [hhvm, "-m", "server", *repo_flags, "-vServer.Type=proxygen",
+               "-vServer.IP=127.0.0.1", f"-vServer.Port={port}",
+               "-vAdminServer.Port=0", "-vServer.ThreadCount=2",
+               "-vServer.GlobalDocument=/tests/request_multipart.hack"]
+    boundary = "larahack-multipart-input"
+    parts = []
+    for name, value in [("rows[blank]", "  "), ("rows[kept]", "typed value")]:
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n')
+    for name, filename in [("rows[blank]", "blank.txt"), ("rows[kept]", "kept.txt"), ("list[]", "list.txt")]:
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\n\r\ncontent\r\n')
+    parts.append(f"--{boundary}--\r\n")
+    request = Request(f"http://127.0.0.1:{port}/?page=2", data="".join(parts).encode(),
+                      headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    with tempfile.TemporaryFile(mode="w+") as log:
+        server = subprocess.Popen(command, cwd=root, stdout=log, stderr=log)
+        try:
+            deadline = time.monotonic() + 10
+            while True:
+                try:
+                    with urlopen(request, timeout=3) as response:
+                        assert json.load(response) == {"ok": True}
+                    return
+                except URLError as error:
+                    if isinstance(error, HTTPError) or server.poll() is not None or time.monotonic() >= deadline:
+                        log.seek(0)
+                        raise AssertionError(log.read()) from error
+                    time.sleep(0.05)
+        finally:
+            server.terminate()
+            server.wait(timeout=10)
+
+exercise_multipart_input()
+
 with tempfile.TemporaryDirectory() as directory:
     env = dict(os.environ, DB_CONNECTION="sqlite", DB_DATABASE=directory + "/app.sqlite")
     env["EXAMPLE_PASSWORD_HASH"] = "$2y$04$aMyXIlpYcHDg5hNza2e8duK7jkWKHWiJ7vOovLFLT2/gfo.nYERCO"
