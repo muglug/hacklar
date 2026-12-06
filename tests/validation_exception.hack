@@ -64,7 +64,7 @@ function validation_response_application(
     $startSession = (Request $request, MiddlewareNext $next) ==>
         $session->handle($request, $next);
     $errors = (new Handler())->dontFlash('profile.secret')
-        ->dontFlash(vec['one_time_code', 'rows.0.secret', 'numeric_keys', 8]);
+        ->dontFlash(vec['one_time_code', 'rows.0.secret', 'numeric_keys', '8']);
     $errors->renderUsing((Request $_request, \Throwable $error): ?Response ==> {
         if ($error is ValidationException) $renders->value++;
         return null;
@@ -143,6 +143,8 @@ async function validation_redirect_round_trip(
             'rows' => vec[dict['secret' => 'omit-row', 'keep' => 'retained']],
             'numeric_keys' => true,
             '07' => 'string key',
+            '8' => 'omit-literal',
+            '08' => 'retain-string',
         ],
         dict['Accept' => 'text/html'],
     );
@@ -179,6 +181,7 @@ async function validation_redirect_round_trip(
                     'profile' => dict['keep' => 'retained'],
                     'rows' => vec[dict['keep' => 'retained']],
                     '07' => 'string key',
+                    '08' => 'retain-string',
                     '7' => 'integer key',
                     'from_query' => 'retained',
                 ],

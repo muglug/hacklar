@@ -2,6 +2,7 @@ namespace Illuminate\Http;
 
 use namespace HH\Lib\{C, Dict, IO, Str};
 use type \Illuminate\Routing\Route;
+use type \Illuminate\Support\Traits\DataKeys;
 final class Request {
     use Concerns\InteractsWithInput;
     use Concerns\InteractsWithContentTypes;
@@ -150,16 +151,33 @@ final class Request {
             : $default;
     }
 
-    public function flashExcept(vec<arraykey> $keys): void {
-        $session = $this->session;
-        invariant($session is nonnull, 'Flashing input requires a session');
+    public function flash(): void {
+        $this->flashInput($this->input());
+    }
+
+    public function flashOnly(DataKeys $keys, arraykey ...$more): void {
+        $this->flashInput(self::onlyInputPaths($this->input(), $keys, $more));
+    }
+
+    public function flashExcept(DataKeys $keys, arraykey ...$more): void {
         $input = $this->input();
-        foreach ($keys as $key) {
+        foreach (self::keyList($keys, $more) as $key) {
+            // After removing the literal key, also remove its nested or numeric alias.
             unset($input[$key]);
-            if ($key is string && Str\contains($key, '.')) {
+            if ($key is string) {
                 self::removeInputPath(inout $input, $key);
             }
         }
+        $this->flashInput($input);
+    }
+
+    public function flush(): void {
+        $this->flashInput(dict[]);
+    }
+
+    private function flashInput(dict<arraykey, mixed> $input): void {
+        $session = $this->session;
+        invariant($session is nonnull, 'Flashing input requires a session');
         $session->flashInput(self::withoutUploadedFiles($input));
     }
 

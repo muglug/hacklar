@@ -362,6 +362,85 @@ async function session_flash_contract(
     );
 }
 
+async function request_flash_contract(
+    Lara\SessionStore $store,
+): Awaitable<void> {
+    $request = new \Illuminate\Http\Request('POST', '/');
+    $request->query = dict['name' => 'query', 'page' => 2];
+    $request->form = dict[
+        'name' => null,
+        'rows' =>
+            vec[dict['name' => 'first'], dict['name' => null, 'other' => 2]],
+        4 => 'integer key',
+        '08' => 'string key',
+    ];
+    $session = await \Illuminate\Session\Store::open($store, 60, $request);
+    $request->session = $session;
+    $session->put('cart', 'keep');
+    $request->flash();
+    invariant(
+        $request->old() === $request->input() &&
+            $request->old('name', 'fallback') is null &&
+            $request->old('page') === 2,
+        'Flashing input preserves body precedence, explicit nulls and query fields',
+    );
+
+    $request->flashExcept('page', '4');
+    invariant(
+        $request->old('page') is null &&
+            $request->old('4') is null &&
+            $request->old('08') === 'string key',
+        'Variadic exclusion resolves numeric aliases and keeps other keys',
+    );
+
+    $request->flashOnly('name', 'rows.1.name', 4, '08', 'absent');
+    $response = new \Illuminate\Http\Response(200, '');
+    await $session->save($response);
+
+    $next = session_request($response);
+    $nextSession = await \Illuminate\Session\Store::open($store, 60, $next);
+    $next->session = $nextSession;
+    invariant(
+        $next->old() ===
+            dict[
+                'name' => null,
+                'rows' => dict[1 => dict['name' => null]],
+                4 => 'integer key',
+                '08' => 'string key',
+            ] &&
+            $next->old('rows.1.name', 'fallback') is null &&
+            $next->old('absent', 'fallback') === 'fallback',
+        'Selecting old input persists only present fields and preserves indexes',
+    );
+    await $nextSession->save(new \Illuminate\Http\Response(200, ''));
+
+    $after = session_request($response);
+    $afterSession = await \Illuminate\Session\Store::open($store, 60, $after);
+    $after->session = $afterSession;
+    invariant($after->old() === dict[], 'Old input expires after one request');
+    $after->query = dict['new' => 'value'];
+    $after->flash();
+    $afterSession->flash('notice', 'keep');
+    $after->flush();
+    invariant(
+        $after->old() === dict[] &&
+            $afterSession->get('notice') === 'keep' &&
+            $afterSession->get('cart') === 'keep',
+        'Flushing old input keeps other flashed and persistent data',
+    );
+    await $afterSession->save(new \Illuminate\Http\Response(200, ''));
+
+    $last = session_request($response);
+    $lastSession = await \Illuminate\Session\Store::open($store, 60, $last);
+    $last->session = $lastSession;
+    invariant(
+        $last->old('new', 'fallback') === 'fallback' &&
+            $lastSession->get('notice') === 'keep' &&
+            $lastSession->get('cart') === 'keep',
+        'The next request sees the flushed input and retains unrelated session data',
+    );
+}
+
 async function csrf_contract(Lara\SessionStore $store): Awaitable<void> {
     $sessions = new \Illuminate\Session\Middleware\StartSession($store, 60);
     $csrf = new \Illuminate\Foundation\Http\Middleware\PreventRequestForgery(
@@ -976,6 +1055,7 @@ async function session_tests(): Awaitable<void> {
         await sessions_contract($store);
         await session_data_contract($store);
         await session_flash_contract($store);
+        await request_flash_contract($store);
         await csrf_contract($store);
         await session_manager_application($db);
     } finally {

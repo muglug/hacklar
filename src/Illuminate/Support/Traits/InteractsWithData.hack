@@ -259,7 +259,14 @@ trait InteractsWithData {
         DataKeys $keys,
         arraykey ...$more
     ): dict<arraykey, mixed> {
-        $input = $this->all();
+        return self::onlyInputPaths($this->all(), $keys, $more);
+    }
+
+    private static function onlyInputPaths(
+        dict<arraykey, mixed> $input,
+        DataKeys $keys,
+        vec<arraykey> $more,
+    ): dict<arraykey, mixed> {
         $missing = new \stdClass();
         $selected = dict[];
         foreach (self::keyList($keys, $more) as $path) {

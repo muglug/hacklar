@@ -88,7 +88,14 @@ async function test_request_multipart(): Awaitable<void> {
     $session = await Store::open($store, 60, $request);
     $request->session = $session;
     $request->merge(dict['embedded' => vec[$list, 'retained']]);
-    $request->flashExcept(vec[]);
+    $request->flash();
+    invariant(
+        $request->old('page') === '2' &&
+            $request->old('list.0', 'fallback') === 'fallback' &&
+            $request->old('embedded') === dict[1 => 'retained'],
+        'Flashing raw input includes query values and drops uploaded files',
+    );
+    $request->flashOnly(vec['rows.kept', 'rows.blank', 'list.0', 'embedded']);
     $saved = new Response(200, '');
     await $session->save($saved);
     $cookie = \HH\Lib\Str\split(
@@ -103,8 +110,9 @@ async function test_request_multipart(): Awaitable<void> {
         $reloaded->old('rows.kept') === 'typed value' &&
             $reloaded->old('rows.blank') === '  ' &&
             $reloaded->old('list.0', 'fallback') === 'fallback' &&
-            $reloaded->old('embedded') === dict[1 => 'retained'],
-        'Old-input persistence drops native and embedded uploaded files without renumbering',
+            $reloaded->old('embedded') === dict[1 => 'retained'] &&
+            $reloaded->old('page') is null,
+        'Selected old input persists without uploading, renumbering, or retaining extra fields',
     );
     Response::json(dict['ok' => true])->send();
 }

@@ -101,10 +101,11 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - Requests, `Fluent`, and `ValidatedInput` expose `array()` and `collect()` as native Hack dict projections. A vector of keys uses the existing nested `only()` selection. Individual paths and unkeyed calls use the source's data accessor.
 - Builder `touch()` writes the model's update timestamp to scoped rows, returning null when automatic timestamps are unavailable or an affected-row count when a write runs. An explicit writable string label selects a single timestamp column even during timestamp suppression.
 - Configured browser validation redirects flash old input through the session. It preserves raw input precedence and indexes, excludes uploads and password fields, and supports additional dotted exclusions through `dontFlash()`. `Request::old()` reads it on the next request.
+- `Request` exposes `flash()`, `flashOnly()`, `flashExcept()`, and `flush()`. Explicit selection uses raw input, preserves nulls and indexes, and removes uploads. Clearing old input preserves other session values. Numeric exclusion paths cover both the string key and its integer alias.
 - Requests, `Fluent`, and `ValidatedInput` expose `date()` with a typed optional format and timezone. It uses native immutable dates, returns null for blank or missing data, and reports parse failures with `InvalidArgumentException`.
 - Attached models can call `touchQuietly()` to apply their clock and refresh the row through the existing whole-row save. Model events stay suppressed for the operation, and database failures propagate.
 
-All seven CI jobs passed on `224d8fe` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
+All seven CI jobs passed on `a6f51eb` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
 
 ## Source audit
 
@@ -112,7 +113,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 172 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 283 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **10,547 unresolved structural findings**. This includes the inherited PHP collection surface of `SortedMiddleware`, the remaining one-of-many helpers and the PHP traits used by `Fluent` and `ValidatedInput`.
+- `laravel-parity-baseline.json` records **10,549 unresolved structural findings**. This includes the inherited PHP collection surface of `SortedMiddleware`, the remaining one-of-many helpers and the PHP traits used by `Fluent` and `ValidatedInput`.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - Grouped imports resolve aliases in inheritance, trait origins and signatures. Fully qualified references and quoted shape keys retain their meaning when an import uses the same name.

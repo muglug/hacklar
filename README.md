@@ -186,7 +186,7 @@ Form requests support JSON and URL-encoded or multipart form fields through `Req
 
 Set a form request's `$redirect` and `$errorBag` for browser error feedback. The handler redirects and flashes the named errors through the active session middleware. JSON validation failures default to HTTP 422. `ValidationException::withMessages()` builds a failure from field messages and accepts a custom status.
 
-Use `Request::old()` on the next request to refill a form after a validation redirect. The exception handler excludes password fields and uploads from old input. Use `dontFlash()` to exclude additional field paths.
+Use `Request::old()` on the next request to refill a form after a validation redirect. The exception handler excludes password fields and uploads from old input. Use `dontFlash()` to exclude additional field paths. Application code can also explicitly store raw input with `flash()`, `flashOnly()`, or `flashExcept()`, and clear it with `flush()`.
 
 Requests, `Fluent`, and `ValidatedInput` expose `boolean()`, `integer()`, `float()` and `clamp()` for dotted input paths. The scalar accessors accept typed defaults. Pass `true` as the third argument for strict validation. `clamp()` applies its bounds to the numeric input or fallback. `array()` and `collect()` return native Hack dicts for the input, a dotted path, or a vector of field paths.
 
