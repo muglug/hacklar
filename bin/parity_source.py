@@ -15,6 +15,9 @@ class Token:
 
 
 PATTERN = re.compile(r'''(?P<space>\s+)|(?P<doc>/\*\*.*?\*/)|(?P<comment>/\*.*?\*/|//[^\n]*)|(?P<string>'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")|(?P<word>\$?[A-Za-z_\\][A-Za-z_0-9\\]*)|(?P<symbol>\.\.\.|::|=>|->|.)''', re.S)
+TYPE_REFERENCE = re.compile(
+    r'''(?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")|\\?[A-Za-z_][A-Za-z_0-9\\]*'''
+)
 
 
 def tokenize(source, language="hack"):
@@ -115,10 +118,38 @@ def resolve(name, namespace, aliases):
 
 def resolve_type(value, aliases):
     def replace(match):
-        name = match.group().lstrip("\\")
-        first, *tail = name.split("\\")
-        return "\\".join([aliases[first], *tail]) if first in aliases else match.group()
-    return re.sub(r"\\?[A-Za-z_][A-Za-z_0-9\\]*", replace, value)
+        name = match.group()
+        if name.startswith(("'", '"')):
+            return name
+        first, *tail = name.lstrip("\\").split("\\")
+        alias = aliases.get(first)
+        if alias is None or (name.startswith("\\") and alias != first):
+            return name
+        return "\\".join([alias, *tail])
+    return TYPE_REFERENCE.sub(replace, value)
+
+
+def import_aliases(parts):
+    if not parts or parts[0].text in {"function", "const"}:
+        return {}
+    if parts[0].text in {"namespace", "type"}:
+        parts = parts[1:]
+
+    aliases = {}
+    for imported in split(parts):
+        group = next((i for i, token in enumerate(imported) if token.text == "{"), None)
+        if group is None:
+            prefix, entries = "", [imported]
+        else:
+            prefix = compact(imported[:group])
+            entries = split(imported[group + 1:matching(imported, group)])
+        for entry in entries:
+            if entry[0].text in {"function", "const"}:
+                continue
+            name = (prefix + entry[0].text).lstrip("\\")
+            alias = entry[-1].text if any(t.text == "as" for t in entry) else name.split("\\")[-1]
+            aliases[alias] = name
+    return aliases
 
 
 def documented_methods(doc, origin, path, line):
@@ -146,14 +177,7 @@ def parse(source, path, language="hack"):
             index += 2
         elif text == "use":
             end = next(i for i in range(index, len(tokens)) if tokens[i].text == ";")
-            parts = tokens[index + 1:end]
-            if parts and parts[0].text not in {"function", "const"}:
-                if parts[0].text in {"namespace", "type"}:
-                    parts = parts[1:]
-                for imported in split(parts):
-                    name = imported[0].text.lstrip("\\")
-                    alias = imported[-1].text if any(t.text == "as" for t in imported) else name.split("\\")[-1]
-                    aliases[alias] = name
+            aliases.update(import_aliases(tokens[index + 1:end]))
             index = end
         elif text in {"class", "trait", "interface"} and (index == 0 or tokens[index - 1].text != "::"):
             name = tokens[index + 1].text

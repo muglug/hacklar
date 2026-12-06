@@ -67,6 +67,43 @@ class SourceTest(unittest.TestCase):
         self.assertEqual(method["parameters"][2]["default"], "true")
         self.assertEqual(method["return_type"], "Awaitable<dict<string,T>>")
 
+    def test_grouped_hack_imports_resolve_types_and_trait_origins(self):
+        shared = parse(r"""namespace Shared;
+            interface Contract {}
+            trait Behavior { public function inherited(): void {} }
+        """, "shared.hack")
+        consumer = parse(r"""namespace App;
+            use type \Shared\{Contract, Behavior as Source};
+            use namespace Tools\{Metadata};
+            class Consumer implements Contract {
+                use Source;
+                public function apply(
+                    shape('Contract' => Contract) $input,
+                    \Contract $external,
+                ): Metadata\Payload {}
+            }
+        """, "consumer.hack")
+        methods, missing = effective_methods(r"App\Consumer", shared | consumer)
+        self.assertEqual(missing, [])
+        self.assertEqual(methods["inherited"]["origin"], r"Shared\Behavior")
+        self.assertEqual(methods["inherited"]["path"], "shared.hack")
+        self.assertEqual(methods["apply"]["parameters"][0]["type"], r"shape('Contract'=>Shared\Contract)")
+        self.assertEqual(methods["apply"]["parameters"][1]["type"], r"\Contract")
+        self.assertEqual(methods["apply"]["return_type"], r"Tools\Metadata\Payload")
+
+    @unittest.skipUnless(shutil.which("php"), "PHP is only required to refresh upstream snapshots")
+    def test_grouped_php_imports_preserve_type_names_only(self):
+        symbols = parse(r"""<?php
+            namespace App;
+            use Shared\{Type as Input, Result, function helper, const VALUE};
+            class Consumer {
+                public function apply(Input $input, helper $callback, VALUE $fallback): Result {}
+            }
+        """, "consumer.php", "php")
+        method = symbols[r"App\Consumer"]["methods"]["apply"]
+        self.assertEqual([p["type"] for p in method["parameters"]], [r"Shared\Type", "helper", "VALUE"])
+        self.assertEqual(method["return_type"], r"Shared\Result")
+
     def test_documented_macro_methods_are_not_lost(self):
         symbols = parse("""namespace Test;
           /** @method array validate(array $rules, ...$params) */

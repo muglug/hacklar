@@ -5568,7 +5568,7 @@
               "default": null,
               "variadic": false,
               "by_reference": false,
-              "doc_type": "Pusher\\Pusher\\Pusher"
+              "doc_type": "\\Pusher\\Pusher"
             },
             {
               "name": "allowJsonp",
@@ -5746,7 +5746,7 @@
           "required": 0,
           "variadic": false,
           "return_type": "",
-          "doc_return": "Pusher\\Pusher\\Pusher",
+          "doc_return": "\\Pusher\\Pusher",
           "signature": "function getPusher()"
         },
         "setPusher": {
@@ -5763,7 +5763,7 @@
               "default": null,
               "variadic": false,
               "by_reference": false,
-              "doc_type": "Pusher\\Pusher\\Pusher"
+              "doc_type": "\\Pusher\\Pusher"
             }
           ],
           "required": 1,
@@ -76890,7 +76890,7 @@
               "default": null,
               "variadic": false,
               "by_reference": false,
-              "doc_type": "DateTimeInterface|Illuminate\\Support\\Carbon\\CarbonInterval|float|int"
+              "doc_type": "DateTimeInterface|\\Carbon\\CarbonInterval|float|int"
             },
             {
               "name": "handler",
@@ -79890,7 +79890,7 @@
               "default": null,
               "variadic": false,
               "by_reference": false,
-              "doc_type": "DateTimeInterface|Illuminate\\Support\\Carbon\\CarbonInterval|float|int"
+              "doc_type": "DateTimeInterface|\\Carbon\\CarbonInterval|float|int"
             },
             {
               "name": "handler",
