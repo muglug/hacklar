@@ -1,0 +1,137 @@
+namespace Lara\Test;
+
+use type Illuminate\Foundation\Application;
+use type Illuminate\Foundation\Configuration\Middleware;
+use type Illuminate\Http\{Request, Response};
+
+<<__EntryPoint>>
+async function middleware_configuration_test(): Awaitable<void> {
+    await global_middleware_edits_contract();
+    await explicit_global_middleware_contract();
+    echo "Global middleware configuration OK\n";
+}
+
+async function global_middleware_edits_contract(): Awaitable<void> {
+    $original = trace_middleware('original');
+    $removed = trace_middleware('removed');
+    $last = trace_middleware('last');
+    $first = trace_middleware('first');
+    $second = trace_middleware('second');
+    $replacement = trace_middleware('replacement');
+    $repeat = trace_middleware('repeat');
+    $otherRepeat = trace_middleware('repeat');
+    $unusedRepeat = trace_middleware('repeat');
+
+    $app = Application::configure()
+        ->withRouting(($router, $_services) ==> {
+            $router->named(
+                \Lara\Method::GET,
+                'middleware.configured',
+                '/pipeline',
+                async $_request ==> new Response(200, 'handler'),
+                vec[trace_middleware('route')],
+            );
+        })
+        ->withMiddleware($original)
+        ->withMiddleware($removed)
+        ->withMiddleware($last)
+        ->withMiddlewareConfiguration(($middleware) ==> {
+            $stack = $middleware
+                ->prepend(vec[$second, $removed])
+                ->prepend($first)
+                ->append($repeat)
+                ->append(vec[$otherRepeat, $first, $repeat, $removed])
+                ->remove(vec[$removed, $unusedRepeat])
+                ->replace($original, trace_middleware('superseded'))
+                ->replace(
+                    $original,
+                    vec[$replacement, trace_middleware('extra')],
+                )
+                ->insertBefore($original, trace_middleware('before'))
+                ->insertAfter($original, trace_middleware('after'))
+                ->replace($replacement, trace_middleware('recursive'))
+                ->getGlobalMiddleware();
+
+            invariant(
+                \HH\Lib\C\count($stack) === 9,
+                'The same callable is selected once, independently wrapped callables remain distinct',
+            );
+        })
+        ->withMiddlewareConfiguration(($middleware) ==> {
+            $stack = $middleware
+                ->insertBefore($last, trace_middleware('second-config'))
+                ->getGlobalMiddleware();
+            invariant(
+                \HH\Lib\C\count($stack) === 10,
+                'A subsequent registrar edits the active stack',
+            );
+        })
+        ->withMiddleware(trace_middleware('legacy-tail'))
+        ->create();
+
+    $response = await $app->handle(new Request('GET', '/pipeline'));
+    invariant(
+        $response->status === 200 &&
+            $response->body ===
+                'first(second(before(replacement(extra(after(second-config(last(repeat(repeat(legacy-tail(route(handler))))))))))))',
+        'The configured global middleware wraps the original route dispatch in stack order',
+    );
+}
+
+async function explicit_global_middleware_contract(): Awaitable<void> {
+    $base = trace_middleware('base');
+    $explicit = trace_middleware('explicit');
+
+    $app = Application::configure()->withRouting(($router, $_services) ==> {
+        $router->get(
+            '/pipeline',
+            async $_request ==> new Response(200, 'handler'),
+        );
+    })
+        ->withMiddleware($base)
+        ->withMiddlewareConfiguration(
+            ($middleware) ==> {
+                $stack = $middleware->use(vec[$explicit, $explicit])
+                    ->getGlobalMiddleware();
+                invariant(
+                    $stack === vec[$explicit],
+                    'An explicit stack overrides the registered default stack',
+                );
+            },
+        )
+        ->create();
+    $response = await $app->handle(new Request('GET', '/pipeline'));
+    invariant(
+        $response->body === 'explicit(handler)',
+        'The explicit stack reaches dispatch',
+    );
+
+    $config = new Middleware(vec[$base]);
+    invariant(
+        $config->use(vec[])->getGlobalMiddleware() === vec[$base],
+        'An empty explicit stack falls back to the configured defaults',
+    );
+
+    $legacy = Application::configure()->withRouting(($router, $_services) ==> {
+        $router->get(
+            '/pipeline',
+            async $_request ==> new Response(200, 'handler'),
+        );
+    })
+        ->withMiddleware($base)
+        ->withMiddleware($base)
+        ->create();
+    $response = await $legacy->handle(new Request('GET', '/pipeline'));
+    invariant(
+        $response->body === 'base(base(handler))',
+        'Direct legacy registration can still run the same callable twice',
+    );
+}
+
+function trace_middleware(string $label): \Lara\Middleware {
+    return async (Request $request, \Lara\Handler $next) ==> {
+        $response = await $next($request);
+        $response->body = $label.'('.$response->body.')';
+        return $response;
+    };
+}

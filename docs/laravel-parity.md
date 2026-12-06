@@ -2,7 +2,7 @@
 
 The PHP framework is the behavioral and naming reference. Approved adaptations include native async MySQL, PDO SQLite, XHP views, typed model attributes, and whole-row `save()` for existing models. Components without an upstream counterpart belong in `packages/larahack-extensions`.
 
-The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 125 current declarations with their PHP source paths. The source-backed snapshot in `laravel-parity-upstream.json` contains 238 PHP declarations, including the required parents, interfaces and traits. It records verified Git blob hashes, signatures, documented contracts, trait aliases and source locations. The manifest pins its checksum.
+The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 126 current declarations with their PHP source paths. The source-backed snapshot in `laravel-parity-upstream.json` contains 239 PHP declarations, including the required parents, interfaces and traits. It records verified Git blob hashes, signatures, documented contracts, trait aliases and source locations. The manifest pins its checksum.
 
 `bin/laravel-parity --report` compares effective APIs rather than direct method-name lists. It reports missing and unexpected methods, visibility/staticness, required and total parameter counts, parameter names/defaults/types, variadic/reference behavior, return contracts and extension dependencies. Inherited and trait methods retain their declaring source. Explicit forwarding edges cover Eloquent's model/query forwarding; documented macro methods are included. Unresolved external dependencies remain visible. Static comparison still requires behavioral tests and review of dynamic dispatch, type adapters and callback semantics.
 
@@ -50,6 +50,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - Redis route throttling uses atomic fixed windows for admission and server-derived expiry for retry headers.
 - `Application::configure()->create()` uses the canonical application builder with a base path and typed registration callbacks.
 - HTTP startup calls the provider registration and boot stages before dispatch. Each application can attach callbacks before and after a stage. Providers registered after boot initialize immediately.
+- `withMiddlewareConfiguration()` applies typed global middleware selection, replacement, removal and ordering before HTTP dispatch.
 - Typed resource routes expose action selection, naming, parameters, and middleware. PUT and PATCH share a named update route.
 - Gate and FormRequest honor typed authorization responses and carry denial messages, reason codes, and statuses. The existing typed Gate continues to resolve one policy callback per instance.
 

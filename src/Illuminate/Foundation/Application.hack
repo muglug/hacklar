@@ -3,6 +3,7 @@ namespace Illuminate\Foundation;
 use namespace HH\Lib\{C, Dict, Str, Vec};
 use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 use type Illuminate\Foundation\Configuration\ApplicationBuilder;
+use type Illuminate\Foundation\Configuration\Middleware;
 use type Illuminate\Support\ServiceProvider;
 use type Lara\Bootstrapper;
 
@@ -268,6 +269,14 @@ final class Application {
     public function withMiddleware(\Lara\Middleware $middleware): this {
         $this->middleware[] = $middleware;
         return $this;
+    }
+
+    public function configureMiddleware(
+        (function(Middleware): void) $configure,
+    ): void {
+        $middleware = new Middleware($this->middleware);
+        $configure($middleware);
+        $this->middleware = $middleware->getGlobalMiddleware();
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */

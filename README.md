@@ -298,6 +298,8 @@ Start application setup with `Application::configure($basePath)`. Register typed
 
 Pass provider classes to `withProviders(vec[ExampleProvider::class])`. Providers register services in `register()` and can use those services in `boot()`. The first HTTP request runs the `RegisterProviders` and `BootProviders` stages. Attach callbacks to those classes with `beforeBootstrapping()` and `afterBootstrapping()`. Calling `boot()` directly also initializes the configured providers.
 
+Use `withMiddlewareConfiguration()` to prepend, append, replace or remove global middleware. Pass the original callable when replacing or removing an entry. Use `withMiddleware()` to add one middleware directly.
+
 Register interval and calendar jobs with `SchedulePlan::every` and `SchedulePlan::cron`. A five-field expression accepts lists, ranges, steps, and weekday and month names. Supply an IANA time zone and an optional predicate. Run `schedule:list` to inspect the plan and `schedule:run` to run due tasks. Register foreground callbacks with `call`, console commands with `command`, and external argument vectors with `program`. They run in registration order and accept an interval in seconds or a cron expression. Set `overlap_ttl` to a lease longer than the maximum task duration.
 
 Use `before`, `after`, `after_result`, `on_success`, and `on_failure` hooks for individual tasks. Subscribe through `SchedulePlan::events()` for lifecycle notifications across the plan. `tickReport` collects task outcomes, elapsed times, process output, and failures while continuing through the remaining due tasks. `schedule:run` exits with status 1 when a task or hook fails.

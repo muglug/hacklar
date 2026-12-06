@@ -599,6 +599,10 @@
       "git_blob": "bb64fb8bb6d7d5d5339b7b721a109f05e274c041",
       "sha256": "d520db0a5aff88251de7ecb9595f7174e5cd3fc5de227f1df500ece2bb75c78c"
     },
+    "src/Illuminate/Foundation/Configuration/Middleware.php": {
+      "git_blob": "edf11b5bf4adc5676343575da803665a202e66ef",
+      "sha256": "d68e340238f763a58e3087538765a38c72632a3ccf3ec60749f4ec473688640a"
+    },
     "src/Illuminate/Foundation/Exceptions/Handler.php": {
       "git_blob": "48d144815063132ce24010f2728066f26f16fbf7",
       "sha256": "9165937843bdeaee31e4b057c9c915572981b597d38e8572bf1cf11a6ab243e3"
@@ -73800,6 +73804,1244 @@
           "return_type": "",
           "doc_return": "\\Illuminate\\Foundation\\Application",
           "signature": "function create()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Configuration\\Middleware": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+      "line": 21,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "prepend": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 169,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function prepend(array|string $middleware)"
+        },
+        "append": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 185,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function append(array|string $middleware)"
+        },
+        "remove": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 201,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function remove(array|string $middleware)"
+        },
+        "replace": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 218,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function replace(string $search, array|string $replace)"
+        },
+        "insertBefore": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 232,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "middleware",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function insertBefore(string $search, array|string $middleware)"
+        },
+        "insertAfter": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 247,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "middleware",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function insertAfter(string $search, array|string $middleware)"
+        },
+        "use": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 261,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function use(array $middleware)"
+        },
+        "group": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 275,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "group",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "middleware",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function group(string $group, array $middleware)"
+        },
+        "prependToGroup": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 289,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "group",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "middleware",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function prependToGroup(string $group, array|string $middleware)"
+        },
+        "appendToGroup": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 306,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "group",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "middleware",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function appendToGroup(string $group, array|string $middleware)"
+        },
+        "removeFromGroup": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 323,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "group",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "middleware",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function removeFromGroup(string $group, array|string $middleware)"
+        },
+        "replaceInGroup": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 341,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "group",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "search",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function replaceInGroup(string $group, string $search, array|string $replace)"
+        },
+        "insertBeforeInGroup": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 356,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "group",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "search",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "middleware",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function insertBeforeInGroup(string $group, string $search, array|string $middleware)"
+        },
+        "insertAfterInGroup": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 372,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "group",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "search",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "middleware",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function insertAfterInGroup(string $group, string $search, array|string $middleware)"
+        },
+        "web": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 389,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "append",
+              "type": "array|string",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "prepend",
+              "type": "array|string",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "remove",
+              "type": "array|string",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "replace",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function web(array|string $append = [], array|string $prepend = [], array|string $remove = [], array $replace = [])"
+        },
+        "api": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 403,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "append",
+              "type": "array|string",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "prepend",
+              "type": "array|string",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "remove",
+              "type": "array|string",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "replace",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function api(array|string $append = [], array|string $prepend = [], array|string $remove = [], array $replace = [])"
+        },
+        "modifyGroup": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 418,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "group",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "append",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "prepend",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "remove",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "replace",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 5,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function modifyGroup(string $group, array|string $append, array|string $prepend, array|string $remove, array $replace)"
+        },
+        "pages": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 447,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function pages(array $middleware)"
+        },
+        "alias": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 460,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "aliases",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function alias(array $aliases)"
+        },
+        "priority": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 473,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "priority",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function priority(array $priority)"
+        },
+        "prependToPriorityList": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 487,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "before",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "prepend",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function prependToPriorityList($before, $prepend)"
+        },
+        "appendToPriorityList": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 501,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "after",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "append",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function appendToPriorityList($after, $append)"
+        },
+        "getGlobalMiddleware": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 513,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getGlobalMiddleware()"
+        },
+        "getMiddlewareGroups": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 544,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getMiddlewareGroups()"
+        },
+        "redirectGuestsTo": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 599,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "redirect",
+              "type": "callable|string|null",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function redirectGuestsTo(callable|string|null $redirect)"
+        },
+        "redirectUsersTo": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 614,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "redirect",
+              "type": "callable|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function redirectUsersTo(callable|string $redirect)"
+        },
+        "redirectTo": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 626,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "guests",
+              "type": "callable|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|string|null"
+            },
+            {
+              "name": "users",
+              "type": "callable|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function redirectTo(callable|string|null $guests = null, callable|string|null $users = null)"
+        },
+        "encryptCookies": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 650,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "except",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function encryptCookies(array $except = [])"
+        },
+        "preventRequestForgery": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 665,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "except",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "originOnly",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "allowSameSite",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function preventRequestForgery(array $except = [], bool $originOnly = false, bool $allowSameSite = false)"
+        },
+        "validateCsrfTokens": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 685,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "except",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function validateCsrfTokens(array $except = [])"
+        },
+        "validateSignatures": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 696,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "except",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function validateSignatures(array $except = [])"
+        },
+        "convertEmptyStringsToNull": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 709,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "except",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, (Closure(\\Illuminate\\Http\\Request): bool)>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function convertEmptyStringsToNull(array $except = [])"
+        },
+        "trimStrings": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 722,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "except",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, (Closure(\\Illuminate\\Http\\Request): bool)|string>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function trimStrings(array $except = [])"
+        },
+        "trustHosts": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 740,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "at",
+              "type": "array|callable|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>|(callable(): array<int, string>)|null"
+            },
+            {
+              "name": "subdomains",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function trustHosts(array|callable|null $at = null, bool $subdomains = true)"
+        },
+        "trustProxies": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 756,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "at",
+              "type": "array|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>|string|null"
+            },
+            {
+              "name": "headers",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function trustProxies(array|string|null $at = null, ?int $headers = null)"
+        },
+        "preventRequestsDuringMaintenance": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 775,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "except",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function preventRequestsDuringMaintenance(array $except = [])"
+        },
+        "statefulApi": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 787,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function statefulApi()"
+        },
+        "throttleApi": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 801,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "limiter",
+              "type": "",
+              "optional": true,
+              "default": "'api'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "redis",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function throttleApi($limiter = 'api', $redis = false)"
+        },
+        "throttleWithRedis": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 817,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function throttleWithRedis()"
+        },
+        "authenticateSessions": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 829,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function authenticateSessions()"
+        },
+        "getPageMiddleware": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 841,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getPageMiddleware()"
+        },
+        "getMiddlewareAliases": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 851,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getMiddlewareAliases()"
+        },
+        "defaultAliases": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 861,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function defaultAliases()"
+        },
+        "getMiddlewarePriority": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 891,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getMiddlewarePriority()"
+        },
+        "getMiddlewarePriorityPrepends": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 901,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getMiddlewarePriorityPrepends()"
+        },
+        "getMiddlewarePriorityAppends": {
+          "origin": "Illuminate\\Foundation\\Configuration\\Middleware",
+          "path": "src/Illuminate/Foundation/Configuration/Middleware.php",
+          "line": 911,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getMiddlewarePriorityAppends()"
         }
       }
     },

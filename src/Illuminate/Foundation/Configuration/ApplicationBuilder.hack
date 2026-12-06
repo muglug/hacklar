@@ -34,6 +34,15 @@ final class ApplicationBuilder {
         return $this;
     }
 
+    public function withMiddlewareConfiguration(
+        (function(
+            \Illuminate\Foundation\Configuration\Middleware,
+        ): void) $configure,
+    ): this {
+        $this->app->configureMiddleware($configure);
+        return $this;
+    }
+
     public function withCors(HandleCors $cors): this {
         $this->app->withCors($cors);
         return $this;

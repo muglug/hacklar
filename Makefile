@@ -78,6 +78,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/encryption.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/signed.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/foundation_bootstrap.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/middleware_configuration.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/telemetry.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/session.hack
 	DB_CONNECTION=sqlite "$(HHVM_BIN)" $(HHBC_FLAGS) tests/integration.hack
