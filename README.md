@@ -69,6 +69,8 @@ Use `Users::query($db)->with(UsersRelations::posts)->get()` to eager load direct
 
 Use `$query->callScope($q ==> $q->where(#score, 10, Lara\Comparison::GT))` to apply a typed local scope. Pass several synchronous callbacks to `scopes()` to apply them in order. Each callback receives the current concrete query. It may capture typed arguments and set ordering or limits. Predicates it adds form their own group.
 
+Declare a model instance method with `<<Scope>>` from `Illuminate\Database\Eloquent\Attributes` or use a `scopeMethod()` declaration. To apply it with `callNamedScope<ModelClass>('method', $callback)`, pass a callback that receives the query model and builder and can capture typed arguments for the method. The query checks the model type and scope declaration before calling the callback and groups the predicates it adds.
+
 Use `firstOrFail()` to require a matching model or `sole()` to require exactly one. Both work on generated queries and direct relations. Keyed models also expose `findOrFail()` with the same typed arguments as `find()`. HTTP handlers render a missing model as a 404. `sole()` raises `MultipleRecordsFoundException` when at least two rows match.
 
 Generated models extend `Illuminate\Database\Eloquent\Model`. Ordinary reads, including `find`, `get`, `first`, and pagination items, return attached models. `create` returns an attached model for tables that support instance inserts. Scalar columns use mutable, typed public properties named after their SQL columns. Typed `getAttribute(#name)` and `setAttribute(#name, $value)` also work with property-backed columns and provide access to encrypted attributes and schema names reserved by the framework. Use a `readonly Users` parameter when a function only inspects a model. References share in-place edits, and an explicit `clone` gives you a separate model with its own column values.
@@ -355,6 +357,8 @@ The public entry point uses `Application::handleRequest()` to handle the request
 Register route middleware names with `alias()` and `group()` in `withMiddlewareConfiguration()`. Add `Lara\MiddlewareReference::alias('name')` or `::group('name')` to a route’s `middleware()` list. Groups can contain callables and other named groups.
 
 Pass a compiled route-file function to `withRouting(null, shape('web' => App\Routes\web<>))`. The configuration also accepts `api` loaders, an `api_prefix` override, and a `then` callback. API and web files load after providers boot. Early route listing and signed URL generation load pending files as needed.
+
+Set the `health` option in `withRouting()` to register a health endpoint. Listeners on `HttpLifecycleEvents::diagnostics` receive `DiagnosingHealth` on each check. A diagnostic exception produces HTTP 500 and is reported through the application's exception handler. The health path stays accessible during maintenance configured with `withMaintenance()`.
 
 Use `priority()` in the middleware configuration to order route middleware across groups and individual routes. `prependToPriorityList()` and `appendToPriorityList()` position entries relative to existing priorities. The router orders the resolved callables after applying route exclusions.
 

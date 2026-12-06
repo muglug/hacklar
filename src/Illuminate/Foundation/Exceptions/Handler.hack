@@ -27,7 +27,11 @@ final class Handler {
         $this->reporters[] = $report;
     }
 
-    private function report(
+    public function isDebugging(): bool {
+        return $this->debug;
+    }
+
+    public function report(
         \Illuminate\Http\Request $request,
         \Throwable $error,
     ): int {

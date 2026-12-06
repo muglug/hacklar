@@ -455,6 +455,10 @@
       "git_blob": "32a9fffc07ca71ddc2f86cb7b20d03bead888029",
       "sha256": "215f0aca87b7f4f6cf1208a704cee71c3400425dbba3d9e4f8216e75a5942673"
     },
+    "src/Illuminate/Database/Eloquent/Attributes/Scope.php": {
+      "git_blob": "d340db490f984337d347939ead69e5bf9276206b",
+      "sha256": "e329840f3e29e2308fdc88ffe6d94d9c428cc59f6a049643dafd610a3159d1b7"
+    },
     "src/Illuminate/Database/Eloquent/Attributes/ScopedBy.php": {
       "git_blob": "2b8855f8925b1e3e4977547d4423dfc1d652edf1",
       "sha256": "0a8be2df7f48b9e4da9e55ba01a2fd3e2eee4a67d4536020027ab84d6933d6aa"
@@ -667,6 +671,10 @@
       "git_blob": "ba2671110d60b475ba861c3decd6853cb72758f6",
       "sha256": "f375ca95a332af4ab9d503e805d834249c7a1ff66437ef865d4c7caa36d2f84d"
     },
+    "src/Illuminate/Foundation/Events/DiagnosingHealth.php": {
+      "git_blob": "3078bef4fd7cfc60ddb07fb7c7a2e3946d17d678",
+      "sha256": "c79d9fb58143c98c83d64e3783b2791bb4c27ce33a5d33b96385d09dd4498cba"
+    },
     "src/Illuminate/Foundation/Events/Terminating.php": {
       "git_blob": "a74a21e012203008765a9aee40a3b129b5644542",
       "sha256": "e4c932b5e41499d537d450c0af692b45e4fdcf47dc6a9ba6d2eb3df005c02eb2"
@@ -686,6 +694,10 @@
     "src/Illuminate/Foundation/Http/FormRequest.php": {
       "git_blob": "4bb635b95f25195faf5a9cf993b48b31f9a334e9",
       "sha256": "6a325391f65c713a46daa01c65eabeed2b41716f56bf7a97d9dbb78699ca49ad"
+    },
+    "src/Illuminate/Foundation/Http/HealthCheck.php": {
+      "git_blob": "b4931b2851b5090573e8ceeed6be79ca4017567e",
+      "sha256": "a47c71dcb3f2220589cfbff5c21f1c0e7fc574cab223a7d781fc845c0390a608"
     },
     "src/Illuminate/Foundation/Http/Kernel.php": {
       "git_blob": "b2ce376f6615e253079eb1ede614c47545fdefc5",
@@ -30288,6 +30300,30 @@
           "return_type": "",
           "doc_return": null,
           "signature": "function __construct(public array|string $classes)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Scope": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/Scope.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\Scope",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/Scope.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct()"
         }
       }
     },
@@ -77404,6 +77440,16 @@
         }
       }
     },
+    "Illuminate\\Foundation\\Events\\DiagnosingHealth": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Events/DiagnosingHealth.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
     "Illuminate\\Foundation\\Events\\Terminating": {
       "kind": "class",
       "path": "src/Illuminate/Foundation/Events/Terminating.php",
@@ -79574,6 +79620,40 @@
           "return_type": "void",
           "doc_return": "void",
           "signature": "function flushState(): void"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Http\\HealthCheck": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Http/HealthCheck.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__invoke": {
+          "origin": "Illuminate\\Foundation\\Http\\HealthCheck",
+          "path": "src/Illuminate/Foundation/Http/HealthCheck.php",
+          "line": 18,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Response|\\Illuminate\\Http\\JsonResponse",
+          "signature": "function __invoke(Request $request)"
         }
       }
     },

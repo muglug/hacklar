@@ -22,6 +22,8 @@ final class Application {
     private \Illuminate\Routing\Router $routes;
     private ?\Lara\Telemetry $telemetry = null;
     private ?\Illuminate\Http\Middleware\HandleCors $cors = null;
+    private ?(function(): ?\Illuminate\Http\Response) $maintenance = null;
+    private keyset<string> $healthPaths = keyset[];
     private vec<\Lara\MiddlewareEntry> $middleware = vec[];
     private dict<string, ServiceProvider> $serviceProviders = dict[];
     private vec<string> $providerOrder = vec[];
@@ -442,6 +444,16 @@ final class Application {
         return $this;
     }
 
+    public function configureMaintenance(
+        (function(): ?\Illuminate\Http\Response) $response,
+    ): void {
+        $this->maintenance = $response;
+    }
+
+    public function exemptHealthPath(string $path): void {
+        $this->healthPaths[] = $path;
+    }
+
     public function configureMiddleware(
         (function(Middleware): void) $configure,
     ): void {
@@ -567,6 +579,15 @@ final class Application {
         \Illuminate\Http\Request $request,
     ): Awaitable<\Illuminate\Http\Response> {
         try {
+            $maintenance = $this->maintenance;
+            if (
+                $maintenance is nonnull &&
+                !C\contains($this->healthPaths, $request->path)
+            ) {
+                $response = $maintenance();
+                if ($response is nonnull) return $response;
+            }
+
             return await (
                 new Pipeline<
                     \Illuminate\Http\Request,

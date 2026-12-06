@@ -15,6 +15,10 @@
       "hack": "src/Illuminate/Database/Eloquent/Attributes/ScopedBy.hack",
       "php": "src/Illuminate/Database/Eloquent/Attributes/ScopedBy.php"
     },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Scope": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/Scope.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/Scope.php"
+    },
     "Illuminate\\Database\\Eloquent\\Concerns\\HasAttributes": {
       "hack": "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.hack",
       "php": "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.php"
@@ -63,6 +67,10 @@
       "hack": "src/Illuminate/Foundation/Http/Kernel.hack",
       "php": "src/Illuminate/Foundation/Http/Kernel.php"
     },
+    "Illuminate\\Foundation\\Http\\HealthCheck": {
+      "hack": "src/Illuminate/Foundation/Http/HealthCheck.hack",
+      "php": "src/Illuminate/Foundation/Http/HealthCheck.php"
+    },
     "Illuminate\\Foundation\\Http\\Events\\RequestHandled": {
       "hack": "src/Illuminate/Foundation/Http/Events/RequestHandled.hack",
       "php": "src/Illuminate/Foundation/Http/Events/RequestHandled.php"
@@ -70,6 +78,10 @@
     "Illuminate\\Foundation\\Events\\Terminating": {
       "hack": "src/Illuminate/Foundation/Events/Terminating.hack",
       "php": "src/Illuminate/Foundation/Events/Terminating.php"
+    },
+    "Illuminate\\Foundation\\Events\\DiagnosingHealth": {
+      "hack": "src/Illuminate/Foundation/Events/DiagnosingHealth.hack",
+      "php": "src/Illuminate/Foundation/Events/DiagnosingHealth.php"
     },
     "Illuminate\\Contracts\\Http\\Kernel": {
       "hack": "src/Illuminate/Contracts/Http/Kernel.hack",
@@ -693,6 +705,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "66fa12f324b83c59944b1df8fa2cf3bac71a7877f7a235456b619d0a91356a6b",
+  "upstream_snapshot_sha256": "ae2a39425f1d132874208665e670cceea4f024ff7c257b96a03fd140ceb4909b",
   "baseline": "laravel-parity-baseline.json"
 }

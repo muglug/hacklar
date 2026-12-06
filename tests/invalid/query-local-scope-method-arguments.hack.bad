@@ -1,0 +1,11 @@
+namespace Lara\Test;
+
+use namespace App\Models;
+
+function query_local_scope_method_arguments(Models\UsersQuery $query): void {
+    $query->callNamedScope<LocalScopeUsers>(
+        'selected',
+        (LocalScopeUsers $model, Models\UsersQuery $builder) ==>
+            $model->selected($builder, tuple('wrong id', 'Special')),
+    );
+}

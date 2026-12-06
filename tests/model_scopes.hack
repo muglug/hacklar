@@ -5,7 +5,11 @@ use namespace HH\Lib\Vec;
 use namespace Illuminate\Database\Eloquent;
 use namespace Lara;
 
-use type Illuminate\Database\Eloquent\Attributes\{ObservedBy, ScopedBy};
+use type Illuminate\Database\Eloquent\Attributes\{
+    ObservedBy,
+    Scope as LocalScope,
+    ScopedBy,
+};
 
 final class VisibleUserScope
     implements
@@ -124,6 +128,48 @@ final class RetriableScopeProvider implements Lara\ModelScopeProvider {
 <<ScopedBy(VisibleUserScope::class, RetriableScopeProvider::class)>>
 final class RetriableScopedUsers extends Models\Users {}
 
+abstract class LocalScopeUsers extends Models\Users {
+    <<LocalScope>>
+    protected function contactable(Models\UsersQuery $query): void {
+        $query->where(#bio, null, Lara\Comparison::NE);
+    }
+
+    public static function contactableScope(): (function(
+        LocalScopeUsers,
+        Models\UsersQuery,
+    ): void) {
+        return (LocalScopeUsers $model, Models\UsersQuery $query): void ==> {
+            $model->contactable($query);
+        };
+    }
+
+    <<LocalScope>>
+    public function selected(
+        Models\UsersQuery $query,
+        (int, string) $selection,
+    ): Models\UsersQuery {
+        list($id, $name) = $selection;
+        return $query->whereRaw(
+            Lara\Sql::compare('id', Lara\Comparison::EQ, $id)
+                ->then(Lara\Sql::raw(' OR '))
+                ->then(Lara\Sql::compare('name', Lara\Comparison::EQ, $name)),
+        );
+    }
+
+    public function scopeBeforeId(Models\UsersQuery $query, int $id): void {
+        $query->where(#id, $id, Lara\Comparison::LT);
+    }
+}
+
+final class InheritedLocalScopeUsers extends LocalScopeUsers {}
+
+final class UnmarkedLocalScopeUsers extends LocalScopeUsers {
+    <<__Override>>
+    protected function contactable(Models\UsersQuery $query): void {
+        $query->where(#id, 4);
+    }
+}
+
 <<__EntryPoint>>
 async function model_scope_tests(): Awaitable<void> {
     $db = await (
@@ -170,6 +216,7 @@ async function model_scope_tests(): Awaitable<void> {
         ]);
         await declarative_global_scope_reads($db);
         await local_scope_reads($db);
+        await declared_local_scope_reads($db);
         await global_scope_reads($db);
         await global_scope_restoration($db);
         echo "Eloquent query scopes and unscoped restoration passed\n";
@@ -249,6 +296,65 @@ async function declarative_global_scope_reads(
         $retried === vec[1] && RetriableScopedUsers::hasGlobalScope('retry'),
         'A failed boot can install all declarations on its next attempt',
     );
+}
+
+async function declared_local_scope_reads(Lara\Executor $db): Awaitable<void> {
+    $name = 'Special';
+    $query = InheritedLocalScopeUsers::query($db)->whereIn(#id, vec[1, 2, 3]);
+    $scoped = $query->callNamedScope<LocalScopeUsers>(
+        'selected',
+        (LocalScopeUsers $model, Models\UsersQuery $builder) ==>
+            $model->selected($builder, tuple(1, $name)),
+    )
+        ->callNamedScope<LocalScopeUsers>(
+            'contactable',
+            LocalScopeUsers::contactableScope(),
+        );
+    $result = await $scoped->orderBy(#id)->pluck(#id);
+    $legacy =
+        InheritedLocalScopeUsers::query($db)->callNamedScope<LocalScopeUsers>(
+            'beforeId',
+            (LocalScopeUsers $model, Models\UsersQuery $builder) ==>
+                $model->scopeBeforeId($builder, 3),
+        );
+    $legacyIds = await $legacy->orderBy(#id)->pluck(#id);
+    invariant(
+        $query->hasNamedScope('contactable') &&
+            !$query->hasNamedScope('missing') &&
+            $scoped === $query &&
+            $result === vec[1] &&
+            $legacyIds === vec[1, 2],
+        'Annotated and legacy scopes preserve model inheritance, typed arguments and SQL predicate grouping',
+    );
+
+    foreach (
+        vec[Models\Users::query($db), UnmarkedLocalScopeUsers::query($db)] as
+            $invalid
+    ) {
+        invariant(
+            !$invalid->hasNamedScope('contactable'),
+            'Only annotated methods on the actual model are declared scopes',
+        );
+        try {
+            $invalid->callNamedScope<LocalScopeUsers>(
+                'contactable',
+                LocalScopeUsers::contactableScope(),
+            );
+            invariant_violation(
+                'A foreign owner or unmarked override cannot run',
+            );
+        } catch (\InvalidArgumentException $error) {
+            invariant(
+                \HH\Lib\Str\contains($error->getMessage(), 'contactable'),
+                'The error identifies the rejected scope',
+            );
+        }
+        $unfiltered = await $invalid->orderBy(#id)->pluck(#id);
+        invariant(
+            $unfiltered === vec[1, 2, 3, 4],
+            'Rejected methods leave the builder unchanged',
+        );
+    }
 }
 
 async function local_scope_reads(Lara\Executor $db): Awaitable<void> {

@@ -83,6 +83,43 @@ def exercise_response_trait():
         assert expired.startswith("expired=") and "; Path=/fixture;" in expired and "; Max-Age=0" in expired
     exercise_local_fixture("response_trait", lambda base: Request(base + "/"), check_response)
 
+def exercise_health_route():
+    def make_request(base):
+        return Request(base + "/probe?check=1", headers={"Accept": "application/json", "X-Down": "1"})
+
+    def check_response(response):
+        assert response.status == 200 and json.load(response) == {"status": "up"}
+        assert response.headers["X-Diagnoses"] == "1" and response.headers["X-Diagnostic-Reports"] == "0"
+        base = response.geturl().split("/probe", 1)[0]
+
+        def probe(path, headers, method="GET"):
+            request = Request(base + path, headers=headers, method=method)
+            try:
+                return urlopen(request, timeout=3)
+            except HTTPError as error:
+                return error
+
+        for path in ("/work", "/probe/other"):
+            with probe(path, {"X-Down": "1"}) as blocked:
+                assert blocked.status == 503 and json.load(blocked) == {"message": "maintenance"}
+                assert "X-Diagnoses" not in blocked.headers
+        with probe("/probe", {"X-Down": "1"}, "HEAD") as head:
+            assert head.status == 200 and head.read() == b"" and head.headers["X-Diagnoses"] == "1"
+        with probe("/probe", {"Accept": "text/html"}) as page:
+            assert page.status == 200 and b"Application up" in page.read()
+        with probe("/probe", {"Accept": "application/json", "X-Fail": "1"}) as degraded:
+            assert degraded.status == 500 and json.load(degraded) == {"status": "down"}
+            assert degraded.headers["X-Diagnoses"] == "1" and degraded.headers["X-Diagnostic-Reports"] == "1"
+        with probe("/probe", {"Accept": "text/html", "X-Fail": "1"}) as page:
+            body = page.read()
+            assert page.status == 500 and b"Application experiencing problems" in body
+            assert b"diagnostic private detail" not in body
+        with probe("/probe", {"Accept": "application/json", "X-Fail": "1", "X-Debug": "1"}) as debug:
+            assert debug.status == 500 and json.load(debug)["message"] == "diagnostic private detail"
+
+    exercise_local_fixture("health_check", make_request, check_response)
+
+exercise_health_route()
 exercise_response_trait()
 exercise_multipart_input()
 

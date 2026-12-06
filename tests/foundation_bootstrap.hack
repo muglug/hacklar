@@ -93,6 +93,7 @@ async function foundation_route_files_contract(): Awaitable<void> {
                     foundation_route_file('api.second', '/second'),
                 ],
                 'api_prefix' => '/v3/api/',
+                'health' => '/health',
                 'web' => foundation_route_file('web', '/index'),
                 'then' => foundation_route_file('then', '/tail'),
             ),
@@ -149,6 +150,7 @@ async function foundation_route_files_contract(): Awaitable<void> {
                     '/vendor/routes',
                     '/v3/api/first',
                     '/v3/api/second',
+                    '/health',
                     '/index',
                     '/tail',
                 ],
@@ -180,6 +182,16 @@ async function foundation_route_files_contract(): Awaitable<void> {
     invariant(
         $steps->events === $order,
         'Handling does not replay the route loaders',
+    );
+
+    $other = Application::configure()
+        ->withMaintenance(() ==> new Response(503, 'maintenance'))
+        ->withRouting(null, shape('health' => '/other-probe'))
+        ->create();
+    $blocked = await $other->handle(new Request('GET', '/health'));
+    invariant(
+        $blocked->status === 503,
+        'A health path exemption is local to the application that configured it',
     );
 }
 

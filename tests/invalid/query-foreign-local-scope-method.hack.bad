@@ -1,0 +1,10 @@
+namespace Lara\Test;
+
+use namespace App\Models;
+
+function query_foreign_local_scope_method(Models\PostsQuery $query): void {
+    $query->callNamedScope<LocalScopeUsers>(
+        'contactable',
+        LocalScopeUsers::contactableScope(),
+    );
+}

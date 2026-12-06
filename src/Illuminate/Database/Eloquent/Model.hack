@@ -2,6 +2,7 @@ namespace Illuminate\Database\Eloquent;
 
 use namespace HH\Lib\{C, Dict, Regex, Str, Vec};
 use type Illuminate\Contracts\Support\Arrayable;
+use type Illuminate\Database\Eloquent\Attributes\Scope as LocalScope;
 
 <<__ConsistentConstruct>>
 abstract class Model<TFields, TInsert, TUpdate, TModel>
@@ -140,6 +141,19 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     public async function fresh(): Awaitable<?this> {
         if (!$this->exists) return null;
         throw new \LogicException('Model does not have a primary key');
+    }
+
+    public function hasNamedScope(string $name): bool {
+        return \method_exists($this, 'scope'.Str\capitalize($name)) ||
+            static::isScopeMethodWithAttribute($name);
+    }
+
+    protected static function isScopeMethodWithAttribute(string $name): bool {
+        $class = new \ReflectionClass(static::class);
+        if (!$class->hasMethod($name)) return false;
+        $method = $class->getMethod($name);
+        return !$method->isPrivate() &&
+            $method->getAttributeClass(LocalScope::class) is nonnull;
     }
 
     public function registerGlobalScopes<TBuilder as Builder<TFields, TModel>>(

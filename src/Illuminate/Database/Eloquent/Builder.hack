@@ -116,6 +116,29 @@ abstract class Builder<TFields, TModel> {
         return $this->removedScopes;
     }
 
+    public function hasNamedScope(string $name): bool {
+        $model = $this->getModel();
+        return $model is Model<_, _, _, _> && $model->hasNamedScope($name);
+    }
+
+    public function callNamedScope<<<__Enforceable>> reify TOwner as TModel>(
+        string $name,
+        (function(TOwner, this): mixed) $scope,
+    ): this {
+        $model = $this->getModel();
+        if (!($model is TOwner)) {
+            throw new \InvalidArgumentException(
+                'The query model does not own the named scope '.$name,
+            );
+        }
+        if (!$this->hasNamedScope($name)) {
+            throw new \InvalidArgumentException(
+                'The model method '.$name.' is not a local scope',
+            );
+        }
+        return $this->callScope($query ==> $scope($model, $query));
+    }
+
     public function scopes((function(this): mixed) ...$scopes): this {
         foreach ($scopes as $scope)
             $this->callScope($scope);
