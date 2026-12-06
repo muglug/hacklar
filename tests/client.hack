@@ -449,7 +449,7 @@ async function feature_client_tests(): Awaitable<void> {
     );
     await catch_all_route_test();
     $time = new Lara\Clock('UTC', 120);
-    $limit = new \Illuminate\Cache\RateLimiter($client->db, $time);
+    $limit = new \Lara\RateLimiter($client->db, $time);
     $guard = $limit->throttle($r ==> 'read:'.$r->path, 1, 60);
     $request = new \Illuminate\Http\Request('GET', '/rate');
     $ok = async (\Illuminate\Http\Request $_) ==>

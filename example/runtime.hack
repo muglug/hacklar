@@ -406,7 +406,7 @@ function runtimeRoutes(
     if ($form) Lara\FormToken::verify($r);
     else if (($r->headers['x-lara-login'] ?? '') !== '1')
       throw new Lara\HttpError(403, 'Login header required');
-    $limiter = $services->get<\Illuminate\Cache\RateLimiter>();
+    $limiter = $services->get<\Lara\RateLimiter>();
     $limit = await $limiter->consume(
       'login:'.$r->remoteAddress,
       vec[

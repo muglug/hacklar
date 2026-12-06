@@ -299,7 +299,7 @@ def render(path):
     for name, typ, nullable, _ in fields:
         decode = {"string": "$v as string", "int": "Lara\\Value::integer($v)", "float": "Lara\\Value::decimalFloat($v)"}[typ]
         if name in encrypted:
-            decode = "\\Illuminate\\Encryption\\Encrypter::configured()->decrypt($v as string)"
+            decode = "\\Illuminate\\Encryption\\Encrypter::configured()->decryptString($v as string)"
             if encrypted[name] != "string":
                 decode = f"Lara\\EncryptedColumns::json({decode}) as {formats[encrypted[name]].replace('mixed', '_').replace('arraykey', '_')}"
         if nullable:
@@ -308,7 +308,7 @@ def render(path):
         encoder = ""
         if name in encrypted:
             plain = "$v" if encrypted[name] == "string" else "(\\json_encode($v) as string)"
-            write = f"\\Illuminate\\Encryption\\Encrypter::configured()->encrypt({plain})"
+            write = f"\\Illuminate\\Encryption\\Encrypter::configured()->encryptString({plain})"
             if nullable:
                 write = "$v is null ? null : " + write
             encoder = f", ($v)[defaults] ==> {write}"

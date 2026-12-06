@@ -12,7 +12,8 @@ final class QueuedDelivery {
   ) {}
 
   public function seal(string $payload): string {
-    return self::PREFIX.$this->encrypter()->encrypt($this->domain().$payload);
+    return
+      self::PREFIX.$this->encrypter()->encryptString($this->domain().$payload);
   }
 
   public function open(string $payload): \Lara\OpenQueuedDelivery {
@@ -25,8 +26,8 @@ final class QueuedDelivery {
     $encrypter = $this->encrypter();
     try {
       $plaintext =
-        $encrypter->decrypt(Str\strip_prefix($payload, self::PREFIX));
-    } catch (\UnexpectedValueException $_) {
+        $encrypter->decryptString(Str\strip_prefix($payload, self::PREFIX));
+    } catch (\Illuminate\Contracts\Encryption\DecryptException $_) {
       throw new \Lara\InvalidJobPayload('Invalid encrypted queued delivery');
     }
     $domain = $this->domain();

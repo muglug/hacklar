@@ -3244,6 +3244,35 @@
         "sent",
         "to"
       ]
+    },
+    "Illuminate\\Contracts\\Encryption\\Encrypter": {
+      "hack": "src/Illuminate/Contracts/Encryption/Encrypter.hack",
+      "php": "src/Illuminate/Contracts/Encryption/Encrypter.php",
+      "methods": [
+        "encrypt",
+        "decrypt",
+        "getKey",
+        "getAllKeys",
+        "getPreviousKeys"
+      ]
+    },
+    "Illuminate\\Contracts\\Encryption\\StringEncrypter": {
+      "hack": "src/Illuminate/Contracts/Encryption/StringEncrypter.hack",
+      "php": "src/Illuminate/Contracts/Encryption/StringEncrypter.php",
+      "methods": [
+        "encryptString",
+        "decryptString"
+      ]
+    },
+    "Illuminate\\Contracts\\Encryption\\EncryptException": {
+      "hack": "src/Illuminate/Contracts/Encryption/EncryptException.hack",
+      "php": "src/Illuminate/Contracts/Encryption/EncryptException.php",
+      "methods": []
+    },
+    "Illuminate\\Contracts\\Encryption\\DecryptException": {
+      "hack": "src/Illuminate/Contracts/Encryption/DecryptException.hack",
+      "php": "src/Illuminate/Contracts/Encryption/DecryptException.php",
+      "methods": []
     }
   }
 }

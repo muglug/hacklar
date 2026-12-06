@@ -1,6 +1,8 @@
 namespace Illuminate\Session;
 
 use namespace HH\Lib\{C, Dict, Regex, SecureRandom};
+case type SessionKeys = string | vec<string>;
+
 final class Store {
   const string COOKIE = '__Host-lara-data';
   private \Lara\SessionValues $flashes = dict[];
@@ -70,16 +72,83 @@ final class Store {
     if (!($session->get('_token') is string)) $session->regenerateToken();
     return $session;
   }
-  public function get(string $key): mixed {
-    return $this->visible[$key] ?? null;
+  public function get(string $key, mixed $default = null): mixed {
+    return self::read($this->visible, $key, $default);
+  }
+  private static function read(
+    mixed $values,
+    string $key,
+    mixed $default,
+  ): mixed {
+    if ($values is dict<_, _> && C\contains_key($values, $key))
+      return $values[$key];
+    $node = $values;
+    foreach (\HH\Lib\Str\split($key, '.') as $part) {
+      if ($node is dict<_, _> && C\contains_key($node, $part)) {
+        $node = $node[$part];
+      } else if (
+        ($node is vec<_> || $node is dict<_, _>) &&
+        (string)(int)$part === $part &&
+        C\contains_key($node, (int)$part)
+      ) {
+        $node = $node[(int)$part];
+      } else {
+        if (!($default is \Closure)) return $default;
+        /* HH_FIXME[4009] A runtime Closure is callable; Hack cannot recover its erased signature. */
+        return $default();
+      }
+    }
+    return $node;
   }
   public function put(string $key, mixed $value): void {
-    $this->visible[$key] = $value;
+    $parts = \HH\Lib\Str\split($key, '.', 2);
+    $tail = $parts[1] ?? null;
+    $this->visible[$parts[0]] = $tail is null
+      ? $value
+      : self::write($this->visible[$parts[0]] ?? null, $tail, $value);
   }
-  public function forget(string $key): void {
-    unset($this->visible[$key]);
-    unset($this->flashes[$key]);
-    unset($this->openingFlash[$key]);
+  private static function write(
+    mixed $values,
+    string $key,
+    mixed $value,
+  ): dict<arraykey, mixed> {
+    $result =
+      $values is dict<_, _> || $values is vec<_> ? dict($values) : dict[];
+    $parts = \HH\Lib\Str\split($key, '.', 2);
+    $head = (string)(int)$parts[0] === $parts[0] ? (int)$parts[0] : $parts[0];
+    $tail = $parts[1] ?? null;
+    $result[$head] = $tail is null
+      ? $value
+      : self::write($result[$head] ?? null, $tail, $value);
+    return $result;
+  }
+  public function forget(SessionKeys $keys): void {
+    foreach ($keys is string ? vec[$keys] : $keys as $key) {
+      $this->visible = self::removeKey($this->visible, $key);
+      $this->flashes = self::removeKey($this->flashes, $key);
+      $this->openingFlash = self::removeKey($this->openingFlash, $key);
+    }
+  }
+  private static function removeKey(
+    \Lara\SessionValues $values,
+    string $key,
+  ): \Lara\SessionValues {
+    if (C\contains_key($values, $key)) {
+      unset($values[$key]);
+      return $values;
+    }
+    $parts = \HH\Lib\Str\split($key, '.', 2);
+    $tail = $parts[1] ?? null;
+    $child = $values[$parts[0]] ?? null;
+    if ($tail is nonnull && $child is dict<_, _>)
+      $values[$parts[0]] = self::removeKey(self::values($child), $tail);
+    return $values;
+  }
+  /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel pull accepts a fallback for missing values. */
+  public function pull(string $key, mixed $default = null): mixed {
+    $value = $this->get($key, $default);
+    $this->forget($key);
+    return $value;
   }
   public function flash(string $key, mixed $value): void {
     $this->flashes[$key] = $value;

@@ -19,23 +19,54 @@ function encryption_tests(): void {
   foreach ($fixtures as $cipher => $payload) {
     $length = Str\contains($cipher, '128') ? 16 : 32;
     $old = Str\repeat("\x07", $length);
-    $key = \Illuminate\Encryption\Encrypter::generate($cipher);
-    $enc = new \Illuminate\Encryption\Encrypter($cipher, $key, vec[$old]);
+    $key = \Illuminate\Encryption\Encrypter::generateKey($cipher);
+    $enc = (new \Illuminate\Encryption\Encrypter($key, $cipher))->previousKeys(
+      vec[$old],
+    );
     invariant(
-      $enc->decrypt($payload) ===
+      $enc->decryptString($payload) ===
         'Hello from Laravel, with ünïcödé & </script>',
       'Laravel fixture with previous key',
     );
     foreach (vec['', "\x00secret\xff"] as $original) {
-      $sealed = $enc->encrypt($original);
-      invariant($enc->decrypt($sealed) === $original, 'Binary round trip');
-      invariant($enc->encrypt($original) !== $sealed, 'Fresh IV');
+      $sealed = $enc->encryptString($original);
+      invariant(
+        $enc->decryptString($sealed) === $original,
+        'Binary round trip',
+      );
+      invariant($enc->encryptString($original) !== $sealed, 'Fresh IV');
     }
-    $wrong = new \Illuminate\Encryption\Encrypter($cipher, $key);
+    $contract = $enc;
+    foreach (
+      dict[
+        'N;' => null,
+        'b:0;' => false,
+        'i:42;' => 42,
+        's:5:"hello";' => 'hello',
+        'a:1:{s:4:"name";s:3:"Ada";}' => dict['name' => 'Ada'],
+      ] as $serialized => $value
+    ) {
+      $encrypted = $contract->encrypt($value);
+      invariant(
+        $enc->decryptString($encrypted) === $serialized &&
+          $contract->decrypt($encrypted) === $value &&
+          \Illuminate\Encryption\Encrypter::appearsEncrypted($encrypted),
+        'Default encryption uses PHP serialization and restores typed values',
+      );
+    }
+    invariant(
+      $enc->decrypt($enc->encrypt('raw', false), false) === 'raw' &&
+        $enc->getKey() === $key &&
+        $enc->getAllKeys() === vec[$key, $old] &&
+        $enc->getPreviousKeys() === vec[$old] &&
+        !\Illuminate\Encryption\Encrypter::appearsEncrypted('plain'),
+      'Raw mode and encryption key contracts match Laravel',
+    );
+    $wrong = new \Illuminate\Encryption\Encrypter($key, $cipher);
     try {
-      $wrong->decrypt($payload);
+      $wrong->decryptString($payload);
       throw new \LogicException('Accepted ciphertext under wrong key');
-    } catch (\UnexpectedValueException $_) {
+    } catch (\Illuminate\Contracts\Encryption\DecryptException $_) {
     }
   }
   echo "Encryption interoperability passed\n";

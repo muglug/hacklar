@@ -69,7 +69,7 @@ async function redis_tests(): Awaitable<void> {
   $cache = new \Illuminate\Cache\Repository($redis);
   await cache_contract($cache);
   $clock = new Lara\Clock('UTC', 120);
-  $quota = new \Illuminate\Cache\RateLimiter($redis, $clock);
+  $quota = new \Lara\RateLimiter($redis, $clock);
   invariant(await $quota->allow('limited', 1, 1), 'First Redis quota slot');
   invariant(!(await $quota->allow('limited', 1, 1)), 'Redis quota exhausted');
   await \HH\Asio\usleep(1100000);

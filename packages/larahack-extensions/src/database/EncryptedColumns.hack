@@ -19,7 +19,7 @@ abstract final class EncryptedColumns {
         invariant($error is null, 'Cannot encode encrypted column %s', $column);
         $plain = $encoded as string;
       }
-      $values[$column] = $crypt->encrypt($plain);
+      $values[$column] = $crypt->encryptString($plain);
     }
     return \Lara\Writes::fields($values, $allowed);
   }
@@ -60,7 +60,7 @@ abstract final class EncryptedColumns {
           if ($bytes is null) continue;
           $decoded = $crypt->decryptWithKey($bytes as string);
           if ($decoded['previous'])
-            $updates[$column] = $crypt->encrypt($decoded['value']);
+            $updates[$column] = $crypt->encryptString($decoded['value']);
         }
         if (C\is_empty($updates)) return false;
         await $tx->execute(

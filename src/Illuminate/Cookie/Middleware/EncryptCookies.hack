@@ -15,7 +15,7 @@ final class EncryptCookies {
       try {
         $request->cookies[$name] =
           $this->crypt->openCookie($name, \rawurldecode($value));
-      } catch (\UnexpectedValueException $_) {
+      } catch (\Illuminate\Contracts\Encryption\DecryptException $_) {
         unset($request->cookies[$name]);
       }
     }
@@ -33,7 +33,7 @@ final class EncryptCookies {
             \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::COOKIE,
             \rawurldecode($csrf),
           );
-      } catch (\UnexpectedValueException $_) {
+      } catch (\Illuminate\Contracts\Encryption\DecryptException $_) {
         unset($request->headers['x-xsrf-token']);
       }
     }

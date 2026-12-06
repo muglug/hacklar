@@ -439,11 +439,17 @@ function application(
     $services->singleton<Lara\Clock>(
       $_ ==> new Lara\Clock(setting('APP_TIMEZONE', 'UTC')),
     );
-    $services->singleton<\Illuminate\Cache\RateLimiter>($s ==> {
+    $services->singleton<\Lara\RateLimiter>($s ==> {
       $driver = setting('RATE_LIMIT_STORE', 'database');
       invariant($driver === 'database' || $driver === 'redis', 'Unknown rate limit store');
-      return new \Illuminate\Cache\RateLimiter($driver === 'redis' ? redis() : $db, $s->get<Lara\Clock>());
+      return new \Lara\RateLimiter($driver === 'redis' ? redis() : $db, $s->get<Lara\Clock>());
     });
+    $services->singleton<\Illuminate\Cache\RateLimiter>(
+      $s ==> new \Illuminate\Cache\RateLimiter(
+        $s->get<\Illuminate\Cache\Repository>(),
+        $s->get<Lara\Clock>(),
+      ),
+    );
     $services->singleton<Lara\ProcessRunner>($_ ==> new \Illuminate\Process\Factory());
     $services->singleton<\Illuminate\Log\Logger>($_ ==> $logger);
     $services->singleton<\Illuminate\Routing\UrlGenerator>($s ==> {

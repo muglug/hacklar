@@ -255,7 +255,7 @@ function accountRoutes(
         else if (($request->headers['x-lara-login'] ?? '') !== '1')
           throw new Lara\HttpError(403, 'Login header required');
         $email = Lara\Accounts::email($request->input()['email'] ?? null);
-        $limiter = new \Illuminate\Cache\RateLimiter($db);
+        $limiter = new \Lara\RateLimiter($db);
         if (
           !await $limiter->allow(
             'account-request:'.$request->remoteAddress,

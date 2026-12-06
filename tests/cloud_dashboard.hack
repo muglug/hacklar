@@ -5,8 +5,8 @@ use namespace Lara;
 <<__EntryPoint>>
 async function dashboard_test(): Awaitable<void> {
   $crypt = new \Illuminate\Encryption\Encrypter(
-    Lara\Cipher::AES256CBC,
     '0123456789abcdef0123456789abcdef',
+    Lara\Cipher::AES256CBC,
   );
   $id = \HH\Lib\Str\repeat('a', 48);
   $first = 'https://cloud.test/jobs?page=1';
@@ -29,7 +29,7 @@ async function dashboard_test(): Awaitable<void> {
       : $data;
     return shape(
       'status' => 200,
-      'body' => $crypt->encrypt(\json_encode($page) as string),
+      'body' => $crypt->encryptString(\json_encode($page) as string),
     );
   });
   $cloud = new Lara\CloudQueue('events', 'tcp://127.0.0.1:1', null);

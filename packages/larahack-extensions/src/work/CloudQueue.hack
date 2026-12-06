@@ -140,7 +140,7 @@ final class CloudQueue {
         $reply['status'] === 200,
         'Dashboard refused failed-job export',
       );
-      $page = self::object($crypt->decrypt($reply['body']));
+      $page = self::object($crypt->decryptString($reply['body']));
       $records = ($page['data'] ?? vec[$page]) as vec<_>;
       foreach ($records as $record) {
         $row = $record as dict<_, _>;

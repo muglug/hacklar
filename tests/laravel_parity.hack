@@ -211,13 +211,67 @@ async function laravel_parity_tests(): Awaitable<void> {
     );
 
     $clock = new \Lara\Clock('UTC', 119);
-    $limiter = new Cache\RateLimiter($db, $clock);
+    $limiter = new \Lara\RateLimiter($db, $clock);
     $first = await $limiter->hit('parity.window', 1, 60);
     $clock->advance(1);
     $second = await $limiter->hit('parity.window', 1, 60);
     invariant(
       $first->allowed() && !$second->allowed() && $second->retryAfter === 59,
       'Rate limits decay from the first hit rather than an epoch boundary',
+    );
+    $canonical = new Cache\RateLimiter(new Cache\Repository($db), $clock);
+    invariant(
+      await $canonical->hit('canonical') === 1,
+      'Laravel hit returns the count',
+    );
+    $clock->advance(1);
+    $hits = await $canonical->hit('canonical');
+    $attempts = await $canonical->attempts('canonical');
+    $available = await $canonical->availableIn('canonical');
+    $limited = await $canonical->tooManyAttempts('canonical', 2);
+    $remaining = await $canonical->remaining('canonical', 4);
+    $retries = await $canonical->retriesLeft('canonical', 4);
+    invariant(
+      $hits === 2 &&
+        $attempts === 2 &&
+        $available === 59 &&
+        $limited &&
+        $remaining === 2 &&
+        $retries === 2,
+      'Canonical rate limits preserve the first-hit timer and expose attempts',
+    );
+    invariant(
+      await $canonical->decrement('canonical', 60, 2) === 0,
+      'Decrement returns the count',
+    );
+    invariant(
+      await $canonical->resetAttempts('canonical'),
+      'Reset returns cache deletion status',
+    );
+    invariant(
+      await $canonical->availableIn('canonical') === 59,
+      'Reset preserves the lockout timer',
+    );
+    await $canonical->clear('canonical');
+    invariant(
+      await $canonical->availableIn('canonical') === 0,
+      'Clear removes the timer',
+    );
+    $executions = new \HH\Lib\Ref(0);
+    $callback = async () ==> {
+      $executions->value++;
+      return null;
+    };
+    $accepted = await $canonical->attempt('callback', 1, $callback, 30);
+    $rejected = await $canonical->attempt('callback', 1, $callback);
+    invariant(
+      $accepted === true && $rejected === false && $executions->value === 1,
+      'Attempts preserve null success and skip callbacks after the limit',
+    );
+    await $canonical->increment('dates', new \DateInterval('PT60S'), 3);
+    invariant(
+      await $canonical->attempts('dates') === 3,
+      'DateInterval decay accepts custom increments',
     );
 
     $count = new \HH\Lib\Ref(0);

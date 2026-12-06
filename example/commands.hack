@@ -191,9 +191,10 @@ function commands(
   });
   $console->interactive('key:generate', 0, 0, async ($_, $io) ==> {
     await $io->out(
-      \Illuminate\Encryption\Encrypter::generate(
+      'base64:'.
+      \base64_encode(\Illuminate\Encryption\Encrypter::generateKey(
         \Illuminate\Encryption\Encrypter::configuredCipher(),
-      ).
+      )).
       "\n",
     );
   });
@@ -1077,7 +1078,7 @@ function commands(
     );
   });
   $console->interactive('rate-limit:prune', 0, 0, async ($_, $io) ==> {
-    $removed = await (new \Illuminate\Cache\RateLimiter($db))->prune();
+    $removed = await (new \Lara\RateLimiter($db))->prune();
     await $io->line((string)$removed);
   });
   $console->command('auth:prune', 0, 0, async $_ ==> {

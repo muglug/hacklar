@@ -8,9 +8,8 @@ async function rate_bucket_tests(): Awaitable<void> {
   $prefix = 'buckets-'.SecureRandom\string(16, '0123456789abcdef');
   $clock = new Lara\Clock('UTC', 1000);
   if (\App\setting('TEST_RATE_BUCKETS_REDIS', '') === '1') {
-    $first = new \Illuminate\Cache\RateLimiter(\App\redis($prefix.':'), $clock);
-    $second =
-      new \Illuminate\Cache\RateLimiter(\App\redis($prefix.':'), $clock);
+    $first = new \Lara\RateLimiter(\App\redis($prefix.':'), $clock);
+    $second = new \Lara\RateLimiter(\App\redis($prefix.':'), $clock);
     await rate_bucket_contract($first, $second, $clock, $prefix);
     echo "Redis token buckets passed\n";
     return;
@@ -26,8 +25,8 @@ async function rate_bucket_tests(): Awaitable<void> {
     );
     $peer = await \App\connect(null, $path);
     try {
-      $first = new \Illuminate\Cache\RateLimiter($db, $clock);
-      $second = new \Illuminate\Cache\RateLimiter($peer, $clock);
+      $first = new \Lara\RateLimiter($db, $clock);
+      $second = new \Lara\RateLimiter($peer, $clock);
       $quotas = vec[shape('maximum' => 1, 'seconds' => 3)];
       $count =
         Lara\Sql::raw('SELECT count(*) AS count FROM lara_token_buckets');
@@ -62,8 +61,8 @@ async function rate_bucket_tests(): Awaitable<void> {
 }
 
 async function rate_bucket_contract(
-  \Illuminate\Cache\RateLimiter $first,
-  \Illuminate\Cache\RateLimiter $second,
+  \Lara\RateLimiter $first,
+  \Lara\RateLimiter $second,
   Lara\Clock $clock,
   string $prefix,
 ): Awaitable<void> {

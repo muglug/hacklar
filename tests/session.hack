@@ -23,6 +23,26 @@ async function sessions_contract(Lara\SessionStore $store): Awaitable<void> {
     new \Illuminate\Http\Request('GET', '/'),
   );
   $guest->put('cart', vec['one']);
+  $guest->put('profile.name', 'Ada');
+  $guest->put('profile.flags', dict['active' => false, 'empty' => null]);
+  invariant(
+    $guest->get('profile.name') === 'Ada' &&
+      $guest->get('cart.0') === 'one' &&
+      $guest->get('profile.flags.active', true) === false &&
+      $guest->get('profile.flags.empty', 'fallback') is null &&
+      $guest->get('profile.missing', () ==> 'fallback') === 'fallback',
+    'Session reads use nested paths, preserve null and evaluate missing defaults',
+  );
+  invariant(
+    $guest->pull('profile.name') === 'Ada',
+    'Pull returns and removes a nested value',
+  );
+  $guest->forget(vec['profile.flags', 'absent']);
+  invariant(
+    $guest->get('profile.name', 'missing') === 'missing' &&
+      $guest->get('profile.flags') is null,
+    'Nested and list removal',
+  );
   $guest->flash('success', 'Saved');
   $response = new \Illuminate\Http\Response(200, '');
   await $guest->save($response);

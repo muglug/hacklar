@@ -15,7 +15,7 @@ final class EncryptedDisk implements \Lara\StorageDisk {
   ) {}
   public async function read(string $key): Awaitable<?string> {
     $value = await $this->disk->read($key);
-    return $value is null ? null : $this->crypt->decrypt($value);
+    return $value is null ? null : $this->crypt->decryptString($value);
   }
   public async function stat(string $key): Awaitable<?\Lara\FileMetadata> {
     $meta = await $this->disk->stat($key);
@@ -69,7 +69,7 @@ final class EncryptedDisk implements \Lara\StorageDisk {
     await $this->write($key, $buffer->getBuffer());
   }
   public function write(string $key, string $contents): Awaitable<void> {
-    return $this->disk->write($key, $this->crypt->encrypt($contents));
+    return $this->disk->write($key, $this->crypt->encryptString($contents));
   }
   public function delete(string $key): Awaitable<void> {
     return $this->disk->delete($key);

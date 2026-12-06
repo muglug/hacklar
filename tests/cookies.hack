@@ -5,13 +5,14 @@ use namespace HH\Lib\Str;
 
 <<__EntryPoint>>
 async function cookies_test(): Awaitable<void> {
-  $key = \Illuminate\Encryption\Encrypter::generate(Lara\Cipher::AES256CBC);
-  $old = new \Illuminate\Encryption\Encrypter(Lara\Cipher::AES256CBC, $key);
-  $crypt = new \Illuminate\Encryption\Encrypter(
-    Lara\Cipher::AES256CBC,
-    \Illuminate\Encryption\Encrypter::generate(Lara\Cipher::AES256CBC),
-    vec[$key],
-  );
+  $key = \Illuminate\Encryption\Encrypter::generateKey(Lara\Cipher::AES256CBC);
+  $old = new \Illuminate\Encryption\Encrypter($key, Lara\Cipher::AES256CBC);
+  $crypt = (
+    new \Illuminate\Encryption\Encrypter(
+      \Illuminate\Encryption\Encrypter::generateKey(Lara\Cipher::AES256CBC),
+      Lara\Cipher::AES256CBC,
+    )
+  )->previousKeys(vec[$key]);
   $middleware =
     new \Illuminate\Cookie\Middleware\EncryptCookies($crypt, keyset['clear']);
   $token = $old->sealCookie('theme', 'blue');

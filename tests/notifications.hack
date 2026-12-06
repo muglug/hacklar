@@ -41,8 +41,8 @@ async function notification_fanout_test(): Awaitable<void> {
     $app = \App\application($db);
     $mailbox = new \Illuminate\Support\Testing\Fakes\MailFake();
     $crypt = new \Illuminate\Encryption\Encrypter(
-      Lara\Cipher::AES256GCM,
       Str\repeat('n', 32),
+      Lara\Cipher::AES256GCM,
     );
     $app->withServices($s ==> {
       $s->instance<Lara\Mailer>($mailbox);

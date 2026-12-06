@@ -61,12 +61,12 @@ async function encrypted_models_test(): Awaitable<void> {
       'Encrypted pluck',
     );
     $old = new \Illuminate\Encryption\Encrypter(
-      Lara\Cipher::AES256CBC,
       'fedcba9876543210fedcba9876543210',
+      Lara\Cipher::AES256CBC,
     );
     await $db->execute(
       Lara\Sql::raw('UPDATE secrets SET contents = ')
-        ->then(Lara\Sql::value($old->encrypt('legacy')))
+        ->then(Lara\Sql::value($old->encryptString('legacy')))
         ->then(Lara\Sql::raw(' WHERE secret_key = '))
         ->then(Lara\Sql::value('one')),
     );
@@ -85,11 +85,12 @@ async function encrypted_models_test(): Awaitable<void> {
       'Rotation preserves current values and NULL',
     );
     $current = new \Illuminate\Encryption\Encrypter(
-      Lara\Cipher::AES256CBC,
       '0123456789abcdef0123456789abcdef',
+      Lara\Cipher::AES256CBC,
     );
     invariant(
-      $current->decrypt(($rotated['contents'] ?? null) as string) === 'legacy',
+      $current->decryptString(($rotated['contents'] ?? null) as string) ===
+        'legacy',
       'Rotated to active key',
     );
     await Models\Secrets::query($db)->chunkById(1, async $rows ==> {

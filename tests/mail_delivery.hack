@@ -20,14 +20,15 @@ async function mail_delivery_test(): Awaitable<void> {
     $worker = new MailWorkerFixture();
     $previousKey = Str\repeat('p', 32);
     $original = new \Illuminate\Encryption\Encrypter(
-      Lara\Cipher::AES256CBC,
       $previousKey,
-    );
-    $rotated = new \Illuminate\Encryption\Encrypter(
       Lara\Cipher::AES256CBC,
-      Str\repeat('k', 32),
-      vec[$previousKey],
     );
+    $rotated = (
+      new \Illuminate\Encryption\Encrypter(
+        Str\repeat('k', 32),
+        Lara\Cipher::AES256CBC,
+      )
+    )->previousKeys(vec[$previousKey]);
     $binary = "\x00\xff".'embedded';
     $message = shape(
       'to' => vec['recipient@example.test'],

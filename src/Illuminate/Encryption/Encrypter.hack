@@ -1,23 +1,45 @@
 namespace Illuminate\Encryption;
 
 use namespace HH\Lib\{IO, SecureRandom, Str, Vec};
-final class Encrypter {
+final class Encrypter
+  implements
+    \Illuminate\Contracts\Encryption\Encrypter,
+    \Illuminate\Contracts\Encryption\StringEncrypter {
   private vec<string> $keys = vec[];
-  public function __construct(
-    private \Lara\Cipher $cipher,
-    string $current,
-    vec<string> $previous = vec[],
-  ) {
-    foreach (Vec\concat(vec[$current], $previous) as $configured) {
-      $key = Str\starts_with($configured, 'base64:')
-        ? \base64_decode(Str\slice($configured, 7), true)
-        : $configured;
-      if (Str\length((string)$key) !== self::keySize($cipher))
-        throw new \InvalidArgumentException(
-          'Incorrect encryption key length or encoding',
-        );
-      $this->keys[] = (string)$key;
-    }
+  private \Lara\Cipher $cipher;
+  public function __construct(string $key, string $cipher = 'aes-128-cbc') {
+    if (!self::supported($key, $cipher))
+      throw
+        new \RuntimeException('Unsupported cipher or incorrect key length.');
+    $this->cipher = \Lara\Cipher::assert(Str\lowercase($cipher));
+    $this->keys = vec[$key];
+  }
+
+  public static function supported(string $key, string $cipher): bool {
+    $cipher = \Lara\Cipher::coerce(Str\lowercase($cipher));
+    return $cipher is nonnull && Str\length($key) === self::keySize($cipher);
+  }
+
+  public static function generateKey(string $cipher): string {
+    $cipher = \Lara\Cipher::coerce(Str\lowercase($cipher));
+    return SecureRandom\string($cipher is null ? 32 : self::keySize($cipher));
+  }
+
+  public function getKey(): string {
+    return $this->keys[0];
+  }
+
+  public function getAllKeys(): vec<string> {
+    return $this->keys;
+  }
+
+  public function previousKeys(vec<string> $keys): this {
+    foreach ($keys as $key)
+      if (!self::supported($key, $this->cipher))
+        throw
+          new \RuntimeException('Unsupported cipher or incorrect key length.');
+    $this->keys = Vec\concat(vec[$this->keys[0]], $keys);
+    return $this;
   }
 
   public static function configuredCipher(): \Lara\Cipher {
@@ -30,13 +52,20 @@ final class Encrypter {
   public static function configured(): \Illuminate\Encryption\Encrypter {
     $key = \getenv('APP_KEY');
     $previous = \getenv('APP_PREVIOUS_KEYS');
-    return new \Illuminate\Encryption\Encrypter(
-      self::configuredCipher(),
-      $key is string ? $key : '',
+    $decode = (string $configured) ==> Str\starts_with($configured, 'base64:')
+      ? (\base64_decode(Str\slice($configured, 7), true) as string)
+      : $configured;
+    return (
+      new \Illuminate\Encryption\Encrypter(
+        $decode($key is string ? $key : ''),
+        self::configuredCipher(),
+      )
+    )->previousKeys(Vec\map(
       $previous is string && $previous !== ''
         ? Str\split($previous, ',')
         : vec[],
-    );
+      $decode,
+    ));
   }
 
   private static function keySize(\Lara\Cipher $cipher): int {
@@ -50,17 +79,15 @@ final class Encrypter {
     return Vec\slice($this->keys, 1);
   }
 
-  public static function generate(\Lara\Cipher $cipher): string {
-    return
-      'base64:'.\base64_encode(SecureRandom\string(self::keySize($cipher)));
-  }
-
   private function gcm(): bool {
     return $this->cipher === \Lara\Cipher::AES128GCM ||
       $this->cipher === \Lara\Cipher::AES256GCM;
   }
 
-  public function encrypt(string $plaintext): string {
+  public function encrypt(mixed $value, bool $serialize = true): string {
+    $plaintext = $serialize
+      ? \serialize($value, dict['forcePHPArrays' => true])
+      : (string)$value;
     $key = $this->keys[0];
     $gcm = $this->gcm();
     $iv = SecureRandom\string($gcm ? 12 : 16);
@@ -83,7 +110,10 @@ final class Encrypter {
         $iv,
       );
     }
-    invariant($bytes is string, 'Encryption failed');
+    if (!($bytes is string))
+      throw new \Illuminate\Contracts\Encryption\EncryptException(
+        'Could not encrypt the data.',
+      );
     $iv64 = \base64_encode($iv);
     $value = \base64_encode($bytes);
     $mac = $gcm ? '' : \hash_hmac('sha256', $iv64.$value, $key);
@@ -97,6 +127,17 @@ final class Encrypter {
     );
   }
 
+  public function encryptString(string $value): string {
+    return $this->encrypt($value, false);
+  }
+
+  public static function appearsEncrypted(mixed $value): bool {
+    if (!($value is string)) return false;
+    $payload = self::decode($value);
+    return $payload is dict<_, _> &&
+      isset($payload['iv'], $payload['value'], $payload['mac']);
+  }
+
   private static function decode(string $payload): mixed {
     $json = \base64_decode($payload, true);
     return $json is string
@@ -108,26 +149,36 @@ final class Encrypter {
     return (\hash_hmac('sha1', $name.'v2', $key) as string).'|';
   }
   public function sealCookie(string $name, string $value): string {
-    return $this->encrypt(self::cookiePrefix($name, $this->keys[0]).$value);
+    return
+      $this->encryptString(self::cookiePrefix($name, $this->keys[0]).$value);
   }
   public function openCookie(string $name, string $ciphertext): string {
-    $plain = $this->decrypt($ciphertext);
+    $plain = $this->decryptString($ciphertext);
     foreach ($this->keys as $key) {
       $prefix = self::cookiePrefix($name, $key);
       if (Str\starts_with($plain, $prefix))
         return Str\slice($plain, Str\length($prefix));
     }
-    throw new \UnexpectedValueException('Invalid encrypted cookie');
+    throw new \Illuminate\Contracts\Encryption\DecryptException(
+      'Invalid encrypted cookie',
+    );
   }
 
-  public function decrypt(string $payload): string {
+  public function decrypt(string $payload, bool $unserialize = true): mixed {
+    $plain = $this->decryptString($payload);
+    return $unserialize ? \unserialize($plain) : $plain;
+  }
+
+  public function decryptString(string $payload): string {
     return $this->decryptWithKey($payload)['value'];
   }
 
   public function decryptWithKey(
     string $payload,
   ): shape('value' => string, 'previous' => bool) {
-    $error = new \UnexpectedValueException('Invalid encrypted value');
+    $error = new \Illuminate\Contracts\Encryption\DecryptException(
+      'Invalid encrypted value',
+    );
     $data = self::decode($payload);
     if (!($data is dict<_, _>)) throw $error;
     $encodedIv = $data['iv'] ?? null;
