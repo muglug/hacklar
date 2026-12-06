@@ -359,6 +359,10 @@
       "hack": "src/Illuminate/Queue/WorkerOptions.hack",
       "php": "src/Illuminate/Queue/WorkerOptions.php"
     },
+    "Illuminate\\Queue\\WorkerStopReason": {
+      "hack": "src/Illuminate/Queue/WorkerStopReason.hack",
+      "php": "src/Illuminate/Queue/WorkerStopReason.php"
+    },
     "Illuminate\\Queue\\Events\\WorkerIdle": {
       "hack": "src/Illuminate/Queue/Events/WorkerIdle.hack",
       "php": "src/Illuminate/Queue/Events/WorkerIdle.php"
@@ -713,6 +717,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "272167f6cf395a76eb7c48bbd4063fe35fa50f91e40cd2859033ccaea98f3134",
+  "upstream_snapshot_sha256": "478bfe66c4b1d77c233248e6340bcf5552125006c6e87ce8b4326ca66501615b",
   "baseline": "laravel-parity-baseline.json"
 }

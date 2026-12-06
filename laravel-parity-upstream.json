@@ -923,6 +923,10 @@
       "git_blob": "71cbd5012d008153977d42003d15a26f4cf80551",
       "sha256": "bad895366d2354d7935cfca0a50041624ceae3c533e318221f485d331202e2b8"
     },
+    "src/Illuminate/Queue/WorkerStopReason.php": {
+      "git_blob": "1c32fccd5b5ce7d0ccf3515e5b5a061afcef29f8",
+      "sha256": "2f67b22bdf76aec3f9add5d23a02e0d3ff6a6c9dd0489e1007b43fa8b1c8af79"
+    },
     "src/Illuminate/Redis/Connections/Connection.php": {
       "git_blob": "0135a86c0552feee3230e5cfe192cb1857262740",
       "sha256": "523b7c07ddc6ab4669dfe702f793abfcfd5afad28c64a4d459b83bf1c6b26fe5"
@@ -102636,6 +102640,44 @@
           "return_type": "",
           "doc_return": null,
           "signature": "function __construct(\n        $name = 'default',\n        $backoff = 0,\n        $memory = 128,\n        $timeout = 60,\n        $sleep = 3,\n        $maxTries = 1,\n        $force = false,\n        $stopWhenEmpty = false,\n        $maxJobs = 0,\n        $maxTime = 0,\n        $rest = 0,\n        $stopWhenEmptyFor = 0,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Queue\\WorkerStopReason": {
+      "kind": "enum",
+      "path": "src/Illuminate/Queue/WorkerStopReason.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "description": {
+          "origin": "Illuminate\\Queue\\WorkerStopReason",
+          "path": "src/Illuminate/Queue/WorkerStopReason.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function description(): string"
+        }
+      },
+      "enum": {
+        "backing_type": "string",
+        "cases": {
+          "Interrupted": "'interrupted'",
+          "LostConnection": "'lost_connection'",
+          "MaxJobsExceeded": "'max_jobs'",
+          "MaxMemoryExceeded": "'memory'",
+          "MaxTimeExceeded": "'max_time'",
+          "QueueEmpty": "'empty'",
+          "QueueEmptyFor": "'empty_for'",
+          "ReceivedRestartSignal": "'restart_signal'",
+          "TimedOut": "'timed_out'"
         }
       }
     },

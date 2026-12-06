@@ -104,6 +104,21 @@ def compare(name, php, hack):
     return findings
 
 
+def compare_enum(name, php, hack):
+    findings = []
+    if php["backing_type"] != hack["backing_type"]:
+        findings.append(finding("enum_backing_type", name, "<enum>", php["backing_type"], hack["backing_type"]))
+    expected, actual = php["cases"], hack["cases"]
+    for case, value in sorted(expected.items()):
+        if case not in actual:
+            findings.append(finding("enum_missing_case", name, case, value, None))
+        elif normalize_default(value) != normalize_default(actual[case]):
+            findings.append(finding("enum_case_value", name, case, value, actual[case]))
+    for case in sorted(actual.keys() - expected.keys()):
+        findings.append(finding("enum_unexpected_case", name, case, None, actual[case]))
+    return findings
+
+
 def fingerprints(findings):
     return {item["id"]: hashlib.sha256(json.dumps(item, sort_keys=True).encode()).hexdigest()
             for item in findings}

@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import re
 
-from parity_compare import NATIVE_PHP, compare, finding, fingerprints
+from parity_compare import NATIVE_PHP, compare, compare_enum, finding, fingerprints
 from parity_source import effective_methods, parse
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,6 +39,10 @@ def inspect(root, manifest, snapshot):
         php, unresolved_php = effective_methods(name, php_symbols, manifest.get("php_forwarding"))
         hack, unresolved_hack = effective_methods(name, symbols)
         delta = compare(name, php, hack)
+        enum = None
+        if symbols[name]["kind"] == php_symbols[name]["kind"] == "enum":
+            enum = {"php": php_symbols[name]["enum"], "hack": symbols[name]["enum"]}
+            delta.extend(compare_enum(name, enum["php"], enum["hack"]))
         for dependency in unresolved_php:
             if dependency not in NATIVE_PHP:
                 delta.append(finding("unresolved_php_dependency", name, dependency, dependency, None))
@@ -60,9 +64,12 @@ def inspect(root, manifest, snapshot):
             "unresolved_php_dependencies": unresolved_php,
             "unresolved_hack_dependencies": unresolved_hack,
             "signatures": {method: {"php": php.get(method), "hack": hack.get(method)}
-                           for method in sorted({x["method"] for x in delta if "dependency" not in x["kind"]})},
+                           for method in sorted({x["method"] for x in delta
+                                                if "dependency" not in x["kind"] and not x["kind"].startswith("enum_")})},
             "findings": delta,
         })
+        if enum is not None:
+            report[-1]["enum"] = enum
         findings.extend(delta)
     unmapped = [{"hack": node["path"], "declaration": name} for name, node in sorted(symbols.items())
                 if node["path"].startswith("src/") and (name not in manifest["classes"] or node["path"] not in mapped)]

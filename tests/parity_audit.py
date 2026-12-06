@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "bin"))
-from parity_compare import compare, normalize_type
+from parity_compare import compare, compare_enum, normalize_type
 from parity_source import effective_methods, parse
 
 
@@ -113,6 +113,43 @@ class SourceTest(unittest.TestCase):
         self.assertIn("validate", methods)
         self.assertTrue(methods["validate"]["variadic"])
 
+    def test_unbacked_enum_cases_are_compared_by_name(self):
+        php = parse("enum Reason { case Empty; }", "source.php")["Reason"]["enum"]
+        hack = parse("enum Reason: int { Paused = 1; }", "source.hack")["Reason"]["enum"]
+        self.assertEqual(php, {"backing_type": None, "cases": {"Empty": None}})
+        self.assertEqual(
+            [finding["id"] for finding in compare_enum("Reason", php, hack)],
+            ["enum_backing_type:Reason::<enum>", "enum_missing_case:Reason::Empty",
+             "enum_unexpected_case:Reason::Paused"],
+        )
+
+    @unittest.skipUnless(shutil.which("php"), "PHP is only required to refresh upstream snapshots")
+    def test_php_enum_keeps_cases_and_methods(self):
+        php = parse('''<?php
+          namespace Test;
+          enum Reason: string {
+            case Empty = 'empty';
+            case Paused = "paused";
+            public function description(): string {
+              switch ($this) {
+                case self::Empty: return 'Empty';
+                default: return 'Paused';
+              }
+            }
+          }
+        ''', "source.php", "php")[r"Test\Reason"]
+        hack = parse('''namespace Test;
+          enum Reason: string as string {
+            Empty = "empty";
+            Paused = 'paused';
+          }
+        ''', "source.hack")[r"Test\Reason"]
+        self.assertEqual(php["kind"], "enum")
+        self.assertEqual(hack["kind"], "enum")
+        self.assertEqual(set(php["methods"]), {"description"})
+        self.assertEqual(php["enum"]["cases"], {"Empty": "'empty'", "Paused": '"paused"'})
+        self.assertEqual(compare_enum(r"Test\Reason", php["enum"], hack["enum"]), [])
+
     @unittest.skipUnless(shutil.which("php"), "PHP is only required to refresh upstream snapshots")
     def test_php_tokenizer_ignores_heredoc_bodies_and_parameter_attributes(self):
         source = '''<?php
@@ -205,6 +242,37 @@ class GateTest(unittest.TestCase):
         run = self.run_audit("--write-baseline")
         self.assertNotEqual(run.returncode, 0)
         self.assertIn("unmapped core declaration Illuminate\\Hidden", run.stderr)
+
+    def test_enum_case_regressions_are_visible_in_the_gate(self):
+        php_source = """namespace Illuminate;
+          enum A: string {
+            case Removed = 'removed';
+            case Changed = 'expected';
+            public function description(): string {}
+          }
+        """
+        snapshot = json.loads(self.snapshot.read_text())
+        snapshot["symbols"] = parse(php_source, "src/Illuminate/A.php")
+        self.snapshot.write_text(json.dumps(snapshot))
+        self.manifest["upstream_snapshot_sha256"] = hashlib.sha256(self.snapshot.read_bytes()).hexdigest()
+        (self.root / "laravel-parity.json").write_text(json.dumps(self.manifest))
+        self.source.write_text("namespace Illuminate; enum A: string { Removed = 'removed'; Changed = 'expected'; }")
+        self.assertEqual(self.run_audit("--write-baseline").returncode, 0)
+        self.assertEqual(self.run_audit("--check").returncode, 0)
+
+        self.source.write_text("namespace Illuminate; enum A: int { Changed = 1; Added = 2; }")
+        run = self.run_audit("--check", "--report")
+        self.assertEqual(run.returncode, 1)
+        report = json.loads(run.stdout)
+        self.assertEqual(report["summary"]["new_or_changed_findings"], 4)
+        mapped = report["mapped"][0]
+        self.assertEqual(set(mapped["signatures"]), {"description"})
+        self.assertEqual(mapped["missing_methods"], ["description"])
+        self.assertEqual(mapped["enum"]["hack"], {"backing_type": "int", "cases": {"Changed": "1", "Added": "2"}})
+        findings = {item["kind"]: item["method"] for item in mapped["findings"]}
+        self.assertEqual(findings, {"missing_method": "description", "enum_backing_type": "<enum>",
+                                   "enum_case_value": "Changed", "enum_missing_case": "Removed",
+                                   "enum_unexpected_case": "Added"})
 
     def test_tampered_snapshot_fails_before_comparing(self):
         self.snapshot.write_text(self.snapshot.read_text() + " ")

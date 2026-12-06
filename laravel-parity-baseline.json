@@ -6724,6 +6724,7 @@
     "missing_method:Illuminate\\Queue\\Worker::supportsAsyncSignals": "e8555261618965a22398b0a9f2d1d193575ea6b19df26af7057273b7267cc4e8",
     "missing_method:Illuminate\\Queue\\Worker::timeoutExceededException": "97da34758ce87aac1658e4a2226a4d8ff65ffdbceaeffc26509c9874f3002a86",
     "missing_method:Illuminate\\Queue\\Worker::timeoutForJob": "452083e6d08b8f27f307b9d1a2fced5c67138618d78bfcf48ec854a3fac2b8bf",
+    "missing_method:Illuminate\\Queue\\WorkerStopReason::description": "2fa4487bc93079e335eb082e1d5c7f38b6b61c86918bc49536a78c6ed50f3707",
     "missing_method:Illuminate\\Redis\\Connections\\Connection::__call": "deee67e64b5aa215cd8523cdad970b97fc543f03a9fefc01b3caed10bea8392b",
     "missing_method:Illuminate\\Redis\\Connections\\Connection::__callStatic": "07f2337aa19e0b8d78f4a9ac7ef28ac40d7dd8bce0a4f11c0516c8002ff5af4a",
     "missing_method:Illuminate\\Redis\\Connections\\Connection::client": "f0ba32976ce93e95dcd321895ed45bd4ea61f782a80554739b77a7894888ede9",

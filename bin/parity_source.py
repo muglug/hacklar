@@ -179,13 +179,17 @@ def parse(source, path, language="hack"):
             end = next(i for i in range(index, len(tokens)) if tokens[i].text == ";")
             aliases.update(import_aliases(tokens[index + 1:end]))
             index = end
-        elif text in {"class", "trait", "interface"} and (index == 0 or tokens[index - 1].text != "::"):
-            name = tokens[index + 1].text
+        elif text in {"class", "trait", "interface", "enum"} and (index == 0 or tokens[index - 1].text != "::"):
+            name_index = index + 1
+            if text == "enum" and language == "hack" and tokens[name_index].text == "class":
+                name_index += 1
+                text = "enum class"
+            name = tokens[name_index].text
             if not re.fullmatch(r"[A-Za-z_]\w*", name):
                 index += 1
                 continue
             full = namespace + "\\" + name if namespace else name
-            header_end = index + 2
+            header_end = name_index + 1
             while tokens[header_end].text != "{":
                 if tokens[header_end].text == "<":
                     header_end = matching(tokens, header_end)
@@ -193,12 +197,15 @@ def parse(source, path, language="hack"):
             end = matching(tokens, header_end)
             node = {"kind": text, "path": path, "line": tokens[index].line,
                     "parents": [], "interfaces": [], "traits": [], "trait_aliases": [], "methods": {}}
+            if text == "enum":
+                backing_type = tokens[index + 3].text if tokens[index + 2].text == ":" else None
+                node["enum"] = {"backing_type": backing_type, "cases": {}}
             docs = [t for t in tokens[:index] if t.kind == "doc"]
             if docs:
                 doc = docs[-1]
                 node["documented_methods"] = documented_methods(doc.text, full, path, doc.line)
                 node["mixins"] = [resolve(m, namespace, aliases) for m in re.findall(r"@mixin\s+([\\\w]+)", doc.text)]
-            mode, pos = None, index + 2
+            mode, pos = None, name_index + 1
             while pos < header_end:
                 current = tokens[pos].text
                 if current == "<":
@@ -211,7 +218,20 @@ def parse(source, path, language="hack"):
             pos, boundary = header_end + 1, header_end + 1
             while pos < end:
                 current = tokens[pos].text
-                if current == "use":
+                if text == "enum" and (current == "case" or (
+                    language == "hack" and re.fullmatch(r"[A-Za-z_]\w*", current)
+                    and tokens[pos + 1].text == "="
+                )):
+                    case_index = pos + 1 if current == "case" else pos
+                    case_name = tokens[case_index].text
+                    value_start = case_index + 1
+                    stop = next((i for i in range(value_start, end) if tokens[i].text == ";"), None)
+                    if stop is None:
+                        raise ValueError(f"Unterminated enum case at {path}:{tokens[case_index].line}")
+                    value = compact(tokens[value_start + 1:stop]) if tokens[value_start].text == "=" else None
+                    node["enum"]["cases"][case_name] = value
+                    pos, boundary = stop, stop + 1
+                elif current == "use":
                     stop = next(i for i in range(pos + 1, end) if tokens[i].text in {";", "{"})
                     for used in split(tokens[pos + 1:stop]):
                         node["traits"].append(resolve(used[0].text, namespace, aliases))
