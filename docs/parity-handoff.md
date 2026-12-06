@@ -23,17 +23,18 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `051d6a6`: model global scopes apply to query clones, with an explicit unscoped path for queued restoration and instance refresh. Eloquent pagination returns typed paginator objects, retains earlier cursor token compatibility, and has extension adapters for row shapes.
 - `e17d1a2`: the typed container tracks registered and resolved services, restores a shadowed factory when an instance is forgotten, and detects circular dependencies. Form requests run preparation, async authorization, typed validation, and completion hooks before dispatching the route action.
 - `d8f41ca`: generated model scalar properties are mutable and support readonly parameters. `save()` writes every schema-writable field except identity and creation columns, refreshes the update timestamp, and reloads the same instance from the primary. `update(shape(...))` writes and reloads only the accepted fields plus the update timestamp, with other edits still pending in memory.
-- HTTP startup registers and boots providers through typed `RegisterProviders` and `BootProviders` stages. The app exposes per-stage callbacks. Resource routing registers typed CRUD actions with naming and selection options. PUT and PATCH share one update definition.
+- `36eff1c`: HTTP startup registers and boots providers through typed `RegisterProviders` and `BootProviders` stages. The app exposes per-stage callbacks. Resource routing registers typed CRUD actions with naming and selection options. PUT and PATCH share one update definition.
+- Generated models can opt into soft deletion with a nullable timestamp column. Scoped reads hide deleted rows. Instance and bulk restore, force deletion, and queued restoration use the original key and the compatible query scope.
 
-All seven CI jobs passed through `d8f41ca`. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `36eff1c`. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 114 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 230 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,096 unresolved structural findings**. Recent mappings include resource registration and the provider stages.
+- `laravel-parity.json` maps 116 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 232 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **9,131 unresolved structural findings**. Recent mappings include resource registration, provider stages, and soft deletion.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -53,7 +54,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 ## Next work
 
-1. Implement observer and dispatcher registration, local scopes, global scope discovery and extensions, soft deletes, remaining casts and accessors, and quiet and bulk timestamp behavior. Port model relation state, eager loading, exact one-of-many constraints and the remaining relation objects. Port paginator rendering, serialization and request binding, and Laravel’s full model identifier, collection and relation restoration semantics.
+1. Implement observer and dispatcher registration, local scopes, global scope discovery and extensions, soft-delete creation helpers, remaining casts and accessors, and quiet and bulk timestamp behavior. Port model relation state, eager loading, exact one-of-many constraints and the remaining relation objects. Port paginator rendering, serialization and request binding, and Laravel’s full model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and response collection helpers. Encryption still needs canonical provider bootstrapping and the complete encrypted-cookie middleware surface. Rate limiting still needs its Redis middleware, route middleware string configuration and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
 3. Port the HTTP and console kernels, provider discovery and deferred providers, route-file discovery, middleware configuration, the remaining container API, nested and singleton resource routing, validation and FormRequest, and guard and provider contracts.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
@@ -66,7 +67,7 @@ make check-format check-hakana test-models
 make check-hh HH_BIN=../hhvm/hphp/hack/src/target/release/hh
 ```
 
-`test-models` includes 12 generator tests and 13 audit regression tests. Native Hack runs 14 shared plus three native-only negative fixtures. Hakana runs the shared fixtures. The checker revision is pinned in `.github/workflows/verify.yml`.
+`test-models` includes 13 generator tests and 13 audit regression tests. Native Hack runs 14 shared plus three native-only negative fixtures. Hakana runs the shared fixtures. The checker revision is pinned in `.github/workflows/verify.yml`.
 
 HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven jobs: SQLite/CLI, MySQL, HTTP, Redis, native Hack, Hakana and WebSocket gateways. The local Lima runtime is described in sibling `../hhvm`; its launcher is `/Users/matthewbrown/.local/share/hhvm-arm-bench/lima/bin/limactl`, VM `hhvm-arm-bench`. The VM is reachable in the desktop session. Its cached HHVM image has a different revision, so use Actions for pinned runtime validation.
 

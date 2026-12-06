@@ -1,0 +1,5 @@
+{
+  "class_name": "SoftDeleteRecord",
+  "soft_deletes": "archived_at",
+  "update_skip_fields": ["id", "archived_at"]
+}

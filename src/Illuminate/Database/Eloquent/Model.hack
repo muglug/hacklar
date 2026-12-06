@@ -187,8 +187,9 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
     return await $this->saveExisting($this->fillForUpdate($attributes));
   }
 
-  private async function saveExisting(
+  protected async function saveExisting(
     ?keyset<string> $selected,
+    keyset<string> $frameworkColumns = keyset[],
   ): Awaitable<bool> {
     if (!await $this->fireModelEvent('saving')) return false;
     $whole = $selected is null;
@@ -201,6 +202,10 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
       unset($selected['created_at']);
       $created = $this->getCreatedAtColumn();
       if ($created is nonnull) unset($selected[$created]);
+    }
+    foreach ($frameworkColumns as $column) {
+      $writable[] = $column;
+      $selected[] = $column;
     }
     if (C\is_empty($writable) && $this->isDirty())
       throw new \LogicException('Model does not support instance updates');
@@ -248,11 +253,15 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
     return true;
   }
 
+  protected function deletesPermanently(): bool {
+    return true;
+  }
+
   public async function delete(): Awaitable<?bool> {
     if (!$this->exists) return null;
     if (!await $this->fireModelEvent('deleting')) return false;
     await $this->performDeleteOnModel();
-    $this->exists = false;
+    if ($this->deletesPermanently()) $this->exists = false;
     await $this->fireModelEvent('deleted', false);
     return true;
   }

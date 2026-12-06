@@ -109,6 +109,31 @@ class GeneratorTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "non-searchable"):
             models["render"](self.snapshot)
 
+    def test_soft_deletes_configuration(self):
+        fixture = ROOT / "tests/fixtures/soft_deletes"
+        source = models["render"](fixture / "soft_delete_records.sql")
+        for name, contents in source.items():
+            formatted = subprocess.run(
+                [models["HAKANA_BIN"], "format", "--root", ROOT],
+                input=contents, text=True, capture_output=True, check=True,
+            ).stdout
+            self.assertEqual(formatted, (fixture / "generated" / name).read_text(), name)
+
+        config = self.snapshot.with_suffix(".json")
+        self.snapshot.write_text("""
+            CREATE TABLE notes (
+              id INTEGER PRIMARY KEY, deleted_at TIMESTAMP NULL
+            );
+        """)
+        config.write_text(json.dumps({"soft_deletes": True}))
+        generated = models["render"](self.snapshot)
+        self.assertIn("const string DELETED_AT = 'deleted_at';", generated["Notes.hack"])
+        self.assertIn("function onlyTrashed()", generated["NotesQuery.hack"])
+        for invalid in ["missing", {}, 1, "id"]:
+            config.write_text(json.dumps({"soft_deletes": invalid}))
+            with self.assertRaisesRegex(ValueError, "soft_deletes requires"):
+                models["render"](self.snapshot)
+
     def test_timestamp_column_configuration(self):
         code = models["render"](self.snapshot)
         self.assertIn("const bool TIMESTAMPS = false;", code["Notes.hack"])

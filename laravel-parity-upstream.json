@@ -523,6 +523,14 @@
       "git_blob": "543d731e94b7cc3e57df37b278bc3624727c0713",
       "sha256": "5c868bc32ac2ddfa01e99600a0e88d4d62d7e25cdc8ae4d2aa398cdb69e484e0"
     },
+    "src/Illuminate/Database/Eloquent/SoftDeletes.php": {
+      "git_blob": "d5bc17083cde0f469586b10d0f630f606060c75d",
+      "sha256": "8b2e86482b44cad900e57bf26b0eb8153a3c32d42b3f7600c06976de305d113c"
+    },
+    "src/Illuminate/Database/Eloquent/SoftDeletingScope.php": {
+      "git_blob": "5d7f25965a1eb97c31189b1e5a458483d5b4c1d7",
+      "sha256": "50e277d4e57713bcb8a73dfdab6cf3371a85296857b5d47c7d6f609dba9bd414"
+    },
     "src/Illuminate/Database/Migrations/Migrator.php": {
       "git_blob": "99b64c07261e103e8355800ee9d5717b4aba0b16",
       "sha256": "890b4a679ca17c39e943bc37c0a26cc97a49c79f9df4ac029823ae34a88954b6"
@@ -55041,6 +55049,658 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function apply(Builder $builder, Model $model)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Database\\Eloquent\\SoftDeletes": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+      "line": 15,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "bootSoftDeletes": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 29,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function bootSoftDeletes()"
+        },
+        "initializeSoftDeletes": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function initializeSoftDeletes()"
+        },
+        "forceDelete": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool|null",
+          "signature": "function forceDelete()"
+        },
+        "forceDeleteQuietly": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 73,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool|null",
+          "signature": "function forceDeleteQuietly()"
+        },
+        "forceDestroy": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 84,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "ids",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection|array|int|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function forceDestroy($ids)"
+        },
+        "performDeleteOnModel": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 121,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function performDeleteOnModel()"
+        },
+        "runSoftDelete": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 137,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function runSoftDelete()"
+        },
+        "restore": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 165,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function restore()"
+        },
+        "restoreQuietly": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 195,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function restoreQuietly()"
+        },
+        "trashed": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 205,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function trashed()"
+        },
+        "softDeleted": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 216,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Events\\QueuedClosure|callable|class-string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function softDeleted($callback)"
+        },
+        "restoring": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 227,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Events\\QueuedClosure|callable|class-string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function restoring($callback)"
+        },
+        "restored": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 238,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Events\\QueuedClosure|callable|class-string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function restored($callback)"
+        },
+        "forceDeleting": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 249,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Events\\QueuedClosure|callable|class-string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function forceDeleting($callback)"
+        },
+        "forceDeleted": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 260,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Events\\QueuedClosure|callable|class-string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function forceDeleted($callback)"
+        },
+        "isForceDeleting": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 270,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isForceDeleting()"
+        },
+        "getDeletedAtColumn": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 280,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDeletedAtColumn()"
+        },
+        "getQualifiedDeletedAtColumn": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 290,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getQualifiedDeletedAtColumn()"
+        }
+      },
+      "documented_methods": {
+        "withTrashed": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 9,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "withTrashed",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<static>",
+          "signature": "@method static \\Illuminate\\Database\\Eloquent\\Builder<static> withTrashed(bool$withTrashed=true)",
+          "declaration_kind": "doc"
+        },
+        "onlyTrashed": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 10,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<static>",
+          "signature": "@method static \\Illuminate\\Database\\Eloquent\\Builder<static> onlyTrashed()",
+          "declaration_kind": "doc"
+        },
+        "withoutTrashed": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 11,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<static>",
+          "signature": "@method static \\Illuminate\\Database\\Eloquent\\Builder<static> withoutTrashed()",
+          "declaration_kind": "doc"
+        },
+        "restoreOrCreate": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 12,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array<string,mixed>",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "values",
+              "type": "array<string,mixed>",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "@method static static restoreOrCreate(array<string,mixed>$attributes=[],array<string,mixed>$values=[])",
+          "declaration_kind": "doc"
+        },
+        "createOrRestore": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletes",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletes.php",
+          "line": 13,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array<string,mixed>",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "values",
+              "type": "array<string,mixed>",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "@method static static createOrRestore(array<string,mixed>$attributes=[],array<string,mixed>$values=[])",
+          "declaration_kind": "doc"
+        }
+      },
+      "mixins": []
+    },
+    "Illuminate\\Database\\Eloquent\\SoftDeletingScope": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/SoftDeletingScope.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Database\\Eloquent\\Scope"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "apply": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletingScope",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletingScope.php",
+          "line": 26,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "builder",
+              "type": "Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TModel>"
+            },
+            {
+              "name": "model",
+              "type": "Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TModel"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function apply(Builder $builder, Model $model)"
+        },
+        "extend": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletingScope",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletingScope.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "builder",
+              "type": "Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<*>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function extend(Builder $builder)"
+        },
+        "getDeletedAtColumn": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletingScope",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletingScope.php",
+          "line": 58,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "builder",
+              "type": "Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<*>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDeletedAtColumn(Builder $builder)"
+        },
+        "addRestore": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletingScope",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletingScope.php",
+          "line": 73,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "builder",
+              "type": "Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<*>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addRestore(Builder $builder)"
+        },
+        "addRestoreOrCreate": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletingScope",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletingScope.php",
+          "line": 88,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "builder",
+              "type": "Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<*>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addRestoreOrCreate(Builder $builder)"
+        },
+        "addCreateOrRestore": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletingScope",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletingScope.php",
+          "line": 105,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "builder",
+              "type": "Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<*>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addCreateOrRestore(Builder $builder)"
+        },
+        "addWithTrashed": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletingScope",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletingScope.php",
+          "line": 122,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "builder",
+              "type": "Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<*>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addWithTrashed(Builder $builder)"
+        },
+        "addWithoutTrashed": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletingScope",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletingScope.php",
+          "line": 139,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "builder",
+              "type": "Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<*>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addWithoutTrashed(Builder $builder)"
+        },
+        "addOnlyTrashed": {
+          "origin": "Illuminate\\Database\\Eloquent\\SoftDeletingScope",
+          "path": "src/Illuminate/Database/Eloquent/SoftDeletingScope.php",
+          "line": 158,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "builder",
+              "type": "Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<*>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addOnlyTrashed(Builder $builder)"
         }
       },
       "documented_methods": {},

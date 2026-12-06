@@ -27,6 +27,8 @@ abstract class Builder<TFields, TModel> {
   private dict<string, GlobalScope<TFields, TModel>> $scopes = dict[];
   private vec<string> $removedScopes = vec[];
   private bool $applyingScopes = false;
+  private ?(function(Builder<TFields, TModel>): Awaitable<int>) $onDelete =
+    null;
   private vec<\Lara\Sql> $clauses = vec[];
   private dict<string, \Lara\Direction> $orders = dict[];
   private dict<string, \Lara\Sql> $orderExpressions = dict[];
@@ -43,6 +45,12 @@ abstract class Builder<TFields, TModel> {
     GlobalScope<TFields, TModel> $scope,
   ): this {
     $this->scopes[$identifier] = $scope;
+    if ($scope is SoftDeletingScope<_, _>) {
+      $scope->extend(
+        $this,
+        ($builder, $columns) ==> $builder->updateFields($columns),
+      );
+    }
     return $this;
   }
 
@@ -807,10 +815,22 @@ abstract class Builder<TFields, TModel> {
     return $r['affected'];
   }
 
-  protected async function deleteRows(): Awaitable<int> {
-    $builder = $this->applyScopes();
-    $r = await $builder->db
-      ->execute(\Lara\Sql::raw('DELETE')->then($builder->fromWhere()));
-    return $r['affected'];
+  public function onDelete(
+    (function(Builder<TFields, TModel>): Awaitable<int>) $callback,
+  ): void {
+    $this->onDelete = $callback;
+  }
+
+  protected function deleteRows(): Awaitable<int> {
+    $callback = $this->onDelete;
+    return $callback is null
+      ? $this->applyScopes()->forceDelete()
+      : $callback($this);
+  }
+
+  public async function forceDelete(): Awaitable<int> {
+    $result = await $this->db
+      ->execute(\Lara\Sql::raw('DELETE')->then($this->fromWhere()));
+    return $result['affected'];
   }
 }

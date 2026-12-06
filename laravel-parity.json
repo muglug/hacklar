@@ -171,6 +171,14 @@
       "hack": "src/Illuminate/Database/Eloquent/Model.hack",
       "php": "src/Illuminate/Database/Eloquent/Model.php"
     },
+    "Illuminate\\Database\\Eloquent\\SoftDeletes": {
+      "hack": "src/Illuminate/Database/Eloquent/SoftDeletes.hack",
+      "php": "src/Illuminate/Database/Eloquent/SoftDeletes.php"
+    },
+    "Illuminate\\Database\\Eloquent\\SoftDeletingScope": {
+      "hack": "src/Illuminate/Database/Eloquent/SoftDeletingScope.hack",
+      "php": "src/Illuminate/Database/Eloquent/SoftDeletingScope.php"
+    },
     "Illuminate\\Database\\Eloquent\\Factories\\Factory": {
       "hack": "src/Illuminate/Database/Eloquent/Factories/Factory.hack",
       "php": "src/Illuminate/Database/Eloquent/Factories/Factory.php"
@@ -482,6 +490,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "a033590a41067c88a22891ae2307a9d7e2bde1c6e0583d38528290f1ee539bdc",
+  "upstream_snapshot_sha256": "8137920851709c75da0e77cc4fecf5bc49cb4a96b93d4af3907d1125a082d372",
   "baseline": "laravel-parity-baseline.json"
 }

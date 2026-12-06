@@ -151,7 +151,7 @@ def scalar_decode(typ):
 
 
 def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encrypted, insert, update, skip,
-                 timestamps, timestamp_fields, fillable, guarded, create_type):
+                 timestamps, timestamp_fields, fillable, guarded, create_type, deleted_at):
     """Generate the typed implementation behind Laravel's instance model API."""
     lines = []
     def emit(*values):
@@ -198,14 +198,26 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
     if insert:
         emit(f"  public function __construct(Lara\\Executor $db, ?{create_type} $attributes = null) {{",
              "    parent::__construct($db);",
+             *(["    static::bootSoftDeletes();"] if deleted_at else []),
              "    if ($attributes is nonnull) $this->assignAttributes($attributes);",
              "  }", "")
+    elif deleted_at:
+        emit(r"  public function __construct(Lara\Executor $db) {",
+             "    parent::__construct($db);",
+             "    static::bootSoftDeletes();", "  }", "")
+    if deleted_at:
+        scope_type = rf"\Illuminate\Database\Eloquent\SoftDeletingScope<{cls}Fields, {cls}>"
+        emit(f"  const string DELETED_AT = '{deleted_at}';", "",
+             "  <<__Override>>", f"  protected static function newSoftDeletingScope(): {scope_type} {{",
+             f"    return new {scope_type}(#{deleted_at}, $model ==> $model->softDeleteColumns());", "  }", "")
     emit(f"  protected function column<T>(\\HH\\EnumClass\\Label<{cls}Fields, Lara\\Column<T>> $key): Lara\\Column<T> {{",
          f"    return {cls}Fields::valueOf($key);", "  }", "",
          "  public function getCasts(): dict<string, string> {",
          "    return dict[")
     for name in columns:
         cast = {"int": "int", "float": "float", "string": "string"}.get(columns[name].lstrip("?"), "array")
+        if name == deleted_at:
+            cast = "datetime"
         if name in encrypted:
             cast = "encrypted" if encrypted[name] == "string" else "encrypted:" + ("object" if encrypted[name] == "object" else "array")
         emit(f"      '{name}' => '{cast}',")
@@ -334,9 +346,10 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
              f"      $sql = Lara\\Sql::raw('UPDATE ')->then(Lara\\Sql::identifier('{table}'))->then(Lara\\Sql::raw(' SET '))",
              "        ->then(Lara\\Writes::assignments($attributes))->then(Lara\\Sql::raw(' WHERE '))->then($keys);",
              "      await $this->connection->execute($sql);", "    }",
-             "    return await $this->findStoredRow($updatedKeys);", "  }", "",
-             "  protected async function performDeleteOnModel(): Awaitable<void> {",
-             "    await $this->newModelQuery()->whereRaw($this->setKeysForSaveQuery())->delete();", "  }")
+             "    return await $this->findStoredRow($updatedKeys);", "  }")
+        if not deleted_at:
+            emit("", "  protected async function performDeleteOnModel(): Awaitable<void> {",
+                 "    await $this->newModelQuery()->whereRaw($this->setKeysForSaveQuery())->delete();", "  }")
     emit("", "  private async function findStoredRow(Lara\\Sql $keys): Awaitable<?Lara\\RawRow> {",
          "    $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();",
          "    $rows = (await $this->connection->execute($select))['rows'];",
@@ -356,7 +369,7 @@ def render(path):
         "class_name", "skip_insert", "skip_update", "update_skip_fields", "column_sets",
         "belongs_to", "has_many", "has_one", "has_one_of_many", "has_one_through", "has_many_through", "belongs_to_many",
         "morph_to", "morph_one", "morph_many", "morph_to_many", "morphed_by_many",
-        "searchable", "record_events", "encrypted", "generated_key", "timestamps", "fillable", "guarded",
+        "searchable", "record_events", "encrypted", "generated_key", "timestamps", "fillable", "guarded", "soft_deletes",
     }
     if unknown:
         raise ValueError(f"unsupported model options: {sorted(unknown)}")
@@ -388,6 +401,18 @@ def render(path):
     ):
         raise ValueError("encrypted must map non-key, non-searchable text columns to string, list or object")
     timestamps, timestamp_fields = timestamp_columns(config.get("timestamps", True), columns, pk, encrypted)
+    soft_deletes = config.get("soft_deletes", False)
+    if isinstance(soft_deletes, bool):
+        deleted_at = "deleted_at" if soft_deletes else None
+    elif isinstance(soft_deletes, str):
+        deleted_at = ident(soft_deletes)
+    else:
+        raise ValueError("soft_deletes requires a boolean or a nullable timestamp column")
+    if deleted_at is not None and (
+        not pk or config.get("skip_update") or columns.get(deleted_at) != "?string"
+        or deleted_at in encrypted or deleted_at in timestamp_fields
+    ):
+        raise ValueError("soft_deletes requires a nullable, unencrypted string column and keyed updates")
     for name, fmt in encrypted.items():
         columns[name] = ("?" if columns[name].startswith("?") else "") + formats[fmt]
     def encode(value, allowed):
@@ -526,6 +551,20 @@ def render(path):
         emit("", f"  public function update({cls}Update $changes): Awaitable<int> {{",
              f"    return $this->updateFields({encode('changes', 'self::UPDATE_FIELDS')});", "  }", "",
              "  public function delete(): Awaitable<int> { return $this->deleteRows(); }")
+    if deleted_at:
+        scope = r"nameof \Illuminate\Database\Eloquent\SoftDeletingScope"
+        emit("", "  public function withTrashed(bool $withTrashed = true): this {",
+             f"    return $withTrashed ? $this->withoutGlobalScope({scope}) : $this->withoutTrashed();", "  }",
+             "", "  public function withoutTrashed(): this {",
+             f"    return $this->withoutGlobalScope({scope})->where(#{deleted_at}, null);", "  }",
+             "", "  public function onlyTrashed(): this {",
+             rf"    return $this->withoutGlobalScope({scope})->where(#{deleted_at}, null, Lara\Comparison::NE);", "  }",
+             "", "  public function restore(): Awaitable<int> {",
+             "    $model = $this->getModel();",
+             "    $columns = dict[$model->getDeletedAtColumn() => null];",
+             "    $updated = $model->getUpdatedAtColumn();",
+             "    if ($model->usesTimestamps() && $updated is nonnull) $columns[$updated] = $model->freshTimestampString();",
+             "    return $this->withTrashed()->updateFields($columns);", "  }")
     if len(pk) == 1 and columns[pk[0]] in {"int", "string"}:
         key = pk[0]
         emit("", f"  public function pageAfter(?{columns[key]} $cursor, int $size): this {{",
@@ -546,11 +585,20 @@ def render(path):
     emit("<<__ConsistentConstruct>>",
          "/* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */",
          f"class {cls} extends \\Illuminate\\Database\\Eloquent\\Model<{cls}Fields, {insert_type}, {update_type}, {cls}> {{")
+    if deleted_at:
+        emit(rf"  use \Illuminate\Database\Eloquent\SoftDeletes<{cls}Fields, {insert_type}, {update_type}, {cls}>;", "")
     emit(*instance_api(cls, table, fields, columns, pk, automatic, generated_key, encrypted, insert, update, skip,
-                       timestamps, timestamp_fields, fillable, guarded, create_type))
+                       timestamps, timestamp_fields, fillable, guarded, create_type, deleted_at))
     emit("  <<__NeedsConcrete>>",
          f"  public static function query(Lara\\Executor $db): {cls}Query {{",
          "    return (new static($db))->newQuery();", "  }")
+    if deleted_at:
+        for method in ("withTrashed", "withoutTrashed", "onlyTrashed"):
+            enabled = ", bool $withTrashed = true" if method == "withTrashed" else ""
+            flag = "$withTrashed" if enabled else ""
+            emit("", "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Soft-deleting models forward the typed query controls. */",
+                 "  <<__NeedsConcrete>>", rf"  public static function {method}(Lara\Executor $db{enabled}): {cls}Query {{",
+                 f"    return static::query($db)->{method}({flag});", "  }")
     if pk:
         args = ", ".join(f"{columns[k]} ${k}" for k in pk)
         filters = "".join(f"->where(#{k}, ${k})" for k in pk)
