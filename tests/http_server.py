@@ -392,6 +392,26 @@ with tempfile.TemporaryDirectory() as directory:
             self.wfile.write(body or b"retried")
 
         def do_GET(self):
+            if self.path == "/await/pending":
+                self.server.abandoned_wait.wait(2)
+                try:
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write(b"finished")
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+                return
+            if self.path == "/await/blocked":
+                self.server.release_await.wait(5)
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"released")
+                return
+            if self.path == "/await/release":
+                self.server.release_await.set()
+                self.send_response(204)
+                self.end_headers()
+                return
             if self.path.startswith("/deadline/"):
                 self.deadline_response()
                 return
@@ -441,11 +461,17 @@ with tempfile.TemporaryDirectory() as directory:
     with ThreadingHTTPServer(("127.0.0.1", 0), Echo) as echo:
         echo.resume_stream = Event()
         echo.resume_idle = Event()
+        echo.abandoned_wait = Event()
+        echo.release_await = Event()
         echo.retry_attempts = {}
         echo.deadline_requests = {}
         thread = Thread(target=echo.serve_forever)
         thread.start()
         try:
+            for _ in range(3):
+                subprocess.run([hhvm, *repo_flags, "tests/network_client.hack",
+                                f"http://127.0.0.1:{echo.server_port}", "--abandon"],
+                               cwd=root, env=env, check=True, timeout=5)
             subprocess.run([hhvm, *repo_flags, "tests/network_client.hack",
                             f"http://127.0.0.1:{echo.server_port}"], cwd=root, env=env, check=True, timeout=45)
             timings = echo.retry_attempts

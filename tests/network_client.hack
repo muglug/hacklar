@@ -7,6 +7,23 @@ async function network_client_test(): Awaitable<void> {
   $args = \HH\global_get('argv') as vec<_>;
   $url = ($args[1] ?? null) as string;
   $client = new Lara\CurlClient();
+  if (($args[2] ?? '') === '--abandon') {
+    $pending = $client->request('GET', $url.'/await/pending', dict[], null);
+    await \HH\Asio\usleep(20000);
+    invariant(
+      !\HH\Asio\has_finished($pending),
+      'The request ends with a native cURL wait still pending',
+    );
+    return;
+  }
+  $blocked = $client->request('GET', $url.'/await/blocked', dict[], null);
+  $released =
+    await $client->request('GET', $url.'/await/release', dict[], null);
+  $completed = await $blocked;
+  invariant(
+    $released['status'] === 204 && $completed['body'] === 'released',
+    'Native cURL waits allow another request to unblock an active transfer',
+  );
   await test_retry_policy($client, $url);
   await test_retry_deadline($client, $url);
   $reply = await $client->request(

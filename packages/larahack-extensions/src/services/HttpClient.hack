@@ -74,7 +74,6 @@ final class CurlClient
     \Lara\DeadlineHttpClient,
     \Lara\StreamingHttpClient,
     \Lara\HttpClientTimeout {
-  const int POLL_INTERVAL_MS = 5;
   private ?\Lara\HttpDeadline $deadline = null;
 
   public function __construct(
@@ -355,13 +354,11 @@ final class CurlClient
         if ($code === \CURLM_CALL_MULTI_PERFORM) continue;
         invariant($code === \CURLM_OK, 'HTTP transport failed');
         if ($active === 0) break;
-        // Poll cooperatively on the pinned runtime, where curl_multi_await
-        // can stall while socket events are dispatched.
-        $waitMs = Math\minva(
-          self::POLL_INTERVAL_MS,
-          $deadline?->remainingMilliseconds() ?? self::POLL_INTERVAL_MS,
+        $waitNs = Math\minva(
+          1000000000,
+          ($deadline?->remainingMilliseconds() ?? 1000) * 1000000,
         );
-        await \HH\Asio\usleep($waitMs * 1000);
+        await self::awaitActivity($multi, $waitNs);
       } while (true);
       $left = 0;
       $info = \curl_multi_info_read($multi, inout $left);
@@ -371,6 +368,26 @@ final class CurlClient
     } finally {
       \curl_multi_remove_handle($multi, $handle);
       \curl_multi_close($multi);
+    }
+  }
+
+  public static async function awaitActivity(
+    resource $multi,
+    int $timeoutNs,
+  ): Awaitable<void> {
+    invariant($timeoutNs > 0, 'Expected a positive cURL wait timeout');
+    $start = \clock_gettime_ns(\CLOCK_MONOTONIC);
+    // HHVM's event timer uses whole milliseconds; zero disables that timer.
+    $timeoutMs = 1 + Math\int_div($timeoutNs - 1, 1000000);
+    $selected = await \curl_multi_await($multi, $timeoutMs / 1000.0);
+    // As in HHVM's curl_exec wrapper, DNS without ares may expose no socket.
+    // Yield only in that case, bounded by the caller's remaining wait budget.
+    if ($selected === -1) {
+      $remaining = $timeoutNs - (\clock_gettime_ns(\CLOCK_MONOTONIC) - $start);
+      if ($remaining > 0)
+        await \HH\Asio\usleep(
+          Math\minva(10000, 1 + Math\int_div($remaining - 1, 1000)),
+        );
     }
   }
 

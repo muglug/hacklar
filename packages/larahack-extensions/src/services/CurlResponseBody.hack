@@ -168,12 +168,12 @@ final class CurlResponseBody implements IO\CloseableReadHandle {
           'HTTP stream timed out',
           \CURLE_OPERATION_TIMEDOUT,
         );
-      $wait = \Lara\CurlClient::POLL_INTERVAL_MS * 1000;
+      $wait = 1000000000;
       if ($timeout > 0)
-        $wait = Math\minva($wait, Math\int_div($remaining, 1000));
+        $wait = Math\minva($wait, $remaining);
       if ($deadline is nonnull)
-        $wait = Math\minva($wait, $deadline->remainingMilliseconds() * 1000);
-      await \HH\Asio\usleep($wait);
+        $wait = Math\minva($wait, $deadline->remainingMilliseconds() * 1000000);
+      await \Lara\CurlClient::awaitActivity($this->multi, $wait);
     }
   }
 
