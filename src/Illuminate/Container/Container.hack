@@ -12,6 +12,11 @@ type ResolutionCallback = (function(
     \Illuminate\Container\Container,
 ): void);
 
+type ServiceExtender = (function(
+    nonnull,
+    \Illuminate\Container\Container,
+): nonnull);
+
 type ReboundCallback = (function(
     \Illuminate\Container\Container,
     nonnull,
@@ -29,6 +34,7 @@ final class Container {
         'shared' => bool,
     )> $bindings = dict[];
     private dict<string, nonnull> $instances = dict[];
+    private dict<string, vec<ServiceExtender>> $extenders = dict[];
     private keyset<string> $resolved = keyset[];
     private keyset<string> $resolving = keyset[];
     private keyset<string> $notifyingBeforeResolution = keyset[];
@@ -138,6 +144,43 @@ final class Container {
             $this->bound<T>();
         $this->instances[$key] = $value;
         if ($notify) $this->rebound($key);
+    }
+
+    public function extend<<<__Enforceable>> reify T as nonnull>(
+        (function(T, \Illuminate\Container\Container): T) $extender,
+    ): void {
+        $key = self::key<T>();
+        invariant(
+            !C\contains_key($this->resolving, $key),
+            'Cannot extend a service during resolution',
+        );
+        invariant(
+            !C\contains_key($this->notifyingRebound, $key),
+            'Cannot extend a service during rebound callbacks',
+        );
+
+        $instance = $this->instances[$key] ?? null;
+        if ($instance is nonnull) {
+            $this->resolving[] = $key;
+            try {
+                $this->instances[$key] = $extender($instance as T, $this);
+            } finally {
+                unset($this->resolving[$key]);
+            }
+            $this->rebound($key);
+            return;
+        }
+
+        $this->extenders[$key] ??= vec[];
+        $this->extenders[$key][] = (
+            nonnull $value,
+            \Illuminate\Container\Container $container,
+        ): nonnull ==> $extender($value as T, $container);
+        if (C\contains_key($this->resolved, $key)) $this->rebound($key);
+    }
+
+    public function forgetExtenders<reify T as nonnull>(): void {
+        unset($this->extenders[self::key<T>()]);
     }
 
     public function rebinding<<<__Enforceable>> reify T as nonnull>(
@@ -350,6 +393,9 @@ final class Container {
         $this->resolving[] = $key;
         try {
             $value = ($binding['factory'])($this) as T;
+            foreach ($this->extenders[$key] ?? vec[] as $extender) {
+                $value = $extender($value, $this) as T;
+            }
             if ($binding['shared']) $this->instances[$key] = $value;
             $this->fireResolutionCallbacks($value);
             $this->resolved[] = $key;
@@ -363,6 +409,7 @@ final class Container {
     public function registerBindings((function(): void) $register): void {
         $bindings = $this->bindings;
         $instances = $this->instances;
+        $extenders = $this->extenders;
         $resolved = $this->resolved;
         $globalBeforeResolvingCallbacks = $this->globalBeforeResolvingCallbacks;
         $beforeResolvingCallbacks = $this->beforeResolvingCallbacks;
@@ -377,6 +424,7 @@ final class Container {
         } catch (\Throwable $failure) {
             $this->bindings = $bindings;
             $this->instances = $instances;
+            $this->extenders = $extenders;
             $this->resolved = $resolved;
             $this->globalBeforeResolvingCallbacks =
                 $globalBeforeResolvingCallbacks;

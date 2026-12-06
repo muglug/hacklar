@@ -1,0 +1,10 @@
+namespace Lara\Test;
+
+use namespace App\Models;
+use type Lara\Direction;
+
+function query_foreign_one_of_many_column(Models\Users $user): void {
+    $user->topPost()->ofManyColumns(vec[
+        tuple(Models\UsersFields::score, Direction::DESC),
+    ]);
+}

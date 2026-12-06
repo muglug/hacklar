@@ -3,6 +3,7 @@ namespace Illuminate\Database\Eloquent;
 use namespace HH\Lib\{C, Str, Vec};
 
 use type HH\EnumClass\Label;
+use type HH\MemberOf;
 use type Illuminate\Database\MultipleRecordsFoundException;
 use type Illuminate\Pagination\{
     Cursor,
@@ -11,10 +12,13 @@ use type Illuminate\Pagination\{
     LengthAwarePaginator,
     Paginator,
 };
+type OneOfManyAggregate<TFields> =
+    (MemberOf<TFields, \Lara\NamedColumn>, \Lara\Direction);
 type OneOfManyConstraint = shape(
     'partition' => string,
     'order' => \Lara\Sql,
     'predicates' => vec<\Lara\Sql>,
+    'winnerPredicate' => \Lara\Sql,
 );
 
 abstract class Builder<TFields, TModel> {
@@ -486,34 +490,64 @@ abstract class Builder<TFields, TModel> {
         vec<TGroup> $keys,
         ?\Lara\Direction $tieDirection = null,
     ): this {
+        if ($rank is null) {
+            return $this->constrainOneOfMany($group, $keys, dict[], $direction);
+        }
+        return $this->constrainOneOfMany(
+            $group,
+            $keys,
+            dict[$this->column($rank)->name() => $direction],
+            $tieDirection ?? $direction,
+        );
+    }
+
+    public function whereOneOfManyColumns<TGroup as ?arraykey>(
+        \Lara\Column<TGroup> $group,
+        vec<TGroup> $keys,
+        vec<OneOfManyAggregate<TFields>> $columns,
+    ): void {
+        $directions = dict[];
+        foreach ($columns as list($column, $direction))
+            $directions[$column->name()] = $direction;
+        $this->constrainOneOfMany(
+            $group,
+            $keys,
+            $directions,
+            \Lara\Direction::DESC,
+        );
+    }
+
+    private function constrainOneOfMany<TGroup as ?arraykey>(
+        \Lara\Column<TGroup> $group,
+        vec<TGroup> $keys,
+        dict<string, \Lara\Direction> $directions,
+        \Lara\Direction $tieDirection,
+    ): this {
         invariant(
             !C\is_empty(static::PRIMARY_KEY),
             'One-of-many needs a primary key',
         );
-        $partition = $group->name();
-        $column = $rank is null
-            ? static::PRIMARY_KEY[0]
-            : $this->column($rank)->name();
-        $tie = $rank is null ? $direction : ($tieDirection ?? $direction);
-        $directions = dict[$column => $direction];
         foreach (static::PRIMARY_KEY as $primary)
-            $directions[$primary] ??= $tie;
+            $directions[$primary] ??= $tieDirection;
         $orders = vec[];
+        $required = vec[];
         foreach ($directions as $field => $sort) {
+            $present = \Lara\Sql::compare($field, \Lara\Comparison::NE, null);
+            // Keep the best prefix even when it has no non-null next rank.
+            $orders[] = $present->parens()->then(\Lara\Sql::raw(' DESC'));
             $orders[] = \Lara\Sql::identifier($field)->then(
                 $sort === \Lara\Direction::ASC
                     ? \Lara\Sql::raw(' ASC')
                     : \Lara\Sql::raw(' DESC'),
             );
+            $required[] = $present;
         }
-        $predicates = vec[
-            \Lara\Sql::compare($column, \Lara\Comparison::NE, null),
-            \Lara\Sql::inList($partition, $keys),
-        ];
+        $partition = $group->name();
         $this->oneOfMany = shape(
             'partition' => $partition,
             'order' => \Lara\Sql::join($orders, \Lara\Sql::raw(', ')),
-            'predicates' => $predicates,
+            'predicates' => vec[\Lara\Sql::inList($partition, $keys)],
+            'winnerPredicate' => \Lara\Sql::allOf($required),
         );
         return $this;
     }
@@ -559,6 +593,7 @@ abstract class Builder<TFields, TModel> {
             \Lara\Sql::identifier($winner['partition']),
             $winner['order'],
             $this->fromPredicate(\Lara\Sql::allOf($winner['predicates'])),
+            $winner['winnerPredicate'],
         );
     }
 
@@ -717,12 +752,16 @@ abstract class Builder<TFields, TModel> {
         \Lara\Sql $partition,
         \Lara\Sql $order,
         \Lara\Sql $from,
+        ?\Lara\Sql $winnerPredicate = null,
     ): \Lara\Sql {
         $rank = '__lara_relation_rank';
         while (C\contains(static::FIELDS, $rank))
             $rank .= '_';
         $rankField = \Lara\Sql::identifier($rank);
-        $inner = \Lara\Sql::raw('SELECT ')->then($projection)
+        $inner = \Lara\Sql::raw('SELECT ')
+            ->then(
+                $winnerPredicate is null ? $projection : $this->modelColumns(),
+            )
             ->then(\Lara\Sql::raw(', ROW_NUMBER() OVER (PARTITION BY '))
             ->then($partition)
             ->then(\Lara\Sql::raw(' ORDER BY '))
@@ -730,12 +769,16 @@ abstract class Builder<TFields, TModel> {
             ->then(\Lara\Sql::raw(') AS '))
             ->then($rankField)
             ->then($from);
-        return \Lara\Sql::raw('SELECT ')->then($projection)
+        $selected = \Lara\Sql::raw('SELECT ')->then($projection)
             ->then(\Lara\Sql::raw(' FROM '))
             ->then($inner->parens())
             ->then(\Lara\Sql::raw(' AS ranked_relations WHERE '))
             ->then($rankField)
             ->then(\Lara\Sql::raw(' = 1'));
+        return $winnerPredicate is null
+            ? $selected
+            : $selected->then(\Lara\Sql::raw(' AND '))
+                ->then($winnerPredicate->parens());
     }
 
     public async function paginate(

@@ -35,9 +35,19 @@ final class Kernel implements HttpKernel {
                 ->service<HttpLifecycleEvents>()
                 ->dispatcher
                 ->dispatch(new Terminating());
+            await $this->terminateMiddleware($request, $response);
             await $request->deferred->run();
             await $this->app->terminate();
         });
+    }
+
+    protected async function terminateMiddleware(
+        Request $request,
+        Response $response,
+    ): Awaitable<void> {
+        foreach ($request->middlewareStack->terminators() as $middleware) {
+            await $middleware->terminate($request, $response);
+        }
     }
 
     public function getApplication(): Application {

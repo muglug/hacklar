@@ -6,7 +6,7 @@ use type Illuminate\Routing\{
     RouteMiddleware,
     RouteMiddlewareList,
 };
-use type Lara\Middleware as MiddlewareHandler;
+use type Lara\MiddlewareEntry as MiddlewareHandler;
 use type Lara\MiddlewareReference;
 
 case type MiddlewareList = MiddlewareHandler | vec<MiddlewareHandler>;
@@ -38,7 +38,7 @@ final class Middleware {
         return $this;
     }
 
-    // Pass the registered callable itself when removing or replacing a wrapper.
+    // Pass the registered middleware itself when removing or replacing an entry.
     public function remove(MiddlewareList $middleware): this {
         $this->removals = Vec\concat($this->removals, self::wrap($middleware));
         return $this;

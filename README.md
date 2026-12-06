@@ -334,9 +334,13 @@ Use `beforeResolving<T>()` to observe lookups for a specific typed key, includin
 
 Use `rebinding<T>()` to observe replacements for a typed key. It returns the current service when the key is bound. `refresh<T>()` accepts a typed assignment callable and invokes it on later replacements.
 
+Use `extend<T>()` to decorate services before resolution callbacks run. A registered decorator applies to later factory builds. Extending an already cached service applies the new decorator immediately and notifies rebound listeners. `forgetExtenders<T>()` clears the decorators for future builds.
+
 To configure encryption through the application, bind `Lara\EncryptionConfig` in `withServices()` and register `Illuminate\Encryption\EncryptionServiceProvider`. Use `EncryptionConfig::fromEnvironment()` to read app keys from the environment. The provider resolves the concrete encrypter and both encryption contracts to the same instance.
 
-Use `withMiddlewareConfiguration()` to prepend, append, replace or remove global middleware. Pass the original callable when replacing or removing an entry. Use `withMiddleware()` to add one middleware directly.
+Use `withMiddlewareConfiguration()` to prepend, append, replace or remove global middleware. Pass the original middleware when replacing or removing an entry. Use `withMiddleware()` to add one middleware directly.
+
+Implement `Lara\TerminableMiddleware` when middleware needs to run after the response is sent. The kernel calls `terminate($request, $response)` on the selected route middleware first and then on the global stack. Both phases use the same middleware instances and request context.
 
 The public entry point uses `Application::handleRequest()` to handle the request, send the response, and drain deferred work through the bound HTTP kernel. Application code can bind a typed `Illuminate\Contracts\Http\Kernel` to customize that lifecycle.
 
@@ -582,6 +586,6 @@ An `InertiaProp` resolves an asynchronous value when the visit requests it. It s
 
 Generated models accept `has_one_through` and `has_many_through` relationships. Set `local` and `foreign` to the parent and target keys, then set `through`, `through_local`, and `through_foreign` for the intermediate table. The generated `load…` methods fetch relations for multiple parents in batches of 250 keys.
 
-Configure polymorphic relations with `morph_to` field and target mappings. Choose stable aliases for each type. `morph_one` and `morph_many` reference a child relation and alias. Polymorphic pivot relations add a type column and alias to ordinary pivot configuration. Generated APIs provide typed variants, eager loading, relation predicates and association updates. An ordered `has_one_of_many` or `morph_one` uses a primary-key tie break. A `has_one_of_many` selects one matching row per parent from non-null order values. Filters chained onto the relation query apply to that selected row. Use `latestOfMany()` or `oldestOfMany()` to rank by the related primary key. When given a different field label, both helpers break ties by the highest primary key.
+Configure polymorphic relations with `morph_to` field and target mappings. Choose stable aliases for each type. `morph_one` and `morph_many` reference a child relation and alias. Polymorphic pivot relations add a type column and alias to ordinary pivot configuration. Generated APIs provide typed variants, eager loading, relation predicates and association updates. An ordered `has_one_of_many` or `morph_one` uses a primary-key tie break. A `has_one_of_many` selects one matching row per parent from non-null order values. Filters chained onto the relation query apply to that selected row. Use `latestOfMany()` or `oldestOfMany()` to rank by the related primary key. When given a different field label, both helpers break ties by the highest primary key. Use `ofManyColumns()` with an ordered vector of `tuple(RelatedFields::field, Direction::ASC)` pairs to select the smallest or largest value at successive tie breaks. An omitted primary key breaks remaining ties by its highest value.
 
 Model queries offer typed `min`, `max`, `sum`, `average`, `countDistinct`, and `numericStats`. Add `stats: true` to a has-many relation for a generated summary over a set of parents. JSON query methods accept a typed string column and a path vector of object keys or array indexes. Use `whereJsonEq`, `whereJsonIn`, `whereJsonHasKey`, `whereJsonContains`, `whereJsonLength`, `pluckJson`, or `orderByJson`. Offset pagination supports JSON ordering. Cursor pagination uses ordinary columns.

@@ -31,6 +31,8 @@ function container_tests(): void {
     container_before_resolution_recovery();
     container_rebinding_contract();
     container_rebinding_with_before_callbacks();
+    container_extender_lifetimes();
+    container_extender_rebounds();
     echo "Container registration, resolution and cache lifetimes passed\n";
 }
 
@@ -552,6 +554,166 @@ function container_rebinding_with_before_callbacks(): void {
         $container->get<ContainerTestService>()->label() === 'hook' &&
             $observed->value === vec['hook', 'hook'],
         'Same-key callback mutations fail before overwriting and release the guard',
+    );
+}
+
+function container_extender_lifetimes(): void {
+    $container = new Container();
+    $trace = new Ref<vec<string>>(vec[]);
+    $container->extend<ContainerTestService>(($value, $services) ==> {
+        invariant(
+            \spl_object_hash($services) === \spl_object_hash($container),
+            'An extender receives the live container',
+        );
+        return new ContainerTestValue('first '.$value->label());
+    });
+    $container->extend<ContainerTestService>(
+        ($value, $_) ==> new ContainerTestValue('second '.$value->label()),
+    );
+    invariant(
+        !$container->bound<ContainerTestService>(),
+        'Registering an extender leaves an unbound key unresolved',
+    );
+    $container->singleton<ContainerTestService>(
+        $_ ==> new ContainerTestValue('factory'),
+    );
+    $container->resolving<ContainerTestService>(($value, $_) ==> {
+        $trace->value[] = $value->label();
+    });
+    $fresh = $container->get<ContainerTestService>();
+    invariant(
+        $fresh->label() === 'second first factory' &&
+            $trace->value === vec['second first factory'],
+        'Ordered extenders finish before resolving callbacks observe the result',
+    );
+
+    $observed = new Ref<?ContainerTestService>(null);
+    $existing = $container->rebinding<ContainerTestService>(($_, $value) ==> {
+        $observed->value = $value;
+    });
+    invariant(
+        $existing is nonnull &&
+            \spl_object_hash($existing) === \spl_object_hash($fresh),
+        'Rebinding registration receives the already decorated singleton',
+    );
+    $container->extend<ContainerTestService>(
+        ($value, $_) ==> new ContainerTestValue('cached '.$value->label()),
+    );
+    $cached = $container->get<ContainerTestService>();
+    invariant(
+        $cached->label() === 'cached second first factory' &&
+            \spl_object_hash($cached) ===
+                \spl_object_hash($observed->value as nonnull) &&
+            $trace->value === vec['second first factory'],
+        'Extending a cached singleton updates its rebound listeners without rebuilding',
+    );
+
+    $explicit = new ContainerTestValue('explicit');
+    $container->instance<ContainerTestService>($explicit);
+    invariant(
+        \spl_object_hash($container->get<ContainerTestService>()) ===
+            \spl_object_hash($explicit),
+        'An explicit replacement bypasses the queued factory extenders',
+    );
+    $container->singleton<ContainerTestService>(
+        $_ ==> new ContainerTestValue('replacement'),
+    );
+    $replaced = $container->get<ContainerTestService>();
+    invariant(
+        $replaced->label() === 'second first replacement' &&
+            \spl_object_hash($replaced) ===
+                \spl_object_hash($observed->value as nonnull),
+        'New factories retain queued extenders and discard cached-only decorations',
+    );
+    $container->forgetExtenders<ContainerTestService>();
+    invariant(
+        \spl_object_hash($replaced) ===
+            \spl_object_hash($container->get<ContainerTestService>()),
+        'Forgetting extenders keeps the currently decorated instance',
+    );
+    $container->forgetInstance<ContainerTestService>();
+    invariant(
+        $container->get<ContainerTestService>()->label() === 'replacement',
+        'After eviction a factory runs without forgotten extenders',
+    );
+}
+
+function container_extender_rebounds(): void {
+    $container = new Container();
+    $built = new Ref(0);
+    $container->bind<ContainerTestService>($_ ==> {
+        $built->value++;
+        return new ContainerTestValue('transient');
+    });
+    $observed = new Ref<vec<string>>(vec[]);
+    $previous = $container->rebinding<ContainerTestService>(($_, $value) ==> {
+        $observed->value[] = $value->label();
+    });
+    invariant(
+        $previous is nonnull && $previous->label() === 'transient',
+        'Rebinding registers against the current transient value',
+    );
+    $container->extend<ContainerTestService>(
+        ($value, $_) ==> new ContainerTestValue('decorated '.$value->label()),
+    );
+    invariant(
+        $built->value === 2 && $observed->value === vec['decorated transient'],
+        'Extending a resolved transient publishes one freshly decorated rebound',
+    );
+
+    $container->flush();
+    $cached = new ContainerTestValue('new');
+    $container->singleton<ContainerTestService>($_ ==> $cached);
+    $decorated = $container->make<ContainerTestService>();
+    invariant(
+        $decorated->label() === 'decorated new',
+        'Flushing bindings retains registered extenders',
+    );
+    expect_container_failure(
+        () ==> {
+            $container->extend<ContainerTestService>(($value, $services) ==> {
+                $services->extend<ContainerTestService>(
+                    ($inner, $_) ==> $inner,
+                );
+                return $value;
+            });
+        },
+        'Cannot extend a service during resolution',
+    );
+    invariant(
+        \spl_object_hash($container->get<ContainerTestService>()) ===
+            \spl_object_hash($decorated) &&
+            $observed->value === vec['decorated transient'],
+        'A recursive cached decoration preserves the published value',
+    );
+
+    $container->extend<ContainerTestService>(
+        ($value, $_) ==> new ContainerTestValue('recovered '.$value->label()),
+    );
+    invariant(
+        $observed->value ===
+            vec['decorated transient', 'recovered decorated new'],
+        'A successful retry can update the cache and publish its rebound',
+    );
+
+    $extendBeforeLookup = new Ref(true);
+    $container->beforeResolving<ContainerTestService>(($_type, $services) ==> {
+        if (!$extendBeforeLookup->value) return;
+        $extendBeforeLookup->value = false;
+        $services->extend<ContainerTestService>(
+            ($value, $_) ==> new ContainerTestValue('before '.$value->label()),
+        );
+    });
+    invariant(
+        $container->get<ContainerTestService>()->label() ===
+            'before recovered decorated new' &&
+            $observed->value ===
+                vec[
+                    'decorated transient',
+                    'recovered decorated new',
+                    'before recovered decorated new',
+                ],
+        'A before hook can decorate a cached value and publish one rebound',
     );
 }
 

@@ -21,7 +21,7 @@ final class Application {
     private \Illuminate\Routing\Router $routes;
     private ?\Lara\Telemetry $telemetry = null;
     private ?\Illuminate\Http\Middleware\HandleCors $cors = null;
-    private vec<\Lara\Middleware> $middleware = vec[];
+    private vec<\Lara\MiddlewareEntry> $middleware = vec[];
     private dict<string, ServiceProvider> $serviceProviders = dict[];
     private vec<string> $providerOrder = vec[];
     private vec<class<ServiceProvider>> $configuredProviders = vec[];
@@ -389,7 +389,7 @@ final class Application {
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
-    public function withMiddleware(\Lara\Middleware $middleware): this {
+    public function withMiddleware(\Lara\MiddlewareEntry $middleware): this {
         $this->middleware[] = $middleware;
         return $this;
     }
@@ -466,6 +466,8 @@ final class Application {
             $this->bootstrapHttp();
         } catch (\Throwable $error) {
             return await $this->errors->handleAsync($request, $error);
+        } finally {
+            $request->middlewareStack->selectGlobal($this->middleware);
         }
         if ($request->method === 'POST' && $request->isForm()) {
             $method = $request->form['_method'] ?? null;
@@ -520,8 +522,11 @@ final class Application {
                     \Illuminate\Http\Response,
                 >()
             )->send($request)
-                ->through($this->middleware)
-                ->then($r ==> $this->routes->dispatch($r));
+                ->through($request->middlewareStack->globalHandlers())
+                ->then($r ==> {
+                    $r->middlewareStack = $request->middlewareStack;
+                    return $this->routes->dispatch($r);
+                });
         } catch (\Throwable $error) {
             return await $this->errors->handleAsync($request, $error);
         }

@@ -1,7 +1,7 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\{C, Vec};
-use type Lara\Middleware;
+use type Lara\MiddlewareEntry;
 
 type MiddlewarePriorityEdit = shape(
     'anchors' => vec<RouteMiddleware>,
@@ -9,23 +9,23 @@ type MiddlewarePriorityEdit = shape(
 );
 
 final class SortedMiddleware {
-    private vec<Middleware> $items = vec[];
+    private vec<MiddlewareEntry> $items = vec[];
 
     public function __construct(
-        vec<Middleware> $priorityMap,
-        vec<Middleware> $middlewares,
+        vec<MiddlewareEntry> $priorityMap,
+        vec<MiddlewareEntry> $middlewares,
     ) {
         $this->items = $this->sortMiddleware($priorityMap, $middlewares);
     }
 
-    public function all(): vec<Middleware> {
+    public function all(): vec<MiddlewareEntry> {
         return $this->items;
     }
 
     protected function sortMiddleware(
-        vec<Middleware> $priorityMap,
-        vec<Middleware> $middlewares,
-    ): vec<Middleware> {
+        vec<MiddlewareEntry> $priorityMap,
+        vec<MiddlewareEntry> $middlewares,
+    ): vec<MiddlewareEntry> {
         $sorted = vec[];
         foreach ($middlewares as $middleware) {
             $rank = $this->priorityMapIndex($priorityMap, $middleware);
@@ -55,8 +55,8 @@ final class SortedMiddleware {
     }
 
     protected function priorityMapIndex(
-        vec<Middleware> $priorityMap,
-        Middleware $middleware,
+        vec<MiddlewareEntry> $priorityMap,
+        MiddlewareEntry $middleware,
     ): ?int {
         return C\find_key($priorityMap, $ranked ==> $ranked === $middleware);
     }

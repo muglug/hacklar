@@ -1,26 +1,26 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\C;
-use type Lara\{Middleware, MiddlewareReference};
+use type Lara\{MiddlewareEntry, MiddlewareReference};
 
-case type RouteMiddleware = Middleware | MiddlewareReference;
+case type RouteMiddleware = MiddlewareEntry | MiddlewareReference;
 case type RouteMiddlewareList = RouteMiddleware | vec<RouteMiddleware>;
 
 abstract final class MiddlewareNameResolver {
     public static function resolve(
         RouteMiddleware $name,
-        dict<string, Middleware> $map,
+        dict<string, MiddlewareEntry> $map,
         dict<string, vec<RouteMiddleware>> $middlewareGroups,
-    ): vec<Middleware> {
+    ): vec<MiddlewareEntry> {
         return self::resolveEntry($name, $map, $middlewareGroups, keyset[]);
     }
 
     private static function resolveEntry(
         RouteMiddleware $entry,
-        dict<string, Middleware> $map,
+        dict<string, MiddlewareEntry> $map,
         dict<string, vec<RouteMiddleware>> $groups,
         keyset<string> $parents,
-    ): vec<Middleware> {
+    ): vec<MiddlewareEntry> {
         if (!($entry is MiddlewareReference)) return vec[$entry];
         $name = $entry->name();
         if ($entry->isGroup())
@@ -36,10 +36,10 @@ abstract final class MiddlewareNameResolver {
 
     protected static function parseMiddlewareGroup(
         string $name,
-        dict<string, Middleware> $map,
+        dict<string, MiddlewareEntry> $map,
         dict<string, vec<RouteMiddleware>> $groups,
         keyset<string> $parents,
-    ): vec<Middleware> {
+    ): vec<MiddlewareEntry> {
         $group = $groups[$name] ?? null;
         if ($group is null)
             throw new \InvalidArgumentException(

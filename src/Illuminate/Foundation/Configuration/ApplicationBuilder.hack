@@ -5,7 +5,7 @@ use type \Illuminate\Foundation\Application;
 use type \Illuminate\Http\Middleware\HandleCors;
 use type \Illuminate\Routing\Router;
 use type \Illuminate\Support\ServiceProvider;
-use type \Lara\{Middleware, Telemetry};
+use type \Lara\{MiddlewareEntry, Telemetry};
 
 final class ApplicationBuilder {
     public function __construct(private Application $app) {}
@@ -37,7 +37,7 @@ final class ApplicationBuilder {
         return $this;
     }
 
-    public function withMiddleware(Middleware $middleware): this {
+    public function withMiddleware(MiddlewareEntry $middleware): this {
         $this->app->withMiddleware($middleware);
         return $this;
     }

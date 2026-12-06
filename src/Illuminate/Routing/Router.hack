@@ -2,6 +2,7 @@ namespace Illuminate\Routing;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
 use type Illuminate\Pipeline\Pipeline;
+use type Lara\HttpMiddlewareStack;
 
 case type RouteMethods = \Lara\Method | vec<\Lara\Method>;
 
@@ -14,7 +15,7 @@ final class Router {
         dict[];
     private dict<string, string> $names = dict[];
     private ?Route $fallback = null;
-    private dict<string, \Lara\Middleware> $middleware = dict[];
+    private dict<string, \Lara\MiddlewareEntry> $middleware = dict[];
     private dict<string, vec<RouteMiddleware>> $middlewareGroups = dict[];
 
     private vec<RouteMiddleware> $middlewarePriority = vec[];
@@ -50,12 +51,12 @@ final class Router {
         }
     }
 
-    public function getMiddleware(): dict<string, \Lara\Middleware> {
+    public function getMiddleware(): dict<string, \Lara\MiddlewareEntry> {
         return $this->middleware;
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Alias registration supports fluent route configuration. */
-    public function aliasMiddleware(string $name, \Lara\Middleware $middleware): this {
+    public function aliasMiddleware(string $name, \Lara\MiddlewareEntry $middleware): this {
         $this->middleware[$name] = $middleware;
         return $this;
     }
@@ -453,6 +454,7 @@ final class Router {
         \Illuminate\Http\Request $request,
     ): Awaitable<\Illuminate\Http\Response> {
         $request->setRouteResolver(() ==> null);
+        $request->middlewareStack->selectRoute(vec[]);
         $allowed = keyset[];
         foreach ($this->registration as $entry) {
             $route = $entry['route'];
@@ -502,7 +504,9 @@ final class Router {
         throw new \Lara\HttpError(404, 'Not found');
     }
 
-    public function gatherRouteMiddleware(Route $route): vec<\Lara\Middleware> {
+    public function gatherRouteMiddleware(
+        Route $route,
+    ): vec<\Lara\MiddlewareEntry> {
         return $this->resolveMiddleware(
             $route->gatherMiddleware(),
             $route->excludedMiddleware(),
@@ -512,7 +516,7 @@ final class Router {
     public function resolveMiddleware(
         vec<RouteMiddleware> $middleware,
         vec<RouteMiddleware> $excluded = vec[],
-    ): vec<\Lara\Middleware> {
+    ): vec<\Lara\MiddlewareEntry> {
         $excludedMiddleware = $this->resolveMiddlewareEntries($excluded);
         $resolved = $this->resolveMiddlewareEntries($middleware);
         if (!C\is_empty($excludedMiddleware)) {
@@ -525,8 +529,8 @@ final class Router {
     }
 
     protected function sortMiddleware(
-        vec<\Lara\Middleware> $middlewares,
-    ): vec<\Lara\Middleware> {
+        vec<\Lara\MiddlewareEntry> $middlewares,
+    ): vec<\Lara\MiddlewareEntry> {
         if (
             C\is_empty($middlewares) ||
             (
@@ -543,10 +547,10 @@ final class Router {
     }
 
     private function insertMiddlewarePriority(
-        vec<\Lara\Middleware> $priority,
+        vec<\Lara\MiddlewareEntry> $priority,
         MiddlewarePriorityEdit $edit,
         bool $after,
-    ): vec<\Lara\Middleware> {
+    ): vec<\Lara\MiddlewareEntry> {
         $added = vec[];
         foreach (
             $this->resolveMiddlewareEntries(vec[$edit['middleware']]) as
@@ -582,7 +586,7 @@ final class Router {
 
     private function resolveMiddlewareEntries(
         vec<RouteMiddleware> $middleware,
-    ): vec<\Lara\Middleware> {
+    ): vec<\Lara\MiddlewareEntry> {
         $resolved = vec[];
         foreach ($middleware as $entry) {
             foreach (
@@ -602,10 +606,11 @@ final class Router {
         \Illuminate\Http\Request $request,
     ): Awaitable<\Illuminate\Http\Response> {
         $middleware = $this->gatherRouteMiddleware($route);
+        $request->middlewareStack->selectRoute($middleware);
         return (
             new Pipeline<\Illuminate\Http\Request, \Illuminate\Http\Response>()
         )->send($request)
-            ->through($middleware)
+            ->through(HttpMiddlewareStack::handlers($middleware))
             ->then($r ==> $route->run($r));
     }
 }

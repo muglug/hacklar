@@ -74,6 +74,10 @@ final class FailingDeferredProvider extends ServiceProvider {
             ) ==> {
                 $probe->events[] = 'failing callback';
             });
+            $services->extend<DeferredService>(($value, $_services) ==> {
+                $probe->events[] = 'failing extender';
+                return $value;
+            });
             $value = new DeferredService();
             $services->singleton<DeferredService>($_ ==> $value);
             invariant(
@@ -276,9 +280,11 @@ function deferred_registration_recovery(): void {
                 'nested register',
                 'failing register',
                 'nested register',
+                'failing extender',
                 'failing callback',
                 'failing register',
                 'nested register',
+                'failing extender',
                 'failing callback',
                 'nested boot',
                 'failing boot',
@@ -334,6 +340,28 @@ function deferred_rebinding_activation(): void {
     });
 }
 
+function deferred_extenders_are_lazy(): void {
+    $probe = new DeferredProbe();
+    $app = deferred_aliases_application($probe);
+    $app->withServices($services ==> {
+        $services->extend<SecondDeferredAlias>(($value, $_services) ==> {
+            $probe->events[] = 'decorated';
+            return $value;
+        });
+        invariant(
+            $app->isDeferredService(SecondDeferredAlias::class) &&
+                $probe->events === vec[],
+            'Registering an extender leaves the deferred provider dormant',
+        );
+        $services->get<SecondDeferredAlias>();
+        $services->get<SecondDeferredAlias>();
+    });
+    invariant(
+        $probe->events === vec['deferred register', 'decorated'],
+        'The deferred factory is decorated before the shared result is cached',
+    );
+}
+
 <<__EntryPoint>>
 function deferred_provider_tests(): void {
     deferred_aliases_before_boot();
@@ -341,5 +369,6 @@ function deferred_provider_tests(): void {
     deferred_registration_recovery();
     deferred_before_resolution_order();
     deferred_rebinding_activation();
+    deferred_extenders_are_lazy();
     echo "Deferred provider registration, lifecycle, and recovery passed\n";
 }

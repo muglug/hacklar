@@ -28,3 +28,5 @@ type Middleware = (function(
     \Illuminate\Http\Request,
     \Lara\Handler,
 ): Awaitable<\Illuminate\Http\Response>);
+
+case type MiddlewareEntry = Middleware | TerminableMiddleware;

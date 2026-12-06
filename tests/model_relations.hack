@@ -173,42 +173,49 @@ async function one_of_many_relationships(
             'user_id' => 80,
             'title' => 'First low',
             'rating' => 1.0,
+            'metadata' => null,
         ),
         shape(
             'id' => 81,
             'user_id' => 80,
             'title' => 'Second low',
             'rating' => 1.0,
+            'metadata' => null,
         ),
         shape(
             'id' => 82,
             'user_id' => 80,
             'title' => 'Middle',
             'rating' => 4.0,
+            'metadata' => 'tier-middle',
         ),
         shape(
             'id' => 83,
             'user_id' => 80,
             'title' => 'First high',
             'rating' => 5.0,
+            'metadata' => null,
         ),
         shape(
             'id' => 84,
             'user_id' => 80,
             'title' => 'Second high',
             'rating' => 5.0,
+            'metadata' => 'rated',
         ),
         shape(
             'id' => 85,
             'user_id' => 80,
             'title' => 'Unrated with rated',
             'rating' => null,
+            'metadata' => null,
         ),
         shape(
             'id' => 86,
             'user_id' => 81,
             'title' => 'Unrated alone',
             'rating' => null,
+            'metadata' => null,
         ),
     ]);
     $db = new EagerQueryCounter($connection);
@@ -244,6 +251,39 @@ async function one_of_many_relationships(
             $oldest?->id === 80 &&
             $latest?->id === 85,
         'One-of-many helpers default to the primary key and break ties on a separate key by its maximum',
+    );
+
+    $highestRating = tuple(Models\PostsFields::rating, Lara\Direction::DESC);
+    $lowestRating = tuple(Models\PostsFields::rating, Lara\Direction::ASC);
+    $lowestMetadata = tuple(Models\PostsFields::metadata, Lara\Direction::ASC);
+    $highestMetadata =
+        tuple(Models\PostsFields::metadata, Lara\Direction::DESC);
+    $lowestId = tuple(Models\PostsFields::id, Lara\Direction::ASC);
+    $byRating = await $parent->topPost()
+        ->ofManyColumns(vec[$highestRating, $lowestMetadata])
+        ->getResults();
+    $byImplicitKey = await $parent->topPost()
+        ->ofManyColumns(vec[$lowestRating])
+        ->getResults();
+    $byExplicitKey = await $parent->topPost()
+        ->ofManyColumns(vec[$highestRating, $lowestId])
+        ->getResults();
+    $byMetadata = await $parent->topPost()
+        ->ofManyColumns(vec[$highestMetadata, $highestRating])
+        ->getResults();
+    $noSecondaryMatch = await $parent->topPost()
+        ->ofManyColumns(vec[$lowestRating, $lowestMetadata])
+        ->getResults();
+    $byDefaultKey =
+        await $parent->topPost()->ofManyColumns(vec[])->getResults();
+    invariant(
+        $byRating?->id === 84 &&
+            $byImplicitKey?->id === 81 &&
+            $byExplicitKey?->id === 83 &&
+            $byMetadata?->id === 82 &&
+            $noSecondaryMatch is null &&
+            $byDefaultKey?->id === 85,
+        'Ordered aggregates retain their precedence and skip missing ranks within the winning prefix',
     );
 
     $registered = Models\Posts::getAllGlobalScopes();

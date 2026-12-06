@@ -1,7 +1,7 @@
 namespace Illuminate\Database\Eloquent\Relations\Concerns;
 
 use type HH\EnumClass\Label;
-use type Illuminate\Database\Eloquent\Builder;
+use type Illuminate\Database\Eloquent\{Builder, OneOfManyAggregate};
 use type Illuminate\Database\Eloquent\Relations\HasOneOrMany;
 use type Lara\{Column, Direction, Scalar};
 
@@ -28,6 +28,17 @@ trait CanBeOneOfMany<
         return $this->rankOfMany($column, $direction);
     }
 
+    public function ofManyColumns(
+        vec<OneOfManyAggregate<TFields>> $columns,
+    ): this {
+        $this->query->whereOneOfManyColumns(
+            $this->foreignKey,
+            $this->parentKeys(),
+            $columns,
+        );
+        return $this;
+    }
+
     public function latestOfMany<TValue as Scalar>(
         ?Label<TFields, Column<TValue>> $column = null,
     ): this {
@@ -45,14 +56,18 @@ trait CanBeOneOfMany<
         Direction $direction,
         ?Direction $tieDirection = null,
     ): this {
-        $key = $this->getParentKey();
         $this->query->whereOneOfMany(
             $this->foreignKey,
             $column,
             $direction,
-            $key is null ? vec[] : vec[$key],
+            $this->parentKeys(),
             $tieDirection,
         );
         return $this;
+    }
+
+    private function parentKeys(): vec<TKey> {
+        $key = $this->getParentKey();
+        return $key is null ? vec[] : vec[$key];
     }
 }

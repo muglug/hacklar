@@ -8,6 +8,7 @@ final class Request {
 
     public \Illuminate\Support\Defer\DeferredCallbackCollection $deferred;
     public \Illuminate\Log\Context\Repository $context;
+    public \Lara\HttpMiddlewareStack $middlewareStack;
     public ?string $principal = null;
     public ?string $csrfToken = null;
     public ?\Illuminate\Session\Store $session = null;
@@ -40,6 +41,7 @@ final class Request {
         $this->deferred =
             new \Illuminate\Support\Defer\DeferredCallbackCollection();
         $this->context = new \Illuminate\Log\Context\Repository();
+        $this->middlewareStack = new \Lara\HttpMiddlewareStack();
     }
 
     public function route(): ?Route {
