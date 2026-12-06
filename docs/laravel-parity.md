@@ -65,7 +65,7 @@ This is an initial migration, not a completed PHP-compatible framework.
 - Public methods and signatures still differ in mapped classes. The audit reports these for review; moving or renaming a class does not certify its implementation.
 - Observer registration, scopes, soft deletes, quiet and bulk timestamp APIs, and remaining casts are open. Relation state, automatic eager loading, exact one-of-many constraints and remaining relation objects still need work, along with paginator objects and Laravel’s full queued model identifier and relation restoration.
 - Kernel and provider bootstrapping, routing helpers, validation rule factories, and parts of the session and authentication APIs still use custom interfaces. These need the remaining Laravel builders, route objects, validation API and middleware contracts.
-- Queue transport, worker, bus and workflow responsibilities still need to be separated. The extension package currently contains the combined legacy job implementation.
+- The core `QueueManager` resolves transports. `Lara\QueueConnections` registers workflow drivers and opens the extension job queues. Queue worker, bus and remaining transport contracts still need to be ported.
 - Framework code still imports extension types and runtime bridges. Physical package separation is complete; dependency separation is not. The audit lists those imports explicitly.
 - HTTP retries and deadlines, hashing drivers, session handler integration, and remaining service APIs need further source-level and runtime parity checks.
 - The extension package's workflow and other custom APIs deliberately make no PHP Laravel compatibility claim.

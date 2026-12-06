@@ -134,7 +134,7 @@ final class JobQueue {
     private ?\Lara\ImmediateQueue $immediate = null,
     private string $queue = 'default',
     ?string $connection = null,
-    private ?\Illuminate\Queue\QueueManager $connections = null,
+    private ?\Lara\QueueConnections $connections = null,
     private bool $shortPoll = false,
   ) {
     self::validateQueue($queue);
@@ -172,10 +172,7 @@ final class JobQueue {
     return \get_class($transport);
   }
   public static function validateQueue(string $name): void {
-    invariant(
-      \HH\Lib\Regex\matches($name, re'/^[a-zA-Z0-9_-]{1,95}(?:\.fifo)?$/D'),
-      'Invalid queue name',
-    );
+    \Illuminate\Queue\QueueManager::validateQueueName($name);
   }
 
   private function partition(): \Lara\Sql {

@@ -257,7 +257,7 @@ async function redis_outbox_connections(
   Lara\Redis $reportsRedis,
   Lara\Redis $importsRedis,
 ): Awaitable<void> {
-  $connections = new \Illuminate\Queue\QueueManager('redis', 'high');
+  $connections = new \Lara\QueueConnections('redis', 'high');
   $connections->add(
     'redis',
     ($_db, $lane, $_short) ==> new \Illuminate\Queue\RedisQueue($redis, $lane),

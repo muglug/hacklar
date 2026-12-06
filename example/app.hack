@@ -7,7 +7,7 @@ type WorkflowStoreSelection = shape(
   'name' => string,
   ?'database' => \Illuminate\Database\Connection,
   ?'driver' => Lara\WorkflowDriver,
-  ?'connections' => \Illuminate\Queue\QueueManager,
+  ?'connections' => \Lara\QueueConnections,
 );
 
 function cacheTable(): Lara\Sql {
@@ -477,8 +477,11 @@ function application(
         () ==> $s->get<\Illuminate\Encryption\Encrypter>(),
       ),
     );
-    $services->singleton<\Illuminate\Queue\QueueManager>(
+    $services->singleton<\Lara\QueueConnections>(
       $_ ==> $workflow['connections'] ?? queueConnections(),
+    );
+    $services->singleton<\Illuminate\Queue\QueueManager>(
+      $s ==> $s->get<\Lara\QueueConnections>()->manager(),
     );
     $services->singleton<Lara\WorkflowEvents>(
       $_ ==> workflowEvents($packages, $logger),
@@ -489,7 +492,7 @@ function application(
         null,
         null,
         false,
-        $s->get<\Illuminate\Queue\QueueManager>(),
+        $s->get<\Lara\QueueConnections>(),
         $s->get<Lara\WorkflowEvents>(),
         $s->get<Lara\MailDelivery>(),
         $workflow,
@@ -506,7 +509,7 @@ function application(
             $lane === '' ? null : $lane,
             $connection === '' ? null : $connection,
             false,
-            $s->get<\Illuminate\Queue\QueueManager>(),
+            $s->get<\Lara\QueueConnections>(),
             $s->get<Lara\WorkflowEvents>(),
             $s->get<Lara\MailDelivery>(),
             $workflow,

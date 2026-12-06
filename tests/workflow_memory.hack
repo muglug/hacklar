@@ -27,7 +27,7 @@ async function verify_workflow_memory_driver(): Awaitable<void> {
     try {
       $driver = new Lara\MemoryWorkflowDriver();
       $lane = 'portable-workflows';
-      $connections = new \Illuminate\Queue\QueueManager('database', $lane);
+      $connections = new \Lara\QueueConnections('database', $lane);
       $connections->addWorkflowDriver('portable', $driver);
       $producer = $connections->open($app)
         ->withWorkflowDriver(

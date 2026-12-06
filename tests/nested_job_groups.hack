@@ -22,7 +22,7 @@ final class NestedGroupFixture {
   public Lara\TypedJob<Models\Users> $missing;
 
   public function __construct(\Illuminate\Database\Connection $db) {
-    $registry = new \Illuminate\Queue\QueueManager('database', NESTED_ORIGIN);
+    $registry = new \Lara\QueueConnections('database', NESTED_ORIGIN);
     $connection = nested_member_connection();
     switch ($connection) {
       case 'database':

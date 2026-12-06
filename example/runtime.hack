@@ -479,8 +479,8 @@ function runtimeRoutes(
   });
 }
 
-function queueConnections(): \Illuminate\Queue\QueueManager {
-  $connections = new \Illuminate\Queue\QueueManager(
+function queueConnections(): \Lara\QueueConnections {
+  $connections = new \Lara\QueueConnections(
     setting('QUEUE_CONNECTION', 'database'),
     setting('QUEUE_NAME', 'default'),
   );
@@ -633,7 +633,7 @@ function jobs(
   ?string $lane = null,
   ?string $connection = null,
   bool $shortPoll = false,
-  ?\Illuminate\Queue\QueueManager $connections = null,
+  ?\Lara\QueueConnections $connections = null,
   ?Lara\WorkflowEvents $workflowEvents = null,
   ?Lara\MailDelivery $mailDelivery = null,
   ?WorkflowStoreSelection $workflow = null,

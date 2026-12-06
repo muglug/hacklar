@@ -185,11 +185,11 @@ async function job_policy_tests(): Awaitable<void> {
 async function attempt_middleware_contract(
   \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-  $registry = new \Illuminate\Queue\QueueManager('reporting');
+  $registry = new \Lara\QueueConnections('reporting');
   $packages = new Lara\Packages();
   $opened = new \HH\Lib\Ref(vec[]);
   $packages->add('vendor/reporting', shape(
-    'queue_connections' => (\Illuminate\Queue\QueueManager $connections) ==> {
+    'queue_connections' => (\Lara\QueueConnections $connections) ==> {
       $connections->add(
         'reporting',
         (\Illuminate\Database\Connection $_db, string $queue, bool $short) ==> {
@@ -201,6 +201,17 @@ async function attempt_middleware_contract(
     },
   ));
   $packages->queueConnections($registry);
+  $manager = $registry->manager();
+  invariant(
+    $manager->getDefaultDriver() === 'reporting',
+    'The default is configured',
+  );
+  $manager->setDefaultDriver('database');
+  invariant(
+    $registry->select() === tuple('database', 'default'),
+    'The extension and the transport manager share their default connection',
+  );
+  $manager->setDefaultDriver('reporting');
   invariant(
     $registry->select() === tuple('reporting', 'maintenance') &&
       $registry->select('reporting', 'express') ===

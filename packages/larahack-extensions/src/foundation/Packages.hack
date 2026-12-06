@@ -16,7 +16,7 @@ type PackageDefinition = shape(
     \Illuminate\Database\Connection,
   ): void),
   ?'ticks' => (function(\Lara\Ticks): void),
-  ?'queue_connections' => (function(\Illuminate\Queue\QueueManager): void),
+  ?'queue_connections' => (function(\Lara\QueueConnections): void),
   ?'jobs' => (function(\Lara\JobQueue, \Illuminate\Database\Connection): void),
   ?'workflow_events' => (function(\Lara\WorkflowEvents): void),
   ?'migrations' => (function(\Lara\Dialect): vec<\Lara\Migration>),
@@ -107,9 +107,7 @@ final class Packages {
       if ($register is nonnull) $register($jobs, $db);
     }
   }
-  public function queueConnections(
-    \Illuminate\Queue\QueueManager $connections,
-  ): void {
+  public function queueConnections(\Lara\QueueConnections $connections): void {
     foreach ($this->installed as $package) {
       $register = $package['queue_connections'] ?? null;
       if ($register is nonnull) $register($connections);

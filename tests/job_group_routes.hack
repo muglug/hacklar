@@ -24,7 +24,7 @@ async function group_route_tests(): Awaitable<void> {
       $db,
       \App\migrations($db->dialect()),
     );
-    $routes = new \Illuminate\Queue\QueueManager('database', GROUP_ORIGIN);
+    $routes = new \Lara\QueueConnections('database', GROUP_ORIGIN);
     switch ($driver) {
       case 'database':
         $routes->add(
@@ -81,7 +81,7 @@ function group_route_entry(
 
 async function group_routing_contract(
   \Illuminate\Database\Connection $db,
-  \Illuminate\Queue\QueueManager $routes,
+  \Lara\QueueConnections $routes,
 ): Awaitable<void> {
   $origin = $routes->open($db, 'database', GROUP_ORIGIN, null, true);
   $default = $routes->open($db, GROUP_MEMBER_CONNECTION, null, null, true);

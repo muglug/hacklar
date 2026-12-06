@@ -8,8 +8,6 @@ final class QueueManager {
       'sync' => tuple(null, null),
       'discard' => tuple(null, null),
     ];
-  private dict<string, \Lara\WorkflowDriver> $workflowDrivers = dict[];
-
   public function __construct(
     private string $defaultConnection = 'database',
     private string $defaultQueue = 'default',
@@ -25,32 +23,16 @@ final class QueueManager {
       !C\contains_key($this->connections, $name),
       'Duplicate queue connection',
     );
-    if ($defaultQueue is nonnull) \Lara\JobQueue::validateQueue($defaultQueue);
+    if ($defaultQueue is nonnull) self::validateQueueName($defaultQueue);
     $this->connections[$name] = tuple($connect, $defaultQueue);
   }
 
-  public function addWorkflowDriver(
-    string $name,
-    \Lara\WorkflowDriver $driver,
-  ): void {
-    self::validateName($name);
-    invariant(
-      $name !== 'database' && $name !== 'sql',
-      'Reserved workflow store name %s',
-      $name,
-    );
-    invariant(
-      !C\contains_key($this->workflowDrivers, $name),
-      'Duplicate workflow driver %s',
-      $name,
-    );
-    $this->workflowDrivers[$name] = $driver;
+  public function getDefaultDriver(): string {
+    return $this->defaultConnection;
   }
 
-  public function workflowDriver(string $name): \Lara\WorkflowDriver {
-    $driver = $this->workflowDrivers[$name] ?? null;
-    invariant($driver is nonnull, 'Unknown workflow store %s', $name);
-    return $driver;
+  public function setDefaultDriver(string $name): void {
+    $this->defaultConnection = $name;
   }
 
   public static function validateName(string $name): void {
@@ -60,39 +42,36 @@ final class QueueManager {
     );
   }
 
+  public static function validateQueueName(string $name): void {
+    invariant(
+      Regex\matches($name, re'/^[a-zA-Z0-9_-]{1,95}(?:\.fifo)?$/D'),
+      'Invalid queue name',
+    );
+  }
+
   public function select(
     ?string $connection = null,
     ?string $queue = null,
   ): (string, string) {
-    $name = $connection ?? $this->defaultConnection;
+    $name = $connection ?? $this->getDefaultDriver();
     $definition = $this->connections[$name] ?? null;
     invariant($definition is nonnull, 'Unknown queue connection %s', $name);
     $lane = $queue ?? $definition[1] ?? $this->defaultQueue;
-    \Lara\JobQueue::validateQueue($lane);
+    self::validateQueueName($lane);
     return tuple($name, $lane);
   }
 
-  public function open(
+  public function connection(
     \Illuminate\Database\Connection $db,
     ?string $connection = null,
     ?string $queue = null,
-    ?\Illuminate\Log\Logger $logger = null,
     bool $shortPoll = false,
-  ): \Lara\JobQueue {
+  ): ?\Lara\QueueTransport {
     list($name, $lane) = $this->select($connection, $queue);
     $factory = $this->connections[$name][0];
     $transport = $factory is null ? null : $factory($db, $lane, $shortPoll);
-    if ($transport is \Illuminate\Queue\RedisQueue)
-      $transport = $transport->onConnection($name);
-    return new \Lara\JobQueue(
-      $db,
-      $transport,
-      $logger,
-      \Lara\ImmediateQueue::coerce($name),
-      $lane,
-      $name,
-      $this,
-      $shortPoll,
-    );
+    return $transport is \Illuminate\Queue\RedisQueue
+      ? $transport->onConnection($name)
+      : $transport;
   }
 }
