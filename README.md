@@ -412,6 +412,8 @@ Use `Request::prefers` to choose between offered media types using the Accept he
 
 Workers support `queue:pause`, `queue:resume`, and `queue:restart` through the shared database. Restart asks long-running workers to exit after their current job. A process supervisor can then start workers running the new application version. `queue:work --stop-when-empty` drains available work, and `--max-jobs=N` exits after N deliveries. Job registration accepts ordered middleware that can call the next handler or throw `ReleaseJob` with a delay. Register a queue observer to receive started, released, completed, cancelled and failed attempt events.
 
+CLI packages can resolve `Lara\WorkerEvents` to listen for worker startup, idle polling, lane pause and resume, and shutdown. `WorkerStopping` includes the reason, exit status, delivery count and last delivery time.
+
 Resolve the bus dispatcher from the application container. Pass an async callable to `dispatchNow()` to keep its result type, or pass a named payload from `TypedJob::command()` to `dispatchToQueue()` for a delivery ID. `dispatchSync()` runs a queued command through the existing job middleware and accepts an optional transaction.
 
 

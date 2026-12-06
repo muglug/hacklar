@@ -787,6 +787,26 @@
       "git_blob": "093c25fea59654ca068c836d5c4bee1a0f276f53",
       "sha256": "842e5e09e3f00fcdda63729265447ea91360df85368df9fa71d572b837dea47b"
     },
+    "src/Illuminate/Queue/Events/WorkerIdle.php": {
+      "git_blob": "29a64de3290ef066ce9e76ad964f0095c92c9b55",
+      "sha256": "ad7d1e0a265654217182b7fc4722059051018606deb3fb90669672404c65091b"
+    },
+    "src/Illuminate/Queue/Events/WorkerQueuePaused.php": {
+      "git_blob": "7d9d93b6b9084432a5ba0369d718c3bac4a52193",
+      "sha256": "49fdb4e421feb2b7656a194ca5025182f05e0e80b0b79cabf289c7d6baf5ec49"
+    },
+    "src/Illuminate/Queue/Events/WorkerQueueResumed.php": {
+      "git_blob": "f54565f6c8c52af824fe382c177f79005bea8b15",
+      "sha256": "49ee84099fc5882c84c52db4a40f7347bc2f557e0190677b72c61b513a9ce80c"
+    },
+    "src/Illuminate/Queue/Events/WorkerStarting.php": {
+      "git_blob": "632c0c970d3652354041e5228591a59d9e895ad1",
+      "sha256": "f35ac009c411b2c2f4254d2ca42953f2c9fd5cdc69de7f0cfacf0f5750c3f46d"
+    },
+    "src/Illuminate/Queue/Events/WorkerStopping.php": {
+      "git_blob": "6e495034739fb869b29b85916491374015b4c6a6",
+      "sha256": "a3b92b00a8353c35463d7bdb80641044a12e78de9ccbfdaff971866e21cf85bb"
+    },
     "src/Illuminate/Queue/Queue.php": {
       "git_blob": "afc3add12ad5582b3f7c977aa14bf92d528e9f0c",
       "sha256": "1d95fff297182e89a985a4f6ac021701879f5df2ec234cc6ba5b860dd08cc483"
@@ -93922,6 +93942,293 @@
       ],
       "trait_aliases": [],
       "methods": {}
+    },
+    "Illuminate\\Queue\\Events\\WorkerIdle": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/WorkerIdle.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\WorkerIdle",
+          "path": "src/Illuminate/Queue/Events/WorkerIdle.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "workerOptions",
+              "type": "Illuminate\\Queue\\WorkerOptions",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public string $connectionName,\n        public string $queue,\n        public WorkerOptions $workerOptions,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\WorkerQueuePaused": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/WorkerQueuePaused.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\WorkerQueuePaused",
+          "path": "src/Illuminate/Queue/Events/WorkerQueuePaused.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connectionName,\n        public $queue,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\WorkerQueueResumed": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/WorkerQueueResumed.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\WorkerQueueResumed",
+          "path": "src/Illuminate/Queue/Events/WorkerQueueResumed.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connectionName,\n        public $queue,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\WorkerStarting": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/WorkerStarting.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\WorkerStarting",
+          "path": "src/Illuminate/Queue/Events/WorkerStarting.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "workerOptions",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connectionName,\n        public $queue,\n        public $workerOptions,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\WorkerStopping": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/WorkerStopping.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\WorkerStopping",
+          "path": "src/Illuminate/Queue/Events/WorkerStopping.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "workerOptions",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions|null"
+            },
+            {
+              "name": "reason",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerStopReason|null"
+            },
+            {
+              "name": "jobsProcessed",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "lastJobProcessedAt",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float|null"
+            },
+            {
+              "name": "memoryUsage",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float|null"
+            },
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $status = 0,\n        public $workerOptions = null,\n        public $reason = null,\n        public $jobsProcessed = null,\n        public $lastJobProcessedAt = null,\n        public $memoryUsage = null,\n        public $connectionName = null,\n        public $queue = null,\n    )"
+        }
+      }
     },
     "Illuminate\\Queue\\Queue": {
       "kind": "class",

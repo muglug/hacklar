@@ -133,6 +133,7 @@ function commands(
     $services = new \Illuminate\Container\Container();
     $services->instance<\Illuminate\Database\Connection>($db);
     $services->instance<\Illuminate\Log\Logger>($log);
+    $services->instance<Lara\WorkerEvents>(new Lara\WorkerEvents());
     $ticks = new Lara\Ticks($services, $log);
     $packages = packages();
     $packages->ticks($ticks);
@@ -929,17 +930,20 @@ function commands(
                     'system.queue.restart',
                     $lane is null ? null : $scope($driver, $lane),
                 ),
+                $services->get<Lara\WorkerEvents>()->dispatcher,
             );
             await $ticks->run(
                 Lara\TickHost::worker($connection, $names),
-                $tickScope ==> $worker->daemon(
-                    $connection,
-                    $queues,
-                    $options,
-                    () ==> $tickScope->running(),
-                    $milliseconds ==> $tickScope->pause($milliseconds),
-                    $startedAt,
-                ),
+                async $tickScope ==> {
+                    await $worker->daemon(
+                        $connection,
+                        $queues,
+                        $options,
+                        () ==> $tickScope->running(),
+                        $milliseconds ==> $tickScope->pause($milliseconds),
+                        $startedAt,
+                    );
+                },
             );
         },
     );

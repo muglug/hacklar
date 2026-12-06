@@ -136,6 +136,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_models.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/console_testing.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_worker.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_worker_events.hack
 	python3 tests/console.py
 	python3 tests/ticks.py
 	python3 tests/aws_credentials.py
