@@ -45,6 +45,7 @@ final class ContainerTestAliasAlternative implements ContainerTestAliasChild {
 <<__EntryPoint>>
 function container_tests(): void {
     container_binding_lifetimes();
+    container_scoped_lifetimes();
     container_resolution_recovery();
     container_resolution_callbacks();
     container_resolution_callback_failure();
@@ -57,6 +58,66 @@ function container_tests(): void {
     container_alias_lifetimes();
     container_alias_cycles();
     echo "Container registration, resolution and cache lifetimes passed\n";
+}
+
+function container_scoped_lifetimes(): void {
+    $container = new Container();
+    $created = new Ref(0);
+    $global = new ContainerTestValue('global');
+    $container->singleton<ContainerTestService>($_ ==> $global);
+    $container->scopedIf<ContainerTestService>(
+        $_ ==> new ContainerTestValue('ignored'),
+    );
+    $container->scopedIf<ContainerTestAliasValue>($_ ==> {
+        $created->value++;
+        return new ContainerTestAliasValue((string)$created->value);
+    });
+    $container->alias<ContainerTestAliasValue, ContainerTestAlias>();
+
+    $first = $container->get<ContainerTestAlias>();
+    invariant(
+        $first === $container->get<ContainerTestAliasValue>() &&
+            $first->label() === '1' &&
+            $container->isShared<ContainerTestAliasValue>() &&
+            $container->get<ContainerTestService>() === $global,
+        'Scoped bindings cache one object and preserve earlier singleton registrations',
+    );
+
+    try {
+        $container->registerBindings(() ==> {
+            $container->scoped<ContainerTestService>(
+                $_ ==> new ContainerTestValue('temporary scoped service'),
+            );
+            $container->forgetScopedInstances();
+            throw new \RuntimeException('failed scoped registration');
+        });
+    } catch (\RuntimeException $error) {
+        invariant(
+            $error->getMessage() === 'failed scoped registration',
+            'The failed registration propagates',
+        );
+    }
+    invariant(
+        $container->get<ContainerTestAlias>() === $first,
+        'A failed registration restores cached scoped instances',
+    );
+
+    $container->forgetScopedInstances();
+    invariant(
+        $container->resolved<ContainerTestAlias>() &&
+            $container->get<ContainerTestAlias>()->label() === '2' &&
+            $container->get<ContainerTestService>() === $global,
+        'Scope reset retains factories and resolution history and evicts scoped instances only',
+    );
+
+    $container->flush();
+    $shared = new ContainerTestAliasValue('shared after flush');
+    $container->instance<ContainerTestAliasValue>($shared);
+    $container->forgetScopedInstances();
+    invariant(
+        $container->get<ContainerTestAliasValue>() === $shared,
+        'Flushing removes the old scope registration',
+    );
 }
 
 function container_binding_lifetimes(): void {

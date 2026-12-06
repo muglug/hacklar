@@ -336,6 +336,8 @@ Pass provider classes to `withProviders(vec[ExampleProvider::class])`. Providers
 
 Register a lazy provider with `withDeferredProvider(ExampleProvider::class, vec[ExampleService::class])`. The application or its container activates the provider on first resolution of an advertised service without an existing instance. When the application has already booted, the provider boots during that resolution. `loadDeferredProviders()` activates the providers explicitly.
 
+Register a service factory with `scoped<T>()` to share its resolved value until `forgetScopedInstances()` is called. `scopedIf<T>()` leaves an existing binding in place. A long-running application can call the reset at a lifecycle boundary to rebuild scoped services while retaining ordinary singletons.
+
 Use `resolving<T>()` and `afterResolving<T>()` to observe freshly built services that match a type. Each callback receives the service and its container. `resolvingAny()` and `afterResolvingAny()` apply to all freshly built services and run before the typed callbacks in their respective phases.
 
 Use `beforeResolving<T>()` to observe lookups for a specific typed key, including cached services. The callback receives the requested classname and the container, so it can supply a binding before lookup. `beforeResolvingAny()` runs for every key before the matching typed hooks.

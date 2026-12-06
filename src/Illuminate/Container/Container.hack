@@ -40,6 +40,7 @@ final class Container {
         'shared' => bool,
     )> $bindings = dict[];
     private dict<string, nonnull> $instances = dict[];
+    private keyset<string> $scopedInstances = keyset[];
     private dict<string, ServiceAlias> $aliases = dict[];
     private dict<string, vec<ServiceExtender>> $extenders = dict[];
     private keyset<string> $resolved = keyset[];
@@ -160,6 +161,14 @@ final class Container {
         (function(\Illuminate\Container\Container): T) $factory,
         bool $shared = false,
     ): void {
+        $this->bindFactory<T>($factory, $shared, false);
+    }
+
+    private function bindFactory<reify T as nonnull>(
+        (function(\Illuminate\Container\Container): T) $factory,
+        bool $shared,
+        bool $scoped,
+    ): void {
         $key = self::key<T>();
         invariant(
             !C\contains_key($this->resolving, $key),
@@ -173,6 +182,7 @@ final class Container {
         unset($this->aliases[$key]);
         $this->bindings[$key] =
             shape('factory' => $factory, 'shared' => $shared);
+        if ($scoped) $this->scopedInstances[] = $key;
         if (C\contains_key($this->resolved, $key)) $this->rebound($key);
     }
 
@@ -193,6 +203,18 @@ final class Container {
         (function(\Illuminate\Container\Container): T) $factory,
     ): void {
         $this->bindIf<T>($factory, true);
+    }
+
+    public function scoped<reify T as nonnull>(
+        (function(\Illuminate\Container\Container): T) $factory,
+    ): void {
+        $this->bindFactory<T>($factory, true, true);
+    }
+
+    public function scopedIf<reify T as nonnull>(
+        (function(\Illuminate\Container\Container): T) $factory,
+    ): void {
+        if (!$this->bound<T>()) $this->scoped<T>($factory);
     }
 
     public function instance<reify T as nonnull>(T $value): void {
@@ -502,6 +524,7 @@ final class Container {
     public function registerBindings((function(): void) $register): void {
         $bindings = $this->bindings;
         $instances = $this->instances;
+        $scopedInstances = $this->scopedInstances;
         $aliases = $this->aliases;
         $extenders = $this->extenders;
         $resolved = $this->resolved;
@@ -518,6 +541,7 @@ final class Container {
         } catch (\Throwable $failure) {
             $this->bindings = $bindings;
             $this->instances = $instances;
+            $this->scopedInstances = $scopedInstances;
             $this->aliases = $aliases;
             $this->extenders = $extenders;
             $this->resolved = $resolved;
@@ -543,6 +567,12 @@ final class Container {
         $this->instances = dict[];
     }
 
+    public function forgetScopedInstances(): void {
+        foreach ($this->scopedInstances as $key) {
+            unset($this->instances[$key]);
+        }
+    }
+
     public function flush(): void {
         invariant(
             C\is_empty($this->resolving),
@@ -551,6 +581,7 @@ final class Container {
         $this->bindings = dict[];
         $this->aliases = dict[];
         $this->forgetInstances();
+        $this->scopedInstances = keyset[];
         $this->resolved = keyset[];
     }
 }
