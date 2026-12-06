@@ -32,7 +32,6 @@ final class Worker {
         private ?Dispatcher<WorkerEvent> $events = null,
     ) {}
 
-    /* HAKANA_IGNORE[UnusedReturnValue] Expose the status to standalone workers. */
     public async function daemon(
         string $connectionName,
         dict<string, ProcessQueuedJob> $queues,
@@ -42,11 +41,8 @@ final class Worker {
         ?float $startedAt = null,
     ): Awaitable<int> {
         $options = clone $options;
-        $sleep = $options->sleep * 1000.0;
-        invariant(
-            $sleep >= 0.0 && $sleep < (float)\PHP_INT_MAX,
-            'Worker sleep must be nonnegative and fit in milliseconds',
-        );
+        $sleepMillis = self::milliseconds($options->sleep);
+        $restMillis = self::milliseconds($options->rest);
         invariant(
             $options->concurrency > 0,
             'Worker concurrency must be positive',
@@ -57,7 +53,6 @@ final class Worker {
                 $options->stopWhenEmptyFor >= 0,
             'Worker limits must be nonnegative',
         );
-        $sleepMillis = (int)$sleep;
         $startTime = $startedAt ?? (float)\microtime(true);
         $deadline = $startTime + $options->maxTime;
         $names = Vec\keys($queues);
@@ -76,6 +71,7 @@ final class Worker {
         $pausedQueues = keyset[];
         $lastJobProcessedAt = null;
         $reason = null;
+        $status = self::EXIT_SUCCESS;
 
         try {
             while (true) {
@@ -85,7 +81,10 @@ final class Worker {
                 }
                 $ran = 0;
                 $paused = await ($this->isPaused)($connectionName, null);
-                if (!$paused && !($this->isDownForMaintenance)()) {
+                if (
+                    !$paused &&
+                    ($options->force || !($this->isDownForMaintenance)())
+                ) {
                     list($ready, $pausedQueues) = await $this->readyQueues(
                         $connectionName,
                         $queues,
@@ -119,14 +118,6 @@ final class Worker {
                 }
                 $count += $ran;
                 if ($options->once) break;
-                if ($options->stopWhenEmpty && $ran === 0) {
-                    $reason = WorkerStopReason::QueueEmpty;
-                    break;
-                }
-                if ($options->maxJobs > 0 && $count >= $options->maxJobs) {
-                    $reason = WorkerStopReason::MaxJobsExceeded;
-                    break;
-                }
 
                 $idleDeadline = $ran === 0 && $options->stopWhenEmptyFor > 0
                     ? ($lastJobProcessedAt ?? $startTime) +
@@ -136,36 +127,50 @@ final class Worker {
                 $remaining = $options->maxTime === 0
                     ? $sleepMillis
                     : (int)(1000 * ($deadline - $now));
-                if (
-                    $options->maxTime > 0 &&
-                    $remaining <= 0 &&
-                    ($idleDeadline is null || $now < $idleDeadline)
+                if ($ran > 0 && $restMillis > 0) {
+                    await $pause($restMillis);
+                } else if (
+                    $ran === 0 &&
+                    !$options->stopWhenEmpty &&
+                    (
+                        $options->maxTime === 0 ||
+                        $remaining > 0 ||
+                        ($idleDeadline is nonnull && $now >= $idleDeadline)
+                    )
                 ) {
-                    $reason = WorkerStopReason::MaxTimeExceeded;
-                    break;
-                }
-                if ($ran === 0) {
                     await $pause(
                         Math\minva(Math\maxva($remaining, 0), $sleepMillis),
                     );
                 }
 
                 $now = (float)\microtime(true);
-                $emptyFor = $idleDeadline is nonnull && $now >= $idleDeadline;
-                if ($emptyFor && !$running()) {
+                if (!$running()) {
                     $reason = WorkerStopReason::Interrupted;
                     break;
                 }
-                if (!$emptyFor && $options->maxTime > 0 && $now >= $deadline) {
-                    $reason = WorkerStopReason::MaxTimeExceeded;
+                if ($this->memoryExceeded($options->memory)) {
+                    $status = self::EXIT_MEMORY_LIMIT;
+                    $reason = WorkerStopReason::MaxMemoryExceeded;
                     break;
                 }
                 if ((await $generations()) !== $started) {
                     $reason = WorkerStopReason::ReceivedRestartSignal;
                     break;
                 }
-                if ($emptyFor) {
+                if ($ran === 0 && $options->stopWhenEmpty) {
+                    $reason = WorkerStopReason::QueueEmpty;
+                    break;
+                }
+                if ($idleDeadline is nonnull && $now >= $idleDeadline) {
                     $reason = WorkerStopReason::QueueEmptyFor;
+                    break;
+                }
+                if ($options->maxTime > 0 && $now >= $deadline) {
+                    $reason = WorkerStopReason::MaxTimeExceeded;
+                    break;
+                }
+                if ($options->maxJobs > 0 && $count >= $options->maxJobs) {
+                    $reason = WorkerStopReason::MaxJobsExceeded;
                     break;
                 }
             }
@@ -174,7 +179,7 @@ final class Worker {
             $reason = WorkerStopReason::Interrupted;
         }
         return await $this->stop(
-            self::EXIT_SUCCESS,
+            $status,
             $options,
             $reason,
             $connectionName,
@@ -182,6 +187,45 @@ final class Worker {
             $count,
             $lastJobProcessedAt,
         );
+    }
+
+    private static function milliseconds(num $seconds): int {
+        $millis = $seconds * 1000.0;
+        invariant(
+            $millis >= 0.0 && $millis < (float)\PHP_INT_MAX,
+            'Worker intervals must be nonnegative and fit in milliseconds',
+        );
+        return (int)$millis;
+    }
+
+    public function memoryExceeded(WorkerMemoryLimit $memoryLimit): bool {
+        $limit = $memoryLimit is string && Str\ends_with($memoryLimit, '%')
+            ? self::configuredMemoryMiB() * ((float)$memoryLimit / 100.0)
+            : (int)$memoryLimit;
+        return $limit > 0 && $this->currentMemoryUsage() >= $limit;
+    }
+
+    private static function configuredMemoryMiB(): float {
+        $configured = \ini_get('memory_limit');
+        if ($configured is int) return (float)$configured / 1048576.0;
+        if (!($configured is string)) return 0.0;
+        $quantity = Str\trim($configured);
+        $bytes = (float)$quantity;
+        if ($bytes <= 0.0) return 0.0;
+        switch (Str\uppercase(Str\slice($quantity, -1))) {
+            case 'G':
+                return $bytes * 1024.0;
+            case 'M':
+                return $bytes;
+            case 'K':
+                return $bytes / 1024.0;
+            default:
+                return $bytes / 1048576.0;
+        }
+    }
+
+    protected function currentMemoryUsage(): float {
+        return (float)\memory_get_usage(true) / 1048576.0;
     }
 
     public async function stop(
@@ -199,7 +243,7 @@ final class Worker {
             $reason,
             $jobsProcessed,
             $lastJobProcessedAt,
-            (float)\memory_get_usage(true) / 1024 / 1024,
+            $this->currentMemoryUsage(),
             $connectionName,
             $queue,
         ));

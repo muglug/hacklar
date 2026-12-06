@@ -1,6 +1,6 @@
 namespace App;
 
-use namespace HH\Lib\{C, SecureRandom, Str};
+use namespace HH\Lib\{C, Regex, SecureRandom, Str};
 use type Illuminate\Queue\{Worker, WorkerOptions};
 use namespace Hacklar;
 
@@ -872,7 +872,7 @@ function commands(
         ),
     );
     $console->options(
-        'queue:work [--once] [--stop-when-empty] [--stop-when-empty-for=SECONDS] [--max-jobs=N] [--concurrency=N] [--max-time=SECONDS] [--sleep=SECONDS] [--queue=NAME,...] [--connection=DRIVER]',
+        'queue:work [--once] [--stop-when-empty] [--stop-when-empty-for=SECONDS] [--max-jobs=N] [--concurrency=N] [--max-time=SECONDS] [--sleep=SECONDS] [--rest=SECONDS] [--memory=LIMIT] [--force] [--queue=NAME,...] [--connection=DRIVER]',
         0,
         0,
         \HH\Lib\Dict\merge($queueOptions, dict[
@@ -883,6 +883,9 @@ function commands(
             'concurrency' => Hacklar\OptionType::VALUE,
             'max-time' => Hacklar\OptionType::VALUE,
             'sleep' => Hacklar\OptionType::VALUE,
+            'rest' => Hacklar\OptionType::VALUE,
+            'memory' => Hacklar\OptionType::VALUE,
+            'force' => Hacklar\OptionType::FLAG,
         ]),
         async $input ==> {
             $once = $input->flag('once');
@@ -893,6 +896,17 @@ function commands(
             $width = $input->integer('concurrency', 1, 1, 256);
             $duration = $input->integer('max-time', 0, 1, 2147483647);
             $sleep = $input->integer('sleep', -1, 0, 86400);
+            $rest = $input->integer('rest', 0, 0, 86400);
+            $memory = $input->option('memory');
+            if (
+                $memory is nonnull &&
+                !Regex\matches(
+                    $memory,
+                    re'/^(?:[0-9]+|[0-9]+(?:\.[0-9]+)?%)$/D',
+                )
+            ) {
+                throw new Hacklar\CommandUsageError('Invalid --memory value');
+            }
             $options = new WorkerOptions(
                 $sleep < 0 ? 0.5 : $sleep,
                 $drain,
@@ -901,6 +915,9 @@ function commands(
                 $width,
                 $once,
                 $idleLimit,
+                $memory ?? 128,
+                $rest,
+                $input->flag('force'),
             );
             $startedAt = (float)\microtime(true);
             $sequence = $input->option('queue');
@@ -939,7 +956,7 @@ function commands(
             await $ticks->run(
                 Hacklar\TickHost::worker($connection, $names),
                 async $tickScope ==> {
-                    await $worker->daemon(
+                    $status = await $worker->daemon(
                         $connection,
                         $queues,
                         $options,
@@ -947,6 +964,12 @@ function commands(
                         $milliseconds ==> $tickScope->pause($milliseconds),
                         $startedAt,
                     );
+                    if ($status !== Worker::EXIT_SUCCESS) {
+                        throw new Hacklar\CommandFailed(
+                            'Queue worker exceeded its memory limit',
+                            $status,
+                        );
+                    }
                 },
             );
         },

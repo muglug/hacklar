@@ -230,7 +230,8 @@ final class Application {
                 $usage->getMessage()."\nUsage: ".$this->usages[$name],
             );
         } catch (\Hacklar\CommandFailed $failure) {
-            $status = 1;
+            $code = $failure->getCode();
+            $status = $code !== 0 ? $code : 1;
             $log?->log(\Hacklar\LogLevel::ERROR, 'Command failed');
             await $io->error($failure->getMessage());
         } catch (\Throwable $failure) {

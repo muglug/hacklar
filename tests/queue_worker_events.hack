@@ -1,6 +1,6 @@
 namespace Hacklar\Test;
 
-use namespace HH\Lib\{C, Vec};
+use namespace HH\Lib\{C, Str, Vec};
 use type HH\Lib\Ref;
 use type Illuminate\Queue\{
     Worker,
@@ -24,7 +24,112 @@ async function queue_worker_events_test(): Awaitable<void> {
     await worker_stop_event_contract();
     await worker_idle_limit_event_contract();
     await worker_idle_limit_resets_on_delivery();
+    await worker_operating_limits_contract();
+    await worker_memory_cli_contract();
     echo "Queue worker lifecycle events OK\n";
+}
+
+async function worker_operating_limits_contract(): Awaitable<void> {
+    $events = (new WorkerEvents())->dispatcher;
+    $stops = new Ref<vec<WorkerStopping>>(vec[]);
+    $events->listen(async $event ==> {
+        if ($event is WorkerStopping) $stops->value[] = $event;
+    });
+    $generation = new Ref('initial');
+    $worker = new Worker(
+        () ==> true,
+        async ($_connection, $name) ==> $name === 'paused',
+        async ($_connection, $_name) ==> $generation->value,
+        $events,
+    );
+    $sleeps = new Ref<vec<int>>(vec[]);
+    $deliveries = new Ref(0);
+    $queues = dict[
+        'paused' => async () ==> {
+            invariant_violation('Force must respect paused queues');
+        },
+        'ready' => async () ==> {
+            $deliveries->value++;
+            return true;
+        },
+    ];
+    $status = await $worker->daemon(
+        'database',
+        $queues,
+        new WorkerOptions(0, false, 2, 0, 2, false, 0, 0, 0.25, true),
+        () ==> true,
+        async $milliseconds ==> {
+            $generation->value = 'restart';
+            $sleeps->value[] = $milliseconds;
+        },
+    );
+    invariant(
+        $status === Worker::EXIT_SUCCESS &&
+            $deliveries->value === 2 &&
+            $sleeps->value === vec[250] &&
+            C\lastx($stops->value)->reason ===
+                WorkerStopReason::ReceivedRestartSignal,
+        'A forced worker rests once after the concurrent wave and checks restart before its job limit',
+    );
+
+    $allocation = Str\repeat('x', 2097152);
+    $status = await $worker->daemon(
+        'database',
+        dict[
+            'ready' => async () ==> {
+                invariant(
+                    Str\length($allocation) > 1048576,
+                    'Keep test memory allocated during the worker check',
+                );
+                $generation->value = 'changed again';
+                return true;
+            },
+        ],
+        new WorkerOptions(0, false, 1, 0, 1, false, 0, 1, 0, true),
+        () ==> true,
+        unexpected_worker_pause<>,
+    );
+    $stop = C\lastx($stops->value);
+    invariant(
+        $status === Worker::EXIT_MEMORY_LIMIT &&
+            $stop->status === $status &&
+            $stop->reason === WorkerStopReason::MaxMemoryExceeded &&
+            $stop->jobsProcessed === 1 &&
+            ($stop->memoryUsage ?? 0) >= 1,
+        'The memory limit wins over restart and job limits after a delivery',
+    );
+}
+
+async function worker_memory_cli_contract(): Awaitable<void> {
+    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        ':memory:',
+    );
+    $previous = \ini_set('memory_limit', '128M');
+    $allocation = Str\repeat('x', 2097152);
+    try {
+        await \Illuminate\Database\Migrations\Migrator::run(
+            $db,
+            \App\migrations($db->dialect()),
+        );
+        $command = await \Hacklar\Testing\ConsoleCommand::run(
+            \App\commands($db),
+            vec[
+                'queue:work',
+                '--connection=database',
+                '--stop-when-empty',
+                '--memory=0.5%',
+            ],
+        );
+        $command->assertExitCode(Worker::EXIT_MEMORY_LIMIT)
+            ->assertErrorContains('Queue worker exceeded its memory limit');
+        invariant(
+            Str\length($allocation) > 1048576,
+            'Keep test memory allocated until command shutdown',
+        );
+    } finally {
+        if ($previous is string) \ini_set('memory_limit', $previous);
+        await $db->close();
+    }
 }
 
 async function worker_lane_event_contract(): Awaitable<void> {

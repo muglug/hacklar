@@ -1,5 +1,7 @@
 namespace Illuminate\Queue;
 
+case type WorkerMemoryLimit = int | string;
+
 final class WorkerOptions {
     public function __construct(
         public num $sleep = 3,
@@ -9,5 +11,8 @@ final class WorkerOptions {
         public int $concurrency = 1,
         public bool $once = false,
         public int $stopWhenEmptyFor = 0,
+        public WorkerMemoryLimit $memory = 128,
+        public num $rest = 0,
+        public bool $force = false,
     ) {}
 }
