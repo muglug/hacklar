@@ -102,6 +102,23 @@ abstract class Builder<TFields, TModel> {
         return $this->removedScopes;
     }
 
+    public function scopes((function(this): mixed) ...$scopes): this {
+        foreach ($scopes as $scope)
+            $this->callScope($scope);
+        return $this;
+    }
+
+    public function callScope((function(this): mixed) $scope): this {
+        $whereCount = C\count($this->clauses);
+        $scope($this);
+
+        $added = Vec\drop($this->clauses, $whereCount);
+        if (C\is_empty($added)) return $this;
+
+        $this->clauses = Vec\take($this->clauses, $whereCount);
+        return $this->condition(\Lara\Sql::allOf($added)->parens());
+    }
+
     public function applyScopes(): this {
         if ($this->applyingScopes || C\is_empty($this->scopes)) return $this;
         $builder = clone $this;

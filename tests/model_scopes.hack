@@ -69,13 +69,66 @@ async function model_scope_tests(): Awaitable<void> {
                 'score' => 0,
             ),
         ]);
+        await local_scope_reads($db);
         await global_scope_reads($db);
         await global_scope_restoration($db);
-        echo "Eloquent global scopes and unscoped restoration passed\n";
+        echo "Eloquent query scopes and unscoped restoration passed\n";
     } finally {
         Models\Users::setAllGlobalScopes($previousScopes);
         await $db->close();
     }
+}
+
+async function local_scope_reads(Lara\Executor $db): Awaitable<void> {
+    $query = Models\Users::query($db)->anyOf(
+        $builder ==> $builder->where(#id, 1)->where(#id, 3),
+    );
+    $scopeWhere = Lara\Sql::compare('id', Lara\Comparison::EQ, 1)
+        ->then(Lara\Sql::raw(' OR '))
+        ->then(Lara\Sql::compare('id', Lara\Comparison::EQ, 4));
+    $scoped = $query->callScope($builder ==> $builder->whereRaw($scopeWhere));
+    $filtered = await $scoped
+        ->anyOf($builder ==> $builder->where(#id, 1)->where(#id, 4))
+        ->pluck(#id);
+    invariant(
+        \spl_object_hash($query) === \spl_object_hash($scoped) &&
+            $filtered === vec[1],
+        'Local scope predicates use their own group between the existing and later OR filters',
+    );
+
+    await $db->execute(Lara\Sql::raw(
+        'CREATE TEMPORARY TABLE posts (id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, title VARCHAR(200) NOT NULL, rating DOUBLE, metadata TEXT)',
+    ));
+    await Models\Posts::insert($db, shape(
+        'id' => 10,
+        'user_id' => 4,
+        'title' => 'Visible through the scope',
+    ));
+
+    $name = 'Visible';
+    $posts = Models\UsersRelations::posts;
+    $matches = await Models\Users::query($db)->scopes(
+        $builder ==> $builder->whereIn(#id, vec[1, 3, 4]),
+        $builder ==> {
+            $builder->callScope(
+                $nested ==> $nested->anyOf(
+                    $alternatives ==>
+                        $alternatives->where(#id, 4)->where(#name, $name),
+                ),
+            )
+                ->where(#bio, null, Lara\Comparison::NE);
+        },
+        $builder ==> $builder->with($posts)
+            ->orderBy(#id, Lara\Direction::DESC)
+            ->limit(2),
+    )
+        ->get();
+    invariant(
+        Vec\map($matches, $model ==> $model->id) === vec[4, 1] &&
+            $matches[0]->getRelation($posts)[0]->id === 10 &&
+            $matches[1]->getRelation($posts) === vec[],
+        'Nested scopes group alternatives, capture typed arguments, and retain eager loading, ordering, and limits',
+    );
 }
 
 async function global_scope_reads(Lara\Executor $db): Awaitable<void> {

@@ -58,6 +58,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - Gate and FormRequest honor typed authorization responses and carry denial messages, reason codes, and statuses. The existing typed Gate continues to resolve one policy callback per instance.
 - Request headers and cookies expose typed lookup and presence methods. Header names are case-insensitive. Bearer token extraction follows the pinned PHP request API.
 - `queue:work` uses `Illuminate\Queue\Worker` with typed `WorkerOptions`. The worker processes ordered lanes through asynchronous job callbacks and supports concurrency, job and time limits, pause, restart, and maintenance. Worker events, resource limits, and exit reasons remain open.
+- Eloquent local scopes run typed callbacks on the current concrete builder and group the filters added by each callback. Callbacks can capture arguments and retain fluent ordering and eager loading.
 
 ## Model attributes and Hack capabilities
 

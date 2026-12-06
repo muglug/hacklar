@@ -65,6 +65,8 @@ Generated direct relationships also have typed model relation labels. For an att
 
 Use `Users::query($db)->with(UsersRelations::posts)->get()` to eager load direct relationships for the returned models in batches. `without()` removes selected relation labels and `withOnly()` replaces the selection. Pagination items carry the same loaded relations.
 
+Use `$query->callScope($q ==> $q->where(#score, 10, Lara\Comparison::GT))` to apply a typed local scope. Pass several synchronous callbacks to `scopes()` to apply them in order. Each callback receives the current concrete query. It may capture typed arguments and set ordering or limits. Predicates it adds form their own group.
+
 Use `firstOrFail()` to require a matching model or `sole()` to require exactly one. Both work on generated queries and direct relations. Keyed models also expose `findOrFail()` with the same typed arguments as `find()`. HTTP handlers render a missing model as a 404. `sole()` raises `MultipleRecordsFoundException` when at least two rows match.
 
 Generated models extend `Illuminate\Database\Eloquent\Model`. Ordinary reads, including `find`, `get`, `first`, and pagination items, return attached models. `create` returns an attached model for tables that support instance inserts. Scalar columns use mutable, typed public properties named after their SQL columns. Typed `getAttribute(#name)` and `setAttribute(#name, $value)` also work with property-backed columns and provide access to encrypted attributes and schema names reserved by the framework. Use a `readonly Users` parameter when a function only inspects a model. References share in-place edits, and an explicit `clone` gives you a separate model with its own column values.

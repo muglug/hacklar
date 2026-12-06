@@ -1,0 +1,9 @@
+namespace Lara\Test;
+
+use namespace App\Models;
+
+function query_foreign_local_scope(
+    Models\UsersQuery $query,
+): Models\UsersQuery {
+    return $query->callScope($scope ==> $scope->where(#title, 'Post title'));
+}
