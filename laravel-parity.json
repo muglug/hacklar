@@ -398,6 +398,10 @@
     "Illuminate\\Foundation\\Configuration\\ApplicationBuilder": {
       "hack": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.hack",
       "php": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php"
+    },
+    "Illuminate\\Support\\ServiceProvider": {
+      "hack": "src/Illuminate/Support/ServiceProvider.hack",
+      "php": "src/Illuminate/Support/ServiceProvider.php"
     }
   },
   "php_dependency_paths": {
@@ -417,6 +421,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "351e12e0494caf666bdb803d8e602afd8e321d82a1b574bfd281aeea842af4f3",
+  "upstream_snapshot_sha256": "e3ffb1be148f81758a09f7172a4606eefa120d8f16002ccc3addaf78f46e10c7",
   "baseline": "laravel-parity-baseline.json"
 }

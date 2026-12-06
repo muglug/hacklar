@@ -1,7 +1,10 @@
 namespace Illuminate\Foundation;
 
-use namespace HH\Lib\{C, Str};
+use namespace HH\Lib\{C, Dict, Str};
 use type Illuminate\Foundation\Configuration\ApplicationBuilder;
+use type Illuminate\Support\ServiceProvider;
+
+case type Provider = ServiceProvider | class<ServiceProvider>;
 
 final class Application {
   public \Illuminate\Foundation\Exceptions\Handler $errors;
@@ -11,6 +14,14 @@ final class Application {
   private ?\Lara\Telemetry $telemetry = null;
   private ?\Illuminate\Http\Middleware\HandleCors $cors = null;
   private vec<\Lara\Middleware> $middleware = vec[];
+  private dict<string, ServiceProvider> $serviceProviders = dict[];
+  private vec<string> $providerOrder = vec[];
+  private keyset<string> $bootedProviders = keyset[];
+  private vec<(function(Application): void)> $bootingCallbacks = vec[];
+  private vec<(function(Application): void)> $bootedCallbacks = vec[];
+  private int $nextBootingCallback = 0;
+  private bool $booting = false;
+  private bool $booted = false;
   public function __construct(
     ?string $basePath = null,
     ?\Illuminate\Foundation\Exceptions\Handler $errors = null,
@@ -61,6 +72,93 @@ final class Application {
     return $this->services->get<T>();
   }
 
+  public function register(
+    Provider $provider,
+    bool $force = false,
+  ): ServiceProvider {
+    $registered = $this->getProvider($provider);
+    if ($registered is nonnull && !$force) return $registered;
+
+    $instance = $provider is ServiceProvider
+      ? $provider
+      : $this->resolveProvider($provider);
+    $instance->register();
+    $name = \get_class($instance);
+    $this->serviceProviders[$name] = $instance;
+    if ($registered is null) $this->providerOrder[] = $name;
+    unset($this->bootedProviders[$name]);
+    if ($this->isBooted()) $this->bootProvider($instance);
+    return $instance;
+  }
+
+  public function getProvider(Provider $provider): ?ServiceProvider {
+    $name = $provider is ServiceProvider
+      ? \get_class($provider)
+      : \HH\class_to_classname($provider);
+    return $this->serviceProviders[$name] ?? null;
+  }
+
+  public function getProviders(
+    Provider $provider,
+  ): dict<string, ServiceProvider> {
+    $name = $provider is ServiceProvider
+      ? \get_class($provider)
+      : \HH\class_to_classname($provider);
+    return Dict\filter_with_key(
+      $this->serviceProviders,
+      ($registered, $instance) ==>
+        $registered === $name || \is_subclass_of($instance, $name),
+    );
+  }
+
+  public function resolveProvider(
+    class<ServiceProvider> $provider,
+  ): ServiceProvider {
+    return new $provider($this);
+  }
+
+  public function isBooted(): bool {
+    return $this->booted;
+  }
+
+  public function booting((function(Application): void) $callback): void {
+    $this->bootingCallbacks[] = $callback;
+  }
+
+  public function booted((function(Application): void) $callback): void {
+    if ($this->isBooted()) $callback($this);
+    else $this->bootedCallbacks[] = $callback;
+  }
+
+  public function boot(): void {
+    if ($this->isBooted() || $this->booting) return;
+    $this->booting = true;
+    try {
+      while ($this->nextBootingCallback < C\count($this->bootingCallbacks)) {
+        $callback = $this->bootingCallbacks[$this->nextBootingCallback];
+        $callback($this);
+        $this->nextBootingCallback++;
+      }
+      for ($i = 0; $i < C\count($this->providerOrder); $i++) {
+        $name = $this->providerOrder[$i];
+        if (!C\contains($this->bootedProviders, $name))
+          $this->bootProvider($this->serviceProviders[$name]);
+      }
+      $this->booted = true;
+      foreach ($this->bootedCallbacks as $callback)
+        $callback($this);
+    } finally {
+      $this->booting = false;
+    }
+  }
+
+  protected function bootProvider(ServiceProvider $provider): void {
+    $provider->callBootingCallbacks();
+    $provider->boot();
+    $provider->callBootedCallbacks();
+    $this->bootedProviders[] = \get_class($provider);
+  }
+
   /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
   public function withRouting(
     (function(
@@ -107,6 +205,11 @@ final class Application {
   public async function handle(
     \Illuminate\Http\Request $request,
   ): Awaitable<\Illuminate\Http\Response> {
+    try {
+      $this->boot();
+    } catch (\Throwable $error) {
+      return await $this->errors->handleAsync($request, $error);
+    }
     if ($request->method === 'POST' && $request->isForm()) {
       $method = $request->form['_method'] ?? null;
       if (

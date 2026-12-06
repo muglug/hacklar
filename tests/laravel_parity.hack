@@ -9,11 +9,117 @@ use namespace Illuminate\{
   Foundation,
   Http,
   Routing,
+  Support,
   Validation,
 };
 
 final class ParityService {
   public function __construct(public string $value) {}
+}
+
+final class ProviderSteps {
+  public vec<string> $steps = vec[];
+}
+
+final class ParityProvider extends Support\ServiceProvider {
+  <<__Override>>
+  public function register(): void {
+    $log = $this->app->service<ProviderSteps>();
+    $log->steps[] = 'register';
+    $this->app->withServices(
+      $services ==> $services->instance<ParityService>(
+        new ParityService('provider service'),
+      ),
+    );
+    $this->booting(() ==> {
+      $log->steps[] = 'provider booting';
+    });
+    $this->booted(() ==> {
+      $log->steps[] = 'provider booted';
+    });
+  }
+
+  <<__Override>>
+  public function boot(): void {
+    $this->app->service<ProviderSteps>()->steps[] = 'provider boot';
+  }
+}
+
+final class LateParityProvider extends Support\ServiceProvider {
+  <<__Override>>
+  public function register(): void {
+    $this->app->service<ProviderSteps>()->steps[] = 'late register';
+  }
+
+  <<__Override>>
+  public function boot(): void {
+    $this->app->service<ProviderSteps>()->steps[] = 'late boot';
+  }
+}
+
+async function service_provider_parity(): Awaitable<void> {
+  $log = new ProviderSteps();
+  $app = Foundation\Application::configure()->withProviders()
+    ->withProviders(vec[ParityProvider::class, ParityProvider::class])
+    ->withServices($services ==> $services->instance<ProviderSteps>($log))
+    ->withRouting(($router, $services) ==> {
+      $router->get(
+        '/provider',
+        async $_ ==>
+          new Http\Response(200, $services->get<ParityService>()->value),
+      );
+    })
+    ->create();
+  invariant(
+    !$app->isBooted() && $app->getProvider(ParityProvider::class) is null,
+    'Creating an application leaves the configured providers ready for boot',
+  );
+  $app->booting($_ ==> {
+    $log->steps[] = 'application booting';
+  });
+  $app->booted($_ ==> {
+    $log->steps[] = 'application booted';
+  });
+
+  $first = await $app->handle(new Http\Request('GET', '/provider'));
+  $second = await $app->handle(new Http\Request('GET', '/provider'));
+  invariant(
+    $first->body === 'provider service' &&
+      $second->body === $first->body &&
+      $app->isBooted() &&
+      C\count($app->getProviders(Support\ServiceProvider::class)) === 1 &&
+      $log->steps ===
+        vec[
+          'register',
+          'application booting',
+          'provider booting',
+          'provider boot',
+          'provider booted',
+          'application booted',
+        ],
+    'Providers register before boot and are reused across requests',
+  );
+
+  $late = $app->register(LateParityProvider::class);
+  $repeat = $app->register($late);
+  $forced = $app->register(LateParityProvider::class, true);
+  $app->booted($_ ==> {
+    $log->steps[] = 'late callback';
+  });
+  invariant(
+    \spl_object_hash($repeat) === \spl_object_hash($late) &&
+      \spl_object_hash($forced) !== \spl_object_hash($late) &&
+      C\count($app->getProviders(Support\ServiceProvider::class)) === 2 &&
+      \HH\Lib\Vec\drop($log->steps, 6) ===
+        vec[
+          'late register',
+          'late boot',
+          'late register',
+          'late boot',
+          'late callback',
+        ],
+    'Late providers boot immediately, and forced registration replaces the provider',
+  );
 }
 
 async function application_builder_parity(): Awaitable<void> {
@@ -85,6 +191,7 @@ async function application_builder_parity(): Awaitable<void> {
 <<__EntryPoint>>
 async function laravel_parity_tests(): Awaitable<void> {
   await application_builder_parity();
+  await service_provider_parity();
   $container = new Container\Container();
   $container->singleton<ParityService>($_ ==> new ParityService('first'));
   invariant(

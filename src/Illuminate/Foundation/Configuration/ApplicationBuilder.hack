@@ -4,10 +4,21 @@ use type \Illuminate\Container\Container;
 use type \Illuminate\Foundation\Application;
 use type \Illuminate\Http\Middleware\HandleCors;
 use type \Illuminate\Routing\Router;
+use type \Illuminate\Support\ServiceProvider;
 use type \Lara\{Middleware, Telemetry};
 
 final class ApplicationBuilder {
   public function __construct(private Application $app) {}
+
+  public function withProviders(
+    vec<class<ServiceProvider>> $providers = vec[],
+  ): this {
+    $this->app->booting($app ==> {
+      foreach ($providers as $provider)
+        $app->register($provider);
+    });
+    return $this;
+  }
 
   public function withServices((function(Container): void) $register): this {
     $this->app->withServices($register);
