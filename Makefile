@@ -63,6 +63,7 @@ test-runtime: test-sqlite test-http
 test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel_parity.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/auth_access.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/validation_exception.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/container.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/hashing.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_instances.hack

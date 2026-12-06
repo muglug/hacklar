@@ -2,9 +2,15 @@ namespace Illuminate\Routing;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
 use type Illuminate\Pipeline\Pipeline;
+use type Illuminate\Validation\ValidationException;
 use type Lara\HttpMiddlewareStack;
 
 case type RouteMethods = \Lara\Method | vec<\Lara\Method>;
+
+type ValidationRedirectRenderer = (function(
+    \Illuminate\Http\Request,
+    ValidationException,
+): Awaitable<?\Illuminate\Http\Response>);
 
 final class Router {
     private dict<
@@ -469,6 +475,7 @@ final class Router {
 
     public async function dispatch(
         \Illuminate\Http\Request $request,
+        ?ValidationRedirectRenderer $renderValidationRedirect = null,
     ): Awaitable<\Illuminate\Http\Response> {
         $request->setRouteResolver(() ==> null);
         $request->middlewareStack->selectRoute(vec[]);
@@ -500,7 +507,11 @@ final class Router {
                 if (!($id is int)) throw new \Lara\HttpError(404, 'Not found');
                 $bound->setParameter('id', (string)$id);
             }
-            return await $this->runRouteWithinStack($bound, $request);
+            return await $this->runRouteWithinStack(
+                $bound,
+                $request,
+                $renderValidationRedirect,
+            );
         }
         $fallback = $this->fallback;
         if (
@@ -514,6 +525,7 @@ final class Router {
             return await $this->runRouteWithinStack(
                 $bound,
                 $request->setRouteResolver(() ==> $bound),
+                $renderValidationRedirect,
             );
         }
         if (!C\is_empty($allowed))
@@ -621,13 +633,27 @@ final class Router {
     protected function runRouteWithinStack(
         Route $route,
         \Illuminate\Http\Request $request,
+        ?ValidationRedirectRenderer $renderValidationRedirect,
     ): Awaitable<\Illuminate\Http\Response> {
+        $destination = $renderValidationRedirect is null
+            ? (\Illuminate\Http\Request $r) ==> $route->run($r)
+            : async (
+                \Illuminate\Http\Request $r,
+            ): Awaitable<\Illuminate\Http\Response> ==> {
+                try {
+                    return await $route->run($r);
+                } catch (ValidationException $error) {
+                    $response = await $renderValidationRedirect($r, $error);
+                    if ($response is nonnull) return $response;
+                    throw $error;
+                }
+            };
         $middleware = $this->gatherRouteMiddleware($route);
         $request->middlewareStack->selectRoute($middleware);
         return (
             new Pipeline<\Illuminate\Http\Request, \Illuminate\Http\Response>()
         )->send($request)
             ->through(HttpMiddlewareStack::handlers($middleware))
-            ->then($r ==> $route->run($r));
+            ->then($destination);
     }
 }

@@ -9,6 +9,8 @@ use type Illuminate\Http\Exceptions\{
     HttpResponseException,
     ThrottleRequestsException,
 };
+use type Illuminate\Validation\ValidationException;
+
 final class Handler {
     private vec<\Lara\ErrorRenderer> $renderers = vec[];
     private vec<\Lara\AsyncErrorRenderer> $asyncRenderers = vec[];
@@ -39,13 +41,11 @@ final class Handler {
             return $error->getResponse()->status;
         if ($error is AuthorizationException) return $error->status() ?? 403;
         if ($error is RecordsNotFoundException) return 404;
-        $status = $error is \Illuminate\Validation\ValidationException
-            ? 422
-            : (
-                $error is ThrottleRequestsException
-                    ? $error->getStatusCode()
-                    : ($error is \Lara\HttpError ? $error->status : 500)
-            );
+        if ($error is ValidationException)
+            return $error->getResponse()?->status ?? $error->status;
+        $status = $error is ThrottleRequestsException
+            ? $error->getStatusCode()
+            : ($error is \Lara\HttpError ? $error->status : 500);
         if ($status >= 500) {
             ($request->logger ?? $this->logger)?->log(
                 \Lara\LogLevel::ERROR,
@@ -100,14 +100,47 @@ final class Handler {
         }
         return await $this->defaultResponse($request, $error, $status);
     }
+    public async function renderValidationRedirect(
+        \Illuminate\Http\Request $request,
+        ValidationException $error,
+    ): Awaitable<?\Illuminate\Http\Response> {
+        if (
+            $error->getResponse() is nonnull ||
+            $error->redirectTo is null ||
+            !self::rendersHtml($request) ||
+            $request->expectsJson()
+        ) return null;
+
+        return await $this->handleAsync($request, $error);
+    }
+
+    private static function rendersHtml(
+        \Illuminate\Http\Request $request,
+    ): bool {
+        return $request->prefers(vec['application/json', 'text/html']) ===
+            'text/html' &&
+            !Str\starts_with($request->path, '/api/');
+    }
+
     private async function defaultResponse(
         \Illuminate\Http\Request $request,
         \Throwable $error,
         int $status,
     ): Awaitable<\Illuminate\Http\Response> {
         if ($error is HttpResponseException) return $error->getResponse();
+        $html = self::rendersHtml($request);
+        if ($error is ValidationException) {
+            $response = $error->getResponse();
+            if ($response is nonnull) return $response;
+            $redirect = $error->redirectTo;
+            if ($redirect is nonnull && $html && !$request->expectsJson()) {
+                return $this->validationRedirect($request, $error, $redirect);
+            }
+        }
         $message = $error->getMessage();
-        if ($status >= 500 && !$this->debug) {
+        if (
+            $status >= 500 && !$this->debug && !($error is ValidationException)
+        ) {
             $message = 'Server Error';
         } else if (
             $error is RecordsNotFoundException &&
@@ -116,15 +149,10 @@ final class Handler {
             $message = 'Not found.';
         }
         $json = dict['message' => $message];
-        if ($error is \Illuminate\Validation\ValidationException)
-            $json['errors'] = $error->errors;
+        if ($error is ValidationException) $json['errors'] = $error->errors();
         if ($this->debug && $status >= 500)
             $json['exception'] = \get_class($error);
-        if (
-            $request->prefers(vec['application/json', 'text/html']) ===
-                'text/html' &&
-            !Str\starts_with($request->path, '/api/')
-        ) {
+        if ($html) {
             $response = await \Lara\View::page(
                 new \Lara\Head((string)$status),
                 <main><h1>{$status}</h1><p>{$message}</p></main>,
@@ -138,6 +166,31 @@ final class Handler {
             $response->headers[$key] = $value;
         $response->headers['Cache-Control'] = 'no-store';
         $response->headers['X-Content-Type-Options'] = 'nosniff';
+        return $response;
+    }
+
+    private function validationRedirect(
+        \Illuminate\Http\Request $request,
+        ValidationException $error,
+        string $url,
+    ): \Illuminate\Http\Response {
+        $response = new \Illuminate\Http\Response(
+            302,
+            '',
+            dict[
+                'Location' => $url,
+                'Cache-Control' => 'no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+        );
+        $session = $request->session;
+        if ($session is nonnull) {
+            $stored = $session->get('errors');
+            $bags = $stored is dict<_, _> ? $stored : dict[];
+            $bag = $request->inputValue('_error_bag');
+            $bags[$bag is string ? $bag : $error->errorBag] = $error->errors();
+            $session->flash('errors', $bags);
+        }
         return $response;
     }
 }

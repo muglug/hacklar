@@ -14,6 +14,7 @@ use type Illuminate\Pagination\PaginationState;
 use type Illuminate\Pipeline\Pipeline;
 use type Illuminate\Routing\{RouteFileLoader, RouteFileRegistrar};
 use type Illuminate\Support\ServiceProvider;
+use type Illuminate\Validation\ValidationException;
 use type Lara\Bootstrapper;
 use type Lara\HttpLifecycleEvents;
 
@@ -636,7 +637,14 @@ final class Application {
                 ->through($request->middlewareStack->globalHandlers())
                 ->then($r ==> {
                     $r->middlewareStack = $request->middlewareStack;
-                    return $this->routes->dispatch($r);
+                    return $this->routes->dispatch(
+                        $r,
+                        (
+                            \Illuminate\Http\Request $request,
+                            ValidationException $error,
+                        ) ==> $this->errors
+                            ->renderValidationRedirect($request, $error),
+                    );
                 });
         } catch (\Throwable $error) {
             return await $this->errors->handleAsync($request, $error);

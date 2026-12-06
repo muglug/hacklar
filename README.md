@@ -180,6 +180,8 @@ The approval example registers a durable workflow. Run `workflow:start MESSAGE`,
 
 Form requests support JSON and URL-encoded or multipart form fields through `Request::input()`. `Validator::field()` accepts reusable rules and dotted paths, including list elements such as `items.*.name`. Call `validated()` to retrieve the values selected by those rules or `safe()` for a `ValidatedInput` with `only()`, `except()`, and typed input accessors. Both throw the accumulated validation errors. Form requests run `prepareForValidation()`, async `authorize()`, and validation before the route action. Override `getValidatedData()` for asynchronous checks such as database existence or uniqueness. Keep database constraints on values that must remain unique under concurrent writes.
 
+Set a form request's `$redirect` and `$errorBag` for browser error feedback. The handler redirects and flashes the named errors through the active session middleware. JSON validation failures default to HTTP 422. `ValidationException::withMessages()` builds a failure from field messages and accepts a custom status.
+
 Requests and `Fluent` expose `boolean()`, `integer()`, `float()` and `clamp()` for dotted input paths. The scalar accessors accept typed defaults. Pass `true` as the third argument for strict validation. `clamp()` applies its bounds to the numeric input or fallback.
 
 Use `Request::merge()` to normalize input with dotted paths, `mergeIfMissing()` to fill absent values, and `replace()` to replace the active input source. JSON normalization updates the decoded input while preserving the raw request body.

@@ -96,6 +96,7 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - The container supports `scoped()` and `scopedIf()` bindings. `forgetScopedInstances()` starts a fresh scope for those bindings and their aliases. It retains factories and other cached services. Failed provider registration restores scope markers and cached values. Lifecycle owners call the reset explicitly.
 - `withCommands()` and the `withRouting()` command option accept compiled route callbacks. The bound console kernel boots providers before loading commands. A failed file rolls back command registrations and can retry without replaying successful files. Artisan uses this path for `key:generate`.
 - The Redis duration limiter waits asynchronously for a slot through `block()` and throws `LimiterTimeoutException` if the wait expires. `blockWith()` runs an async callback once after admission and returns its typed result.
+- Validation exceptions accept explicit messages, status, response, redirect and error-bag settings. Configured FormRequest redirects render inside the controller middleware stack so the session persists the bag and encrypts its cookie normally.
 
 All seven CI jobs passed on `fdf378e` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
 
@@ -105,7 +106,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 171 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 282 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **10,546 unresolved structural findings**. This includes the inherited PHP collection surface of `SortedMiddleware`, the remaining one-of-many helpers and the PHP traits used by `Fluent` and `ValidatedInput`. The auditor does not yet compare enum members such as `WorkerStopReason`.
+- `laravel-parity-baseline.json` records **10,548 unresolved structural findings**. This includes the inherited PHP collection surface of `SortedMiddleware`, the remaining one-of-many helpers and the PHP traits used by `Fluent` and `ValidatedInput`. The auditor does not yet compare enum members such as `WorkerStopReason`.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
