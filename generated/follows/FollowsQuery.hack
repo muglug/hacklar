@@ -22,6 +22,10 @@ final class FollowsQuery
     $this->model = $model ?? new Follows($db);
   }
 
+  public function getModel(): Follows {
+    return $this->model;
+  }
+
   protected function column<T>(
     \HH\EnumClass\Label<FollowsFields, Lara\Column<T>> $key,
   ): Lara\Column<T> {

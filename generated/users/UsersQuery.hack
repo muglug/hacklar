@@ -22,6 +22,10 @@ final class UsersQuery
     $this->model = $model ?? new Users($db);
   }
 
+  public function getModel(): Users {
+    return $this->model;
+  }
+
   protected function column<T>(
     \HH\EnumClass\Label<UsersFields, Lara\Column<T>> $key,
   ): Lara\Column<T> {

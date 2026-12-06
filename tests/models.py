@@ -109,6 +109,42 @@ class GeneratorTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "non-searchable"):
             models["render"](self.snapshot)
 
+    def test_timestamp_column_configuration(self):
+        code = models["render"](self.snapshot)
+        self.assertIn("const bool TIMESTAMPS = false;", code["Notes.hack"])
+        self.snapshot.write_text("""
+            CREATE TABLE notes (
+              id INT NOT NULL PRIMARY KEY,
+              created_at DATETIME NOT NULL, updated_at TIMESTAMP NOT NULL,
+              revised_at DATETIME NOT NULL
+            );
+        """)
+        code = models["render"](self.snapshot)
+        self.assertNotIn("TIMESTAMPS = false", code["Notes.hack"])
+        insert, create = code["types.hack"].split("type NotesInsert = shape(")[1].split("type NotesCreateAttributes = shape(")
+        self.assertIn("  'created_at' => string", insert)
+        self.assertIn("  'updated_at' => string", insert)
+        self.assertIn("?'created_at' => string", create)
+        self.assertIn("?'updated_at' => string", create)
+        self.assertIn("?NotesCreateAttributes $attributes = null", code["Notes.hack"])
+        self.assertIn("function create(Lara\\Executor $db, NotesCreateAttributes $attributes)", code["Notes.hack"])
+        self.assertIn("function insert(Lara\\Executor $db, NotesInsert $row)", code["Notes.hack"])
+        config = self.snapshot.with_suffix(".json")
+        config.write_text(json.dumps({"timestamps": {"updated_at": "revised_at"}}))
+        code = models["render"](self.snapshot)
+        self.assertIn("const ?string CREATED_AT = null;", code["Notes.hack"])
+        self.assertIn("const ?string UPDATED_AT = 'revised_at';", code["Notes.hack"])
+        self.assertIn("?'revised_at' => string", code["types.hack"])
+        self.assertNotIn("?'updated_at'", code["types.hack"].split("type NotesUpdate")[0])
+        config.write_text(json.dumps({"timestamps": False}))
+        code = models["render"](self.snapshot)
+        self.assertIn("const bool TIMESTAMPS = false;", code["Notes.hack"])
+        self.assertNotIn("NotesCreateAttributes", code["types.hack"])
+        for selected in ["created_at", {"updated_at": "missing"}, {"created_at": "id"}]:
+            config.write_text(json.dumps({"timestamps": selected}))
+            with self.assertRaisesRegex(ValueError, "timestamps must"):
+                models["render"](self.snapshot)
+
     def test_read_only_and_projection(self):
         self.snapshot.with_suffix(".json").write_text(json.dumps({
             "class_name": "NotesView", "skip_insert": True, "skip_update": True,
@@ -122,6 +158,24 @@ class GeneratorTest(unittest.TestCase):
         self.snapshot.write_text("CREATE TABLE notes (id INT NOT NULL, body TEXT NOT NULL);")
         code = models["render"](self.snapshot)
         self.assertNotIn("function jobModel(", code["NotesView.hack"])
+
+    def test_mass_assignment_configuration(self):
+        config = self.snapshot.with_suffix(".json")
+        config.write_text(json.dumps({"fillable": ["body"], "guarded": ["owner_id"]}))
+        model = models["render"](self.snapshot)["Notes.hack"]
+        self.assertIn("return vec['body'];", model)
+        self.assertIn("return vec['owner_id'];", model)
+        self.assertIn("$this->assignAttributes($attributes)", model)
+
+        config.write_text(json.dumps({"guarded": ["owner_id"]}))
+        model = models["render"](self.snapshot)["Notes.hack"]
+        self.assertNotIn("function defaultFillable", model)
+        self.assertIn("return vec['owner_id'];", model)
+
+        for config_values in [{"fillable": ["unknown"]}, {"guarded": None}, {"guarded": ["*", "body"]}]:
+            config.write_text(json.dumps(config_values))
+            with self.assertRaisesRegex(ValueError, "must list columns on this table"):
+                models["render"](self.snapshot)
 
     def test_drift_check_and_regenerate(self):
         self.assertNotEqual(self.run_models("--check").returncode, 0)
@@ -157,7 +211,11 @@ class GeneratorTest(unittest.TestCase):
             "has_one": {"profile": {"table": "profiles", "local": "owner_id", "foreign": "owner_id"}}
         }))
         model = models["render"](self.snapshot)["Notes.hack"]
-        self.assertIn("public function profile(): Awaitable<?Profiles>", model)
+        self.assertIn(
+            "public function profile(): \\Illuminate\\Database\\Eloquent\\Relations\\HasOne"
+            "<ProfilesFields, Profiles, Notes, ProfilesQuery, int>",
+            model,
+        )
         self.assertIn("function loadProfile", model)
         self.assertIn("Awaitable<dict<int, ?Profiles>>", model)
         self.assertIn("->whereIn(#owner_id", model)

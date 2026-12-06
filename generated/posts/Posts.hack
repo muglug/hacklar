@@ -11,8 +11,7 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     ?PostsInsert $attributes = null,
   ) {
     parent::__construct($db);
-    if ($attributes is nonnull)
-      $this->setRawAttributes(self::fields($attributes));
+    if ($attributes is nonnull) $this->assignAttributes($attributes);
   }
 
   protected function column<T>(
@@ -49,6 +48,10 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     }
   }
 
+  const bool TIMESTAMPS = false;
+  const ?string CREATED_AT = null;
+  const ?string UPDATED_AT = null;
+
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getTable(): string { return 'posts'; }
 
@@ -76,14 +79,75 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     );
   }
 
+  <<__Override>>
+  protected function defaultFillable(): vec<string> {
+    return vec['id', 'user_id', 'title', 'rating', 'metadata'];
+  }
+
+  <<__Override>>
+  protected function isGuardableColumn(string $key): bool {
+    return \HH\Lib\C\contains(PostsQuery::FIELDS, $key);
+  }
+
   public function fill(PostsUpdate $attributes): this {
-    if (Shapes::keyExists($attributes, 'title'))
-      $this->setAttribute(#title, $attributes['title']);
-    if (Shapes::keyExists($attributes, 'rating'))
-      $this->setAttribute(#rating, $attributes['rating']);
-    if (Shapes::keyExists($attributes, 'metadata'))
-      $this->setAttribute(#metadata, $attributes['metadata']);
+    $this->assignAttributes($attributes);
     return $this;
+  }
+
+  private function assignAttributes(
+    shape(
+      ?'id' => int,
+      ?'user_id' => int,
+      ?'title' => string,
+      ?'rating' => ?float,
+      ?'metadata' => ?string,
+    ) $attributes,
+  ): void {
+    $this->fillAttributes(
+      Shapes::toDict($attributes),
+      $key ==> {
+        switch ($key) {
+          case 'id':
+            invariant(
+              Shapes::keyExists($attributes, 'id'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#id, $attributes['id']);
+            break;
+          case 'user_id':
+            invariant(
+              Shapes::keyExists($attributes, 'user_id'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#user_id, $attributes['user_id']);
+            break;
+          case 'title':
+            invariant(
+              Shapes::keyExists($attributes, 'title'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#title, $attributes['title']);
+            break;
+          case 'rating':
+            invariant(
+              Shapes::keyExists($attributes, 'rating'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#rating, $attributes['rating']);
+            break;
+          case 'metadata':
+            invariant(
+              Shapes::keyExists($attributes, 'metadata'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#metadata, $attributes['metadata']);
+            break;
+          default:
+            throw
+              new \InvalidArgumentException('Unknown model attribute '.$key);
+        }
+      },
+    );
   }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
@@ -216,10 +280,29 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     );
   }
 
-  public function author(): Awaitable<?Users> {
-    return Users::query($this->getConnection())
-      ->where(#id, $this->getAttribute(#user_id))
-      ->first();
+  public function author(): \Illuminate\Database\Eloquent\Relations\BelongsTo<
+    UsersFields,
+    Users,
+    Posts,
+    UsersQuery,
+    int,
+  > {
+    return new \Illuminate\Database\Eloquent\Relations\BelongsTo<
+      UsersFields,
+      Users,
+      Posts,
+      UsersQuery,
+      int,
+    >(
+      Users::query($this->getConnection()),
+      $this,
+      'user_id',
+      UsersFields::id,
+      'author',
+      () ==> ($this->getAttributes()['user_id'] ?? null) is null
+        ? null
+        : $this->getAttribute(#user_id),
+    );
   }
 
   public static async function loadAuthor(
@@ -227,8 +310,12 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     vec<Posts> $parents,
   ): Awaitable<dict<int, ?Users>> {
     $byKey = dict[];
-    foreach ($parents as $parent)
-      $byKey[$parent->getAttribute(#user_id)] = null;
+    foreach ($parents as $parent) {
+      $key = ($parent->getAttributes()['user_id'] ?? null) is null
+        ? null
+        : $parent->getAttribute(#user_id);
+      if ($key is nonnull) $byKey[$key] = null;
+    }
     foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($byKey), 250) as $batch) {
       $related = await Users::query($db)->whereIn(#id, $batch)->get();
       foreach ($related as $item)
@@ -301,8 +388,10 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     vec<Posts> $parents,
   ): Awaitable<dict<int, vec<Notes>>> {
     $groups = dict[];
-    foreach ($parents as $parent)
-      $groups[$parent->getAttribute(#id)] = vec[];
+    foreach ($parents as $parent) {
+      if (($parent->getAttributes()['id'] ?? null) is nonnull)
+        $groups[$parent->getAttribute(#id)] = vec[];
+    }
     foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
       $children = await Notes::query($db)->where(#subject_type, 'post')
         ->whereIn(#subject_id, $batch)
@@ -318,8 +407,10 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     vec<Posts> $parents,
   ): Awaitable<dict<int, int>> {
     $counts = dict[];
-    foreach ($parents as $parent)
-      $counts[$parent->getAttribute(#id)] = 0;
+    foreach ($parents as $parent) {
+      if (($parent->getAttributes()['id'] ?? null) is nonnull)
+        $counts[$parent->getAttribute(#id)] = 0;
+    }
     if (\HH\Lib\C\is_empty($counts)) return $counts;
     $foreign = Lara\Sql::identifier('subject_id');
     $query = (

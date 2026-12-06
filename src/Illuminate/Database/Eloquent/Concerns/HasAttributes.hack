@@ -27,13 +27,34 @@ trait HasAttributes<TFields> {
     T $value,
   ): this {
     $column = $this->column($key);
-    /* HAKANA_IGNORE[ImmutablePropertyWrite] Explicit Laravel mutators update the shared model in place. */
-    $this->attributes[$column->name()] = $column->write($value);
+    $this->setRawAttribute($column->name(), $column->write($value));
     return $this;
+  }
+
+  protected function setRawAttribute(
+    string $name,
+    \Lara\Scalar $value,
+  )[write_props]: void {
+    /* HAKANA_IGNORE[ImmutablePropertyWrite] Explicit Laravel mutators update the shared model in place. */
+    $this->attributes[$name] = $value;
   }
 
   public function getAttributes(): dict<string, \Lara\Scalar> {
     return $this->attributes;
+  }
+
+  public function getDateFormat(): string {
+    return 'Y-m-d H:i:s';
+  }
+
+  public function fromDateTime(TimestampValue $value): ?string {
+    if ($value is null || $value === '' || $value === '0') return $value;
+    $format = $this->getDateFormat();
+    if ($value is \DateTimeInterface) return $value->format($format) as string;
+    $date = \DateTimeImmutable::createFromFormat($format, $value);
+    return
+      ($date is \DateTimeImmutable ? $date : new \DateTimeImmutable($value))
+        ->format($format) as string;
   }
 
   public function setRawAttributes(

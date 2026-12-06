@@ -11,8 +11,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     ?SecretsInsert $attributes = null,
   ) {
     parent::__construct($db);
-    if ($attributes is nonnull)
-      $this->setRawAttributes(self::fields($attributes));
+    if ($attributes is nonnull) $this->assignAttributes($attributes);
   }
 
   protected function column<T>(
@@ -46,6 +45,10 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     }
   }
 
+  const bool TIMESTAMPS = false;
+  const ?string CREATED_AT = null;
+  const ?string UPDATED_AT = null;
+
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getTable(): string { return 'secrets'; }
 
@@ -73,14 +76,67 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     );
   }
 
+  <<__Override>>
+  protected function defaultFillable(): vec<string> {
+    return vec['secret_key', 'contents', 'labels', 'metadata'];
+  }
+
+  <<__Override>>
+  protected function isGuardableColumn(string $key): bool {
+    return \HH\Lib\C\contains(SecretsQuery::FIELDS, $key);
+  }
+
   public function fill(SecretsUpdate $attributes): this {
-    if (Shapes::keyExists($attributes, 'contents'))
-      $this->setAttribute(#contents, $attributes['contents']);
-    if (Shapes::keyExists($attributes, 'labels'))
-      $this->setAttribute(#labels, $attributes['labels']);
-    if (Shapes::keyExists($attributes, 'metadata'))
-      $this->setAttribute(#metadata, $attributes['metadata']);
+    $this->assignAttributes($attributes);
     return $this;
+  }
+
+  private function assignAttributes(
+    shape(
+      ?'secret_key' => string,
+      ?'contents' => string,
+      ?'labels' => ?vec<mixed>,
+      ?'metadata' => ?dict<arraykey, mixed>,
+    ) $attributes,
+  ): void {
+    $this->fillAttributes(
+      Shapes::toDict($attributes),
+      $key ==> {
+        switch ($key) {
+          case 'secret_key':
+            invariant(
+              Shapes::keyExists($attributes, 'secret_key'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#secret_key, $attributes['secret_key']);
+            break;
+          case 'contents':
+            invariant(
+              Shapes::keyExists($attributes, 'contents'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#contents, $attributes['contents']);
+            break;
+          case 'labels':
+            invariant(
+              Shapes::keyExists($attributes, 'labels'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#labels, $attributes['labels']);
+            break;
+          case 'metadata':
+            invariant(
+              Shapes::keyExists($attributes, 'metadata'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#metadata, $attributes['metadata']);
+            break;
+          default:
+            throw
+              new \InvalidArgumentException('Unknown model attribute '.$key);
+        }
+      },
+    );
   }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */

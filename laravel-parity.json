@@ -318,6 +318,38 @@
     "Illuminate\\Contracts\\Encryption\\DecryptException": {
       "hack": "src/Illuminate/Contracts/Encryption/DecryptException.hack",
       "php": "src/Illuminate/Contracts/Encryption/DecryptException.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Concerns\\GuardsAttributes": {
+      "hack": "src/Illuminate/Database/Eloquent/Concerns/GuardsAttributes.hack",
+      "php": "src/Illuminate/Database/Eloquent/Concerns/GuardsAttributes.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Concerns\\HasTimestamps": {
+      "hack": "src/Illuminate/Database/Eloquent/Concerns/HasTimestamps.hack",
+      "php": "src/Illuminate/Database/Eloquent/Concerns/HasTimestamps.php"
+    },
+    "Illuminate\\Database\\Eloquent\\MassAssignmentException": {
+      "hack": "src/Illuminate/Database/Eloquent/MassAssignmentException.hack",
+      "php": "src/Illuminate/Database/Eloquent/MassAssignmentException.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\HasMany": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/HasMany.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/HasMany.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\HasOne": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/HasOne.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/HasOne.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\Relation": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/Relation.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/Relation.php"
     }
   },
   "php_dependency_paths": {
@@ -337,6 +369,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "6eafb2c76e14590279681447b2adcebdc59dd8d7aff8e06feeaf9f487d3be632",
+  "upstream_snapshot_sha256": "5e374422ee3cb9650cc834194b94f736cbe253951e7b1ebb6d6a0fd5f47a4b89",
   "baseline": "laravel-parity-baseline.json"
 }

@@ -22,6 +22,10 @@ final class NotesQuery
     $this->model = $model ?? new Notes($db);
   }
 
+  public function getModel(): Notes {
+    return $this->model;
+  }
+
   protected function column<T>(
     \HH\EnumClass\Label<NotesFields, Lara\Column<T>> $key,
   ): Lara\Column<T> {

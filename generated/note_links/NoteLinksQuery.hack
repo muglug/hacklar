@@ -22,6 +22,10 @@ final class NoteLinksQuery
     $this->model = $model ?? new NoteLinks($db);
   }
 
+  public function getModel(): NoteLinks {
+    return $this->model;
+  }
+
   protected function column<T>(
     \HH\EnumClass\Label<NoteLinksFields, Lara\Column<T>> $key,
   ): Lara\Column<T> {

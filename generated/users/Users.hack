@@ -11,8 +11,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     ?UsersInsert $attributes = null,
   ) {
     parent::__construct($db);
-    if ($attributes is nonnull)
-      $this->setRawAttributes(self::fields($attributes));
+    if ($attributes is nonnull) $this->assignAttributes($attributes);
   }
 
   protected function column<T>(
@@ -49,6 +48,10 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     }
   }
 
+  const bool TIMESTAMPS = false;
+  const ?string CREATED_AT = null;
+  const ?string UPDATED_AT = null;
+
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getTable(): string { return 'users'; }
 
@@ -76,16 +79,75 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     );
   }
 
+  <<__Override>>
+  protected function defaultFillable(): vec<string> {
+    return vec['id', 'name', 'email', 'bio', 'score'];
+  }
+
+  <<__Override>>
+  protected function isGuardableColumn(string $key): bool {
+    return \HH\Lib\C\contains(UsersQuery::FIELDS, $key);
+  }
+
   public function fill(UsersUpdate $attributes): this {
-    if (Shapes::keyExists($attributes, 'name'))
-      $this->setAttribute(#name, $attributes['name']);
-    if (Shapes::keyExists($attributes, 'email'))
-      $this->setAttribute(#email, $attributes['email']);
-    if (Shapes::keyExists($attributes, 'bio'))
-      $this->setAttribute(#bio, $attributes['bio']);
-    if (Shapes::keyExists($attributes, 'score'))
-      $this->setAttribute(#score, $attributes['score']);
+    $this->assignAttributes($attributes);
     return $this;
+  }
+
+  private function assignAttributes(
+    shape(
+      ?'id' => int,
+      ?'name' => string,
+      ?'email' => string,
+      ?'bio' => ?string,
+      ?'score' => int,
+    ) $attributes,
+  ): void {
+    $this->fillAttributes(
+      Shapes::toDict($attributes),
+      $key ==> {
+        switch ($key) {
+          case 'id':
+            invariant(
+              Shapes::keyExists($attributes, 'id'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#id, $attributes['id']);
+            break;
+          case 'name':
+            invariant(
+              Shapes::keyExists($attributes, 'name'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#name, $attributes['name']);
+            break;
+          case 'email':
+            invariant(
+              Shapes::keyExists($attributes, 'email'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#email, $attributes['email']);
+            break;
+          case 'bio':
+            invariant(
+              Shapes::keyExists($attributes, 'bio'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#bio, $attributes['bio']);
+            break;
+          case 'score':
+            invariant(
+              Shapes::keyExists($attributes, 'score'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#score, $attributes['score']);
+            break;
+          default:
+            throw
+              new \InvalidArgumentException('Unknown model attribute '.$key);
+        }
+      },
+    );
   }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
@@ -218,10 +280,27 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     );
   }
 
-  public function posts(): PostsQuery {
-    return Posts::query($this->getConnection())->where(
-      #user_id,
-      $this->getAttribute(#id),
+  public function posts(): \Illuminate\Database\Eloquent\Relations\HasMany<
+    PostsFields,
+    Posts,
+    Users,
+    PostsQuery,
+    int,
+  > {
+    return new \Illuminate\Database\Eloquent\Relations\HasMany<
+      PostsFields,
+      Posts,
+      Users,
+      PostsQuery,
+      int,
+    >(
+      Posts::query($this->getConnection()),
+      $this,
+      PostsFields::user_id,
+      'id',
+      () ==> ($this->getAttributes()['id'] ?? null) is null
+        ? null
+        : $this->getAttribute(#id),
     );
   }
 
@@ -230,8 +309,10 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     vec<Users> $parents,
   ): Awaitable<dict<int, vec<Posts>>> {
     $groups = dict[];
-    foreach ($parents as $parent)
-      $groups[$parent->getAttribute(#id)] = vec[];
+    foreach ($parents as $parent) {
+      if (($parent->getAttributes()['id'] ?? null) is nonnull)
+        $groups[$parent->getAttribute(#id)] = vec[];
+    }
     foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
       $children = await Posts::query($db)->whereIn(#user_id, $batch)->get();
       foreach ($children as $item)
@@ -245,8 +326,10 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     vec<Users> $parents,
   ): Awaitable<dict<int, int>> {
     $counts = dict[];
-    foreach ($parents as $parent)
-      $counts[$parent->getAttribute(#id)] = 0;
+    foreach ($parents as $parent) {
+      if (($parent->getAttributes()['id'] ?? null) is nonnull)
+        $counts[$parent->getAttribute(#id)] = 0;
+    }
     if (\HH\Lib\C\is_empty($counts)) return $counts;
     $foreign = Lara\Sql::identifier('user_id');
     $query = (
@@ -271,8 +354,10 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     ?(function(PostsQuery): PostsQuery) $filter = null,
   ): Awaitable<dict<int, Lara\NumericStats>> {
     $stats = dict[];
-    foreach ($parents as $parent)
-      $stats[$parent->getAttribute(#id)] = PostsQuery::emptyStats();
+    foreach ($parents as $parent) {
+      if (($parent->getAttributes()['id'] ?? null) is nonnull)
+        $stats[$parent->getAttribute(#id)] = PostsQuery::emptyStats();
+    }
     $query = Posts::query($db);
     if ($filter is nonnull) $query = $filter($query);
     foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($stats), 250) as $batch) {
@@ -284,12 +369,31 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     return $stats;
   }
 
-  public function topPost(): Awaitable<?Posts> {
-    return Posts::query($this->getConnection())
-      ->where(#user_id, $this->getAttribute(#id))
-      ->orderBy(#rating, Lara\Direction::DESC)
-      ->orderBy(#id, Lara\Direction::DESC)
-      ->first();
+  public function topPost(): \Illuminate\Database\Eloquent\Relations\HasOne<
+    PostsFields,
+    Posts,
+    Users,
+    PostsQuery,
+    int,
+  > {
+    return new \Illuminate\Database\Eloquent\Relations\HasOne<
+      PostsFields,
+      Posts,
+      Users,
+      PostsQuery,
+      int,
+    >(
+      Posts::query($this->getConnection())
+        ->where(#rating, null, Lara\Comparison::NE)
+        ->orderBy(#rating, Lara\Direction::DESC)
+        ->orderBy(#id, Lara\Direction::DESC),
+      $this,
+      PostsFields::user_id,
+      'id',
+      () ==> ($this->getAttributes()['id'] ?? null) is null
+        ? null
+        : $this->getAttribute(#id),
+    );
   }
 
   public static async function loadTopPost(
@@ -297,10 +401,16 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     vec<Users> $parents,
   ): Awaitable<dict<int, ?Posts>> {
     $byKey = dict[];
-    foreach ($parents as $parent)
-      $byKey[$parent->getAttribute(#id)] = null;
+    foreach ($parents as $parent) {
+      $key = ($parent->getAttributes()['id'] ?? null) is null
+        ? null
+        : $parent->getAttribute(#id);
+      if ($key is nonnull) $byKey[$key] = null;
+    }
     foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($byKey), 250) as $batch) {
-      $related = await Posts::query($db)->whereIn(#user_id, $batch)
+      $related = await Posts::query($db)
+        ->where(#rating, null, Lara\Comparison::NE)
+        ->whereIn(#user_id, $batch)
         ->orderBy(#rating, Lara\Direction::DESC)
         ->orderBy(#id, Lara\Direction::DESC)
         ->firstPerGroup(#user_id);

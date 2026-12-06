@@ -23,6 +23,10 @@ final class PostsQuery
     $this->model = $model ?? new Posts($db);
   }
 
+  public function getModel(): Posts {
+    return $this->model;
+  }
+
   protected function column<T>(
     \HH\EnumClass\Label<PostsFields, Lara\Column<T>> $key,
   ): Lara\Column<T> {

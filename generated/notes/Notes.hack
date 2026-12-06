@@ -11,8 +11,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     ?NotesInsert $attributes = null,
   ) {
     parent::__construct($db);
-    if ($attributes is nonnull)
-      $this->setRawAttributes(self::fields($attributes));
+    if ($attributes is nonnull) $this->assignAttributes($attributes);
   }
 
   protected function column<T>(
@@ -46,6 +45,10 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     }
   }
 
+  const bool TIMESTAMPS = false;
+  const ?string CREATED_AT = null;
+  const ?string UPDATED_AT = null;
+
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getTable(): string { return 'notes'; }
 
@@ -72,14 +75,67 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     );
   }
 
+  <<__Override>>
+  protected function defaultFillable(): vec<string> {
+    return vec['id', 'body', 'subject_type', 'subject_id'];
+  }
+
+  <<__Override>>
+  protected function isGuardableColumn(string $key): bool {
+    return \HH\Lib\C\contains(NotesQuery::FIELDS, $key);
+  }
+
   public function fill(NotesUpdate $attributes): this {
-    if (Shapes::keyExists($attributes, 'body'))
-      $this->setAttribute(#body, $attributes['body']);
-    if (Shapes::keyExists($attributes, 'subject_type'))
-      $this->setAttribute(#subject_type, $attributes['subject_type']);
-    if (Shapes::keyExists($attributes, 'subject_id'))
-      $this->setAttribute(#subject_id, $attributes['subject_id']);
+    $this->assignAttributes($attributes);
     return $this;
+  }
+
+  private function assignAttributes(
+    shape(
+      ?'id' => int,
+      ?'body' => string,
+      ?'subject_type' => ?string,
+      ?'subject_id' => ?int,
+    ) $attributes,
+  ): void {
+    $this->fillAttributes(
+      Shapes::toDict($attributes),
+      $key ==> {
+        switch ($key) {
+          case 'id':
+            invariant(
+              Shapes::keyExists($attributes, 'id'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#id, $attributes['id']);
+            break;
+          case 'body':
+            invariant(
+              Shapes::keyExists($attributes, 'body'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#body, $attributes['body']);
+            break;
+          case 'subject_type':
+            invariant(
+              Shapes::keyExists($attributes, 'subject_type'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#subject_type, $attributes['subject_type']);
+            break;
+          case 'subject_id':
+            invariant(
+              Shapes::keyExists($attributes, 'subject_id'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#subject_id, $attributes['subject_id']);
+            break;
+          default:
+            throw
+              new \InvalidArgumentException('Unknown model attribute '.$key);
+        }
+      },
+    );
   }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */

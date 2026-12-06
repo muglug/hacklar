@@ -368,26 +368,57 @@ async function integration(
     'Nullable float bindings',
   );
   check(await (clone $byRating)->count() === 1, 'Nullable float predicates');
-  $author = await $postModel->author();
+  $authorRelation = $postModel->author();
+  $author = await $authorRelation->getResults();
   check(
-    $postModel->getAttribute(#rating) === 1.25 && $author?->toRow() === $row,
-    'Belongs-to and nullable float hydration',
+    $postModel->getAttribute(#rating) === 1.25 &&
+      $author?->toRow() === $row &&
+      $authorRelation->getParentKey() === 1 &&
+      $authorRelation->getForeignKeyName() === 'user_id' &&
+      $authorRelation->getOwnerKeyName() === 'id' &&
+      $authorRelation->getRelationName() === 'author' &&
+      $authorRelation->getChild()->getAttribute(#id) === 21 &&
+      $authorRelation->getRelated()->getTable() === 'users',
+    'Belongs-to resolves an attached author and exposes the relation keys',
+  );
+  $draftPost = new Models\Posts($db);
+  check(
+    await $draftPost->author()->getResults() is null,
+    'Belongs-to has no result without a foreign key',
   );
   await $db->transaction(async $tx ==> {
     $postInTransaction = await Models\Posts::find($tx, 21);
     invariant($postInTransaction is nonnull, 'Expected the transaction post');
-    $authorInTransaction = await $postInTransaction->author();
+    $authorInTransaction = await $postInTransaction->author()->getResults();
     check(
       $authorInTransaction?->getConnection() === $tx,
       'Lazy relationships use the attached transaction',
     );
   });
+  $postsRelation = $member->posts();
+  $unmatchedPosts = (clone $postsRelation)->getQuery()->where(#id, -1);
+  $hasMany = await $postsRelation->getResults();
+  $unmatched = await $unmatchedPosts->get();
+  $titles = await $postsRelation->getQuery()->pageAfter(null, 3)->pluck(#title);
   check(
-    await $member->posts()->pageAfter(null, 3)->pluck(#title) ===
-      vec['First post'],
-    'Has-many with typed filtering',
+    $postsRelation->getParent()->getAttribute(#id) === 1 &&
+      $postsRelation->getLocalKeyName() === 'id' &&
+      $postsRelation->getForeignKeyName() === 'user_id' &&
+      ($hasMany[0] ?? null)?->getAttribute(#title) === 'First post' &&
+      $unmatched === vec[] &&
+      $titles === vec['First post'],
+    'Has-many retains typed filtering and isolates the cloned query',
   );
-  $grouped = await Models\Users::loadPosts($db, await (clone $users)->get());
+  $draftUser = new Models\Users($db);
+  $draftPosts = await $draftUser->posts()->getResults();
+  $draftTopPost = await $draftUser->topPost()->getResults();
+  check(
+    $draftPosts === vec[] && $draftTopPost is null,
+    'Has-many and has-one short-circuit when the parent key is unset',
+  );
+  $parents = await (clone $users)->get();
+  $parents[] = $draftUser;
+  $grouped = await Models\Users::loadPosts($db, $parents);
   check(
     ($grouped[1][0] ?? null)?->toRow() === $postModel->toRow() &&
       ($grouped[2] ?? null) === vec[],
@@ -723,15 +754,22 @@ async function morph_contract(
     $post is nonnull && $user is nonnull && $author is nonnull,
     'Morph parents',
   );
-  $top_post = await $author->topPost();
+  await Models\Posts::insert(
+    $db,
+    shape('id' => 23, 'user_id' => 2, 'title' => 'Unrated', 'rating' => null),
+  );
+  $top_post = await $author->topPost()->getResults();
+  $unrated = await $user->topPost()->getResults();
   $top_posts = await Models\Users::loadTopPost($db, vec[$author, $user]);
   check(
     $top_post?->getAttribute(#id) === 22 &&
       ($top_posts[1] ?? null)?->getAttribute(#id) === 22 &&
+      $unrated is null &&
       \HH\Lib\C\contains_key($top_posts, 2) &&
       $top_posts[2] is null,
-    'One-of-many selects one ordered model per parent with stable tie-breaking',
+    'One-of-many ignores null rankings and breaks ties by primary key',
   );
+  await Models\Posts::query($db)->where(#id, 23)->delete();
   $post_query = Models\Posts::query($db)->where(#user_id, 1);
   check(
     await (clone $post_query)->countDistinct(#rating) === 1,

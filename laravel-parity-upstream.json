@@ -147,6 +147,10 @@
       "git_blob": "6fdf405c99540e37b255344f5deb7919c475f067",
       "sha256": "817073e06f03a18988be9f89d3b0f4c4fcdc53691542c63c82bbd67d52745c5c"
     },
+    "src/Illuminate/Contracts/Database/Eloquent/SupportsPartialRelations.php": {
+      "git_blob": "19cb15a825eb6812eaf0510beca566fe8e821919",
+      "sha256": "2f8d99e456bb8f9022e221bbbf2c63b80366b155fb565ebf9e228a9062f7ccb9"
+    },
     "src/Illuminate/Contracts/Database/Query/Builder.php": {
       "git_blob": "e116ebf41964e66d8db8c061a18650acb87b8316",
       "sha256": "068cd00298cdece3e3e06bce161894b798aa0f5bc2846b117c878252b54282ad"
@@ -419,13 +423,29 @@
       "git_blob": "e0aeb104abe5c94fd234f0c9be4565af8fcd4560",
       "sha256": "56e0808b8703227cecfb2146926aabd717fe8f2f09bbe5b6fc28dcccb9c14532"
     },
+    "src/Illuminate/Database/Eloquent/MassAssignmentException.php": {
+      "git_blob": "7c81aae50c24e360cbf1f0dd923fddd565826a12",
+      "sha256": "d38ac081dd1749e91e6755aa4782fcb5cc0678e651186cafe587bcf6f06b1e7a"
+    },
     "src/Illuminate/Database/Eloquent/Model.php": {
       "git_blob": "dd113315a9546efea13dfa8b17291f3cfea2d5bb",
       "sha256": "6cc643f12225f160a2005735cb33a33ac248d6834cd396ae99cfd4d1e2b2d4b2"
     },
+    "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php": {
+      "git_blob": "8e5eb620ee1fc2a3fe44dd4df064037c70ee4910",
+      "sha256": "22d3cd92a192a77fe555a7c6fd5b297b606ab5719655ebb22521ae783e6426b2"
+    },
     "src/Illuminate/Database/Eloquent/Relations/BelongsToMany.php": {
       "git_blob": "5432d75f8c1365bb535f75c6e89b1c6cd1ad60bf",
       "sha256": "340869676168c5e0ba96c5989aaedcfe61df7c4a283553c6338db2876d78557a"
+    },
+    "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php": {
+      "git_blob": "6910c9f179719a4109d9bd7c6053f3672295b048",
+      "sha256": "dc2d1974565af5a9976101eca768da407ba32e3034895cd63e070f1f05429ae0"
+    },
+    "src/Illuminate/Database/Eloquent/Relations/Concerns/ComparesRelatedModels.php": {
+      "git_blob": "3dccf13107653f5e4678daa9f79a01d4bae7197a",
+      "sha256": "5c6501a4a2db77495bfd5f31559333c40024ab2036cdef66d339d74045d17d05"
     },
     "src/Illuminate/Database/Eloquent/Relations/Concerns/InteractsWithDictionary.php": {
       "git_blob": "4b4b83569033f681038040a500893ed1f28386a0",
@@ -435,9 +455,29 @@
       "git_blob": "b273e970d1d6882c1616c73a48155272b697a45f",
       "sha256": "033d83c38706db518d7d9d4418c2bc8fcbddb99e0440d23567d832c6a4182bf4"
     },
+    "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsDefaultModels.php": {
+      "git_blob": "74e758f585710c22a7e47c5173960739255fa947",
+      "sha256": "1e6a9ceb6e4a621e3292d7b027f4949182c1649b54a5beb20aae7c23feb069c9"
+    },
+    "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsInverseRelations.php": {
+      "git_blob": "c7140d0a31e07b37f1a85b8bad511447aa0efff6",
+      "sha256": "a3b1bf009c0a4c6e796099ea41d03b005b7aa876fe90e570640cf63f7dff74fa"
+    },
     "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsPivotInverseRelations.php": {
       "git_blob": "653ccd1a5bde79c1e37bb7c33ddcdfe1e2b2b48e",
       "sha256": "d0c519358741629ed69f566f1337d92a2605c4039a6b873f1ff0e7d325d9bc8d"
+    },
+    "src/Illuminate/Database/Eloquent/Relations/HasMany.php": {
+      "git_blob": "1337b50246b0ca8b0431158f83e642fc0484fca7",
+      "sha256": "04e67332a1f89f2d4bc970e5aa21f81117b22327baf2e61d78130dce28d964f0"
+    },
+    "src/Illuminate/Database/Eloquent/Relations/HasOne.php": {
+      "git_blob": "f6ea3ed83baeca83aea7b44081b78edd4e752b25",
+      "sha256": "83cdc0da875111e3dcd05c157fe65ca431021947dae7ac8adf9adca5204b7d0f"
+    },
+    "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php": {
+      "git_blob": "d21894065d97a5d0fc8f21ee7196dcacf51a7407",
+      "sha256": "851016b6968ed68ffa64bebea3911d081b516a5d7f97653f6f12be2b4ee18dab"
     },
     "src/Illuminate/Database/Eloquent/Relations/Relation.php": {
       "git_blob": "b74b1822a59d420467997b6156697c97aae6571b",
@@ -14173,6 +14213,84 @@
       "mixins": [
         "Illuminate\\Database\\Eloquent\\Builder"
       ]
+    },
+    "Illuminate\\Contracts\\Database\\Eloquent\\SupportsPartialRelations": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Database/Eloquent/SupportsPartialRelations.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "ofMany": {
+          "origin": "Illuminate\\Contracts\\Database\\Eloquent\\SupportsPartialRelations",
+          "path": "src/Illuminate/Contracts/Database/Eloquent/SupportsPartialRelations.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "column",
+              "type": "",
+              "optional": true,
+              "default": "'id'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "aggregate",
+              "type": "",
+              "optional": true,
+              "default": "'MAX'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|\\Closure|null"
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function ofMany($column = 'id', $aggregate = 'MAX', $relation = null)"
+        },
+        "isOneOfMany": {
+          "origin": "Illuminate\\Contracts\\Database\\Eloquent\\SupportsPartialRelations",
+          "path": "src/Illuminate/Contracts/Database/Eloquent/SupportsPartialRelations.php",
+          "line": 22,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isOneOfMany()"
+        },
+        "getOneOfManySubQuery": {
+          "origin": "Illuminate\\Contracts\\Database\\Eloquent\\SupportsPartialRelations",
+          "path": "src/Illuminate/Contracts/Database/Eloquent/SupportsPartialRelations.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder|void",
+          "signature": "function getOneOfManySubQuery()"
+        }
+      }
     },
     "Illuminate\\Contracts\\Database\\Query\\Builder": {
       "kind": "interface",
@@ -41039,6 +41157,18 @@
       "documented_methods": {},
       "mixins": []
     },
+    "Illuminate\\Database\\Eloquent\\MassAssignmentException": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/MassAssignmentException.php",
+      "line": 7,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
     "Illuminate\\Database\\Eloquent\\Model": {
       "kind": "class",
       "path": "src/Illuminate/Database/Eloquent/Model.php",
@@ -44931,6 +45061,537 @@
         }
       }
     },
+    "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+      "line": 20,
+      "parents": [
+        "Illuminate\\Database\\Eloquent\\Relations\\Relation"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\ComparesRelatedModels",
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\InteractsWithDictionary",
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsDefaultModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 63,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>"
+            },
+            {
+              "name": "child",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TDeclaringModel"
+            },
+            {
+              "name": "foreignKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "ownerKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "relationName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 5,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Builder $query, Model $child, $foreignKey, $ownerKey, $relationName)"
+        },
+        "getResults": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 78,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getResults()"
+        },
+        "addConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 92,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addConstraints()"
+        },
+        "addEagerConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 105,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function addEagerConstraints(array $models)"
+        },
+        "getEagerModelKeys": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 123,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, TDeclaringModel>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getEagerModelKeys(array $models)"
+        },
+        "initRelation": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 142,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function initRelation(array $models, $relation)"
+        },
+        "match": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 152,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "results",
+              "type": "Illuminate\\Database\\Eloquent\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function match(array $models, EloquentCollection $results, $relation)"
+        },
+        "associate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 187,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TRelatedModel|int|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TDeclaringModel",
+          "signature": "function associate($model)"
+        },
+        "dissociate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 207,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TDeclaringModel",
+          "signature": "function dissociate()"
+        },
+        "disassociate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 219,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TDeclaringModel",
+          "signature": "function disassociate()"
+        },
+        "touch": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 229,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function touch()"
+        },
+        "getRelationExistenceQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 237,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "parentQuery",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getRelationExistenceQuery(Builder $query, Builder $parentQuery, $columns = ['*'])"
+        },
+        "getRelationExistenceQueryForSelfRelation": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 256,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>"
+            },
+            {
+              "name": "parentQuery",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TDeclaringModel>"
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>",
+          "signature": "function getRelationExistenceQueryForSelfRelation(Builder $query, Builder $parentQuery, $columns = ['*'])"
+        },
+        "relationHasIncrementingId": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 274,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function relationHasIncrementingId()"
+        },
+        "newRelatedInstanceFor": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 286,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parent",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TDeclaringModel"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function newRelatedInstanceFor(Model $parent)"
+        },
+        "getChild": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 296,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TDeclaringModel",
+          "signature": "function getChild()"
+        },
+        "getForeignKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 306,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getForeignKeyName()"
+        },
+        "getQualifiedForeignKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 316,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getQualifiedForeignKeyName()"
+        },
+        "getParentKey": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 326,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function getParentKey()"
+        },
+        "getOwnerKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 336,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getOwnerKeyName()"
+        },
+        "getQualifiedOwnerKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 346,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getQualifiedOwnerKeyName()"
+        },
+        "getRelatedKeyFrom": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 357,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TRelatedModel"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|string",
+          "signature": "function getRelatedKeyFrom(Model $model)"
+        },
+        "getForeignKeyFrom": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 368,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TDeclaringModel"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function getForeignKeyFrom(Model $model)"
+        },
+        "getRelationName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+          "path": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php",
+          "line": 380,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getRelationName()"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
     "Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany": {
       "kind": "class",
       "path": "src/Illuminate/Database/Eloquent/Relations/BelongsToMany.php",
@@ -48107,6 +48768,563 @@
       "documented_methods": {},
       "mixins": []
     },
+    "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "addOneOfManySubQueryConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 50,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<*>"
+            },
+            {
+              "name": "column",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "aggregate",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addOneOfManySubQueryConstraints(Builder $query, $column = null, $aggregate = null)"
+        },
+        "getOneOfManySubQuerySelectColumns": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 57,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|string",
+          "signature": "function getOneOfManySubQuerySelectColumns()"
+        },
+        "addOneOfManyJoinSubQueryConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 65,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "join",
+              "type": "Illuminate\\Database\\Query\\JoinClause",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Query\\JoinClause"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addOneOfManyJoinSubQueryConstraints(JoinClause $join)"
+        },
+        "ofMany": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 77,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "column",
+              "type": "",
+              "optional": true,
+              "default": "'id'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array|null"
+            },
+            {
+              "name": "aggregate",
+              "type": "",
+              "optional": true,
+              "default": "'MAX'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|Closure|null"
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function ofMany($column = 'id', $aggregate = 'MAX', $relation = null)"
+        },
+        "latestOfMany": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 159,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "column",
+              "type": "",
+              "optional": true,
+              "default": "'id'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array|null"
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function latestOfMany($column = 'id', $relation = null)"
+        },
+        "oldestOfMany": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 173,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "column",
+              "type": "",
+              "optional": true,
+              "default": "'id'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array|null"
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function oldestOfMany($column = 'id', $relation = null)"
+        },
+        "getDefaultOneOfManyJoinAlias": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 186,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultOneOfManyJoinAlias($relation)"
+        },
+        "newOneOfManySubQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 201,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "groupBy",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array"
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string>|null"
+            },
+            {
+              "name": "aggregate",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<*>",
+          "signature": "function newOneOfManySubQuery($groupBy, $columns = null, $aggregate = null)"
+        },
+        "addOneOfManyJoinSubQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 238,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parent",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<*>"
+            },
+            {
+              "name": "subQuery",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<*>"
+            },
+            {
+              "name": "on",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string>"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addOneOfManyJoinSubQuery(Builder $parent, Builder $subQuery, $on)"
+        },
+        "mergeOneOfManyJoinsTo": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 263,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<*>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function mergeOneOfManyJoinsTo(Builder $query)"
+        },
+        "getRelationQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 275,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<*>",
+          "signature": "function getRelationQuery()"
+        },
+        "getOneOfManySubQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 287,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<*>|void",
+          "signature": "function getOneOfManySubQuery()"
+        },
+        "qualifySubSelectColumn": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 298,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "column",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function qualifySubSelectColumn($column)"
+        },
+        "qualifyRelatedColumn": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 309,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "column",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function qualifyRelatedColumn($column)"
+        },
+        "guessRelationship": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 319,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function guessRelationship()"
+        },
+        "isOneOfMany": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 331,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isOneOfMany()"
+        },
+        "getRelationName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php",
+          "line": 341,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getRelationName()"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\ComparesRelatedModels": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/ComparesRelatedModels.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "is": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\ComparesRelatedModels",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/ComparesRelatedModels.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function is($model)"
+        },
+        "isNot": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\ComparesRelatedModels",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/ComparesRelatedModels.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isNot($model)"
+        },
+        "getParentKey": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\ComparesRelatedModels",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/ComparesRelatedModels.php",
+          "line": 48,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function getParentKey()"
+        },
+        "getRelatedKeyFrom": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\ComparesRelatedModels",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/ComparesRelatedModels.php",
+          "line": 56,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function getRelatedKeyFrom(Model $model)"
+        },
+        "compareKeys": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\ComparesRelatedModels",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/ComparesRelatedModels.php",
+          "line": 65,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parentKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "relatedKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function compareKeys($parentKey, $relatedKey)"
+        }
+      }
+    },
     "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\InteractsWithDictionary": {
       "kind": "trait",
       "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/InteractsWithDictionary.php",
@@ -49316,6 +50534,272 @@
         }
       }
     },
+    "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsDefaultModels": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsDefaultModels.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "newRelatedInstanceFor": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsDefaultModels",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsDefaultModels.php",
+          "line": 24,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parent",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Model",
+          "signature": "function newRelatedInstanceFor(Model $parent)"
+        },
+        "withDefault": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsDefaultModels",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsDefaultModels.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure|array|bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withDefault($callback = true)"
+        },
+        "getDefaultFor": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsDefaultModels",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsDefaultModels.php",
+          "line": 45,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parent",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Model|null",
+          "signature": "function getDefaultFor(Model $parent)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsInverseRelations": {
+      "kind": "trait",
+      "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsInverseRelations.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "inverse": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsInverseRelations",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsInverseRelations.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "relation",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function inverse(?string $relation = null)"
+        },
+        "chaperone": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsInverseRelations",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsInverseRelations.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "relation",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function chaperone(?string $relation = null)"
+        },
+        "guessInverseRelation": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsInverseRelations",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsInverseRelations.php",
+          "line": 64,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": "string|null",
+          "signature": "function guessInverseRelation(): ?string"
+        },
+        "getPossibleInverseRelations": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsInverseRelations",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsInverseRelations.php",
+          "line": 77,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<non-empty-string>",
+          "signature": "function getPossibleInverseRelations(): array"
+        },
+        "applyInverseRelationToCollection": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsInverseRelations",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsInverseRelations.php",
+          "line": 95,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Collection"
+            },
+            {
+              "name": "parent",
+              "type": "?Illuminate\\Database\\Eloquent\\Model",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Collection",
+          "signature": "function applyInverseRelationToCollection($models, ?Model $parent = null)"
+        },
+        "applyInverseRelationToModel": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsInverseRelations",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsInverseRelations.php",
+          "line": 113,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            },
+            {
+              "name": "parent",
+              "type": "?Illuminate\\Database\\Eloquent\\Model",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Model",
+          "signature": "function applyInverseRelationToModel(Model $model, ?Model $parent = null)"
+        },
+        "getInverseRelationship": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsInverseRelations",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsInverseRelations.php",
+          "line": 129,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function getInverseRelationship()"
+        },
+        "withoutInverse": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsInverseRelations",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsInverseRelations.php",
+          "line": 141,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withoutInverse()"
+        },
+        "withoutChaperone": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsInverseRelations",
+          "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsInverseRelations.php",
+          "line": 151,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withoutChaperone()"
+        }
+      }
+    },
     "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsPivotInverseRelations": {
       "kind": "trait",
       "path": "src/Illuminate/Database/Eloquent/Relations/Concerns/SupportsPivotInverseRelations.php",
@@ -49491,6 +50975,1549 @@
           "signature": "function applyChaperonesToPivot(Model $pivot, Model $declaring, Model $related): void"
         }
       }
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\HasMany": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Relations/HasMany.php",
+      "line": 13,
+      "parents": [
+        "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "one": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasMany.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Relations\\HasOne<TRelatedModel, TDeclaringModel>",
+          "signature": "function one()"
+        },
+        "getResults": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasMany.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getResults()"
+        },
+        "initRelation": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasMany.php",
+          "line": 46,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function initRelation(array $models, $relation)"
+        },
+        "match": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasMany.php",
+          "line": 56,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "results",
+              "type": "Illuminate\\Database\\Eloquent\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function match(array $models, EloquentCollection $results, $relation)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\HasOne": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Relations/HasOne.php",
+      "line": 20,
+      "parents": [
+        "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Database\\Eloquent\\SupportsPartialRelations"
+      ],
+      "traits": [
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\ComparesRelatedModels",
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsDefaultModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "getResults": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOne.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getResults()"
+        },
+        "initRelation": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOne.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function initRelation(array $models, $relation)"
+        },
+        "match": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOne.php",
+          "line": 45,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "results",
+              "type": "Illuminate\\Database\\Eloquent\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function match(array $models, EloquentCollection $results, $relation)"
+        },
+        "getRelationExistenceQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOne.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "parentQuery",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getRelationExistenceQuery(Builder $query, Builder $parentQuery, $columns = ['*'])"
+        },
+        "addOneOfManySubQueryConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOne.php",
+          "line": 70,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>"
+            },
+            {
+              "name": "column",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "aggregate",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addOneOfManySubQueryConstraints(Builder $query, $column = null, $aggregate = null)"
+        },
+        "getOneOfManySubQuerySelectColumns": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOne.php",
+          "line": 80,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|string",
+          "signature": "function getOneOfManySubQuerySelectColumns()"
+        },
+        "addOneOfManyJoinSubQueryConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOne.php",
+          "line": 91,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "join",
+              "type": "Illuminate\\Database\\Query\\JoinClause",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Query\\JoinClause"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addOneOfManyJoinSubQueryConstraints(JoinClause $join)"
+        },
+        "newRelatedInstanceFor": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOne.php",
+          "line": 102,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parent",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TDeclaringModel"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function newRelatedInstanceFor(Model $parent)"
+        },
+        "getRelatedKeyFrom": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOne.php",
+          "line": 116,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TRelatedModel"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|string",
+          "signature": "function getRelatedKeyFrom(Model $model)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+      "line": 21,
+      "parents": [
+        "Illuminate\\Database\\Eloquent\\Relations\\Relation"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\InteractsWithDictionary",
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsInverseRelations"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 47,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>"
+            },
+            {
+              "name": "parent",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TDeclaringModel"
+            },
+            {
+              "name": "foreignKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "localKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Builder $query, Model $parent, $foreignKey, $localKey)"
+        },
+        "make": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 61,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function make(array $attributes = [])"
+        },
+        "makeMany": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 75,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "records",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Collection<int, TRelatedModel>",
+          "signature": "function makeMany($records)"
+        },
+        "addConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 91,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addConstraints()"
+        },
+        "addEagerConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 103,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function addEagerConstraints(array $models)"
+        },
+        "matchOne": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 123,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, TDeclaringModel>"
+            },
+            {
+              "name": "results",
+              "type": "Illuminate\\Database\\Eloquent\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Collection<int, TRelatedModel>"
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<int, TDeclaringModel>",
+          "signature": "function matchOne(array $models, EloquentCollection $results, $relation)"
+        },
+        "matchMany": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 136,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, TDeclaringModel>"
+            },
+            {
+              "name": "results",
+              "type": "Illuminate\\Database\\Eloquent\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Collection<int, TRelatedModel>"
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<int, TDeclaringModel>",
+          "signature": "function matchMany(array $models, EloquentCollection $results, $relation)"
+        },
+        "matchOneOrMany": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 150,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, TDeclaringModel>"
+            },
+            {
+              "name": "results",
+              "type": "Illuminate\\Database\\Eloquent\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Collection<int, TRelatedModel>"
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "type",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<int, TDeclaringModel>",
+          "signature": "function matchOneOrMany(array $models, EloquentCollection $results, $relation, $type)"
+        },
+        "getRelationValue": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 183,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "dictionary",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "type",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function getRelationValue(array $dictionary, $key, $type)"
+        },
+        "buildDictionary": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 196,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "results",
+              "type": "Illuminate\\Database\\Eloquent\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Collection<int, TRelatedModel>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<array<array-key, TRelatedModel>>",
+          "signature": "function buildDictionary(EloquentCollection $results)"
+        },
+        "findOrNew": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 228,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($id is (\\Illuminate\\Contracts\\Support\\Arrayable<array-key, mixed>|array<mixed>) ? \\Illuminate\\Database\\Eloquent\\Collection<int, TRelatedModel> : TRelatedModel)",
+          "signature": "function findOrNew($id, $columns = ['*'])"
+        },
+        "firstOrNew": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 246,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "values",
+              "type": "Closure|array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): array)|array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function firstOrNew(array $attributes = [], Closure|array $values = [])"
+        },
+        "firstOrCreate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 264,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "values",
+              "type": "Closure|array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): array)|array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function firstOrCreate(array $attributes = [], Closure|array $values = [])"
+        },
+        "createOrFirst": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 282,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "values",
+              "type": "Closure|array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): array)|array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function createOrFirst(array $attributes = [], Closure|array $values = [])"
+        },
+        "restoreOrCreate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 298,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "values",
+              "type": "Closure|array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): array)|array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function restoreOrCreate(array $attributes = [], Closure|array $values = [])"
+        },
+        "createOrRestore": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 316,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "values",
+              "type": "Closure|array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): array)|array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function createOrRestore(array $attributes = [], Closure|array $values = [])"
+        },
+        "updateOrCreate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 332,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "values",
+              "type": "Closure|array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(): array)|array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function updateOrCreate(array $attributes, Closure|array $values = [])"
+        },
+        "incrementOrCreate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 351,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "column",
+              "type": "string",
+              "optional": true,
+              "default": "'count'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "step",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "extra",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function incrementOrCreate(array $attributes, string $column = 'count', $default = 1, $step = 1, array $extra = [])"
+        },
+        "upsert": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 368,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "values",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "uniqueBy",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "update",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function upsert(array $values, $uniqueBy, $update = null)"
+        },
+        "save": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 387,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TRelatedModel"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel|false",
+          "signature": "function save(Model $model)"
+        },
+        "saveQuietly": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 400,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TRelatedModel"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel|false",
+          "signature": "function saveQuietly(Model $model)"
+        },
+        "saveMany": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 413,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable<TRelatedModel>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "iterable<TRelatedModel>",
+          "signature": "function saveMany($models)"
+        },
+        "saveManyQuietly": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 428,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable<TRelatedModel>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "iterable<TRelatedModel>",
+          "signature": "function saveManyQuietly($models)"
+        },
+        "create": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 441,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function create(array $attributes = [])"
+        },
+        "createQuietly": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 458,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function createQuietly(array $attributes = [])"
+        },
+        "forceCreate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 469,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function forceCreate(array $attributes = [])"
+        },
+        "forceCreateQuietly": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 484,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function forceCreateQuietly(array $attributes = [])"
+        },
+        "createMany": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 495,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "records",
+              "type": "iterable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Collection<int, TRelatedModel>",
+          "signature": "function createMany(iterable $records)"
+        },
+        "createManyQuietly": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 512,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "records",
+              "type": "iterable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Collection<int, TRelatedModel>",
+          "signature": "function createManyQuietly(iterable $records)"
+        },
+        "forceCreateMany": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 523,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "records",
+              "type": "iterable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Collection<int, TRelatedModel>",
+          "signature": "function forceCreateMany(iterable $records)"
+        },
+        "forceCreateManyQuietly": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 540,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "records",
+              "type": "iterable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Collection<int, TRelatedModel>",
+          "signature": "function forceCreateManyQuietly(iterable $records)"
+        },
+        "setForeignAttributesForCreate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 551,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TRelatedModel"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setForeignAttributesForCreate(Model $model)"
+        },
+        "getRelationExistenceQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 567,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "parentQuery",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getRelationExistenceQuery(Builder $query, Builder $parentQuery, $columns = ['*'])"
+        },
+        "getRelationExistenceQueryForSelfRelation": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 584,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>"
+            },
+            {
+              "name": "parentQuery",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TDeclaringModel>"
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>",
+          "signature": "function getRelationExistenceQueryForSelfRelation(Builder $query, Builder $parentQuery, $columns = ['*'])"
+        },
+        "take": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 601,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function take($value)"
+        },
+        "limit": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 612,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function limit($value)"
+        },
+        "getExistenceCompareKey": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 628,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getExistenceCompareKey()"
+        },
+        "getParentKey": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 638,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function getParentKey()"
+        },
+        "getQualifiedParentKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 648,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getQualifiedParentKeyName()"
+        },
+        "getForeignKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 658,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getForeignKeyName()"
+        },
+        "getQualifiedForeignKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 670,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getQualifiedForeignKeyName()"
+        },
+        "getLocalKeyName": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php",
+          "line": 680,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getLocalKeyName()"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
     },
     "Illuminate\\Database\\Eloquent\\Relations\\Relation": {
       "kind": "class",

@@ -1,19 +1,103 @@
 namespace Illuminate\Database\Eloquent;
 
-use namespace HH\Lib\C;
+use namespace HH\Lib\{C, Str, Vec};
 
 // Framework mutators preserve object identity; application snapshots use clone.
 <<__ConsistentConstruct, \Hakana\Immutable>>
 abstract class Model<TFields, TInsert, TUpdate> {
+  use \Illuminate\Database\Eloquent\Concerns\GuardsAttributes;
   use \Illuminate\Database\Eloquent\Concerns\HasAttributes<TFields>;
+  use \Illuminate\Database\Eloquent\Concerns\HasTimestamps;
 
-  public bool $exists = false;
+  protected static bool $modelsShouldPreventSilentlyDiscardingAttributes =
+    false;
+  protected static ?(function(
+    nonnull,
+    vec<string>,
+    MassAssignmentException,
+  ): void) $discardedAttributeViolationCallback = null;
+
   public bool $wasRecentlyCreated = false;
 
-  public function __construct(protected \Lara\Executor $connection) {}
+  public function __construct(protected \Lara\Executor $connection) {
+    $this->initializeHasTimestamps();
+  }
 
   public function fill(TUpdate $_attributes): this {
     throw new \LogicException('Model does not support mass assignment');
+  }
+
+  public function forceFill(TUpdate $attributes): this {
+    return static::unguarded(() ==> $this->fill($attributes));
+  }
+
+  public static function preventSilentlyDiscardingAttributes(
+    bool $value = true,
+  ): void {
+    static::$modelsShouldPreventSilentlyDiscardingAttributes = $value;
+  }
+
+  public static function preventsSilentlyDiscardingAttributes(): bool {
+    return static::$modelsShouldPreventSilentlyDiscardingAttributes;
+  }
+
+  public static function handleDiscardedAttributeViolationUsing(
+    ?(function(nonnull, vec<string>, MassAssignmentException): void) $callback,
+  ): void {
+    static::$discardedAttributeViolationCallback = $callback;
+  }
+
+  protected function fillAttributes(
+    dict<arraykey, mixed> $attributes,
+    (function(string): void) $assign,
+  ): void {
+    $totallyGuarded = $this->totallyGuarded();
+    $fillable = $this->fillableFromArray($attributes);
+    foreach ($fillable as $name => $_) {
+      $key = $name as string;
+      if ($this->isFillable($key)) {
+        $assign($key);
+      } else if (
+        $totallyGuarded || static::preventsSilentlyDiscardingAttributes()
+      ) {
+        $this->handleDiscardedAttributeViolation(
+          vec[$key],
+          'Add ['.
+          $key.
+          '] to fillable property to allow mass assignment on ['.
+          \get_class($this).
+          '].',
+        );
+      }
+    }
+
+    if (
+      C\count($attributes) !== C\count($fillable) &&
+      static::preventsSilentlyDiscardingAttributes()
+    ) {
+      $keys = Vec\map(
+        Vec\diff(Vec\keys($attributes), Vec\keys($fillable)),
+        $key ==> $key as string,
+      );
+      $this->handleDiscardedAttributeViolation(
+        $keys,
+        'Add fillable property ['.
+        Str\join($keys, ', ').
+        '] to allow mass assignment on ['.
+        \get_class($this).
+        '].',
+      );
+    }
+  }
+
+  private function handleDiscardedAttributeViolation(
+    vec<string> $keys,
+    string $message,
+  ): void {
+    $exception = new MassAssignmentException($message);
+    $callback = static::$discardedAttributeViolationCallback;
+    if ($callback is null) throw $exception;
+    $callback($this, $keys, $exception);
   }
 
   protected async function performInsert(): Awaitable<void> {
@@ -60,6 +144,7 @@ abstract class Model<TFields, TInsert, TUpdate> {
     if ($this->exists) {
       if ($this->isDirty()) {
         if (!await $this->fireModelEvent('updating')) return false;
+        if ($this->usesTimestamps()) $this->updateTimestamps();
         if (!C\is_empty($this->getDirtyForUpdate())) {
           await $this->performUpdate();
           $this->syncChanges();
@@ -68,6 +153,7 @@ abstract class Model<TFields, TInsert, TUpdate> {
       }
     } else {
       if (!await $this->fireModelEvent('creating')) return false;
+      if ($this->usesTimestamps()) $this->updateTimestamps();
       await $this->performInsert();
       /* HAKANA_IGNORE[ImmutablePropertyWrite] Laravel save updates the shared model in place. */
       $this->exists = true;

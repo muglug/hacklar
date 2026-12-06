@@ -25,6 +25,10 @@ final class SecretsQuery
     $this->model = $model ?? new Secrets($db);
   }
 
+  public function getModel(): Secrets {
+    return $this->model;
+  }
+
   protected function column<T>(
     \HH\EnumClass\Label<SecretsFields, Lara\Column<T>> $key,
   ): Lara\Column<T> {

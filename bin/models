@@ -97,6 +97,26 @@ def options(path):
     return json.loads(config.read_text()) if config.exists() else {}
 
 
+def timestamp_columns(configured, columns, primary, encrypted):
+    names = ("created_at", "updated_at")
+
+    def supported(column):
+        return (isinstance(column, str) and columns.get(column) in {"string", "?string"}
+                and column not in primary and column not in encrypted)
+
+    if isinstance(configured, bool):
+        selected = tuple(name if supported(name) else None for name in names)
+        return configured and any(selected), selected
+    if not isinstance(configured, dict) or configured.keys() - set(names):
+        raise ValueError("timestamps must be a boolean or map created_at and updated_at to column names")
+    selected = tuple(configured.get(name) for name in names)
+    if not any(selected) or any(column is not None and not supported(column) for column in selected):
+        raise ValueError("timestamps must name at least one non-key, non-encrypted string column")
+    if selected[0] == selected[1]:
+        raise ValueError("timestamps must name distinct creation and update columns")
+    return True, selected
+
+
 def morph_relation(path, name, source_fields, config, relation):
     kind, key = ident(relation["type"]), ident(relation["key"])
     if (
@@ -125,15 +145,16 @@ def morph_relation(path, name, source_fields, config, relation):
     return kind, key, targets
 
 
-def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encrypted, insert, update, skip):
+def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encrypted, insert, update, skip,
+                 timestamps, timestamp_fields, fillable, guarded, create_type):
     """Generate the typed implementation behind Laravel's instance model API."""
     lines = []
     def emit(*values):
         lines.extend(values)
     if insert:
-        emit(f"  public function __construct(Lara\\Executor $db, ?{cls}Insert $attributes = null) {{",
+        emit(f"  public function __construct(Lara\\Executor $db, ?{create_type} $attributes = null) {{",
              "    parent::__construct($db);",
-             "    if ($attributes is nonnull) $this->setRawAttributes(self::fields($attributes));",
+             "    if ($attributes is nonnull) $this->assignAttributes($attributes);",
              "  }", "")
     emit(f"  protected function column<T>(\\HH\\EnumClass\\Label<{cls}Fields, Lara\\Column<T>> $key): Lara\\Column<T> {{",
          f"    return {cls}Fields::valueOf($key);", "  }", "",
@@ -149,6 +170,12 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
     for name in columns:
         emit(f"      case '{name}': return {cls}Fields::{name}->read(dict['{name}' => $value]);")
     emit("      default: return $value;", "    }", "  }")
+    if not timestamps:
+        emit("", "  const bool TIMESTAMPS = false;")
+    for constant, default, name in zip(("CREATED_AT", "UPDATED_AT"), ("created_at", "updated_at"), timestamp_fields):
+        if name != default:
+            value = repr(name) if name is not None else "null"
+            emit(f"  const ?string {constant} = {value};")
     public_api = "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */"
     emit("", public_api, f"  public function getTable(): string {{ return '{table}'; }}")
     if len(pk) == 1:
@@ -162,12 +189,31 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
     for name in columns:
         emit(f"      '{name}' => $this->getAttribute(#{name}),")
     emit("    );", "  }")
+    if fillable:
+        emit("", "  <<__Override>>", "  protected function defaultFillable(): vec<string> {",
+             f"    return vec[{', '.join(map(repr, fillable))}];", "  }")
+    if guarded is not None:
+        emit("", "  <<__Override>>", "  protected function defaultGuarded(): vec<string> {",
+             f"    return vec[{', '.join(map(repr, guarded))}];", "  }")
+    emit("", "  <<__Override>>", "  protected function isGuardableColumn(string $key): bool {",
+         f"    return \\HH\\Lib\\C\\contains({cls}Query::FIELDS, $key);", "  }")
     if update:
-        emit("", f"  public function fill({cls}Update $attributes): this {{")
-        for name in columns:
-            if name not in skip:
-                emit(f"    if (Shapes::keyExists($attributes, '{name}')) $this->setAttribute(#{name}, $attributes['{name}']);")
-        emit("    return $this;", "  }")
+        emit("", f"  public function fill({cls}Update $attributes): this {{",
+             "    $this->assignAttributes($attributes);", "    return $this;", "  }")
+    if insert or update:
+        assignable = [name for name in columns if insert or name not in skip]
+        emit("", "  private function assignAttributes(shape(",
+             *(f"    ?'{name}' => {columns[name]}," for name in assignable),
+             "  ) $attributes): void {",
+             "    $this->fillAttributes(Shapes::toDict($attributes), $key ==> {",
+             "      switch ($key) {")
+        for name in assignable:
+            emit(f"        case '{name}':",
+                 f"          invariant(Shapes::keyExists($attributes, '{name}'), 'Missing model attribute');",
+                 f"          $this->setAttribute(#{name}, $attributes['{name}']);",
+                 "          break;")
+        emit("        default: throw new \\InvalidArgumentException('Unknown model attribute '.$key);",
+             "      }", "    });", "  }")
     if not pk:
         return lines + [""]
     args = ", ".join(columns[k] + " $" + k for k in pk)
@@ -175,7 +221,7 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
     if insert:
         emit("", "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */",
              "  <<__NeedsConcrete>>",
-             f"  public static async function create(Lara\\Executor $db, {cls}Insert $attributes): Awaitable<{cls}> {{",
+             f"  public static async function create(Lara\\Executor $db, {create_type} $attributes): Awaitable<{cls}> {{",
              "    $model = new static($db, $attributes);",
              "    await $model->save();", "    return $model;", "  }")
     emit("", "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */",
@@ -230,7 +276,7 @@ def render(path):
         "class_name", "skip_insert", "skip_update", "update_skip_fields", "column_sets",
         "belongs_to", "has_many", "has_one", "has_one_of_many", "has_one_through", "has_many_through", "belongs_to_many",
         "morph_to", "morph_one", "morph_many", "morph_to_many", "morphed_by_many",
-        "searchable", "record_events", "encrypted", "generated_key",
+        "searchable", "record_events", "encrypted", "generated_key", "timestamps", "fillable", "guarded",
     }
     if unknown:
         raise ValueError(f"unsupported model options: {sorted(unknown)}")
@@ -261,6 +307,7 @@ def render(path):
         or n in pk or n in searchable for n, fmt in encrypted.items()
     ):
         raise ValueError("encrypted must map non-key, non-searchable text columns to string, list or object")
+    timestamps, timestamp_fields = timestamp_columns(config.get("timestamps", True), columns, pk, encrypted)
     for name, fmt in encrypted.items():
         columns[name] = ("?" if columns[name].startswith("?") else "") + formats[fmt]
     def encode(value, allowed):
@@ -288,8 +335,24 @@ def render(path):
     shape("Row", names, [])
     insert = not config.get("skip_insert", False)
     update = not config.get("skip_update", False)
+    fillable = config.get("fillable", [] if "guarded" in config else [
+        name for name in names if insert or (update and name not in skip)
+    ])
+    guarded = config.get("guarded")
+    for key, values in (("fillable", fillable), ("guarded", guarded)):
+        if key == "guarded" and (key not in config or values == ["*"]):
+            continue
+        if not isinstance(values, list) or any(not isinstance(name, str) or name not in columns for name in values):
+            raise ValueError(f"{key} must list columns on this table" + (" or be ['*']" if key == "guarded" else ""))
+    create_type = f"{cls}Insert"
     if insert:
-        shape("Insert", names, [n for n, _, null, default in fields if null or default or (generated_key and n == pk[0])])
+        insert_optional = {n for n, _, null, default in fields if null or default or (generated_key and n == pk[0])}
+        shape("Insert", names, insert_optional)
+        if timestamps:
+            create_optional = insert_optional | {n for n in timestamp_fields if n is not None}
+            if create_optional != insert_optional:
+                shape("CreateAttributes", names, create_optional)
+                create_type = f"{cls}CreateAttributes"
     if update:
         mutable = [n for n in names if n not in skip]
         shape("Update", mutable, mutable)
@@ -342,6 +405,7 @@ def render(path):
          "      invariant($matches, 'Model and query connections must match');",
          "    }",
          f"    $this->model = $model ?? new {cls}($db);", "  }", "",
+         f"  public function getModel(): {cls} {{ return $this->model; }}", "",
          f"  protected function column<T>(\\HH\\EnumClass\\Label<{cls}Fields, Lara\\Column<T>> $key): Lara\\Column<T> {{",
          f"    return {cls}Fields::valueOf($key);", "  }", "",
          f"  protected function newModelFromBuilder(Lara\\RawRow $row): Awaitable<{cls}> {{",
@@ -400,7 +464,8 @@ def render(path):
     emit("<<__ConsistentConstruct, \\Hakana\\Immutable>>",
          "/* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */",
          f"class {cls} extends \\Illuminate\\Database\\Eloquent\\Model<{cls}Fields, {insert_type}, {update_type}> {{")
-    emit(*instance_api(cls, table, fields, columns, pk, automatic, generated_key, encrypted, insert, update, skip))
+    emit(*instance_api(cls, table, fields, columns, pk, automatic, generated_key, encrypted, insert, update, skip,
+                       timestamps, timestamp_fields, fillable, guarded, create_type))
     emit("  <<__NeedsConcrete>>",
          f"  public static function query(Lara\\Executor $db): {cls}Query {{",
          "    return (new static($db))->newQuery();", "  }")
@@ -544,6 +609,8 @@ def render(path):
                 if (order_key not in other or order_key in target_options.get("encrypted", {})
                         or direction not in {"asc", "desc"} or not target_pk):
                     raise ValueError(f"{method} needs an orderable target field, direction, and target primary key")
+                if mode == "has_one_of_many" and other[order_key][1]:
+                    filter_query = f"->where(#{order_key}, null, Lara\\Comparison::NE)"
                 for sort_key in [order_key, *(key for key in target_pk if key != order_key)]:
                     order += f"->orderBy(#{sort_key}, Lara\\Direction::{direction.upper()})"
             elif mode == "morph_one":
@@ -608,18 +675,44 @@ def render(path):
                     emit("", f"  public function {method}Links(): \\Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany<{target_key}> {{",
                          f"    return new \\Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany('{table}', '{local}', $this->getAttribute(#{local}), '{pivot}', '{pivot_local}', '{pivot_foreign}', {decode}{discriminator});", "  }")
                 continue
-            if local not in columns or columns[local] not in {"string", "int"} or (
-                other.get(foreign) != (columns[local], False) and not (morph and other.get(foreign) == (columns[local], True))
-            ):
-                raise ValueError(f"{method} needs matching non-null array keys")
-            query = f"{target_cls}::query($this->getConnection()){filter_query}->where(#{foreign}, $this->getAttribute(#{local})){order}"
-            related_key = f"$item->getAttribute(#{foreign})" + (f" as {columns[local]}" if other[foreign][1] else "")
+            nullable_local = columns.get(local, "").startswith("?")
+            key_type = columns.get(local, "").lstrip("?")
+            foreign_type, nullable_foreign = other.get(foreign, ("", False))
+            belongs_to = mode == "belongs_to"
+            if (key_type not in {"string", "int"} or foreign_type != key_type
+                    or (nullable_local and not belongs_to) or (nullable_foreign and belongs_to)):
+                raise ValueError(f"{method} needs matching array keys")
+            related = f"{target_cls}::query($this->getConnection())"
+            related_key = f"$item->getAttribute(#{foreign})" + (f" as {key_type}" if nullable_foreign else "")
+            if morph:
+                query = f"{related}{filter_query}->where(#{foreign}, $this->getAttribute(#{local})){order}"
+                if mode == "morph_one":
+                    emit("", f"  public function {method}(): Awaitable<?{target_cls}> {{",
+                         f"    return {query}->first();", "  }")
+                else:
+                    emit("", f"  public function {method}(): {target_cls}Query {{",
+                         f"    return {query};", "  }")
+            else:
+                relation_class = "BelongsTo" if belongs_to else "HasMany" if mode == "has_many" else "HasOne"
+                relation_type = f"\\Illuminate\\Database\\Eloquent\\Relations\\{relation_class}"
+                related_type = ("?" if nullable_foreign else "") + key_type
+                signature = f"{relation_type}<{target_cls}Fields, {target_cls}, {cls}, {target_cls}Query, {related_type}>"
+                constrained_keys = (f"'{local}', {target_cls}Fields::{foreign}, '{method}'" if belongs_to
+                                    else f"{target_cls}Fields::{foreign}, '{local}'")
+                emit("", f"  public function {method}(): {signature} {{",
+                     f"    return new {signature}({related}{filter_query}{order}, $this, {constrained_keys},",
+                     f"      () ==> ($this->getAttributes()['{local}'] ?? null) is null ? null : $this->getAttribute(#{local}),",
+                     "    );", "  }")
             if mode in {"belongs_to", "has_one", "has_one_of_many", "morph_one"}:
-                emit("", f"  public function {method}(): Awaitable<?{target_cls}> {{",
-                     f"    return {query}->first();", "  }")
                 emit("", f"  public static async function load{camel(method)}(Lara\\Executor $db, vec<{cls}> $parents):",
-                     f"    Awaitable<dict<{columns[local]}, ?{target_cls}>> {{",
-                     "    $byKey = dict[];", f"    foreach ($parents as $parent) $byKey[$parent->getAttribute(#{local})] = null;",
+                     f"    Awaitable<dict<{key_type}, ?{target_cls}>> {{",
+                     "    $byKey = dict[];",
+                     *([
+                         "    foreach ($parents as $parent) {",
+                         f"      $key = ($parent->getAttributes()['{local}'] ?? null) is null ? null : $parent->getAttribute(#{local});",
+                         "      if ($key is nonnull) $byKey[$key] = null;",
+                         "    }",
+                     ] if not morph else [f"    foreach ($parents as $parent) $byKey[$parent->getAttribute(#{local})] = null;"]),
                      "    foreach (\\HH\\Lib\\Vec\\chunk(\\HH\\Lib\\Vec\\keys($byKey), 250) as $batch) {",
                      f"      $related = await {target_cls}::query($db){filter_query}->whereIn(#{foreign}, $batch){order}"
                      + (f"->firstPerGroup(#{foreign});" if order else "->get();"),
@@ -627,11 +720,13 @@ def render(path):
                      "    }",
                      "    return $byKey;", "  }")
             else:
-                emit("", f"  public function {method}(): {target_cls}Query {{",
-                     f"    return {query};", "  }", "",
+                emit("",
                      f"  public static async function load{camel(method)}(Lara\\Executor $db, vec<{cls}> $parents):",
                      f"    Awaitable<dict<{columns[local]}, vec<{target_cls}>>> {{",
-                     "    $groups = dict[];", f"    foreach ($parents as $parent) $groups[$parent->getAttribute(#{local})] = vec[];",
+                     "    $groups = dict[];",
+                     "    foreach ($parents as $parent) {",
+                     f"      if (($parent->getAttributes()['{local}'] ?? null) is nonnull) $groups[$parent->getAttribute(#{local})] = vec[];",
+                     "    }",
                      "    foreach (\\HH\\Lib\\Vec\\chunk(\\HH\\Lib\\Vec\\keys($groups), 250) as $batch) {",
                      f"      $children = await {target_cls}::query($db){filter_query}->whereIn(#{foreign}, $batch)->get();",
                      f"      foreach ($children as $item) $groups[{related_key}][] = $item;",
@@ -640,7 +735,9 @@ def render(path):
                 key_value = "Lara\\Value::integer($item['relation_key'] ?? null)" if columns[local] == "int" else "(($item['relation_key'] ?? null) as string)"
                 emit("", f"  public static async function count{camel(method)}(Lara\\Executor $db, vec<{cls}> $parents):",
                      f"    Awaitable<dict<{columns[local]}, int>> {{", "    $counts = dict[];",
-                     f"    foreach ($parents as $parent) $counts[$parent->getAttribute(#{local})] = 0;",
+                     "    foreach ($parents as $parent) {",
+                     f"      if (($parent->getAttributes()['{local}'] ?? null) is nonnull) $counts[$parent->getAttribute(#{local})] = 0;",
+                     "    }",
                      "    if (\\HH\\Lib\\C\\is_empty($counts)) return $counts;",
                      f"    $foreign = Lara\\Sql::identifier('{foreign}');",
                      f"    $query = (new \\Illuminate\\Database\\Query\\Builder('{target}', vec[$foreign->then(Lara\\Sql::raw(' AS relation_key')), Lara\\Sql::raw('COUNT(*) AS total')]))",
@@ -655,7 +752,9 @@ def render(path):
                          f"    ?(function({target_cls}Query): {target_cls}Query) $filter = null,",
                          f"  ): Awaitable<dict<{columns[local]}, Lara\\NumericStats>> {{",
                          "    $stats = dict[];",
-                         f"    foreach ($parents as $parent) $stats[$parent->getAttribute(#{local})] = {target_cls}Query::emptyStats();",
+                         "    foreach ($parents as $parent) {",
+                         f"      if (($parent->getAttributes()['{local}'] ?? null) is nonnull) $stats[$parent->getAttribute(#{local})] = {target_cls}Query::emptyStats();",
+                         "    }",
                          f"    $query = {target_cls}::query($db);",
                          "    if ($filter is nonnull) $query = $filter($query);",
                          *([f"    $query = $query{filter_query};"] if filter_query else []),

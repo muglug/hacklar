@@ -11,8 +11,7 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
     ?FollowsInsert $attributes = null,
   ) {
     parent::__construct($db);
-    if ($attributes is nonnull)
-      $this->setRawAttributes(self::fields($attributes));
+    if ($attributes is nonnull) $this->assignAttributes($attributes);
   }
 
   protected function column<T>(
@@ -40,6 +39,10 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
     }
   }
 
+  const bool TIMESTAMPS = false;
+  const ?string CREATED_AT = null;
+  const ?string UPDATED_AT = null;
+
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getTable(): string { return 'follows'; }
 
@@ -51,6 +54,48 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
     return shape(
       'follower_id' => $this->getAttribute(#follower_id),
       'followed_id' => $this->getAttribute(#followed_id),
+    );
+  }
+
+  <<__Override>>
+  protected function defaultFillable(): vec<string> {
+    return vec['follower_id', 'followed_id'];
+  }
+
+  <<__Override>>
+  protected function isGuardableColumn(string $key): bool {
+    return \HH\Lib\C\contains(FollowsQuery::FIELDS, $key);
+  }
+
+  private function assignAttributes(
+    shape(
+      ?'follower_id' => int,
+      ?'followed_id' => int,
+    ) $attributes,
+  ): void {
+    $this->fillAttributes(
+      Shapes::toDict($attributes),
+      $key ==> {
+        switch ($key) {
+          case 'follower_id':
+            invariant(
+              Shapes::keyExists($attributes, 'follower_id'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#follower_id, $attributes['follower_id']);
+            break;
+          case 'followed_id':
+            invariant(
+              Shapes::keyExists($attributes, 'followed_id'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#followed_id, $attributes['followed_id']);
+            break;
+          default:
+            throw
+              new \InvalidArgumentException('Unknown model attribute '.$key);
+        }
+      },
     );
   }
 

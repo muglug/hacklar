@@ -13,6 +13,7 @@ abstract class Builder<TFields, TModel> {
   abstract protected function newModelFromBuilder(
     \Lara\RawRow $row,
   ): Awaitable<TModel>;
+  abstract public function getModel(): TModel;
 
   private vec<\Lara\Sql> $clauses = vec[];
   private dict<string, \Lara\Direction> $orders = dict[];

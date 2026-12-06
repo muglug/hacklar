@@ -11,8 +11,7 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
     ?NoteLinksInsert $attributes = null,
   ) {
     parent::__construct($db);
-    if ($attributes is nonnull)
-      $this->setRawAttributes(self::fields($attributes));
+    if ($attributes is nonnull) $this->assignAttributes($attributes);
   }
 
   protected function column<T>(
@@ -44,6 +43,10 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
     }
   }
 
+  const bool TIMESTAMPS = false;
+  const ?string CREATED_AT = null;
+  const ?string UPDATED_AT = null;
+
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getTable(): string { return 'note_links'; }
 
@@ -56,6 +59,56 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
       'note_id' => $this->getAttribute(#note_id),
       'linked_type' => $this->getAttribute(#linked_type),
       'linked_id' => $this->getAttribute(#linked_id),
+    );
+  }
+
+  <<__Override>>
+  protected function defaultFillable(): vec<string> {
+    return vec['note_id', 'linked_type', 'linked_id'];
+  }
+
+  <<__Override>>
+  protected function isGuardableColumn(string $key): bool {
+    return \HH\Lib\C\contains(NoteLinksQuery::FIELDS, $key);
+  }
+
+  private function assignAttributes(
+    shape(
+      ?'note_id' => int,
+      ?'linked_type' => string,
+      ?'linked_id' => int,
+    ) $attributes,
+  ): void {
+    $this->fillAttributes(
+      Shapes::toDict($attributes),
+      $key ==> {
+        switch ($key) {
+          case 'note_id':
+            invariant(
+              Shapes::keyExists($attributes, 'note_id'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#note_id, $attributes['note_id']);
+            break;
+          case 'linked_type':
+            invariant(
+              Shapes::keyExists($attributes, 'linked_type'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#linked_type, $attributes['linked_type']);
+            break;
+          case 'linked_id':
+            invariant(
+              Shapes::keyExists($attributes, 'linked_id'),
+              'Missing model attribute',
+            );
+            $this->setAttribute(#linked_id, $attributes['linked_id']);
+            break;
+          default:
+            throw
+              new \InvalidArgumentException('Unknown model attribute '.$key);
+        }
+      },
     );
   }
 
