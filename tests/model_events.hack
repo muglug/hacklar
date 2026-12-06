@@ -3,6 +3,9 @@ namespace Lara\Test;
 use namespace App\Models;
 use namespace Lara;
 use type HH\Lib\Ref;
+use type Illuminate\Database\Connection;
+use type Illuminate\Events\Dispatcher;
+use type Illuminate\Support\Testing\Fakes\EventFake;
 
 final class EventUser extends Models\Users {
     public vec<string> $hooks = vec[];
@@ -11,13 +14,48 @@ final class EventUser extends Models\Users {
     protected async function fireModelEvent(
         string $event,
         bool $halt = true,
-    ): Awaitable<bool> {
+    ): Awaitable<Lara\EventDecision> {
         $this->hooks[] = $event;
         return await parent::fireModelEvent($event, $halt);
     }
 }
 
 final class ModelEventCallbackFailed extends \RuntimeException {}
+
+final class SavingUserEvent {
+    public function __construct(public Models\Users $model) {}
+}
+
+final class SavedUserEvent {
+    public function __construct(public Models\Users $model) {}
+}
+
+final class DispatchedEventUser extends Models\Users {
+    private static dict<string, Lara\ModelEventDispatch<Models\Users>> $events =
+        dict[];
+
+    public static function configureEvents(
+        Dispatcher<SavingUserEvent> $saving,
+        Dispatcher<SavedUserEvent> $saved,
+    ): void {
+        self::$events = dict[
+            'saving' => Lara\ModelEventDispatch::using<
+                Models\Users,
+                SavingUserEvent,
+            >($saving, $model ==> new SavingUserEvent($model)),
+            'saved' => Lara\ModelEventDispatch::using<
+                Models\Users,
+                SavedUserEvent,
+            >($saved, $model ==> new SavedUserEvent($model)),
+        ];
+    }
+
+    <<__Override>>
+    protected static function customModelEvents(
+    ): dict<string, Lara\ModelEventDispatch<Models\Users>> {
+        return self::$events;
+    }
+}
 
 <<__EntryPoint>>
 async function model_event_tests(): Awaitable<void> {
@@ -35,14 +73,172 @@ async function model_event_tests(): Awaitable<void> {
         await model_event_lifecycle($db);
         await model_event_quiet($db);
         await model_event_soft_deletes($db);
+        await custom_model_events($db);
+        await dispatcher_event_decisions();
         echo
             "Eloquent typed model events, veto and async quiet writes passed\n";
     } finally {
         EventUser::flushEventListeners();
         Models\Users::flushEventListeners();
         Models\SoftDeleteRecord::flushEventListeners();
+        DispatchedEventUser::flushEventListeners();
         await $db->close();
     }
+}
+
+async function custom_model_events(Connection $db): Awaitable<void> {
+    $saving = new Dispatcher<SavingUserEvent>();
+    $saved = new Dispatcher<SavedUserEvent>();
+    $before = new Ref<?Lara\EventDecision>(null);
+    $after = new Ref<?Lara\EventDecision>(null);
+    $trace = new Ref<vec<string>>(vec[]);
+    $user = new DispatchedEventUser($db, shape(
+        'id' => 4,
+        'name' => 'Custom',
+        'email' => 'custom@example.org',
+    ));
+    DispatchedEventUser::configureEvents($saving, $saved);
+    $saving->listenForResponse(async $event ==> {
+        await \HH\Asio\later();
+        $trace->value[] = 'custom saving';
+        invariant(
+            $event->model === $user,
+            'The saving event carries the live model',
+        );
+        return $before->value;
+    });
+    $saved->listenForResponse(async $event ==> {
+        $trace->value[] = 'custom saved';
+        invariant(
+            $event->model->exists,
+            'The saved event observes the persisted model',
+        );
+        return $after->value;
+    });
+    $saved->listen(async $_ ==> {
+        $trace->value[] = 'next saved';
+    });
+    DispatchedEventUser::saving($_ ==> {
+        $trace->value[] = 'named saving';
+        return null;
+    });
+    DispatchedEventUser::saved($_ ==> {
+        $trace->value[] = 'named saved';
+        return null;
+    });
+
+    $created = await $user->save();
+    invariant(
+        $created &&
+            $trace->value ===
+                vec[
+                    'custom saving',
+                    'named saving',
+                    'custom saved',
+                    'next saved',
+                    'named saved',
+                ],
+        'Custom listeners run before named listeners and null allows fallback',
+    );
+    $trace->value = vec[];
+    $before->value = Lara\EventDecision::veto();
+    $vetoed = await $user->update(shape('name' => 'Vetoed'));
+    $persisted = await Models\Users::findOrFail($db, 4);
+    invariant(
+        !$vetoed &&
+            $persisted->name === 'Custom' &&
+            $trace->value === vec['custom saving'],
+        'A typed custom veto prevents the write and skips the named event',
+    );
+    $trace->value = vec[];
+    $before->value = Lara\EventDecision::allow();
+    $after->value = Lara\EventDecision::veto();
+    $written = await $user->update(shape('name' => 'Accepted'));
+    invariant(
+        $written &&
+            $user->name === 'Accepted' &&
+            $trace->value ===
+                vec['custom saving', 'custom saved', 'named saved'],
+        'A veto on a notification stops its custom listeners and permits named fallback',
+    );
+    $trace->value = vec[];
+    $after->value = Lara\EventDecision::allow();
+    $quiet = await $user->saveQuietly();
+    invariant(
+        $quiet && $trace->value === vec[],
+        'Quiet writes skip both sets of listeners',
+    );
+
+    $saving->forget();
+    $saved->listenAfterCommit(async $_ ==> {
+        $trace->value[] = 'committed';
+    });
+    await $db->transaction(async $tx ==> {
+        $row = await DispatchedEventUser::findOrFail($tx, 4);
+        $updated = await $row->update(shape('name' => 'Transactional'));
+        invariant(
+            $updated &&
+                $trace->value ===
+                    vec['named saving', 'custom saved', 'next saved'],
+            'Custom after-commit listeners wait for the model transaction to commit',
+        );
+    });
+    invariant(
+        $trace->value ===
+            vec['named saving', 'custom saved', 'next saved', 'committed'],
+        'Commit releases the custom listener and an allow result skips named fallback',
+    );
+    $trace->value = vec[];
+    try {
+        await $db->transaction(async $_tx ==> {
+            await $user->update(shape('name' => 'Rolled back'));
+            throw new ModelEventCallbackFailed();
+        });
+        invariant_violation('Expected the ambient transaction to roll back');
+    } catch (ModelEventCallbackFailed $_) {
+        $persisted = await Models\Users::findOrFail($db, 4);
+        invariant(
+            $persisted->name === 'Transactional' &&
+                $trace->value ===
+                    vec['named saving', 'custom saved', 'next saved'],
+            'A model attached to its ordinary connection defers listeners in the ambient transaction',
+        );
+    }
+    $trace->value = vec[];
+    DispatchedEventUser::flushEventListeners();
+    $cleared = await $user->update(shape('name' => 'Cleared'));
+    invariant(
+        $cleared && $trace->value === vec[],
+        'Flushing clears both custom and named listeners',
+    );
+}
+
+async function dispatcher_event_decisions(): Awaitable<void> {
+    $trace = new Ref<vec<string>>(vec[]);
+    $events = new EventFake<string>($event ==> $event === 'intercepted');
+    $events->listen(async $event ==> {
+        $trace->value[] = $event;
+    });
+    $events->listenForResponse(async $_ ==> Lara\EventDecision::veto());
+    $events->listen(async $_ ==> {
+        $trace->value[] = 'skipped';
+    });
+    await $events->dispatch('intercepted');
+    $fakeResponses = await $events->dispatchResponses('intercepted');
+    $fakeDecision = await $events->until('intercepted');
+    $decision = await $events->until('ordinary');
+    $responses = await $events->dispatchResponses('ordinary');
+    invariant(
+        $fakeResponses === vec[] &&
+            $fakeDecision is null &&
+            $decision is Lara\EventDecision &&
+            $decision->isVeto() &&
+            $responses === vec[null] &&
+            $trace->value === vec['ordinary', 'ordinary'] &&
+            $events->recorded() ===
+                vec['intercepted', 'intercepted', 'intercepted'],
+        'Dispatch and until stop at a veto, and the fake records each intercepted event once',
+    );
 }
 
 async function model_event_lifecycle(Lara\Executor $db): Awaitable<void> {
@@ -51,7 +247,7 @@ async function model_event_lifecycle(Lara\Executor $db): Awaitable<void> {
         $events->value[] = tuple($event, \spl_object_hash($model) as string);
         return null;
     };
-    $decision = new Ref<?bool>(null);
+    $decision = new Ref<?Lara\EventDecision>(null);
     EventUser::observe(vec[
         dict[
             'saving' => $record('saving'),
@@ -67,7 +263,7 @@ async function model_event_lifecycle(Lara\Executor $db): Awaitable<void> {
     EventUser::updating($record('third updating'));
     EventUser::updated($model ==> {
         $record('updated')($model);
-        return false;
+        return Lara\EventDecision::veto();
     });
     EventUser::updated($record('second updated'));
     EventUser::saved($record('saved'));
@@ -113,7 +309,7 @@ async function model_event_lifecycle(Lara\Executor $db): Awaitable<void> {
     );
 
     $events->value = vec[];
-    $decision->value = false;
+    $decision->value = Lara\EventDecision::veto();
     $denied = await $user->update(shape('name' => 'Vetoed'));
     $persisted = (await Models\Users::find($db, 1)) as nonnull;
     invariant(
@@ -125,11 +321,11 @@ async function model_event_lifecycle(Lara\Executor $db): Awaitable<void> {
                     tuple('second saving', $id),
                     tuple('updating', $id),
                 ],
-        'A false response stops later listeners and vetoes the update',
+        'A veto decision stops later listeners and prevents the update',
     );
 
     $events->value = vec[];
-    $decision->value = true;
+    $decision->value = Lara\EventDecision::allow();
     $updated = await $user->update(shape('name' => 'Accepted'));
     invariant(
         $updated &&
@@ -142,7 +338,7 @@ async function model_event_lifecycle(Lara\Executor $db): Awaitable<void> {
                     tuple('updated', $id),
                     tuple('saved', $id),
                 ],
-        'True stops the halting listener chain without veto, and false stops only its nonhalting event',
+        'Allow ends a halting event, and a veto on a nonhalting event only stops propagation',
     );
 
     $events->value = vec[];
@@ -206,8 +402,8 @@ async function model_event_quiet(Lara\Executor $db): Awaitable<void> {
             $count->value++;
             return null;
         },
-        'saving' => $_model ==> false,
-        'deleting' => $_model ==> false,
+        'saving' => $_model ==> Lara\EventDecision::veto(),
+        'deleting' => $_model ==> Lara\EventDecision::veto(),
     ]);
     $user = new EventUser($db, shape(
         'id' => 3,
@@ -269,7 +465,7 @@ async function model_event_soft_deletes(Lara\Executor $db): Awaitable<void> {
     });
     Models\SoftDeleteRecord::restoring($record ==> {
         if ($record->trashed()) $events->value[] = 'restoring';
-        return $allow->value ? null : false;
+        return $allow->value ? null : Lara\EventDecision::veto();
     });
     Models\SoftDeleteRecord::restored($record ==> {
         if (!$record->trashed()) $events->value[] = 'restored';
@@ -277,7 +473,7 @@ async function model_event_soft_deletes(Lara\Executor $db): Awaitable<void> {
     });
     Models\SoftDeleteRecord::forceDeleting($record ==> {
         if ($record->exists) $events->value[] = 'forceDeleting';
-        return $allow->value ? null : false;
+        return $allow->value ? null : Lara\EventDecision::veto();
     });
     Models\SoftDeleteRecord::forceDeleted($record ==> {
         if (!$record->exists) $events->value[] = 'forceDeleted';

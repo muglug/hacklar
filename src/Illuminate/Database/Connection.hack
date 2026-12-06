@@ -1,5 +1,6 @@
 namespace Illuminate\Database;
-final class Connection implements \Lara\SavepointExecutor {
+final class Connection
+    implements \Lara\SavepointExecutor, \Lara\TransactionAwareExecutor {
     private \Lara\SerialQueue $queue;
     private ?Awaitable<void> $closing = null;
     private bool $broken = false;
@@ -12,6 +13,11 @@ final class Connection implements \Lara\SavepointExecutor {
 
     public function owns(\Lara\Transaction $tx): bool {
         return $tx->usesDriver($this->driver);
+    }
+
+    public function currentTransaction(): ?\Lara\Transaction {
+        $scope = \Lara\ConnectionContext::current($this->driver);
+        return $scope is \Lara\Transaction ? $scope : null;
     }
 
     private function schedule<T>(
@@ -64,8 +70,8 @@ final class Connection implements \Lara\SavepointExecutor {
     public function withSavepointIfNeeded<T>(
         (function(): Awaitable<T>) $work,
     ): Awaitable<T> {
-        $current = \Lara\ConnectionContext::current($this->driver);
-        return $current is \Lara\Transaction
+        $current = $this->currentTransaction();
+        return $current is nonnull
             ? $current->withSavepointIfNeeded($work)
             : $work();
     }
@@ -80,9 +86,8 @@ final class Connection implements \Lara\SavepointExecutor {
             !$immediate || $this->dialect() === \Lara\Dialect::SQLITE,
             'BEGIN IMMEDIATE needs SQLite',
         );
-        $current = \Lara\ConnectionContext::current($this->driver);
-        if ($current is \Lara\Transaction)
-            return await $current->savepoint($callback);
+        $current = $this->currentTransaction();
+        if ($current is nonnull) return await $current->savepoint($callback);
         $result = await $this->schedule(async () ==> {
             for ($attempt = 1; ; $attempt++) {
                 $tx = new \Lara\Transaction($this->driver);

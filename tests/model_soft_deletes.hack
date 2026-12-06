@@ -18,10 +18,10 @@ final class ObservedSoftDeleteRecord extends Models\SoftDeleteRecord {
     protected async function fireModelEvent(
         string $event,
         bool $halt = true,
-    ): Awaitable<bool> {
+    ): Awaitable<Lara\EventDecision> {
         $this->events[] =
             tuple($event, $this->exists, $this->isForceDeleting());
-        if ($halt && $this->veto === $event) return false;
+        if ($halt && $this->veto === $event) return Lara\EventDecision::veto();
         return await parent::fireModelEvent($event, $halt);
     }
 }
@@ -266,7 +266,7 @@ async function model_soft_delete_creation(
     });
     ObservedSoftDeleteRecord::restoring($model ==> {
         $restoring->value = $model;
-        return $model->id === 12 ? false : null;
+        return $model->id === 12 ? Lara\EventDecision::veto() : null;
     });
     try {
         $matched = await ObservedSoftDeleteRecord::query($db)

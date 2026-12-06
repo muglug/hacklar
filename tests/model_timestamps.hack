@@ -32,13 +32,13 @@ final class TimestampedUser extends Models\Users {
     protected async function fireModelEvent(
         string $event,
         bool $_halt = true,
-    ): Awaitable<bool> {
+    ): Awaitable<Lara\EventDecision> {
         $this->events->value[] =
             tuple($event, ($this->getAttributes()['name'] ?? null) as ?string);
         $score = $this->scoreOnUpdate->value;
         if ($event === 'updating' && $score is nonnull)
             $this->setAttribute(#score, $score);
-        return true;
+        return Lara\EventDecision::allow();
     }
 }
 

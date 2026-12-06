@@ -1,0 +1,7 @@
+namespace Lara\Test;
+
+use type App\Models\Users;
+
+function model_event_bool_result(): void {
+    Users::saving($_ ==> false);
+}

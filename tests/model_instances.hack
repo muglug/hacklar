@@ -13,14 +13,16 @@ final class ObservedUser extends Models\Users {
     protected async function fireModelEvent(
         string $event,
         bool $halt = true,
-    ): Awaitable<bool> {
+    ): Awaitable<Lara\EventDecision> {
         $this->events[] = $event;
         if ($event === 'updating' && $this->restoreNameOnUpdate)
             $this->setAttribute(
                 #name,
                 ($this->getRawOriginal()['name'] ?? null) as string,
             );
-        return !$halt || $this->veto !== $event;
+        return $halt && $this->veto === $event
+            ? Lara\EventDecision::veto()
+            : Lara\EventDecision::allow();
     }
 }
 

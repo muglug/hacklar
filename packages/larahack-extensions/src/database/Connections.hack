@@ -4,7 +4,10 @@ use namespace HH\Lib\C;
 // Raw execute() is always sent to the primary. Builders identify SELECTs at the
 // point of construction, including reads that use CTEs or provider functions.
 final class ReadWriteConnection
-    implements \Lara\ReadExecutor, \Lara\SavepointExecutor {
+    implements
+        \Lara\ReadExecutor,
+        \Lara\SavepointExecutor,
+        \Lara\TransactionAwareExecutor {
     private bool $wrote = false;
     public function __construct(
         private \Illuminate\Database\Connection $writer,
@@ -28,6 +31,10 @@ final class ReadWriteConnection
         (function(): Awaitable<T>) $work,
     ): Awaitable<T> {
         return $this->writer->withSavepointIfNeeded($work);
+    }
+
+    public function currentTransaction(): ?Transaction {
+        return $this->writer->currentTransaction();
     }
 
     public function transaction<T>(

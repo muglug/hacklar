@@ -1,7 +1,8 @@
 namespace Lara;
 
 use namespace HH\Lib\{C, Str};
-final class TracedExecutor implements \Lara\ReadExecutor {
+final class TracedExecutor
+    implements \Lara\ReadExecutor, \Lara\TransactionAwareExecutor {
     private function __construct(
         private \Lara\Executor $db,
         private \Lara\Span $parent,
@@ -16,6 +17,12 @@ final class TracedExecutor implements \Lara\ReadExecutor {
 
     public function dialect(): \Lara\Dialect {
         return $this->db->dialect();
+    }
+
+    public function currentTransaction(): ?Transaction {
+        $db = $this->db;
+        return
+            $db is TransactionAwareExecutor ? $db->currentTransaction() : null;
     }
 
     private async function query(

@@ -1,8 +1,14 @@
 namespace Illuminate\Database\Eloquent\Concerns;
 
-use namespace HH\Lib\Vec;
+use namespace HH\Lib\{C, Vec};
+use type Lara\{
+    EventDecision,
+    Executor,
+    ModelEventDispatch,
+    TransactionAwareExecutor,
+};
 
-case type ModelEventResult = null | bool | Awaitable<?bool>;
+case type ModelEventResult = null | EventDecision | Awaitable<?EventDecision>;
 type ModelEventListener<TModel> = (function(TModel): ModelEventResult);
 type ModelObserver<TModel> = dict<string, ModelEventListener<TModel>>;
 case type ModelObservers<TModel> = ModelObserver<TModel>
@@ -20,6 +26,17 @@ trait HasEvents<TModel> {
         ModelEventRegistry<TModel> $listeners,
     ): void;
     abstract protected function modelForEvent(): TModel;
+    abstract public function getConnection(): Executor;
+
+    protected static function customModelEvents(
+    ): dict<string, ModelEventDispatch<TModel>> {
+        return dict[];
+    }
+
+    final public function dispatchesEvents(
+    ): dict<string, ModelEventDispatch<TModel>> {
+        return static::customModelEvents();
+    }
 
     <<__NeedsConcrete>>
     public static function observe(ModelObservers<TModel> $observers): void {
@@ -99,14 +116,19 @@ trait HasEvents<TModel> {
         bool $halt = true,
     ): Awaitable<bool> {
         if (\Lara\ModelEventContext::isQuiet()) return true;
-        return await $this->fireModelEvent($event, $halt);
+        $decision = await $this->fireModelEvent($event, $halt);
+        return !$decision->isVeto();
     }
 
     protected async function fireModelEvent(
         string $event,
         bool $halt = true,
-    ): Awaitable<bool> {
-        if (\Lara\ModelEventContext::isQuiet()) return true;
+    ): Awaitable<EventDecision> {
+        if (\Lara\ModelEventContext::isQuiet()) return EventDecision::allow();
+        $result = await $this->fireCustomModelEvent($event, $halt);
+        if ($result is EventDecision) return $result;
+        if (self::hasModelEventResult($result)) return EventDecision::allow();
+
         $listeners =
             static::getModelEventListeners()[nameof static][$event] ?? vec[];
         foreach ($listeners as $listener) {
@@ -116,10 +138,31 @@ trait HasEvents<TModel> {
             } else {
                 $response = $result;
             }
-            if ($response === false) return !$halt;
-            if ($halt && $response is nonnull) return true;
+            if ($response is null) continue;
+            if ($halt) return $response;
+            if ($response->isVeto()) break;
         }
-        return true;
+        return EventDecision::allow();
+    }
+
+    protected async function fireCustomModelEvent(
+        string $event,
+        bool $halt,
+    ): Awaitable<mixed> {
+        $custom = $this->dispatchesEvents()[$event] ?? null;
+        if ($custom is null) return null;
+        $db = $this->getConnection();
+        return await $custom->fire(
+            $this->modelForEvent(),
+            $halt,
+            $db is TransactionAwareExecutor ? $db->currentTransaction() : null,
+        );
+    }
+
+    private static function hasModelEventResult(mixed $result): bool {
+        if ($result is vec<_> || $result is dict<_, _>)
+            return C\any($result, $value ==> $value is nonnull);
+        return \HH\legacy_is_truthy($result);
     }
 
     <<__NeedsConcrete>>
@@ -180,6 +223,8 @@ trait HasEvents<TModel> {
         $listeners = static::getModelEventListeners();
         unset($listeners[nameof static]);
         static::setModelEventListeners($listeners);
+        foreach (static::customModelEvents() as $event)
+            $event->forget();
     }
 
     public static function withoutEvents<T>((function(): T) $callback): T {

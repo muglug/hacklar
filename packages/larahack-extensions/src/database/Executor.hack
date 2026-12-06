@@ -8,6 +8,10 @@ interface ReadExecutor extends \Lara\Executor {
     public function select(\Lara\Sql $sql): Awaitable<\Lara\QueryResult>;
 }
 
+interface TransactionAwareExecutor extends Executor {
+    public function currentTransaction(): ?Transaction;
+}
+
 interface SavepointExecutor extends Executor {
     public function withSavepointIfNeeded<T>(
         (function(): Awaitable<T>) $work,

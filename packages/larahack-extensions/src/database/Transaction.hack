@@ -1,12 +1,16 @@
 namespace Lara;
 final class Transaction
     extends \Lara\ConnectionScope
-    implements \Lara\SavepointExecutor {
+    implements \Lara\SavepointExecutor, \Lara\TransactionAwareExecutor {
     private vec<(function(): Awaitable<void>)> $onCommit = vec[];
     private ?Transaction $parentSavepoint = null;
 
     public function usesDriver(\Lara\Driver $driver): bool {
         return \spl_object_hash($this->driver) === \spl_object_hash($driver);
+    }
+
+    public function currentTransaction(): ?Transaction {
+        return $this->active ? ($this->activeDescendant() ?? $this) : null;
     }
 
     <<__Override>>

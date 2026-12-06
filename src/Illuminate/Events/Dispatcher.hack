@@ -1,33 +1,48 @@
 namespace Illuminate\Events;
+
+use type Lara\EventDecision;
+
+type EventListener<T> = (function(T, ?\Lara\Transaction): Awaitable<mixed>);
+
 <<__Sealed(\Illuminate\Support\Testing\Fakes\EventFake::class)>>
 class Dispatcher<T> {
-    private vec<(function(T, ?\Lara\Transaction): Awaitable<void>)> $listeners =
-        vec[];
-    private vec<(function(T, ?\Lara\Transaction): Awaitable<void>)>
-        $broadcasts = vec[];
+    private vec<EventListener<T>> $listeners = vec[];
+    private vec<EventListener<T>> $broadcasts = vec[];
 
     public function onBroadcast(
         (function(T, ?\Lara\Transaction): Awaitable<void>) $broadcast,
     ): void {
-        $this->broadcasts[] = $broadcast;
+        $this->broadcasts[] = async (T $event, ?\Lara\Transaction $tx) ==> {
+            await $broadcast($event, $tx);
+            return null;
+        };
     }
 
     public function listen((function(T): Awaitable<void>) $listener): void {
+        $this->listenAtDispatch(($event, $_tx) ==> $listener($event));
+    }
+
+    public function listenForResponse(
+        (function(T): Awaitable<mixed>) $listener,
+    ): void {
         $this->listeners[] = ($event, $_tx) ==> $listener($event);
     }
 
     public function listenAtDispatch(
         (function(T, ?\Lara\Transaction): Awaitable<void>) $listener,
     ): void {
-        $this->listeners[] = $listener;
+        $this->listeners[] = async (T $event, ?\Lara\Transaction $tx) ==> {
+            await $listener($event, $tx);
+            return null;
+        };
     }
     public function listenAfterCommit(
         (function(T): Awaitable<void>) $listener,
     ): void {
-        $this->listeners[] = async (T $event, ?\Lara\Transaction $tx) ==> {
+        $this->listenAtDispatch(async (T $event, ?\Lara\Transaction $tx) ==> {
             if ($tx is null) await $listener($event);
             else $tx->afterCommit(() ==> $listener($event));
-        };
+        });
     }
     public function background(
         \Illuminate\Support\Defer\DeferredCallbackCollection $deferred,
@@ -62,7 +77,7 @@ class Dispatcher<T> {
             $bytes ==> $listener($decode($bytes)),
             $options['middleware'] ?? vec[],
         );
-        $this->listeners[] = async (T $event, ?\Lara\Transaction $tx) ==> {
+        $this->listenAtDispatch(async (T $event, ?\Lara\Transaction $tx) ==> {
             $when = $options['when'] ?? null;
             if ($when is nonnull && !$when($event)) return;
             $payload = $encode($event);
@@ -80,7 +95,7 @@ class Dispatcher<T> {
             if ($tx is nonnull)
                 await $jobs->enqueue($tx, $job, $payload, \time() + $delay);
             else await $jobs->push($job, $payload, $delay);
-        };
+        });
     }
 
     public function afterCommit(\Lara\Transaction $tx, T $event): void {
@@ -91,10 +106,39 @@ class Dispatcher<T> {
         T $event,
         ?\Lara\Transaction $tx = null,
     ): Awaitable<void> {
+        await $this->dispatchResponses($event, $tx);
+    }
+
+    public async function dispatchResponses(
+        T $event,
+        ?\Lara\Transaction $tx = null,
+    ): Awaitable<vec<mixed>> {
         foreach ($this->broadcasts as $broadcast)
             await $broadcast($event, $tx);
-        foreach ($this->listeners as $listener)
-            await $listener($event, $tx);
+        $responses = vec[];
+        foreach ($this->listeners as $listener) {
+            $response = await $listener($event, $tx);
+            if ($response is EventDecision && $response->isVeto()) break;
+            $responses[] = $response;
+        }
+        return $responses;
+    }
+
+    public async function until(
+        T $event,
+        ?\Lara\Transaction $tx = null,
+    ): Awaitable<mixed> {
+        foreach ($this->broadcasts as $broadcast)
+            await $broadcast($event, $tx);
+        foreach ($this->listeners as $listener) {
+            $response = await $listener($event, $tx);
+            if ($response is nonnull) return $response;
+        }
+        return null;
+    }
+
+    public function forget(): void {
+        $this->listeners = vec[];
     }
 
     public async function dispatchSafely(
