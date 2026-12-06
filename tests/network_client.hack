@@ -239,8 +239,9 @@ async function test_retry_deadline(
   );
 
   $start = \clock_gettime_ns(\CLOCK_MONOTONIC);
-  $stopped =
-    await $pending->retry(3, 800)->totalTimeout(150)->get('/deadline/backoff');
+  $stopped = await $pending->retry(3, 800, null, false)
+    ->totalTimeout(150)
+    ->get('/deadline/backoff');
   invariant(
     $stopped['status'] === 503 &&
       \clock_gettime_ns(\CLOCK_MONOTONIC) - $start < 600000000,
@@ -260,7 +261,7 @@ async function test_retry_deadline(
     ->get('/deadline/retry-after');
   invariant(
     $reply['status'] === 200,
-    'Retry-After is compared to the total budget when one is set',
+    'Retry delay is independent of the response Retry-After header',
   );
   $reply = await $slowRetry->retry(2, 0)
     ->totalTimeout(3000)
@@ -330,11 +331,11 @@ async function test_retry_policy(
 ): Awaitable<void> {
   $pending =
     (new \Illuminate\Http\Client\PendingRequest($client, $url))->retry(4, 0);
-  $scheduled = await $pending->retry(4, 20, 60)->get('/retry/schedule');
+  $scheduled = await $pending->retry(vec[20, 60, 60])->get('/retry/schedule');
   $seconds = await $pending->get('/retry/seconds');
   invariant(
     $scheduled['status'] === 200 && $seconds['status'] === 200,
-    'Retry schedule and rate limit backoff',
+    'Retry schedule covers server and rate-limit errors',
   );
 
   $opened = await $pending->open('GET', '/retry/date');
@@ -343,14 +344,14 @@ async function test_retry_policy(
     $contents = await $body->readAllAsync();
     invariant(
       $opened['status'] === 200 && $contents === 'retried',
-      'A streamed 503 waits for its HTTP-date Retry-After',
+      'A streamed 503 follows the explicit retry schedule',
     );
   }
   $long = await $pending->get('/retry/long');
   $conflict = await $pending->get('/retry/default-conflict');
   invariant(
-    $long['status'] === 503 && $conflict['status'] === 409,
-    'Oversized Retry-After and unmapped statuses return the original failure',
+    $long['status'] === 200 && $conflict['status'] === 200,
+    'Explicit retries cover every HTTP error without automatic Retry-After delays',
   );
   $limited = new \Illuminate\Http\Client\PendingRequest(
     new Lara\CurlClient(null, 1),
@@ -358,12 +359,14 @@ async function test_retry_policy(
   );
   $shortLimit = await $limited->retry(2, 0)->get('/retry/short-limit');
   invariant(
-    $shortLimit['status'] === 503,
-    'Retry-After uses the configured transport timeout',
+    $shortLimit['status'] === 200,
+    'Retry-After does not override the configured retry schedule',
   );
 
-  $custom = $pending->retryWhen(
-    ($error, $attempt) ==> $attempt === 1 &&
+  $custom = $pending->retry(
+    4,
+    0,
+    ($error, $_request, $method) ==> $method === 'POST' &&
       $error is \Illuminate\Http\Client\RequestException &&
       $error->response['status'] === 409,
   );
@@ -371,15 +374,18 @@ async function test_retry_policy(
   $keyed = await $custom->withHeaders(dict['Idempotency-Key' => 'test-request'])
     ->send('POST', '/retry/keyed', 'purchase');
   invariant(
-    $unkeyed['status'] === 409 &&
+    $unkeyed['status'] === 200 &&
       $keyed['status'] === 200 &&
       $keyed['body'] === 'purchase',
-    'Custom retry cannot replay an unkeyed POST',
+    'Explicit retries replay POST requests with or without an idempotency key',
   );
 
   $transport = await $pending
-    ->retryWhen(
-      ($error, $_) ==> $error is \Illuminate\Http\Client\ConnectionException,
+    ->retry(
+      4,
+      0,
+      ($error, $_request, $_method) ==> $error
+        is \Illuminate\Http\Client\ConnectionException,
     )
     ->get('/retry/transport');
   invariant($transport['status'] === 200, 'Retry typed connection failure');

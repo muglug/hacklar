@@ -71,6 +71,7 @@ test-sqlite: hhbc
 	DB_CONNECTION=sqlite "$(HHVM_BIN)" $(HHBC_FLAGS) tests/integration.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/migrations.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/client.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/http_client_parity.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inertia_testing.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/mail_delivery.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/notifications.hack

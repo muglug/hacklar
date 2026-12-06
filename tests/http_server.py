@@ -478,11 +478,11 @@ with tempfile.TemporaryDirectory() as directory:
             schedule = timings["schedule"]
             assert len(schedule) == 4
             assert all(y - x >= wait for x, y, wait in zip(schedule, schedule[1:], (.015, .055, .055)))
-            assert len(timings["seconds"]) == 2 and timings["seconds"][1] - timings["seconds"][0] >= .95
-            assert len(timings["date"]) == 2 and timings["date"][1] - timings["date"][0] >= .95
+            assert len(timings["seconds"]) == len(timings["date"]) == 2
             assert len(timings["keyed"]) == len(timings["transport"]) == 2
-            for path in ("unkeyed", "default-conflict", "long", "short-limit", "truncated"):
-                assert len(timings[path]) == 1, path
+            for path in ("unkeyed", "default-conflict", "long", "short-limit"):
+                assert len(timings[path]) == 2, path
+            assert len(timings["truncated"]) == 1
             assert echo.deadline_requests == {
                 "body": 1, "headers": 1, "backoff": 1, "cumulative": 2,
                 "retry-after": 2, "handoff": 1, "credentials": 1, "reset": 1,

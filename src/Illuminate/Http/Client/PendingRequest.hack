@@ -1,12 +1,18 @@
 namespace Illuminate\Http\Client;
 
 use namespace HH\Lib\{C, Math, Regex, Str, Vec};
+case type RetryTimes = int | vec<int>;
+case type RetryDelay = int | (function(int, \Exception): int);
+type RetryWhen = (function(?\Exception, PendingRequest, string): bool);
+
 final class PendingRequest {
   private bool $successOnly = false;
   private int $attempts = 1;
-  private vec<int> $delaysMs = vec[0];
+  private vec<int> $backoff = vec[];
+  private RetryDelay $retryDelay = 0;
+  private bool $retryThrow = true;
   private ?int $totalTimeoutMs = null;
-  private ?(function(\Exception, int): bool) $retryCondition = null;
+  private ?RetryWhen $retryCondition = null;
   private dict<string, string> $defaults = dict[];
   public function __construct(
     private \Lara\HttpClient $client,
@@ -18,41 +24,30 @@ final class PendingRequest {
     );
   }
   public function withHeaders(dict<string, string> $headers): this {
-    $next = clone $this;
     foreach ($headers as $name => $value)
-      $next->defaults[Str\lowercase($name)] = $value;
-    return $next;
+      $this->defaults[Str\lowercase($name)] = $value;
+    return $this;
   }
   public function withToken(string $token): this {
     return $this->withHeaders(dict['Authorization' => 'Bearer '.$token]);
   }
   public function retry(
-    int $attempts,
-    int $delayMs,
-    int ...$moreDelaysMs
+    RetryTimes $times,
+    RetryDelay $sleepMilliseconds = 0,
+    ?RetryWhen $when = null,
+    bool $throw = true,
   ): this {
-    $delays = Vec\concat(vec[$delayMs], $moreDelaysMs);
-    invariant(
-      $attempts >= 1 &&
-        $attempts <= 20 &&
-        C\every($delays, $delay ==> $delay >= 0 && $delay <= 60000),
-      'Invalid HTTP retry settings',
-    );
-    $next = clone $this;
-    $next->attempts = $attempts;
-    $next->delaysMs = $delays;
-    return $next;
-  }
-  public function retryWhen((function(\Exception, int): bool) $test): this {
-    $next = clone $this;
-    $next->retryCondition = $test;
-    return $next;
+    $this->attempts = $times is vec<_> ? C\count($times) + 1 : $times;
+    $this->backoff = $times is vec<_> ? $times : vec[];
+    $this->retryDelay = $sleepMilliseconds;
+    $this->retryCondition = $when;
+    $this->retryThrow = $throw;
+    return $this;
   }
   public function totalTimeout(int $milliseconds): this {
     invariant($milliseconds >= 0, 'HTTP total timeout must be non-negative');
-    $next = clone $this;
-    $next->totalTimeoutMs = $milliseconds === 0 ? null : $milliseconds;
-    return $next;
+    $this->totalTimeoutMs = $milliseconds === 0 ? null : $milliseconds;
+    return $this;
   }
   private static function encode(dict<string, string> $values): string {
     $items = vec[];
@@ -61,9 +56,8 @@ final class PendingRequest {
     return Str\join($items, '&');
   }
   public function ensureSuccessful(): this {
-    $next = clone $this;
-    $next->successOnly = true;
-    return $next;
+    $this->successOnly = true;
+    return $this;
   }
 
   private function url(string $path): string {
@@ -132,10 +126,7 @@ final class PendingRequest {
     (function(T): \Lara\ClientResponse) $describe,
     ?(function(T): void) $discard = null,
   ): Awaitable<T> {
-    $safe =
-      C\contains(keyset['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'], $method) ||
-      Str\trim($this->defaults['idempotency-key'] ?? '') !== '';
-    $limit = $safe ? $this->attempts : 1;
+    $limit = Math\maxva(1, $this->attempts);
     $test = $this->retryCondition;
     $client = $this->client;
     $timeout = $this->totalTimeoutMs;
@@ -143,8 +134,6 @@ final class PendingRequest {
     if ($deadline is nonnull && $client is \Lara\DeadlineHttpClient)
       $client = $client->withDeadline($deadline);
     for ($attempt = 1; ; $attempt++) {
-      $delay =
-        $this->delaysMs[Math\minva($attempt - 1, C\count($this->delaysMs) - 1)];
       try {
         $deadline?->remainingMilliseconds();
         $reply = await $send($client);
@@ -152,10 +141,11 @@ final class PendingRequest {
         if (!self::delayFits(0, $deadline)) throw \Lara\HttpDeadline::timeout();
         if (
           $attempt >= $limit ||
-          ($test is nonnull && !$test($failure, $attempt)) ||
-          !self::delayFits($delay, $deadline)
+          ($test is nonnull && !$test($failure, $this, $method))
         )
           throw $failure;
+        $delay = $this->delayFor($attempt, $failure);
+        if (!self::delayFits($delay, $deadline)) throw $failure;
         if ($delay > 0) await \HH\Asio\usleep($delay * 1000);
         continue;
       }
@@ -163,23 +153,33 @@ final class PendingRequest {
         if ($discard is nonnull) $discard($reply);
         throw \Lara\HttpDeadline::timeout();
       }
-      if ($attempt >= $limit) return $reply;
+      $response = $describe($reply);
+      if (RequestException::isSuccessful($response['status'])) return $reply;
+      $failure =
+        $response['status'] >= 400 ? new RequestException($response) : null;
       try {
-        $delay = $this->responseDelay(
-          $describe($reply),
-          $attempt,
-          $delay,
-          $test,
-          $deadline,
-        );
+        $shouldRetry = $test is null || $test($failure, $this, $method);
+        if ($failure is null) return $reply;
+        if ($attempt < $limit && $shouldRetry) {
+          $delay = $this->delayFor($attempt, $failure);
+          if (self::delayFits($delay, $deadline)) {
+            if ($discard is nonnull) $discard($reply);
+            if ($delay > 0) await \HH\Asio\usleep($delay * 1000);
+            continue;
+          }
+        }
+        if ($limit > 1 && $this->retryThrow) throw $failure;
       } catch (\Throwable $error) {
         if ($discard is nonnull) $discard($reply);
         throw $error;
       }
-      if ($delay is null || !self::delayFits($delay, $deadline)) return $reply;
-      if ($discard is nonnull) $discard($reply);
-      if ($delay > 0) await \HH\Asio\usleep($delay * 1000);
+      return $reply;
     }
+  }
+
+  private function delayFor(int $attempt, \Exception $failure): int {
+    $delay = $this->backoff[$attempt - 1] ?? $this->retryDelay;
+    return Math\maxva(0, $delay is int ? $delay : $delay($attempt, $failure));
   }
 
   private static function delayFits(
@@ -189,56 +189,6 @@ final class PendingRequest {
     if ($deadline is null) return true;
     $left = $deadline->remainingNanoseconds();
     return $left > 0 && $milliseconds <= Math\int_div($left - 1, 1000000);
-  }
-
-  private function responseDelay(
-    \Lara\ClientResponse $response,
-    int $attempt,
-    int $backoffMs,
-    ?(function(\Exception, int): bool) $test,
-    ?\Lara\HttpDeadline $deadline,
-  ): ?int {
-    $status = $response['status'];
-    if (\Illuminate\Http\Client\RequestException::isSuccessful($status))
-      return null;
-    $allowed = $test is null
-      ? C\contains(keyset[408, 429, 500, 502, 503, 504], $status)
-      : $test(
-          new \Illuminate\Http\Client\RequestException($response),
-          $attempt,
-        );
-    if (!$allowed) return null;
-    $retryAfter = self::retryAfterSeconds($response);
-    if ($retryAfter <= Math\int_div($backoffMs, 1000)) return $backoffMs;
-    if ($retryAfter > Math\int_div(Math\INT64_MAX, 1000000)) return null;
-    if ($deadline is nonnull) return $retryAfter * 1000;
-    $client = $this->client;
-    $limit = $client is \Lara\HttpClientTimeout
-      ? $client->timeoutSeconds()
-      : \Lara\HttpClientTimeout::DEFAULT_SECONDS;
-    return $retryAfter <= $limit ? $retryAfter * 1000 : null;
-  }
-
-  private static function retryAfterSeconds(
-    \Lara\ClientResponse $response,
-  ): int {
-    if (!C\contains(keyset[429, 503], $response['status'])) return 0;
-    foreach ($response['headers'] ?? dict[] as $name => $values) {
-      if (Str\lowercase($name) !== 'retry-after') continue;
-      $value = Str\trim($values[0] ?? '');
-      if (Regex\matches($value, re'/^[0-9]+$/D')) return (int)$value;
-      if (
-        !Regex\matches(
-          $value,
-          re'/^(?:[A-Za-z]+, [0-9]{2}(?: [A-Za-z]{3} [0-9]{4}|-[A-Za-z]{3}-[0-9]{2}) [0-9]{2}:[0-9]{2}:[0-9]{2} GMT|[A-Za-z]{3} [A-Za-z]{3} [ 0-9][0-9] [0-9]{2}:[0-9]{2}:[0-9]{2} [0-9]{4})$/D',
-        )
-      )
-        return 0;
-      $date =
-        \strtotime(Str\ends_with($value, ' GMT') ? $value : $value.' GMT');
-      return $date is int ? Math\maxva(0, $date - \time()) : 0;
-    }
-    return 0;
   }
   public function get(
     string $path,
