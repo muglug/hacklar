@@ -17,6 +17,10 @@ final class Router {
     private dict<string, \Lara\Middleware> $middleware = dict[];
     private dict<string, vec<RouteMiddleware>> $middlewareGroups = dict[];
 
+    private vec<RouteMiddleware> $middlewarePriority = vec[];
+    private vec<(MiddlewarePriorityEdit, bool)> $middlewarePriorityEdits =
+        vec[];
+
     private string $prefix = '';
     private string $namePrefix = '';
     private vec<RouteMiddleware> $groupMiddleware = vec[];
@@ -68,6 +72,21 @@ final class Router {
     public function middlewareGroup(string $name, vec<RouteMiddleware> $middleware): this {
         $this->middlewareGroups[$name] = $middleware;
         return $this;
+    }
+
+    public function configureMiddlewarePriority(
+        vec<RouteMiddleware> $priority,
+        vec<MiddlewarePriorityEdit> $appends,
+        vec<MiddlewarePriorityEdit> $prepends,
+    ): void {
+        if (!C\is_empty($priority)) {
+            $this->middlewarePriority = $priority;
+            $this->middlewarePriorityEdits = vec[];
+        }
+        foreach ($appends as $edit)
+            $this->middlewarePriorityEdits[] = tuple($edit, true);
+        foreach ($prepends as $edit)
+            $this->middlewarePriorityEdits[] = tuple($edit, false);
     }
 
     private function path(string $path): string {
@@ -472,11 +491,68 @@ final class Router {
     ): vec<\Lara\Middleware> {
         $excludedMiddleware = $this->resolveMiddlewareEntries($excluded);
         $resolved = $this->resolveMiddlewareEntries($middleware);
-        return C\is_empty($excludedMiddleware)
-            ? $resolved
-            : Vec\filter(
+        if (!C\is_empty($excludedMiddleware)) {
+            $resolved = Vec\filter(
                 $resolved,
                 $handler ==> !C\contains($excludedMiddleware, $handler),
+            );
+        }
+        return $this->sortMiddleware($resolved);
+    }
+
+    protected function sortMiddleware(
+        vec<\Lara\Middleware> $middlewares,
+    ): vec<\Lara\Middleware> {
+        if (
+            C\is_empty($middlewares) ||
+            (
+                C\is_empty($this->middlewarePriority) &&
+                C\is_empty($this->middlewarePriorityEdits)
+            )
+        ) return $middlewares;
+        $priority = $this->resolveMiddlewareEntries($this->middlewarePriority);
+        foreach ($this->middlewarePriorityEdits as list($edit, $after)) {
+            $priority =
+                $this->insertMiddlewarePriority($priority, $edit, $after);
+        }
+        return (new SortedMiddleware($priority, $middlewares))->all();
+    }
+
+    private function insertMiddlewarePriority(
+        vec<\Lara\Middleware> $priority,
+        MiddlewarePriorityEdit $edit,
+        bool $after,
+    ): vec<\Lara\Middleware> {
+        $added = vec[];
+        foreach (
+            $this->resolveMiddlewareEntries(vec[$edit['middleware']]) as
+                $handler
+        ) {
+            if (
+                !C\contains($priority, $handler) &&
+                !C\contains($added, $handler)
+            )
+                $added[] = $handler;
+        }
+        if (C\is_empty($added)) return $priority;
+
+        $position = null;
+        foreach ($this->resolveMiddlewareEntries($edit['anchors']) as $anchor) {
+            $index = C\find_key($priority, $existing ==> $existing === $anchor);
+            if ($index is null) continue;
+            $candidate = $after ? $index + 1 : $index;
+            if (
+                $position is null ||
+                ($after ? $candidate > $position : $candidate < $position)
+            )
+                $position = $candidate;
+        }
+        return $position is null
+            ? Vec\concat($priority, $added)
+            : Vec\concat(
+                Vec\take($priority, $position),
+                $added,
+                Vec\drop($priority, $position),
             );
     }
 

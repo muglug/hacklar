@@ -1,6 +1,6 @@
 namespace Lara\Test;
 
-use namespace HH\Lib\C;
+use namespace HH\Lib\{C, Vec};
 use type HH\Lib\Ref;
 use type Illuminate\Auth\TokenGuard;
 use type Illuminate\Foundation\Application;
@@ -256,6 +256,141 @@ async function unselected_middleware(
     return await $next($request);
 }
 
+async function prioritized_route_middleware(): Awaitable<void> {
+    $trace = new Ref(vec[]);
+    $start = tracing_route_middleware($trace, 'start');
+    $unranked = tracing_route_middleware($trace, 'unranked');
+    $before = tracing_route_middleware($trace, 'before');
+    $original = tracing_route_middleware($trace, 'original');
+    $work = tracing_route_middleware($trace, 'work');
+    $between = tracing_route_middleware($trace, 'between');
+    $after = tracing_route_middleware($trace, 'after');
+    $fallback = tracing_route_middleware($trace, 'fallback');
+    $excluded = tracing_route_middleware($trace, 'excluded');
+    $alias = MiddlewareReference::alias('auth');
+    $guard =
+        new TokenGuard(async $token ==> $token === 'valid' ? 'operator' : null);
+    $authTrace = tracing_route_middleware($trace, 'auth');
+    $authenticate = (Request $request, \Lara\Handler $next) ==> $authTrace(
+        $request,
+        (Request $inner) ==> $guard->handle($inner, $next),
+    );
+
+    $app = Application::configure()
+        ->withMiddlewareConfiguration($middleware ==> {
+            $middleware->alias(dict['auth' => $original])
+                ->priority(vec[$alias, $work, $excluded])
+                ->appendToPriorityList(vec[$alias, $work], $after)
+                ->appendToPriorityList($unranked, $fallback)
+                ->prependToPriorityList(
+                    MiddlewareReference::alias('discarded-anchor'),
+                    $before,
+                )
+                ->prependToPriorityList(vec[$work, $alias], $before)
+                ->prependToPriorityList($after, $between)
+                ->prependToPriorityList($alias, $work);
+        })
+        ->withRouting(($router, $_services) ==> {
+            $route = $router->get('/priority', async $request ==> {
+                $trace->value[] = 'handler';
+                return new Response(200, $request->principal ?? '');
+            })
+                ->middleware(vec[
+                    $start,
+                    $fallback,
+                    $unranked,
+                    $after,
+                    $alias,
+                    $original,
+                    $work,
+                    $between,
+                    $before,
+                    $work,
+                    $excluded,
+                ])
+                ->withoutMiddleware($excluded);
+            invariant(
+                $router->gatherRouteMiddleware($route) ===
+                    vec[
+                        $start,
+                        $before,
+                        $original,
+                        $original,
+                        $work,
+                        $work,
+                        $between,
+                        $after,
+                        $fallback,
+                        $unranked,
+                    ],
+                'Relative priorities use the nearest list boundaries and preserve repeats',
+            );
+            $router->aliasMiddleware('auth', $authenticate);
+            invariant(
+                $router->gatherRouteMiddleware($route) ===
+                    vec[
+                        $start,
+                        $before,
+                        $authenticate,
+                        $work,
+                        $work,
+                        $between,
+                        $after,
+                        $fallback,
+                        $unranked,
+                        $original,
+                    ],
+                'The priority rank follows the rebound alias and keeps exact identity',
+            );
+        })
+        ->create();
+
+    $denied = await $app->handle(new Request('GET', '/priority'));
+    invariant(
+        $denied->status === 401 &&
+            $trace->value ===
+                vec[
+                    'before start',
+                    'before before',
+                    'before auth',
+                    'after auth',
+                    'after before',
+                    'after start',
+                ],
+        'Authentication runs in priority order and stops the protected middleware',
+    );
+    $trace->value = vec[];
+    $allowed = await $app->handle(new Request(
+        'GET',
+        '/priority',
+        '',
+        dict['Authorization' => 'Bearer valid'],
+    ));
+    $expected = vec[
+        'start',
+        'before',
+        'auth',
+        'work',
+        'work',
+        'between',
+        'after',
+        'fallback',
+        'unranked',
+        'original',
+    ];
+    invariant(
+        $allowed->status === 200 &&
+            $allowed->body === 'operator' &&
+            $trace->value ===
+                Vec\concat(
+                    Vec\map($expected, $name ==> 'before '.$name),
+                    vec['handler'],
+                    Vec\map(Vec\reverse($expected), $name ==> 'after '.$name),
+                ),
+        'Dispatch runs the same prioritized sequence and unwinds it in reverse',
+    );
+}
+
 async function invalid_route_middleware(): Awaitable<void> {
     $router = new Router();
     $trace = new Ref(vec[]);
@@ -330,6 +465,8 @@ async function invalid_route_middleware(): Awaitable<void> {
 async function test_route_middleware_names(): Awaitable<void> {
     await configured_route_middleware();
     await excluded_route_middleware();
+    await prioritized_route_middleware();
     await invalid_route_middleware();
-    echo "Typed route middleware aliases, groups and exclusions passed\n";
+    echo
+        "Typed route middleware aliases, groups, exclusions and priority passed\n";
 }

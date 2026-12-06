@@ -1,8 +1,13 @@
 namespace Illuminate\Foundation\Configuration;
 
 use namespace HH\Lib\{C, Vec};
-use type Illuminate\Routing\RouteMiddleware;
+use type Illuminate\Routing\{
+    MiddlewarePriorityEdit,
+    RouteMiddleware,
+    RouteMiddlewareList,
+};
 use type Lara\Middleware as MiddlewareHandler;
+use type Lara\MiddlewareReference;
 
 case type MiddlewareList = MiddlewareHandler | vec<MiddlewareHandler>;
 
@@ -10,6 +15,9 @@ final class Middleware {
     private vec<MiddlewareHandler> $global = vec[];
     private dict<string, MiddlewareHandler> $aliases = dict[];
     private dict<string, vec<RouteMiddleware>> $groups = dict[];
+    private vec<RouteMiddleware> $priority = vec[];
+    private vec<MiddlewarePriorityEdit> $prependPriority = vec[];
+    private vec<MiddlewarePriorityEdit> $appendPriority = vec[];
     private vec<MiddlewareHandler> $prepends = vec[];
     private vec<MiddlewareHandler> $appends = vec[];
     private vec<MiddlewareHandler> $removals = vec[];
@@ -89,6 +97,43 @@ final class Middleware {
         return $this;
     }
 
+    public function priority(vec<RouteMiddleware> $priority): this {
+        $this->priority = $priority;
+        return $this;
+    }
+
+    public function prependToPriorityList(
+        RouteMiddlewareList $before,
+        RouteMiddleware $prepend,
+    ): this {
+        $this->prependPriority =
+            self::withPriorityEdit($this->prependPriority, $before, $prepend);
+        return $this;
+    }
+
+    public function appendToPriorityList(
+        RouteMiddlewareList $after,
+        RouteMiddleware $append,
+    ): this {
+        $this->appendPriority =
+            self::withPriorityEdit($this->appendPriority, $after, $append);
+        return $this;
+    }
+
+    public function getMiddlewarePriority(): vec<RouteMiddleware> {
+        return $this->priority;
+    }
+
+    public function getMiddlewarePriorityPrepends(
+    ): vec<MiddlewarePriorityEdit> {
+        return $this->prependPriority;
+    }
+
+    public function getMiddlewarePriorityAppends(
+    ): vec<MiddlewarePriorityEdit> {
+        return $this->appendPriority;
+    }
+
     public function getMiddlewareGroups(): dict<string, vec<RouteMiddleware>> {
         return $this->groups;
     }
@@ -117,6 +162,33 @@ final class Middleware {
             $selected[] = $middleware;
         }
         return $selected;
+    }
+
+    private static function withPriorityEdit(
+        vec<MiddlewarePriorityEdit> $edits,
+        RouteMiddlewareList $anchors,
+        RouteMiddleware $middleware,
+    ): vec<MiddlewarePriorityEdit> {
+        $edit = shape(
+            'anchors' => $anchors is vec<_> ? $anchors : vec[$anchors],
+            'middleware' => $middleware,
+        );
+        foreach ($edits as $index => $existing) {
+            $other = $existing['middleware'];
+            $same = $middleware is MiddlewareReference &&
+                $other is MiddlewareReference
+                ? (
+                    $middleware->isGroup() === $other->isGroup() &&
+                    $middleware->name() === $other->name()
+                )
+                : $middleware === $other;
+            if ($same) {
+                $edits[$index] = $edit;
+                return $edits;
+            }
+        }
+        $edits[] = $edit;
+        return $edits;
     }
 
     private function replacementFor(

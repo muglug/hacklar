@@ -292,6 +292,11 @@ final class Application {
             $this->routes->aliasMiddleware($name, $handler);
         foreach ($middleware->getMiddlewareGroups() as $name => $group)
             $this->routes->middlewareGroup($name, $group);
+        $this->routes->configureMiddlewarePriority(
+            $middleware->getMiddlewarePriority(),
+            $middleware->getMiddlewarePriorityAppends(),
+            $middleware->getMiddlewarePriorityPrepends(),
+        );
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */

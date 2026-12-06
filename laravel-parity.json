@@ -91,6 +91,10 @@
       "hack": "src/Illuminate/Routing/MiddlewareNameResolver.hack",
       "php": "src/Illuminate/Routing/MiddlewareNameResolver.php"
     },
+    "Illuminate\\Routing\\SortedMiddleware": {
+      "hack": "src/Illuminate/Routing/SortedMiddleware.hack",
+      "php": "src/Illuminate/Routing/SortedMiddleware.php"
+    },
     "Illuminate\\Routing\\ResourceRegistrar": {
       "hack": "src/Illuminate/Routing/ResourceRegistrar.hack",
       "php": "src/Illuminate/Routing/ResourceRegistrar.php"
@@ -641,7 +645,10 @@
     }
   },
   "php_dependency_paths": {
+    "Illuminate\\Support\\Collection": "src/Illuminate/Collections/Collection.php",
+    "Illuminate\\Support\\Enumerable": "src/Illuminate/Collections/Enumerable.php",
     "Illuminate\\Support\\Traits\\Conditionable": "src/Illuminate/Conditionable/Traits/Conditionable.php",
+    "Illuminate\\Support\\Traits\\EnumeratesValues": "src/Illuminate/Collections/Traits/EnumeratesValues.php",
     "Illuminate\\Support\\Traits\\Macroable": "src/Illuminate/Macroable/Traits/Macroable.php",
     "Illuminate\\Support\\Traits\\ReflectsClosures": "src/Illuminate/Reflection/Traits/ReflectsClosures.php",
     "Illuminate\\Support\\Traits\\TransformsToResourceCollection": "src/Illuminate/Collections/Traits/TransformsToResourceCollection.php"
@@ -658,6 +665,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "2d1f7ef406172c5d18895f737bbb3b51568a38e83fa526e3434c389dcd847f86",
+  "upstream_snapshot_sha256": "581ed6854dedfbebd71bbb7fc51a2634ad63c6a9736379a2593ceb63792eb7c6",
   "baseline": "laravel-parity-baseline.json"
 }
