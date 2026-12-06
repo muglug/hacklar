@@ -1,7 +1,12 @@
 namespace Lara\Test;
 
 use namespace HH\Lib\{C, Str, Vec};
-use type Illuminate\Pagination\{LengthAwarePaginator, UrlWindow};
+use type Illuminate\Pagination\{
+    CursorPaginator,
+    LengthAwarePaginator,
+    Paginator,
+    UrlWindow,
+};
 
 function pagination_url_windows(): void {
     $small = UrlWindow::make(new LengthAwarePaginator(vec[], 13, 1, 7));
@@ -165,10 +170,55 @@ async function pagination_edge_links(): Awaitable<void> {
     );
 }
 
+function pagination_query_fragments(): void {
+    $offset = new LengthAwarePaginator(
+        vec[1],
+        2,
+        1,
+        1,
+        shape(
+            'path' => '/people',
+            'query' => dict['fixed' => 'yes'],
+            'fragment' => 'results',
+            'pageName' => 'p',
+        ),
+    );
+    $cursor = new CursorPaginator(
+        vec[1],
+        1,
+        null,
+        shape(
+            'path' => '/people',
+            'query' => dict['fixed' => 'yes'],
+            'fragment' => 'results',
+            'cursorName' => 'position',
+        ),
+    );
+    Paginator::queryStringResolver(
+        () ==> dict[
+            'p' => 99,
+            'position' => 'old',
+            'search' => 'a & b',
+        ],
+    );
+    try {
+        invariant(
+            $offset->withQueryString()->url(2) ===
+                '/people?fixed=yes&position=old&search=a%20%26%20b&p=2#results' &&
+                $cursor->withQueryString()->url(null) ===
+                    '/people?fixed=yes&p=99&search=a%20%26%20b#results',
+            'Shared query resolution preserves fragments and filters while excluding each paginator’s own key',
+        );
+    } finally {
+        Paginator::queryStringResolver(null);
+    }
+}
+
 <<__EntryPoint>>
 async function test_pagination_links(): Awaitable<void> {
     pagination_url_windows();
     await pagination_link_collection();
     await pagination_edge_links();
+    pagination_query_fragments();
     echo "Pagination link windows passed\n";
 }

@@ -55,17 +55,18 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `b7c750b`: soft-delete creation attempts use savepoints inside an active transaction. Failed listener writes and commit callbacks roll back while the returned model stays attached to its original executor.
 - `4d46bb6`: the model's hidden and visible attributes are applied before casting in `attributesToArray()`. Class defaults and per-instance overrides preserve the underlying attribute values.
 - `bb9d9fa`: the public HTTP entry and testing client resolve a shared typed kernel. `Application::handleRequest()` sends the response before termination drains request deferred work.
-- The file session driver shares binary-safe entries across processes. Its explicit collection operation rechecks each entry under the write lock before removing it.
+- `880b105`: the file session driver shares binary-safe entries across processes. Its explicit collection operation rechecks each entry under the write lock before removing it.
+- Offset and cursor paginator defaults come from the current async request. `withQueryString()` keeps filters and excludes the paginator's own position key.
 
-All seven CI jobs passed through `4d46bb6` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `bb9d9fa` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 151 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 261 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,909 unresolved structural findings**. The latest map covers the file session handler. The auditor does not yet compare enum members such as `WorkerStopReason`.
+- `laravel-parity.json` maps 152 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 262 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **9,913 unresolved structural findings**. The latest map covers request-bound pagination. The auditor does not yet compare enum members such as `WorkerStopReason`.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -85,7 +86,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 ## Next work
 
-1. Implement custom model events and dispatcher integration, observer discovery, declarative local scope discovery, global scope discovery and extensions, remaining casts and accessors, and bulk timestamp behavior. Extend instance loading to nested relations and eager loading to polymorphic relations. Port exact one-of-many constraints, the remaining relation objects, and paginator serialization, request binding, and remaining rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
+1. Implement custom model events and dispatcher integration, observer discovery, declarative local scope discovery, global scope discovery and extensions, remaining casts and accessors, and bulk timestamp behavior. Extend instance loading to nested relations and eager loading to polymorphic relations. Port exact one-of-many constraints, the remaining relation objects, paginator serialization, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and response collection helpers. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration, blocking duration acquisition and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
 3. Extend HTTP kernel termination and port the console kernel, provider discovery and deferred providers, route-file discovery, middleware priorities and exclusions, the remaining container API, nested and singleton resource routing, validation and FormRequest, and guard and provider contracts.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.

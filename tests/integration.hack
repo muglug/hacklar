@@ -4,6 +4,8 @@ use namespace HH\Lib\{Str, Vec};
 
 use namespace App\Models;
 use namespace Lara;
+use type Illuminate\Foundation\Application;
+use type Illuminate\Http\{Request, Response};
 use type Illuminate\Pagination\{Cursor, CursorPaginator, Paginator};
 
 function check(bool $ok, string $message): void {
@@ -684,6 +686,7 @@ async function integration(
                 Vec\map($again->items(), $user ==> $user->toRow()),
         'Bidirectional compound cursors retain metadata and display order',
     );
+    await request_pagination($db);
     $ids = new Vector<int>(vec[]);
     await (clone $users)->orderBy(#name)
         ->chunkById(1, async $chunk ==> {
@@ -894,6 +897,118 @@ async function integration(
             $method.' '.$path.' expected '.(string)$status,
         );
     }
+}
+
+async function request_pagination(Lara\Executor $db): Awaitable<void> {
+    $entered = new \HH\Lib\Ref(0);
+    $app = Application::configure()->withRouting(($router, $_services) ==> {
+        $handler = async $_request ==> {
+            $entered->value++;
+            while ($entered->value < 2)
+                await \HH\Asio\later();
+            $page =
+                await Models\Users::query($db)->orderBy(#id)->paginate(1, 'p');
+            $simple = await Models\Users::query($db)->orderBy(#id)
+                ->simplePaginate(1, 'p');
+            $cursor =
+                await Models\Users::query($db)->cursorPaginate(1, 'position');
+            return Response::json(dict[
+                'page' => $page->currentPage(),
+                'offset_id' => ($page->items()[0] ?? null)?->id,
+                'simple_id' => ($simple->items()[0] ?? null)?->id,
+                'cursor_id' => ($cursor->items()[0] ?? null)?->id,
+                'offset_url' => $page->withQueryString()->url(1),
+                'cursor_url' => $cursor->withQueryString()->url(null),
+            ]);
+        };
+        $router->get('/request-pages/left', $handler);
+        $router->get('/request-pages/right', $handler);
+    })
+        ->create();
+    $first = (new Cursor(dict['id' => 1]))->encode();
+    $second = (new Cursor(dict['id' => 2]))->encode();
+    $left = new Request('GET', '/request-pages/left');
+    $left->query =
+        dict['p' => '2', 'position' => $first, 'filter' => 'left & blue'];
+    $right = new Request('GET', '/request-pages/right');
+    $right->query =
+        dict['p' => '3', 'position' => $second, 'filter' => 'right'];
+    concurrent {
+        $leftResponse = await $app->handle($left);
+        $rightResponse = await $app->handle($right);
+    }
+    check(
+        $leftResponse->status === 200 &&
+            $rightResponse->status === 200 &&
+            Lara\Testing\Client::jsonObject($leftResponse) ===
+                dict[
+                    'page' => 2,
+                    'offset_id' => 2,
+                    'simple_id' => 2,
+                    'cursor_id' => 2,
+                    'offset_url' => '/request-pages/left?position='.
+                        $first.
+                        '&filter=left%20%26%20blue&p=1',
+                    'cursor_url' =>
+                        '/request-pages/left?p=2&filter=left%20%26%20blue',
+                ] &&
+            Lara\Testing\Client::jsonObject($rightResponse) ===
+                dict[
+                    'page' => 3,
+                    'offset_id' => 3,
+                    'simple_id' => 3,
+                    'cursor_id' => 3,
+                    'offset_url' => '/request-pages/right?position='.
+                        $second.
+                        '&filter=right&p=1',
+                    'cursor_url' => '/request-pages/right?p=3&filter=right',
+                ],
+        'Concurrent HTTP pagination keeps the relative path, page, cursor, and filters bound to each request',
+    );
+
+    $invalid = new Request('GET', '/request-pages/left');
+    $invalid->query = dict['p' => vec['3'], 'position' => 'invalid!'];
+    $defaultResponse = await $app->handle($invalid);
+    $default = Lara\Testing\Client::jsonObject($defaultResponse);
+    check(
+        $default['page'] === 1 &&
+            $default['offset_id'] === 1 &&
+            $default['cursor_id'] === 1,
+        'Invalid request page and cursor inputs use the first page',
+    );
+
+    Paginator::currentPathResolver(() ==> '/override');
+    Paginator::currentPageResolver($_name ==> 2);
+    CursorPaginator::currentCursorResolver($_name ==> null);
+    Paginator::queryStringResolver(() ==> dict['sort' => 'custom']);
+    try {
+        $override = Lara\Testing\Client::jsonObject(await $app->handle($right));
+        check(
+            $override ===
+                dict[
+                    'page' => 2,
+                    'offset_id' => 2,
+                    'simple_id' => 2,
+                    'cursor_id' => 1,
+                    'offset_url' => '/override?sort=custom&p=1',
+                    'cursor_url' => '/override?sort=custom',
+                ],
+            'Custom path, page, cursor and query resolvers take precedence over HTTP defaults',
+        );
+    } finally {
+        Paginator::currentPathResolver(null);
+        Paginator::currentPageResolver(null);
+        CursorPaginator::currentCursorResolver(null);
+        Paginator::queryStringResolver(null);
+    }
+
+    check(
+        Paginator::resolveCurrentPath('/outside') === '/outside' &&
+            Paginator::resolveCurrentPage('p', 5) === 5 &&
+            CursorPaginator::resolveCurrentCursor('position') is null &&
+            Paginator::resolveQueryString() is null,
+        'CLI resolution has no request defaults after HTTP handling',
+    );
 }
 
 async function morph_contract(

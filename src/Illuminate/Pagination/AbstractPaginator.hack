@@ -13,6 +13,8 @@ abstract class AbstractPaginator<TItem>
     implements \IteratorAggregate<TItem>, \Countable {
     private static ?(function(): string) $currentPathResolver = null;
     private static ?(function(string): int) $currentPageResolver = null;
+    private static ?(function(): ?dict<arraykey, mixed>) $queryStringResolver =
+        null;
 
     public int $onEachSide = 3;
 
@@ -44,8 +46,16 @@ abstract class AbstractPaginator<TItem>
         int $default = 1,
     ): int {
         $resolver = self::$currentPageResolver;
-        $page = $resolver is null ? $default : $resolver($pageName);
-        return $page > 0 ? $page : 1;
+        if ($resolver is nonnull) {
+            $page = $resolver($pageName);
+            return $page > 0 ? $page : 1;
+        }
+
+        $request = PaginationState::request();
+        if ($request is null) return $default > 0 ? $default : 1;
+        $page =
+            \filter_var($request->inputValue($pageName), \FILTER_VALIDATE_INT);
+        return $page is int && $page > 0 ? $page : 1;
     }
 
     public static function currentPageResolver(
@@ -56,13 +66,30 @@ abstract class AbstractPaginator<TItem>
 
     public static function resolveCurrentPath(string $default = '/'): string {
         $resolver = self::$currentPathResolver;
-        return $resolver is null ? $default : $resolver();
+        return $resolver is null
+            ? PaginationState::request()?->path ?? $default
+            : $resolver();
     }
 
     public static function currentPathResolver(
         ?(function(): string) $resolver,
     ): void {
         self::$currentPathResolver = $resolver;
+    }
+
+    public static function resolveQueryString(
+        ?dict<arraykey, mixed> $default = null,
+    ): ?dict<arraykey, mixed> {
+        $resolver = self::$queryStringResolver;
+        return $resolver is null
+            ? PaginationState::request()?->query ?? $default
+            : $resolver();
+    }
+
+    public static function queryStringResolver(
+        ?(function(): ?dict<arraykey, mixed>) $resolver,
+    ): void {
+        self::$queryStringResolver = $resolver;
     }
 
     public function items(): vec<TItem> {
@@ -149,6 +176,11 @@ abstract class AbstractPaginator<TItem>
             if ($name !== $this->pageName) $this->query[$name] = $value;
         }
         return $this;
+    }
+
+    public function withQueryString(): this {
+        $query = self::resolveQueryString();
+        return $query is null ? $this : $this->appends($query);
     }
 
     public function withPath(string $path): this {

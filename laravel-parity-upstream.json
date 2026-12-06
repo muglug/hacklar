@@ -779,6 +779,10 @@
       "git_blob": "dbfa45dbfe96fa4ff9393da28a06a9c9d8b5fd04",
       "sha256": "283fd82d4b59a69bdbad6ba44f5a6655a8dd2c46935c79c1acd994fb7ee5ff66"
     },
+    "src/Illuminate/Pagination/PaginationState.php": {
+      "git_blob": "347c6e224ad15faef99fb91947c30d2b3815dc0c",
+      "sha256": "27c8537b528f0f4c5d8998ed7ce5129b600983be954f80c2acf8f62c5cb470e3"
+    },
     "src/Illuminate/Pagination/Paginator.php": {
       "git_blob": "5033210215b830bd6dba57b1aacb91d29b9c9316",
       "sha256": "71c282222fc5e90a13fffc7d66ea3dfaa26549eda5f21861c8d52aa4a9d9fcda"
@@ -93625,6 +93629,40 @@
       },
       "documented_methods": {},
       "mixins": []
+    },
+    "Illuminate\\Pagination\\PaginationState": {
+      "kind": "class",
+      "path": "src/Illuminate/Pagination/PaginationState.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "resolveUsing": {
+          "origin": "Illuminate\\Pagination\\PaginationState",
+          "path": "src/Illuminate/Pagination/PaginationState.php",
+          "line": 13,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function resolveUsing($app)"
+        }
+      }
     },
     "Illuminate\\Pagination\\Paginator": {
       "kind": "class",

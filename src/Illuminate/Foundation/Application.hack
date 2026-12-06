@@ -6,6 +6,7 @@ use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 use type Illuminate\Foundation\Configuration\ApplicationBuilder;
 use type Illuminate\Foundation\Configuration\Middleware;
 use type Illuminate\Foundation\Http\Kernel;
+use type Illuminate\Pagination\PaginationState;
 use type Illuminate\Pipeline\Pipeline;
 use type Illuminate\Support\ServiceProvider;
 use type Lara\Bootstrapper;
@@ -313,7 +314,16 @@ final class Application {
         await $kernel->terminate($request, $response);
     }
 
-    public async function handle(
+    public function handle(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<\Illuminate\Http\Response> {
+        return PaginationState::resolveUsing(
+            $request,
+            () ==> $this->handleHttpRequest($request),
+        );
+    }
+
+    private async function handleHttpRequest(
         \Illuminate\Http\Request $request,
     ): Awaitable<\Illuminate\Http\Response> {
         try {

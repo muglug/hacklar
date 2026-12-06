@@ -42,7 +42,12 @@ abstract class AbstractCursorPaginator<TItem>
         ?Cursor $default = null,
     ): ?Cursor {
         $resolver = self::$currentCursorResolver;
-        return $resolver is null ? $default : $resolver($cursorName);
+        if ($resolver is nonnull) return $resolver($cursorName);
+
+        $request = PaginationState::request();
+        if ($request is null) return $default;
+        $value = $request->inputValue($cursorName);
+        return $value is string ? Cursor::fromEncoded($value) : null;
     }
 
     public static function currentCursorResolver(
@@ -156,6 +161,11 @@ abstract class AbstractCursorPaginator<TItem>
             if ($name !== $this->cursorName) $this->query[$name] = $value;
         }
         return $this;
+    }
+
+    public function withQueryString(): this {
+        $query = Paginator::resolveQueryString();
+        return $query is null ? $this : $this->appends($query);
     }
 
     public function withPath(string $path): this {

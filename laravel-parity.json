@@ -587,6 +587,10 @@
       "hack": "src/Illuminate/Pagination/AbstractPaginator.hack",
       "php": "src/Illuminate/Pagination/AbstractPaginator.php"
     },
+    "Illuminate\\Pagination\\PaginationState": {
+      "hack": "src/Illuminate/Pagination/PaginationState.hack",
+      "php": "src/Illuminate/Pagination/PaginationState.php"
+    },
     "Illuminate\\Pagination\\AbstractCursorPaginator": {
       "hack": "src/Illuminate/Pagination/AbstractCursorPaginator.hack",
       "php": "src/Illuminate/Pagination/AbstractCursorPaginator.php"
@@ -630,6 +634,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "2e363511aa51f8cc47d8a219e03f390a9d1f3912814876cea16b891089c33fe8",
+  "upstream_snapshot_sha256": "ce70214852ae6467097937e740c223f3e61b782ba64eba8348a7f588d156ab29",
   "baseline": "laravel-parity-baseline.json"
 }
