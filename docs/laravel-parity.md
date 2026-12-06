@@ -2,7 +2,7 @@
 
 The PHP framework is the behavioral and naming reference. The approved material differences are SQL drivers (native async MySQL, PDO SQLite, no PostgreSQL), XHP views, and typed getters and setters in place of PHP Eloquent's dynamic property access, retaining instance persistence. Components without an upstream counterpart belong in `packages/larahack-extensions`.
 
-The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 99 current declarations with their PHP source paths. The source-backed snapshot in `laravel-parity-upstream.json` contains 211 PHP declarations, including the required parents, interfaces and traits. It records verified Git blob hashes, signatures, documented contracts, trait aliases and source locations. The manifest pins its checksum.
+The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 100 current declarations with their PHP source paths. The source-backed snapshot in `laravel-parity-upstream.json` contains 215 PHP declarations, including the required parents, interfaces and traits. It records verified Git blob hashes, signatures, documented contracts, trait aliases and source locations. The manifest pins its checksum.
 
 `bin/laravel-parity --report` compares effective APIs rather than direct method-name lists. It reports missing and unexpected methods, visibility/staticness, required and total parameter counts, parameter names/defaults/types, variadic/reference behavior, return contracts and extension dependencies. Inherited and trait methods retain their declaring source. Explicit forwarding edges cover Eloquent's model/query forwarding; documented macro methods are included. Unresolved external dependencies remain visible. Static comparison still requires behavioral tests and review of dynamic dispatch, type adapters and callback semantics.
 
@@ -25,6 +25,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - Canonical `src/Illuminate` paths, namespaces and class names for the mapped framework classes; generators and callers use those names directly.
 - 140 custom feature and runtime helper files moved into the extension package. Build, format and development watch targets include it.
 - Routing respects the requested method and registration order before returning 405. Automatic OPTIONS uses status 200 and registered allowed methods.
+- Requests expose bound typed routes. Each request gets its own parameter values, and the CLI retains the route-list row format through an extension projection.
 - Request input merges query values with the selected body source, retains query arrays, and uses PHP-style JSON decoding behavior.
 - Validation accepts numeric strings, skips ordinary rules for absent optional fields, measures text in characters, and accepts general calendar date formats.
 - Service rebinding discards cached singleton instances. Broadcast failures stop ordinary listener dispatch.
@@ -64,7 +65,7 @@ This is an initial migration, not a completed PHP-compatible framework.
 
 - Public methods and signatures still differ in mapped classes. The audit reports these for review; moving or renaming a class does not certify its implementation.
 - Observer registration, scopes, soft deletes, quiet and bulk timestamp APIs, and remaining casts are open. Relation state, automatic eager loading, exact one-of-many constraints and remaining relation objects still need work, along with paginator objects and Laravel’s full queued model identifier and relation restoration.
-- Kernel and provider bootstrapping, routing helpers, validation rule factories, and parts of the session and authentication APIs still use custom interfaces. These need the remaining Laravel builders, route objects, validation API and middleware contracts.
+- Kernel and provider bootstrapping, route grouping and resource registration, validation rule factories, and parts of the session and authentication APIs still use custom interfaces. These need the remaining Laravel builders, validation API and middleware contracts.
 - The core `QueueManager` resolves transports. `Lara\QueueConnections` registers workflow drivers and opens the extension job queues. Queue worker, bus and remaining transport contracts still need to be ported.
 - Framework code still imports extension types and runtime bridges. Physical package separation is complete; dependency separation is not. The audit lists those imports explicitly.
 - HTTP retries and deadlines, hashing drivers, session handler integration, and remaining service APIs need further source-level and runtime parity checks.

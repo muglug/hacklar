@@ -33,7 +33,7 @@ final class WorkflowWebhook {
       throw
         new \Lara\HttpError(405, 'Method not allowed', dict['Allow' => 'POST']);
     $signed->verify($request);
-    $run = $request->parameters['id'] ?? '';
+    $run = $request->route()?->originalParameter('id') ?? '';
     $token = $request->query('token');
     if ($run === '' || $token === '')
       throw new \Lara\HttpError(403, 'Invalid workflow callback');

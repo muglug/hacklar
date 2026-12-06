@@ -43,7 +43,7 @@ final class Handler {
         dict[
           'exception' => \get_class($error),
           'message' => $error->getMessage(),
-          'route' => $request->route,
+          'route' => $request->route()?->uri(),
         ],
       );
       foreach ($this->reporters as $report)

@@ -129,7 +129,7 @@ final class ThrottleRequests {
   private function resolveRequestSignature(Request $request): string {
     $principal = $request->principal;
     if ($principal is nonnull) return $this->formatIdentifier($principal);
-    if ($request->route is nonnull) {
+    if ($request->route() is nonnull) {
       return $this->formatIdentifier('|'.$request->remoteAddress);
     }
     throw new \RuntimeException(

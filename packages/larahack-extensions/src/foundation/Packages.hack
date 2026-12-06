@@ -61,11 +61,13 @@ final class Packages {
     foreach ($this->installed as $name => $package) {
       foreach ($package['assets'] ?? dict[] as $path => $asset)
         $app->withRouting(
-          ($router, $_) ==> $router->get(
-            '/vendor/'.$name.'/'.$path,
-            async $_request ==>
-              \Illuminate\Http\Response::file($asset['file'], $asset['type']),
-          ),
+          ($router, $_) ==> {
+            $router->get(
+              '/vendor/'.$name.'/'.$path,
+              async $_request ==>
+                \Illuminate\Http\Response::file($asset['file'], $asset['type']),
+            );
+          },
         );
       foreach ($package['middleware'] ?? vec[] as $middleware)
         $app->withMiddleware($middleware);

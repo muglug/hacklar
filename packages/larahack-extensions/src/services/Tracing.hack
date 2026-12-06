@@ -143,7 +143,7 @@ final class Telemetry {
       $response->headers['X-Request-ID'] = $requestId;
       return $response;
     } finally {
-      $route = $request->route;
+      $route = $request->route()?->uri();
       $fields = dict[
         'http.request.method' => $method,
         'http.response.status_code' => $status,

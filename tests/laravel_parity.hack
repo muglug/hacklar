@@ -188,10 +188,124 @@ async function application_builder_parity(): Awaitable<void> {
   }
 }
 
+async function route_objects_parity(): Awaitable<void> {
+  $stackRouter = new Routing\Router();
+  $definition = $stackRouter->named(
+    \Lara\Method::GET,
+    'stacked',
+    '/stacked',
+    async $_ ==> new Http\Response(200, 'action'),
+    vec[async (Http\Request $request, \Lara\Handler $next) ==> {
+      $response = await $next($request);
+      $response->headers['X-Stack'] = 'applied';
+      return $response;
+    }],
+  );
+  $request = new Http\Request('GET', '/stacked');
+  $direct = await $definition->run($request);
+  $stacked = await $stackRouter->dispatch($request);
+  invariant(
+    $direct->body === 'action' &&
+      $stacked->body === 'action' &&
+      !isset($direct->headers['X-Stack']) &&
+      ($stacked->headers['X-Stack'] ?? null) === 'applied',
+    'The router runs middleware around the route action',
+  );
+
+  $router = new Routing\Router();
+  $router->group(
+    '/items',
+    'items.',
+    vec[async (Http\Request $request, \Lara\Handler $next) ==> {
+      $route = $request->route() as nonnull;
+      $item = $route->originalParameter('item', 'missing') as nonnull;
+      $route->setParameter('item', 'bound-'.$item);
+      return await $next($request);
+    }],
+    $group ==> {
+      $group->get('/{item}', async $request ==> {
+        $route = $request->route() as nonnull;
+        await \HH\Asio\usleep(10000);
+        return new Http\Response(
+          200,
+          $route->parameter('item', 'missing') as string,
+        );
+      })
+        ->name('show');
+    },
+  );
+  $router->where('items.show', 'item', $item ==> $item !== 'excluded');
+  $definition = $router->getRoutes()[0];
+  invariant(
+    $definition->methods() === vec[\Lara\Method::GET, \Lara\Method::HEAD] &&
+      $definition->uri() === '/items/{item}' &&
+      $definition->getName() === 'items.show' &&
+      C\count($definition->gatherMiddleware()) === 1 &&
+      $router->url('items.show', dict['item' => 'one']) === '/items/one',
+    'Registered Route exposes method, URI, name and middleware with named URL generation',
+  );
+  $one = new Http\Request('GET', '/items/one');
+  $two = new Http\Request('HEAD', '/items/two');
+  concurrent {
+    $first = await $router->dispatch($one);
+    $second = await $router->dispatch($two);
+  }
+  $oneRoute = $one->route() as nonnull;
+  $twoRoute = $two->route() as nonnull;
+  invariant(
+    $first->body === 'bound-one' &&
+      $second->body === 'bound-two' &&
+      $oneRoute->originalParameters() === dict['item' => 'one'] &&
+      $twoRoute->originalParameters() === dict['item' => 'two'] &&
+      \spl_object_hash($definition) !== \spl_object_hash($oneRoute) &&
+      \spl_object_hash($oneRoute) !== \spl_object_hash($twoRoute),
+    'GET and HEAD bind distinct Route objects before middleware without changing the definition',
+  );
+  $two->method = 'OPTIONS';
+  $options = await $router->dispatch($two);
+  invariant(
+    ($options->headers['Allow'] ?? '') === 'GET, HEAD' && $two->route() is null,
+    'Synthetic OPTIONS clears a previous binding without attaching a Route',
+  );
+  $modelRoute = $router->getModel(
+    '/models/{id}',
+    async $id ==> $id === 7 ? new ParityService('loaded') : null,
+    async ($request, $model) ==> {
+      $route = $request->route() as nonnull;
+      $parameter = $route->parameter('id') as ParityService;
+      invariant(
+        \spl_object_hash($model) === \spl_object_hash($parameter) &&
+          $route->originalParameter('id') === '+7',
+        'Model binding replaces the Route parameter and keeps the original path value',
+      );
+      return new Http\Response(200, $model->value);
+    },
+  );
+  $reply = await $router->dispatch(new Http\Request('GET', '/models/+7'));
+  invariant(
+    $reply->body === 'loaded' && $modelRoute->uri() === '/models/{id}',
+    'Model route invokes its typed action',
+  );
+  $router->fallback(async $request ==> {
+    $route = $request->route() as nonnull;
+    invariant($route->isFallback, 'Fallback attaches its matching Route');
+    return new Http\Response(
+      200,
+      $route->originalParameter('fallbackPlaceholder') ?? '',
+    );
+  });
+  $fallback = await $router->dispatch(new Http\Request('GET', '/other/path'));
+  invariant(
+    $fallback->body === 'other/path',
+    'Fallback stays after ordinary routes and captures the original path',
+  );
+}
+
 <<__EntryPoint>>
 async function laravel_parity_tests(): Awaitable<void> {
   await application_builder_parity();
   await service_provider_parity();
+  await route_objects_parity();
   $container = new Container\Container();
   $container->singleton<ParityService>($_ ==> new ParityService('first'));
   invariant(
@@ -209,7 +323,8 @@ async function laravel_parity_tests(): Awaitable<void> {
   $router->addRoute(
     \Lara\Method::POST,
     '/users/{id}',
-    async $r ==> new Http\Response(201, $r->parameters['id'] ?? ''),
+    async $r ==>
+      new Http\Response(201, $r->route()?->originalParameter('id') ?? ''),
   );
   $response =
     await $router->dispatch(new Http\Request('POST', '/users/create'));

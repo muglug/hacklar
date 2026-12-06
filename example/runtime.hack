@@ -101,7 +101,7 @@ function runtimeRoutes(
     async $r ==> {
       $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
       return \Illuminate\Http\Response::json(
-        shape('name' => $r->parameters['name'] ?? ''),
+        shape('name' => $r->route()?->originalParameter('name') ?? ''),
       );
     },
   );
@@ -117,8 +117,8 @@ function runtimeRoutes(
       try {
         await $services->get<Lara\JobQueue>()
           ->signalWorkflow(
-            $r->parameters['id'] ?? '',
-            $r->parameters['signal'] ?? '',
+            $r->route()?->originalParameter('id') ?? '',
+            $r->route()?->originalParameter('signal') ?? '',
             $value,
           );
       } catch (Lara\WorkflowCancelled $_) {
@@ -150,7 +150,12 @@ function runtimeRoutes(
         !\hash_equals($digest, \hash('sha256', $value) as string)
       ) throw new Lara\HttpError(403, 'Invalid workflow callback');
       $result = await $services->get<Lara\JobQueue>()
-        ->resumeWorkflow($token, $value, $request, $r->parameters['id'] ?? '');
+        ->resumeWorkflow(
+          $token,
+          $value,
+          $request,
+          $r->route()?->originalParameter('id') ?? '',
+        );
       if ($result['status'] === Lara\WorkflowResumeStatus::NOT_FOUND)
         throw new Lara\HttpError(404, 'Workflow token has no matching owner');
       return new \Illuminate\Http\Response(
@@ -200,7 +205,7 @@ function runtimeRoutes(
               $services->get<\Illuminate\Filesystem\FilesystemManager>(),
               $name,
             );
-        $key = $r->parameters['key'] ?? '';
+        $key = $r->route()?->originalParameter('key') ?? '';
         if ($method === Lara\Method::PUT) {
           $limit =
             \Illuminate\Support\Env::integer('STORAGE_UPLOAD_LIMIT', 10485760);
@@ -278,7 +283,7 @@ function runtimeRoutes(
     'profile',
     '/profiles/{name}',
     async $r ==> {
-      $name = ($r->parameters['name'] ?? null) as string;
+      $name = $r->route()?->originalParameter('name') as string;
       return \Illuminate\Http\Response::json(shape(
         'name' => $name,
         'url' => $routes->url('profile', dict['name' => $name]),
@@ -289,7 +294,10 @@ function runtimeRoutes(
         ($identity, $name) ==> $identity === $name,
       );
       $user = await $browser->requireUser($r);
-      $gate->authorize($user->id, $r->parameters['name'] ?? '');
+      $gate->authorize(
+        $user->id,
+        $r->route()?->originalParameter('name') ?? '',
+      );
       return await $next($r);
     }],
   );
@@ -340,7 +348,7 @@ function runtimeRoutes(
   });
   $routes->addRoute(Lara\Method::GET, '/broadcast/{channel}', async $r ==> {
     $user = await $browser->requireUser($r);
-    $channel = $r->parameters['channel'] ?? '';
+    $channel = $r->route()?->originalParameter('channel') ?? '';
     $policy = new Lara\Ability<string, string>(
       async ($identity, $name) ==> $identity is nonnull &&
         (

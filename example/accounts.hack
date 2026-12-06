@@ -207,14 +207,18 @@ function accountRoutes(
   $routes->addRoute(
     Lara\Method::GET,
     '/auth/{provider}',
-    async $r ==>
-      await socialLogin($db, $r->parameters['provider'] ?? '')->redirect(),
+    async $r ==> await socialLogin(
+      $db,
+      $r->route()?->originalParameter('provider') ?? '',
+    )->redirect(),
   );
   $routes->addRoute(
     Lara\Method::GET,
     '/auth/{provider}/callback',
-    async $r ==>
-      await socialLogin($db, $r->parameters['provider'] ?? '')->callback($r),
+    async $r ==> await socialLogin(
+      $db,
+      $r->route()?->originalParameter('provider') ?? '',
+    )->callback($r),
   );
   foreach (
     vec[Lara\AccountAction::VERIFY, Lara\AccountAction::RESET] as $action

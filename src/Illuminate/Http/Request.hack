@@ -1,6 +1,7 @@
 namespace Illuminate\Http;
 
 use namespace HH\Lib\{IO, Str};
+use type \Illuminate\Routing\Route;
 final class Request {
   public \Illuminate\Support\Defer\DeferredCallbackCollection $deferred;
   public \Illuminate\Log\Context\Repository $context;
@@ -9,8 +10,7 @@ final class Request {
   public ?\Illuminate\Session\Store $session = null;
   public ?\Illuminate\Log\Logger $logger = null;
   public ?\Lara\Span $span = null;
-  public ?string $route = null;
-  public dict<string, string> $parameters = dict[];
+  private ?(function(): ?Route) $routeResolver = null;
   private ?nonnull $authenticatedUser = null;
   private int $sessionAuthVersion = 0;
   public function __construct(
@@ -30,6 +30,16 @@ final class Request {
     $this->deferred =
       new \Illuminate\Support\Defer\DeferredCallbackCollection();
     $this->context = new \Illuminate\Log\Context\Repository();
+  }
+
+  public function route(): ?Route {
+    $resolver = $this->routeResolver;
+    return $resolver is null ? null : $resolver();
+  }
+
+  public function setRouteResolver((function(): ?Route) $callback): this {
+    $this->routeResolver = $callback;
+    return $this;
   }
 
   public function setSessionUser(

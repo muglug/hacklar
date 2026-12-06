@@ -29,7 +29,8 @@ function frontendRoutes(
   $routes->addRoute(
     Lara\Method::GET,
     '/build/{asset...}',
-    async $r ==> $inertia->asset($r->parameters['asset'] ?? ''),
+    async $r ==>
+      $inertia->asset($r->route()?->originalParameter('asset') ?? ''),
   );
   $routes->group(
     '/app',
@@ -75,7 +76,7 @@ function frontendRoutes(
         return await $inertia->page($r, 'Directory', $props, 200, $form);
       });
       $routes->addRoute(Lara\Method::GET, '/users/{id}', async $r ==> {
-        $id = $r->parameters['id'] ?? '';
+        $id = $r->route()?->originalParameter('id') ?? '';
         $user = null;
         if ((string)(int)$id === $id)
           $user = await Models\Users::find(

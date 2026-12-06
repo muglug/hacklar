@@ -434,11 +434,13 @@ async function request_guard_contract(): Awaitable<void> {
   $app = \Illuminate\Foundation\Application::configure()
     ->withMiddleware(($r, $next) ==> $guard->handle($r, $next))
     ->withRouting(
-      ($routes, $_) ==> $routes->get(
-        '/identity',
-        async $r ==>
-          \Illuminate\Http\Response::json(shape('user' => $r->principal)),
-      ),
+      ($routes, $_) ==> {
+        $routes->get(
+          '/identity',
+          async $r ==>
+            \Illuminate\Http\Response::json(shape('user' => $r->principal)),
+        );
+      },
     )
     ->create();
   $missing =
@@ -475,7 +477,10 @@ async function request_guard_contract(): Awaitable<void> {
     ->withRouting(($routes, $_) ==> {
       $routes->get('/owned/{owner}', async $r ==> {
         $user = $r->user<SessionTestUser>();
-        await $ability->authorize($user, $r->parameters['owner'] ?? '');
+        await $ability->authorize(
+          $user,
+          $r->route()?->originalParameter('owner') ?? '',
+        );
         invariant(
           $user?->id === $r->principal && $r->user<string>() is null,
           'The typed user and principal agree in the handler',

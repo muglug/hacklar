@@ -402,6 +402,10 @@
     "Illuminate\\Support\\ServiceProvider": {
       "hack": "src/Illuminate/Support/ServiceProvider.hack",
       "php": "src/Illuminate/Support/ServiceProvider.php"
+    },
+    "Illuminate\\Routing\\Route": {
+      "hack": "src/Illuminate/Routing/Route.hack",
+      "php": "src/Illuminate/Routing/Route.php"
     }
   },
   "php_dependency_paths": {
@@ -421,6 +425,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "e3ffb1be148f81758a09f7172a4606eefa120d8f16002ccc3addaf78f46e10c7",
+  "upstream_snapshot_sha256": "71749ba155b1346bb49025b20e4e722c848d94bbcac4fdc0298fecee545a1b96",
   "baseline": "laravel-parity-baseline.json"
 }

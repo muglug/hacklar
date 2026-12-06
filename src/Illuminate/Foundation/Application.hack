@@ -199,7 +199,7 @@ final class Application {
     return $this;
   }
 
-  public function routes(): vec<\Lara\RouteInfo> {
+  public function routes(): vec<\Illuminate\Routing\Route> {
     return $this->routes->getRoutes();
   }
   public async function handle(

@@ -406,8 +406,10 @@ async function feature_client_tests(): Awaitable<void> {
         Lara\Method::PATCH,
         'items',
         '/items/{key?}',
-        async $r ==>
-          new \Illuminate\Http\Response(200, $r->parameters['key'] ?? 'all'),
+        async $r ==> new \Illuminate\Http\Response(
+          200,
+          $r->route()?->originalParameter('key') ?? 'all',
+        ),
       );
       $router->where('items', 'key', $key ==> $key === 'allowed');
       invariant(
@@ -578,7 +580,7 @@ async function feature_client_tests(): Awaitable<void> {
         $action = async (\Illuminate\Http\Request $r) ==>
           new \Illuminate\Http\Response(
             200,
-            $r->parameters['id'] ?? 'collection',
+            $r->route()?->originalParameter('id') ?? 'collection',
           );
         $routes->apiResource('people', '/people', shape(
           'index' => $action,
@@ -866,8 +868,10 @@ async function catch_all_route_test(): Awaitable<void> {
       Lara\Method::GET,
       'asset',
       '/build/{asset...}',
-      async $r ==>
-        new \Illuminate\Http\Response(200, $r->parameters['asset'] ?? ''),
+      async $r ==> new \Illuminate\Http\Response(
+        200,
+        $r->route()?->originalParameter('asset') ?? '',
+      ),
     );
     $routes->where(
       'asset',

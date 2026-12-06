@@ -28,7 +28,3 @@ type Middleware = (function(
   \Illuminate\Http\Request,
   \Lara\Handler,
 ): Awaitable<\Illuminate\Http\Response>);
-type BoundHandler = (function(
-  \Illuminate\Http\Request,
-  int,
-): Awaitable<\Illuminate\Http\Response>);

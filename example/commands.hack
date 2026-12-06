@@ -187,7 +187,8 @@ function commands(
     );
   });
   $console->interactive('route:list', 0, 0, async ($_, $io) ==> {
-    await $io->out((\json_encode(application($db)->routes()) as string)."\n");
+    $routes = Lara\RouteRows::fromRoutes(application($db)->routes());
+    await $io->out((\json_encode($routes) as string)."\n");
   });
   $console->interactive('key:generate', 0, 0, async ($_, $io) ==> {
     await $io->out(
