@@ -115,6 +115,14 @@
       "git_blob": "0a21d27d5ff2ddf68b0e235ac0c3089b4a3c52ce",
       "sha256": "5dc4ca1649f26facdf8e4be1484974e72a1f6ad840c2ee476f42d3e5d5174c1b"
     },
+    "src/Illuminate/Console/Events/CommandFinished.php": {
+      "git_blob": "850baea333bc116c6701b946a0dfd18e9cf97e6c",
+      "sha256": "81da4c50a22c902b3ea4982ca73a73743dea7f86ee3b1053790a411a66de4f95"
+    },
+    "src/Illuminate/Console/Events/CommandStarting.php": {
+      "git_blob": "658c70ffc57ec4fb74babf00589a498708abe05e",
+      "sha256": "3ba2e763b1526d8faddc3ba986b8957d18e616cc07fd76f59afd4c771e3424f8"
+    },
     "src/Illuminate/Console/OutputStyle.php": {
       "git_blob": "2b08d605e7b1d9a98d4c0a56d3b1641cd2d6a01a",
       "sha256": "6bbb7e1fd19da44690344576282912041a42b2ce830c1067691c99ee0fdb139c"
@@ -10114,6 +10122,119 @@
           "return_type": "",
           "doc_return": "bool",
           "signature": "function newLineWritten()"
+        }
+      }
+    },
+    "Illuminate\\Console\\Events\\CommandFinished": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Events/CommandFinished.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\Events\\CommandFinished",
+          "path": "src/Illuminate/Console/Events/CommandFinished.php",
+          "line": 18,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            },
+            {
+              "name": "exitCode",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public string $command,\n        public InputInterface $input,\n        public OutputInterface $output,\n        public int $exitCode,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Console\\Events\\CommandStarting": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Events/CommandStarting.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\Events\\CommandStarting",
+          "path": "src/Illuminate/Console/Events/CommandStarting.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public string $command,\n        public InputInterface $input,\n        public OutputInterface $output,\n    )"
         }
       }
     },

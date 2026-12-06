@@ -443,6 +443,14 @@
       "hack": "src/Illuminate/Console/Application.hack",
       "php": "src/Illuminate/Console/Application.php"
     },
+    "Illuminate\\Console\\Events\\CommandFinished": {
+      "hack": "src/Illuminate/Console/Events/CommandFinished.hack",
+      "php": "src/Illuminate/Console/Events/CommandFinished.php"
+    },
+    "Illuminate\\Console\\Events\\CommandStarting": {
+      "hack": "src/Illuminate/Console/Events/CommandStarting.hack",
+      "php": "src/Illuminate/Console/Events/CommandStarting.php"
+    },
     "Illuminate\\Console\\OutputStyle": {
       "hack": "src/Illuminate/Console/OutputStyle.hack",
       "php": "src/Illuminate/Console/OutputStyle.php"
@@ -677,6 +685,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "12c2d0af2e4cfc0a32f735e2656c8f8d11526337dceb62ccdced9ad7bb895cf6",
+  "upstream_snapshot_sha256": "dd4e3cc4d66edb3aca572e8474ba28b776bd52d97a79b472c392159e69921d08",
   "baseline": "laravel-parity-baseline.json"
 }

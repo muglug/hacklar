@@ -1,6 +1,11 @@
 namespace Illuminate\Console;
 
 use namespace HH\Lib\{C, Str, Vec};
+use type Illuminate\Console\Events\{CommandFinished, CommandStarting};
+use type Illuminate\Events\Dispatcher;
+
+case type CommandEvent = CommandStarting | CommandFinished;
+
 final class Application {
     private dict<string, (function(
         vec<string>,
@@ -10,11 +15,18 @@ final class Application {
     private dict<string, string> $usages = dict[];
     private dict<string, (int, int)> $limits = dict[];
     private ?\Lara\Ticks $ticks = null;
+    private Dispatcher<CommandEvent> $events;
 
     public function __construct(
         private ?\Illuminate\Log\Logger $logger = null,
         private ?\Illuminate\Console\OutputStyle $io = null,
-    ) {}
+    ) {
+        $this->events = new Dispatcher<CommandEvent>();
+    }
+
+    public function events(): Dispatcher<CommandEvent> {
+        return $this->events;
+    }
 
     public function withTicks(\Lara\Ticks $ticks): this {
         $this->ticks = $ticks;
@@ -103,6 +115,7 @@ final class Application {
         vec<string> $arguments,
         ?\Illuminate\Console\OutputStyle $capture = null,
     ): Awaitable<int> {
+        $input = $arguments;
         $tokens = vec[];
         $verbosity = 0;
         $unattended = false;
@@ -175,35 +188,45 @@ final class Application {
             }
         }
         list($min, $max) = $this->limits[$name];
-        if (C\count($args) < $min || C\count($args) > $max) {
-            await $io->error('Usage: '.$this->usages[$name]);
-            return 2;
-        }
         $log = $this->logger?->withContext(dict['command' => $name]);
+        $status = 0;
+        $unhandled = null;
         try {
-            await $handler($args, $io);
-            $log?->log(\Lara\LogLevel::INFO, 'Command completed');
+            await $this->events
+                ->dispatch(new CommandStarting($name, $input, $io));
+            if (C\count($args) < $min || C\count($args) > $max) {
+                $status = 2;
+                await $io->error('Usage: '.$this->usages[$name]);
+            } else {
+                await $handler($args, $io);
+                $log?->log(\Lara\LogLevel::INFO, 'Command completed');
+            }
         } catch (\Lara\ConsolePromptCancelled $_) {
-            return 130;
+            $status = 130;
         } catch (\Lara\CommandUsageError $usage) {
+            $status = 2;
             await $io->error(
                 $usage->getMessage()."\nUsage: ".$this->usages[$name],
             );
-            return 2;
         } catch (\Lara\CommandFailed $failure) {
+            $status = 1;
             $log?->log(\Lara\LogLevel::ERROR, 'Command failed');
             await $io->error($failure->getMessage());
-            return 1;
         } catch (\Throwable $failure) {
+            $code = $failure->getCode();
+            $status = $code is int && $code !== 0 ? $code : 1;
             $log?->log(
                 \Lara\LogLevel::ERROR,
                 'Command failed',
                 dict['exception' => \get_class($failure)],
             );
-            throw $failure;
+            $unhandled = $failure;
         } finally {
             await $io->deferred()->run();
+            await $this->events
+                ->dispatch(new CommandFinished($name, $input, $io, $status));
         }
-        return 0;
+        if ($unhandled is nonnull) throw $unhandled;
+        return $status;
     }
 }

@@ -3,6 +3,7 @@ namespace Lara\Test;
 use namespace HH\Lib\Str;
 use type HH\Lib\Ref;
 use type Illuminate\Console\Application as ConsoleApplication;
+use type Illuminate\Console\Events\{CommandFinished, CommandStarting};
 use type Illuminate\Foundation\Console\Kernel;
 use namespace Lara;
 
@@ -61,6 +62,8 @@ async function console_testing_tests(): Awaitable<void> {
         await Lara\Testing\ConsoleCommand::run($console, vec['deferred']);
     $pending->assertSuccessful()->assertOutputContains("first\nsecond\n");
     await console_kernel_contract();
+    await console_command_event_output();
+    await console_command_event_statuses();
 }
 
 async function console_kernel_contract(): Awaitable<void> {
@@ -109,5 +112,152 @@ async function console_kernel_contract(): Awaitable<void> {
             $termination->value ===
                 vec[tuple($arguments, 0), tuple($invalid, 2)],
         'A single registry preserves argument parsing, output and deferred order across runs',
+    );
+}
+
+async function console_command_event_output(): Awaitable<void> {
+    $console = new ConsoleApplication();
+    $started = new Ref<?CommandStarting>(null);
+    $finished = new Ref<?CommandFinished>(null);
+    $trace = new Ref<vec<string>>(vec[]);
+    $console->events()->listen(async $event ==> {
+        if ($event is CommandStarting) {
+            $started->value = $event;
+            $trace->value[] = 'starting';
+            await $event->output->line('starting', 1);
+        } else {
+            $finished->value = $event;
+            $trace->value[] = 'finished';
+            await $event->output->line('finished', 1);
+        }
+    });
+    $console->options(
+        'inspect [--count=N] [VALUE]',
+        0,
+        1,
+        dict['count' => Lara\OptionType::VALUE],
+        async $input ==> {
+            $event = $started->value as nonnull;
+            invariant(
+                $event->output === $input->io &&
+                    !$event->output->interactive &&
+                    $event->output->verbosity === 1,
+                'Listeners see the configured output used by the command',
+            );
+            $trace->value[] = 'handler';
+            $input->io->deferred()->push(async () ==> {
+                $trace->value[] = 'deferred';
+                await $input->io->line('deferred', 1);
+            });
+            $count = $input->integer('count', 1, 1, 3);
+            $value = $input->arguments[0] ?? '';
+            await $input->io->line((string)$count.' '.$value, 1);
+        },
+    );
+    $kernel = new Kernel(
+        () ==> $console,
+        async ($_arguments, $_status) ==> {
+            $trace->value[] = 'terminate';
+        },
+    );
+
+    $arguments = vec['-v', 'inspect', '--count=2', '-n', '--', '--literal'];
+    $result =
+        await Lara\Testing\ConsoleCommand::run($kernel, $arguments, 'scripted');
+    $start = $started->value as nonnull;
+    $finish = $finished->value as nonnull;
+    invariant(
+        $result->code === 0 &&
+            $result->output === "starting\n2 --literal\ndeferred\nfinished\n" &&
+            $result->errors === '' &&
+            $start->command === 'inspect' &&
+            $finish->command === 'inspect' &&
+            $start->input === $arguments &&
+            $finish->input === $arguments &&
+            $start->output === $finish->output &&
+            $finish->exitCode === $result->code &&
+            $trace->value ===
+                vec['starting', 'handler', 'deferred', 'finished', 'terminate'],
+        'Artisan events bracket command output and retain the original argument vector',
+    );
+}
+
+async function console_command_event_statuses(): Awaitable<void> {
+    $console = new ConsoleApplication();
+    $events = new Ref<vec<(string, string, int)>>(vec[]);
+    $console->events()->listen(async $event ==> {
+        $events->value[] = $event is CommandStarting
+            ? tuple('start', $event->command, -1)
+            : tuple('finish', $event->command, $event->exitCode);
+    });
+    $console->command('arity ONE', 1, 1, async $_ ==> {
+        invariant_violation('An invalid command must not reach its handler');
+    });
+    $console->options(
+        'option [--known]',
+        0,
+        0,
+        dict['known' => Lara\OptionType::FLAG],
+        async $_ ==> {
+            invariant_violation('Unknown options must not reach the handler');
+        },
+    );
+    $console->command('cancel', 0, 0, async $_ ==> {
+        throw new Lara\ConsolePromptCancelled();
+    });
+    $console->command('failure', 0, 0, async $_ ==> {
+        throw new Lara\CommandFailed('command failed');
+    });
+    $usage = await Lara\Testing\ConsoleCommand::run($console, vec['arity']);
+    $usage->assertExitCode(2)->assertErrorContains('Usage: arity');
+    $option = await Lara\Testing\ConsoleCommand::run(
+        $console,
+        vec['option', '--unknown'],
+    );
+    $option->assertExitCode(2)->assertErrorContains('Unknown option --unknown');
+    $cancel = await Lara\Testing\ConsoleCommand::run($console, vec['cancel']);
+    $cancel->assertExitCode(130);
+    $failure = await Lara\Testing\ConsoleCommand::run($console, vec['failure']);
+    $failure->assertExitCode(1)->assertErrorContains('command failed');
+
+    foreach (vec[0, 17] as $code) {
+        $name = 'exception-'.(string)$code;
+        $exception = new \DomainException('unexpected failure', $code);
+        $console->command($name, 0, 0, async $_ ==> {
+            throw $exception;
+        });
+        try {
+            await Lara\Testing\ConsoleCommand::run($console, vec[$name]);
+            invariant_violation('Unexpected exceptions must propagate');
+        } catch (\DomainException $failure) {
+            invariant(
+                $failure === $exception,
+                'Command completion preserves the thrown exception',
+            );
+        }
+    }
+
+    $help =
+        await Lara\Testing\ConsoleCommand::run($console, vec['help', 'arity']);
+    $help->assertSuccessful()->assertOutputContains('Usage: arity');
+    $unknown = await Lara\Testing\ConsoleCommand::run($console, vec['missing']);
+    $unknown->assertExitCode(2);
+    invariant(
+        $events->value ===
+            vec[
+                tuple('start', 'arity', -1),
+                tuple('finish', 'arity', 2),
+                tuple('start', 'option', -1),
+                tuple('finish', 'option', 2),
+                tuple('start', 'cancel', -1),
+                tuple('finish', 'cancel', 130),
+                tuple('start', 'failure', -1),
+                tuple('finish', 'failure', 1),
+                tuple('start', 'exception-0', -1),
+                tuple('finish', 'exception-0', 1),
+                tuple('start', 'exception-17', -1),
+                tuple('finish', 'exception-17', 17),
+            ],
+        'Every registered command reports its final status through one event pair',
     );
 }
