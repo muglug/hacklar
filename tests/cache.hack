@@ -205,7 +205,8 @@ async function throttle_middleware_contract(
       ]),
       vec[$throttle->using('outer')],
     );
-  });
+  })
+    ->create();
 
   $integer = new Request('GET', '/int-limit');
   $integer->remoteAddress = '203.0.113.10';

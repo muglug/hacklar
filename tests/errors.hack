@@ -15,20 +15,19 @@ async function error_tests(): Awaitable<void> {
       ? new \Illuminate\Http\Response(409, 'Conflict')
       : null,
   );
-  $app = \Illuminate\Foundation\Application::configure($errors)->withRouting((
-    $router,
-    $_services,
-  ) ==> {
-    $router->get('/fail', async $_ ==> {
-      throw new \DomainException('private debug detail');
-    });
-    $router->get('/custom', async $_ ==> {
-      throw new \DomainException('custom');
-    });
-    $router->get('/limit', async $_ ==> {
-      throw new Lara\HttpError(429, '<limited>', dict['Retry-After' => '30']);
-    });
-  });
+  $app = \Illuminate\Foundation\Application::configure(null, $errors)
+    ->withRouting(($router, $_services) ==> {
+      $router->get('/fail', async $_ ==> {
+        throw new \DomainException('private debug detail');
+      });
+      $router->get('/custom', async $_ ==> {
+        throw new \DomainException('custom');
+      });
+      $router->get('/limit', async $_ ==> {
+        throw new Lara\HttpError(429, '<limited>', dict['Retry-After' => '30']);
+      });
+    })
+    ->create();
   $failed = await $app->handle(new \Illuminate\Http\Request('GET', '/fail'));
   invariant(
     $failed->status === 500 && !Str\contains($failed->body, 'private'),

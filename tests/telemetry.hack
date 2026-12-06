@@ -43,7 +43,8 @@ async function telemetry_tests(): Awaitable<void> {
             $span->finish(dict[], false);
           }
         });
-      });
+      })
+      ->create();
     $trace = '0123456789abcdef0123456789abcdef';
     $parent = 'abcdef0123456789';
     $headers = dict[

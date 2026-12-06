@@ -153,5 +153,6 @@ function inertia_testing_application(
       async $_ ==>
         \Illuminate\Http\Response::json(dict['component' => 'Reports/Index']),
     );
-  });
+  })
+    ->create();
 }

@@ -15,17 +15,18 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `5d12fc4`: model instances apply assignment guarding and automatic timestamps. Generated direct relationships return typed relation objects. Explicit access to the related builder uses `getQuery()`.
 - `c5a897c`: encryption uses the canonical payload and authentication helpers plus `CookieValuePrefix`. Environment configuration and encrypted-column rotation live in the extension package. The cache limiter supports named callbacks, stacked fallback keys, and the core `Limit`, `GlobalLimit` and `Unlimited` descriptors.
 - `e4d5113`: buffered HTTP calls return `Illuminate\Http\Client\Response`, and retry exceptions retain that response. The typed routing middleware supports named, stacked and response-dependent throttles, with application-rendered rate-limit responses.
-- Buffered responses preserve cURL transfer metadata and expose Laravel’s exception-body summaries and truncation settings. The streaming extension retains its typed handle interface.
+- `04d4d5f`: buffered responses preserve cURL transfer metadata and expose Laravel’s exception-body summaries and truncation settings. The streaming extension retains its typed handle interface.
+- `Application::configure()->create()` builds the application through the canonical `ApplicationBuilder`. Session data methods cover nested and bulk writes, subsets, presence, counters and old input.
 
-All seven CI jobs passed through the buffered response and throttling checkpoint. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through the HTTP response metadata and exception summary checkpoint. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 97 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 209 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **8,520 unresolved structural findings**. The relation mappings expose inherited and forwarded APIs, which contribute repeated findings across related classes. Each finding still needs review.
+- `laravel-parity.json` maps 98 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 210 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **8,547 unresolved structural findings**. The relation mappings expose inherited and forwarded APIs, which contribute repeated findings across related classes. Each finding still needs review.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -47,7 +48,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 1. Implement observer and dispatcher registration, scopes, soft deletes, remaining casts and accessors, and quiet and bulk timestamp behavior. Port model relation state, eager loading, exact one-of-many constraints and the remaining relation objects. Port paginator objects and Laravel’s full model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and response collection helpers. Encryption still needs canonical provider bootstrapping and the complete encrypted-cookie middleware surface. Rate limiting still needs its Redis middleware, route middleware string configuration and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
-3. Port `ApplicationBuilder`, kernel/provider bootstrapping, the remaining container API, actual `Route` objects, route grouping/resource APIs, validation/FormRequest and guard/provider contracts.
+3. Port kernel and provider bootstrapping, route-file discovery, the middleware configuration DSL, the remaining container API, actual `Route` objects, route grouping and resource APIs, validation and FormRequest, and guard and provider contracts.
 4. Separate queue transport, worker and bus responsibilities from custom workflows. `QueueManager` still exposes workflow registration methods, and the transport/worker APIs remain custom.
 5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.
 

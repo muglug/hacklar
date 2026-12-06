@@ -6,6 +6,7 @@ use namespace Illuminate\{
   Container,
   Database,
   Events,
+  Foundation,
   Http,
   Routing,
   Validation,
@@ -15,8 +16,75 @@ final class ParityService {
   public function __construct(public string $value) {}
 }
 
+async function application_builder_parity(): Awaitable<void> {
+  $steps = new \HH\Lib\Ref<vec<string>>(vec[]);
+  $builder = Foundation\Application::configure('/srv/larahack/');
+  $builder->withServices($services ==> {
+    $steps->value[] = 'services';
+    $services->instance<ParityService>(new ParityService('configured'));
+  })
+    ->withRouting(($routes, $services) ==> {
+      $steps->value[] = 'routes';
+      invariant(
+        $services->get<ParityService>()->value === 'configured',
+        'Services are available during routing configuration',
+      );
+      $routes->get(
+        '/configured',
+        async $_ ==>
+          new Http\Response(200, $services->get<ParityService>()->value),
+      );
+    })
+    ->withMiddleware(async ($request, $next) ==> {
+      $steps->value[] = 'first';
+      return await $next($request);
+    })
+    ->withMiddleware(async ($request, $next) ==> {
+      $steps->value[] = 'second';
+      return await $next($request);
+    });
+  $app = $builder->create();
+  invariant(
+    $app->basePath() === '/srv/larahack' &&
+      $app->basePath('/routes/web.hack') === '/srv/larahack/routes/web.hack' &&
+      \spl_object_hash($app) === \spl_object_hash($builder->create()),
+    'The builder returns its original application with the configured base path',
+  );
+  $app->withServices(
+    $services ==>
+      $services->instance<ParityService>(new ParityService('rebound')),
+  );
+  $reply = await $app->handle(new Http\Request('GET', '/configured'));
+  invariant(
+    $reply->body === 'rebound' &&
+      $steps->value === vec['services', 'routes', 'first', 'second'],
+    'Create preserves middleware order and the live container without replaying configuration',
+  );
+  $environment = \HH\global_get('_ENV');
+  $server = \HH\global_get('_SERVER');
+  try {
+    \HH\global_set('_ENV', dict['APP_BASE_PATH' => '/srv/default-app']);
+    \HH\global_set('_SERVER', dict['APP_BASE_PATH' => '/srv/server-app']);
+    invariant(
+      Foundation\Application::configure()->create()->basePath() ===
+        '/srv/default-app',
+      'The environment takes precedence when inferring the base path',
+    );
+    \HH\global_set('_ENV', dict[]);
+    invariant(
+      Foundation\Application::configure()->create()->basePath() ===
+        '/srv/server-app',
+      'Server parameters supply the base path when the environment omits it',
+    );
+  } finally {
+    \HH\global_set('_ENV', $environment);
+    \HH\global_set('_SERVER', $server);
+  }
+}
+
 <<__EntryPoint>>
 async function laravel_parity_tests(): Awaitable<void> {
+  await application_builder_parity();
   $container = new Container\Container();
   $container->singleton<ParityService>($_ ==> new ParityService('first'));
   invariant(

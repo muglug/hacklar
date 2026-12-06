@@ -1,7 +1,9 @@
 namespace Illuminate\Session;
 
-use namespace HH\Lib\{C, Regex, SecureRandom, Str, Vec};
+use namespace HH\Lib\{C, Dict, Regex, SecureRandom, Str, Vec};
 case type SessionKeys = string | vec<string>;
+case type SessionEntries = string | \Lara\SessionValues;
+case type SessionInput = vec<mixed> | dict<arraykey, mixed>;
 
 final class Store {
   const string COOKIE = '__Host-lara-data';
@@ -80,14 +82,61 @@ final class Store {
     $this->put('_flash.old', $old);
   }
 
+  public function all(): \Lara\SessionValues {
+    return $this->attributes;
+  }
+
+  public function only(vec<string> $keys): \Lara\SessionValues {
+    $selected = keyset($keys);
+    return
+      Dict\filter_keys($this->attributes, $key ==> C\contains($selected, $key));
+  }
+
+  public function except(vec<string> $keys): \Lara\SessionValues {
+    return self::withoutKeys($this->attributes, $keys);
+  }
+
+  private static function keys(
+    SessionKeys $key,
+    vec<string> $more,
+  ): vec<string> {
+    return $key is string ? Vec\concat(vec[$key], $more) : $key;
+  }
+
+  public function exists(SessionKeys $key, string ...$more): bool {
+    $missing = new \stdClass();
+    return C\every(
+      self::keys($key, $more),
+      $item ==> $this->get($item, $missing) !== $missing,
+    );
+  }
+
+  public function missing(SessionKeys $key): bool {
+    return !$this->exists($key);
+  }
+
+  public function has(SessionKeys $key, string ...$more): bool {
+    return
+      C\every(self::keys($key, $more), $item ==> $this->get($item) is nonnull);
+  }
+
+  public function hasAny(SessionKeys $key, string ...$more): bool {
+    return
+      C\any(self::keys($key, $more), $item ==> $this->get($item) is nonnull);
+  }
+
   public function get(string $key, mixed $default = null): mixed {
     return self::read($this->attributes, $key, $default);
   }
+
   private static function read(
     mixed $values,
-    string $key,
+    ?string $key,
     mixed $default,
   ): mixed {
+    if (!($values is dict<_, _> || $values is vec<_>))
+      return self::defaultValue($default);
+    if ($key is null) return $values;
     if ($values is dict<_, _> && C\contains_key($values, $key))
       return $values[$key];
     $node = $values;
@@ -101,49 +150,161 @@ final class Store {
       ) {
         $node = $node[(int)$part];
       } else {
-        if (!($default is \Closure)) return $default;
-        /* HH_FIXME[4009] A runtime Closure is callable; Hack cannot recover its erased signature. */
-        return $default();
+        return self::defaultValue($default);
       }
     }
     return $node;
   }
-  public function put(string $key, mixed $value): void {
-    $parts = Str\split($key, '.', 2);
-    $tail = $parts[1] ?? null;
-    $this->attributes[$parts[0]] = $tail is null
-      ? $value
-      : self::write($this->attributes[$parts[0]] ?? null, $tail, $value);
+
+  private static function defaultValue(mixed $default): mixed {
+    if (!($default is \Closure)) return $default;
+    /* HH_FIXME[4009] A runtime Closure is callable; Hack cannot recover its erased signature. */
+    return $default();
   }
+
+  public function getOldInput(
+    ?string $key = null,
+    mixed $default = null,
+  ): mixed {
+    return self::read($this->get('_old_input', dict[]), $key, $default);
+  }
+
+  public function hasOldInput(?string $key = null): bool {
+    $value = $this->getOldInput($key);
+    if ($key is nonnull) return $value is nonnull;
+    return ($value is dict<_, _> || $value is vec<_>) && !C\is_empty($value);
+  }
+
+  public function replace(\Lara\SessionValues $attributes): void {
+    $this->put($attributes);
+  }
+
+  public function put(SessionEntries $key, mixed $value = null): void {
+    foreach ($key is string ? dict[$key => $value] : $key as $name => $item) {
+      $parts = Str\split($name, '.', 2);
+      $tail = $parts[1] ?? null;
+      $this->attributes[$parts[0]] = $tail is null
+        ? $item
+        : self::write($this->attributes[$parts[0]] ?? null, $tail, $item);
+    }
+  }
+
   private static function write(
     mixed $values,
     string $key,
     mixed $value,
-  ): dict<arraykey, mixed> {
+  ): SessionInput {
     $result =
       $values is dict<_, _> || $values is vec<_> ? dict($values) : dict[];
     $parts = Str\split($key, '.', 2);
-    $head = (string)(int)$parts[0] === $parts[0] ? (int)$parts[0] : $parts[0];
+    $part = $parts[0];
+    $index = (int)$part;
+    $head = (string)$index === $part && !C\contains_key($result, $part)
+      ? $index
+      : $part;
     $tail = $parts[1] ?? null;
-    $result[$head] = $tail is null
+    $item = $tail is null
       ? $value
       : self::write($result[$head] ?? null, $tail, $value);
+    if ($values is vec<_> && $head is int && $head >= 0) {
+      $size = C\count($values);
+      if ($head === $size) {
+        $values[] = $item;
+        return $values;
+      }
+      if ($head < $size) {
+        $values[$head] = $item;
+        return $values;
+      }
+    }
+    $result[$head] = $item;
     return $result;
   }
+
+  public function remember(string $key, (function(): mixed) $callback): mixed {
+    $value = $this->get($key);
+    if ($value is nonnull) return $value;
+    $value = $callback();
+    $this->put($key, $value);
+    return $value;
+  }
+
+  public function push(string $key, mixed $value): void {
+    $items = $this->get($key, vec[]);
+    if ($items is null || $items === false) $items = vec[];
+    if (!($items is vec<_> || $items is dict<_, _>)) {
+      throw
+        new \TypeError('A session value must be an array to append an item');
+    }
+    if ($items is vec<_>) {
+      $items[] = $value;
+    } else {
+      \array_push(inout $items, $value);
+    }
+    $this->put($key, $items);
+  }
+
+  public function increment(string $key, int $amount = 1): num {
+    return $this->addToValue($key, $amount);
+  }
+
+  public function decrement(string $key, int $amount = 1): num {
+    $offset = $amount === \PHP_INT_MIN ? -(float)$amount : -$amount;
+    return $this->addToValue($key, $offset);
+  }
+
+  private function addToValue(string $key, num $amount): num {
+    $current = $this->get($key, 0);
+    $original = self::numericValue($current);
+    $result = $original + $amount;
+    if (
+      $original is int &&
+      $amount is int &&
+      (
+        ($amount > 0 && $result < $original) ||
+        ($amount < 0 && $result > $original)
+      )
+    ) {
+      // Hack wraps integer overflow while PHP promotes the result to a float.
+      $result = (float)$original + (float)$amount;
+    }
+    $this->put($key, $result);
+    return $result;
+  }
+
+  private static function numericValue(mixed $value): num {
+    if ($value is num) return $value;
+    if ($value is bool || $value is null) return (int)$value;
+    if ($value is string) {
+      $number = \HH\str_to_numeric($value);
+      if ($number is nonnull) return $number;
+    }
+    throw
+      new \TypeError('A session value must be numeric to change its amount');
+  }
+
   public function forget(SessionKeys $keys): void {
+    $this->attributes = self::withoutKeys($this->attributes, $keys);
+  }
+
+  private static function withoutKeys(
+    \Lara\SessionValues $attributes,
+    SessionKeys $keys,
+  ): \Lara\SessionValues {
     foreach ($keys is string ? vec[$keys] : $keys as $key) {
-      if (C\contains_key($this->attributes, $key)) {
-        unset($this->attributes[$key]);
+      if (C\contains_key($attributes, $key)) {
+        unset($attributes[$key]);
         continue;
       }
       $parts = Str\split($key, '.', 2);
       $head = $parts[0];
       $tail = $parts[1] ?? null;
-      if ($tail is nonnull && C\contains_key($this->attributes, $head))
-        $this->attributes[$head] =
-          self::removeNestedKey($this->attributes[$head], $tail);
+      if ($tail is nonnull && C\contains_key($attributes, $head))
+        $attributes[$head] = self::removeNestedKey($attributes[$head], $tail);
     }
+    return $attributes;
   }
+
   private static function removeNestedKey(mixed $node, string $key): mixed {
     if (!($node is dict<_, _> || $node is vec<_>)) return $node;
     $parts = Str\split($key, '.', 2);
@@ -173,6 +334,14 @@ final class Store {
     $this->forget($key);
     return $value;
   }
+  public function remove(string $key): mixed {
+    return $this->pull($key);
+  }
+
+  public function flashInput(SessionInput $value): void {
+    $this->flash('_old_input', $value);
+  }
+
   public function flash(string $key, mixed $value = true): void {
     $this->put($key, $value);
     $new = $this->flashKeys('_flash.new');

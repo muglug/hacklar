@@ -120,7 +120,7 @@ async function package_tests(): Awaitable<void> {
     'services' => (\Illuminate\Container\Container $services) ==>
       $services->singleton<LabelService>($_ ==> new LabelService('resolved')),
   ));
-  $app = \Illuminate\Foundation\Application::configure();
+  $app = \Illuminate\Foundation\Application::configure()->create();
   $packages->web($app);
   $asset = await $app->handle(
     new \Illuminate\Http\Request('HEAD', '/vendor/vendor/route/theme/app.css'),

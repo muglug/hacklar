@@ -394,6 +394,10 @@
     "Illuminate\\Http\\Exceptions\\ThrottleRequestsException": {
       "hack": "src/Illuminate/Http/Exceptions/ThrottleRequestsException.hack",
       "php": "src/Illuminate/Http/Exceptions/ThrottleRequestsException.php"
+    },
+    "Illuminate\\Foundation\\Configuration\\ApplicationBuilder": {
+      "hack": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.hack",
+      "php": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php"
     }
   },
   "php_dependency_paths": {
@@ -413,6 +417,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "63c64971fcf5e452df0995ce7bcb4348e22616dd0168a645d9d961de4054f7dd",
+  "upstream_snapshot_sha256": "351e12e0494caf666bdb803d8e602afd8e321d82a1b574bfd281aeea842af4f3",
   "baseline": "laravel-parity-baseline.json"
 }

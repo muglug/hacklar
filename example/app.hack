@@ -375,13 +375,13 @@ function application(
   $logger = logger();
   $packages = packages();
   $debug = \Illuminate\Support\Env::flag('APP_DEBUG', false);
-  $app = \Illuminate\Foundation\Application::configure(
-    new \Illuminate\Foundation\Exceptions\Handler($debug, $logger),
-  );
-  inertiaErrors(frontendInertia(), $app->errors, $debug);
+  $errors = new \Illuminate\Foundation\Exceptions\Handler($debug, $logger);
+  $builder =
+    \Illuminate\Foundation\Application::configure(\dirname(__DIR__), $errors);
+  inertiaErrors(frontendInertia(), $errors, $debug);
   $endpoint = setting('OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', '');
   if ($endpoint !== '' || \Illuminate\Support\Env::flag('LOG_REQUESTS', false))
-    $app = $app->withTelemetry(new Lara\Telemetry(
+    $builder->withTelemetry(new Lara\Telemetry(
       $logger,
       new Lara\CurlClient(),
       $endpoint,
@@ -393,7 +393,7 @@ function application(
     $proxies = new \Illuminate\Http\Middleware\TrustProxies(
       \HH\Lib\Str\split($trusted, ','),
     );
-    $app->withMiddleware(($r, $next) ==> $proxies->handle($r, $next));
+    $builder->withMiddleware(($r, $next) ==> $proxies->handle($r, $next));
   }
   if (\Illuminate\Support\Env::flag('ENCRYPT_COOKIES', false)) {
     $except = setting('COOKIE_ENCRYPT_EXCEPT', '');
@@ -405,13 +405,13 @@ function application(
         \HH\Lib\Str\split($except, ','),
         $name ==> \HH\Lib\Str\trim($name),
       ));
-    $app->withMiddleware(($r, $next) ==> $cookies->handle($r, $next));
+    $builder->withMiddleware(($r, $next) ==> $cookies->handle($r, $next));
   }
   $rememberLogin = new Lara\RememberLogin($db);
-  $app->withMiddleware(($r, $next) ==> $rememberLogin->handle($r, $next));
+  $builder->withMiddleware(($r, $next) ==> $rememberLogin->handle($r, $next));
   $origins = setting('CORS_ORIGINS', '');
   if ($origins !== '') {
-    $app->withCors(new \Illuminate\Http\Middleware\HandleCors(
+    $builder->withCors(new \Illuminate\Http\Middleware\HandleCors(
       keyset(\HH\Lib\Vec\map(
         \HH\Lib\Str\split($origins, ','),
         $value ==> \HH\Lib\Str\trim($value),
@@ -434,7 +434,7 @@ function application(
     \Illuminate\Support\Env::integer('SESSION_TTL', 7200),
   );
 
-  $app->withServices($services ==> {
+  $builder->withServices($services ==> {
     $services->singleton<Lara\Clock>(
       $_ ==> new Lara\Clock(setting('APP_TIMEZONE', 'UTC')),
     );
@@ -618,6 +618,7 @@ function application(
       $response->headers['X-Content-Type-Options'] = 'nosniff';
       return $response;
     });
+  $app = $builder->create();
   $packages->web($app);
   return $app;
 }

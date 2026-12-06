@@ -39,7 +39,8 @@ async function fake_workflow_http_and_transactions(
           ->startWorkflow('fake.notice', $payload, null);
         return new \Illuminate\Http\Response(202, $id);
       });
-    });
+    })
+    ->create();
   $fake = new Lara\Testing\FakeWorkflows(
     $app->service<Lara\JobQueue>(),
     keyset['fake.notice', 'live.notice'],

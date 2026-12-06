@@ -1,0 +1,42 @@
+namespace Illuminate\Foundation\Configuration;
+
+use type \Illuminate\Container\Container;
+use type \Illuminate\Foundation\Application;
+use type \Illuminate\Http\Middleware\HandleCors;
+use type \Illuminate\Routing\Router;
+use type \Lara\{Middleware, Telemetry};
+
+final class ApplicationBuilder {
+  public function __construct(private Application $app) {}
+
+  public function withServices((function(Container): void) $register): this {
+    $this->app->withServices($register);
+    return $this;
+  }
+
+  public function withRouting(
+    (function(Router, Container): void) $using,
+  ): this {
+    $this->app->withRouting($using);
+    return $this;
+  }
+
+  public function withMiddleware(Middleware $middleware): this {
+    $this->app->withMiddleware($middleware);
+    return $this;
+  }
+
+  public function withCors(HandleCors $cors): this {
+    $this->app->withCors($cors);
+    return $this;
+  }
+
+  public function withTelemetry(Telemetry $telemetry): this {
+    $this->app->withTelemetry($telemetry);
+    return $this;
+  }
+
+  public function create(): Application {
+    return $this->app;
+  }
+}

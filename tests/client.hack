@@ -414,7 +414,8 @@ async function feature_client_tests(): Awaitable<void> {
         $router->url('items', dict[]) === '/items',
         'Optional URL segment',
       );
-    });
+    })
+      ->create();
     $optional =
       await $routing->handle(new \Illuminate\Http\Request('PATCH', '/items'));
     $bad = await $routing->handle(
@@ -527,7 +528,8 @@ async function feature_client_tests(): Awaitable<void> {
         keyset['X-Test'],
         true,
       ),
-    );
+    )
+      ->create();
     $headers = dict[
       'origin' => 'https://app.example',
       'access-control-request-method' => 'GET',
@@ -902,7 +904,8 @@ async function catch_all_route_test(): Awaitable<void> {
       $rejected = true;
     }
     invariant($rejected, 'A catch-all route must be terminal');
-  });
+  })
+    ->create();
   $path = '/build/chunks/part%20one/view%25.js';
   $nested = await $app->handle(new \Illuminate\Http\Request('GET', $path));
   $single =

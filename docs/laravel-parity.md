@@ -2,7 +2,7 @@
 
 The PHP framework is the behavioral and naming reference. The approved material differences are SQL drivers (native async MySQL, PDO SQLite, no PostgreSQL), XHP views, and typed getters and setters in place of PHP Eloquent's dynamic property access, retaining instance persistence. Components without an upstream counterpart belong in `packages/larahack-extensions`.
 
-The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 97 current declarations with their PHP source paths. The source-backed snapshot in `laravel-parity-upstream.json` contains 209 PHP declarations, including the required parents, interfaces and traits. It records verified Git blob hashes, signatures, documented contracts, trait aliases and source locations. The manifest pins its checksum.
+The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 98 current declarations with their PHP source paths. The source-backed snapshot in `laravel-parity-upstream.json` contains 210 PHP declarations, including the required parents, interfaces and traits. It records verified Git blob hashes, signatures, documented contracts, trait aliases and source locations. The manifest pins its checksum.
 
 `bin/laravel-parity --report` compares effective APIs rather than direct method-name lists. It reports missing and unexpected methods, visibility/staticness, required and total parameter counts, parameter names/defaults/types, variadic/reference behavior, return contracts and extension dependencies. Inherited and trait methods retain their declaring source. Explicit forwarding edges cover Eloquent's model/query forwarding; documented macro methods are included. Unresolved external dependencies remain visible. Static comparison still requires behavioral tests and review of dynamic dispatch, type adapters and callback semantics.
 
@@ -32,6 +32,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - Query builders mutate in place; existing independent branches use explicit clones. Unfiltered model writes are allowed. Common query method names now use `where`, `whereBetween`, `whereLike` and `lockForUpdate`.
 - Cache values accept general values; nonpositive TTLs delete values; missing database counters return false. Cache reads support defaults, writes and deletion return success, and pull uses get followed by forget.
 - Sessions age flash keys on save, use last-writer-wins snapshots, retain the previous session on default regeneration, and support explicit destruction. Dotted keys traverse nested arrays, including sparse numeric keys. Flash, now, keep, and reflash use the session attribute values and track their age in `_flash`. Existing session envelopes are restored into that representation.
+- Session data APIs support bulk dotted writes, subsets, presence checks, counters and flashed old input. The typed session store preserves vec and dict values through persistent round trips.
 - Bcrypt uses the upstream hashing contract and abstract hasher, with constructor and per-call options, optional byte limits, algorithm verification, metadata, configuration verification and fluent rounds. Account configuration lives in the extension package.
 - Generated writable models hold private attributes and their connection, with typed getters/setters, instance persistence, dirty tracking, lifecycle stages, primary-key changes, encrypted values and primary-backed refresh. `find` and `create` return model instances. The legacy transactional record service lives in the extension package. Ordinary query reads, pagination entries, typed relationships and queued-model restoration return attached models.
 - Generated model instances apply mass-assignment policies and automatic timestamps. Direct relationships expose `BelongsTo`, `HasOne`, and `HasMany` objects with a typed related query. The audit includes their upstream inheritance and forwarding surfaces.
@@ -40,6 +41,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - Encryption exposes the canonical contracts, key management, payload validation and cookie prefixes. Serialized arrays use HHVM's PHP-compatible wire format. Existing string storage uses the string methods. Environment configuration and encrypted-column rotation live in the extension package.
 - The core rate limiter exposes Laravel counters, timers, callback gating and named limit descriptors. Named callbacks resolve distinct fallback keys for stacked limits. The custom quota and token-bucket interface is `Lara\RateLimiter` in the extension package. Missing queued models fail by default. Single-server schedule claims require opt-in.
 - The typed routing middleware uses named or integer throttle settings, handles stacked and response-dependent limits, and returns rate-limit headers through the application exception handler.
+- `Application::configure()->create()` uses the canonical application builder with a base path and typed registration callbacks.
 
 ## Model attributes and Hack capabilities
 
@@ -61,7 +63,7 @@ This is an initial migration, not a completed PHP-compatible framework.
 
 - Public methods and signatures still differ in mapped classes. The audit reports these for review; moving or renaming a class does not certify its implementation.
 - Observer registration, scopes, soft deletes, quiet and bulk timestamp APIs, and remaining casts are open. Relation state, automatic eager loading, exact one-of-many constraints and remaining relation objects still need work, along with paginator objects and Laravel’s full queued model identifier and relation restoration.
-- Application bootstrapping, routing helpers, validation rule factories, and parts of the session/authentication APIs still use custom interfaces. These need the corresponding Laravel builders, route objects, validation API and middleware contracts.
+- Kernel and provider bootstrapping, routing helpers, validation rule factories, and parts of the session and authentication APIs still use custom interfaces. These need the remaining Laravel builders, route objects, validation API and middleware contracts.
 - Queue transport, worker, bus and workflow responsibilities still need to be separated. The extension package currently contains the combined legacy job implementation.
 - Framework code still imports extension types and runtime bridges. Physical package separation is complete; dependency separation is not. The audit lists those imports explicitly.
 - HTTP retries and deadlines, hashing drivers, session handler integration, and remaining service APIs need further source-level and runtime parity checks.

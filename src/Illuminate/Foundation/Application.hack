@@ -1,26 +1,55 @@
 namespace Illuminate\Foundation;
 
-use namespace HH\Lib\C;
+use namespace HH\Lib\{C, Str};
+use type Illuminate\Foundation\Configuration\ApplicationBuilder;
+
 final class Application {
   public \Illuminate\Foundation\Exceptions\Handler $errors;
+  private string $basePath;
   private \Illuminate\Container\Container $services;
   private \Illuminate\Routing\Router $routes;
   private ?\Lara\Telemetry $telemetry = null;
   private ?\Illuminate\Http\Middleware\HandleCors $cors = null;
   private vec<\Lara\Middleware> $middleware = vec[];
-  private function __construct(
-    ?\Illuminate\Foundation\Exceptions\Handler $errors,
+  public function __construct(
+    ?string $basePath = null,
+    ?\Illuminate\Foundation\Exceptions\Handler $errors = null,
   ) {
+    $this->basePath = Str\trim_right($basePath ?? self::inferBasePath(), '\\/');
     $this->errors = $errors ?? new \Illuminate\Foundation\Exceptions\Handler();
     $this->routes = new \Illuminate\Routing\Router();
     $this->services = new \Illuminate\Container\Container();
   }
   public static function configure(
+    ?string $basePath = null,
     ?\Illuminate\Foundation\Exceptions\Handler $errors = null,
-  ): \Illuminate\Foundation\Application {
-    return new \Illuminate\Foundation\Application($errors);
+  ): ApplicationBuilder {
+    return new ApplicationBuilder(new self($basePath, $errors));
   }
 
+  public static function inferBasePath(): string {
+    foreach (vec['_ENV', '_SERVER'] as $name) {
+      $global = \HH\global_get($name);
+      if ($global is dict<_, _>) {
+        $configured = $global['APP_BASE_PATH'] ?? null;
+        if ($configured is string) return $configured;
+      }
+    }
+    $configured = \getenv('APP_BASE_PATH');
+    if ($configured is string) return $configured;
+    $current = \getcwd();
+    return
+      $current is string ? $current : \dirname(\dirname(\dirname(__DIR__)));
+  }
+
+  public function basePath(string $path = ''): string {
+    if ($path === '') return $this->basePath;
+    return $this->basePath.
+      \DIRECTORY_SEPARATOR.
+      Str\trim_left($path, \DIRECTORY_SEPARATOR);
+  }
+
+  /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
   public function withServices(
     (function(\Illuminate\Container\Container): void) $register,
   ): this {
@@ -32,6 +61,7 @@ final class Application {
     return $this->services->get<T>();
   }
 
+  /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
   public function withRouting(
     (function(
       \Illuminate\Routing\Router,
@@ -53,16 +83,19 @@ final class Application {
       ->route($this->routes, $name, $parameters, $query, $expires);
   }
 
+  /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
   public function withMiddleware(\Lara\Middleware $middleware): this {
     $this->middleware[] = $middleware;
     return $this;
   }
 
+  /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
   public function withCors(\Illuminate\Http\Middleware\HandleCors $cors): this {
     $this->cors = $cors;
     return $this;
   }
 
+  /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
   public function withTelemetry(\Lara\Telemetry $telemetry): this {
     $this->telemetry = $telemetry;
     return $this;

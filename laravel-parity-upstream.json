@@ -539,6 +539,10 @@
       "git_blob": "0039f295d2f58e4c7d3310583013f68477f82b58",
       "sha256": "4c683e86c637701502ac7dbcbc0b1d8e692e522cf9bb1509518a793666da0f70"
     },
+    "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php": {
+      "git_blob": "bb64fb8bb6d7d5d5339b7b721a109f05e274c041",
+      "sha256": "d520db0a5aff88251de7ecb9595f7174e5cd3fc5de227f1df500ece2bb75c78c"
+    },
     "src/Illuminate/Foundation/Exceptions/Handler.php": {
       "git_blob": "48d144815063132ce24010f2728066f26f16fbf7",
       "sha256": "9165937843bdeaee31e4b057c9c915572981b597d38e8572bf1cf11a6ab243e3"
@@ -70913,6 +70917,590 @@
           "return_type": "",
           "doc_return": "string",
           "signature": "function getNamespace()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Configuration\\ApplicationBuilder": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+      "line": 23,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 49,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "Illuminate\\Foundation\\Application",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(protected Application $app)"
+        },
+        "withKernels": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 58,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withKernels()"
+        },
+        "withProviders": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 80,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "providers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "withBootstrapProviders",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withProviders(array $providers = [], bool $withBootstrapProviders = true)"
+        },
+        "withEvents": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 98,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "discover",
+              "type": "iterable|bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable<int, string>|bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withEvents(iterable|bool $discover = true)"
+        },
+        "withBroadcasting": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 126,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "channels",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withBroadcasting(string $channels, array $attributes = [])"
+        },
+        "withRouting": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 153,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "using",
+              "type": "?Closure",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|null"
+            },
+            {
+              "name": "web",
+              "type": "array|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|null"
+            },
+            {
+              "name": "api",
+              "type": "array|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|null"
+            },
+            {
+              "name": "commands",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "channels",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "pages",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "health",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "apiPrefix",
+              "type": "string",
+              "optional": true,
+              "default": "'api'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "then",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withRouting(?Closure $using = null,\n        array|string|null $web = null,\n        array|string|null $api = null,\n        ?string $commands = null,\n        ?string $channels = null,\n        ?string $pages = null,\n        ?string $health = null,\n        string $apiPrefix = 'api',\n        ?callable $then = null)"
+        },
+        "buildRoutingCallback": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 201,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "web",
+              "type": "array|string|null",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|null"
+            },
+            {
+              "name": "api",
+              "type": "array|string|null",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|null"
+            },
+            {
+              "name": "pages",
+              "type": "?string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "health",
+              "type": "?string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "apiPrefix",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "then",
+              "type": "?callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 6,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Closure",
+          "signature": "function buildRoutingCallback(array|string|null $web,\n        array|string|null $api,\n        ?string $pages,\n        ?string $health,\n        string $apiPrefix,\n        ?callable $then)"
+        },
+        "withMiddleware": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 259,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withMiddleware(?callable $callback = null)"
+        },
+        "withCommands": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 306,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "commands",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withCommands(array $commands = [])"
+        },
+        "withCommandRouting": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 332,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "paths",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withCommandRouting(array $paths)"
+        },
+        "withSchedule": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 347,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withSchedule(callable $callback)"
+        },
+        "withExceptions": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 378,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "using",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(\\Illuminate\\Foundation\\Configuration\\Exceptions): mixed)|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withExceptions(?callable $using = null)"
+        },
+        "withBindings": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 401,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "bindings",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withBindings(array $bindings)"
+        },
+        "withSingletons": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 416,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "singletons",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withSingletons(array $singletons)"
+        },
+        "withScopedSingletons": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 435,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "scopedSingletons",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withScopedSingletons(array $scopedSingletons)"
+        },
+        "prefersJsonResponses": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 454,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "prefer",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function prefersJsonResponses(bool $prefer = true)"
+        },
+        "registered": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 473,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function registered(callable $callback)"
+        },
+        "booting": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 486,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function booting(callable $callback)"
+        },
+        "booted": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 499,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function booted(callable $callback)"
+        },
+        "create": {
+          "origin": "Illuminate\\Foundation\\Configuration\\ApplicationBuilder",
+          "path": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php",
+          "line": 511,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Foundation\\Application",
+          "signature": "function create()"
         }
       }
     },
