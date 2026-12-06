@@ -255,6 +255,14 @@
       "hack": "src/Illuminate/Queue/QueueManager.hack",
       "php": "src/Illuminate/Queue/QueueManager.php"
     },
+    "Illuminate\\Queue\\Worker": {
+      "hack": "src/Illuminate/Queue/Worker.hack",
+      "php": "src/Illuminate/Queue/Worker.php"
+    },
+    "Illuminate\\Queue\\WorkerOptions": {
+      "hack": "src/Illuminate/Queue/WorkerOptions.hack",
+      "php": "src/Illuminate/Queue/WorkerOptions.php"
+    },
     "Illuminate\\Broadcasting\\Broadcasters\\PusherBroadcaster": {
       "hack": "src/Illuminate/Broadcasting/Broadcasters/PusherBroadcaster.hack",
       "php": "src/Illuminate/Broadcasting/Broadcasters/PusherBroadcaster.php"
@@ -554,6 +562,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "5b5e29191c036cf2526cbcd3f394c49de4c41f0a1b603afa106f2b1b657dca00",
+  "upstream_snapshot_sha256": "ac95775527957f2eacdd3af1b2b07b1cab529a24fbe7cce4ae85a87eeb9a30cc",
   "baseline": "laravel-parity-baseline.json"
 }

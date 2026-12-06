@@ -1,6 +1,7 @@
 namespace App;
 
 use namespace HH\Lib\{C, SecureRandom, Str};
+use type Illuminate\Queue\{Worker, WorkerOptions};
 use namespace Lara;
 
 function awsClient(
@@ -888,8 +889,15 @@ function commands(
             $width = $input->integer('concurrency', 1, 1, 256);
             $duration = $input->integer('max-time', 0, 1, 2147483647);
             $sleep = $input->integer('sleep', -1, 0, 86400);
-            $sleepMillis = $sleep < 0 ? 500 : $sleep * 1000;
-            $deadline = (float)\microtime(true) + $duration;
+            $options = new WorkerOptions(
+                $sleep < 0 ? 0.5 : $sleep,
+                $drain,
+                $limit,
+                $duration,
+                $width,
+                $once,
+            );
+            $startedAt = (float)\microtime(true);
             $sequence = $input->option('queue');
             list($connection, $defaultQueue) =
                 $queueRegistry->select($input->option('connection'));
@@ -898,8 +906,8 @@ function commands(
                 : vec(keyset(Str\split($sequence, ',')));
             $shortPoll = C\count($names) > 1;
             $queues = dict[];
-            foreach ($names as $name)
-                $queues[$scope($connection, $name)] = jobs(
+            foreach ($names as $name) {
+                $queue = jobs(
                     $db,
                     $name,
                     $connection,
@@ -909,87 +917,29 @@ function commands(
                     null,
                     $workflow,
                 );
-            $restarts =
-                \HH\Lib\Vec\concat(vec[null], \HH\Lib\Vec\keys($queues));
-            $generations = () ==> \HH\Lib\Vec\map_async(
-                $restarts,
-                $queueScope ==>
-                    $controls->value('system.queue.restart', $queueScope),
+                $queues[$name] = () ==> $queue->workOne();
+            }
+            $worker = new Worker(
+                () ==> maintenance()->response() is nonnull,
+                ($driver, $lane) ==> $controls->enabled(
+                    'system.queue.paused',
+                    $lane is null ? null : $scope($driver, $lane),
+                ),
+                ($driver, $lane) ==> $controls->value(
+                    'system.queue.restart',
+                    $lane is null ? null : $scope($driver, $lane),
+                ),
             );
             await $ticks->run(
                 Lara\TickHost::worker($connection, $names),
-                async $worker ==> {
-                    $started = await $generations();
-                    $count = 0;
-                    while ($worker->running()) {
-                        $ran = 0;
-                        $paused =
-                            await $controls->enabled('system.queue.paused');
-                        if (!$paused && maintenance()->response() is null) {
-                            $ready = vec[];
-                            foreach ($queues as $name => $queue)
-                                if (
-                                    !await $controls->enabled(
-                                        'system.queue.paused',
-                                        $name,
-                                    )
-                                )
-                                    $ready[] = $queue;
-                            $slots = $once
-                                ? 1
-                                : (
-                                    $limit > 0
-                                        ? \HH\Lib\Math\minva(
-                                            $width,
-                                            $limit - $count,
-                                        )
-                                        : $width
-                                );
-                            $tasks = dict[];
-                            for ($i = 0; $i < $slots; $i++)
-                                $tasks[$i] = async () ==> {
-                                    try {
-                                        foreach ($ready as $queue) {
-                                            if (!$worker->running())
-                                                return false;
-                                            if (await $queue->workOne())
-                                                return true;
-                                        }
-                                        return false;
-                                    } catch (\Exception $error) {
-                                        if ($once || $drain) throw $error;
-                                        \error_log($error->getMessage());
-                                        return false;
-                                    }
-                                };
-                            $results = await Lara\Tasks::run($tasks, $slots);
-                            foreach ($results as $processed)
-                                if ($processed) $ran++;
-                        }
-                        $count += $ran;
-                        if (
-                            $once ||
-                            ($drain && $ran === 0) ||
-                            ($limit > 0 && $count >= $limit)
-                        )
-                            return;
-                        $remaining = $duration === 0
-                            ? $sleepMillis
-                            : (int)(
-                                1000 * ($deadline - (float)\microtime(true))
-                            );
-                        if ($duration > 0 && $remaining <= 0) return;
-                        if ($ran === 0)
-                            await $worker->pause(
-                                \HH\Lib\Math\minva($remaining, $sleepMillis),
-                            );
-                        if (
-                            $duration > 0 &&
-                            (float)\microtime(true) >= $deadline
-                        ) return;
-                        if ((await $generations()) !== $started) return;
-                    }
-                },
+                $tickScope ==> $worker->daemon(
+                    $connection,
+                    $queues,
+                    $options,
+                    () ==> $tickScope->running(),
+                    $milliseconds ==> $tickScope->pause($milliseconds),
+                    $startedAt,
+                ),
             );
         },
     );

@@ -799,6 +799,14 @@
       "git_blob": "d5845d6e128fe11f956426d2ecfd9643edd7e0eb",
       "sha256": "c4dabdf2800515f1c3b866851a0b7887f2da3919a996f70e62530a5a51291533"
     },
+    "src/Illuminate/Queue/Worker.php": {
+      "git_blob": "78a0c5566f7f8f1657480f7fc1bd61f57e11d779",
+      "sha256": "3e4869ba5c4a65f7fe71b0e1af93db86a994086ce0f12be9f85e4845ac56e135"
+    },
+    "src/Illuminate/Queue/WorkerOptions.php": {
+      "git_blob": "71cbd5012d008153977d42003d15a26f4cf80551",
+      "sha256": "bad895366d2354d7935cfca0a50041624ceae3c533e318221f485d331202e2b8"
+    },
     "src/Illuminate/Redis/Connections/Connection.php": {
       "git_blob": "0135a86c0552feee3230e5cfe192cb1857262740",
       "sha256": "523b7c07ddc6ab4669dfe702f793abfcfd5afad28c64a4d459b83bf1c6b26fe5"
@@ -96915,6 +96923,1822 @@
           "return_type": "",
           "doc_return": "\\Aws\\Sqs\\SqsClient",
           "signature": "function getSqs()"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Worker": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Worker.php",
+      "line": 33,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Database\\DetectsLostConnections"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 225,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "manager",
+              "type": "Illuminate\\Contracts\\Queue\\Factory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Factory"
+            },
+            {
+              "name": "events",
+              "type": "Illuminate\\Contracts\\Events\\Dispatcher",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Events\\Dispatcher"
+            },
+            {
+              "name": "exceptions",
+              "type": "Illuminate\\Contracts\\Debug\\ExceptionHandler",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Debug\\ExceptionHandler"
+            },
+            {
+              "name": "isDownForMaintenance",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "resetScope",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        QueueManager $manager,\n        Dispatcher $events,\n        ExceptionHandler $exceptions,\n        callable $isDownForMaintenance,\n        ?callable $resetScope = null,\n    )"
+        },
+        "daemon": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 247,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "WorkerOptions",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function daemon($connectionName, $queue, WorkerOptions $options)"
+        },
+        "registerTimeoutHandler": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 333,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job|null"
+            },
+            {
+              "name": "options",
+              "type": "WorkerOptions",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerTimeoutHandler($connectionName, $queue, $job, WorkerOptions $options)"
+        },
+        "resetTimeoutHandler": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 387,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function resetTimeoutHandler()"
+        },
+        "timeoutForJob": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 399,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job|null"
+            },
+            {
+              "name": "options",
+              "type": "WorkerOptions",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function timeoutForJob($job, WorkerOptions $options)"
+        },
+        "daemonShouldRun": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 412,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "WorkerOptions",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions"
+            },
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function daemonShouldRun(WorkerOptions $options, $connectionName, $queue)"
+        },
+        "pauseWorker": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 427,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "WorkerOptions",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions"
+            },
+            {
+              "name": "lastRestart",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "startTime",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|null",
+          "signature": "function pauseWorker(WorkerOptions $options, $lastRestart, $startTime = 0)"
+        },
+        "stopIfNecessary": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 443,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "WorkerOptions",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions"
+            },
+            {
+              "name": "lastRestart",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "startTime",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|null",
+          "signature": "function stopIfNecessary(WorkerOptions $options, $lastRestart, $startTime = 0, $job = null)"
+        },
+        "runNextJob": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 466,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "WorkerOptions",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function runNextJob($connectionName, $queue, WorkerOptions $options)"
+        },
+        "getNextJob": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 489,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connection",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Queue"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Queue\\Job|null",
+          "signature": "function getNextJob($connection, $queue)"
+        },
+        "getPausedQueues": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 541,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queues",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getPausedQueues($connectionName, $queues)"
+        },
+        "raisePausedQueueEvents": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 561,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "paused",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function raisePausedQueueEvents($connectionName, array $paused)"
+        },
+        "runJob": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 582,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "WorkerOptions",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function runJob($job, $connectionName, WorkerOptions $options)"
+        },
+        "stopWorkerIfLostConnection": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 607,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "e",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function stopWorkerIfLostConnection($e)"
+        },
+        "process": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 624,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "options",
+              "type": "WorkerOptions",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function process($connectionName, $job, WorkerOptions $options)"
+        },
+        "handleJobException": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 686,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "options",
+              "type": "WorkerOptions",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions"
+            },
+            {
+              "name": "e",
+              "type": "Throwable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function handleJobException($connectionName, $job, WorkerOptions $options, Throwable $e)"
+        },
+        "markJobAsFailedIfAlreadyExceedsMaxAttempts": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 739,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "maxTries",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function markJobAsFailedIfAlreadyExceedsMaxAttempts($connectionName, $job, $maxTries)"
+        },
+        "markJobAsFailedIfAlreadyExceedsMaxExceptions": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 769,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function markJobAsFailedIfAlreadyExceedsMaxExceptions($connectionName, $job)"
+        },
+        "markJobAsFailedIfWillExceedMaxAttempts": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 799,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "maxTries",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "e",
+              "type": "Throwable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function markJobAsFailedIfWillExceedMaxAttempts($connectionName, $job, $maxTries, Throwable $e)"
+        },
+        "markJobAsFailedIfWillExceedMaxExceptions": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 820,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "e",
+              "type": "Throwable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function markJobAsFailedIfWillExceedMaxExceptions($connectionName, $job, Throwable $e)"
+        },
+        "markJobAsFailedIfItShouldntBeRetried": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 846,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "e",
+              "type": "Throwable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function markJobAsFailedIfItShouldntBeRetried($connectionName, $job, Throwable $e)"
+        },
+        "markJobAsFailedIfItShouldFailOnTimeout": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 861,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "e",
+              "type": "Throwable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function markJobAsFailedIfItShouldFailOnTimeout($connectionName, $job, Throwable $e)"
+        },
+        "failJob": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 875,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "e",
+              "type": "Throwable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function failJob($job, Throwable $e)"
+        },
+        "calculateBackoff": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 887,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "options",
+              "type": "WorkerOptions",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function calculateBackoff($job, WorkerOptions $options)"
+        },
+        "raiseWorkerStartingEvent": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 907,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function raiseWorkerStartingEvent($connectionName, $queue, $options)"
+        },
+        "raiseBeforeJobPopEvent": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 919,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function raiseBeforeJobPopEvent($connectionName, $queue = null)"
+        },
+        "raiseAfterJobPopEvent": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 931,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function raiseAfterJobPopEvent($connectionName, $job)"
+        },
+        "raiseBeforeJobEvent": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 945,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function raiseBeforeJobEvent($connectionName, $job)"
+        },
+        "raiseAfterJobEvent": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 960,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "duration",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "float|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function raiseAfterJobEvent($connectionName, $job, $duration = null)"
+        },
+        "raiseExceptionOccurredJobEvent": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 975,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "e",
+              "type": "Throwable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function raiseExceptionOccurredJobEvent($connectionName, $job, Throwable $e)"
+        },
+        "queueShouldRestart": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 988,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "lastRestart",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function queueShouldRestart($lastRestart)"
+        },
+        "getTimestampOfLastQueueRestart": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1002,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|null",
+          "signature": "function getTimestampOfLastQueueRestart()"
+        },
+        "listenForSignals": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1021,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "options",
+              "type": "?WorkerOptions",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function listenForSignals($connectionName = null, $queue = null, ?WorkerOptions $options = null)"
+        },
+        "notifyJobOfSignal": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1054,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "signal",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function notifyJobOfSignal(int $signal): void"
+        },
+        "supportsAsyncSignals": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1082,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function supportsAsyncSignals()"
+        },
+        "memoryExceeded": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1093,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "memoryLimit",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function memoryExceeded($memoryLimit)"
+        },
+        "stop": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1112,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "WorkerOptions|null"
+            },
+            {
+              "name": "reason",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "WorkerStopReason|null"
+            },
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function stop($status = 0, $options = null, $reason = null, $connectionName = null, $queue = null)"
+        },
+        "kill": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1132,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions|null"
+            },
+            {
+              "name": "reason",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerStopReason|null"
+            },
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "never",
+          "signature": "function kill($status = 0, $options = null, $reason = null, $connectionName = null, $queue = null)"
+        },
+        "maxAttemptsExceededException": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1156,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Queue\\MaxAttemptsExceededException",
+          "signature": "function maxAttemptsExceededException($job)"
+        },
+        "timeoutExceededException": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1167,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Queue\\TimeoutExceededException",
+          "signature": "function timeoutExceededException($job)"
+        },
+        "sleep": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1178,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function sleep($seconds)"
+        },
+        "setCache": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1193,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cache",
+              "type": "Illuminate\\Contracts\\Cache\\Repository",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Cache\\Repository"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setCache(CacheContract $cache)"
+        },
+        "setName": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1206,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setName($name)"
+        },
+        "popUsing": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1220,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "workerName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function popUsing($workerName, $callback)"
+        },
+        "killUsing": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1235,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(int): mixed)|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function killUsing($callback)"
+        },
+        "reportUsing": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1246,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(Throwable, \\Illuminate\\Contracts\\Queue\\Job): mixed)|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function reportUsing($callback)"
+        },
+        "getManager": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1256,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Queue\\Factory",
+          "signature": "function getManager()"
+        },
+        "setManager": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1267,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "manager",
+              "type": "Illuminate\\Contracts\\Queue\\Factory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Factory"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setManager(QueueManager $manager)"
+        },
+        "currentTime": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1277,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "float",
+          "signature": "function currentTime()"
+        },
+        "currentMemoryUsage": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1287,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|float",
+          "signature": "function currentMemoryUsage()"
+        },
+        "peakMemoryUsage": {
+          "origin": "Illuminate\\Queue\\Worker",
+          "path": "src/Illuminate/Queue/Worker.php",
+          "line": 1297,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|float",
+          "signature": "function peakMemoryUsage()"
+        }
+      }
+    },
+    "Illuminate\\Queue\\WorkerOptions": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/WorkerOptions.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\WorkerOptions",
+          "path": "src/Illuminate/Queue/WorkerOptions.php",
+          "line": 107,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": true,
+              "default": "'default'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "backoff",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|int[]"
+            },
+            {
+              "name": "memory",
+              "type": "",
+              "optional": true,
+              "default": "128",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|string"
+            },
+            {
+              "name": "timeout",
+              "type": "",
+              "optional": true,
+              "default": "60",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "sleep",
+              "type": "",
+              "optional": true,
+              "default": "3",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "maxTries",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "force",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "stopWhenEmpty",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "maxJobs",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "maxTime",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "rest",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "stopWhenEmptyFor",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        $name = 'default',\n        $backoff = 0,\n        $memory = 128,\n        $timeout = 60,\n        $sleep = 3,\n        $maxTries = 1,\n        $force = false,\n        $stopWhenEmpty = false,\n        $maxJobs = 0,\n        $maxTime = 0,\n        $rest = 0,\n        $stopWhenEmptyFor = 0,\n    )"
         }
       }
     },
