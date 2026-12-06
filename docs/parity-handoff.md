@@ -63,7 +63,8 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `cd2b979`: explicit model array export includes cached relations, respects visibility before relation key conversion, and handles cycles without new database queries.
 - `7746d2a`: Artisan and the console test helper share a typed console kernel over the existing command registry and preserve argument, output, status, and cleanup behavior.
 - `5942912`: the server response trait exposes typed response metadata and fluent headers, cookies, and exception handling. Repeated headers preserve the primary value and encrypted cookies keep wire order.
-- The HTTP request pagination context remains active during response events, streaming, and termination. Separate kernel calls restore their own request context.
+- `12c5413`: the HTTP request pagination context remains active during response events, streaming, and termination. Separate kernel calls restore their own request context.
+- Route exclusions resolve against the active alias and group registry and filter callables by identity. Remaining middleware retains its order and repetitions.
 
 All seven CI jobs passed through `7746d2a` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
 
@@ -73,7 +74,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 158 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 266 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **10,011 unresolved structural findings**. The latest map covers the server response trait. The auditor does not yet compare enum members such as `WorkerStopReason`.
+- `laravel-parity-baseline.json` records **10,009 unresolved structural findings**. The latest checkpoint adds route middleware exclusions. The auditor does not yet compare enum members such as `WorkerStopReason`.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.

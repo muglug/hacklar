@@ -460,10 +460,27 @@ final class Router {
     }
 
     public function gatherRouteMiddleware(Route $route): vec<\Lara\Middleware> {
-        return $this->resolveMiddleware($route->gatherMiddleware());
+        return $this->resolveMiddleware(
+            $route->gatherMiddleware(),
+            $route->excludedMiddleware(),
+        );
     }
 
     public function resolveMiddleware(
+        vec<RouteMiddleware> $middleware,
+        vec<RouteMiddleware> $excluded = vec[],
+    ): vec<\Lara\Middleware> {
+        $excludedMiddleware = $this->resolveMiddlewareEntries($excluded);
+        $resolved = $this->resolveMiddlewareEntries($middleware);
+        return C\is_empty($excludedMiddleware)
+            ? $resolved
+            : Vec\filter(
+                $resolved,
+                $handler ==> !C\contains($excludedMiddleware, $handler),
+            );
+    }
+
+    private function resolveMiddlewareEntries(
         vec<RouteMiddleware> $middleware,
     ): vec<\Lara\Middleware> {
         $resolved = vec[];

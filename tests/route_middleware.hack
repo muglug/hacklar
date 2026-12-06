@@ -2,6 +2,7 @@ namespace Lara\Test;
 
 use namespace HH\Lib\C;
 use type HH\Lib\Ref;
+use type Illuminate\Auth\TokenGuard;
 use type Illuminate\Foundation\Application;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Routing\Router;
@@ -122,6 +123,138 @@ async function configured_route_middleware(): Awaitable<void> {
     );
 }
 
+async function excluded_route_middleware(): Awaitable<void> {
+    $trace = new Ref(vec[]);
+    $global = tracing_route_middleware($trace, 'global');
+    $original = tracing_route_middleware($trace, 'original');
+    $replacement = tracing_route_middleware($trace, 'replacement');
+    $direct = tracing_route_middleware($trace, 'direct');
+    $grouped = tracing_route_middleware($trace, 'shared');
+    $sameBehavior = tracing_route_middleware($trace, 'shared');
+    $tail = tracing_route_middleware($trace, 'tail');
+    $alias = MiddlewareReference::alias('late');
+    $group = MiddlewareReference::group('removed');
+
+    $auth =
+        new TokenGuard(async $token ==> $token === 'valid' ? 'operator' : null);
+    $app = Application::configure()
+        ->withMiddleware($global)
+        ->withRouting(($router, $_services) ==> {
+            $router->aliasMiddleware('late', $original)
+                ->aliasMiddleware('same-handler', $replacement)
+                ->middlewareGroup('leaf', vec[$grouped])
+                ->middlewareGroup(
+                    'removed',
+                    vec[MiddlewareReference::group('leaf')],
+                );
+            $router->group(
+                '/api',
+                '',
+                vec[$group, $sameBehavior],
+                $routes ==> {
+                    $route = $routes->get('/allowed', async $request ==> {
+                        $trace->value[] = 'handler';
+                        $bound = $request->route() as nonnull;
+                        invariant(
+                            $bound->excludedMiddleware() ===
+                                vec[$direct, $alias, $group, $global],
+                            'The bound route retains ordered exclusion declarations',
+                        );
+                        return new Response(200, '');
+                    })
+                        ->middleware(vec[
+                            $direct,
+                            $global,
+                            $original,
+                            $alias,
+                            $grouped,
+                            MiddlewareReference::alias('same-handler'),
+                            $tail,
+                            $tail,
+                        ])
+                        ->withoutMiddleware($direct)
+                        ->withoutMiddleware(vec[$alias, $group, $global]);
+                    invariant(
+                        C\count($route->gatherMiddleware()) === 10,
+                        'Exclusions leave the original list of selected middleware intact',
+                    );
+                },
+            );
+            $router->get('/guarded', async $request ==> {
+                $trace->value[] = 'guarded';
+                return new Response(200, $request->principal ?? '');
+            })
+                ->middleware(vec[
+                    $alias,
+                    ($request, $next) ==> $auth->handle($request, $next),
+                ])
+                ->withoutMiddleware($alias);
+
+            $router->aliasMiddleware('late', $replacement);
+            invariant(
+                $router->resolveMiddleware(
+                    vec[
+                        unselected_middleware<>,
+                        $tail,
+                    ],
+                    vec[unselected_middleware<>],
+                ) ===
+                    vec[$tail],
+                'A named function pointer is excluded by its exact identity',
+            );
+        })
+        ->create();
+
+    $allowed = await $app->handle(new Request('GET', '/api/allowed'));
+    invariant(
+        $allowed->status === 200 &&
+            $trace->value ===
+                vec[
+                    'before global',
+                    'before shared',
+                    'before original',
+                    'before tail',
+                    'before tail',
+                    'handler',
+                    'after tail',
+                    'after tail',
+                    'after original',
+                    'after shared',
+                    'after global',
+                ],
+        'Exclusions match resolved identities and leave unrelated order and repetitions',
+    );
+
+    $trace->value = vec[];
+    $denied = await $app->handle(new Request('GET', '/guarded'));
+    invariant(
+        $denied->status === 401 &&
+            ($denied->headers['WWW-Authenticate'] ?? '') === 'Bearer' &&
+            $trace->value === vec['before global', 'after global'],
+        'An unrelated authentication middleware still denies the request',
+    );
+    $trace->value = vec[];
+    $allowed = await $app->handle(new Request(
+        'GET',
+        '/guarded',
+        '',
+        dict['Authorization' => 'Bearer valid'],
+    ));
+    invariant(
+        $allowed->status === 200 &&
+            $allowed->body === 'operator' &&
+            $trace->value === vec['before global', 'guarded', 'after global'],
+        'An authenticated request still reaches the selected route',
+    );
+}
+
+async function unselected_middleware(
+    Request $request,
+    \Lara\Handler $next,
+): Awaitable<Response> {
+    return await $next($request);
+}
+
 async function invalid_route_middleware(): Awaitable<void> {
     $router = new Router();
     $trace = new Ref(vec[]);
@@ -135,58 +268,67 @@ async function invalid_route_middleware(): Awaitable<void> {
             '/cycle' => MiddlewareReference::group('parent'),
         ] as $path => $entry
     ) {
-        $router
-            ->get($path, async $_ ==> {
-                $trace->value[] = 'handler';
-                return new Response(200, '');
-            })
-            ->middleware(
-                vec[tracing_route_middleware($trace, 'inline'), $entry],
+        $handler = async (Request $_) ==> {
+            $trace->value[] = 'handler';
+            return new Response(200, '');
+        };
+        $inline = tracing_route_middleware($trace, 'inline');
+        $router->get($path, $handler)->middleware(vec[$inline, $entry]);
+        $router->get('/without'.$path, $handler)
+            ->middleware($inline)
+            ->withoutMiddleware($entry);
+    }
+
+    foreach (vec['', '/without'] as $prefix) {
+        try {
+            await $router->dispatch(new Request('GET', $prefix.'/alias'));
+            invariant_violation('An unknown middleware alias must fail');
+        } catch (\InvalidArgumentException $error) {
+            invariant(
+                $error->getMessage() === 'Unknown middleware alias [parent].',
+                'The selector distinguishes aliases from groups',
             );
-    }
-    try {
-        await $router->dispatch(new Request('GET', '/alias'));
-        invariant_violation('An unknown middleware alias must fail');
-    } catch (\InvalidArgumentException $error) {
-        invariant(
-            $error->getMessage() === 'Unknown middleware alias [parent].',
-            'The selector distinguishes aliases from groups',
-        );
-    }
-    try {
-        await $router->dispatch(new Request('GET', '/group'));
-        invariant_violation('An unknown middleware group must fail');
-    } catch (\InvalidArgumentException $error) {
-        invariant(
-            $error->getMessage() === 'Unknown middleware group [missing].',
-            'Resolution reports the unknown typed group',
-        );
-    }
-    try {
-        await $router->dispatch(new Request('GET', '/cycle'));
-        invariant_violation('Indirect cycles must fail');
-    } catch (\LogicException $error) {
-        invariant(
-            $error->getMessage() === 'Circular middleware group [parent].',
-            'The resolver detects cycles across nested groups',
-        );
+        }
+        try {
+            await $router->dispatch(new Request('GET', $prefix.'/group'));
+            invariant_violation('An unknown middleware group must fail');
+        } catch (\InvalidArgumentException $error) {
+            invariant(
+                $error->getMessage() === 'Unknown middleware group [missing].',
+                'Resolution reports the unknown typed group',
+            );
+        }
+        try {
+            await $router->dispatch(new Request('GET', $prefix.'/cycle'));
+            invariant_violation('Indirect cycles must fail');
+        } catch (\LogicException $error) {
+            invariant(
+                $error->getMessage() === 'Circular middleware group [parent].',
+                'The resolver detects cycles across nested groups',
+            );
+        }
     }
     invariant(
         $trace->value === vec[],
         'A route with unresolved middleware starts no route middleware or action',
     );
     $router->middlewareGroup('child', vec[]);
-    $recovered = await $router->dispatch(new Request('GET', '/cycle'));
-    invariant(
-        $recovered->status === 200 &&
-            $trace->value === vec['before inline', 'handler', 'after inline'],
-        'Replacing a cyclic group fixes routes that reference its name',
-    );
+    foreach (vec['/cycle', '/without/cycle'] as $path) {
+        $trace->value = vec[];
+        $recovered = await $router->dispatch(new Request('GET', $path));
+        invariant(
+            $recovered->status === 200 &&
+                $trace->value ===
+                    vec['before inline', 'handler', 'after inline'],
+            'Replacing a cyclic group recovers both original route stacks',
+        );
+    }
 }
 
 <<__EntryPoint>>
 async function test_route_middleware_names(): Awaitable<void> {
     await configured_route_middleware();
+    await excluded_route_middleware();
     await invalid_route_middleware();
-    echo "Typed route middleware aliases and groups passed\n";
+    echo "Typed route middleware aliases, groups and exclusions passed\n";
 }

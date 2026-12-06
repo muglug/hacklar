@@ -6,6 +6,7 @@ use type \Illuminate\Http\{Request, Response};
 final class Route {
     private ?dict<string, mixed> $parameters = null;
     private ?dict<string, string> $originalParameters = null;
+    private vec<RouteMiddleware> $excludedMiddleware = vec[];
     public bool $isFallback = false;
 
     public function __construct(
@@ -48,6 +49,18 @@ final class Route {
             $middleware is vec<_> ? $middleware : vec[$middleware],
         );
         return $this;
+    }
+
+    public function withoutMiddleware(RouteMiddlewareList $middleware): this {
+        $this->excludedMiddleware = Vec\concat(
+            $this->excludedMiddleware,
+            $middleware is vec<_> ? $middleware : vec[$middleware],
+        );
+        return $this;
+    }
+
+    public function excludedMiddleware(): vec<RouteMiddleware> {
+        return $this->excludedMiddleware;
     }
 
     public function fallback(): this {
