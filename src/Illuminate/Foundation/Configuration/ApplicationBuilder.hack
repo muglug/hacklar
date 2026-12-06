@@ -4,6 +4,7 @@ use namespace HH\Lib\{Regex, Str, Vec};
 
 use type \Illuminate\Container\Container;
 use type \Illuminate\Foundation\Application;
+use type \Illuminate\Console\CommandRouteLoaders;
 use type \Illuminate\Foundation\Http\HealthCheck;
 use type \Illuminate\Http\{Request, Response};
 use type \Illuminate\Http\Middleware\HandleCors;
@@ -21,6 +22,7 @@ type RouteFileConfiguration = shape(
     ?'api' => RouteFileLoaders,
     ?'api_prefix' => string,
     ?'health' => string,
+    ?'commands' => CommandRouteLoaders,
     ?'then' => RouteFileLoader,
 );
 
@@ -54,6 +56,8 @@ final class ApplicationBuilder {
         $files = $this->buildRoutingCallback($configuration);
         if ($using is nonnull) $this->app->withRouting($using);
         $this->app->withRouteFiles($files);
+        $commands = $configuration['commands'] ?? null;
+        if ($commands is nonnull) $this->withCommands($commands);
         return $this;
     }
 
@@ -113,6 +117,13 @@ final class ApplicationBuilder {
                 );
             },
         );
+    }
+
+    public function withCommands(CommandRouteLoaders $commands): this {
+        $this->app->withCommandRouteFiles(
+            $commands is vec<_> ? $commands : vec[$commands],
+        );
+        return $this;
     }
 
     public function withMaintenance((function(): ?Response) $response): this {

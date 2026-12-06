@@ -4,6 +4,10 @@ use namespace HH\Lib\Str;
 use type HH\Lib\Ref;
 use type Illuminate\Console\Application as ConsoleApplication;
 use type Illuminate\Console\Events\{CommandFinished, CommandStarting};
+use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Console\Kernel as ConsoleKernelContract;
+use type Illuminate\Foundation\Application;
+use type Illuminate\Support\ServiceProvider;
 use type Illuminate\Foundation\Console\Kernel;
 use namespace Lara;
 
@@ -62,8 +66,159 @@ async function console_testing_tests(): Awaitable<void> {
         await Lara\Testing\ConsoleCommand::run($console, vec['deferred']);
     $pending->assertSuccessful()->assertOutputContains("first\nsecond\n");
     await console_kernel_contract();
+    await configured_console_routes_contract();
     await console_command_event_output();
     await console_command_event_statuses();
+}
+
+final class ConsoleRouteSteps {
+    public vec<string> $events = vec[];
+    public int $attempts = 0;
+}
+
+final class ConsoleRouteTestProvider extends ServiceProvider {
+    <<__Override>>
+    public function register(): void {
+        $this->app->service<ConsoleRouteSteps>()->events[] = 'register';
+    }
+
+    <<__Override>>
+    public function boot(): void {
+        $this->app->service<ConsoleRouteSteps>()->events[] = 'boot';
+    }
+}
+
+function console_primary_route(
+    ConsoleApplication $console,
+    Container $services,
+): void {
+    $services->get<ConsoleRouteSteps>()->events[] = 'compiled';
+    $console->options(
+        'file:inspect [--workers=N] TOKEN',
+        1,
+        1,
+        dict['workers' => Lara\OptionType::VALUE],
+        async $input ==> {
+            $workers = $input->integer('workers', 1, 1, 4);
+            await $input->io
+                ->line((string)$workers.' '.$input->arguments[0], 1);
+        },
+    );
+}
+
+function console_retry_route(
+    ConsoleApplication $console,
+    Container $services,
+): void {
+    $steps = $services->get<ConsoleRouteSteps>();
+    $steps->attempts++;
+    if ($steps->attempts === 1) {
+        $console->command('file:partial', 0, 0, async $_ ==> {});
+        $console->options(
+            'base [--other]',
+            0,
+            0,
+            dict[
+                'other' => Lara\OptionType::FLAG,
+            ],
+            async $_ ==> {},
+        );
+    }
+    $steps->events[] = 'recovered';
+    $console->interactive('file:retry', 0, 0, async ($_, $io) ==> {
+        await $io->line('recovered');
+    });
+}
+
+async function configured_console_routes_contract(): Awaitable<void> {
+    $steps = new ConsoleRouteSteps();
+    $primary = console_primary_route<>;
+    $builder = Application::configure()
+        ->withServices($services ==> {
+            $services->instance<ConsoleRouteSteps>($steps);
+            $services->singleton<ConsoleApplication>($_ ==> {
+                $steps->events[] = 'base registry';
+                $console = new ConsoleApplication();
+                $console->interactive('base TOKEN', 1, 1, async (
+                    $args,
+                    $io,
+                ) ==> {
+                    await $io->line($args[0]);
+                });
+                return $console;
+            });
+        })
+        ->withProviders(vec[ConsoleRouteTestProvider::class])
+        ->withRouting(null, shape('commands' => $primary))
+        ->withCommands(vec[$primary, console_retry_route<>]);
+    $app = $builder->create();
+    $kernel = $app->service<ConsoleKernelContract>();
+    invariant(
+        $kernel === $app->service<Kernel>() &&
+            $steps->events === vec[] &&
+            !$app->isBooted(),
+        'Resolving the console kernel leaves the provider stages and registry pending',
+    );
+
+    try {
+        $kernel->bootstrap();
+        invariant_violation('A duplicate command must fail its route loader');
+    } catch (\HH\InvariantException $failure) {
+        invariant(
+            $failure->getMessage() === 'Invalid or duplicate command' &&
+                $steps->events ===
+                    vec['register', 'boot', 'base registry', 'compiled'],
+            'Provider boot precedes the base registry and each compiled file',
+        );
+    }
+
+    $registry = $app->service<ConsoleApplication>();
+    $partial =
+        await Lara\Testing\ConsoleCommand::run($registry, vec['file:partial']);
+    $partial->assertExitCode(2);
+    $base = await Lara\Testing\ConsoleCommand::run(
+        $registry,
+        vec['base', '--', '--literal'],
+    );
+    $base->assertSuccessful()->assertOutputContains("--literal
+");
+
+    $parsed = await Lara\Testing\ConsoleCommand::run(
+        $kernel,
+        vec['-v', 'file:inspect', '--workers=2', '--', '--literal'],
+    );
+    $parsed->assertSuccessful()->assertOutputContains("2 --literal
+");
+    $retry = await Lara\Testing\ConsoleCommand::run($kernel, vec['file:retry']);
+    $retry->assertSuccessful()->assertOutputContains("recovered
+");
+
+    $late = (ConsoleApplication $console, Container $_services) ==> {
+        $steps->events[] = 'late';
+        $console->interactive('file:late', 0, 0, async ($_, $io) ==> {
+            await $io->line('late');
+        });
+    };
+    $builder->withRouting(null, shape('commands' => vec[$primary, $late]))
+        ->withCommands(vec[$late, console_retry_route<>]);
+    $result = await Lara\Testing\ConsoleCommand::run($kernel, vec['file:late']);
+    $result->assertSuccessful()->assertOutputContains("late
+");
+    $kernel->bootstrap();
+    invariant(
+        $steps->attempts === 2 &&
+            $steps->events ===
+                vec[
+                    'register',
+                    'boot',
+                    'base registry',
+                    'compiled',
+                    'recovered',
+                    'late',
+                ] &&
+            $app->service<ConsoleApplication>() === $registry,
+        'A failed file retries without replacing the registry or replaying any successful loader',
+    );
 }
 
 async function console_kernel_contract(): Awaitable<void> {

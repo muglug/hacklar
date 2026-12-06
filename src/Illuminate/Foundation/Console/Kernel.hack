@@ -3,18 +3,49 @@ namespace Illuminate\Foundation\Console;
 use type Illuminate\Console\Application as Artisan;
 use type Illuminate\Console\OutputStyle;
 use type Illuminate\Contracts\Console\Kernel as KernelContract;
+use type Illuminate\Foundation\Application;
+use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 
 final class Kernel implements KernelContract {
     private ?Artisan $artisan = null;
+    private bool $bootstrapping = false;
+    private int $nextCommandRoute = 0;
 
     public function __construct(
         private (function(): Artisan) $createArtisan,
         private ?(function(vec<string>, int): Awaitable<void>) $terminator =
             null,
+        private ?Application $app = null,
     ) {}
 
     public function bootstrap(): void {
-        $this->artisan ??= ($this->createArtisan)();
+        if ($this->bootstrapping) return;
+        $this->bootstrapping = true;
+        try {
+            $app = $this->app;
+            if (
+                $app is nonnull &&
+                (!$app->hasBeenBootstrapped() || !$app->isBooted())
+            ) {
+                $app->bootstrapWith(
+                    vec[RegisterProviders::class, BootProviders::class],
+                );
+            }
+
+            $this->artisan ??= ($this->createArtisan)();
+            $artisan = $this->artisan;
+            if ($app is nonnull) {
+                while (
+                    $app->loadNextCommandRoute(
+                        $artisan,
+                        $this->nextCommandRoute,
+                    )
+                )
+                    $this->nextCommandRoute++;
+            }
+        } finally {
+            $this->bootstrapping = false;
+        }
     }
 
     public function handle(

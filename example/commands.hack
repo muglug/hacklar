@@ -125,6 +125,7 @@ function announcementGroupEntries(
 function commands(
     \Illuminate\Database\Connection $db,
     ?WorkflowStoreSelection $workflow = null,
+    bool $includeRouteFiles = true,
 ): \Illuminate\Console\Application {
     $log = logger();
     $queueRegistry = $workflow['connections'] ?? queueConnections();
@@ -200,15 +201,8 @@ function commands(
         $routes = Lara\RouteRows::fromRoutes(application($db)->routes());
         await $io->out((\json_encode($routes) as string)."\n");
     });
-    $console->interactive('key:generate', 0, 0, async ($_, $io) ==> {
-        await $io->out(
-            'base64:'.
-            \base64_encode(\Illuminate\Encryption\Encrypter::generateKey(
-                \Lara\EncryptionConfig::configuredCipher(),
-            )).
-            "\n",
-        );
-    });
+    if ($includeRouteFiles)
+        \App\Routes\console($console, $services);
     $console->command(
         'storage:put KEY VALUE [DISK]',
         2,

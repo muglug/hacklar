@@ -1,10 +1,14 @@
 namespace Illuminate\Foundation;
 
 use namespace HH\Lib\{C, Dict, Str, Vec};
+use type Illuminate\Console\Application as Artisan;
+use type Illuminate\Contracts\Console\Kernel as ConsoleKernelContract;
 use type Illuminate\Contracts\Http\Kernel as HttpKernel;
 use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 use type Illuminate\Foundation\Configuration\ApplicationBuilder;
 use type Illuminate\Foundation\Configuration\Middleware;
+use type Illuminate\Console\CommandRouteLoader;
+use type Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use type Illuminate\Foundation\Http\Kernel;
 use type Illuminate\Pagination\PaginationState;
 use type Illuminate\Pipeline\Pipeline;
@@ -44,6 +48,7 @@ final class Application {
     private int $nextBootingCallback = 0;
     private bool $booting = false;
     private bool $booted = false;
+    private vec<CommandRouteLoader> $commandRouteFiles = vec[];
     private vec<RouteFileLoader> $routeFiles = vec[];
     private int $nextRouteFile = 0;
     private bool $loadingRouteFiles = false;
@@ -66,6 +71,17 @@ final class Application {
         $this->services->singleton<Kernel>($_ ==> new Kernel($this));
         $this->services
             ->bind<HttpKernel>($services ==> $services->get<Kernel>());
+        $this->services->singleton<Artisan>($_ ==> new Artisan());
+        $this->services->singleton<ConsoleKernel>(
+            $services ==> new ConsoleKernel(
+                () ==> $services->get<Artisan>(),
+                null,
+                $this,
+            ),
+        );
+        $this->services->bind<ConsoleKernelContract>(
+            $services ==> $services->get<ConsoleKernel>(),
+        );
     }
     public static function configure(
         ?string $basePath = null,
@@ -382,6 +398,29 @@ final class Application {
     ): this {
         $register($this->routes, $this->services);
         return $this;
+    }
+
+    public function withCommandRouteFiles(
+        vec<CommandRouteLoader> $loaders,
+    ): void {
+        foreach ($loaders as $loader) {
+            if (!C\contains($this->commandRouteFiles, $loader))
+                $this->commandRouteFiles[] = $loader;
+        }
+    }
+
+    public function loadNextCommandRoute(Artisan $artisan, int $index): bool {
+        $pending = $this->commandRouteFiles;
+        $loader = $pending[$index] ?? null;
+        if ($loader is null) return false;
+
+        try {
+            $artisan->loadCommandRoute($loader, $this->services);
+        } catch (\Throwable $failure) {
+            $this->commandRouteFiles = $pending;
+            throw $failure;
+        }
+        return true;
     }
 
     public function withRouteFiles(vec<RouteFileLoader> $files): void {

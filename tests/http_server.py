@@ -193,6 +193,15 @@ with tempfile.TemporaryDirectory() as directory:
     assert artisan("storage:get", "migrating") == b""
     del env["FILESYSTEM_DISK"]
     env["FILESYSTEM_ENCRYPT"] = "1"
+    key_command = [hhvm, *repo_flags, "artisan.hack"]
+    cipher_key = subprocess.check_output(
+        [*key_command, "--no-interaction", "key:generate"],
+        cwd=root,
+        env=dict(env, APP_CIPHER="AES-128-CBC"),
+    ).strip()
+    assert cipher_key.startswith(b"base64:") and len(base64.b64decode(cipher_key[7:], validate=True)) == 16
+    assert artisan("--quiet", "key:generate") == b""
+    assert artisan("key:generate", "--help") == b"Usage: key:generate\n"
     env["APP_KEY"] = artisan("key:generate").decode().strip()
     artisan("storage:put", "sealed.bin", "private contents")
     assert b"private contents" not in (Path(directory) / "sealed.bin").read_bytes()

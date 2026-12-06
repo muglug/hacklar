@@ -2,9 +2,12 @@ namespace Illuminate\Console;
 
 use namespace HH\Lib\{C, Str, Vec};
 use type Illuminate\Console\Events\{CommandFinished, CommandStarting};
+use type Illuminate\Container\Container;
 use type Illuminate\Events\Dispatcher;
 
 case type CommandEvent = CommandStarting | CommandFinished;
+type CommandRouteLoader = (function(Application, Container): void);
+case type CommandRouteLoaders = CommandRouteLoader | vec<CommandRouteLoader>;
 
 final class Application {
     private dict<string, (function(
@@ -109,6 +112,23 @@ final class Application {
                 throw new \Lara\CommandUsageError('Wrong number of arguments');
             await $run($input);
         });
+    }
+
+    public function loadCommandRoute(
+        CommandRouteLoader $loader,
+        Container $services,
+    ): void {
+        $previous = clone $this;
+        try {
+            $loader($this, $services);
+        } catch (\Throwable $failure) {
+            $this->handlers = $previous->handlers;
+            $this->optionCommands = $previous->optionCommands;
+            $this->usages = $previous->usages;
+            $this->limits = $previous->limits;
+            $this->ticks = $previous->ticks;
+            throw $failure;
+        }
     }
 
     public async function run(

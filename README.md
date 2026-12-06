@@ -170,6 +170,8 @@ The session implementation draws on [Ted Huffman's authentication code](https://
 
 Register application CLI commands with `Console::command` in `App\commands`. The registry supplies help and checks positional argument counts. Run `schedule:run` from cron once a minute to evaluate the example hourly announcement. Use `Illuminate\Container\Container::bind` to construct a fresh service on each resolution, `singleton` to share one, or `instance` to install a prebuilt implementation. Scheduling runs on each invocation by default. Set `on_one_server` for callback schedules, or the final `oneServer` argument for queued schedules, to opt into a persistent interval claim. That claim advances in the same transaction that enqueues the job. A missed interval is skipped when the scheduler returns. Use `queue:failed` to list exhausted jobs after their lease expires and `queue:retry ID` to requeue one.
 
+Pass a compiled command route file to `withCommands()` or the `commands` option in `withRouting()`. The file's callback receives the console registry and the service container after provider boot. The example registers `key:generate` in `example/routes/console.hack`.
+
 `Testing\ConsoleCommand::run` executes the same command registry in process. Pass an argument vector and optional scripted input. The result captures stdout and stderr separately and supports exit-code and output assertions. Scripted secrets use HSL memory handles so tests can supply input without a terminal.
 
 Use `ConsoleIO::deferred()` to queue in-process work or event dispatch from a command. The command drains those callbacks before returning its exit status.
