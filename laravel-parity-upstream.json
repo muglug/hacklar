@@ -571,6 +571,10 @@
       "git_blob": "16797c219b187ad9aedb8a86b36628418dd08a2e",
       "sha256": "822b8b255f055d052b55b9a9d4991899824b5a2683d951a8a04a3b8166940314"
     },
+    "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php": {
+      "git_blob": "249739cb2331355f872b8120193787031b8924a3",
+      "sha256": "781b634650265af3f517acd83d7098a493575b2e98a91ef108e86d6c370b7068"
+    },
     "src/Illuminate/Http/Client/ConnectionException.php": {
       "git_blob": "eac85dc71d27499a48e0f9a7c9fbfd6c7e4207a2",
       "sha256": "b39375cf10a990ae9c30403db0e47e44e82c95457e60cac1d3e88f4a0e977dac"
@@ -587,6 +591,10 @@
       "git_blob": "86d88640c8a6206756707543d0d175691fd5c992",
       "sha256": "fa2243ff135c33a1256fec39528d012843da8c64855953df757b0832af559255"
     },
+    "src/Illuminate/Http/Client/Response.php": {
+      "git_blob": "626883ff4eeaad21313dd72098e45ca3a29f7d70",
+      "sha256": "fa3e52a026f8aeb47e73a3d98fc049bef2fe276956583499e1ca0d42ab4cd5b7"
+    },
     "src/Illuminate/Http/Concerns/CanBePrecognitive.php": {
       "git_blob": "a1a8254594d6d909552336389e2f2169c47a5c59",
       "sha256": "2101e3beeaedb2395ab44547778ccd036de559eaa5a2c1e80095d48cfa5cf64f"
@@ -602,6 +610,14 @@
     "src/Illuminate/Http/Concerns/InteractsWithInput.php": {
       "git_blob": "71a3932629102c3fa1546fad05744152f761e84b",
       "sha256": "3b79a1b08529638ec6f27f868da511075bb4bc7e63a5cccba8877fc305818856"
+    },
+    "src/Illuminate/Http/Exceptions/HttpResponseException.php": {
+      "git_blob": "ffa6d795b4f5c4a04f26fb73aa1495c7be52e99d",
+      "sha256": "473e663a1dca5a936357eebfd739cf136c8f1bc0d82757141310382d2e3e8f95"
+    },
+    "src/Illuminate/Http/Exceptions/ThrottleRequestsException.php": {
+      "git_blob": "bbfd0c9c254cedd6e86ffd80a3078bb1fbc854f8",
+      "sha256": "f5f13d4d9b3ba3828dcc4aeafe00a919cff232897cf1c75018cc653c0e1b5c2c"
     },
     "src/Illuminate/Http/FileHelpers.php": {
       "git_blob": "7009f63fce74be56e76d986a673a395becbdf033",
@@ -694,6 +710,14 @@
     "src/Illuminate/Reflection/Traits/ReflectsClosures.php": {
       "git_blob": "dda541aaab26c26302b34105d865a938f5a8a461",
       "sha256": "bf84433c121beb6267435ca7ff7bd48fd94d61624e4a8ecde6ed7665e6825fa5"
+    },
+    "src/Illuminate/Routing/Exceptions/MissingRateLimiterException.php": {
+      "git_blob": "3b71c444b837817deffd8bf40befe6bf2496315a",
+      "sha256": "8b8561ae9eeb2aee3ab411df98ae3349a63b7de07813aa12eed9ff414e65dfa6"
+    },
+    "src/Illuminate/Routing/Middleware/ThrottleRequests.php": {
+      "git_blob": "48759be62dfc7dc396f6dfbacc2a9b8a3fce2bbd",
+      "sha256": "fca89bf4357713f91e9940e368f6d174aaae70a63a3b6f19ff5b877397ae1290"
     },
     "src/Illuminate/Routing/Router.php": {
       "git_blob": "b97a15c06bd142755b428782182e0a989d424ff4",
@@ -75174,6 +75198,248 @@
         }
       }
     },
+    "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode": {
+      "kind": "trait",
+      "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "ok": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function ok()"
+        },
+        "created": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 22,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function created()"
+        },
+        "accepted": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function accepted()"
+        },
+        "noContent": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "204",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function noContent($status = 204)"
+        },
+        "movedPermanently": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 53,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function movedPermanently()"
+        },
+        "found": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 63,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function found()"
+        },
+        "notModified": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 73,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function notModified()"
+        },
+        "badRequest": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 83,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function badRequest()"
+        },
+        "unauthorized": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 93,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function unauthorized()"
+        },
+        "paymentRequired": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 103,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function paymentRequired()"
+        },
+        "forbidden": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 113,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function forbidden()"
+        },
+        "notFound": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 123,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function notFound()"
+        },
+        "requestTimeout": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 133,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function requestTimeout()"
+        },
+        "conflict": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 143,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function conflict()"
+        },
+        "unprocessableContent": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 153,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function unprocessableContent()"
+        },
+        "unprocessableEntity": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 163,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function unprocessableEntity()"
+        },
+        "tooManyRequests": {
+          "origin": "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+          "path": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php",
+          "line": 173,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function tooManyRequests()"
+        }
+      }
+    },
     "Illuminate\\Http\\Client\\ConnectionException": {
       "kind": "class",
       "path": "src/Illuminate/Http/Client/ConnectionException.php",
@@ -77863,6 +78129,857 @@
         }
       }
     },
+    "Illuminate\\Http\\Client\\Response": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Client/Response.php",
+      "line": 17,
+      "parents": [],
+      "interfaces": [
+        "ArrayAccess",
+        "Stringable"
+      ],
+      "traits": [
+        "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode",
+        "Illuminate\\Support\\Traits\\Tappable",
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [
+        {
+          "trait": null,
+          "method": "__call",
+          "visibility": null,
+          "alias": "macroCall"
+        }
+      ],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 84,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "response",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Psr\\Http\\Message\\MessageInterface"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($response)"
+        },
+        "body": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 94,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function body()"
+        },
+        "json": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 107,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "flags",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int-mask<JSON_BIGINT_AS_STRING, JSON_INVALID_UTF8_IGNORE, JSON_INVALID_UTF8_SUBSTITUTE, JSON_OBJECT_AS_ARRAY, JSON_THROW_ON_ERROR>|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function json($key = null, $default = null, $flags = null)"
+        },
+        "object": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 133,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "flags",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int-mask<JSON_BIGINT_AS_STRING, JSON_INVALID_UTF8_IGNORE, JSON_INVALID_UTF8_SUBSTITUTE, JSON_OBJECT_AS_ARRAY, JSON_THROW_ON_ERROR>|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "object|null",
+          "signature": "function object($flags = null)"
+        },
+        "collect": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 145,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "flags",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int-mask<JSON_BIGINT_AS_STRING, JSON_INVALID_UTF8_IGNORE, JSON_INVALID_UTF8_SUBSTITUTE, JSON_OBJECT_AS_ARRAY, JSON_THROW_ON_ERROR>|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function collect($key = null, $flags = null)"
+        },
+        "fluent": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 157,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "flags",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int-mask<JSON_BIGINT_AS_STRING, JSON_INVALID_UTF8_IGNORE, JSON_INVALID_UTF8_SUBSTITUTE, JSON_OBJECT_AS_ARRAY, JSON_THROW_ON_ERROR>|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Fluent",
+          "signature": "function fluent($key = null, $flags = null)"
+        },
+        "resource": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 169,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "resource",
+          "signature": "function resource()"
+        },
+        "header": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 180,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "header",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function header(string $header)"
+        },
+        "headers": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 190,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function headers()"
+        },
+        "status": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 200,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function status()"
+        },
+        "reason": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 210,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function reason()"
+        },
+        "effectiveUri": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 220,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Http\\Message\\UriInterface|null",
+          "signature": "function effectiveUri()"
+        },
+        "successful": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 230,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function successful()"
+        },
+        "redirect": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 240,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function redirect()"
+        },
+        "failed": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 250,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function failed()"
+        },
+        "clientError": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 260,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function clientError()"
+        },
+        "serverError": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 270,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function serverError()"
+        },
+        "onError": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 281,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|(\\Closure(\\Illuminate\\Http\\Client\\Response): mixed)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onError(callable $callback)"
+        },
+        "cookies": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 295,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\GuzzleHttp\\Cookie\\CookieJar",
+          "signature": "function cookies()"
+        },
+        "handlerStats": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 305,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function handlerStats()"
+        },
+        "close": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 315,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function close()"
+        },
+        "toPsrResponse": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 327,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Psr\\Http\\Message\\ResponseInterface",
+          "signature": "function toPsrResponse()"
+        },
+        "toException": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 337,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Client\\RequestException|null",
+          "signature": "function toException()"
+        },
+        "throw": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 352,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "null|(\\Closure(\\Illuminate\\Http\\Client\\Response, \\Illuminate\\Http\\Client\\RequestException): mixed)"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function throw($callback = null)"
+        },
+        "throwIf": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 374,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "condition",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure|bool"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "null|(\\Closure(\\Illuminate\\Http\\Client\\Response, \\Illuminate\\Http\\Client\\RequestException): mixed)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function throwIf($condition, $callback = null)"
+        },
+        "throwUnless": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 387,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "condition",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure|bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function throwUnless($condition)"
+        },
+        "throwIfStatus": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 400,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "statusCode",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|(\\Closure(int, \\Illuminate\\Http\\Client\\Response): bool)|callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function throwIfStatus($statusCode)"
+        },
+        "throwUnlessStatus": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 418,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "statusCode",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|(\\Closure(int, \\Illuminate\\Http\\Client\\Response): bool)|callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function throwUnlessStatus($statusCode)"
+        },
+        "throwIfClientError": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 434,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function throwIfClientError()"
+        },
+        "throwIfServerError": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 446,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function throwIfServerError()"
+        },
+        "truncateExceptionsAt": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 457,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "length",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<1, max>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function truncateExceptionsAt(int $length)"
+        },
+        "dontTruncateExceptions": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 469,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function dontTruncateExceptions()"
+        },
+        "dump": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 482,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function dump($key = null)"
+        },
+        "dd": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 507,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "never",
+          "signature": "function dd($key = null)"
+        },
+        "dumpHeaders": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 519,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function dumpHeaders()"
+        },
+        "ddHeaders": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 531,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "never",
+          "signature": "function ddHeaders()"
+        },
+        "offsetExists": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 544,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function offsetExists($offset): bool"
+        },
+        "offsetGet": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 555,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": "mixed",
+          "signature": "function offsetGet($offset): mixed"
+        },
+        "offsetSet": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 569,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetSet($offset, $value): void"
+        },
+        "offsetUnset": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 582,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetUnset($offset): void"
+        },
+        "__toString": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 592,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function __toString()"
+        },
+        "__call": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 604,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __call($method, $parameters)"
+        },
+        "flushState": {
+          "origin": "Illuminate\\Http\\Client\\Response",
+          "path": "src/Illuminate/Http/Client/Response.php",
+          "line": 614,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function flushState(): void"
+        }
+      },
+      "documented_methods": {},
+      "mixins": [
+        "Psr\\Http\\Message\\ResponseInterface"
+      ]
+    },
     "Illuminate\\Http\\Concerns\\CanBePrecognitive": {
       "kind": "trait",
       "path": "src/Illuminate/Http/Concerns/CanBePrecognitive.php",
@@ -78880,6 +79997,127 @@
           "return_type": "",
           "doc_return": "$this",
           "signature": "function dump($keys = [])"
+        }
+      }
+    },
+    "Illuminate\\Http\\Exceptions\\HttpResponseException": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Exceptions/HttpResponseException.php",
+      "line": 9,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Exceptions\\HttpResponseException",
+          "path": "src/Illuminate/Http/Exceptions/HttpResponseException.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "response",
+              "type": "Symfony\\Component\\HttpFoundation\\Response",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\HttpFoundation\\Response"
+            },
+            {
+              "name": "previous",
+              "type": "?Throwable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Response $response, ?Throwable $previous = null)"
+        },
+        "getResponse": {
+          "origin": "Illuminate\\Http\\Exceptions\\HttpResponseException",
+          "path": "src/Illuminate/Http/Exceptions/HttpResponseException.php",
+          "line": 36,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\Response",
+          "signature": "function getResponse()"
+        }
+      }
+    },
+    "Illuminate\\Http\\Exceptions\\ThrottleRequestsException": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Exceptions/ThrottleRequestsException.php",
+      "line": 8,
+      "parents": [
+        "Symfony\\Component\\HttpKernel\\Exception\\TooManyRequestsHttpException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Exceptions\\ThrottleRequestsException",
+          "path": "src/Illuminate/Http/Exceptions/ThrottleRequestsException.php",
+          "line": 18,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "message",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "previous",
+              "type": "?Throwable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable|null"
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "code",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($message = '', ?Throwable $previous = null, array $headers = [], $code = 0)"
         }
       }
     },
@@ -88846,6 +90084,639 @@
       "mixins": [
         "Illuminate\\Redis\\Connections\\Connection"
       ]
+    },
+    "Illuminate\\Routing\\Exceptions\\MissingRateLimiterException": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Exceptions/MissingRateLimiterException.php",
+      "line": 7,
+      "parents": [
+        "Exception"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "forLimiter": {
+          "origin": "Illuminate\\Routing\\Exceptions\\MissingRateLimiterException",
+          "path": "src/Illuminate/Routing/Exceptions/MissingRateLimiterException.php",
+          "line": 15,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "limiter",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function forLimiter(string $limiter)"
+        },
+        "forLimiterAndUser": {
+          "origin": "Illuminate\\Routing\\Exceptions\\MissingRateLimiterException",
+          "path": "src/Illuminate/Routing/Exceptions/MissingRateLimiterException.php",
+          "line": 27,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "limiter",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "model",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function forLimiterAndUser(string $limiter, string $model)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Middleware\\ThrottleRequests": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+      "line": 18,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\InteractsWithTime"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequests",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+          "line": 41,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "limiter",
+              "type": "Illuminate\\Cache\\RateLimiter",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Cache\\RateLimiter"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(RateLimiter $limiter)"
+        },
+        "using": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequests",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+          "line": 52,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function using($name)"
+        },
+        "with": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequests",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+          "line": 67,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "maxAttempts",
+              "type": "",
+              "optional": true,
+              "default": "60",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "decayMinutes",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "prefix",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function with($maxAttempts = 60, $decayMinutes = 1, $prefix = '')"
+        },
+        "handle": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequests",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+          "line": 85,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            },
+            {
+              "name": "maxAttempts",
+              "type": "",
+              "optional": true,
+              "default": "60",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|string"
+            },
+            {
+              "name": "decayMinutes",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "float|int"
+            },
+            {
+              "name": "prefix",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\Response",
+          "signature": "function handle($request, Closure $next, $maxAttempts = 60, $decayMinutes = 1, $prefix = '')"
+        },
+        "handleRequestUsingNamedLimiter": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequests",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+          "line": 119,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            },
+            {
+              "name": "limiterName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "limiter",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\Response",
+          "signature": "function handleRequestUsingNamedLimiter($request, Closure $next, $limiterName, Closure $limiter)"
+        },
+        "handleRequest": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequests",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+          "line": 154,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            },
+            {
+              "name": "limits",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\Response",
+          "signature": "function handleRequest($request, Closure $next, array $limits)"
+        },
+        "resolveMaxAttempts": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequests",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+          "line": 194,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "maxAttempts",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function resolveMaxAttempts($request, $maxAttempts)"
+        },
+        "resolveRequestSignature": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequests",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+          "line": 224,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveRequestSignature($request)"
+        },
+        "buildException": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequests",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+          "line": 244,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "maxAttempts",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "responseCallback",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Exceptions\\ThrottleRequestsException|\\Illuminate\\Http\\Exceptions\\HttpResponseException",
+          "signature": "function buildException($request, $key, $maxAttempts, $responseCallback = null)"
+        },
+        "getTimeUntilNextRetry": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequests",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+          "line": 265,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function getTimeUntilNextRetry($key)"
+        },
+        "addHeaders": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequests",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+          "line": 279,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "response",
+              "type": "Symfony\\Component\\HttpFoundation\\Response",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\HttpFoundation\\Response"
+            },
+            {
+              "name": "maxAttempts",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "remainingAttempts",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "retryAfter",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\Response",
+          "signature": "function addHeaders(Response $response, $maxAttempts, $remainingAttempts, $retryAfter = null)"
+        },
+        "getHeaders": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequests",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+          "line": 297,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "maxAttempts",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "remainingAttempts",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "retryAfter",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "response",
+              "type": "?Symfony\\Component\\HttpFoundation\\Response",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\HttpFoundation\\Response|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getHeaders($maxAttempts,\n        $remainingAttempts,\n        $retryAfter = null,\n        ?Response $response = null)"
+        },
+        "calculateRemainingAttempts": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequests",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+          "line": 329,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "maxAttempts",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "retryAfter",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function calculateRemainingAttempts($key, $maxAttempts, $retryAfter = null)"
+        },
+        "formatIdentifier": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequests",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+          "line": 340,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function formatIdentifier($value)"
+        },
+        "shouldHashKeys": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequests",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequests.php",
+          "line": 351,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "shouldHashKeys",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function shouldHashKeys(bool $shouldHashKeys = true)"
+        }
+      }
     },
     "Illuminate\\Routing\\Router": {
       "kind": "class",

@@ -2,6 +2,10 @@ namespace Illuminate\Foundation\Exceptions;
 
 use namespace HH\Lib\Str;
 use type Facebook\XHP\HTML\{h1, main, p};
+use type Illuminate\Http\Exceptions\{
+  HttpResponseException,
+  ThrottleRequestsException,
+};
 final class Handler {
   private vec<\Lara\ErrorRenderer> $renderers = vec[];
   private vec<\Lara\AsyncErrorRenderer> $asyncRenderers = vec[];
@@ -24,9 +28,14 @@ final class Handler {
     \Illuminate\Http\Request $request,
     \Throwable $error,
   ): int {
+    if ($error is HttpResponseException) return $error->getResponse()->status;
     $status = $error is \Illuminate\Validation\ValidationException
       ? 422
-      : ($error is \Lara\HttpError ? $error->status : 500);
+      : (
+          $error is ThrottleRequestsException
+            ? $error->getStatusCode()
+            : ($error is \Lara\HttpError ? $error->status : 500)
+        );
     if ($status >= 500) {
       ($request->logger ?? $this->logger)?->log(
         \Lara\LogLevel::ERROR,
@@ -86,6 +95,7 @@ final class Handler {
     \Throwable $error,
     int $status,
   ): Awaitable<\Illuminate\Http\Response> {
+    if ($error is HttpResponseException) return $error->getResponse();
     $message =
       $status >= 500 && !$this->debug ? 'Server Error' : $error->getMessage();
     $json = dict['message' => $message];
@@ -102,9 +112,11 @@ final class Handler {
       );
       $response->status = $status;
     } else $response = \Illuminate\Http\Response::json($json, $status);
-    if ($error is \Lara\HttpError)
-      foreach ($error->headers as $key => $value)
-        $response->headers[$key] = $value;
+    $headers = $error is ThrottleRequestsException
+      ? $error->getHeaders()
+      : ($error is \Lara\HttpError ? $error->headers : dict[]);
+    foreach ($headers as $key => $value)
+      $response->headers[$key] = $value;
     $response->headers['Cache-Control'] = 'no-store';
     $response->headers['X-Content-Type-Options'] = 'nosniff';
     return $response;

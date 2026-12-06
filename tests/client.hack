@@ -782,7 +782,7 @@ async function feature_client_tests(): Awaitable<void> {
       ->retry(2, 0);
     $got = await $pending->get('/find', dict['q' => 'a b']);
     invariant(
-      $got['status'] === 200 &&
+      $got->status() === 200 &&
         $wire->sent()[1]['url'] === 'https://remote.example/v1/find?q=a%20b',
       'Repeat eligible request',
     );
@@ -795,9 +795,9 @@ async function feature_client_tests(): Awaitable<void> {
       'type' => 'application/octet-stream',
     )]);
     invariant(
-      $formReply['status'] === 200 &&
-        $jsonReply['status'] === 200 &&
-        $multipartReply['status'] === 200 &&
+      $formReply->status() === 200 &&
+        $jsonReply->status() === 200 &&
+        $multipartReply->status() === 200 &&
         \HH\Lib\Str\contains($wire->sent()[4]['body'] ?? '', "\0file") &&
         $wire->sent()[3]['body'] === 'name=a%2Bb',
       'Encoded form and binary multipart',

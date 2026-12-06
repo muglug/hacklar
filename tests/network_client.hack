@@ -129,7 +129,7 @@ async function network_client_test(): Awaitable<void> {
     invariant_violation('Unsuccessful stream status accepted');
   } catch (\Illuminate\Http\Client\RequestException $error) {
     invariant(
-      $error->response['status'] === 404,
+      $error->response->status() === 404,
       'Stream status error captures headers',
     );
   }
@@ -138,7 +138,7 @@ async function network_client_test(): Awaitable<void> {
     invariant_violation('Unsuccessful status accepted');
   } catch (\Illuminate\Http\Client\RequestException $error) {
     invariant(
-      $error->response['body'] === 'missing',
+      $error->response->body() === 'missing',
       'Buffered status error captures the response body',
     );
   }
@@ -204,7 +204,7 @@ async function network_client_test(): Awaitable<void> {
   try {
     await $client->request('GET', $url.'/truncated', dict[], null);
     invariant_violation('Incomplete response accepted');
-  } catch (\RuntimeException $e) {
+  } catch (\Illuminate\Http\Client\HttpClientException $e) {
     invariant(
       \HH\Lib\Str\starts_with($e->getMessage(), 'HTTP transfer failed'),
       'Transport error',
@@ -243,7 +243,7 @@ async function test_retry_deadline(
     ->totalTimeout(150)
     ->get('/deadline/backoff');
   invariant(
-    $stopped['status'] === 503 &&
+    $stopped->status() === 503 &&
       \clock_gettime_ns(\CLOCK_MONOTONIC) - $start < 600000000,
     'A wait outside the budget returns the latest response immediately',
   );
@@ -260,20 +260,20 @@ async function test_retry_deadline(
     ->totalTimeout(3500)
     ->get('/deadline/retry-after');
   invariant(
-    $reply['status'] === 200,
+    $reply->status() === 200,
     'Retry delay is independent of the response Retry-After header',
   );
   $reply = await $slowRetry->retry(2, 0)
     ->totalTimeout(3000)
     ->get('/deadline/short-attempt');
   invariant(
-    $reply['status'] === 200,
+    $reply->status() === 200,
     'A shorter attempt timeout can leave enough budget for another attempt',
   );
   $reset =
     await $pending->totalTimeout(1)->totalTimeout(0)->get('/deadline/reset');
   invariant(
-    $reset['status'] === 200,
+    $reset->status() === 200,
     'A zero total timeout clears the deadline',
   );
   $reply = await $pending->totalTimeout(180)->open('GET', '/deadline/handoff');
@@ -334,7 +334,7 @@ async function test_retry_policy(
   $scheduled = await $pending->retry(vec[20, 60, 60])->get('/retry/schedule');
   $seconds = await $pending->get('/retry/seconds');
   invariant(
-    $scheduled['status'] === 200 && $seconds['status'] === 200,
+    $scheduled->status() === 200 && $seconds->status() === 200,
     'Retry schedule covers server and rate-limit errors',
   );
 
@@ -350,7 +350,7 @@ async function test_retry_policy(
   $long = await $pending->get('/retry/long');
   $conflict = await $pending->get('/retry/default-conflict');
   invariant(
-    $long['status'] === 200 && $conflict['status'] === 200,
+    $long->status() === 200 && $conflict->status() === 200,
     'Explicit retries cover every HTTP error without automatic Retry-After delays',
   );
   $limited = new \Illuminate\Http\Client\PendingRequest(
@@ -359,7 +359,7 @@ async function test_retry_policy(
   );
   $shortLimit = await $limited->retry(2, 0)->get('/retry/short-limit');
   invariant(
-    $shortLimit['status'] === 200,
+    $shortLimit->status() === 200,
     'Retry-After does not override the configured retry schedule',
   );
 
@@ -368,15 +368,15 @@ async function test_retry_policy(
     0,
     ($error, $_request, $method) ==> $method === 'POST' &&
       $error is \Illuminate\Http\Client\RequestException &&
-      $error->response['status'] === 409,
+      $error->response->status() === 409,
   );
   $unkeyed = await $custom->send('POST', '/retry/unkeyed', 'purchase');
   $keyed = await $custom->withHeaders(dict['Idempotency-Key' => 'test-request'])
     ->send('POST', '/retry/keyed', 'purchase');
   invariant(
-    $unkeyed['status'] === 200 &&
-      $keyed['status'] === 200 &&
-      $keyed['body'] === 'purchase',
+    $unkeyed->status() === 200 &&
+      $keyed->status() === 200 &&
+      $keyed->body() === 'purchase',
     'Explicit retries replay POST requests with or without an idempotency key',
   );
 
@@ -388,7 +388,7 @@ async function test_retry_policy(
         is \Illuminate\Http\Client\ConnectionException,
     )
     ->get('/retry/transport');
-  invariant($transport['status'] === 200, 'Retry typed connection failure');
+  invariant($transport->status() === 200, 'Retry typed connection failure');
 
   $exposed = await $pending->open('GET', '/retry/truncated');
   $body = $exposed['body'];

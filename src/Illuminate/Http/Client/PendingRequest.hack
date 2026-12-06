@@ -80,50 +80,51 @@ final class PendingRequest {
       $method,
       $client ==>
         \Lara\HttpStreams::open($client, $method, $url, $this->defaults, $body),
-      (\Lara\StreamResponse $response) ==> shape(
-        'status' => $response['status'],
-        'headers' => $response['headers'],
-        'body' => '',
-      ),
+      self::describeStream<>,
       (\Lara\StreamResponse $response) ==> $response['body']->close(),
     );
-    if (
-      $this->successOnly &&
-      !\Illuminate\Http\Client\RequestException::isSuccessful($reply['status'])
-    ) {
-      $reply['body']->close();
-      throw new \Illuminate\Http\Client\RequestException(shape(
-        'status' => $reply['status'],
-        'headers' => $reply['headers'],
-        'body' => '',
-      ));
+    if ($this->successOnly) {
+      $response = self::describeStream($reply);
+      if (!$response->successful()) {
+        $reply['body']->close();
+        throw new RequestException($response);
+      }
     }
     return $reply;
+  }
+
+  private static function describeStream(
+    \Lara\StreamResponse $response,
+  ): Response {
+    return new Response(shape(
+      'status' => $response['status'],
+      'headers' => $response['headers'],
+      'body' => '',
+    ));
   }
 
   public async function send(
     string $method,
     string $path,
     ?string $body = null,
-  ): Awaitable<\Lara\ClientResponse> {
+  ): Awaitable<Response> {
     $url = $this->url($path);
     $reply = await $this->attempt(
       $method,
-      $client ==> $client->request($method, $url, $this->defaults, $body),
-      (\Lara\ClientResponse $response) ==> $response,
+      async $client ==> new Response(
+        await $client->request($method, $url, $this->defaults, $body),
+      ),
+      (Response $response) ==> $response,
     );
-    if (
-      $this->successOnly &&
-      !\Illuminate\Http\Client\RequestException::isSuccessful($reply['status'])
-    )
-      throw new \Illuminate\Http\Client\RequestException($reply);
+    if ($this->successOnly && !$reply->successful())
+      throw new RequestException($reply);
     return $reply;
   }
 
   private async function attempt<T>(
     string $method,
     (function(\Lara\HttpClient): Awaitable<T>) $send,
-    (function(T): \Lara\ClientResponse) $describe,
+    (function(T): Response) $describe,
     ?(function(T): void) $discard = null,
   ): Awaitable<T> {
     $limit = Math\maxva(1, $this->attempts);
@@ -154,9 +155,8 @@ final class PendingRequest {
         throw \Lara\HttpDeadline::timeout();
       }
       $response = $describe($reply);
-      if (RequestException::isSuccessful($response['status'])) return $reply;
-      $failure =
-        $response['status'] >= 400 ? new RequestException($response) : null;
+      if ($response->successful()) return $reply;
+      $failure = $response->toException();
       try {
         $shouldRetry = $test is null || $test($failure, $this, $method);
         if ($failure is null) return $reply;
@@ -193,7 +193,7 @@ final class PendingRequest {
   public function get(
     string $path,
     dict<string, string> $query = dict[],
-  ): Awaitable<\Lara\ClientResponse> {
+  ): Awaitable<Response> {
     if (!C\is_empty($query))
       $path .= (Str\contains($path, '?') ? '&' : '?').self::encode($query);
     return $this->send('GET', $path);
@@ -202,7 +202,7 @@ final class PendingRequest {
     string $method,
     string $path,
     mixed $value,
-  ): Awaitable<\Lara\ClientResponse> {
+  ): Awaitable<Response> {
     $encoded = \json_encode($value);
     invariant($encoded is string, 'Invalid JSON request body');
     return $this->withHeaders(dict['Content-Type' => 'application/json'])
@@ -211,7 +211,7 @@ final class PendingRequest {
   public function form(
     string $path,
     dict<string, string> $values,
-  ): Awaitable<\Lara\ClientResponse> {
+  ): Awaitable<Response> {
     return $this
       ->withHeaders(dict['Content-Type' => 'application/x-www-form-urlencoded'])
       ->send('POST', $path, self::encode($values));
@@ -219,7 +219,7 @@ final class PendingRequest {
   public function multipart(
     string $path,
     vec<\Lara\HttpPart> $parts,
-  ): Awaitable<\Lara\ClientResponse> {
+  ): Awaitable<Response> {
     $boundary = \bin2hex(\HH\Lib\SecureRandom\string(24));
     $chunks = vec[];
     foreach ($parts as $part) {

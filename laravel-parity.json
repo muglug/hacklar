@@ -366,6 +366,34 @@
     "Illuminate\\Cache\\RateLimiting\\Unlimited": {
       "hack": "src/Illuminate/Cache/RateLimiting/Unlimited.hack",
       "php": "src/Illuminate/Cache/RateLimiting/Unlimited.php"
+    },
+    "Illuminate\\Http\\Client\\Response": {
+      "hack": "src/Illuminate/Http/Client/Response.hack",
+      "php": "src/Illuminate/Http/Client/Response.php"
+    },
+    "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode": {
+      "hack": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.hack",
+      "php": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php"
+    },
+    "Illuminate\\Http\\Client\\HttpClientException": {
+      "hack": "src/Illuminate/Http/Client/HttpClientException.hack",
+      "php": "src/Illuminate/Http/Client/HttpClientException.php"
+    },
+    "Illuminate\\Routing\\Middleware\\ThrottleRequests": {
+      "hack": "src/Illuminate/Routing/Middleware/ThrottleRequests.hack",
+      "php": "src/Illuminate/Routing/Middleware/ThrottleRequests.php"
+    },
+    "Illuminate\\Routing\\Exceptions\\MissingRateLimiterException": {
+      "hack": "src/Illuminate/Routing/Exceptions/MissingRateLimiterException.hack",
+      "php": "src/Illuminate/Routing/Exceptions/MissingRateLimiterException.php"
+    },
+    "Illuminate\\Http\\Exceptions\\HttpResponseException": {
+      "hack": "src/Illuminate/Http/Exceptions/HttpResponseException.hack",
+      "php": "src/Illuminate/Http/Exceptions/HttpResponseException.php"
+    },
+    "Illuminate\\Http\\Exceptions\\ThrottleRequestsException": {
+      "hack": "src/Illuminate/Http/Exceptions/ThrottleRequestsException.hack",
+      "php": "src/Illuminate/Http/Exceptions/ThrottleRequestsException.php"
     }
   },
   "php_dependency_paths": {
@@ -385,6 +413,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "65219ddfa1428f0343818a4db291d2c1312495e7145463b70f247ee7ab797ff2",
+  "upstream_snapshot_sha256": "63c64971fcf5e452df0995ce7bcb4348e22616dd0168a645d9d961de4054f7dd",
   "baseline": "laravel-parity-baseline.json"
 }

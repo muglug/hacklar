@@ -15,7 +15,11 @@ async function http_client_parity_tests(): Awaitable<void> {
     $status = Str\ends_with($url, '/redirect')
       ? 302
       : (Str\ends_with($url, '/always') || $count < 3 ? 422 : 200);
-    return shape('status' => $status, 'body' => 'attempt '.(string)$count);
+    return shape(
+      'status' => $status,
+      'body' => 'attempt '.(string)$count,
+      'headers' => dict['X-Attempt' => vec[(string)$count]],
+    );
   });
   $pending = new Client\PendingRequest($wire, 'https://parity.test');
   $alias = $pending;
@@ -23,7 +27,7 @@ async function http_client_parity_tests(): Awaitable<void> {
   $post = await $alias->send('POST', '/post', 'purchase');
   invariant(
     \spl_object_hash($configured) === \spl_object_hash($pending) &&
-      $post['status'] === 200 &&
+      $post->status() === 200 &&
       ($wire->sent()[2]['headers']['x-parity'] ?? null) === 'set' &&
       !C\contains_key($wire->sent()[0]['headers'], 'idempotency-key'),
     'Configuration mutates the shared pending request and explicit retries cover POST',
@@ -33,7 +37,10 @@ async function http_client_parity_tests(): Awaitable<void> {
     invariant_violation('Exhausted retries must throw by default');
   } catch (Client\RequestException $error) {
     invariant(
-      $error->response['status'] === 422 &&
+      $error->response->unprocessableEntity() &&
+        $error->response->body() === 'attempt 3' &&
+        $error->response->header('x-attempt') === '3' &&
+        $error->getCode() === 422 &&
         ($counts->value['https://parity.test/always'] ?? 0) === 3,
       'Exhaustion carries the last response',
     );
@@ -41,7 +48,7 @@ async function http_client_parity_tests(): Awaitable<void> {
   $pending->retry(2, 0, null, false);
   $failure = await $pending->get('/always');
   invariant(
-    $failure['status'] === 422 &&
+    $failure->status() === 422 &&
       ($counts->value['https://parity.test/always'] ?? 0) === 5,
     'Disabling throw returns the final failed response',
   );
@@ -58,7 +65,7 @@ async function http_client_parity_tests(): Awaitable<void> {
   $callback = await $pending->send('PATCH', '/callback');
   $sent = $wire->sent();
   invariant(
-    $callback['status'] === 200 &&
+    $callback->status() === 200 &&
       $calls->value === 2 &&
       ($sent[C\count($sent) - 1]['headers']['x-retry'] ?? null) === 'changed',
     'Callbacks can modify subsequent attempts',
@@ -76,21 +83,21 @@ async function http_client_parity_tests(): Awaitable<void> {
   $pending->retry(vec[0, 0]);
   $sequence = await $pending->get('/sequence');
   invariant(
-    $sequence['status'] === 200 &&
+    $sequence->status() === 200 &&
       ($counts->value['https://parity.test/sequence'] ?? 0) === 3,
     'Delay arrays specify one additional attempt per entry',
   );
   $pending->retry(3, 0, ($_error, $_request, $_method) ==> false, false);
   $stopped = await $pending->get('/stopped');
   invariant(
-    $stopped['status'] === 422 &&
+    $stopped->status() === 422 &&
       ($counts->value['https://parity.test/stopped'] ?? 0) === 1,
     'The predicate can stop retries and return the response',
   );
   $pending->retry(3);
   $redirect = await $pending->get('/redirect');
   invariant(
-    $redirect['status'] === 302 &&
+    $redirect->status() === 302 &&
       ($counts->value['https://parity.test/redirect'] ?? 0) === 1,
     'Redirects are not HTTP errors',
   );
@@ -104,5 +111,198 @@ async function http_client_parity_tests(): Awaitable<void> {
       'Disabling response exceptions does not suppress transport failures',
     );
   }
+  await http_client_response_contract();
   echo "HTTP client Laravel parity passed\n";
+}
+
+async function http_client_response_contract(): Awaitable<void> {
+  $wire = new \Lara\Testing\FakeHttpClient(
+    $_ ==> shape(
+      'status' => 201,
+      'body' =>
+        '{"items":[{"name":"one","note":null}],"big":18446744073709551616}',
+      'headers' => dict[
+        'Content-Type' => vec['application/json'],
+        'X-Multiple' => vec['first', 'second'],
+        'x-multiple' => vec['third'],
+      ],
+    ),
+  );
+  $response = await (new Client\PendingRequest($wire, 'https://parity.test'))
+    ->get('/json');
+
+  invariant(
+    $response->created() &&
+      $response->successful() &&
+      !$response->failed() &&
+      $response->header('x-MULTIPLE') === 'first, second, third' &&
+      $response->header('missing') === '' &&
+      ($response->headers()['X-Multiple'] ?? null) ===
+        vec['first', 'second', 'third'] &&
+      $response->__toString() === $response->body(),
+    'Buffered responses expose the body and case-insensitive multi-value headers',
+  );
+  $legacy = \Lara\HttpResponses::toShape($response);
+  invariant(
+    $legacy['status'] === 201 &&
+      $legacy['body'] === $response->body() &&
+      ($legacy['headers']['Content-Type'] ?? null) === vec['application/json'],
+    'The extension projects an explicit transport shape',
+  );
+  invariant(
+    $response->json() is dict<_, _> &&
+      $response->json('items.0.name') === 'one' &&
+      $response->json('items.0.note', 'default') is null &&
+      $response->json('items.1.note', 'default') === 'default',
+    'JSON paths distinguish missing values from explicit null',
+  );
+  try {
+    Client\Response::$defaultJsonDecodingFlags = \JSON_BIGINT_AS_STRING;
+    invariant(
+      $response->json('big') === '18446744073709551616' &&
+        $response->json('big', null, 0) is float,
+      'Changing JSON flags invalidates the cached decoding',
+    );
+  } finally {
+    Client\Response::flushState();
+  }
+  $malformed = new Client\Response(shape('status' => 200, 'body' => 'broken'));
+  invariant(
+    $malformed->json() is null && $malformed->json('key', 42) === 42,
+    'Malformed JSON returns null or the fallback',
+  );
+  $nested = new Client\Response(shape(
+    'status' => 200,
+    'body' =>
+      '{"groups":[{"users":[{"id":1},{"id":2}]},{"users":[{"id":3}]},{}],"items":{"*":"literal","{last}":"escaped"}}',
+  ));
+  invariant(
+    $nested->json('groups.*.users.*.id') === vec[1, 2, 3] &&
+      $nested->json('groups.*.users.{last}.id') === vec[2, 3, null] &&
+      $nested->json('groups.{first}.users.{last}.id') === 2 &&
+      $nested->json('items.\\*') === 'literal' &&
+      $nested->json('items.\\{last}') === 'escaped' &&
+      $nested->json('missing', () ==> 'computed') === 'computed' &&
+      \is_object($nested->object()) &&
+      \is_object($nested->object(0)),
+    'JSON wildcard and positional selectors use Laravel data lookup behavior',
+  );
+  http_client_status_contract();
+  http_client_error_contract($response);
+}
+
+function http_client_status_contract(): void {
+  $statusMethods = dict[
+    200 => (Client\Response $response) ==> $response->ok(),
+    201 => (Client\Response $response) ==> $response->created(),
+    202 => (Client\Response $response) ==> $response->accepted(),
+    204 => (Client\Response $response) ==> $response->noContent(),
+    301 => (Client\Response $response) ==> $response->movedPermanently(),
+    302 => (Client\Response $response) ==> $response->found(),
+    304 => (Client\Response $response) ==> $response->notModified(),
+    400 => (Client\Response $response) ==> $response->badRequest(),
+    401 => (Client\Response $response) ==> $response->unauthorized(),
+    402 => (Client\Response $response) ==> $response->paymentRequired(),
+    403 => (Client\Response $response) ==> $response->forbidden(),
+    404 => (Client\Response $response) ==> $response->notFound(),
+    408 => (Client\Response $response) ==> $response->requestTimeout(),
+    409 => (Client\Response $response) ==> $response->conflict(),
+    422 => (Client\Response $response) ==> $response->unprocessableContent(),
+    429 => (Client\Response $response) ==> $response->tooManyRequests(),
+  ];
+  $other = new Client\Response(shape('status' => 418, 'body' => ''));
+  foreach ($statusMethods as $status => $matches) {
+    invariant(
+      $matches(new Client\Response(shape('status' => $status, 'body' => ''))) &&
+        !$matches($other),
+      'The status predicate matches its HTTP code',
+    );
+  }
+  $empty = new Client\Response(shape('status' => 205, 'body' => ''));
+  $body = new Client\Response(shape('status' => 204, 'body' => ' '));
+  invariant(
+    $empty->noContent(205) && !$empty->noContent() && !$body->noContent(),
+    'No content requires both the expected code and an empty response body',
+  );
+}
+
+function http_client_error_contract(Client\Response $success): void {
+  $redirect = new Client\Response(shape('status' => 302, 'body' => ''));
+  $client = new Client\Response(
+    shape('status' => 422, 'body' => '{"error":"invalid"}'),
+  );
+  $server =
+    new Client\Response(shape('status' => 503, 'body' => 'unavailable'));
+  $errors = new \HH\Lib\Ref(0);
+  $count = $_response ==> {
+    $errors->value++;
+  };
+  invariant(
+    $redirect->redirect() &&
+      !$redirect->failed() &&
+      $redirect->toException() is null &&
+      $client->clientError() &&
+      !$client->serverError() &&
+      $server->serverError() &&
+      !$server->clientError() &&
+      $success->onError($count)->successful() &&
+      $client->onError($count)->failed() &&
+      $errors->value === 1,
+    'Errors invoke onError and redirects remain distinct from successful responses',
+  );
+  invariant(
+    $success->throw()->successful() &&
+      $client->throwIf(false)->failed() &&
+      $client->throwUnless($response ==> $response->unprocessableEntity())
+        ->failed() &&
+      $redirect->throwUnlessStatus(302)->redirect() &&
+      $client->throwIfServerError()->failed() &&
+      $server->throwIfClientError()->failed(),
+    'Throw helpers preserve the response when their conditions do not match',
+  );
+  $observed = new \HH\Lib\Ref<?Client\RequestException>(null);
+  $thrown = verify_response_exception(
+    $client,
+    () ==> $client->throwIf(
+      $response ==> $response->json('error') === 'invalid',
+      ($response, $error) ==> {
+        invariant(
+          $response->status() === 422,
+          'The throw callback receives the response',
+        );
+        $observed->value = $error;
+      },
+    ),
+  );
+  invariant(
+    $observed->value is nonnull &&
+      \spl_object_hash($thrown) === \spl_object_hash($observed->value),
+    'The callback receives the exception that is subsequently thrown',
+  );
+  verify_response_exception($client, () ==> $client->throwIfClientError());
+  verify_response_exception($server, () ==> $server->throwIfServerError());
+  verify_response_exception($redirect, () ==> $redirect->throwIfStatus(302));
+  verify_response_exception(
+    $redirect,
+    () ==> $redirect->throwUnlessStatus(
+      ($status, $response) ==> $response->successful() && $status === 200,
+    ),
+  );
+}
+
+function verify_response_exception(
+  Client\Response $response,
+  (function(): Client\Response) $run,
+): Client\RequestException {
+  try {
+    $run();
+    invariant_violation('The response should have thrown');
+  } catch (Client\RequestException $error) {
+    invariant(
+      \spl_object_hash($error->response) === \spl_object_hash($response) &&
+        $error->getCode() === $response->status(),
+      'HTTP exceptions preserve the response identity and HTTP status code',
+    );
+    return $error;
+  }
 }

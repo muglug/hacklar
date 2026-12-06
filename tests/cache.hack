@@ -3,7 +3,10 @@ namespace Lara\Test;
 use namespace Lara;
 use type Illuminate\Cache\RateLimiter;
 use type Illuminate\Cache\RateLimiting\{GlobalLimit, Limit, Unlimited};
+use type Illuminate\Foundation\Application;
 use type Illuminate\Http\{Request, Response};
+use type Illuminate\Routing\Exceptions\MissingRateLimiterException;
+use type Illuminate\Routing\Middleware\ThrottleRequests;
 
 enum NamedCacheLimiter: string {
   BY_USER = 'by-user';
@@ -134,6 +137,166 @@ async function named_rate_limiter_contract(
   );
 }
 
+async function throttle_middleware_contract(
+  \Illuminate\Cache\Repository $cache,
+): Awaitable<void> {
+  $clock = new Lara\Clock('UTC', 3000);
+  $rate = new RateLimiter($cache, $clock);
+  $throttle = new ThrottleRequests($rate);
+  $rate->for(
+    'responses',
+    (mixed ...$_args) ==> vec[
+      Limit::perMinute(5)->by('before'),
+      Limit::perSecond(1, 30)->by('after')
+        ->after($response ==> $response->status >= 400)
+        ->response(
+          ($request, $headers) ==> new Response(
+            429,
+            'blocked '.$request->path,
+            \HH\Lib\Dict\map($headers, $value ==> (string)$value),
+          ),
+        ),
+    ],
+  );
+  $rate->for('direct', (mixed ...$_args) ==> new Response(418, 'direct'));
+  $rate->for('unlimited', (mixed ...$_args) ==> Limit::none());
+  $rate->for('outer', (mixed ...$_args) ==> Limit::perMinute(5));
+  $app = Application::configure()->withRouting(($router, $_services) ==> {
+    $router->named(
+      Lara\Method::GET,
+      'throttle.integer',
+      '/int-limit',
+      async $_request ==> new Response(200, 'ok'),
+      vec[$throttle->with(1, 0.5, 'integer:')],
+    );
+    $router->named(
+      Lara\Method::GET,
+      'throttle.response',
+      '/named-limit',
+      async $request ==> new Response(
+        ($request->query['fail'] ?? null) === true ? 422 : 200,
+        (string)(
+          await $rate->attempts(\hash('md5', 'responsesbefore') as string)
+        ),
+      ),
+      vec[$throttle->using('responses')],
+    );
+    $router->named(
+      Lara\Method::GET,
+      'throttle.direct',
+      '/direct-limit',
+      async $_request ==> new Response(200, 'next'),
+      vec[$throttle->using('direct')],
+    );
+    $router->named(
+      Lara\Method::GET,
+      'throttle.unlimited',
+      '/unlimited-limit',
+      async $_request ==> new Response(204, ''),
+      vec[$throttle->using('unlimited')],
+    );
+    $router->named(
+      Lara\Method::GET,
+      'throttle.outer',
+      '/outer-limit',
+      async $_request ==> new Response(200, '', dict[
+        'x-ratelimit-limit' => '2',
+        'x-ratelimit-remaining' => '0',
+      ]),
+      vec[$throttle->using('outer')],
+    );
+  });
+
+  $integer = new Request('GET', '/int-limit');
+  $integer->remoteAddress = '203.0.113.10';
+  $allowed = await $app->handle($integer);
+  $denied = await $app->handle($integer);
+  $integer->remoteAddress = '203.0.113.11';
+  $distinct = await $app->handle($integer);
+  invariant(
+    $allowed->status === 200 &&
+      ($allowed->headers['X-RateLimit-Limit'] ?? null) === '1' &&
+      ($allowed->headers['X-RateLimit-Remaining'] ?? null) === '0' &&
+      $denied->status === 429 &&
+      ($denied->headers['Retry-After'] ?? null) === '30' &&
+      ($denied->headers['X-RateLimit-Reset'] ?? null) === '3030' &&
+      $distinct->status === 200,
+    'Integer limits identify anonymous clients and render a standard 429',
+  );
+  $integer->setRequestUser('known-principal', 'authenticated');
+  $firstForUser = await $app->handle($integer);
+  $integer->remoteAddress = '203.0.113.12';
+  $sameUser = await $app->handle($integer);
+  invariant(
+    $firstForUser->status === 200 && $sameUser->status === 429,
+    'Integer limits identify authenticated clients by principal across addresses',
+  );
+
+  $named = new Request('GET', '/named-limit');
+  $success = await $app->handle($named);
+  $afterSuccess =
+    await $rate->attempts(\hash('md5', 'responsesafter') as string);
+  $named->query['fail'] = true;
+  $failure = await $app->handle($named);
+  $denied = await $app->handle($named);
+  $beforeDenied =
+    await $rate->attempts(\hash('md5', 'responsesbefore') as string);
+  invariant(
+    $success->status === 200 &&
+      $success->body === '1' &&
+      $afterSuccess === 0 &&
+      ($success->headers['X-RateLimit-Limit'] ?? null) === '1' &&
+      ($success->headers['X-RateLimit-Remaining'] ?? null) === '1' &&
+      $failure->status === 422 &&
+      $failure->body === '2' &&
+      ($failure->headers['X-RateLimit-Remaining'] ?? null) === '0' &&
+      $denied->status === 429 &&
+      $denied->body === 'blocked /named-limit' &&
+      ($denied->headers['Retry-After'] ?? null) === '30' &&
+      $beforeDenied === 2,
+    'Stacked limits check all windows before hitting and count matching responses after handling',
+  );
+
+  $direct = await $app->handle(new Request('GET', '/direct-limit'));
+  $unlimited = await $app->handle(new Request('GET', '/unlimited-limit'));
+  $outer = await $app->handle(new Request('GET', '/outer-limit'));
+  invariant(
+    $direct->status === 418 &&
+      $direct->body === 'direct' &&
+      $unlimited->status === 204 &&
+      !\HH\Lib\C\contains_key($unlimited->headers, 'X-RateLimit-Limit') &&
+      ($outer->headers['x-ratelimit-limit'] ?? null) === '2' &&
+      !\HH\Lib\C\contains_key($outer->headers, 'X-RateLimit-Limit'),
+    'Direct and unlimited responses bypass throttling and tighter headers survive',
+  );
+
+  ThrottleRequests::shouldHashKeys(false);
+  try {
+    $asPlain = await $app->handle(new Request('GET', '/named-limit'));
+    $plain = await $rate->attempts('responses:before');
+    invariant(
+      $asPlain->status === 200 && $plain === 1,
+      'Use a plain named key',
+    );
+  } finally {
+    ThrottleRequests::shouldHashKeys();
+  }
+
+  $missing = $throttle->using('absent');
+  try {
+    await $missing(
+      new Request('GET', '/'),
+      async $_request ==> new Response(200, ''),
+    );
+    invariant_violation('An unknown limiter accepted the request');
+  } catch (MissingRateLimiterException $error) {
+    invariant(
+      $error->getMessage() === 'Rate limiter [absent] is not defined.',
+      'Unknown limiter error',
+    );
+  }
+}
+
 <<__EntryPoint>>
 async function cache_test(): Awaitable<void> {
   $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
@@ -151,6 +314,7 @@ async function cache_test(): Awaitable<void> {
     $cache = new \Illuminate\Cache\Repository($db);
     await cache_contract($cache);
     await named_rate_limiter_contract($cache);
+    await throttle_middleware_contract($cache);
     $fallback = new \Illuminate\Cache\Repository(
       $db,
       'missing_cache_table',

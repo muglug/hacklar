@@ -99,7 +99,7 @@ final class RateLimiter {
     int $amount = 1,
   ): Awaitable<int> {
     $key = $this->cleanRateLimiterKey($key);
-    $now = $this->clock?->timestamp() ?? \time();
+    $now = $this->currentTime();
     $seconds = $decaySeconds is \DateInterval
       ? (new \DateTimeImmutable('@'.(string)$now))->add($decaySeconds)
         ->getTimestamp() -
@@ -153,7 +153,11 @@ final class RateLimiter {
   public async function availableIn(string $key): Awaitable<int> {
     $expiry =
       (int)(await $this->cache->get($this->cleanRateLimiterKey($key).':timer'));
-    return Math\maxva(0, $expiry - ($this->clock?->timestamp() ?? \time()));
+    return Math\maxva(0, $expiry - $this->currentTime());
+  }
+
+  public function currentTime(): int {
+    return $this->clock?->timestamp() ?? \time();
   }
 
   public function cleanRateLimiterKey(string $key): string {
