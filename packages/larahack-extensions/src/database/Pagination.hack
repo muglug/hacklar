@@ -38,6 +38,12 @@ final class Pagination {
             ($fragment is null || $fragment === '' ? '' : '#'.$fragment);
     }
 
+    public static function encode(mixed $data, int $options): string {
+        $encoded = \json_encode($data, $options);
+        invariant($encoded is string, 'Cannot encode paginator data');
+        return $encoded;
+    }
+
     public static function legacyCursor(
         string $token,
         dict<string, \Lara\Direction> $order,

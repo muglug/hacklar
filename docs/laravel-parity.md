@@ -61,6 +61,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - The bound HTTP kernel handles bootstrap and request termination. The public entry point sends the response before terminating, and the testing client invokes the same lifecycle without emitting a response.
 - The default kernel emits `RequestHandled` before sending the response and `Terminating` afterward. It then drains request-owned deferred work and awaits the application's terminating callbacks in registration order.
 - Offset and cursor pagination resolve their named input and path from the current async request. `withQueryString()` retains filters while each URL replaces its own position parameter. Explicit resolvers and CLI defaults remain available.
+- Length-aware, simple, and cursor paginators export their Laravel navigation fields with an explicit typed item projection. `toJson()` and `toPrettyJson()` serialize the projected data and metadata.
 - Typed resource routes expose action selection, naming, parameters, and middleware. PUT and PATCH share a named update route.
 - Gate and FormRequest honor typed authorization responses and carry denial messages, reason codes, and statuses. The existing typed Gate continues to resolve one policy callback per instance.
 - Request headers and cookies expose typed lookup and presence methods. Header names are case-insensitive. Bearer token extraction follows the pinned PHP request API.

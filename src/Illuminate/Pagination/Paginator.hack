@@ -2,6 +2,19 @@ namespace Illuminate\Pagination;
 
 use namespace HH\Lib\{C, Vec};
 
+type PaginatorArray<T> = shape(
+    'current_page' => int,
+    'current_page_url' => string,
+    'data' => vec<T>,
+    'first_page_url' => string,
+    'from' => ?int,
+    'next_page_url' => ?string,
+    'path' => string,
+    'per_page' => int,
+    'prev_page_url' => ?string,
+    'to' => ?int,
+);
+
 final class Paginator<TItem> extends AbstractPaginator<TItem> {
     private bool $hasMore;
 
@@ -33,5 +46,36 @@ final class Paginator<TItem> extends AbstractPaginator<TItem> {
     public function nextPageUrl(): ?string {
         return
             $this->hasMorePages() ? $this->url($this->currentPage() + 1) : null;
+    }
+
+    public function toArray<TValue>(
+        (function(TItem): TValue) $project,
+    ): PaginatorArray<TValue> {
+        return shape(
+            'current_page' => $this->currentPage(),
+            'current_page_url' => $this->url($this->currentPage()),
+            'data' => Vec\map($this->items(), $project),
+            'first_page_url' => $this->url(1),
+            'from' => $this->firstItem(),
+            'next_page_url' => $this->nextPageUrl(),
+            'path' => $this->path(),
+            'per_page' => $this->perPage(),
+            'prev_page_url' => $this->previousPageUrl(),
+            'to' => $this->lastItem(),
+        );
+    }
+
+    public function toJson<TValue>(
+        (function(TItem): TValue) $project,
+        int $options = 0,
+    ): string {
+        return \Lara\Pagination::encode($this->toArray($project), $options);
+    }
+
+    public function toPrettyJson<TValue>(
+        (function(TItem): TValue) $project,
+        int $options = 0,
+    ): string {
+        return $this->toJson($project, $options | \JSON_PRETTY_PRINT);
     }
 }

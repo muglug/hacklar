@@ -58,9 +58,10 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `880b105`: the file session driver shares binary-safe entries across processes. Its explicit collection operation rechecks each entry under the write lock before removing it.
 - `a79d6cd`: offset and cursor paginator defaults come from the current async request. `withQueryString()` keeps filters and excludes the paginator's own position key.
 - `63f900a`: the HTTP kernel emits typed response and termination events. Application termination uses an ordered snapshot of its async callbacks after request-owned deferred work.
-- Request content negotiation exposes typed Accept, JSON, AJAX, and PJAX methods. Explicit `prefers()` calls retain zero-quality exclusions and the first offered type for open requests.
+- `526b556`: request content negotiation exposes typed Accept, JSON, AJAX, and PJAX methods. Explicit `prefers()` calls retain zero-quality exclusions and the first offered type for open requests.
+- Each paginator exports its Laravel navigation fields with a typed item projection. JSON output uses the same metadata and projected items.
 
-All seven CI jobs passed through `a79d6cd` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `63f900a` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
@@ -68,7 +69,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 155 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 264 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,917 unresolved structural findings**. The latest map covers HTTP content negotiation. The auditor does not yet compare enum members such as `WorkerStopReason`.
+- `laravel-parity-baseline.json` records **9,947 unresolved structural findings**. Paginator export uses explicit typed projection parameters. The auditor does not yet compare enum members such as `WorkerStopReason`.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -88,7 +89,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 ## Next work
 
-1. Implement custom model events and dispatcher integration, observer discovery, declarative local scope discovery, global scope discovery and extensions, remaining casts and accessors, and bulk timestamp behavior. Extend instance loading to nested relations and eager loading to polymorphic relations. Port exact one-of-many constraints, the remaining relation objects, paginator serialization, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
+1. Implement custom model events and dispatcher integration, observer discovery, declarative local scope discovery, global scope discovery and extensions, remaining casts and accessors, and bulk timestamp behavior. Extend instance loading to nested relations and eager loading to polymorphic relations. Port exact one-of-many constraints, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and response collection helpers. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration, blocking duration acquisition and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
 3. Extend HTTP kernel termination and port the console kernel, provider discovery and deferred providers, route-file discovery, middleware priorities and exclusions, the remaining container API, nested and singleton resource routing, validation and FormRequest, and guard and provider contracts.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.

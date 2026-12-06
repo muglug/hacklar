@@ -1,6 +1,6 @@
 namespace Illuminate\Pagination;
 
-use namespace HH\Lib\{C, Math};
+use namespace HH\Lib\{C, Math, Vec};
 use type Facebook\XHP\Core\node;
 use type Lara\PaginationLinks;
 
@@ -12,6 +12,22 @@ type PaginationLink = shape(
 );
 
 case type PaginationElement = dict<int, string> | string;
+
+type LengthAwarePaginatorArray<T> = shape(
+    'current_page' => int,
+    'data' => vec<T>,
+    'first_page_url' => string,
+    'from' => ?int,
+    'last_page' => int,
+    'last_page_url' => string,
+    'links' => vec<PaginationLink>,
+    'next_page_url' => ?string,
+    'path' => string,
+    'per_page' => int,
+    'prev_page_url' => ?string,
+    'to' => ?int,
+    'total' => int,
+);
 
 final class LengthAwarePaginator<TItem> extends AbstractPaginator<TItem> {
     private int $lastPage;
@@ -98,5 +114,39 @@ final class LengthAwarePaginator<TItem> extends AbstractPaginator<TItem> {
     public function nextPageUrl(): ?string {
         return
             $this->hasMorePages() ? $this->url($this->currentPage() + 1) : null;
+    }
+
+    public function toArray<TValue>(
+        (function(TItem): TValue) $project,
+    ): LengthAwarePaginatorArray<TValue> {
+        return shape(
+            'current_page' => $this->currentPage(),
+            'data' => Vec\map($this->items(), $project),
+            'first_page_url' => $this->url(1),
+            'from' => $this->firstItem(),
+            'last_page' => $this->lastPage(),
+            'last_page_url' => $this->url($this->lastPage()),
+            'links' => $this->linkCollection(),
+            'next_page_url' => $this->nextPageUrl(),
+            'path' => $this->path(),
+            'per_page' => $this->perPage(),
+            'prev_page_url' => $this->previousPageUrl(),
+            'to' => $this->lastItem(),
+            'total' => $this->total(),
+        );
+    }
+
+    public function toJson<TValue>(
+        (function(TItem): TValue) $project,
+        int $options = 0,
+    ): string {
+        return \Lara\Pagination::encode($this->toArray($project), $options);
+    }
+
+    public function toPrettyJson<TValue>(
+        (function(TItem): TValue) $project,
+        int $options = 0,
+    ): string {
+        return $this->toJson($project, $options | \JSON_PRETTY_PRINT);
     }
 }

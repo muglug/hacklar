@@ -2,6 +2,7 @@ namespace Lara\Test;
 
 use namespace HH\Lib\{C, Str, Vec};
 use type Illuminate\Pagination\{
+    Cursor,
     CursorPaginator,
     LengthAwarePaginator,
     Paginator,
@@ -214,11 +215,109 @@ function pagination_query_fragments(): void {
     }
 }
 
+function pagination_array_export(): void {
+    $project = (int $id) ==> shape('public_id' => $id);
+    $options = shape(
+        'path' => '/people',
+        'query' => dict['name' => 'Ada & Grace'],
+        'fragment' => 'list',
+        'pageName' => 'p',
+    );
+    $numbered = new LengthAwarePaginator(vec[3, 4], 5, 2, 2, $options);
+    $full = $numbered->toArray($project);
+    $numberedUrl = '/people?name=Ada%20%26%20Grace&p=';
+    invariant(
+        $full ===
+            shape(
+                'current_page' => 2,
+                'data' => vec[shape('public_id' => 3), shape('public_id' => 4)],
+                'first_page_url' => $numberedUrl.'1#list',
+                'from' => 3,
+                'last_page' => 3,
+                'last_page_url' => $numberedUrl.'3#list',
+                'links' => $numbered->linkCollection(),
+                'next_page_url' => $numberedUrl.'3#list',
+                'path' => '/people',
+                'per_page' => 2,
+                'prev_page_url' => $numberedUrl.'1#list',
+                'to' => 4,
+                'total' => 5,
+            ) &&
+            $numbered->items() === vec[3, 4] &&
+            \json_decode(
+                $numbered->toJson($project),
+                true,
+                512,
+                \JSON_FB_HACK_ARRAYS,
+            ) ===
+                $full &&
+            Str\contains($numbered->toPrettyJson($project), "\n"),
+        'Length-aware pages export projected items, links, counts and bounds',
+    );
+
+    $simple = new Paginator(vec[3, 4, 5], 2, 2, $options);
+    $simpleArray = $simple->toArray($project);
+    $empty = (new Paginator(vec[], 2, 1))->toArray($project);
+    invariant(
+        $simpleArray['data'] === $full['data'] &&
+            $simpleArray['current_page_url'] === $numberedUrl.'2#list' &&
+            $simpleArray['next_page_url'] === $numberedUrl.'3#list' &&
+            $empty['from'] is null &&
+            $empty['to'] is null &&
+            $empty['next_page_url'] is null &&
+            \json_decode(
+                $simple->toJson($project),
+                true,
+                512,
+                \JSON_FB_HACK_ARRAYS,
+            ) ===
+                $simpleArray &&
+            Str\contains($simple->toPrettyJson($project), "\n"),
+        'Simple pages trim lookahead rows and export empty boundaries',
+    );
+
+    $cursor = new CursorPaginator(
+        vec[3, 4, 5],
+        2,
+        new Cursor(dict['id' => 2]),
+        shape(
+            'path' => '/entries',
+            'query' => dict['sort' => 'id'],
+            'cursorName' => 'after',
+            'parameters' => vec['id'],
+            'parameterResolver' => $id ==> dict['id' => $id],
+        ),
+    );
+    $cursorArray = $cursor->toArray($project);
+    $next = $cursorArray['next_cursor'] as nonnull;
+    $previous = $cursorArray['prev_cursor'] as nonnull;
+    invariant(
+        $cursorArray['data'] === $full['data'] &&
+            $cursorArray['next_page_url'] === '/entries?sort=id&after='.$next &&
+            $cursorArray['prev_page_url'] ===
+                '/entries?sort=id&after='.$previous &&
+            Cursor::fromEncoded($next)?->parameter('id') === 4 &&
+            (
+                Cursor::fromEncoded($previous) as nonnull
+            )->pointsToPreviousItems() &&
+            \json_decode(
+                $cursor->toJson($project),
+                true,
+                512,
+                \JSON_FB_HACK_ARRAYS,
+            ) ===
+                $cursorArray &&
+            Str\contains($cursor->toPrettyJson($project), "\n"),
+        'Cursor pages export matching position tokens, URLs and visible data',
+    );
+}
+
 <<__EntryPoint>>
 async function test_pagination_links(): Awaitable<void> {
     pagination_url_windows();
     await pagination_link_collection();
     await pagination_edge_links();
     pagination_query_fragments();
+    pagination_array_export();
     echo "Pagination link windows passed\n";
 }
