@@ -612,6 +612,8 @@ Use `queue:work --concurrency=4` for overlapping jobs and `--max-time=SECONDS` o
 
 `--rest=SECONDS` waits after each batch with a completed delivery. `--force` permits deliveries during maintenance and still respects paused queues. The daemon exits with status 12 after a batch or poll that exceeds `--memory`. The default is 128 MiB. Use `--memory=75%` for a percentage of the configured HHVM memory limit, or `--memory=0` to disable this worker limit.
 
+`queue:work --once` uses the single-run worker path and sleeps once if it cannot reserve a job. Daemons emit `Looping` before polling available queues. A response listener can return `EventDecision::veto()` to skip the current poll.
+
 Packages can register process-local work through a `ticks` callback. `Ticks::register` accepts a named interval in milliseconds, optional jitter, a host filter, and startup and shutdown options. Queue workers and commands registered with `Console::longRunning` run these ticks. Each tick waits for the previous invocation to finish. SIGINT and SIGTERM stop new work, drain in-flight work, and run any configured shutdown ticks.
 
 Append work to an active chain or batch with `JobGroups::append`. New groups stop pending work after a terminal failure by default. Set `allow_failures` on a batch to let its other items finish, and provide optional `catch` and `finally` entries as registered jobs. Successful groups can queue a completion job. The worker stages callbacks in the transaction that records the corresponding group transition. Use `JobGroups::failures` to list failed item positions, names, and exception types. `queue:prune-batches --hours=N` removes finished group records and their stored items after the retention interval.

@@ -3,15 +3,18 @@ namespace Illuminate\Queue;
 use namespace HH\Lib\{C, Math, Str, Vec};
 use type Illuminate\Events\Dispatcher;
 use type Illuminate\Queue\Events\{
+    Looping,
     WorkerIdle,
     WorkerQueuePaused,
     WorkerQueueResumed,
     WorkerStarting,
     WorkerStopping,
 };
+use type Hacklar\EventDecision;
 
 type ProcessQueuedJob = (function(): Awaitable<bool>);
 case type WorkerEvent = WorkerStarting
+    | Looping
     | WorkerIdle
     | WorkerQueuePaused
     | WorkerQueueResumed
@@ -80,10 +83,12 @@ final class Worker {
                     break;
                 }
                 $ran = 0;
-                $paused = await ($this->isPaused)($connectionName, null);
                 if (
-                    !$paused &&
-                    ($options->force || !($this->isDownForMaintenance)())
+                    await $this->daemonShouldRun(
+                        $options,
+                        $connectionName,
+                        $queue,
+                    )
                 ) {
                     list($ready, $pausedQueues) = await $this->readyQueues(
                         $connectionName,
@@ -189,13 +194,64 @@ final class Worker {
         );
     }
 
-    private static function milliseconds(num $seconds): int {
-        $millis = $seconds * 1000.0;
-        invariant(
-            $millis >= 0.0 && $millis < (float)\PHP_INT_MAX,
-            'Worker intervals must be nonnegative and fit in milliseconds',
+    public async function runNextJob(
+        string $connectionName,
+        dict<string, ProcessQueuedJob> $queues,
+        WorkerOptions $options,
+        ?(function(): bool) $running = null,
+        ?(function(int): Awaitable<void>) $pause = null,
+    ): Awaitable<void> {
+        $seconds = $options->sleep;
+        $running ??= () ==> true;
+        if (!$running()) return;
+        if (await $this->allowsPolling($connectionName, $options)) {
+            list($ready, $_paused) =
+                await $this->readyQueues($connectionName, $queues, keyset[]);
+            if (await self::processNext($ready, $running)) return;
+        }
+        if (!$running()) return;
+        if ($pause is nonnull) await $pause(self::milliseconds($seconds));
+        else await $this->sleep($seconds);
+    }
+
+    public async function sleep(num $seconds): Awaitable<void> {
+        await \HH\Asio\usleep(self::interval($seconds, 1000000));
+    }
+
+    protected async function daemonShouldRun(
+        WorkerOptions $options,
+        string $connectionName,
+        string $queue,
+    ): Awaitable<bool> {
+        if (!await $this->allowsPolling($connectionName, $options))
+            return false;
+        $events = $this->events;
+        if ($options->once || $events is null) return true;
+        $decision = await $events->until(
+            new Looping($connectionName, $queue, clone $options),
         );
-        return (int)$millis;
+        return !($decision is EventDecision && $decision->isVeto());
+    }
+
+    private async function allowsPolling(
+        string $connectionName,
+        WorkerOptions $options,
+    ): Awaitable<bool> {
+        return !(await ($this->isPaused)($connectionName, null)) &&
+            ($options->force || !($this->isDownForMaintenance)());
+    }
+
+    private static function milliseconds(num $seconds): int {
+        return self::interval($seconds, 1000);
+    }
+
+    private static function interval(num $seconds, int $units): int {
+        $duration = $seconds * (float)$units;
+        invariant(
+            $duration >= 0.0 && $duration < (float)\PHP_INT_MAX,
+            'Worker intervals must be nonnegative and fit in timer units',
+        );
+        return (int)$duration;
     }
 
     public function memoryExceeded(WorkerMemoryLimit $memoryLimit): bool {
@@ -297,11 +353,9 @@ final class Worker {
         for ($i = 0; $i < $slots; $i++) {
             $tasks[$i] = async () ==> {
                 try {
-                    foreach ($queues as $process) {
-                        if (!$running()) return null;
-                        if (await $process()) return (float)\microtime(true);
-                    }
-                    return null;
+                    return (await self::processNext($queues, $running))
+                        ? (float)\microtime(true)
+                        : null;
                 } catch (\Exception $error) {
                     if ($failFast) throw $error;
                     \error_log($error->getMessage());
@@ -322,5 +376,16 @@ final class Worker {
                 Math\maxva($lastJobProcessedAt ?? $completedAt, $completedAt);
         }
         return tuple($count, $lastJobProcessedAt);
+    }
+
+    private static async function processNext(
+        vec<ProcessQueuedJob> $queues,
+        (function(): bool) $running,
+    ): Awaitable<bool> {
+        foreach ($queues as $process) {
+            if (!$running()) return false;
+            if (await $process()) return true;
+        }
+        return false;
     }
 }

@@ -871,6 +871,10 @@
       "git_blob": "093c25fea59654ca068c836d5c4bee1a0f276f53",
       "sha256": "842e5e09e3f00fcdda63729265447ea91360df85368df9fa71d572b837dea47b"
     },
+    "src/Illuminate/Queue/Events/Looping.php": {
+      "git_blob": "efe2295bd38ab4d645072feb133e0cfa1c3d9fc0",
+      "sha256": "cd0cbafc752639b6864103545e1bf2d1b5b3b4f0c042433b60db309beacf6606"
+    },
     "src/Illuminate/Queue/Events/WorkerIdle.php": {
       "git_blob": "29a64de3290ef066ce9e76ad964f0095c92c9b55",
       "sha256": "ad7d1e0a265654217182b7fc4722059051018606deb3fb90669672404c65091b"
@@ -96747,6 +96751,58 @@
       ],
       "trait_aliases": [],
       "methods": {}
+    },
+    "Illuminate\\Queue\\Events\\Looping": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/Looping.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\Looping",
+          "path": "src/Illuminate/Queue/Events/Looping.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "workerOptions",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Queue\\WorkerOptions|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connectionName,\n        public $queue,\n        public $workerOptions = null,\n    )"
+        }
+      }
     },
     "Illuminate\\Queue\\Events\\WorkerIdle": {
       "kind": "class",

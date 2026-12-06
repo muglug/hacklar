@@ -956,12 +956,24 @@ function commands(
             await $ticks->run(
                 Hacklar\TickHost::worker($connection, $names),
                 async $tickScope ==> {
+                    $running = () ==> $tickScope->running();
+                    $pause = (int $milliseconds) ==> $tickScope->pause($milliseconds);
+                    if ($once) {
+                        await $worker->runNextJob(
+                            $connection,
+                            $queues,
+                            $options,
+                            $running,
+                            $pause,
+                        );
+                        return;
+                    }
                     $status = await $worker->daemon(
                         $connection,
                         $queues,
                         $options,
-                        () ==> $tickScope->running(),
-                        $milliseconds ==> $tickScope->pause($milliseconds),
+                        $running,
+                        $pause,
                         $startedAt,
                     );
                     if ($status !== Worker::EXIT_SUCCESS) {

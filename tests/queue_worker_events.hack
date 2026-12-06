@@ -9,17 +9,20 @@ use type Illuminate\Queue\{
     WorkerStopReason,
 };
 use type Illuminate\Queue\Events\{
+    Looping,
     WorkerIdle,
     WorkerQueuePaused,
     WorkerQueueResumed,
     WorkerStarting,
     WorkerStopping,
 };
-use type Hacklar\{TaskCancelled, WorkerEvents};
+use type Hacklar\{EventDecision, TaskCancelled, WorkerEvents};
 
 <<__EntryPoint>>
 async function queue_worker_events_test(): Awaitable<void> {
     await worker_lane_event_contract();
+    await worker_loop_gate_contract();
+    await worker_one_shot_event_contract();
     await worker_completion_event_contract();
     await worker_stop_event_contract();
     await worker_idle_limit_event_contract();
@@ -170,17 +173,22 @@ async function worker_lane_event_contract(): Awaitable<void> {
     );
 
     invariant(
-        C\count($observed->value) === 5,
+        C\count($observed->value) === 7,
         'Emit events once per transition',
     );
     $starting = $observed->value[0] as WorkerStarting;
-    $pausing = $observed->value[1] as WorkerQueuePaused;
-    $idle = $observed->value[2] as WorkerIdle;
-    $resuming = $observed->value[3] as WorkerQueueResumed;
-    $stopping = $observed->value[4] as WorkerStopping;
+    $polling = $observed->value[1] as Looping;
+    $pausing = $observed->value[2] as WorkerQueuePaused;
+    $idle = $observed->value[3] as WorkerIdle;
+    $repolling = $observed->value[4] as Looping;
+    $resuming = $observed->value[5] as WorkerQueueResumed;
+    $stopping = $observed->value[6] as WorkerStopping;
     invariant(
         $starting->connectionName === 'database' &&
             $starting->queue === 'priority,fallback' &&
+            $polling->connectionName === 'database' &&
+            $polling->queue === 'priority,fallback' &&
+            $repolling->workerOptions?->once === false &&
             $pausing->connectionName === 'database' &&
             $pausing->queue === 'priority' &&
             $idle->connectionName === 'database' &&
@@ -204,6 +212,111 @@ async function worker_lane_event_contract(): Awaitable<void> {
             $memory is nonnull &&
             $memory > 0,
         'A failing listener leaves live options, status, and completion reporting intact',
+    );
+}
+
+async function worker_loop_gate_contract(): Awaitable<void> {
+    $events = (new WorkerEvents())->dispatcher;
+    $calls = new Ref<vec<string>>(vec[]);
+    $allowWork = new Ref(false);
+    $events->listenForResponse(async $event ==> {
+        if (!($event is Looping)) return null;
+        $calls->value[] = 'gate';
+        return $allowWork->value ? null : EventDecision::veto();
+    });
+    $events->listen(async $event ==> {
+        if ($event is Looping) $calls->value[] = 'observer';
+    });
+    $worker = new Worker(
+        () ==> false,
+        async ($_connection, $queue) ==> {
+            if ($queue is nonnull) $calls->value[] = 'queue state';
+            return false;
+        },
+        async ($_connection, $_queue) ==> null,
+        $events,
+    );
+    await $worker->daemon(
+        'database',
+        dict[
+            'default' => async () ==> {
+                $calls->value[] = 'delivery';
+                return true;
+            },
+        ],
+        new WorkerOptions(0.25, false, 1, 5),
+        () ==> true,
+        async $milliseconds ==> {
+            invariant($milliseconds === 250, 'Vetoed polls use the idle delay');
+            $calls->value[] = 'sleep';
+            $allowWork->value = true;
+        },
+    );
+    invariant(
+        $calls->value ===
+            vec['gate', 'sleep', 'gate', 'observer', 'queue state', 'delivery'],
+        'A looping veto stops later listeners and skips the poll before claiming work',
+    );
+}
+
+async function worker_one_shot_event_contract(): Awaitable<void> {
+    $events = (new WorkerEvents())->dispatcher;
+    $observed = new Ref<vec<WorkerEvent>>(vec[]);
+    $attempts = new Ref<vec<string>>(vec[]);
+    $sleeps = new Ref<vec<int>>(vec[]);
+    $maintenance = new Ref(false);
+    $events->listen(async $event ==> {
+        $observed->value[] = $event;
+    });
+    $worker = new Worker(
+        () ==> $maintenance->value,
+        async ($_connection, $queue) ==> $queue === 'paused',
+        async ($_connection, $_queue) ==> {
+            invariant_violation('A single run does not sample restart state');
+        },
+        $events,
+    );
+    $options = new WorkerOptions(0.25, false, 0, 0, 3);
+    $queues = dict[
+        'paused' => async () ==> {
+            invariant_violation('Paused work must not be reserved');
+        },
+        'empty' => async () ==> {
+            $attempts->value[] = 'empty';
+            return false;
+        },
+        'ready' => async () ==> {
+            $attempts->value[] = 'ready';
+            return true;
+        },
+        'later' => async () ==> {
+            invariant_violation('A successful reservation ends the single run');
+        },
+    ];
+    await $worker->runNextJob(
+        'database',
+        $queues,
+        $options,
+        null,
+        unexpected_worker_pause<>,
+    );
+    $pause = async (int $milliseconds) ==> {
+        $sleeps->value[] = $milliseconds;
+    };
+    await $worker->runNextJob(
+        'database',
+        dict['empty' => $queues['empty']],
+        $options,
+        null,
+        $pause,
+    );
+    $maintenance->value = true;
+    await $worker->runNextJob('database', $queues, $options, null, $pause);
+    invariant(
+        $attempts->value === vec['empty', 'ready', 'empty'] &&
+            $sleeps->value === vec[250, 250] &&
+            C\onlyx($observed->value) is WorkerQueuePaused,
+        'A single run reserves one ready job, waits when empty or blocked, and emits no daemon lifecycle events',
     );
 }
 
