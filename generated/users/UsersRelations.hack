@@ -10,26 +10,34 @@ enum class UsersRelations: Lara\NamedRelation<Users> {
     >(
         'posts',
         ($model)[defaults] ==> $model->posts()->getResults(),
-        async ($model)[defaults] ==> {
-            if (($model->getAttributes()['id'] ?? null) is null) return vec[];
-            $loaded =
-                await Users::loadPosts($model->getConnection(), vec[$model]);
-            return $loaded[$model->getAttribute(#id)] ?? vec[];
+        async ($db, $models)[defaults] ==> {
+            $loaded = await Users::loadPosts($db, $models);
+            return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
+                if (($model->getAttributes()['id'] ?? null) is null)
+                    return vec[];
+                return $loaded[$model->getAttribute(#id)] ?? vec[];
+            });
+        },
+        ($model, $relation, $value)[defaults] ==> {
+            $model->setRelation($relation, $value);
         },
         $value ==> \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as Posts),
     );
-    Lara\RelationLabel<Users, ?Posts> topPost = new Lara\RelationLabel<
-        Users,
-        ?Posts,
-    >(
-        'topPost',
-        ($model)[defaults] ==> $model->topPost()->getResults(),
-        async ($model)[defaults] ==> {
-            if (($model->getAttributes()['id'] ?? null) is null) return null;
-            $loaded =
-                await Users::loadTopPost($model->getConnection(), vec[$model]);
-            return $loaded[$model->getAttribute(#id)] ?? null;
-        },
-        $value ==> $value as ?Posts,
-    );
+    Lara\RelationLabel<Users, ?Posts> topPost =
+        new Lara\RelationLabel<Users, ?Posts>(
+            'topPost',
+            ($model)[defaults] ==> $model->topPost()->getResults(),
+            async ($db, $models)[defaults] ==> {
+                $loaded = await Users::loadTopPost($db, $models);
+                return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
+                    if (($model->getAttributes()['id'] ?? null) is null)
+                        return null;
+                    return $loaded[$model->getAttribute(#id)] ?? null;
+                });
+            },
+            ($model, $relation, $value)[defaults] ==> {
+                $model->setRelation($relation, $value);
+            },
+            $value ==> $value as ?Posts,
+        );
 }

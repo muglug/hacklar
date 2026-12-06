@@ -1,11 +1,21 @@
 namespace Lara;
 
+use namespace HH\Lib\{C, Vec};
+
 // Invariance ties the cached value to this relation's result type.
 final class RelationLabel<TModel, TValue> extends NamedRelation<TModel> {
     public function __construct(
         string $name,
         private (function(TModel): Awaitable<TValue>) $lazy,
-        private (function(TModel): Awaitable<TValue>) $eager,
+        private (function(
+            Executor,
+            vec<TModel>,
+        ): Awaitable<vec<TValue>>) $eager,
+        private (function(
+            TModel,
+            RelationLabel<TModel, TValue>,
+            TValue,
+        ): void) $assign,
         private (function(mixed): TValue) $decode,
     )[write_props] {
         parent::__construct($name);
@@ -16,8 +26,19 @@ final class RelationLabel<TModel, TValue> extends NamedRelation<TModel> {
     }
 
     <<__Override>>
-    public function loadEagerly(TModel $model): Awaitable<TValue> {
-        return ($this->eager)($model);
+    public async function loadEagerly(
+        Executor $db,
+        vec<TModel> $models,
+        ?(function(TModel): bool) $shouldLoad = null,
+    ): Awaitable<void> {
+        if ($shouldLoad is nonnull) $models = Vec\filter($models, $shouldLoad);
+        if (C\is_empty($models)) return;
+
+        $values = await ($this->eager)($db, $models);
+        foreach ($models as $index => $model) {
+            if ($shouldLoad is null || $shouldLoad($model))
+                ($this->assign)($model, $this, $values[$index]);
+        }
     }
 
     public function read(mixed $value): TValue {

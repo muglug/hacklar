@@ -4,19 +4,21 @@ namespace App\Models;
 use namespace Lara;
 
 enum class PostsRelations: Lara\NamedRelation<Posts> {
-    Lara\RelationLabel<Posts, ?Users> author = new Lara\RelationLabel<
-        Posts,
-        ?Users,
-    >(
-        'author',
-        ($model)[defaults] ==> $model->author()->getResults(),
-        async ($model)[defaults] ==> {
-            if (($model->getAttributes()['user_id'] ?? null) is null)
-                return null;
-            $loaded =
-                await Posts::loadAuthor($model->getConnection(), vec[$model]);
-            return $loaded[$model->getAttribute(#user_id)] ?? null;
-        },
-        $value ==> $value as ?Users,
-    );
+    Lara\RelationLabel<Posts, ?Users> author =
+        new Lara\RelationLabel<Posts, ?Users>(
+            'author',
+            ($model)[defaults] ==> $model->author()->getResults(),
+            async ($db, $models)[defaults] ==> {
+                $loaded = await Posts::loadAuthor($db, $models);
+                return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
+                    if (($model->getAttributes()['user_id'] ?? null) is null)
+                        return null;
+                    return $loaded[$model->getAttribute(#user_id)] ?? null;
+                });
+            },
+            ($model, $relation, $value)[defaults] ==> {
+                $model->setRelation($relation, $value);
+            },
+            $value ==> $value as ?Users,
+        );
 }

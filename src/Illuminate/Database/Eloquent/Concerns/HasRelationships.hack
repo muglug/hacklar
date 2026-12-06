@@ -10,6 +10,7 @@ trait HasRelationships<TModel> {
     )> $relations = dict[];
 
     abstract protected function modelForRelations(): TModel;
+    abstract public function getConnection(): Lara\Executor;
 
     public function getRelations(): dict<string, mixed> {
         return Dict\map($this->relations, $entry ==> $entry['value']);
@@ -90,14 +91,14 @@ trait HasRelationships<TModel> {
         vec<Lara\NamedRelation<TModel>> $relations,
         bool $missing,
     ): Awaitable<void> {
-        $model = $this->modelForRelations();
+        $models = vec[$this->modelForRelations()];
         $byName = Dict\from_values($relations, $relation ==> $relation->name());
-        foreach ($byName as $name => $relation) {
-            if ($missing && $this->relationLoaded($relation)) continue;
-            $value = await $relation->loadEagerly($model);
-            if ($missing && $this->relationLoaded($relation)) continue;
-            $this->relations[$name] =
-                shape('relation' => $relation, 'value' => $value);
+        foreach ($byName as $relation) {
+            await $relation->loadEagerly(
+                $this->getConnection(),
+                $models,
+                $missing ? $_ ==> !$this->relationLoaded($relation) : null,
+            );
         }
     }
 }

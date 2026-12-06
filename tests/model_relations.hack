@@ -1,7 +1,7 @@
 namespace Lara\Test;
 
 use namespace App\Models;
-use namespace HH\Lib\C;
+use namespace HH\Lib\{C, Vec};
 use namespace Lara;
 
 <<__EntryPoint>>
@@ -145,8 +145,115 @@ async function model_relationship_tests(): Awaitable<void> {
             $owner->getRelations() === dict[],
             'Unset-relations empties the cache',
         );
+        await builder_relationship_loads($db);
         echo "model relationships ok\n";
     } finally {
         await $db->close();
     }
+}
+
+final class EagerQueryCounter implements Lara\Executor {
+    public int $queries = 0;
+
+    public function __construct(private Lara\Executor $connection) {}
+
+    public function dialect(): Lara\Dialect {
+        return $this->connection->dialect();
+    }
+
+    public function execute(Lara\Sql $sql): Awaitable<Lara\QueryResult> {
+        $this->queries++;
+        return $this->connection->execute($sql);
+    }
+}
+
+async function builder_relationship_loads(Lara\Executor $db): Awaitable<void> {
+    await Models\Users::insert($db, shape(
+        'id' => 2,
+        'name' => 'No posts',
+        'email' => 'no-posts@example.test',
+    ));
+    $db = new EagerQueryCounter($db);
+    $author = Models\PostsRelations::author;
+    $query = Models\Posts::query($db)->orderBy(#id)->with($author, $author);
+    $loaded = await $query->get();
+    $firstAuthor = $loaded[0]->getRelation($author);
+    $lastAuthor = $loaded[2]->getRelation($author);
+    invariant(
+        $db->queries === 2 &&
+            C\count($loaded) === 3 &&
+            $firstAuthor is nonnull &&
+            $lastAuthor is nonnull &&
+            $firstAuthor->name === 'Bea' &&
+            \spl_object_hash($firstAuthor) === \spl_object_hash($lastAuthor) &&
+            \spl_object_hash($lastAuthor->getConnection()) ===
+                \spl_object_hash($db) &&
+            $loaded[1]->relationLoaded($author) &&
+            $loaded[1]->getRelation($author) is null,
+        'Duplicate labels and shared foreign keys use one batch and attach typed results and null to the queried models',
+    );
+
+    $models = await $query->getModels();
+    invariant(
+        $db->queries === 3 && !$models[0]->relationLoaded($author),
+        'Get-models hydrates without eager loading',
+    );
+    $matched = await $query->eagerLoadRelations($models);
+    invariant(
+        $db->queries === 4 &&
+            \spl_object_hash($models[0]) === \spl_object_hash($matched[0]) &&
+            $models[0]->relationLoaded($author),
+        'Eager loading attaches results to the original hydrated objects',
+    );
+    $empty = await (clone $query)->where(#id, -1)->get();
+    $emptyPage = await (clone $query)->where(#id, -1)->paginate(1);
+    invariant(
+        $db->queries === 6 &&
+            C\is_empty($empty) &&
+            C\is_empty($emptyPage->items()),
+        'Empty get and count pagination skip relationship queries',
+    );
+
+    $posts = Models\UsersRelations::posts;
+    $top = Models\UsersRelations::topPost;
+    $users = Models\Users::query($db)->orderBy(#id)->with($posts, $top);
+    $onlyTop = await (clone $users)->without($posts)->first();
+    $onlyPosts = await (clone $users)->withOnly($posts)->get();
+    $all = await $users->get();
+    invariant(
+        $onlyTop is nonnull &&
+            !$onlyTop->relationLoaded($posts) &&
+            $onlyTop->getRelation($top)?->id === 3 &&
+            !$onlyPosts[0]->relationLoaded($top) &&
+            C\count($onlyPosts[0]->getRelation($posts)) === 2 &&
+            $onlyPosts[1]->getRelation($posts) === vec[] &&
+            $all[0]->relationLoaded($posts) &&
+            $all[0]->relationLoaded($top),
+        'Clones keep independent relation selections and eagerly match to-many and ordered single results',
+    );
+    $calls = new \HH\Lib\Ref(0);
+    $scoped = await (clone $users)->withOnly($posts)
+        ->withGlobalScope('eager-test', $builder ==> {
+            $calls->value++;
+            $builder->where(#id, 1)->with($top);
+        })
+        ->paginate(1);
+    invariant(
+        $calls->value === 1 &&
+            $scoped->total() === 1 &&
+            $scoped->items()[0]->relationLoaded($posts) &&
+            $scoped->items()[0]->relationLoaded($top),
+        'Count pagination scopes apply once and keep eager selections made by the scope',
+    );
+
+    $simple = await (clone $query)->simplePaginate(1);
+    $cursor = await (clone $query)->cursorPaginate(1);
+    $grouped = await (clone $query)->firstPerGroup(#user_id);
+    invariant(
+        $simple->items()[0]->getRelation($author)?->id === 1 &&
+            $cursor->items()[0]->getRelation($author)?->id === 1 &&
+            Vec\map($grouped, $model ==> $model->relationLoaded($author)) ===
+                vec[true, true],
+        'Simple and cursor pagination and grouped model reads eager load their attached results',
+    );
 }

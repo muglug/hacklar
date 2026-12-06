@@ -7,5 +7,9 @@ abstract class NamedRelation<TModel> {
         return $this->name;
     }
 
-    abstract public function loadEagerly(TModel $model): Awaitable<mixed>;
+    abstract public function loadEagerly(
+        Executor $db,
+        vec<TModel> $models,
+        ?(function(TModel): bool) $shouldLoad = null,
+    ): Awaitable<void>;
 }

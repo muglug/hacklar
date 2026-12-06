@@ -930,11 +930,14 @@ def render(path):
             emit(f"  {label} {method} = new {label}(",
                  f"    '{method}',",
                  f"    ($model)[defaults] ==> $model->{method}()->getResults(),",
-                 "    async ($model)[defaults] ==> {",
-                 f"      if (($model->getAttributes()['{local}'] ?? null) is null) return {empty};",
-                 f"      $loaded = await {cls}::load{camel(method)}($model->getConnection(), vec[$model]);",
-                 f"      return $loaded[$model->getAttribute(#{local})] ?? {empty};",
+                 "    async ($db, $models)[defaults] ==> {",
+                 f"      $loaded = await {cls}::load{camel(method)}($db, $models);",
+                 "      return \\HH\\Lib\\Vec\\map($models, ($model)[defaults] ==> {",
+                 f"        if (($model->getAttributes()['{local}'] ?? null) is null) return {empty};",
+                 f"        return $loaded[$model->getAttribute(#{local})] ?? {empty};",
+                 "      });",
                  "    },",
+                 "    ($model, $relation, $value)[defaults] ==> { $model->setRelation($relation, $value); },",
                  f"    $value ==> {decode},",
                  "  );")
         emit("}")

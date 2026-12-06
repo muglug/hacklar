@@ -25,6 +25,7 @@ abstract class Builder<TFields, TModel> {
     abstract protected function getDefaultPerPage(): int;
     abstract protected function getModelAttributes(TModel $model): \Lara\RawRow;
 
+    private dict<string, \Lara\NamedRelation<TModel>> $eagerLoad = dict[];
     private dict<string, GlobalScope<TFields, TModel>> $scopes = dict[];
     private vec<string> $removedScopes = vec[];
     private bool $applyingScopes = false;
@@ -40,6 +41,23 @@ abstract class Builder<TFields, TModel> {
     private bool $useWritePdo = false;
 
     public function __construct(protected \Lara\Executor $db) {}
+
+    public function with(\Lara\NamedRelation<TModel> ...$relations): this {
+        foreach ($relations as $relation)
+            $this->eagerLoad[$relation->name()] = $relation;
+        return $this;
+    }
+
+    public function without(\Lara\NamedRelation<TModel> ...$relations): this {
+        foreach ($relations as $relation)
+            unset($this->eagerLoad[$relation->name()]);
+        return $this;
+    }
+
+    public function withOnly(\Lara\NamedRelation<TModel> ...$relations): this {
+        $this->eagerLoad = dict[];
+        return $this->with(...$relations);
+    }
 
     public function withGlobalScope(
         string $identifier,
@@ -495,7 +513,20 @@ abstract class Builder<TFields, TModel> {
     }
 
     public function get(): Awaitable<vec<TModel>> {
-        return $this->applyScopes()->getModels();
+        return $this->applyScopes()->getModelsWithRelations();
+    }
+
+    private async function getModelsWithRelations(): Awaitable<vec<TModel>> {
+        return await $this->eagerLoadRelations(await $this->getModels());
+    }
+
+    public async function eagerLoadRelations(
+        vec<TModel> $models,
+    ): Awaitable<vec<TModel>> {
+        if (C\is_empty($models)) return $models;
+        foreach ($this->eagerLoad as $relation)
+            await $relation->loadEagerly($this->db, $models);
+        return $models;
     }
 
     public async function first(): Awaitable<?TModel> {
@@ -561,7 +592,9 @@ abstract class Builder<TFields, TModel> {
             ->then($rankField)
             ->then(\Lara\Sql::raw(' = 1'));
         $rows = await $builder->read($outer);
-        return await $builder->hydrate($rows['rows']);
+        return await $builder->eagerLoadRelations(
+            await $builder->hydrate($rows['rows']),
+        );
     }
 
     public async function paginate(
@@ -577,7 +610,8 @@ abstract class Builder<TFields, TModel> {
         if ($total is null) $total = await $builder->count();
         $models = vec[];
         if ($total !== 0)
-            $models = await $builder->limit($perPage, $offset)->getModels();
+            $models = await $builder->limit($perPage, $offset)
+                ->getModelsWithRelations();
         return new LengthAwarePaginator($models, $total, $perPage, $page, shape(
             'path' => Paginator::resolveCurrentPath(),
             'pageName' => $pageName,
@@ -595,7 +629,7 @@ abstract class Builder<TFields, TModel> {
         $builder = $this->applyScopes();
         $models = await $builder
             ->limit($perPage + 1, \Lara\Pagination::offset($page, $perPage))
-            ->getModels();
+            ->getModelsWithRelations();
         return new Paginator($models, $perPage, $page, shape(
             'path' => Paginator::resolveCurrentPath(),
             'pageName' => $pageName,
@@ -666,7 +700,7 @@ abstract class Builder<TFields, TModel> {
             $page = $page->condition(\Lara\Sql::anyOf($alternatives));
         }
         return new CursorPaginator<TModel>(
-            await $page->getModels(),
+            await $page->getModelsWithRelations(),
             $perPage,
             $cursor,
             shape(
