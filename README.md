@@ -166,6 +166,8 @@ Form requests support JSON and URL-encoded or multipart form fields through `Req
 
 Use `Request::merge()` to normalize input with dotted paths, `mergeIfMissing()` to fill absent values, and `replace()` to replace the active input source. JSON normalization updates the decoded input while preserving the raw request body.
 
+Use `Request::header()` for case-insensitive header names, `cookie()` for case-sensitive cookie names, and `bearerToken()` to read a bearer token. `hasHeader()` and `hasCookie()` also recognize values that are empty strings.
+
 Gate callbacks and FormRequest authorization can return an `Illuminate\Auth\Access\Response`. Use `deny($message, $code)` to attach a reason or `denyAsNotFound()` to return a 404. A denied form request skips validation and the route action.
 
 `Lara\Testing\Client::create` builds a fresh application against a migrated, private in-memory SQLite database. Feature tests can call `actingAs`, send JSON requests through the middleware and router, inspect the response, and assert persisted rows with `assertDatabaseHas`. The example in `tests/client.hack` exercises authenticated requests, database writes, and logout. Close the client's database in a finally block.

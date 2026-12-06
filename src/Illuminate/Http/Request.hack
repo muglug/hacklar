@@ -3,6 +3,8 @@ namespace Illuminate\Http;
 use namespace HH\Lib\{C, Dict, IO, Str};
 use type \Illuminate\Routing\Route;
 final class Request {
+    use Concerns\InteractsWithInput;
+
     public \Illuminate\Support\Defer\DeferredCallbackCollection $deferred;
     public \Illuminate\Log\Context\Repository $context;
     public ?string $principal = null;
@@ -21,8 +23,8 @@ final class Request {
         public string $method,
         public string $path,
         public string $body = '',
-        public dict<string, string> $headers = dict[],
-        public dict<string, string> $cookies = dict[],
+        dict<string, string> $headers = dict[],
+        dict<string, string> $cookies = dict[],
         public dict<arraykey, mixed> $query = dict[],
         public string $remoteAddress = '',
         public dict<arraykey, mixed> $form = dict[],
@@ -31,6 +33,8 @@ final class Request {
         private dict<arraykey, mixed> $uploads = dict[],
         private ?IO\ReadHandle $rawBody = null,
     ) {
+        $this->headers = $headers;
+        $this->cookies = $cookies;
         $this->deferred =
             new \Illuminate\Support\Defer\DeferredCallbackCollection();
         $this->context = new \Illuminate\Log\Context\Repository();
@@ -122,7 +126,7 @@ final class Request {
         return $this->rawBody ?? new IO\MemoryHandle($this->body);
     }
     public function prefers(vec<string> $offered): ?string {
-        $accept = Str\lowercase($this->headers['accept'] ?? '');
+        $accept = Str\lowercase($this->header('accept') ?? '');
         if (Str\trim($accept) === '') return $offered[0] ?? null;
         $best = null;
         $bestQuality = 0.0;
@@ -186,9 +190,7 @@ final class Request {
     }
     public function isForm(): bool {
         $type = Str\lowercase(
-            Str\trim(
-                Str\split($this->headers['content-type'] ?? '', ';', 2)[0],
-            ),
+            Str\trim(Str\split($this->header('content-type') ?? '', ';', 2)[0]),
         );
         return $type === 'application/x-www-form-urlencoded' ||
             $type === 'multipart/form-data';
@@ -291,7 +293,7 @@ final class Request {
     }
 
     public function isJson(): bool {
-        $type = Str\lowercase($this->headers['content-type'] ?? '');
+        $type = Str\lowercase($this->header('content-type') ?? '');
         return Str\contains($type, '/json') || Str\contains($type, '+json');
     }
 

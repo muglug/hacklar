@@ -37,7 +37,7 @@ final class TokenGuard {
     private static function credential(
         \Illuminate\Http\Request $request,
     ): ?string {
-        $header = $request->headers['authorization'] ?? '';
+        $header = $request->header('Authorization') ?? '';
         return Regex\matches($header, re'/^Bearer [a-zA-Z0-9._~+\/-]+=*$/iD')
             ? Str\slice($header, 7)
             : null;

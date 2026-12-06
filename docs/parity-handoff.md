@@ -39,17 +39,18 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `ae64853`: array and null session handlers implement the typed session storage contract. Array sessions retain complete entries and support expiry and collection. The null handler accepts writes and returns an empty session on the next request.
 - `4c2ed13`: Eloquent builders accept typed direct relations through `with()`, `without()`, and `withOnly()`. They use batched matching for reads, grouped results, and pagination.
 - `c66d902`: `EncryptionServiceProvider` builds a shared encrypter from typed configuration, including raw or base64 keys and keys retained for decryption. Both encryption contracts resolve the same instance.
-- Length-aware paginators expose typed link collections and render page controls as XHP. Page windows retain query parameters and fragments.
+- `3f2d241`: length-aware paginators expose typed link collections and render page controls as XHP. Page windows retain query parameters and fragments.
+- Requests expose case-insensitive header lookup, case-sensitive cookie lookup, and the pinned PHP bearer extraction behavior through the typed input concern.
 
-All seven CI jobs passed through `c66d902`. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `3f2d241`. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 131 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity.json` maps 132 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 244 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,460 unresolved structural findings**. The latest map covers pagination URL windows.
+- `laravel-parity-baseline.json` records **9,522 unresolved structural findings**. The latest map covers the typed input concern.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
