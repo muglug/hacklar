@@ -519,10 +519,11 @@ def render(path):
             encoder = f", ($v)[defaults] ==> {write}"
         emit(f"  Lara\\Column<{columns[name]}> {name} = new Lara\\Column('{name}', {argument} ==> {decode}{encoder});")
     emit("}")
+    update_fields = [name for name in names if name not in skip] if update else []
     lines = unit(cls + "Query", "use namespace Lara;")
     emit(f"final class {cls}Query extends \\Illuminate\\Database\\Eloquent\\Builder<{cls}Fields, {cls}> {{",
          f"  const string TABLE = '{table}';", f"  const vec<string> FIELDS = vec[{', '.join(map(repr, names))}];",
-         f"  const vec<string> UPDATE_FIELDS = vec[{', '.join(repr(n) for n in names if n not in skip)}];",
+         f"  const vec<string> UPDATE_FIELDS = vec[{', '.join(map(repr, update_fields))}];",
          f"  const vec<string> PRIMARY_KEY = vec[{', '.join(map(repr, pk))}];",
          *([f"  const dict<string, string> ENCRYPTED = dict[{', '.join(f'{k!r} => {v!r}' for k,v in encrypted.items())}];"] if encrypted else []), "",
          f"  private {cls} $model;", "",

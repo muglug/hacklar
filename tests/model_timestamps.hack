@@ -211,6 +211,7 @@ async function model_timestamp_tests(): Awaitable<void> {
             'Timestamp and suppressed writes persist on the database',
         );
         await bulk_timestamped_updates($user);
+        await scoped_bulk_touch($user);
         await relation_timestamped_updates($user);
         echo "Eloquent model timestamps passed\n";
     } finally {
@@ -276,6 +277,85 @@ async function bulk_timestamped_updates(
                 $first->name === '2012-03-04 00:00:00' &&
                 $last->name === '2024-01-01 00:05:00',
             'An ordered limited update can write only the implicit timestamp',
+        );
+    }
+}
+
+async function scoped_bulk_touch(TimestampedUser $user): Awaitable<void> {
+    $db = $user->getConnection();
+    $registered = TimestampedUser::getAllGlobalScopes();
+    $scopeCalls = new Ref(0);
+    TimestampedUser::addGlobalScope('touchable', $query ==> {
+        $scopeCalls->value++;
+        $query->where(#id, 1);
+    });
+    try {
+        $query = $user->newQuery()->whereIn(#id, vec[1, 2]);
+        $untouched = await Models\Users::query($db)->findOrFail(2);
+        $user->events->value = vec[];
+        $user->clock->advance(60);
+        $affected = await $query->touch();
+        $row = await Models\Users::query($db)->findOrFail(1);
+        $other = await Models\Users::query($db)->findOrFail(2);
+        invariant(
+            $affected === 1 &&
+                $scopeCalls->value === 1 &&
+                $row->name === '2024-01-01 00:06:00' &&
+                $row->bio === '2024-01-01 00:00:00' &&
+                $other->name === $untouched->name &&
+                $other->bio === $untouched->bio &&
+                $user->name === '2024-01-01 00:04:00' &&
+                $user->events->value === vec[],
+            'Default bulk touch writes the model clock with one application of scopes',
+        );
+
+        $user->clock->advance(60);
+        list($suppressed, $explicit) = await TimestampedUser::withoutTimestamps(
+            async () ==> {
+                $default = await $query->touch();
+                $label = await $query->touch(#bio);
+                return tuple($default, $label);
+            },
+        );
+        $row = await Models\Users::query($db)->findOrFail(1);
+        invariant(
+            $suppressed is null &&
+                $explicit === 1 &&
+                $scopeCalls->value === 2 &&
+                $row->bio === '2024-01-01 00:07:00' &&
+                $row->name === '2024-01-01 00:06:00' &&
+                $user->events->value === vec[],
+            'An explicit label touches only its field during timestamp suppression',
+        );
+
+        $user->clock->advance(60);
+        $nonNullable = await TimestampedUser::withoutTimestamps(
+            () ==> $query->touch(#name),
+        );
+        $row = await Models\Users::query($db)->findOrFail(1);
+        invariant(
+            $nonNullable === 1 &&
+                $row->name === '2024-01-01 00:08:00' &&
+                $row->bio === '2024-01-01 00:07:00',
+            'An explicit non-nullable string label keeps the other timestamp',
+        );
+
+        $empty = await (clone $query)->where(#id, 2)->touch();
+        $unconfigured = await Models\Users::query($db)->touch();
+        invariant(
+            $empty === 0 && $unconfigured is null && $scopeCalls->value === 4,
+            'Bulk touch distinguishes zero rows from a missing timestamp setting',
+        );
+    } finally {
+        TimestampedUser::setAllGlobalScopes($registered);
+    }
+    try {
+        await Models\NoteLinks::query($db)->touch(#linked_type);
+        invariant_violation('A model with skip_update cannot touch columns');
+    } catch (\InvalidArgumentException $error) {
+        invariant(
+            \HH\Lib\Str\contains($error->getMessage(), 'linked_type'),
+            'Touch rejects a column excluded from generated writes',
         );
     }
 }

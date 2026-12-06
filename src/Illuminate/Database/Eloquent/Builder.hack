@@ -1108,6 +1108,33 @@ abstract class Builder<TFields, TModel> {
             ->then(\Lara\Sql::raw(' AS lara_write_rows)'));
     }
 
+    public async function touch<TColumn as ?string>(
+        ?Label<TFields, \Lara\Column<TColumn>> $column = null,
+    ): Awaitable<?int> {
+        $model = $this->getModel();
+        if (!($model is Model<_, _, _, _>)) return null;
+        if ($column is null) {
+            if (!$model->usesTimestamps()) return null;
+            $name = $model->getUpdatedAtColumn();
+            if ($name is null || !$this->isWritableTimestampColumn($name))
+                return null;
+        } else {
+            $name = $this->column($column)->name();
+            if (!$this->isWritableTimestampColumn($name)) {
+                throw new \InvalidArgumentException(
+                    'Cannot touch timestamp column '.$name,
+                );
+            }
+        }
+        $time = $model->freshTimestampString();
+        return await $this->applyScopes()->writeFields(dict[$name => $time]);
+    }
+
+    private function isWritableTimestampColumn(string $column): bool {
+        return C\contains(static::UPDATE_FIELDS, $column) &&
+            !C\contains_key(static::ENCRYPTED, $column);
+    }
+
     protected function addUpdatedAtColumn(
         dict<string, \Lara\Scalar> $values,
     ): dict<string, \Lara\Scalar> {
@@ -1117,8 +1144,7 @@ abstract class Builder<TFields, TModel> {
         $column = $model->getUpdatedAtColumn();
         if (
             $column is nonnull &&
-            C\contains(static::UPDATE_FIELDS, $column) &&
-            !C\contains_key(static::ENCRYPTED, $column) &&
+            $this->isWritableTimestampColumn($column) &&
             !C\contains_key($values, $column)
         ) {
             $values[$column] = $model->freshTimestampString();
@@ -1130,14 +1156,20 @@ abstract class Builder<TFields, TModel> {
         dict<string, \Lara\Scalar> $values,
     ): Awaitable<int> {
         $builder = $this->applyScopes();
-        $values = $builder->addUpdatedAtColumn($values);
+        return
+            await $builder->writeFields($builder->addUpdatedAtColumn($values));
+    }
+
+    private async function writeFields(
+        dict<string, \Lara\Scalar> $values,
+    ): Awaitable<int> {
         $sql = \Lara\Sql::raw('UPDATE ')
             ->then(\Lara\Sql::identifier(static::TABLE))
             ->then(\Lara\Sql::raw(' SET '))
             ->then(\Lara\Writes::assignments($values))
             ->then(\Lara\Sql::raw(' WHERE '))
-            ->then($builder->writePredicate());
-        $r = await $builder->db->execute($sql);
+            ->then($this->writePredicate());
+        $r = await $this->db->execute($sql);
         return $r['affected'];
     }
 

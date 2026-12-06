@@ -239,6 +239,7 @@ class GeneratorTest(unittest.TestCase):
             "column_sets": {"Preview": ["body", "id"]},
         }))
         code = models["render"](self.snapshot)
+        self.assertIn("const vec<string> UPDATE_FIELDS = vec[];", code["NotesViewQuery.hack"])
         self.assertNotIn("function update(", code["NotesViewQuery.hack"])
         self.assertNotIn("function insert(", code["NotesView.hack"])
         indent = models["indentation"]()

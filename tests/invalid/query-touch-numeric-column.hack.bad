@@ -1,0 +1,7 @@
+namespace Lara\Test;
+
+use namespace App\Models;
+
+function query_touch_numeric_column(Models\UsersQuery $query): Awaitable<?int> {
+    return $query->touch(#score);
+}

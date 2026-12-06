@@ -7,7 +7,7 @@ final class FollowsQuery
     extends \Illuminate\Database\Eloquent\Builder<FollowsFields, Follows> {
     const string TABLE = 'follows';
     const vec<string> FIELDS = vec['follower_id', 'followed_id'];
-    const vec<string> UPDATE_FIELDS = vec['follower_id', 'followed_id'];
+    const vec<string> UPDATE_FIELDS = vec[];
     const vec<string> PRIMARY_KEY = vec['follower_id', 'followed_id'];
 
     private Follows $model;
