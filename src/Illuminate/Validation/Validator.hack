@@ -7,9 +7,20 @@ use type Hacklar\{DataPath, ValidationSelection};
 final class Validator {
     private dict<string, vec<string>> $errors = dict[];
     private ValidationSelection $selection;
+    private bool $stopOnFirstFailure = false;
 
     public function __construct(private dict<arraykey, mixed> $input) {
         $this->selection = new ValidationSelection();
+    }
+
+    public function stopOnFirstFailure(bool $stopOnFirstFailure = true): this {
+        $this->stopOnFirstFailure = $stopOnFirstFailure;
+        return $this;
+    }
+
+    public static function bail(): \Hacklar\Rule {
+        return
+            new \Hacklar\ValidationRule($_value ==> null, false, false, true);
     }
 
     public static function text(int $max): \Hacklar\Rule {
@@ -143,6 +154,7 @@ final class Validator {
         return \date_parse($value);
     }
     public function same(string $field, string $other): void {
+        if ($this->shouldStop()) return;
         if (
             !C\contains_key($this->input, $field) ||
             !C\contains_key($this->input, $other) ||
@@ -176,12 +188,18 @@ final class Validator {
         vec<\Hacklar\Rule> $rules,
         bool $present,
     ): void {
+        if ($this->shouldStop()) return;
+
         if ($i === C\count($path)) {
             $selection = $this->declare($concrete);
             $selection->selected = false;
             $nullable = C\any(
                 $rules,
                 $rule ==> $rule is \Hacklar\ValidationRule && $rule->nullable,
+            );
+            $bail = C\any(
+                $rules,
+                $rule ==> $rule is \Hacklar\ValidationRule && $rule->bail,
             );
             foreach ($rules as $rule) {
                 $implicit = $rule is \Hacklar\ValidationRule && $rule->implicit;
@@ -202,6 +220,7 @@ final class Validator {
                         '.',
                     );
                     $this->add($name, $error);
+                    if ($bail || $implicit) break;
                 }
             }
             $selection->selected = $present;
@@ -221,6 +240,7 @@ final class Validator {
                     $rules,
                     true,
                 );
+                if ($this->shouldStop()) break;
             }
             return;
         }
@@ -297,6 +317,7 @@ final class Validator {
         \Hacklar\Scalar $value,
         bool $mustExist,
     ): Awaitable<void> {
+        if ($this->shouldStop()) return;
         $result = await $db->execute(
             \Hacklar\Sql::raw('SELECT 1 AS present FROM ')
                 ->then(\Hacklar\Sql::identifier($table))
@@ -319,6 +340,10 @@ final class Validator {
             );
         }
     }
+    private function shouldStop(): bool {
+        return $this->stopOnFirstFailure && !C\is_empty($this->errors);
+    }
+
     public function check(): void {
         if (!C\is_empty($this->errors))
             throw new \Illuminate\Validation\ValidationException($this->errors);

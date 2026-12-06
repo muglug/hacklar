@@ -11,6 +11,7 @@ function validated_input_tests(): void {
     project_date_input();
     project_enum_and_string_input();
     reject_invalid_projection();
+    validation_failure_controls();
     echo "Validated input projection passed\n";
 }
 
@@ -229,6 +230,86 @@ function reject_invalid_projection(): void {
         invariant(
             $failure->errors === $errors,
             'Safe input propagates the same validation failures',
+        );
+    }
+}
+
+function validation_failure_controls(): void {
+    $input = dict['emails' => vec['bad-address', 'also-invalid']];
+    $bailing = new Validator($input);
+    $bailing->field('emails.*', vec[
+        Validator::text(2),
+        Validator::email(),
+        Validator::bail(),
+    ]);
+    $bailing->field('later', vec[Validator::required()]);
+    try {
+        $bailing->check();
+        invariant_violation('Expected failed rules');
+    } catch (ValidationException $error) {
+        invariant(
+            $error->errors() ===
+                dict[
+                    'emails.0' => vec['Enter text of at most 2 characters.'],
+                    'emails.1' => vec['Enter text of at most 2 characters.'],
+                    'later' => vec['This field is required.'],
+                ],
+            'Bail applies even when listed last and stops each concrete field independently',
+        );
+    }
+
+    $calls = new Ref(0);
+    $stopping = (new Validator($input))->stopOnFirstFailure();
+    $stopping->field('emails.*', vec[
+        Validator::text(2),
+        Validator::email(),
+    ]);
+    $stopping->sometimes(
+        'ignored',
+        $_input ==> {
+            $calls->value++;
+            return true;
+        },
+        vec[$_value ==> {
+            $calls->value += 10;
+            return 'Unexpected conditional failure.';
+        }],
+    );
+    $stopping->same('ignored', 'other');
+    $stopping->field('later', vec[Validator::required()]);
+    try {
+        $stopping->safe();
+        invariant_violation('Expected failed rules');
+    } catch (ValidationException $error) {
+        invariant(
+            $error->errors() ===
+                dict[
+                    'emails.0' => vec[
+                        'Enter text of at most 2 characters.',
+                        'Enter a valid email address.',
+                    ],
+                ],
+            'Stop-on-first-failure finishes the first failing field and skips later fields',
+        );
+    }
+
+    $implicit = new Validator(dict['name' => null]);
+    $implicit->field('name', vec[
+        Validator::required(),
+        $_value ==> {
+            $calls->value++;
+            return 'Unexpected second failure.';
+        },
+    ]);
+    try {
+        $implicit->validated();
+        invariant_violation('Expected required validation error');
+    } catch (ValidationException $error) {
+        invariant(
+            $error->errors() ===
+                dict['name' => vec['This field is required.']] &&
+                $calls->value === 1,
+            'Conditional configuration still runs and a failed implicit rule ends its field',
         );
     }
 }

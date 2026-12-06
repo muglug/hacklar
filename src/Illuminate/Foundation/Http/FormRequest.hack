@@ -8,13 +8,14 @@ use type Illuminate\Auth\Access\{
 use type Illuminate\Contracts\Validation\ValidatesWhenResolved;
 use type Illuminate\Http\Request;
 use type Illuminate\Validation\ValidatesWhenResolvedTrait;
-use type Illuminate\Validation\ValidationException;
+use type Illuminate\Validation\{ValidationException, Validator};
 
 abstract class FormRequest<+T> implements ValidatesWhenResolved<T> {
     use ValidatesWhenResolvedTrait<T>;
 
     protected ?string $errorBag = null;
     protected ?string $redirect = null;
+    protected bool $stopOnFirstFailure = false;
 
     public function validated(Request $request): Awaitable<T> {
         return $this->validateResolved($request);
@@ -53,6 +54,22 @@ abstract class FormRequest<+T> implements ValidatesWhenResolved<T> {
     protected function getRedirectUrl(Request $_request): ?string {
         return $this->redirect;
     }
+
+    public function validationData(Request $request): dict<arraykey, mixed> {
+        return $request->all();
+    }
+
+    protected function getValidatorInstance(Request $request): Validator {
+        $validator = (new Validator($this->validationData($request)))
+            ->stopOnFirstFailure($this->stopOnFirstFailure);
+        $this->withValidator($request, $validator);
+        return $validator;
+    }
+
+    protected function withValidator(
+        Request $_request,
+        Validator $_validator,
+    ): void {}
 
     protected async function getValidatedData(Request $request): Awaitable<T> {
         return $this->validate($request);

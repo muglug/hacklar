@@ -34,14 +34,22 @@ final class CreateUser
         }
         return $value;
     }
-    public function validate(
+    <<__Override>>
+    public function validationData(
         \Illuminate\Http\Request $request,
-    ): Models\UsersInsert {
+    ): dict<arraykey, mixed> {
         $data = $request->input();
         $id = $data['id'] ?? null;
         if ($request->isForm() && $id is string && (string)(int)$id === $id)
             $data['id'] = (int)$id;
-        $validation = new \Illuminate\Validation\Validator($data);
+        return $data;
+    }
+
+    <<__Override>>
+    public function validate(
+        \Illuminate\Http\Request $request,
+    ): Models\UsersInsert {
+        $validation = $this->getValidatorInstance($request);
         $validation->field('id', vec[
             \Illuminate\Validation\Validator::required(),
             \Illuminate\Validation\Validator::positiveInteger(),
@@ -58,7 +66,7 @@ final class CreateUser
                 \Illuminate\Validation\Validator::email(),
             ],
         );
-        $validation->check();
+        $data = $validation->validated();
         return shape(
             'id' => (int)($data['id'] ?? null),
             'name' => ($data['name'] ?? null) as string,

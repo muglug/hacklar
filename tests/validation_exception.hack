@@ -12,7 +12,7 @@ use type Illuminate\Http\{Request, Response};
 use type Illuminate\Routing\Router;
 use type Illuminate\Session\{ArraySessionHandler, Store};
 use type Illuminate\Session\Middleware\StartSession;
-use type Illuminate\Validation\ValidationException;
+use type Illuminate\Validation\{ValidationException, Validator};
 use type Hacklar\{Cipher, Handler as MiddlewareNext};
 use type Hacklar\Testing\Client;
 
@@ -51,6 +51,150 @@ final class ValidationResponseForm extends FormRequest<string> {
                 vec['Enter an email.', 'Enter an email.', 'Check the domain.'],
             'unused' => vec[],
         ])->status(409);
+    }
+}
+
+type ControlledFormData = shape('name' => string);
+
+final class ControlledValidationForm extends FormRequest<ControlledFormData> {
+    protected bool $stopOnFirstFailure = true;
+
+    public function __construct(private Ref<int> $hooks) {}
+
+    <<__Override>>
+    protected function prepareForValidation(Request $request): void {
+        $supplied = $request->inputValue('supplied');
+        $request->merge(dict['normalized' => $supplied]);
+        $request->context->set('form-stage', 'prepared');
+    }
+
+    <<__Override>>
+    public async function authorize(Request $request): Awaitable<bool> {
+        invariant(
+            $request->context->get('form-stage') === 'prepared',
+            'Preparation runs before authorization',
+        );
+        await \HH\RescheduleWaitHandle::create(
+            \HH\RescheduleWaitHandle::QUEUE_DEFAULT,
+            0,
+        );
+        $request->context->set('form-stage', 'authorized');
+        return $request->inputValue('denied') !== true;
+    }
+
+    <<__Override>>
+    public function validationData(Request $request): dict<arraykey, mixed> {
+        invariant(
+            $request->context->get('form-stage') === 'authorized',
+            'Authorization finishes before validation data is read',
+        );
+        $request->context->set('form-stage', 'selected');
+        return $request->only('normalized', 'guarded', 'later');
+    }
+
+    <<__Override>>
+    protected function withValidator(
+        Request $request,
+        Validator $validator,
+    ): void {
+        invariant(
+            $request->context->get('form-stage') === 'selected',
+            'The request data is available before configuring its validator',
+        );
+        $request->context->set('form-stage', 'configured');
+        $this->hooks->value++;
+        $validator->field('guarded', vec[Validator::required()]);
+    }
+
+    <<__Override>>
+    public function validate(Request $request): ControlledFormData {
+        $validator = $this->getValidatorInstance($request);
+        $validator->field('normalized', vec[
+            Validator::required(),
+            Validator::text(16),
+            Validator::email(),
+        ]);
+        $validator->field('later', vec[Validator::required()]);
+        return shape('name' => $validator->safe()->string('normalized'));
+    }
+
+    <<__Override>>
+    protected function passedValidation(Request $request): void {
+        invariant(
+            $request->context->get('form-stage') === 'configured',
+            'The validator is configured before a success can complete',
+        );
+        $request->context->set('form-stage', 'passed');
+    }
+}
+
+async function routed_validation_controls(): Awaitable<void> {
+    $hooks = new Ref(0);
+    $client = await Client::create(
+        vec[],
+        $_ ==> Application::configure()->withRouting(($router, $_services) ==> {
+            $router->postForm(
+                '/control',
+                new ControlledValidationForm($hooks),
+                async (
+                    Request $request,
+                    ControlledFormData $data,
+                ): Awaitable<Response> ==> {
+                    return Response::json(dict[
+                        'name' => $data['name'],
+                        'stage' => $request->context->get('form-stage'),
+                    ]);
+                },
+            );
+        })
+            ->create(),
+    );
+    try {
+        concurrent {
+            $invalid = await $client->request('POST', '/control', dict[
+                'supplied' => 'longer than sixteen chars',
+                'guarded' => true,
+            ]);
+            $valid = await $client->request('POST', '/control', dict[
+                'supplied' => 'a@example.test',
+                'name' => 'unvalidated override',
+                'guarded' => true,
+                'later' => 'present',
+            ]);
+            $denied = await $client->request(
+                'POST',
+                '/control',
+                dict['denied' => true],
+            );
+        }
+
+        invariant(
+            $invalid->status === 422 &&
+                (Client::jsonObject($invalid)['errors'] ?? null) ===
+                    dict[
+                        'normalized' => vec[
+                            'Enter text of at most 16 characters.',
+                            'Enter a valid email address.',
+                        ],
+                    ] &&
+                $valid->status === 200 &&
+                Client::jsonObject($valid) ===
+                    dict['name' => 'a@example.test', 'stage' => 'passed'] &&
+                $denied->status === 403 &&
+                $hooks->value === 2,
+            'Concurrent routed requests isolate validators and only authorized requests configure them',
+        );
+
+        $hookFailure = await $client->request('POST', '/control', dict[]);
+        invariant(
+            $hookFailure->status === 422 &&
+                (Client::jsonObject($hookFailure)['errors'] ?? null) ===
+                    dict['guarded' => vec['This field is required.']] &&
+                $hooks->value === 3,
+            'Validation rules added by the hook use the configured stop behavior',
+        );
+    } finally {
+        await $client->db->close();
     }
 }
 
@@ -322,6 +466,7 @@ async function validation_exception_tests(): Awaitable<void> {
     } finally {
         await $routeClient->db->close();
     }
+    await routed_validation_controls();
     echo
         "Validation exception rendering and encrypted session feedback passed\n";
 }

@@ -7,6 +7,7 @@ final class ValidationRule {
         public (function(mixed): ?string) $validate,
         public bool $implicit = false,
         public bool $nullable = false,
+        public bool $bail = false,
     ) {}
 }
 
