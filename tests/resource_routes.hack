@@ -278,18 +278,14 @@ async function inferred_singleton_routes(): Awaitable<void> {
                 tuple(
                     'accounts.photo',
                     dict[],
-                    'Missing singleton parent parameter for accounts',
+                    'Missing resource parent parameter for accounts',
                 ),
                 tuple(
                     'accounts.teams.photo',
                     dict['accounts' => 'same-id', 'teams' => 'same_id'],
-                    'Duplicate singleton parent parameter same_id',
+                    'Duplicate resource parent parameter same_id',
                 ),
-                tuple(
-                    'media//photo',
-                    dict[],
-                    'Invalid singleton resource segment ',
-                ),
+                tuple('media//photo', dict[], 'Invalid resource segment '),
             ] as list($name, $parameters, $message)
         ) {
             try {
@@ -328,6 +324,171 @@ async function inferred_singleton_routes(): Awaitable<void> {
     }
     $child = await $app->handle(new Request('GET', $base.'/unexpected'));
     invariant($child->status === 404, 'No child member route is inferred');
+}
+
+async function inferred_collection_resource_routes(): Awaitable<void> {
+    $app = Application::configure()->withRouting(($router, $_services) ==> {
+        $router->group('/v4', 'v4.', vec[], $group ==> {
+            $staff = $group->resource(
+                'manage/teams.staff',
+                null,
+                shape(
+                    'index' => resource_route_action('staff index', 'team_id'),
+                    'create' =>
+                        resource_route_action('staff create', 'team_id'),
+                    'store' => resource_route_action('staff store', 'team_id'),
+                    'show' => resource_route_action('staff show', 'member_id'),
+                    'edit' => resource_route_action('staff edit', 'member_id'),
+                    'update' =>
+                        resource_route_action('staff update', 'member_id'),
+                    'destroy' =>
+                        resource_route_action('staff destroy', 'member_id'),
+                ),
+                shape(
+                    'parameters' =>
+                        dict['teams' => 'team_id', 'staff' => 'member-id'],
+                    'names' => dict['update' => 'staff.revise'],
+                ),
+            );
+
+            $base = '/v4/manage/teams/{team_id}/staff';
+            $item = $base.'/{member_id}';
+            invariant(
+                Vec\map($staff, $route ==> $route->uri()) ===
+                    vec[
+                        $base,
+                        $base.'/create',
+                        $base,
+                        $item,
+                        $item.'/edit',
+                        $item,
+                        $item,
+                    ] &&
+                    Vec\map($staff, $route ==> $route->getName()) ===
+                        vec[
+                            'v4.teams.staff.index',
+                            'v4.teams.staff.create',
+                            'v4.teams.staff.store',
+                            'v4.teams.staff.show',
+                            'v4.teams.staff.edit',
+                            'v4.staff.revise',
+                            'v4.teams.staff.destroy',
+                        ] &&
+                    $group->url(
+                        'v4.teams.staff.index',
+                        dict['team_id' => 'red 1'],
+                    ) ===
+                        '/v4/manage/teams/red%201/staff' &&
+                    $group->url('v4.staff.revise', dict[
+                        'team_id' => 'red 1',
+                        'member_id' => 'desk 2',
+                    ]) ===
+                        '/v4/manage/teams/red%201/staff/desk%202',
+                'Inferred collections and members retain canonical paths, order and names',
+            );
+        });
+        $router->apiResource(
+            'teams.activity',
+            null,
+            shape(
+                'index' => resource_route_action('activity index', 'team'),
+                'store' => resource_route_action('activity store', 'team'),
+                'show' => resource_route_action('activity show'),
+                'update' => resource_route_action('activity update'),
+                'destroy' => resource_route_action('activity destroy'),
+            ),
+            shape('parameters' => dict['teams' => 'team']),
+        );
+
+        $router->resource(
+            'organizations.members',
+            null,
+            shape(
+                'index' => resource_route_action('organization index'),
+            ),
+            shape(
+                'only' => vec['index'],
+                'parameters' => dict['organizations' => 'id'],
+            ),
+        );
+
+        $explicit = $router->resource(
+            'source.named',
+            '/physical',
+            shape(
+                'show' => resource_route_action('explicit show', 'record_id'),
+            ),
+            shape(
+                'only' => vec['show'],
+                'parameters' => dict['named' => 'record-id'],
+            ),
+        );
+        invariant(
+            $explicit[0]->uri() === '/physical/{record_id}' &&
+                $explicit[0]->getName() === 'source.named.show',
+            'An explicit path remains independent of the qualified name',
+        );
+
+        $before = C\count($router->getRoutes());
+        try {
+            $router->resource(
+                'organizations.labels',
+                null,
+                shape(
+                    'index' => resource_route_action('labels index'),
+                    'show' => resource_route_action('labels show'),
+                ),
+                shape(
+                    'only' => vec['index', 'show'],
+                    'parameters' => dict['organizations' => 'id'],
+                ),
+            );
+            invariant_violation(
+                'A member parameter cannot duplicate a parent parameter',
+            );
+        } catch (\HH\InvariantException $error) {
+            invariant(
+                $error->getMessage() ===
+                    'Duplicate parameter in inferred resource route /organizations/{id}/labels/{id}' &&
+                    C\count($router->getRoutes()) === $before,
+                'A conflicting member parameter leaves all routes unregistered',
+            );
+        }
+    })
+        ->create();
+
+    $staff = '/v4/manage/teams/red%201/staff';
+    foreach (
+        vec[
+            tuple('GET', $staff, 200, 'staff index:red 1'),
+            tuple('GET', $staff.'/create', 200, 'staff create:red 1'),
+            tuple('POST', $staff, 200, 'staff store:red 1'),
+            tuple('GET', $staff.'/desk%202', 200, 'staff show:desk 2'),
+            tuple('GET', $staff.'/desk%202/edit', 200, 'staff edit:desk 2'),
+            tuple('PUT', $staff.'/desk%202', 200, 'staff update:desk 2'),
+            tuple('PATCH', $staff.'/desk%202', 200, 'staff update:desk 2'),
+            tuple('DELETE', $staff.'/desk%202', 200, 'staff destroy:desk 2'),
+            tuple('GET', '/teams/red/activity', 200, 'activity index:red'),
+            tuple('PATCH', '/teams/red/activity/9', 200, 'activity update:9'),
+            tuple('GET', '/teams/red/activity/9/edit', 404, null),
+            tuple(
+                'GET',
+                '/organizations/sales/members',
+                200,
+                'organization index:sales',
+            ),
+            tuple('GET', '/physical/3', 200, 'explicit show:3'),
+        ] as list($method, $uri, $status, $body)
+    ) {
+        $response = await $app->handle(new Request($method, $uri));
+        invariant(
+            $response->status === $status &&
+                ($body is null || $response->body === $body),
+            '%s %s dispatches the expected resource action',
+            $method,
+            $uri,
+        );
+    }
 }
 
 <<__EntryPoint>>
@@ -522,5 +683,6 @@ async function resource_route_tests(): Awaitable<void> {
     );
     await singleton_resource_routes();
     await inferred_singleton_routes();
+    await inferred_collection_resource_routes();
     echo "Typed resource and singleton routes passed\n";
 }

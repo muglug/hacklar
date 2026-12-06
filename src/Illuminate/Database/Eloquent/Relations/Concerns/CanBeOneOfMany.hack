@@ -25,12 +25,33 @@ trait CanBeOneOfMany<
         Label<TFields, Column<TValue>> $column,
         Direction $direction = Direction::DESC,
     ): this {
+        return $this->rankOfMany($column, $direction);
+    }
+
+    public function latestOfMany<TValue as Scalar>(
+        ?Label<TFields, Column<TValue>> $column = null,
+    ): this {
+        return $this->rankOfMany($column, Direction::DESC);
+    }
+
+    public function oldestOfMany<TValue as Scalar>(
+        ?Label<TFields, Column<TValue>> $column = null,
+    ): this {
+        return $this->rankOfMany($column, Direction::ASC, Direction::DESC);
+    }
+
+    private function rankOfMany<TValue as Scalar>(
+        ?Label<TFields, Column<TValue>> $column,
+        Direction $direction,
+        ?Direction $tieDirection = null,
+    ): this {
         $key = $this->getParentKey();
         $this->query->whereOneOfMany(
             $this->foreignKey,
             $column,
             $direction,
             $key is null ? vec[] : vec[$key],
+            $tieDirection,
         );
         return $this;
     }

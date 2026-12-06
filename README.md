@@ -330,6 +330,8 @@ Use `resolving<T>()` and `afterResolving<T>()` to observe freshly built services
 
 Use `beforeResolving<T>()` to observe lookups for a specific typed key, including cached services. The callback receives the requested classname and the container, so it can supply a binding before lookup. `beforeResolvingAny()` runs for every key before the matching typed hooks.
 
+Use `rebinding<T>()` to observe replacements for a typed key. It returns the current service when the key is bound. `refresh<T>()` accepts a typed assignment callable and invokes it on later replacements.
+
 To configure encryption through the application, bind `Lara\EncryptionConfig` in `withServices()` and register `Illuminate\Encryption\EncryptionServiceProvider`. Use `EncryptionConfig::fromEnvironment()` to read app keys from the environment. The provider resolves the concrete encrypter and both encryption contracts to the same instance.
 
 Use `withMiddlewareConfiguration()` to prepend, append, replace or remove global middleware. Pass the original callable when replacing or removing an entry. Use `withMiddleware()` to add one middleware directly.
@@ -341,6 +343,8 @@ Register route middleware names with `alias()` and `group()` in `withMiddlewareC
 Use `priority()` in the middleware configuration to order route middleware across groups and individual routes. `prependToPriorityList()` and `appendToPriorityList()` position entries relative to existing priorities. The router orders the resolved callables after applying route exclusions.
 
 Use `singleton()` for a named resource with one instance per URL. It registers show, edit and update. `apiSingleton()` selects show and update by default. Set `creatable` to add creation and deletion actions, or set `destroyable` to add deletion. The API variant skips the HTML creation route. Pass `null` as the path to infer it from a resource name such as `media/accounts.photo`. Supply `dict['accounts' => 'account']` in the `parameters` option to produce `/media/accounts/{account}/photo` and a route named `accounts.photo.show`.
+
+`resource()` and `apiResource()` accept the same inferred path format. Their collection routes use the base path and their member routes append an `id` placeholder. Set the leaf resource's entry in `parameters` to choose a different member placeholder.
 
 Register interval and calendar jobs with `SchedulePlan::every` and `SchedulePlan::cron`. A five-field expression accepts lists, ranges, steps, and weekday and month names. Supply an IANA time zone and an optional predicate. Run `schedule:list` to inspect the plan and `schedule:run` to run due tasks. Register foreground callbacks with `call`, console commands with `command`, and external argument vectors with `program`. They run in registration order and accept an interval in seconds or a cron expression. Set `overlap_ttl` to a lease longer than the maximum task duration.
 
@@ -576,6 +580,6 @@ An `InertiaProp` resolves an asynchronous value when the visit requests it. It s
 
 Generated models accept `has_one_through` and `has_many_through` relationships. Set `local` and `foreign` to the parent and target keys, then set `through`, `through_local`, and `through_foreign` for the intermediate table. The generated `load…` methods fetch relations for multiple parents in batches of 250 keys.
 
-Configure polymorphic relations with `morph_to` field and target mappings. Choose stable aliases for each type. `morph_one` and `morph_many` reference a child relation and alias. Polymorphic pivot relations add a type column and alias to ordinary pivot configuration. Generated APIs provide typed variants, eager loading, relation predicates and association updates. An ordered `has_one_of_many` or `morph_one` uses a primary-key tie break. A `has_one_of_many` selects one matching row per parent from non-null order values. Filters chained onto the relation query apply to that selected row.
+Configure polymorphic relations with `morph_to` field and target mappings. Choose stable aliases for each type. `morph_one` and `morph_many` reference a child relation and alias. Polymorphic pivot relations add a type column and alias to ordinary pivot configuration. Generated APIs provide typed variants, eager loading, relation predicates and association updates. An ordered `has_one_of_many` or `morph_one` uses a primary-key tie break. A `has_one_of_many` selects one matching row per parent from non-null order values. Filters chained onto the relation query apply to that selected row. Use `latestOfMany()` or `oldestOfMany()` to rank by the related primary key. When given a different field label, both helpers break ties by the highest primary key.
 
 Model queries offer typed `min`, `max`, `sum`, `average`, `countDistinct`, and `numericStats`. Add `stats: true` to a has-many relation for a generated summary over a set of parents. JSON query methods accept a typed string column and a path vector of object keys or array indexes. Use `whereJsonEq`, `whereJsonIn`, `whereJsonHasKey`, `whereJsonContains`, `whereJsonLength`, `pluckJson`, or `orderByJson`. Offset pagination supports JSON ordering. Cursor pagination uses ordinary columns.

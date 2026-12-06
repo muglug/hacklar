@@ -12,6 +12,16 @@ type ResolutionCallback = (function(
     \Illuminate\Container\Container,
 ): void);
 
+type ReboundCallback = (function(
+    \Illuminate\Container\Container,
+    nonnull,
+): void);
+
+type ReboundRegistration = shape(
+    'resolve' => (function(\Illuminate\Container\Container): nonnull),
+    'callbacks' => vec<ReboundCallback>,
+);
+
 // Reified service keys preserve interface types across registration and resolution.
 final class Container {
     private dict<string, shape(
@@ -31,6 +41,11 @@ final class Container {
     private dict<string, vec<ResolutionCallback>> $resolvingCallbacks = dict[];
     private dict<string, vec<ResolutionCallback>> $afterResolvingCallbacks =
         dict[];
+
+    private dict<string, ReboundRegistration> $reboundRegistrations = dict[];
+    // Active lookups defer a rebound until they have selected the final value.
+    private dict<string, ?vec<ReboundCallback>> $reboundPending = dict[];
+    private keyset<string> $notifyingRebound = keyset[];
 
     public function __construct(
         private ?(function(string): void) $loadDeferred = null,
@@ -80,9 +95,14 @@ final class Container {
             !C\contains_key($this->resolving, $key),
             'Cannot rebind a service during resolution',
         );
+        invariant(
+            !C\contains_key($this->notifyingRebound, $key),
+            'Cannot rebind a service during rebound callbacks',
+        );
         unset($this->instances[$key]);
         $this->bindings[$key] =
             shape('factory' => $factory, 'shared' => $shared);
+        if (C\contains_key($this->resolved, $key)) $this->rebound($key);
     }
 
     public function bindIf<reify T as nonnull>(
@@ -110,7 +130,77 @@ final class Container {
             !C\contains_key($this->resolving, $key),
             'Cannot replace a service during resolution',
         );
+        invariant(
+            !C\contains_key($this->notifyingRebound, $key),
+            'Cannot replace a service during rebound callbacks',
+        );
+        $notify = C\contains_key($this->reboundRegistrations, $key) &&
+            $this->bound<T>();
         $this->instances[$key] = $value;
+        if ($notify) $this->rebound($key);
+    }
+
+    public function rebinding<<<__Enforceable>> reify T as nonnull>(
+        (function(\Illuminate\Container\Container, T): void) $callback,
+    ): ?T {
+        $key = self::key<T>();
+        $this->reboundRegistrations[$key] ??= shape(
+            'resolve' => (
+                \Illuminate\Container\Container $container,
+            ): nonnull ==> $container->make<T>(),
+            'callbacks' => vec[],
+        );
+        $this->reboundRegistrations[$key]['callbacks'][] = (
+            \Illuminate\Container\Container $container,
+            nonnull $value,
+        ): void ==> {
+            $callback($container, $value as T);
+        };
+
+        return $this->bound<T>() ? $this->make<T>() : null;
+    }
+
+    public function refresh<<<__Enforceable>> reify T as nonnull>(
+        (function(T): void) $assign,
+    ): ?T {
+        return $this->rebinding<T>((
+            \Illuminate\Container\Container $_container,
+            T $value,
+        ): void ==> {
+            $assign($value);
+        });
+    }
+
+    private function rebound(string $key): void {
+        $registration = $this->reboundRegistrations[$key] ?? null;
+        if ($registration is null) return;
+        $callbacks = $registration['callbacks'];
+        if (C\contains_key($this->reboundPending, $key)) {
+            $this->reboundPending[$key] ??= $callbacks;
+            return;
+        }
+
+        $this->reboundPending[$key] = $callbacks;
+        try {
+            $value = ($registration['resolve'])($this);
+            $this->fireReboundCallbacks($key, $callbacks, $value);
+        } finally {
+            unset($this->reboundPending[$key]);
+        }
+    }
+
+    private function fireReboundCallbacks(
+        string $key,
+        vec<ReboundCallback> $callbacks,
+        nonnull $value,
+    ): void {
+        $this->notifyingRebound[] = $key;
+        try {
+            foreach ($callbacks as $callback)
+                $callback($this, $value);
+        } finally {
+            unset($this->notifyingRebound[$key]);
+        }
     }
 
     public function beforeResolving<reify T as nonnull>(
@@ -214,6 +304,27 @@ final class Container {
     public function make<<<__Enforceable>> reify T as nonnull>(): T {
         $type = \HH\ReifiedGenerics\get_classname<T>();
         $key = (string)$type;
+        if (C\contains_key($this->reboundPending, $key)) {
+            return $this->resolve<T>($type, $key);
+        }
+
+        $this->reboundPending[$key] = null;
+        try {
+            $value = $this->resolve<T>($type, $key);
+            $callbacks = $this->reboundPending[$key];
+            if ($callbacks is nonnull) {
+                $this->fireReboundCallbacks($key, $callbacks, $value);
+            }
+            return $value;
+        } finally {
+            unset($this->reboundPending[$key]);
+        }
+    }
+
+    private function resolve<<<__Enforceable>> reify T as nonnull>(
+        classname<T> $type,
+        string $key,
+    ): T {
         $loadDeferred = $this->loadDeferred;
         if (
             $loadDeferred is nonnull &&
@@ -259,6 +370,8 @@ final class Container {
         $globalAfterResolvingCallbacks = $this->globalAfterResolvingCallbacks;
         $resolvingCallbacks = $this->resolvingCallbacks;
         $afterResolvingCallbacks = $this->afterResolvingCallbacks;
+        $reboundRegistrations = $this->reboundRegistrations;
+        $reboundPending = $this->reboundPending;
         try {
             $register();
         } catch (\Throwable $failure) {
@@ -273,6 +386,8 @@ final class Container {
                 $globalAfterResolvingCallbacks;
             $this->resolvingCallbacks = $resolvingCallbacks;
             $this->afterResolvingCallbacks = $afterResolvingCallbacks;
+            $this->reboundRegistrations = $reboundRegistrations;
+            $this->reboundPending = $reboundPending;
             throw $failure;
         }
     }

@@ -97,7 +97,7 @@ final class Router {
 
     public function resource(
         string $name,
-        string $path,
+        ?string $path,
         ResourceActions $actions,
         ResourceOptions $options = shape(),
     ): vec<Route> {
@@ -111,7 +111,7 @@ final class Router {
 
     public function apiResource(
         string $name,
-        string $path,
+        ?string $path,
         ResourceActions $actions,
         ResourceOptions $options = shape(),
     ): void {

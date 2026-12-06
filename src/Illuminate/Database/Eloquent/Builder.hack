@@ -481,24 +481,31 @@ abstract class Builder<TFields, TModel> {
 
     public function whereOneOfMany<TGroup as ?arraykey, TValue as \Lara\Scalar>(
         \Lara\Column<TGroup> $group,
-        Label<TFields, \Lara\Column<TValue>> $rank,
+        ?Label<TFields, \Lara\Column<TValue>> $rank,
         \Lara\Direction $direction,
         vec<TGroup> $keys,
+        ?\Lara\Direction $tieDirection = null,
     ): this {
         invariant(
             !C\is_empty(static::PRIMARY_KEY),
             'One-of-many needs a primary key',
         );
         $partition = $group->name();
-        $column = $this->column($rank)->name();
-        $orderColumns = keyset(Vec\concat(vec[$column], static::PRIMARY_KEY));
-        $sort = $direction === \Lara\Direction::ASC
-            ? \Lara\Sql::raw(' ASC')
-            : \Lara\Sql::raw(' DESC');
-        $orders = Vec\map(
-            $orderColumns,
-            $field ==> \Lara\Sql::identifier($field)->then($sort),
-        );
+        $column = $rank is null
+            ? static::PRIMARY_KEY[0]
+            : $this->column($rank)->name();
+        $tie = $rank is null ? $direction : ($tieDirection ?? $direction);
+        $directions = dict[$column => $direction];
+        foreach (static::PRIMARY_KEY as $primary)
+            $directions[$primary] ??= $tie;
+        $orders = vec[];
+        foreach ($directions as $field => $sort) {
+            $orders[] = \Lara\Sql::identifier($field)->then(
+                $sort === \Lara\Direction::ASC
+                    ? \Lara\Sql::raw(' ASC')
+                    : \Lara\Sql::raw(' DESC'),
+            );
+        }
         $predicates = vec[
             \Lara\Sql::compare($column, \Lara\Comparison::NE, null),
             \Lara\Sql::inList($partition, $keys),

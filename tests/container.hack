@@ -29,6 +29,8 @@ function container_tests(): void {
     container_resolution_callback_failure();
     container_before_resolution_callbacks();
     container_before_resolution_recovery();
+    container_rebinding_contract();
+    container_rebinding_with_before_callbacks();
     echo "Container registration, resolution and cache lifetimes passed\n";
 }
 
@@ -438,6 +440,118 @@ function container_before_resolution_recovery(): void {
     invariant(
         $services->make<ContainerTestService>() === $replacement,
         'A before callback can replace an instance before the cache is read',
+    );
+}
+
+function container_rebinding_contract(): void {
+    $container = new Container();
+    $observed = new Ref<vec<ContainerTestService>>(vec[]);
+    $empty = $container->rebinding<ContainerTestService>((
+        $services,
+        $value,
+    ) ==> {
+        invariant(
+            $services === $container,
+            'A rebound callback receives the live container',
+        );
+        $observed->value[] = $value;
+    });
+    invariant($empty is null, 'A listener on an unbound key returns null');
+
+    $container->bind<ContainerTestService>(
+        $_ ==> new ContainerTestValue('first'),
+    );
+    invariant($observed->value === vec[], 'An unresolved factory stays lazy');
+    $initial = $container->make<ContainerTestService>();
+    $target = new ContainerTestConsumer($initial);
+    $returned = $container->refresh<ContainerTestService>($value ==> {
+        $target->service = $value;
+        $observed->value[] = $value;
+    });
+    invariant(
+        $returned is nonnull &&
+            $returned->label() === 'first' &&
+            $target->service === $initial &&
+            $observed->value === vec[],
+        'Refresh returns the current service and begins updating on the next rebound',
+    );
+
+    $built = new Ref(0);
+    $container->bind<ContainerTestService>($_ ==> {
+        $built->value++;
+        return new ContainerTestValue('replacement');
+    });
+    invariant(
+        $built->value === 1 &&
+            C\count($observed->value) === 2 &&
+            C\every($observed->value, $value ==> $value === $target->service),
+        'Rebinding resolves a replacement once and both listeners receive that value',
+    );
+    $override = new ContainerTestValue('explicit');
+    $container->instance<ContainerTestService>($override);
+    invariant(
+        $built->value === 1 && $target->service === $override,
+        'Replacing a bound value with an instance notifies the same listeners',
+    );
+    $container->forgetInstance<ContainerTestService>();
+    invariant(
+        $container->make<ContainerTestService>()->label() === 'replacement' &&
+            $built->value === 2 &&
+            C\count($observed->value) === 4,
+        'Forgetting an instance restores the factory without publishing a rebound',
+    );
+
+    $container->flush();
+    $container->bind<ContainerTestService>(
+        $_ ==> new ContainerTestValue('lazy'),
+    );
+    $container->instance<ContainerTestService>($override);
+    invariant(
+        C\count($observed->value) === 6 && $target->service === $override,
+        'A previously bound but unresolved factory can be replaced and notify its listeners',
+    );
+}
+
+function container_rebinding_with_before_callbacks(): void {
+    $container = new Container();
+    $initial = new ContainerTestValue('initial');
+    $container->instance<ContainerTestService>($initial);
+    $observed = new Ref<vec<string>>(vec[]);
+    $retry = new Ref(false);
+    $returned = $container->rebinding<ContainerTestService>((
+        $services,
+        $value,
+    ) ==> {
+        if ($retry->value) $services->instance<ContainerTestService>($initial);
+        $observed->value[] = $value->label();
+    });
+    invariant(
+        $returned is nonnull && $returned === $initial,
+        'Rebinding returns the existing shared value',
+    );
+    $container->beforeResolving<ContainerTestService>(($_type, $services) ==> {
+        $services->instance<ContainerTestService>(
+            new ContainerTestValue('hook'),
+        );
+    });
+    invariant(
+        $container->make<ContainerTestService>()->label() === 'hook' &&
+            $observed->value === vec['hook'],
+        'An instance installed by a before hook notifies once after lookup',
+    );
+
+    $retry->value = true;
+    expect_container_failure(
+        () ==> {
+            $container->instance<ContainerTestService>($initial);
+        },
+        'Cannot replace a service during rebound callbacks',
+    );
+    $retry->value = false;
+    invariant(
+        $container->get<ContainerTestService>()->label() === 'hook' &&
+            $observed->value === vec['hook', 'hook'],
+        'Same-key callback mutations fail before overwriting and release the guard',
     );
 }
 

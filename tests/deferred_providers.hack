@@ -311,11 +311,35 @@ function deferred_before_resolution_order(): void {
     );
 }
 
+function deferred_rebinding_activation(): void {
+    $probe = new DeferredProbe();
+    $app = deferred_aliases_application($probe);
+    $app->withServices($services ==> {
+        $current = $services->rebinding<SecondDeferredAlias>((
+            $_services,
+            $_value,
+        ) ==> {
+            $probe->events[] = 'rebound';
+        });
+        invariant(
+            $current is DeferredService &&
+                $probe->events === vec['deferred register'],
+            'Registering a rebound listener resolves an advertised deferred binding',
+        );
+        $services->instance<SecondDeferredAlias>(new DeferredService());
+        invariant(
+            $probe->events === vec['deferred register', 'rebound'],
+            'Replacing the resolved deferred binding notifies its listener once',
+        );
+    });
+}
+
 <<__EntryPoint>>
 function deferred_provider_tests(): void {
     deferred_aliases_before_boot();
     deferred_aliases_after_boot();
     deferred_registration_recovery();
     deferred_before_resolution_order();
+    deferred_rebinding_activation();
     echo "Deferred provider registration, lifecycle, and recovery passed\n";
 }

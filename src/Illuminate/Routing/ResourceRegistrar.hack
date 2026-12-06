@@ -31,14 +31,14 @@ final class ResourceRegistrar {
 
     public function register(
         string $name,
-        string $path,
+        ?string $path,
         ResourceActions $actions,
         ResourceOptions $options = shape(),
     ): vec<Route> {
-        $base = self::basePath($name, $path);
+        $parameters = $options['parameters'] ?? dict[];
+        list($name, $base) = $this->resourceLocation($name, $path, $parameters);
         $collection = $base === '' ? '/' : $base;
-        $parameter =
-            $this->getResourceWildcard($name, $options['parameters'] ?? dict[]);
+        $parameter = $this->getResourceWildcard($name, $parameters);
         $item = $base.'/{'.$parameter.'}';
 
         $definitions = vec[
@@ -80,7 +80,12 @@ final class ResourceRegistrar {
                 $actions['destroy'] ?? null,
             ),
         ];
-        return $this->registerDefinitions($name, $definitions, $options);
+        return $this->registerDefinitions(
+            $name,
+            $definitions,
+            $options,
+            $path is null,
+        );
     }
 
     public function singleton(
@@ -89,13 +94,11 @@ final class ResourceRegistrar {
         ResourceActions $actions,
         ResourceOptions $options = shape(),
     ): vec<Route> {
-        if ($path is null) {
-            list($name, $prefix) = $this->getResourcePrefix($name);
-            $uri =
-                $this->getResourceUri($name, $options['parameters'] ?? dict[]);
-            $path = '/'.($prefix === '' ? '' : $prefix.'/').$uri;
-        }
-        $base = self::basePath($name, $path);
+        list($name, $base) = $this->resourceLocation(
+            $name,
+            $path,
+            $options['parameters'] ?? dict[],
+        );
         $collection = $base === '' ? '/' : $base;
         $definitions = vec[
             tuple(
@@ -144,6 +147,18 @@ final class ResourceRegistrar {
         return $this->registerDefinitions($name, $definitions, $options);
     }
 
+    private function resourceLocation(
+        string $name,
+        ?string $path,
+        dict<string, string> $parameters,
+    ): (string, string) {
+        if ($path is nonnull) return tuple($name, self::basePath($name, $path));
+
+        list($resource, $prefix) = $this->getResourcePrefix($name);
+        $uri = $this->getResourceUri($resource, $parameters);
+        return tuple($resource, '/'.($prefix === '' ? '' : $prefix.'/').$uri);
+    }
+
     protected function getResourcePrefix(string $name): (string, string) {
         $segments = Str\split(Str\trim_left($name, '/'), '/');
         $prefix = Vec\take($segments, C\count($segments) - 1);
@@ -167,13 +182,13 @@ final class ResourceRegistrar {
 
             invariant(
                 C\contains_key($parameters, $segment),
-                'Missing singleton parent parameter for %s',
+                'Missing resource parent parameter for %s',
                 $segment,
             );
             $parameter = $this->getResourceWildcard($segment, $parameters);
             invariant(
                 !C\contains($seen, $parameter),
-                'Duplicate singleton parent parameter %s',
+                'Duplicate resource parent parameter %s',
                 $parameter,
             );
             $seen[] = $parameter;
@@ -188,7 +203,7 @@ final class ResourceRegistrar {
                 $segment !== '.' &&
                 $segment !== '..' &&
                 !Regex\matches($segment, re'/[\x00-\x20\x7f{}?#]/'),
-            'Invalid singleton resource segment %s',
+            'Invalid resource segment %s',
             $segment,
         );
     }
@@ -206,6 +221,7 @@ final class ResourceRegistrar {
         string $name,
         vec<(string, vec<Method>, string, ?\Lara\Handler)> $definitions,
         ResourceOptions $options,
+        bool $inferred = false,
     ): vec<Route> {
         $only = $options['only'] ?? null;
         $except = $options['except'] ?? vec[];
@@ -221,6 +237,17 @@ final class ResourceRegistrar {
                 $name,
                 $method,
             );
+            if ($inferred) {
+                $parameters = Vec\filter(
+                    Str\split($uri, '/'),
+                    $part ==> Str\starts_with($part, '{'),
+                );
+                invariant(
+                    C\count($parameters) === C\count(keyset($parameters)),
+                    'Duplicate parameter in inferred resource route %s',
+                    $uri,
+                );
+            }
             $selected[] = tuple(
                 $this->getResourceRouteName($name, $method, $options),
                 $verbs,

@@ -230,6 +230,22 @@ async function one_of_many_relationships(
         'One-of-many resolves ties by primary key, ignores null ranks and filters the winner',
     );
 
+    $oldestRated =
+        await $parent->topPost()->oldestOfMany(#rating)->getResults();
+    $latestRated =
+        await $parent->topPost()->latestOfMany(#rating)->getResults();
+    $oldestById = await $parent->topPost()->oldestOfMany(#id)->getResults();
+    $oldest = await $parent->topPost()->oldestOfMany()->getResults();
+    $latest = await $parent->topPost()->latestOfMany()->getResults();
+    invariant(
+        $oldestRated?->id === 81 &&
+            $latestRated?->id === 84 &&
+            $oldestById?->id === 80 &&
+            $oldest?->id === 80 &&
+            $latest?->id === 85,
+        'One-of-many helpers default to the primary key and break ties on a separate key by its maximum',
+    );
+
     $registered = Models\Posts::getAllGlobalScopes();
     $calls = new \HH\Lib\Ref(0);
     Models\Posts::addGlobalScope('exclude-highest', (
