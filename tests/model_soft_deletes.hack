@@ -43,6 +43,7 @@ async function model_soft_delete_tests(): Awaitable<void> {
         await model_soft_delete_lifecycle($db);
         await model_soft_delete_bulk($db);
         await model_soft_delete_creation($db);
+        await model_soft_delete_creation_savepoints($db);
         echo "Eloquent soft deletion, restoration, and force deletion passed\n";
     } finally {
         Models\SoftDeleteRecord::setAllGlobalScopes($previousScopes);
@@ -338,4 +339,151 @@ async function model_soft_delete_creation(
         $failure is \PDOException || $failure is \AsyncMysqlQueryException,
         'A duplicate for another primary key preserves the driver error',
     );
+}
+
+function savepoint_listener_write(
+    Lara\Executor $db,
+    int $id,
+): Awaitable<Lara\QueryResult> {
+    return $db->execute(
+        Lara\Sql::raw('INSERT INTO creation_listener_writes (id) VALUES (')
+            ->then(Lara\Sql::value($id))
+            ->then(Lara\Sql::raw(')')),
+    );
+}
+
+async function model_soft_delete_creation_savepoints(
+    \Illuminate\Database\Connection $db,
+): Awaitable<void> {
+    await $db->execute(Lara\Sql::raw(
+        'CREATE TEMPORARY TABLE creation_listener_writes (id BIGINT PRIMARY KEY)',
+    ));
+    await Models\SoftDeleteRecord::insertMany($db, vec[
+        shape('id' => 30, 'name' => 'Managed match'),
+        shape('id' => 40, 'name' => 'Explicit match'),
+    ]);
+
+    $outer = new \HH\Lib\Ref<?Lara\Transaction>(null);
+    $committed = new \HH\Lib\Ref<vec<int>>(vec[]);
+    $failure = new \DomainException('Failed creation listener');
+    ObservedSoftDeleteRecord::creating(async $record ==> {
+        $id = $record->id;
+        await savepoint_listener_write($record->getConnection(), $id);
+        $alias = $outer->value as nonnull;
+        await savepoint_listener_write($alias, 1000 + $id);
+        $alias->afterCommit(async () ==> {
+            $committed->value[] = $id;
+        });
+        if ($id === 42) throw $failure;
+        return null;
+    });
+    try {
+        $router = new Lara\ReadWriteConnection($db, null, false);
+        await $router->transaction(async $tx ==> {
+            $outer->value = $tx;
+            $matched = await ObservedSoftDeleteRecord::query($router)
+                ->createOrRestore(30, shape('name' => 'Discarded attempt'));
+            invariant(
+                $matched->name === 'Managed match' &&
+                    \spl_object_hash($matched->getConnection()) ===
+                        \spl_object_hash($router),
+                'Managed duplicate fallback keeps the routed executor',
+            );
+            $created = await ObservedSoftDeleteRecord::query($db)
+                ->createOrRestore(31, shape('name' => 'Managed creation'));
+            $managedUpdated =
+                await $created->update(shape('name' => 'Managed update'));
+            invariant(
+                $created->wasRecentlyCreated &&
+                    \spl_object_hash($created->getConnection()) ===
+                        \spl_object_hash($db) &&
+                    $managedUpdated,
+                'A created model keeps its managed executor after releasing the savepoint',
+            );
+        });
+        await $db->transaction(async $tx ==> {
+            $outer->value = $tx;
+            $matched = await ObservedSoftDeleteRecord::query($tx)
+                ->createOrRestore(
+                    40,
+                    shape('name' => 'Rolled back explicit attempt'),
+                );
+            invariant(
+                $matched->name === 'Explicit match' &&
+                    \spl_object_hash($matched->getConnection()) ===
+                        \spl_object_hash($tx),
+                'Explicit duplicate fallback keeps the outer transaction executor',
+            );
+            $created = await $tx->savepoint(async $_middle ==> {
+                return await ObservedSoftDeleteRecord::query($tx)
+                    ->createOrRestore(41, shape('name' => 'Nested creation'));
+            });
+            $explicitUpdated =
+                await $created->update(shape('name' => 'Explicit update'));
+            invariant(
+                $created->wasRecentlyCreated &&
+                    \spl_object_hash($created->getConnection()) ===
+                        \spl_object_hash($tx) &&
+                    $explicitUpdated,
+                'A nested successful creation keeps an executor beyond both savepoints',
+            );
+
+            $observed = null;
+            try {
+                await ObservedSoftDeleteRecord::query($tx)
+                    ->createOrRestore(42, shape('name' => 'Unrelated failure'));
+            } catch (\Throwable $error) {
+                $observed = $error;
+            }
+            invariant(
+                $observed is nonnull &&
+                    \spl_object_hash($observed) === \spl_object_hash($failure),
+                'A failure unrelated to duplicate keys propagates unchanged',
+            );
+        });
+    } finally {
+        ObservedSoftDeleteRecord::flushEventListeners();
+    }
+
+    await $db->transaction(model_savepoint_sibling_isolation<>);
+    $writes = await $db->execute(
+        Lara\Sql::raw('SELECT id FROM creation_listener_writes ORDER BY id'),
+    );
+    $ids = \HH\Lib\Vec\map(
+        $writes['rows'],
+        $row ==> Lara\Value::integer($row['id']),
+    );
+    invariant(
+        $ids === vec[31, 41, 81, 1031, 1041] &&
+            $committed->value === vec[31, 41],
+        'Savepoints discard failed listener writes and callbacks while preserving successful writes and siblings',
+    );
+}
+
+async function model_savepoint_sibling_isolation(
+    Lara\Transaction $tx,
+): Awaitable<void> {
+    $started = new \HH\Lib\Ref(false);
+    $release = new \HH\Lib\Ref(false);
+    $failure = new \DomainException('Roll back only the savepoint');
+    $inner = $tx->savepoint(async $_ ==> {
+        await savepoint_listener_write($tx, 80);
+        $started->value = true;
+        while (!$release->value)
+            await \HH\Asio\usleep(1000);
+        throw $failure;
+    });
+    while (!$started->value)
+        await \HH\Asio\usleep(1000);
+    $sibling = savepoint_listener_write($tx, 81);
+    $release->value = true;
+    try {
+        await $inner;
+    } catch (\DomainException $error) {
+        invariant(
+            \spl_object_hash($error) === \spl_object_hash($failure),
+            'The inner error is distinct from sibling work',
+        );
+    }
+    await $sibling;
 }

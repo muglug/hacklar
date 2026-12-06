@@ -1,5 +1,5 @@
 namespace Illuminate\Database;
-final class Connection implements \Lara\Executor {
+final class Connection implements \Lara\SavepointExecutor {
     private \Lara\SerialQueue $queue;
     private ?Awaitable<void> $closing = null;
     private bool $broken = false;
@@ -59,6 +59,15 @@ final class Connection implements \Lara\Executor {
                 () ==> self::scoped($scope, $callback),
             );
         });
+    }
+
+    public function withSavepointIfNeeded<T>(
+        (function(): Awaitable<T>) $work,
+    ): Awaitable<T> {
+        $current = \Lara\ConnectionContext::current($this->driver);
+        return $current is \Lara\Transaction
+            ? $current->withSavepointIfNeeded($work)
+            : $work();
     }
 
     public async function transaction<T>(

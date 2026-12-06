@@ -1,15 +1,47 @@
 namespace Lara;
-final class Transaction extends \Lara\ConnectionScope {
+final class Transaction
+    extends \Lara\ConnectionScope
+    implements \Lara\SavepointExecutor {
     private vec<(function(): Awaitable<void>)> $onCommit = vec[];
+    private ?Transaction $parentSavepoint = null;
 
     public function usesDriver(\Lara\Driver $driver): bool {
         return \spl_object_hash($this->driver) === \spl_object_hash($driver);
+    }
+
+    <<__Override>>
+    public function execute(\Lara\Sql $sql): Awaitable<\Lara\QueryResult> {
+        $descendant = $this->activeDescendant();
+        if ($descendant is null) return parent::execute($sql);
+        invariant($this->active, 'Transaction has finished');
+        return $descendant->execute($sql);
+    }
+
+    public function withSavepointIfNeeded<T>(
+        (function(): Awaitable<T>) $work,
+    ): Awaitable<T> {
+        return $this->savepoint($_ ==> $work());
+    }
+
+    // Only an ancestor in the current async scope can join the inner queue.
+    private function activeDescendant(): ?Transaction {
+        $current = \Lara\ConnectionContext::current($this->driver);
+        if (!($current is Transaction)) return null;
+        $parent = $current->parentSavepoint;
+        while ($parent is nonnull) {
+            if (\spl_object_hash($parent) === \spl_object_hash($this))
+                return $current;
+            $parent = $parent->parentSavepoint;
+        }
+        return null;
     }
 
     public function savepoint<T>(
         (function(\Lara\Transaction): Awaitable<T>) $work,
     ): Awaitable<T> {
         invariant($this->active, 'Transaction has finished');
+        $descendant = $this->activeDescendant();
+        if ($descendant is nonnull) return $descendant->savepoint($work);
         return $this->queue->run(async () ==> {
             $name = \Lara\Sql::identifier(
                 'sp_'.\bin2hex(\HH\Lib\SecureRandom\string(12)),
@@ -18,6 +50,7 @@ final class Transaction extends \Lara\ConnectionScope {
             await $this->driver
                 ->execute(\Lara\Sql::raw('SAVEPOINT ')->then($name));
             $inner = new \Lara\Transaction($this->driver);
+            $inner->parentSavepoint = $this;
             try {
                 try {
                     $result = await \Lara\ConnectionContext::using(
@@ -53,6 +86,11 @@ final class Transaction extends \Lara\ConnectionScope {
 
     public function afterCommit((function(): Awaitable<void>) $action): void {
         invariant($this->active, 'Transaction has finished');
+        $descendant = $this->activeDescendant();
+        if ($descendant is nonnull) {
+            $descendant->afterCommit($action);
+            return;
+        }
         $this->onCommit[] = $action;
     }
 

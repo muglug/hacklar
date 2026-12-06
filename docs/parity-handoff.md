@@ -51,7 +51,8 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `67791a7`: queue workers emit typed startup, idle, lane pause and resume, and stop events. Stop status and reason preserve CLI shutdown behavior. Delivery metadata reflects the existing boolean queue adapters.
 - `45239d6`: soft-delete builders expose typed `restoreOrCreate()` and `createOrRestore()`. Duplicate-key fallback reads on the primary and runs the existing restore lifecycle on the same model instance.
 - `92395b6`: requests expose typed presence, filled-value, and subset methods. Keyed input and client response JSON share wildcard navigation, and request presence includes uploaded files.
-- Global and route middleware use the typed asynchronous pipeline and preserve the HTTP exception boundary.
+- `ed3c194`: global and route middleware use the typed asynchronous pipeline and preserve the HTTP exception boundary.
+- Soft-delete creation attempts use savepoints inside an active transaction. Failed listener writes and commit callbacks roll back while the returned model stays attached to its original executor.
 
 All seven CI jobs passed through `92395b6` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
 
@@ -61,7 +62,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 147 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 258 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,836 unresolved structural findings**. The latest map covers the async pipeline and its contract. The auditor does not yet compare enum members such as `WorkerStopReason`.
+- `laravel-parity-baseline.json` records **9,838 unresolved structural findings**. The latest checkpoint implements the builder's typed savepoint callback. The auditor does not yet compare enum members such as `WorkerStopReason`.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -81,7 +82,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 ## Next work
 
-1. Implement custom model events and dispatcher integration, observer discovery, declarative local scope discovery, global scope discovery and extensions, savepoints around soft-delete creation attempts, remaining casts and accessors, and bulk timestamp behavior. Extend instance loading to nested relations and eager loading to polymorphic relations. Port exact one-of-many constraints, the remaining relation objects, and paginator serialization, request binding, and remaining rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
+1. Implement custom model events and dispatcher integration, observer discovery, declarative local scope discovery, global scope discovery and extensions, remaining casts and accessors, and bulk timestamp behavior. Extend instance loading to nested relations and eager loading to polymorphic relations. Port exact one-of-many constraints, the remaining relation objects, and paginator serialization, request binding, and remaining rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and response collection helpers. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration, blocking duration acquisition and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
 3. Port the HTTP and console kernels, provider discovery and deferred providers, route-file discovery, middleware priorities and exclusions, the remaining container API, nested and singleton resource routing, validation and FormRequest, and guard and provider contracts.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.

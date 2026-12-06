@@ -140,6 +140,15 @@ abstract class Builder<TFields, TModel> {
         return $builder;
     }
 
+    public function withSavepointIfNeeded<T>(
+        (function(): Awaitable<T>) $work,
+    ): Awaitable<T> {
+        $db = $this->db;
+        return $db is \Lara\SavepointExecutor
+            ? $db->withSavepointIfNeeded($work)
+            : $work();
+    }
+
     public function useWritePdo(): this {
         $this->useWritePdo = true;
         return $this;

@@ -607,7 +607,7 @@ def render(path):
                  "    return Lara\\SoftDeleteCreation::run(",
                  "      $findFirst,",
                  f"      $write ==> ($write ? $this->useWritePdo() : clone $this)->find({keys}),",
-                 "      () ==> $prototype::create($this->db, $attributes),",
+                 "      () ==> $this->withSavepointIfNeeded(() ==> $prototype::create($this->db, $attributes)),",
                  "      $model ==> $model->restore(),",
                  "    );", "  }")
     if len(pk) == 1 and columns[pk[0]] in {"int", "string"}:

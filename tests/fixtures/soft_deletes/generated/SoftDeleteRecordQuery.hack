@@ -122,7 +122,9 @@ final class SoftDeleteRecordQuery
             $findFirst,
             $write ==>
                 ($write ? $this->useWritePdo() : clone $this)->find($key),
-            () ==> $prototype::create($this->db, $attributes),
+            () ==> $this->withSavepointIfNeeded(
+                () ==> $prototype::create($this->db, $attributes),
+            ),
             $model ==> $model->restore(),
         );
     }
