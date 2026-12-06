@@ -7,7 +7,7 @@ final class CreateUser
   extends \Illuminate\Foundation\Http\FormRequest<Models\UsersInsert> {
   public function __construct(private ?Lara\Executor $db = null) {}
   <<__Override>>
-  public async function validated(
+  protected async function getValidatedData(
     \Illuminate\Http\Request $request,
   ): Awaitable<Models\UsersInsert> {
     $value = $this->validate($request);

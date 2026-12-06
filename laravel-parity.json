@@ -55,6 +55,18 @@
       "hack": "src/Illuminate/Foundation/Http/FormRequest.hack",
       "php": "src/Illuminate/Foundation/Http/FormRequest.php"
     },
+    "Illuminate\\Contracts\\Validation\\ValidatesWhenResolved": {
+      "hack": "src/Illuminate/Contracts/Validation/ValidatesWhenResolved.hack",
+      "php": "src/Illuminate/Contracts/Validation/ValidatesWhenResolved.php"
+    },
+    "Illuminate\\Validation\\ValidatesWhenResolvedTrait": {
+      "hack": "src/Illuminate/Validation/ValidatesWhenResolvedTrait.hack",
+      "php": "src/Illuminate/Validation/ValidatesWhenResolvedTrait.php"
+    },
+    "Illuminate\\Auth\\Access\\AuthorizationException": {
+      "hack": "src/Illuminate/Auth/Access/AuthorizationException.hack",
+      "php": "src/Illuminate/Auth/Access/AuthorizationException.php"
+    },
     "Illuminate\\Validation\\Validator": {
       "hack": "src/Illuminate/Validation/Validator.hack",
       "php": "src/Illuminate/Validation/Validator.php"
@@ -458,6 +470,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "c1dc1ccf5e43a23bbed30cfe2931383fbbb09e37cf68976d23d1cb5f326cfa03",
+  "upstream_snapshot_sha256": "5c1f0dafdfa1eb34750a1074384d5d3932339c1fd95e0b97546fd3fb1d415663",
   "baseline": "laravel-parity-baseline.json"
 }

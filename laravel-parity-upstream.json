@@ -3,6 +3,10 @@
   "repository": "laravel/framework",
   "revision": "3d734d9102aa3794a3f4dd429e60fcfdca23712a",
   "files": {
+    "src/Illuminate/Auth/Access/AuthorizationException.php": {
+      "git_blob": "bc4cd525ef060d6888881c46859dbfd1865b0c17",
+      "sha256": "f6e5d5d5ce5c02970e730965e8b747e78a5d7a4364db61bab5aec44a73a85f60"
+    },
     "src/Illuminate/Auth/Access/Gate.php": {
       "git_blob": "fa473716679581b14803e41ed0fb3a0ce68faf79",
       "sha256": "5e3fde80482ba0142c684355e3b17292da7b58a8303a1e1bfd0c6446aa6ec571"
@@ -909,6 +913,171 @@
     }
   },
   "symbols": {
+    "Illuminate\\Auth\\Access\\AuthorizationException": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Access/AuthorizationException.php",
+      "line": 8,
+      "parents": [
+        "Exception"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Access\\AuthorizationException",
+          "path": "src/Illuminate/Auth/Access/AuthorizationException.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "message",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "code",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "previous",
+              "type": "?Throwable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($message = null, $code = null, ?Throwable $previous = null)"
+        },
+        "response": {
+          "origin": "Illuminate\\Auth\\Access\\AuthorizationException",
+          "path": "src/Illuminate/Auth/Access/AuthorizationException.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Auth\\Access\\Response",
+          "signature": "function response()"
+        },
+        "setResponse": {
+          "origin": "Illuminate\\Auth\\Access\\AuthorizationException",
+          "path": "src/Illuminate/Auth/Access/AuthorizationException.php",
+          "line": 54,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "response",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Auth\\Access\\Response"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setResponse($response)"
+        },
+        "withStatus": {
+          "origin": "Illuminate\\Auth\\Access\\AuthorizationException",
+          "path": "src/Illuminate/Auth/Access/AuthorizationException.php",
+          "line": 67,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "status",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withStatus($status)"
+        },
+        "asNotFound": {
+          "origin": "Illuminate\\Auth\\Access\\AuthorizationException",
+          "path": "src/Illuminate/Auth/Access/AuthorizationException.php",
+          "line": 79,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function asNotFound()"
+        },
+        "hasStatus": {
+          "origin": "Illuminate\\Auth\\Access\\AuthorizationException",
+          "path": "src/Illuminate/Auth/Access/AuthorizationException.php",
+          "line": 89,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasStatus()"
+        },
+        "status": {
+          "origin": "Illuminate\\Auth\\Access\\AuthorizationException",
+          "path": "src/Illuminate/Auth/Access/AuthorizationException.php",
+          "line": 99,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|null",
+          "signature": "function status()"
+        },
+        "toResponse": {
+          "origin": "Illuminate\\Auth\\Access\\AuthorizationException",
+          "path": "src/Illuminate/Auth/Access/AuthorizationException.php",
+          "line": 109,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Auth\\Access\\Response",
+          "signature": "function toResponse()"
+        }
+      }
+    },
     "Illuminate\\Auth\\Access\\Gate": {
       "kind": "class",
       "path": "src/Illuminate/Auth/Access/Gate.php",

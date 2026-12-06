@@ -1,52 +1,94 @@
 namespace Illuminate\Container;
 
 use namespace HH\Lib\C;
-// A container per application. Reified keys support binding an interface and
-// preserve its result type when a handler resolves it.
+
+// Reified service keys preserve interface types across registration and resolution.
 final class Container {
-  private dict<string, (function(\Illuminate\Container\Container): nonnull)>
-    $factories = dict[];
+  private dict<string, shape(
+    'factory' => (function(\Illuminate\Container\Container): nonnull),
+    'shared' => bool,
+  )> $bindings = dict[];
   private dict<string, nonnull> $instances = dict[];
-  private keyset<string> $transient = keyset[];
+  private keyset<string> $resolved = keyset[];
   private keyset<string> $resolving = keyset[];
 
-  public function singleton<reify T as nonnull>(
+  private static function key<reify T as nonnull>(): string {
+    return (string)\HH\ReifiedGenerics\get_classname<T>();
+  }
+
+  public function bound<reify T as nonnull>(): bool {
+    $key = self::key<T>();
+    return C\contains_key($this->bindings, $key) ||
+      C\contains_key($this->instances, $key);
+  }
+
+  public function has<reify T as nonnull>(): bool {
+    return $this->bound<T>();
+  }
+
+  public function resolved<reify T as nonnull>(): bool {
+    $key = self::key<T>();
+    return C\contains_key($this->resolved, $key) ||
+      C\contains_key($this->instances, $key);
+  }
+
+  public function isShared<reify T as nonnull>(): bool {
+    $key = self::key<T>();
+    return C\contains_key($this->instances, $key) ||
+      ($this->bindings[$key]['shared'] ?? false);
+  }
+
+  public function bind<reify T as nonnull>(
     (function(\Illuminate\Container\Container): T) $factory,
+    bool $shared = false,
   ): void {
-    $key = (string)\HH\ReifiedGenerics\get_classname<T>();
+    $key = self::key<T>();
     invariant(
       !C\contains_key($this->resolving, $key),
       'Cannot rebind a service during resolution',
     );
     unset($this->instances[$key]);
-    unset($this->transient[$key]);
-    $this->factories[$key] = $factory;
+    $this->bindings[$key] = shape('factory' => $factory, 'shared' => $shared);
   }
 
-  public function bind<reify T as nonnull>(
+  public function bindIf<reify T as nonnull>(
+    (function(\Illuminate\Container\Container): T) $factory,
+    bool $shared = false,
+  ): void {
+    if (!$this->bound<T>()) $this->bind<T>($factory, $shared);
+  }
+
+  public function singleton<reify T as nonnull>(
     (function(\Illuminate\Container\Container): T) $factory,
   ): void {
-    $this->singleton<T>($factory);
-    $this->transient[] = (string)\HH\ReifiedGenerics\get_classname<T>();
+    $this->bind<T>($factory, true);
+  }
+
+  public function singletonIf<reify T as nonnull>(
+    (function(\Illuminate\Container\Container): T) $factory,
+  ): void {
+    $this->bindIf<T>($factory, true);
   }
 
   public function instance<reify T as nonnull>(T $value): void {
-    $key = (string)\HH\ReifiedGenerics\get_classname<T>();
+    $key = self::key<T>();
     invariant(
       !C\contains_key($this->resolving, $key),
       'Cannot replace a service during resolution',
     );
     $this->instances[$key] = $value;
-    unset($this->factories[$key]);
-    unset($this->transient[$key]);
   }
 
   public function get<<<__Enforceable>> reify T as nonnull>(): T {
-    $key = (string)\HH\ReifiedGenerics\get_classname<T>();
+    return $this->make<T>();
+  }
+
+  public function make<<<__Enforceable>> reify T as nonnull>(): T {
+    $key = self::key<T>();
     $existing = $this->instances[$key] ?? null;
     if ($existing is nonnull) return $existing as T;
-    $factory = $this->factories[$key] ?? null;
-    invariant($factory is nonnull, 'Unknown service %s', $key);
+    $binding = $this->bindings[$key] ?? null;
+    invariant($binding is nonnull, 'Unknown service %s', $key);
     invariant(
       !C\contains_key($this->resolving, $key),
       'Circular service dependency %s',
@@ -54,12 +96,30 @@ final class Container {
     );
     $this->resolving[] = $key;
     try {
-      $value = $factory($this) as T;
-      if (!C\contains_key($this->transient, $key))
-        $this->instances[$key] = $value;
+      $value = ($binding['factory'])($this) as T;
+      if ($binding['shared']) $this->instances[$key] = $value;
+      $this->resolved[] = $key;
       return $value;
     } finally {
       unset($this->resolving[$key]);
     }
+  }
+
+  public function forgetInstance<reify T as nonnull>(): void {
+    unset($this->instances[self::key<T>()]);
+  }
+
+  public function forgetInstances(): void {
+    $this->instances = dict[];
+  }
+
+  public function flush(): void {
+    invariant(
+      C\is_empty($this->resolving),
+      'Cannot flush the container during resolution',
+    );
+    $this->bindings = dict[];
+    $this->forgetInstances();
+    $this->resolved = keyset[];
   }
 }

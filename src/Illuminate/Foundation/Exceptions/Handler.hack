@@ -2,6 +2,7 @@ namespace Illuminate\Foundation\Exceptions;
 
 use namespace HH\Lib\Str;
 use type Facebook\XHP\HTML\{h1, main, p};
+use type Illuminate\Auth\Access\AuthorizationException;
 use type Illuminate\Http\Exceptions\{
   HttpResponseException,
   ThrottleRequestsException,
@@ -29,6 +30,7 @@ final class Handler {
     \Throwable $error,
   ): int {
     if ($error is HttpResponseException) return $error->getResponse()->status;
+    if ($error is AuthorizationException) return $error->status() ?? 403;
     $status = $error is \Illuminate\Validation\ValidationException
       ? 422
       : (

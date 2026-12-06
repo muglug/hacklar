@@ -2,6 +2,7 @@ namespace Lara\Test;
 
 use namespace HH\Lib\C;
 use namespace Illuminate\{
+  Auth,
   Cache,
   Container,
   Database,
@@ -12,6 +13,106 @@ use namespace Illuminate\{
   Support,
   Validation,
 };
+
+final class ParityFormRequest extends Foundation\Http\FormRequest<string> {
+  <<__Override>>
+  protected function prepareForValidation(Http\Request $request): void {
+    $request->form['stages'] = 'normalized';
+  }
+
+  <<__Override>>
+  public async function authorize(Http\Request $request): Awaitable<bool> {
+    invariant(
+      ($request->form['stages'] ?? null) === 'normalized',
+      'The authorization hook sees prepared data',
+    );
+    await \HH\Asio\later();
+    $request->form['stages'] = 'authorized';
+    return ($request->form['permission'] ?? null) === 'allow';
+  }
+
+  <<__Override>>
+  protected function failedAuthorization(Http\Request $request): noreturn {
+    if (($request->form['permission'] ?? null) === 'hide') {
+      $error = (new Auth\Access\AuthorizationException())->asNotFound();
+      invariant($error->hasStatus(), 'The denial has a custom HTTP status');
+      throw $error;
+    }
+    parent::failedAuthorization($request);
+  }
+
+  <<__Override>>
+  public function validate(Http\Request $request): string {
+    invariant(
+      ($request->form['stages'] ?? null) === 'authorized',
+      'Validation follows the async authorization hook',
+    );
+    $request->form['stages'] = 'validated';
+    $name = $request->form['name'] ?? null;
+    if (!($name is string)) {
+      throw new Validation\ValidationException(dict['name' => vec['required']]);
+    }
+    return $name;
+  }
+
+  <<__Override>>
+  protected function failedValidation(
+    Http\Request $request,
+    Validation\ValidationException $error,
+  ): noreturn {
+    $request->form['stages'] = 'failed';
+    parent::failedValidation($request, $error);
+  }
+
+  <<__Override>>
+  protected function passedValidation(Http\Request $request): void {
+    invariant(
+      ($request->form['stages'] ?? null) === 'validated',
+      'The success hook follows validation',
+    );
+    $request->form['stages'] = 'passed';
+  }
+}
+
+async function form_request_parity(): Awaitable<void> {
+  $app = Foundation\Application::configure()
+    ->withRouting(($router, $_services) ==> {
+      $router->postForm(
+        '/form',
+        new ParityFormRequest(),
+        async ($request, $name) ==> new Http\Response(
+          201,
+          (($request->form['stages'] ?? null) as string).':'.$name,
+        ),
+      );
+    })
+    ->create();
+  $valid = new Http\Request('POST', '/form');
+  $valid->form = dict['permission' => 'allow', 'name' => 'Ada'];
+  $invalid = new Http\Request('POST', '/form');
+  $invalid->form = dict['permission' => 'allow'];
+  $denied = new Http\Request('POST', '/form');
+  $hidden = new Http\Request('POST', '/form');
+  $hidden->form = dict['permission' => 'hide'];
+  concurrent {
+    $accepted = await $app->handle($valid);
+    $validationError = await $app->handle($invalid);
+    $forbidden = await $app->handle($denied);
+    $notFound = await $app->handle($hidden);
+  }
+  invariant(
+    $accepted->status === 201 &&
+      $accepted->body === 'passed:Ada' &&
+      $validationError->status === 422 &&
+      ($invalid->form['stages'] ?? null) === 'failed' &&
+      \HH\Lib\Str\contains($validationError->body, '"name":["required"]') &&
+      $forbidden->status === 403 &&
+      ($denied->form['stages'] ?? null) === 'authorized' &&
+      $notFound->status === 404 &&
+      ($hidden->form['stages'] ?? null) === 'authorized',
+    'A shared form request runs request-local hooks and dispatches only validated requests',
+  );
+}
 
 final class ParityService {
   public function __construct(public string $value) {}
@@ -306,6 +407,7 @@ async function laravel_parity_tests(): Awaitable<void> {
   await application_builder_parity();
   await service_provider_parity();
   await route_objects_parity();
+  await form_request_parity();
   $container = new Container\Container();
   $container->singleton<ParityService>($_ ==> new ParityService('first'));
   invariant(
