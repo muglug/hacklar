@@ -240,6 +240,14 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
              public_api, f"  public function getKey(): ?{columns[key]} {{",
              "    $attributes = $this->getAttributes();",
              f"    return ($attributes['{key}'] ?? null) is null ? null : $this->getAttribute(#{key});", "  }")
+    event_registry = rf"\Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<{cls}>"
+    emit("", f"  private static {event_registry} $eventListeners = dict[];",
+         "", "  <<__Override>>", f"  protected static function getModelEventListeners(): {event_registry} {{",
+         "    return self::$eventListeners;", "  }",
+         "", "  <<__Override>>", f"  protected static function setModelEventListeners({event_registry} $listeners): void {{",
+         "    self::$eventListeners = $listeners;", "  }",
+         "", "  <<__Override>>", f"  protected function modelForEvent(): {cls} {{",
+         "    return $this;", "  }")
     scope = rf"\Illuminate\Database\Eloquent\GlobalScope<{cls}Fields, {cls}>"
     scope_key = rf"\Illuminate\Database\Eloquent\GlobalScopeKey<{cls}Fields, {cls}>"
     registry = f"dict<string, dict<string, {scope}>>"

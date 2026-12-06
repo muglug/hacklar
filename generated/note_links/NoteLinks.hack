@@ -95,6 +95,29 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getTable(): string { return 'note_links'; }
 
+  private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+    NoteLinks,
+  > $eventListeners = dict[];
+
+  <<__Override>>
+  protected static function getModelEventListeners(
+  ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<NoteLinks> {
+    return self::$eventListeners;
+  }
+
+  <<__Override>>
+  protected static function setModelEventListeners(
+    \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<NoteLinks>
+      $listeners,
+  ): void {
+    self::$eventListeners = $listeners;
+  }
+
+  <<__Override>>
+  protected function modelForEvent(): NoteLinks {
+    return $this;
+  }
+
   protected static dict<string, dict<
     string,
     \Illuminate\Database\Eloquent\GlobalScope<NoteLinksFields, NoteLinks>,

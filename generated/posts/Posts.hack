@@ -133,6 +133,28 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
       ($attributes['id'] ?? null) is null ? null : $this->getAttribute(#id);
   }
 
+  private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+    Posts,
+  > $eventListeners = dict[];
+
+  <<__Override>>
+  protected static function getModelEventListeners(
+  ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Posts> {
+    return self::$eventListeners;
+  }
+
+  <<__Override>>
+  protected static function setModelEventListeners(
+    \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Posts> $listeners,
+  ): void {
+    self::$eventListeners = $listeners;
+  }
+
+  <<__Override>>
+  protected function modelForEvent(): Posts {
+    return $this;
+  }
+
   protected static dict<
     string,
     dict<string, \Illuminate\Database\Eloquent\GlobalScope<PostsFields, Posts>>,

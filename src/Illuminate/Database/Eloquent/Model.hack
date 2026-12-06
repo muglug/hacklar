@@ -6,6 +6,7 @@ use namespace HH\Lib\{C, Str, Vec};
 abstract class Model<TFields, TInsert, TUpdate, TModel> {
   use \Illuminate\Database\Eloquent\Concerns\GuardsAttributes;
   use \Illuminate\Database\Eloquent\Concerns\HasAttributes<TFields>;
+  use \Illuminate\Database\Eloquent\Concerns\HasEvents<TModel>;
   use \Illuminate\Database\Eloquent\Concerns\HasGlobalScopes<TFields, TModel>;
   use \Illuminate\Database\Eloquent\Concerns\HasTimestamps;
 
@@ -156,30 +157,30 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
     $model = new static($this->connection);
     $model->exists = true;
     $model->setRawAttributes($attributes, true);
-    await $model->fireModelEvent('retrieved', false);
+    await $model->dispatchModelEvent('retrieved', false);
     return $model;
   }
 
-  // Subclasses can participate in the model lifecycle.
-  protected async function fireModelEvent(
-    string $_event,
-    bool $_halt = true,
-  ): Awaitable<bool> {
-    return true;
+  public function saveQuietly(): Awaitable<bool> {
+    return static::withoutEvents(() ==> $this->save());
   }
 
   public async function save(): Awaitable<bool> {
     if ($this->exists) return await $this->saveExisting(null);
-    if (!await $this->fireModelEvent('saving')) return false;
-    if (!await $this->fireModelEvent('creating')) return false;
+    if (!await $this->dispatchModelEvent('saving')) return false;
+    if (!await $this->dispatchModelEvent('creating')) return false;
     if ($this->usesTimestamps()) $this->updateTimestamps();
     await $this->performInsert();
     $this->exists = true;
     $this->wasRecentlyCreated = true;
-    await $this->fireModelEvent('created', false);
-    await $this->fireModelEvent('saved', false);
+    await $this->dispatchModelEvent('created', false);
+    await $this->dispatchModelEvent('saved', false);
     $this->syncOriginal();
     return true;
+  }
+
+  public function updateQuietly(TUpdate $attributes): Awaitable<bool> {
+    return static::withoutEvents(() ==> $this->update($attributes));
   }
 
   public async function update(TUpdate $attributes): Awaitable<bool> {
@@ -191,7 +192,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
     ?keyset<string> $selected,
     keyset<string> $frameworkColumns = keyset[],
   ): Awaitable<bool> {
-    if (!await $this->fireModelEvent('saving')) return false;
+    if (!await $this->dispatchModelEvent('saving')) return false;
     $whole = $selected is null;
     $writable = keyset(static::INSTANCE_UPDATE_FIELDS);
     if ($selected is null) {
@@ -211,7 +212,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
       throw new \LogicException('Model does not support instance updates');
     $persisted = null;
     if (!C\is_empty($selected)) {
-      if (!await $this->fireModelEvent('updating')) return false;
+      if (!await $this->dispatchModelEvent('updating')) return false;
       $updated = $this->getUpdatedAtColumn();
       if (
         $updated is nonnull &&
@@ -245,9 +246,9 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
         }
         $this->syncWrittenChanges($persisted);
       }
-      await $this->fireModelEvent('updated', false);
+      await $this->dispatchModelEvent('updated', false);
     }
-    await $this->fireModelEvent('saved', false);
+    await $this->dispatchModelEvent('saved', false);
     if ($persisted is nonnull)
       $this->syncPersistedAttributes($persisted, $whole);
     return true;
@@ -257,12 +258,16 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
     return true;
   }
 
+  public function deleteQuietly(): Awaitable<?bool> {
+    return static::withoutEvents(() ==> $this->delete());
+  }
+
   public async function delete(): Awaitable<?bool> {
     if (!$this->exists) return null;
-    if (!await $this->fireModelEvent('deleting')) return false;
+    if (!await $this->dispatchModelEvent('deleting')) return false;
     await $this->performDeleteOnModel();
     if ($this->deletesPermanently()) $this->exists = false;
-    await $this->fireModelEvent('deleted', false);
+    await $this->dispatchModelEvent('deleted', false);
     return true;
   }
 

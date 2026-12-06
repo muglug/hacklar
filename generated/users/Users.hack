@@ -134,6 +134,28 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
       ($attributes['id'] ?? null) is null ? null : $this->getAttribute(#id);
   }
 
+  private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+    Users,
+  > $eventListeners = dict[];
+
+  <<__Override>>
+  protected static function getModelEventListeners(
+  ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Users> {
+    return self::$eventListeners;
+  }
+
+  <<__Override>>
+  protected static function setModelEventListeners(
+    \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Users> $listeners,
+  ): void {
+    self::$eventListeners = $listeners;
+  }
+
+  <<__Override>>
+  protected function modelForEvent(): Users {
+    return $this;
+  }
+
   protected static dict<
     string,
     dict<string, \Illuminate\Database\Eloquent\GlobalScope<UsersFields, Users>>,

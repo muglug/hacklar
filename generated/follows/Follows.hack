@@ -81,6 +81,29 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getTable(): string { return 'follows'; }
 
+  private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+    Follows,
+  > $eventListeners = dict[];
+
+  <<__Override>>
+  protected static function getModelEventListeners(
+  ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Follows> {
+    return self::$eventListeners;
+  }
+
+  <<__Override>>
+  protected static function setModelEventListeners(
+    \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Follows>
+      $listeners,
+  ): void {
+    self::$eventListeners = $listeners;
+  }
+
+  <<__Override>>
+  protected function modelForEvent(): Follows {
+    return $this;
+  }
+
   protected static dict<string, dict<
     string,
     \Illuminate\Database\Eloquent\GlobalScope<FollowsFields, Follows>,

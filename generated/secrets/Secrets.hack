@@ -92,6 +92,29 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
       : $this->getAttribute(#secret_key);
   }
 
+  private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+    Secrets,
+  > $eventListeners = dict[];
+
+  <<__Override>>
+  protected static function getModelEventListeners(
+  ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Secrets> {
+    return self::$eventListeners;
+  }
+
+  <<__Override>>
+  protected static function setModelEventListeners(
+    \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Secrets>
+      $listeners,
+  ): void {
+    self::$eventListeners = $listeners;
+  }
+
+  <<__Override>>
+  protected function modelForEvent(): Secrets {
+    return $this;
+  }
+
   protected static dict<string, dict<
     string,
     \Illuminate\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,

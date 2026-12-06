@@ -11,6 +11,10 @@
       "hack": "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.hack",
       "php": "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.php"
     },
+    "Illuminate\\Database\\Eloquent\\Concerns\\HasEvents": {
+      "hack": "src/Illuminate/Database/Eloquent/Concerns/HasEvents.hack",
+      "php": "src/Illuminate/Database/Eloquent/Concerns/HasEvents.php"
+    },
     "Illuminate\\Hashing\\AbstractHasher": {
       "hack": "src/Illuminate/Hashing/AbstractHasher.hack",
       "php": "src/Illuminate/Hashing/AbstractHasher.php"

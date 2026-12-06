@@ -1,6 +1,7 @@
 namespace Illuminate\Database\Eloquent;
 
 use namespace HH\Lib\C;
+use type Illuminate\Database\Eloquent\Concerns\ModelEventListener;
 
 trait SoftDeletes<TFields, TInsert, TUpdate, TModel> {
   require extends Model<TFields, TInsert, TUpdate, TModel>;
@@ -19,15 +20,20 @@ trait SoftDeletes<TFields, TInsert, TUpdate, TModel> {
       static::addGlobalScope(static::newSoftDeletingScope());
   }
 
+  public function forceDeleteQuietly(): Awaitable<?bool> {
+    return static::withoutEvents(() ==> $this->forceDelete());
+  }
+
   public async function forceDelete(): Awaitable<?bool> {
-    if (!await $this->fireModelEvent('forceDeleting')) return false;
+    if (!await $this->dispatchModelEvent('forceDeleting')) return false;
     $this->forceDeleting = true;
     try {
       $deleted = await $this->delete();
     } finally {
       $this->forceDeleting = false;
     }
-    if ($deleted === true) await $this->fireModelEvent('forceDeleted', false);
+    if ($deleted === true)
+      await $this->dispatchModelEvent('forceDeleted', false);
     return $deleted;
   }
 
@@ -63,7 +69,7 @@ trait SoftDeletes<TFields, TInsert, TUpdate, TModel> {
       $columns[$column] = $value;
     }
     $this->syncPersistedAttributes($columns, false);
-    await $this->fireModelEvent('trashed', false);
+    await $this->dispatchModelEvent('trashed', false);
   }
 
   protected function softDeleteColumns(): dict<string, \Lara\Scalar> {
@@ -75,19 +81,54 @@ trait SoftDeletes<TFields, TInsert, TUpdate, TModel> {
     return $columns;
   }
 
+  public function restoreQuietly(): Awaitable<bool> {
+    return static::withoutEvents(() ==> $this->restore());
+  }
+
   public async function restore(): Awaitable<bool> {
-    if (!await $this->fireModelEvent('restoring')) return false;
+    if (!await $this->dispatchModelEvent('restoring')) return false;
     $column = $this->getDeletedAtColumn();
     $this->setRawAttribute($column, null);
     $this->exists = true;
     $restored = await $this->saveExisting(null, keyset[$column]);
-    if ($restored) await $this->fireModelEvent('restored', false);
+    if ($restored) await $this->dispatchModelEvent('restored', false);
     return $restored;
   }
 
   public function trashed(): bool {
     return ($this->getAttributes()[$this->getDeletedAtColumn()] ?? null)
       is nonnull;
+  }
+
+  <<__NeedsConcrete>>
+  public static function softDeleted(
+    ModelEventListener<TModel> $callback,
+  ): void {
+    static::registerModelEvent('trashed', $callback);
+  }
+
+  <<__NeedsConcrete>>
+  public static function restoring(ModelEventListener<TModel> $callback): void {
+    static::registerModelEvent('restoring', $callback);
+  }
+
+  <<__NeedsConcrete>>
+  public static function restored(ModelEventListener<TModel> $callback): void {
+    static::registerModelEvent('restored', $callback);
+  }
+
+  <<__NeedsConcrete>>
+  public static function forceDeleting(
+    ModelEventListener<TModel> $callback,
+  ): void {
+    static::registerModelEvent('forceDeleting', $callback);
+  }
+
+  <<__NeedsConcrete>>
+  public static function forceDeleted(
+    ModelEventListener<TModel> $callback,
+  ): void {
+    static::registerModelEvent('forceDeleted', $callback);
   }
 
   public function isForceDeleting(): bool {

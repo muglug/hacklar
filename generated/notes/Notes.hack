@@ -121,6 +121,28 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
       ($attributes['id'] ?? null) is null ? null : $this->getAttribute(#id);
   }
 
+  private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+    Notes,
+  > $eventListeners = dict[];
+
+  <<__Override>>
+  protected static function getModelEventListeners(
+  ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Notes> {
+    return self::$eventListeners;
+  }
+
+  <<__Override>>
+  protected static function setModelEventListeners(
+    \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Notes> $listeners,
+  ): void {
+    self::$eventListeners = $listeners;
+  }
+
+  <<__Override>>
+  protected function modelForEvent(): Notes {
+    return $this;
+  }
+
   protected static dict<
     string,
     dict<string, \Illuminate\Database\Eloquent\GlobalScope<NotesFields, Notes>>,

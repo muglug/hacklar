@@ -143,6 +143,31 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
       ($attributes['id'] ?? null) is null ? null : $this->getAttribute(#id);
   }
 
+  private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+    SoftDeleteRecord,
+  > $eventListeners = dict[];
+
+  <<__Override>>
+  protected static function getModelEventListeners(
+  ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+    SoftDeleteRecord,
+  > {
+    return self::$eventListeners;
+  }
+
+  <<__Override>>
+  protected static function setModelEventListeners(
+    \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<SoftDeleteRecord>
+      $listeners,
+  ): void {
+    self::$eventListeners = $listeners;
+  }
+
+  <<__Override>>
+  protected function modelForEvent(): SoftDeleteRecord {
+    return $this;
+  }
+
   protected static dict<string, dict<
     string,
     \Illuminate\Database\Eloquent\GlobalScope<
