@@ -55,6 +55,8 @@ final class SessionManager {
         switch ($driver) {
             case 'array':
                 return $this->createArrayDriver();
+            case 'file':
+                return $this->createFileDriver();
             case 'null':
                 return $this->createNullDriver();
             default:
@@ -66,6 +68,14 @@ final class SessionManager {
 
     protected function createArrayDriver(): ArraySessionHandler {
         return new ArraySessionHandler($this->clock);
+    }
+
+    protected function createFileDriver(): FileSessionHandler {
+        if (!$this->container->bound<FileSessionHandler>())
+            throw new \InvalidArgumentException(
+                'File sessions require a FileSessionHandler binding.',
+            );
+        return $this->container->get<FileSessionHandler>();
     }
 
     protected function createNullDriver(): NullSessionHandler {

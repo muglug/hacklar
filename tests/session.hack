@@ -856,11 +856,105 @@ async function session_manager_application(
     );
 }
 
+async function file_session_handler_contract(): Awaitable<void> {
+    $root = \HH\Lib\OS\mkdtemp(\sys_get_temp_dir().'/larahack-session.XXXXXX');
+    try {
+        $clock = new Lara\Clock('UTC', 100);
+        $services = new \Illuminate\Container\Container();
+        $services->bind<\Illuminate\Session\FileSessionHandler>(
+            $_ ==> new \Illuminate\Session\FileSessionHandler($root, $clock),
+        );
+        $manager = new \Illuminate\Session\SessionManager($services, 'file');
+        $writer = $manager->driver() as \Illuminate\Session\FileSessionHandler;
+        $reader = new \Illuminate\Session\FileSessionHandler($root, $clock);
+        invariant(
+            \spl_object_hash($writer) === \spl_object_hash($manager->driver()),
+            'The manager caches its configured file handler',
+        );
+
+        $entry =
+            shape('revision' => "\x00v\n", 'contents' => "bytes\n\x00\xff");
+        $id = '../opaque/session';
+        await $writer->write($id, $entry, 5);
+        await $writer->write('old', $entry, 100);
+        await $writer->write('rewrite', $entry, 5);
+        $empty = shape('revision' => '', 'contents' => '');
+        await $writer->write('empty', $empty, 5);
+        invariant(
+            (await $reader->read('empty')) === $empty,
+            'An entry can be empty',
+        );
+        await $reader->destroy('empty');
+        invariant(
+            (await $reader->read($id)) === $entry &&
+                $reader->validateId($id) &&
+                !\file_exists($root.'/opaque'),
+            'Separate handlers reopen binary entries without using IDs as paths',
+        );
+        $clock->advance(5);
+        invariant(
+            (await $reader->read($id)) === $entry,
+            'File sessions retain data through the expiration second',
+        );
+        $clock->advance(1);
+        invariant(
+            (await $reader->read($id)) is null && $reader->validateId($id),
+            'An expired file stays registered until it is collected',
+        );
+
+        await $writer->write('rewrite', $entry, 100);
+        \file_put_contents($root.'/unrelated', 'keep');
+        $corrupt = $root.'/session-'.\hash('sha256', 'corrupt');
+        \file_put_contents($corrupt, "LARA1\n100\n200\n99\nshort");
+        $linked = $root.'/session-'.\hash('sha256', 'linked');
+        invariant(
+            \symlink($root.'/unrelated', $linked),
+            'Expected a symlink fixture',
+        );
+        await $reader->destroy('linked');
+        $deleted = $reader->gc(4);
+        $fresh = await $reader->read('rewrite');
+        $malformed = await $reader->read('corrupt');
+        $symlink = await $reader->read('linked');
+        invariant(
+            $deleted === 2 &&
+                !$reader->validateId($id) &&
+                !$reader->validateId('old') &&
+                $reader->validateId('rewrite') &&
+                $fresh === $entry &&
+                $malformed is null &&
+                $symlink is null &&
+                \is_link($linked) &&
+                \file_get_contents($root.'/unrelated') === 'keep',
+            'Collection removes expired or old entries, preserves rewrites, and ignores other files',
+        );
+        await $reader->destroy('rewrite');
+        invariant(
+            !$writer->validateId('rewrite'),
+            'Destroy removes a shared entry',
+        );
+        await sessions_contract($writer);
+        await session_flash_contract($reader);
+    } finally {
+        $files = \scandir($root);
+        invariant($files is vec<_>, 'Expected session fixture directory');
+        foreach ($files as $file) {
+            if ($file !== '.' && $file !== '..')
+                invariant(
+                    \unlink($root.'/'.$file),
+                    'Cannot remove session fixture file',
+                );
+        }
+        invariant(\rmdir($root), 'Cannot remove session fixture directory');
+    }
+}
+
 <<__EntryPoint>>
 async function session_tests(): Awaitable<void> {
     await request_guard_contract();
     session_manager_selection();
     await in_memory_session_handlers();
+    await file_session_handler_contract();
     $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
     $connection = $mysql
         ? \App\connect()

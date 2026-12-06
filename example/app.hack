@@ -441,6 +441,19 @@ function application(
         $services->singleton<Lara\Clock>(
             $_ ==> new Lara\Clock(setting('APP_TIMEZONE', 'UTC')),
         );
+        $services->bind<\Illuminate\Session\FileSessionHandler>($s ==> {
+            $configured = setting('SESSION_DIRECTORY', '');
+            $directory = $configured === '' ? null : \realpath($configured);
+            $public = \realpath(__DIR__.'/public');
+            invariant(
+                $directory is string &&
+                    $public is string &&
+                    $directory !== $public &&
+                    !\HH\Lib\Str\starts_with($directory, $public.'/'),
+                'SESSION_DIRECTORY must be an existing directory outside the public root',
+            );
+            return new \Illuminate\Session\FileSessionHandler($directory, $s->get<Lara\Clock>());
+        });
         $services->singleton<\Illuminate\Session\SessionManager>(
             $s ==> (
                 new \Illuminate\Session\SessionManager(

@@ -280,7 +280,9 @@ Attach `Sessions::handle` as route middleware to use `$request->session`. The di
 
 Use `put` with a dictionary to apply several dotted values at once. `exists` includes keys whose value is null, while `has` and `hasAny` check for non-null values. `remember` runs its callback when the current value is missing or null. `flashInput` stores submitted values for the next request, where `getOldInput` reads a dotted value or the whole input.
 
-`SESSION_DRIVER` defaults to `database` and also accepts `redis`, `array`, and `null`. Set `SESSION_TTL` in seconds (default 7200). Run migrations for the SQL store. Array sessions retain data for the lifetime of one application instance. The null driver discards it. Use `SessionManager::extend()` to register another `SessionStore` factory.
+`SESSION_DRIVER` defaults to `database` and also accepts `redis`, `file`, `array`, and `null`. Set `SESSION_TTL` in seconds (default 7200). Run migrations for the SQL store. Array sessions retain data for the lifetime of one application instance. The null driver discards it. Use `SessionManager::extend()` to register another `SessionStore` factory.
+
+For `SESSION_DRIVER=file`, set `SESSION_DIRECTORY` to an existing readable and writable directory outside the public root. Restrict access to the application account or its trusted service group. Separate workers share the files and can reopen existing sessions. Call `FileSessionHandler::gc($lifetime)` from a scheduled task to remove expired entries using a lifetime in seconds. Session middleware leaves cleanup to that schedule.
 
 Sessions save their request snapshot, so the last concurrent writer wins. Flash data ages when saving. `regenerate()` retains the old session by default, `regenerate(true)` destroys it, and `invalidate()` clears data and destroys the old session. The browser receives an opaque secure, HTTP-only cookie. Account authentication and password-reset revocation continue to use the SQL identity store.
 

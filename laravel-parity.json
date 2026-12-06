@@ -171,6 +171,10 @@
       "hack": "src/Illuminate/Session/ArraySessionHandler.hack",
       "php": "src/Illuminate/Session/ArraySessionHandler.php"
     },
+    "Illuminate\\Session\\FileSessionHandler": {
+      "hack": "src/Illuminate/Session/FileSessionHandler.hack",
+      "php": "src/Illuminate/Session/FileSessionHandler.php"
+    },
     "Illuminate\\Session\\NullSessionHandler": {
       "hack": "src/Illuminate/Session/NullSessionHandler.hack",
       "php": "src/Illuminate/Session/NullSessionHandler.php"
@@ -626,6 +630,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "259618bfd4ad4363791018f0f41bc4a5453c8144c2068c28420222646ce5d3cd",
+  "upstream_snapshot_sha256": "2e363511aa51f8cc47d8a219e03f390a9d1f3912814876cea16b891089c33fe8",
   "baseline": "laravel-parity-baseline.json"
 }

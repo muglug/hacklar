@@ -54,17 +54,18 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `ed3c194`: global and route middleware use the typed asynchronous pipeline and preserve the HTTP exception boundary.
 - `b7c750b`: soft-delete creation attempts use savepoints inside an active transaction. Failed listener writes and commit callbacks roll back while the returned model stays attached to its original executor.
 - `4d46bb6`: the model's hidden and visible attributes are applied before casting in `attributesToArray()`. Class defaults and per-instance overrides preserve the underlying attribute values.
-- The public HTTP entry and testing client resolve a shared typed kernel. `Application::handleRequest()` sends the response before termination drains request deferred work.
+- `bb9d9fa`: the public HTTP entry and testing client resolve a shared typed kernel. `Application::handleRequest()` sends the response before termination drains request deferred work.
+- The file session driver shares binary-safe entries across processes. Its explicit collection operation rechecks each entry under the write lock before removing it.
 
-All seven CI jobs passed through `b7c750b` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `4d46bb6` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 150 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 260 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,892 unresolved structural findings**. The latest map covers the typed HTTP kernel. The auditor does not yet compare enum members such as `WorkerStopReason`.
+- `laravel-parity.json` maps 151 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 261 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **9,909 unresolved structural findings**. The latest map covers the file session handler. The auditor does not yet compare enum members such as `WorkerStopReason`.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
