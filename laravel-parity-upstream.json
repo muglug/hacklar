@@ -243,6 +243,10 @@
       "git_blob": "d88cf1669a66b6e0a7c0334581530ce55394258b",
       "sha256": "98857ddca4bf010ff97d68870f81b225b6f4e2cc863b02434d62e158185aa3ad"
     },
+    "src/Illuminate/Contracts/Http/Kernel.php": {
+      "git_blob": "6eab6e6d359e61ea9639d860279ada37fd6a1bfc",
+      "sha256": "265ee8258c0e2b7204c826d13c0897f6dbabe03219460578b064009a46ae9c43"
+    },
     "src/Illuminate/Contracts/Mail/Factory.php": {
       "git_blob": "c84821795b3f21d5e627e794152873a5619b9234",
       "sha256": "079b1e0b518f6682ae91a9a199fb0fbf4c177b733802202dc5dbf75b62ed51c2"
@@ -638,6 +642,10 @@
     "src/Illuminate/Foundation/Http/FormRequest.php": {
       "git_blob": "4bb635b95f25195faf5a9cf993b48b31f9a334e9",
       "sha256": "6a325391f65c713a46daa01c65eabeed2b41716f56bf7a97d9dbb78699ca49ad"
+    },
+    "src/Illuminate/Foundation/Http/Kernel.php": {
+      "git_blob": "b2ce376f6615e253079eb1ede614c47545fdefc5",
+      "sha256": "f807ec6b1851030c4e5d4c3d83dc9021d8ac6b399d49f1300a068ea2f3c208ad"
     },
     "src/Illuminate/Foundation/Http/Middleware/Concerns/ExcludesPaths.php": {
       "git_blob": "941b2fec5cf9cf2c86415e1155e2086bd21e7826",
@@ -18438,6 +18446,98 @@
           "return_type": "",
           "doc_return": "bool",
           "signature": "function needsRehash($hashedValue, array $options = [])"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Http\\Kernel": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Http/Kernel.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "bootstrap": {
+          "origin": "Illuminate\\Contracts\\Http\\Kernel",
+          "path": "src/Illuminate/Contracts/Http/Kernel.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function bootstrap()"
+        },
+        "handle": {
+          "origin": "Illuminate\\Contracts\\Http\\Kernel",
+          "path": "src/Illuminate/Contracts/Http/Kernel.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\HttpFoundation\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\Response",
+          "signature": "function handle($request)"
+        },
+        "terminate": {
+          "origin": "Illuminate\\Contracts\\Http\\Kernel",
+          "path": "src/Illuminate/Contracts/Http/Kernel.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\HttpFoundation\\Request"
+            },
+            {
+              "name": "response",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\HttpFoundation\\Response"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function terminate($request, $response)"
+        },
+        "getApplication": {
+          "origin": "Illuminate\\Contracts\\Http\\Kernel",
+          "path": "src/Illuminate/Contracts/Http/Kernel.php",
+          "line": 36,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Foundation\\Application",
+          "signature": "function getApplication()"
         }
       }
     },
@@ -78252,6 +78352,838 @@
           "return_type": "void",
           "doc_return": "void",
           "signature": "function flushState(): void"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Http\\Kernel": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Http/Kernel.php",
+      "line": 20,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Http\\Kernel"
+      ],
+      "traits": [
+        "Illuminate\\Support\\InteractsWithTime"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 123,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "Illuminate\\Contracts\\Foundation\\Application",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            },
+            {
+              "name": "router",
+              "type": "Illuminate\\Routing\\Router",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Router"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Application $app, Router $router)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 137,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Response",
+          "signature": "function handle($request)"
+        },
+        "sendRequestThroughRouter": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 164,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Response",
+          "signature": "function sendRequestThroughRouter($request)"
+        },
+        "bootstrap": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 183,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function bootstrap()"
+        },
+        "dispatchToRouter": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 195,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Closure",
+          "signature": "function dispatchToRouter()"
+        },
+        "terminate": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 211,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "response",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Response"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function terminate($request, $response)"
+        },
+        "terminateMiddleware": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 243,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "response",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Response"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function terminateMiddleware($request, $response)"
+        },
+        "whenRequestLifecycleIsLongerThan": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 272,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "threshold",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface|Illuminate\\Support\\Carbon\\CarbonInterval|float|int"
+            },
+            {
+              "name": "handler",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function whenRequestLifecycleIsLongerThan($threshold, $handler)"
+        },
+        "requestStartedAt": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 293,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Carbon|null",
+          "signature": "function requestStartedAt()"
+        },
+        "gatherRouteMiddleware": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 304,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function gatherRouteMiddleware($request)"
+        },
+        "parseMiddleware": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 319,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function parseMiddleware($middleware)"
+        },
+        "hasMiddleware": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 336,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasMiddleware($middleware)"
+        },
+        "prependMiddleware": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 347,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function prependMiddleware($middleware)"
+        },
+        "pushMiddleware": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 362,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function pushMiddleware($middleware)"
+        },
+        "prependMiddlewareToGroup": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 380,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "group",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function prependMiddlewareToGroup($group, $middleware)"
+        },
+        "appendMiddlewareToGroup": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 404,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "group",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function appendMiddlewareToGroup($group, $middleware)"
+        },
+        "prependToMiddlewarePriority": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 425,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function prependToMiddlewarePriority($middleware)"
+        },
+        "appendToMiddlewarePriority": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 442,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function appendToMiddlewarePriority($middleware)"
+        },
+        "addToMiddlewarePriorityBefore": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 460,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "before",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function addToMiddlewarePriorityBefore($before, $middleware)"
+        },
+        "addToMiddlewarePriorityAfter": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 472,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "after",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function addToMiddlewarePriorityAfter($after, $middleware)"
+        },
+        "addToMiddlewarePriorityRelative": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 485,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "existing",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array"
+            },
+            {
+              "name": "middleware",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "after",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function addToMiddlewarePriorityRelative($existing, $middleware, $after = true)"
+        },
+        "syncMiddlewareToRouter": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 519,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function syncMiddlewareToRouter()"
+        },
+        "getMiddlewarePriority": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 537,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getMiddlewarePriority()"
+        },
+        "bootstrappers": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 547,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function bootstrappers()"
+        },
+        "reportException": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 558,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "e",
+              "type": "Throwable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function reportException(Throwable $e)"
+        },
+        "renderException": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 570,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "e",
+              "type": "Throwable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\Response",
+          "signature": "function renderException($request, Throwable $e)"
+        },
+        "getGlobalMiddleware": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 580,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<int, class-string|string>",
+          "signature": "function getGlobalMiddleware()"
+        },
+        "setGlobalMiddleware": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 591,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setGlobalMiddleware(array $middleware)"
+        },
+        "getMiddlewareGroups": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 605,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, array<int, class-string|string>>",
+          "signature": "function getMiddlewareGroups()"
+        },
+        "setMiddlewareGroups": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 616,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "groups",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setMiddlewareGroups(array $groups)"
+        },
+        "getRouteMiddleware": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 632,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getRouteMiddleware()"
+        },
+        "getMiddlewareAliases": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 642,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getMiddlewareAliases()"
+        },
+        "setMiddlewareAliases": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 653,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "aliases",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setMiddlewareAliases(array $aliases)"
+        },
+        "setMiddlewarePriority": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 668,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "priority",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setMiddlewarePriority(array $priority)"
+        },
+        "getApplication": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 682,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Foundation\\Application",
+          "signature": "function getApplication()"
+        },
+        "setApplication": {
+          "origin": "Illuminate\\Foundation\\Http\\Kernel",
+          "path": "src/Illuminate/Foundation/Http/Kernel.php",
+          "line": 693,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "Illuminate\\Contracts\\Foundation\\Application",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setApplication(Application $app)"
         }
       }
     },

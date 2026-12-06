@@ -1,6 +1,7 @@
 namespace Lara\Testing;
 
 use namespace HH\Lib\{C, Dict, Str};
+use type Illuminate\Contracts\Http\Kernel;
 use namespace Lara;
 // Each instance owns its migrated in-memory database and application container.
 final class Client {
@@ -121,8 +122,9 @@ final class Client {
             dict[],
             $parts[1] ?? '',
         );
-        $response = await $this->app->handle($request);
-        await $request->deferred->run();
+        $kernel = $this->app->service<Kernel>();
+        $response = await $kernel->handle($request);
+        await $kernel->terminate($request, $response);
         $this->captureCookie($response);
         return $response;
     }

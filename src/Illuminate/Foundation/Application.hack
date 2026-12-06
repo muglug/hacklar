@@ -1,9 +1,11 @@
 namespace Illuminate\Foundation;
 
 use namespace HH\Lib\{C, Dict, Str, Vec};
+use type Illuminate\Contracts\Http\Kernel as HttpKernel;
 use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 use type Illuminate\Foundation\Configuration\ApplicationBuilder;
 use type Illuminate\Foundation\Configuration\Middleware;
+use type Illuminate\Foundation\Http\Kernel;
 use type Illuminate\Pipeline\Pipeline;
 use type Illuminate\Support\ServiceProvider;
 use type Lara\Bootstrapper;
@@ -45,6 +47,9 @@ final class Application {
             $errors ?? new \Illuminate\Foundation\Exceptions\Handler();
         $this->routes = new \Illuminate\Routing\Router();
         $this->services = new \Illuminate\Container\Container();
+        $this->services->singleton<Kernel>($_ ==> new Kernel($this));
+        $this->services
+            ->bind<HttpKernel>($services ==> $services->get<Kernel>());
     }
     public static function configure(
         ?string $basePath = null,
@@ -299,6 +304,15 @@ final class Application {
     public function routes(): vec<\Illuminate\Routing\Route> {
         return $this->routes->getRoutes();
     }
+    public async function handleRequest(
+        \Illuminate\Http\Request $request,
+    ): Awaitable<void> {
+        $kernel = $this->service<HttpKernel>();
+        $response = await $kernel->handle($request);
+        await $response->sendAsync();
+        await $kernel->terminate($request, $response);
+    }
+
     public async function handle(
         \Illuminate\Http\Request $request,
     ): Awaitable<\Illuminate\Http\Response> {
@@ -326,7 +340,7 @@ final class Application {
         return $response;
     }
 
-    private function bootstrapHttp(): void {
+    public function bootstrapHttp(): void {
         if (
             $this->bootstrappingHttp ||
             ($this->hasBeenBootstrapped() && $this->isBooted())

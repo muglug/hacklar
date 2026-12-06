@@ -85,6 +85,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/encryption_provider.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/signed.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/foundation_bootstrap.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/http_kernel.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/middleware_configuration.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/telemetry.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/session.hack

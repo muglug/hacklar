@@ -320,6 +320,8 @@ To configure encryption through the application, bind `Lara\EncryptionConfig` in
 
 Use `withMiddlewareConfiguration()` to prepend, append, replace or remove global middleware. Pass the original callable when replacing or removing an entry. Use `withMiddleware()` to add one middleware directly.
 
+The public entry point uses `Application::handleRequest()` to handle the request, send the response, and drain deferred work through the bound HTTP kernel. Application code can bind a typed `Illuminate\Contracts\Http\Kernel` to customize that lifecycle.
+
 Register route middleware names with `alias()` and `group()` in `withMiddlewareConfiguration()`. Add `Lara\MiddlewareReference::alias('name')` or `::group('name')` to a route’s `middleware()` list. Groups can contain callables and other named groups.
 
 Register interval and calendar jobs with `SchedulePlan::every` and `SchedulePlan::cron`. A five-field expression accepts lists, ranges, steps, and weekday and month names. Supply an IANA time zone and an optional predicate. Run `schedule:list` to inspect the plan and `schedule:run` to run due tasks. Register foreground callbacks with `call`, console commands with `command`, and external argument vectors with `program`. They run in registration order and accept an interval in seconds or a cron expression. Set `overlap_ttl` to a lease longer than the maximum task duration.

@@ -23,10 +23,9 @@ async function serve_example(): Awaitable<void> {
                     \HH\Lib\Str\starts_with($path, '/workflow/webhook/')
                 ),
         );
-        $response =
-            await \App\application($db, $reader, $workflow)->handle($request);
-        await $response->sendAsync();
-        await $request->deferred->run();
+        await \App\application($db, $reader, $workflow)->handleRequest(
+            $request,
+        );
     } finally {
         try {
             $workflowDb = $workflow['database'] ?? null;
