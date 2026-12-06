@@ -24,17 +24,18 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `e17d1a2`: the typed container tracks registered and resolved services, restores a shadowed factory when an instance is forgotten, and detects circular dependencies. Form requests run preparation, async authorization, typed validation, and completion hooks before dispatching the route action.
 - `d8f41ca`: generated model scalar properties are mutable and support readonly parameters. `save()` writes every schema-writable field except identity and creation columns, refreshes the update timestamp, and reloads the same instance from the primary. `update(shape(...))` writes and reloads only the accepted fields plus the update timestamp, with other edits still pending in memory.
 - `36eff1c`: HTTP startup registers and boots providers through typed `RegisterProviders` and `BootProviders` stages. The app exposes per-stage callbacks. Resource routing registers typed CRUD actions with naming and selection options. PUT and PATCH share one update definition.
-- Generated models can opt into soft deletion with a nullable timestamp column. Scoped reads hide deleted rows. Instance and bulk restore, force deletion, and queued restoration use the original key and the compatible query scope.
+- `e9aafd3`: generated models can opt into soft deletion with a nullable timestamp column. Scoped reads hide deleted rows. Instance and bulk restore, force deletion, and queued restoration use the original key and the compatible query scope.
+- Gate and FormRequest accept typed authorization decisions. Access responses carry a denial message, reason code, and HTTP status through `AuthorizationException`.
 
-All seven CI jobs passed through `36eff1c`. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `e9aafd3`. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 116 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 232 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,131 unresolved structural findings**. Recent mappings include resource registration, provider stages, and soft deletion.
+- `laravel-parity.json` maps 118 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 233 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **9,152 unresolved structural findings**. Recent mappings include resource registration, provider stages, soft deletion, and authorization responses.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.

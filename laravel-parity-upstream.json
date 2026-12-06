@@ -15,6 +15,10 @@
       "git_blob": "f1109edc2d63a40ef4cee814f6ed71e2766d7a30",
       "sha256": "1679ad4c0214015d43a3c19643aca874230da67f732f99a09925965ff1019e7c"
     },
+    "src/Illuminate/Auth/Access/Response.php": {
+      "git_blob": "d35b78ad09ff928edcccf91ef4ffe57254147673",
+      "sha256": "d9dd2ec757621a82f51e022eb126dffd2082703959662e1a00b56166083fef13"
+    },
     "src/Illuminate/Auth/GuardHelpers.php": {
       "git_blob": "41d98c2984efe3567c2f11dcbf8caa7fb3bf8602",
       "sha256": "449dc7fdef866e571d65ce9847c69a6686b059865ae763ef9970e0e7b128a063"
@@ -2676,6 +2680,338 @@
           "return_type": "",
           "doc_return": "\\Illuminate\\Auth\\Access\\Response",
           "signature": "function denyAsNotFound($message = null, $code = null)"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Access\\Response": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Access/Response.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Arrayable",
+        "Stringable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Access\\Response",
+          "path": "src/Illuminate/Auth/Access/Response.php",
+          "line": 45,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "allowed",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "message",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "code",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($allowed, $message = '', $code = null)"
+        },
+        "allow": {
+          "origin": "Illuminate\\Auth\\Access\\Response",
+          "path": "src/Illuminate/Auth/Access/Response.php",
+          "line": 59,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "message",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "code",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Auth\\Access\\Response",
+          "signature": "function allow($message = null, $code = null)"
+        },
+        "deny": {
+          "origin": "Illuminate\\Auth\\Access\\Response",
+          "path": "src/Illuminate/Auth/Access/Response.php",
+          "line": 71,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "message",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "code",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Auth\\Access\\Response",
+          "signature": "function deny($message = null, $code = null)"
+        },
+        "denyWithStatus": {
+          "origin": "Illuminate\\Auth\\Access\\Response",
+          "path": "src/Illuminate/Auth/Access/Response.php",
+          "line": 84,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "status",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "message",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "code",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Auth\\Access\\Response",
+          "signature": "function denyWithStatus($status, $message = null, $code = null)"
+        },
+        "denyAsNotFound": {
+          "origin": "Illuminate\\Auth\\Access\\Response",
+          "path": "src/Illuminate/Auth/Access/Response.php",
+          "line": 96,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "message",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "code",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Auth\\Access\\Response",
+          "signature": "function denyAsNotFound($message = null, $code = null)"
+        },
+        "allowed": {
+          "origin": "Illuminate\\Auth\\Access\\Response",
+          "path": "src/Illuminate/Auth/Access/Response.php",
+          "line": 106,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function allowed()"
+        },
+        "denied": {
+          "origin": "Illuminate\\Auth\\Access\\Response",
+          "path": "src/Illuminate/Auth/Access/Response.php",
+          "line": 116,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function denied()"
+        },
+        "message": {
+          "origin": "Illuminate\\Auth\\Access\\Response",
+          "path": "src/Illuminate/Auth/Access/Response.php",
+          "line": 126,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function message()"
+        },
+        "code": {
+          "origin": "Illuminate\\Auth\\Access\\Response",
+          "path": "src/Illuminate/Auth/Access/Response.php",
+          "line": 136,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function code()"
+        },
+        "authorize": {
+          "origin": "Illuminate\\Auth\\Access\\Response",
+          "path": "src/Illuminate/Auth/Access/Response.php",
+          "line": 148,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Auth\\Access\\Response",
+          "signature": "function authorize()"
+        },
+        "withStatus": {
+          "origin": "Illuminate\\Auth\\Access\\Response",
+          "path": "src/Illuminate/Auth/Access/Response.php",
+          "line": 165,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "status",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "null|int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withStatus($status)"
+        },
+        "asNotFound": {
+          "origin": "Illuminate\\Auth\\Access\\Response",
+          "path": "src/Illuminate/Auth/Access/Response.php",
+          "line": 177,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function asNotFound()"
+        },
+        "status": {
+          "origin": "Illuminate\\Auth\\Access\\Response",
+          "path": "src/Illuminate/Auth/Access/Response.php",
+          "line": 187,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|null",
+          "signature": "function status()"
+        },
+        "toArray": {
+          "origin": "Illuminate\\Auth\\Access\\Response",
+          "path": "src/Illuminate/Auth/Access/Response.php",
+          "line": 197,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function toArray()"
+        },
+        "__toString": {
+          "origin": "Illuminate\\Auth\\Access\\Response",
+          "path": "src/Illuminate/Auth/Access/Response.php",
+          "line": 211,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function __toString()"
         }
       }
     },
