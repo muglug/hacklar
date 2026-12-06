@@ -10,7 +10,8 @@ use type Illuminate\Http\Exceptions\{
 };
 use type Illuminate\Routing\Exceptions\MissingRateLimiterException;
 
-final class ThrottleRequests {
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel also provides a Redis throttler. */
+class ThrottleRequests {
     private static bool $shouldHashKeys = true;
 
     public function __construct(private RateLimiter $limiter) {}
@@ -87,7 +88,7 @@ final class ThrottleRequests {
         return await $this->handleRequest($request, $next, $limits);
     }
 
-    private async function handleRequest(
+    protected async function handleRequest(
         Request $request,
         \Lara\Handler $next,
         vec<Limit> $limits,
@@ -97,13 +98,13 @@ final class ThrottleRequests {
             if (
                 await $this->limiter->tooManyAttempts($key, $limit->maxAttempts)
             ) {
-                $failure = await $this->buildException(
+                $retryAfter = await $this->limiter->availableIn($key);
+                throw $this->buildException(
                     $request,
-                    $key,
                     $limit->maxAttempts,
                     $limit->responseCallback,
+                    $retryAfter,
                 );
-                throw $failure;
             }
         }
 
@@ -146,14 +147,14 @@ final class ThrottleRequests {
         );
     }
 
-    private async function buildException(
+    protected function buildException(
         Request $request,
-        string $key,
         int $maxAttempts,
         ?ResponseCallback $responseCallback,
-    ): Awaitable<\RuntimeException> {
-        $retryAfter = await $this->limiter->availableIn($key);
-        $headers = $this->getHeaders($maxAttempts, 0, $retryAfter);
+        int $retryAfter,
+        ?int $resetAt = null,
+    ): \RuntimeException {
+        $headers = $this->getHeaders($maxAttempts, 0, $retryAfter, $resetAt);
         return $responseCallback is nonnull
             ? new HttpResponseException($responseCallback($request, $headers))
             : new ThrottleRequestsException(
@@ -163,7 +164,7 @@ final class ThrottleRequests {
             );
     }
 
-    private function addHeaders(
+    protected function addHeaders(
         Response $response,
         int $maxAttempts,
         int $remainingAttempts,
@@ -194,6 +195,7 @@ final class ThrottleRequests {
         int $maxAttempts,
         int $remainingAttempts,
         ?int $retryAfter = null,
+        ?int $resetAt = null,
     ): dict<string, int> {
         $headers = dict[
             'X-RateLimit-Limit' => $maxAttempts,
@@ -202,7 +204,7 @@ final class ThrottleRequests {
         if ($retryAfter is nonnull) {
             $headers['Retry-After'] = $retryAfter;
             $headers['X-RateLimit-Reset'] =
-                $this->limiter->currentTime() + $retryAfter;
+                $resetAt ?? ($this->limiter->currentTime() + $retryAfter);
         }
         return $headers;
     }

@@ -153,6 +153,7 @@ test-mysql: hhbc
 .PHONY: test-redis
 test-redis: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/redis.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/redis_throttle.hack
 	TEST_RATE_BUCKETS_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/rate_buckets.hack
 	DB_CONNECTION=sqlite LARA_GROUP_ROUTE_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_group_routes.hack
 	DB_CONNECTION=sqlite LARA_NESTED_MEMBER_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/nested_job_groups.hack

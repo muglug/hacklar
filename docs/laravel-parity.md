@@ -2,7 +2,7 @@
 
 The PHP framework is the behavioral and naming reference. Approved adaptations include native async MySQL, PDO SQLite, XHP views, typed model attributes, and whole-row `save()` for existing models. Components without an upstream counterpart belong in `packages/larahack-extensions`.
 
-The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 120 current declarations with their PHP source paths. The source-backed snapshot in `laravel-parity-upstream.json` contains 233 PHP declarations, including the required parents, interfaces and traits. It records verified Git blob hashes, signatures, documented contracts, trait aliases and source locations. The manifest pins its checksum.
+The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 122 current declarations with their PHP source paths. The source-backed snapshot in `laravel-parity-upstream.json` contains 235 PHP declarations, including the required parents, interfaces and traits. It records verified Git blob hashes, signatures, documented contracts, trait aliases and source locations. The manifest pins its checksum.
 
 `bin/laravel-parity --report` compares effective APIs rather than direct method-name lists. It reports missing and unexpected methods, visibility/staticness, required and total parameter counts, parameter names/defaults/types, variadic/reference behavior, return contracts and extension dependencies. Inherited and trait methods retain their declaring source. Explicit forwarding edges cover Eloquent's model/query forwarding; documented macro methods are included. Unresolved external dependencies remain visible. Static comparison still requires behavioral tests and review of dynamic dispatch, type adapters and callback semantics.
 
@@ -46,6 +46,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - Encryption exposes the canonical contracts, key management, payload validation and cookie prefixes. Serialized arrays use HHVM's PHP-compatible wire format. Existing string storage uses the string methods. Environment configuration and encrypted-column rotation live in the extension package.
 - The core rate limiter exposes Laravel counters, timers, callback gating and named limit descriptors. Named callbacks resolve distinct fallback keys for stacked limits. The custom quota and token-bucket interface is `Lara\RateLimiter` in the extension package. Missing queued models fail by default. Single-server schedule claims require opt-in.
 - The typed routing middleware uses named or integer throttle settings, handles stacked and response-dependent limits, and returns rate-limit headers through the application exception handler.
+- Redis route throttling uses atomic fixed windows for admission and server-derived expiry for retry headers.
 - `Application::configure()->create()` uses the canonical application builder with a base path and typed registration callbacks.
 - HTTP startup calls the provider registration and boot stages before dispatch. Each application can attach callbacks before and after a stage. Providers registered after boot initialize immediately.
 - Typed resource routes expose action selection, naming, parameters, and middleware. PUT and PATCH share a named update route.

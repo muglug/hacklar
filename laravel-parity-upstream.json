@@ -775,6 +775,10 @@
       "git_blob": "0135a86c0552feee3230e5cfe192cb1857262740",
       "sha256": "523b7c07ddc6ab4669dfe702f793abfcfd5afad28c64a4d459b83bf1c6b26fe5"
     },
+    "src/Illuminate/Redis/Limiters/DurationLimiter.php": {
+      "git_blob": "85a9c8551bb2d37feac1cee53969da820a17c68d",
+      "sha256": "9864de6d1e43f2e2afff2040265a5d6394d0f894d55686a596f9d452769f30fb"
+    },
     "src/Illuminate/Redis/RedisManager.php": {
       "git_blob": "5dfdf2afc63f5838a8633007f5ae0d7313901870",
       "sha256": "6c6f243972f0262ff6caec6bfc08c6a8e3655242c806a071002ea86622bcddc9"
@@ -798,6 +802,10 @@
     "src/Illuminate/Routing/Middleware/ThrottleRequests.php": {
       "git_blob": "48759be62dfc7dc396f6dfbacc2a9b8a3fce2bbd",
       "sha256": "fca89bf4357713f91e9940e368f6d174aaae70a63a3b6f19ff5b877397ae1290"
+    },
+    "src/Illuminate/Routing/Middleware/ThrottleRequestsWithRedis.php": {
+      "git_blob": "f5f9b6efa64de77de6f79d6c162921d070b8f07c",
+      "sha256": "be0d6ffb4876b696d86c36b9204424625a9bbf6efe5b17a7405f0efd2439ce57"
     },
     "src/Illuminate/Routing/ResolvesRouteDependencies.php": {
       "git_blob": "ee0da613c677b8f6096e63566c0386ea4c7f4e1b",
@@ -95566,6 +95574,173 @@
         "Redis"
       ]
     },
+    "Illuminate\\Redis\\Limiters\\DurationLimiter": {
+      "kind": "class",
+      "path": "src/Illuminate/Redis/Limiters/DurationLimiter.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Redis\\Limiters\\DurationLimiter",
+          "path": "src/Illuminate/Redis/Limiters/DurationLimiter.php",
+          "line": 61,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "redis",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Redis\\Connections\\Connection"
+            },
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "maxLocks",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "decay",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($redis, $name, $maxLocks, $decay)"
+        },
+        "block": {
+          "origin": "Illuminate\\Redis\\Limiters\\DurationLimiter",
+          "path": "src/Illuminate/Redis/Limiters/DurationLimiter.php",
+          "line": 79,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "timeout",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            },
+            {
+              "name": "sleep",
+              "type": "",
+              "optional": true,
+              "default": "750",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function block($timeout, $callback = null, $sleep = 750)"
+        },
+        "acquire": {
+          "origin": "Illuminate\\Redis\\Limiters\\DurationLimiter",
+          "path": "src/Illuminate/Redis/Limiters/DurationLimiter.php",
+          "line": 103,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function acquire()"
+        },
+        "tooManyAttempts": {
+          "origin": "Illuminate\\Redis\\Limiters\\DurationLimiter",
+          "path": "src/Illuminate/Redis/Limiters/DurationLimiter.php",
+          "line": 121,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function tooManyAttempts()"
+        },
+        "clear": {
+          "origin": "Illuminate\\Redis\\Limiters\\DurationLimiter",
+          "path": "src/Illuminate/Redis/Limiters/DurationLimiter.php",
+          "line": 135,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function clear()"
+        },
+        "luaScript": {
+          "origin": "Illuminate\\Redis\\Limiters\\DurationLimiter",
+          "path": "src/Illuminate/Redis/Limiters/DurationLimiter.php",
+          "line": 151,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function luaScript()"
+        },
+        "tooManyAttemptsLuaScript": {
+          "origin": "Illuminate\\Redis\\Limiters\\DurationLimiter",
+          "path": "src/Illuminate/Redis/Limiters/DurationLimiter.php",
+          "line": 186,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function tooManyAttemptsLuaScript()"
+        }
+      }
+    },
     "Illuminate\\Redis\\RedisManager": {
       "kind": "class",
       "path": "src/Illuminate/Redis/RedisManager.php",
@@ -96775,6 +96950,251 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function shouldHashKeys(bool $shouldHashKeys = true)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Middleware\\ThrottleRequestsWithRedis": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Middleware/ThrottleRequestsWithRedis.php",
+      "line": 10,
+      "parents": [
+        "Illuminate\\Routing\\Middleware\\ThrottleRequests"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequestsWithRedis",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequestsWithRedis.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "limiter",
+              "type": "Illuminate\\Cache\\RateLimiter",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Cache\\RateLimiter"
+            },
+            {
+              "name": "redis",
+              "type": "Illuminate\\Contracts\\Redis\\Factory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Redis\\Factory"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(RateLimiter $limiter, Redis $redis)"
+        },
+        "handleRequest": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequestsWithRedis",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequestsWithRedis.php",
+          "line": 56,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            },
+            {
+              "name": "limits",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\Response",
+          "signature": "function handleRequest($request, Closure $next, array $limits)"
+        },
+        "tooManyAttempts": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequestsWithRedis",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequestsWithRedis.php",
+          "line": 93,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "maxAttempts",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "decaySeconds",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function tooManyAttempts($key, $maxAttempts, $decaySeconds)"
+        },
+        "hit": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequestsWithRedis",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequestsWithRedis.php",
+          "line": 114,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "maxAttempts",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "decaySeconds",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hit($key, $maxAttempts, $decaySeconds)"
+        },
+        "calculateRemainingAttempts": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequestsWithRedis",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequestsWithRedis.php",
+          "line": 137,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "maxAttempts",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "retryAfter",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function calculateRemainingAttempts($key, $maxAttempts, $retryAfter = null)"
+        },
+        "getTimeUntilNextRetry": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequestsWithRedis",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequestsWithRedis.php",
+          "line": 148,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function getTimeUntilNextRetry($key)"
+        },
+        "getRedisConnection": {
+          "origin": "Illuminate\\Routing\\Middleware\\ThrottleRequestsWithRedis",
+          "path": "src/Illuminate/Routing/Middleware/ThrottleRequestsWithRedis.php",
+          "line": 158,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Redis\\Connections\\Connection",
+          "signature": "function getRedisConnection()"
         }
       }
     },

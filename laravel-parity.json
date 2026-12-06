@@ -331,6 +331,10 @@
       "hack": "src/Illuminate/Redis/RedisManager.hack",
       "php": "src/Illuminate/Redis/RedisManager.php"
     },
+    "Illuminate\\Redis\\Limiters\\DurationLimiter": {
+      "hack": "src/Illuminate/Redis/Limiters/DurationLimiter.hack",
+      "php": "src/Illuminate/Redis/Limiters/DurationLimiter.php"
+    },
     "Illuminate\\Redis\\Connections\\Connection": {
       "hack": "src/Illuminate/Redis/Connections/Connection.hack",
       "php": "src/Illuminate/Redis/Connections/Connection.php"
@@ -431,6 +435,10 @@
       "hack": "src/Illuminate/Routing/Middleware/ThrottleRequests.hack",
       "php": "src/Illuminate/Routing/Middleware/ThrottleRequests.php"
     },
+    "Illuminate\\Routing\\Middleware\\ThrottleRequestsWithRedis": {
+      "hack": "src/Illuminate/Routing/Middleware/ThrottleRequestsWithRedis.hack",
+      "php": "src/Illuminate/Routing/Middleware/ThrottleRequestsWithRedis.php"
+    },
     "Illuminate\\Routing\\Exceptions\\MissingRateLimiterException": {
       "hack": "src/Illuminate/Routing/Exceptions/MissingRateLimiterException.hack",
       "php": "src/Illuminate/Routing/Exceptions/MissingRateLimiterException.php"
@@ -506,6 +514,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "b790b0418be2939e592cac08f1b2b8d702e1c4a1d12e618d7d663afd41e9b288",
+  "upstream_snapshot_sha256": "f97c86288923a03ac754d1aa4ff46857095ac3410e371c53102664dae73c55ab",
   "baseline": "laravel-parity-baseline.json"
 }
