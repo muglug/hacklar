@@ -71,6 +71,10 @@
       "git_blob": "27734ce265af5964213f42bbfe75b692f121acb3",
       "sha256": "2cb6ef626de824444b0ff886f54c9ccbada15f1897e5f1770a95a6e9b4ef81c3"
     },
+    "src/Illuminate/Collections/Traits/TransformsToResourceCollection.php": {
+      "git_blob": "5f1be4c31c2ece826175659fe9e657696f71476c",
+      "sha256": "c846b78567a8dcdb371d8b36c781e2f4cb35e5d66db21b378630541b497c8526"
+    },
     "src/Illuminate/Conditionable/Traits/Conditionable.php": {
       "git_blob": "5e3194bbcb6a759a70fae1abc9300976f4e5a82d",
       "sha256": "5697fdba0acb78ca0b4e122e5c459cd5d97d000ed9b14fed31271cb7ffd44225"
@@ -238,6 +242,18 @@
     "src/Illuminate/Contracts/Notifications/Factory.php": {
       "git_blob": "b014c19d7502e601de91945aa742ba512d25eb17",
       "sha256": "e604a1cb7c1a97c0c56bab8a09b6a921e1f4f7ff029f923a1789cc7d0d2f1fd3"
+    },
+    "src/Illuminate/Contracts/Pagination/CursorPaginator.php": {
+      "git_blob": "cf97893cebe8542e984e71f83d848d4116615cb5",
+      "sha256": "4e325f2d340078a8ce181a082f0bd93a9919a6658d088dc0f2c739696bcb494f"
+    },
+    "src/Illuminate/Contracts/Pagination/LengthAwarePaginator.php": {
+      "git_blob": "bd080821f553c989b9d3bf02552c53d5905853ee",
+      "sha256": "04052ccf8d845ffa117f09b7d74da90f5a1e2a00dabf8db3026985860d111cb5"
+    },
+    "src/Illuminate/Contracts/Pagination/Paginator.php": {
+      "git_blob": "c456ab54c58fef22b57634317f25c859898981bb",
+      "sha256": "55b2d38d4c9bc55d871f1e66cf4323ade5b8fcd55a9689adeb0b62716a8f20e5"
     },
     "src/Illuminate/Contracts/Process/InvokedProcess.php": {
       "git_blob": "327a9d4f64da41ddd02cd6a6b8d9ac0a57b910e4",
@@ -499,6 +515,10 @@
       "git_blob": "b74b1822a59d420467997b6156697c97aae6571b",
       "sha256": "b62f8298a90775f6f981260d53f8dbfdf5a8d51a1d4905e597cbdf5d8df5cd39"
     },
+    "src/Illuminate/Database/Eloquent/Scope.php": {
+      "git_blob": "543d731e94b7cc3e57df37b278bc3624727c0713",
+      "sha256": "5c868bc32ac2ddfa01e99600a0e88d4d62d7e25cdc8ae4d2aa398cdb69e484e0"
+    },
     "src/Illuminate/Database/Migrations/Migrator.php": {
       "git_blob": "99b64c07261e103e8355800ee9d5717b4aba0b16",
       "sha256": "890b4a679ca17c39e943bc37c0a26cc97a49c79f9df4ac029823ae34a88954b6"
@@ -666,6 +686,30 @@
     "src/Illuminate/Notifications/ChannelManager.php": {
       "git_blob": "68b80c5f1e01f82c0a77666284828ff788c6b78c",
       "sha256": "ad822e6a20a02d18f1fd8bab0adbca1d8681ff31d5659235305c1140d2bfd24a"
+    },
+    "src/Illuminate/Pagination/AbstractCursorPaginator.php": {
+      "git_blob": "c34e7269bbf03418a3d5e3d016bed93f9a325ab7",
+      "sha256": "24357cd0ae530e765c028c872a7ae8b47d83c66b6fffc09568ab32cfe6705929"
+    },
+    "src/Illuminate/Pagination/AbstractPaginator.php": {
+      "git_blob": "bd0f5b70368df2e4dd9ffcb8c05b268377993ddc",
+      "sha256": "116a8a701ed0e6b3dc37227180086de97a5df74b8ad679832c90de38cbb286a1"
+    },
+    "src/Illuminate/Pagination/Cursor.php": {
+      "git_blob": "579c741a7f4ebff665c334deddcb0c7fe72cca43",
+      "sha256": "29b8ae08874fef361935814f11cf5cb4735bff3584788b1f9eae1bad5cf95ac5"
+    },
+    "src/Illuminate/Pagination/CursorPaginator.php": {
+      "git_blob": "f8f543fb235e383916deeb86203859c4b1dcb8a9",
+      "sha256": "06b67c4661ba37c762f325143f5ee57d8e2f040939f0d633ad8402e796a47321"
+    },
+    "src/Illuminate/Pagination/LengthAwarePaginator.php": {
+      "git_blob": "dbfa45dbfe96fa4ff9393da28a06a9c9d8b5fd04",
+      "sha256": "283fd82d4b59a69bdbad6ba44f5a6655a8dd2c46935c79c1acd994fb7ee5ff66"
+    },
+    "src/Illuminate/Pagination/Paginator.php": {
+      "git_blob": "5033210215b830bd6dba57b1aacb91d29b9c9316",
+      "sha256": "71c282222fc5e90a13fffc7d66ea3dfaa26549eda5f21861c8d52aa4a9d9fcda"
     },
     "src/Illuminate/Process/Factory.php": {
       "git_blob": "b5f5928c0438451700d7f02fb4fda20ce42ec2f6",
@@ -17488,6 +17532,711 @@
           "signature": "function sendNow($notifiables, $notification)"
         }
       }
+    },
+    "Illuminate\\Contracts\\Pagination\\CursorPaginator": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "url": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cursor",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Pagination\\Cursor|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function url($cursor)"
+        },
+        "appends": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|null"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function appends($key, $value = null)"
+        },
+        "fragment": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "fragment",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($fragment is null ? string|null : $this)",
+          "signature": "function fragment($fragment = null)"
+        },
+        "withQueryString": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 44,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withQueryString()"
+        },
+        "previousPageUrl": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function previousPageUrl()"
+        },
+        "nextPageUrl": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 58,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function nextPageUrl()"
+        },
+        "items": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 65,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function items()"
+        },
+        "previousCursor": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 72,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Pagination\\Cursor|null",
+          "signature": "function previousCursor()"
+        },
+        "nextCursor": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 79,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Pagination\\Cursor|null",
+          "signature": "function nextCursor()"
+        },
+        "perPage": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 86,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function perPage()"
+        },
+        "cursor": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 93,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Pagination\\Cursor|null",
+          "signature": "function cursor()"
+        },
+        "hasPages": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 100,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasPages()"
+        },
+        "hasMorePages": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 107,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasMorePages()"
+        },
+        "path": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 114,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function path()"
+        },
+        "isEmpty": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 121,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isEmpty()"
+        },
+        "isNotEmpty": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 128,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isNotEmpty()"
+        },
+        "render": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 137,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "view",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Support\\Htmlable",
+          "signature": "function render($view = null, $data = [])"
+        }
+      },
+      "documented_methods": {
+        "through": {
+          "origin": "Illuminate\\Contracts\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Contracts/Pagination/CursorPaginator.php",
+          "line": 10,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable(TValue):mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "@method $this through(callable(TValue):mixed$callback)",
+          "declaration_kind": "doc"
+        }
+      },
+      "mixins": []
+    },
+    "Illuminate\\Contracts\\Pagination\\LengthAwarePaginator": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Pagination/LengthAwarePaginator.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Pagination\\Paginator"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "getUrlRange": {
+          "origin": "Illuminate\\Contracts\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Contracts/Pagination/LengthAwarePaginator.php",
+          "line": 21,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "start",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "end",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getUrlRange($start, $end)"
+        },
+        "total": {
+          "origin": "Illuminate\\Contracts\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Contracts/Pagination/LengthAwarePaginator.php",
+          "line": 28,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function total()"
+        },
+        "lastPage": {
+          "origin": "Illuminate\\Contracts\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Contracts/Pagination/LengthAwarePaginator.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function lastPage()"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Contracts\\Pagination\\Paginator": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "url": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "page",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function url($page)"
+        },
+        "appends": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|null"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function appends($key, $value = null)"
+        },
+        "fragment": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "fragment",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($fragment is null ? string|null : $this)",
+          "signature": "function fragment($fragment = null)"
+        },
+        "withQueryString": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 44,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withQueryString()"
+        },
+        "nextPageUrl": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function nextPageUrl()"
+        },
+        "previousPageUrl": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 58,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function previousPageUrl()"
+        },
+        "items": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 65,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function items()"
+        },
+        "firstItem": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 72,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|null",
+          "signature": "function firstItem()"
+        },
+        "lastItem": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 79,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|null",
+          "signature": "function lastItem()"
+        },
+        "perPage": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 86,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function perPage()"
+        },
+        "currentPage": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 93,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function currentPage()"
+        },
+        "hasPages": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 100,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasPages()"
+        },
+        "hasMorePages": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 107,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasMorePages()"
+        },
+        "path": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 114,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function path()"
+        },
+        "isEmpty": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 121,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isEmpty()"
+        },
+        "isNotEmpty": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 128,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isNotEmpty()"
+        },
+        "render": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 137,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "view",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Support\\Htmlable",
+          "signature": "function render($view = null, $data = [])"
+        }
+      },
+      "documented_methods": {
+        "through": {
+          "origin": "Illuminate\\Contracts\\Pagination\\Paginator",
+          "path": "src/Illuminate/Contracts/Pagination/Paginator.php",
+          "line": 10,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable(TValue):mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "@method $this through(callable(TValue):mixed$callback)",
+          "declaration_kind": "doc"
+        }
+      },
+      "mixins": []
     },
     "Illuminate\\Contracts\\Process\\InvokedProcess": {
       "kind": "interface",
@@ -54071,6 +54820,51 @@
         "Illuminate\\Database\\Eloquent\\Builder"
       ]
     },
+    "Illuminate\\Database\\Eloquent\\Scope": {
+      "kind": "interface",
+      "path": "src/Illuminate/Database/Eloquent/Scope.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "apply": {
+          "origin": "Illuminate\\Database\\Eloquent\\Scope",
+          "path": "src/Illuminate/Database/Eloquent/Scope.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "builder",
+              "type": "Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<covariant TModel>"
+            },
+            {
+              "name": "model",
+              "type": "Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TModel"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function apply(Builder $builder, Model $model)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
     "Illuminate\\Database\\Migrations\\Migrator": {
       "kind": "class",
       "path": "src/Illuminate/Database/Migrations/Migrator.php",
@@ -85271,6 +86065,3118 @@
         }
       }
     },
+    "Illuminate\\Pagination\\AbstractCursorPaginator": {
+      "kind": "class",
+      "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+      "line": 28,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Htmlable",
+        "Stringable"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\ForwardsCalls",
+        "Illuminate\\Support\\Traits\\Tappable",
+        "Illuminate\\Support\\Traits\\TransformsToResourceCollection"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "url": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 108,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cursor",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Pagination\\Cursor|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function url($cursor)"
+        },
+        "previousPageUrl": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 130,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function previousPageUrl()"
+        },
+        "nextPageUrl": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 144,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function nextPageUrl()"
+        },
+        "previousCursor": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 158,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Pagination\\Cursor|null",
+          "signature": "function previousCursor()"
+        },
+        "nextCursor": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 177,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Pagination\\Cursor|null",
+          "signature": "function nextCursor()"
+        },
+        "getCursorForItem": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 198,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "item",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "ArrayAccess|\\stdClass"
+            },
+            {
+              "name": "isNext",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Pagination\\Cursor",
+          "signature": "function getCursorForItem($item, $isNext = true)"
+        },
+        "getParametersForItem": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 211,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "item",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "ArrayAccess|\\stdClass"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getParametersForItem($item)"
+        },
+        "getPivotParameterForItem": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 245,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "item",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "ArrayAccess|\\stdClass"
+            },
+            {
+              "name": "parameterName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function getPivotParameterForItem($item, $parameterName)"
+        },
+        "ensureParameterIsPrimitive": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 266,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parameter",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function ensureParameterIsPrimitive($parameter)"
+        },
+        "fragment": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 279,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "fragment",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($fragment is null ? string|null : $this)",
+          "signature": "function fragment($fragment = null)"
+        },
+        "appends": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 297,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|null"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function appends($key, $value = null)"
+        },
+        "appendArray": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 316,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "keys",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function appendArray(array $keys)"
+        },
+        "withQueryString": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 330,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withQueryString()"
+        },
+        "addQuery": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 346,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function addQuery($key, $value)"
+        },
+        "buildFragment": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 360,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildFragment()"
+        },
+        "loadMorph": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 372,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "relations",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function loadMorph($relation, $relations)"
+        },
+        "loadMorphCount": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 386,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "relations",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function loadMorphCount($relation, $relations)"
+        },
+        "items": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 398,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function items()"
+        },
+        "through": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 413,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable(TValue, TKey): TThroughValue"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function through(callable $callback)"
+        },
+        "perPage": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 425,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function perPage()"
+        },
+        "cursor": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 435,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Pagination\\Cursor|null",
+          "signature": "function cursor()"
+        },
+        "getCursorName": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 445,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getCursorName()"
+        },
+        "setCursorName": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 456,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setCursorName($name)"
+        },
+        "withPath": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 469,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withPath($path)"
+        },
+        "setPath": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 480,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setPath($path)"
+        },
+        "path": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 492,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function path()"
+        },
+        "resolveCurrentCursor": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 504,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "cursorName",
+              "type": "",
+              "optional": true,
+              "default": "'cursor'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Pagination\\Cursor|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Pagination\\Cursor|null",
+          "signature": "function resolveCurrentCursor($cursorName = 'cursor', $default = null)"
+        },
+        "currentCursorResolver": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 519,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "resolver",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function currentCursorResolver(Closure $resolver)"
+        },
+        "viewFactory": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 529,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\View\\Factory",
+          "signature": "function viewFactory()"
+        },
+        "getIterator": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 539,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Traversable",
+          "doc_return": "\\ArrayIterator<TKey, TValue>",
+          "signature": "function getIterator(): Traversable"
+        },
+        "isEmpty": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 549,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isEmpty()"
+        },
+        "isNotEmpty": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 559,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isNotEmpty()"
+        },
+        "count": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 569,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function count(): int"
+        },
+        "getCollection": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 579,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection<TKey, TValue>",
+          "signature": "function getCollection()"
+        },
+        "setCollection": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 595,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "collection",
+              "type": "Illuminate\\Support\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection<TSetKey, TSetValue>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setCollection(Collection $collection)"
+        },
+        "getOptions": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 607,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getOptions()"
+        },
+        "offsetExists": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 618,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function offsetExists($key): bool"
+        },
+        "offsetGet": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 629,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": "TValue|null",
+          "signature": "function offsetGet($key): mixed"
+        },
+        "offsetSet": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 641,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey|null"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TValue"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetSet($key, $value): void"
+        },
+        "offsetUnset": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 652,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetUnset($key): void"
+        },
+        "toHtml": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 662,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toHtml()"
+        },
+        "__call": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 674,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __call($method, $parameters)"
+        },
+        "__toString": {
+          "origin": "Illuminate\\Pagination\\AbstractCursorPaginator",
+          "path": "src/Illuminate/Pagination/AbstractCursorPaginator.php",
+          "line": 684,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function __toString()"
+        }
+      },
+      "documented_methods": {},
+      "mixins": [
+        "Illuminate\\Support\\Collection"
+      ]
+    },
+    "Illuminate\\Pagination\\AbstractPaginator": {
+      "kind": "class",
+      "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+      "line": 23,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\CanBeEscapedWhenCastToString",
+        "Illuminate\\Contracts\\Support\\Htmlable",
+        "Stringable"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\ForwardsCalls",
+        "Illuminate\\Support\\Traits\\Tappable",
+        "Illuminate\\Support\\Traits\\TransformsToResourceCollection"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "isValidPageNumber": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 145,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "page",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isValidPageNumber($page)"
+        },
+        "previousPageUrl": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 155,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function previousPageUrl()"
+        },
+        "getUrlRange": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 169,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "start",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "end",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getUrlRange($start, $end)"
+        },
+        "url": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 182,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "page",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function url($page)"
+        },
+        "fragment": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 209,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "fragment",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($fragment is null ? string|null : $this)",
+          "signature": "function fragment($fragment = null)"
+        },
+        "appends": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 227,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|null"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function appends($key, $value = null)"
+        },
+        "appendArray": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 246,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "keys",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function appendArray(array $keys)"
+        },
+        "withQueryString": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 260,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withQueryString()"
+        },
+        "addQuery": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 276,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function addQuery($key, $value)"
+        },
+        "buildFragment": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 290,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function buildFragment()"
+        },
+        "loadMorph": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 302,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "relations",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function loadMorph($relation, $relations)"
+        },
+        "loadMorphCount": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 316,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "relations",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function loadMorphCount($relation, $relations)"
+        },
+        "items": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 328,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function items()"
+        },
+        "firstItem": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 338,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|null",
+          "signature": "function firstItem()"
+        },
+        "lastItem": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 348,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|null",
+          "signature": "function lastItem()"
+        },
+        "through": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 363,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable(TValue, TKey): TMapValue"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function through(callable $callback)"
+        },
+        "perPage": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 375,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function perPage()"
+        },
+        "hasPages": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 385,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasPages()"
+        },
+        "onFirstPage": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 395,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function onFirstPage()"
+        },
+        "onLastPage": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 405,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function onLastPage()"
+        },
+        "currentPage": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 415,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function currentPage()"
+        },
+        "getPageName": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 425,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getPageName()"
+        },
+        "setPageName": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 436,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setPageName($name)"
+        },
+        "withPath": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 449,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withPath($path)"
+        },
+        "setPath": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 460,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setPath($path)"
+        },
+        "onEachSide": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 473,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "count",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onEachSide($count)"
+        },
+        "path": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 485,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function path()"
+        },
+        "resolveCurrentPath": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 496,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "'/'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveCurrentPath($default = '/')"
+        },
+        "currentPathResolver": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 511,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "resolver",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function currentPathResolver(Closure $resolver)"
+        },
+        "resolveCurrentPage": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 523,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "pageName",
+              "type": "",
+              "optional": true,
+              "default": "'page'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function resolveCurrentPage($pageName = 'page', $default = 1)"
+        },
+        "currentPageResolver": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 538,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "resolver",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function currentPageResolver(Closure $resolver)"
+        },
+        "resolveQueryString": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 549,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|array|null",
+          "signature": "function resolveQueryString($default = null)"
+        },
+        "queryStringResolver": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 564,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "resolver",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function queryStringResolver(Closure $resolver)"
+        },
+        "viewFactory": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 574,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\View\\Factory",
+          "signature": "function viewFactory()"
+        },
+        "viewFactoryResolver": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 585,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "resolver",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function viewFactoryResolver(Closure $resolver)"
+        },
+        "defaultView": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 596,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "view",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function defaultView($view)"
+        },
+        "defaultSimpleView": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 607,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "view",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function defaultSimpleView($view)"
+        },
+        "useTailwind": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 617,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function useTailwind()"
+        },
+        "useBootstrap": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 628,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function useBootstrap()"
+        },
+        "useBootstrapThree": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 638,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function useBootstrapThree()"
+        },
+        "useBootstrapFour": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 649,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function useBootstrapFour()"
+        },
+        "useBootstrapFive": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 660,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function useBootstrapFive()"
+        },
+        "getIterator": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 671,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Traversable",
+          "doc_return": "\\ArrayIterator<TKey, TValue>",
+          "signature": "function getIterator(): Traversable"
+        },
+        "isEmpty": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 681,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isEmpty()"
+        },
+        "isNotEmpty": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 691,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isNotEmpty()"
+        },
+        "count": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 701,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function count(): int"
+        },
+        "getCollection": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 711,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection<TKey, TValue>",
+          "signature": "function getCollection()"
+        },
+        "setCollection": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 722,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "collection",
+              "type": "Illuminate\\Support\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Collection<TKey, TValue>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setCollection(Collection $collection)"
+        },
+        "getOptions": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 734,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getOptions()"
+        },
+        "offsetExists": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 745,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function offsetExists($key): bool"
+        },
+        "offsetGet": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 756,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": "TValue|null",
+          "signature": "function offsetGet($key): mixed"
+        },
+        "offsetSet": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 768,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey|null"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TValue"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetSet($key, $value): void"
+        },
+        "offsetUnset": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 779,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetUnset($key): void"
+        },
+        "toHtml": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 789,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toHtml()"
+        },
+        "__call": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 801,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __call($method, $parameters)"
+        },
+        "__toString": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 811,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function __toString()"
+        },
+        "escapeWhenCastingToString": {
+          "origin": "Illuminate\\Pagination\\AbstractPaginator",
+          "path": "src/Illuminate/Pagination/AbstractPaginator.php",
+          "line": 824,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "escape",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function escapeWhenCastingToString($escape = true)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": [
+        "Illuminate\\Support\\Collection"
+      ]
+    },
+    "Illuminate\\Pagination\\Cursor": {
+      "kind": "class",
+      "path": "src/Illuminate/Pagination/Cursor.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Arrayable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Pagination\\Cursor",
+          "path": "src/Illuminate/Pagination/Cursor.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parameters",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "pointsToNextItems",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array $parameters, $pointsToNextItems = true)"
+        },
+        "parameter": {
+          "origin": "Illuminate\\Pagination\\Cursor",
+          "path": "src/Illuminate/Pagination/Cursor.php",
+          "line": 46,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parameterName",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function parameter(string $parameterName)"
+        },
+        "parameters": {
+          "origin": "Illuminate\\Pagination\\Cursor",
+          "path": "src/Illuminate/Pagination/Cursor.php",
+          "line": 61,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parameterNames",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function parameters(array $parameterNames)"
+        },
+        "pointsToNextItems": {
+          "origin": "Illuminate\\Pagination\\Cursor",
+          "path": "src/Illuminate/Pagination/Cursor.php",
+          "line": 73,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function pointsToNextItems()"
+        },
+        "pointsToPreviousItems": {
+          "origin": "Illuminate\\Pagination\\Cursor",
+          "path": "src/Illuminate/Pagination/Cursor.php",
+          "line": 83,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function pointsToPreviousItems()"
+        },
+        "toArray": {
+          "origin": "Illuminate\\Pagination\\Cursor",
+          "path": "src/Illuminate/Pagination/Cursor.php",
+          "line": 93,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function toArray()"
+        },
+        "encode": {
+          "origin": "Illuminate\\Pagination\\Cursor",
+          "path": "src/Illuminate/Pagination/Cursor.php",
+          "line": 105,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function encode()"
+        },
+        "fromEncoded": {
+          "origin": "Illuminate\\Pagination\\Cursor",
+          "path": "src/Illuminate/Pagination/Cursor.php",
+          "line": 116,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "encodedString",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static|null",
+          "signature": "function fromEncoded($encodedString)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Pagination\\CursorPaginator": {
+      "kind": "class",
+      "path": "src/Illuminate/Pagination/CursorPaginator.php",
+      "line": 26,
+      "parents": [
+        "Illuminate\\Pagination\\AbstractCursorPaginator"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Arrayable",
+        "ArrayAccess",
+        "Countable",
+        "IteratorAggregate",
+        "Illuminate\\Contracts\\Support\\Jsonable",
+        "JsonSerializable",
+        "Illuminate\\Contracts\\Pagination\\CursorPaginator"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Pagination/CursorPaginator.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Illuminate\\Support\\Collection<TKey, TValue>|Illuminate\\Contracts\\Support\\Arrayable<TKey, TValue>|iterable<TKey, TValue>|null"
+            },
+            {
+              "name": "perPage",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "cursor",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Pagination\\Cursor|null"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($items, $perPage, $cursor = null, array $options = [])"
+        },
+        "setItems": {
+          "origin": "Illuminate\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Pagination/CursorPaginator.php",
+          "line": 64,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Illuminate\\Support\\Collection<TKey, TValue>|Illuminate\\Contracts\\Support\\Arrayable<TKey, TValue>|iterable<TKey, TValue>|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setItems($items)"
+        },
+        "links": {
+          "origin": "Illuminate\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Pagination/CursorPaginator.php",
+          "line": 86,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "view",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Support\\Htmlable",
+          "signature": "function links($view = null, $data = [])"
+        },
+        "render": {
+          "origin": "Illuminate\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Pagination/CursorPaginator.php",
+          "line": 98,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "view",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Support\\Htmlable",
+          "signature": "function render($view = null, $data = [])"
+        },
+        "hasMorePages": {
+          "origin": "Illuminate\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Pagination/CursorPaginator.php",
+          "line": 110,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasMorePages()"
+        },
+        "hasPages": {
+          "origin": "Illuminate\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Pagination/CursorPaginator.php",
+          "line": 122,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasPages()"
+        },
+        "onFirstPage": {
+          "origin": "Illuminate\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Pagination/CursorPaginator.php",
+          "line": 132,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function onFirstPage()"
+        },
+        "onLastPage": {
+          "origin": "Illuminate\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Pagination/CursorPaginator.php",
+          "line": 142,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function onLastPage()"
+        },
+        "toArray": {
+          "origin": "Illuminate\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Pagination/CursorPaginator.php",
+          "line": 152,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function toArray()"
+        },
+        "jsonSerialize": {
+          "origin": "Illuminate\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Pagination/CursorPaginator.php",
+          "line": 170,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array",
+          "signature": "function jsonSerialize(): array"
+        },
+        "toJson": {
+          "origin": "Illuminate\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Pagination/CursorPaginator.php",
+          "line": 181,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toJson($options = 0)"
+        },
+        "toPrettyJson": {
+          "origin": "Illuminate\\Pagination\\CursorPaginator",
+          "path": "src/Illuminate/Pagination/CursorPaginator.php",
+          "line": 192,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toPrettyJson(int $options = 0)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Pagination\\LengthAwarePaginator": {
+      "kind": "class",
+      "path": "src/Illuminate/Pagination/LengthAwarePaginator.php",
+      "line": 26,
+      "parents": [
+        "Illuminate\\Pagination\\AbstractPaginator"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Arrayable",
+        "ArrayAccess",
+        "Countable",
+        "IteratorAggregate",
+        "Illuminate\\Contracts\\Support\\Jsonable",
+        "JsonSerializable",
+        "Illuminate\\Contracts\\Pagination\\LengthAwarePaginator"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Pagination/LengthAwarePaginator.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Illuminate\\Support\\Collection<TKey, TValue>|Illuminate\\Contracts\\Support\\Arrayable<TKey, TValue>|iterable<TKey, TValue>|null"
+            },
+            {
+              "name": "total",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "perPage",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "currentPage",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($items, $total, $perPage, $currentPage = null, array $options = [])"
+        },
+        "setCurrentPage": {
+          "origin": "Illuminate\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Pagination/LengthAwarePaginator.php",
+          "line": 74,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "currentPage",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "pageName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function setCurrentPage($currentPage, $pageName)"
+        },
+        "links": {
+          "origin": "Illuminate\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Pagination/LengthAwarePaginator.php",
+          "line": 88,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "view",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Support\\Htmlable",
+          "signature": "function links($view = null, $data = [])"
+        },
+        "render": {
+          "origin": "Illuminate\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Pagination/LengthAwarePaginator.php",
+          "line": 100,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "view",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Support\\Htmlable",
+          "signature": "function render($view = null, $data = [])"
+        },
+        "linkCollection": {
+          "origin": "Illuminate\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Pagination/LengthAwarePaginator.php",
+          "line": 113,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function linkCollection()"
+        },
+        "elements": {
+          "origin": "Illuminate\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Pagination/LengthAwarePaginator.php",
+          "line": 146,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function elements()"
+        },
+        "total": {
+          "origin": "Illuminate\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Pagination/LengthAwarePaginator.php",
+          "line": 164,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function total()"
+        },
+        "hasMorePages": {
+          "origin": "Illuminate\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Pagination/LengthAwarePaginator.php",
+          "line": 174,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasMorePages()"
+        },
+        "nextPageUrl": {
+          "origin": "Illuminate\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Pagination/LengthAwarePaginator.php",
+          "line": 184,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function nextPageUrl()"
+        },
+        "lastPage": {
+          "origin": "Illuminate\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Pagination/LengthAwarePaginator.php",
+          "line": 196,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function lastPage()"
+        },
+        "toArray": {
+          "origin": "Illuminate\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Pagination/LengthAwarePaginator.php",
+          "line": 206,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function toArray()"
+        },
+        "jsonSerialize": {
+          "origin": "Illuminate\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Pagination/LengthAwarePaginator.php",
+          "line": 230,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array",
+          "signature": "function jsonSerialize(): array"
+        },
+        "toJson": {
+          "origin": "Illuminate\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Pagination/LengthAwarePaginator.php",
+          "line": 241,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toJson($options = 0)"
+        },
+        "toPrettyJson": {
+          "origin": "Illuminate\\Pagination\\LengthAwarePaginator",
+          "path": "src/Illuminate/Pagination/LengthAwarePaginator.php",
+          "line": 252,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toPrettyJson(int $options = 0)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Pagination\\Paginator": {
+      "kind": "class",
+      "path": "src/Illuminate/Pagination/Paginator.php",
+      "line": 26,
+      "parents": [
+        "Illuminate\\Pagination\\AbstractPaginator"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Arrayable",
+        "ArrayAccess",
+        "Countable",
+        "IteratorAggregate",
+        "Illuminate\\Contracts\\Support\\Jsonable",
+        "JsonSerializable",
+        "Illuminate\\Contracts\\Pagination\\Paginator"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Pagination\\Paginator",
+          "path": "src/Illuminate/Pagination/Paginator.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Illuminate\\Support\\Collection<TKey, TValue>|Illuminate\\Contracts\\Support\\Arrayable<TKey, TValue>|iterable<TKey, TValue>"
+            },
+            {
+              "name": "perPage",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "currentPage",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($items, $perPage, $currentPage = null, array $options = [])"
+        },
+        "setCurrentPage": {
+          "origin": "Illuminate\\Pagination\\Paginator",
+          "path": "src/Illuminate/Pagination/Paginator.php",
+          "line": 64,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "currentPage",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function setCurrentPage($currentPage)"
+        },
+        "setItems": {
+          "origin": "Illuminate\\Pagination\\Paginator",
+          "path": "src/Illuminate/Pagination/Paginator.php",
+          "line": 77,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Illuminate\\Support\\Collection<TKey, TValue>|Illuminate\\Contracts\\Support\\Arrayable<TKey, TValue>|iterable<TKey, TValue>|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setItems($items)"
+        },
+        "nextPageUrl": {
+          "origin": "Illuminate\\Pagination\\Paginator",
+          "path": "src/Illuminate/Pagination/Paginator.php",
+          "line": 91,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function nextPageUrl()"
+        },
+        "links": {
+          "origin": "Illuminate\\Pagination\\Paginator",
+          "path": "src/Illuminate/Pagination/Paginator.php",
+          "line": 105,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "view",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Support\\Htmlable",
+          "signature": "function links($view = null, $data = [])"
+        },
+        "render": {
+          "origin": "Illuminate\\Pagination\\Paginator",
+          "path": "src/Illuminate/Pagination/Paginator.php",
+          "line": 117,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "view",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Support\\Htmlable",
+          "signature": "function render($view = null, $data = [])"
+        },
+        "hasMorePagesWhen": {
+          "origin": "Illuminate\\Pagination\\Paginator",
+          "path": "src/Illuminate/Pagination/Paginator.php",
+          "line": 130,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "hasMore",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function hasMorePagesWhen($hasMore = true)"
+        },
+        "hasMorePages": {
+          "origin": "Illuminate\\Pagination\\Paginator",
+          "path": "src/Illuminate/Pagination/Paginator.php",
+          "line": 142,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasMorePages()"
+        },
+        "toArray": {
+          "origin": "Illuminate\\Pagination\\Paginator",
+          "path": "src/Illuminate/Pagination/Paginator.php",
+          "line": 152,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function toArray()"
+        },
+        "jsonSerialize": {
+          "origin": "Illuminate\\Pagination\\Paginator",
+          "path": "src/Illuminate/Pagination/Paginator.php",
+          "line": 173,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array",
+          "signature": "function jsonSerialize(): array"
+        },
+        "toJson": {
+          "origin": "Illuminate\\Pagination\\Paginator",
+          "path": "src/Illuminate/Pagination/Paginator.php",
+          "line": 184,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toJson($options = 0)"
+        },
+        "toPrettyJson": {
+          "origin": "Illuminate\\Pagination\\Paginator",
+          "path": "src/Illuminate/Pagination/Paginator.php",
+          "line": 195,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toPrettyJson(int $options = 0)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
     "Illuminate\\Process\\Factory": {
       "kind": "class",
       "path": "src/Illuminate/Process/Factory.php",
@@ -107409,6 +111315,99 @@
           "return_type": "",
           "doc_return": "($callback is null ? \\Illuminate\\Support\\HigherOrderTapProxy<$this> : $this)",
           "signature": "function tap($callback = null)"
+        }
+      }
+    },
+    "Illuminate\\Support\\Traits\\TransformsToResourceCollection": {
+      "kind": "trait",
+      "path": "src/Illuminate/Collections/Traits/TransformsToResourceCollection.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "toResourceCollection": {
+          "origin": "Illuminate\\Support\\Traits\\TransformsToResourceCollection",
+          "path": "src/Illuminate/Collections/Traits/TransformsToResourceCollection.php",
+          "line": 22,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "resourceClass",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Http\\Resources\\Json\\JsonResource>|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Illuminate\\Http\\Resources\\Json\\ResourceCollection",
+          "doc_return": "\\Illuminate\\Http\\Resources\\Json\\ResourceCollection",
+          "signature": "function toResourceCollection(?string $resourceClass = null): ResourceCollection"
+        },
+        "guessResourceCollection": {
+          "origin": "Illuminate\\Support\\Traits\\TransformsToResourceCollection",
+          "path": "src/Illuminate/Collections/Traits/TransformsToResourceCollection.php",
+          "line": 38,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Illuminate\\Http\\Resources\\Json\\ResourceCollection",
+          "doc_return": "\\Illuminate\\Http\\Resources\\Json\\ResourceCollection",
+          "signature": "function guessResourceCollection(): ResourceCollection"
+        },
+        "resolveResourceFromAttribute": {
+          "origin": "Illuminate\\Support\\Traits\\TransformsToResourceCollection",
+          "path": "src/Illuminate/Collections/Traits/TransformsToResourceCollection.php",
+          "line": 94,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "class",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Http\\Resources\\Json\\JsonResource>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": "class-string<*>|null",
+          "signature": "function resolveResourceFromAttribute(string $class): ?string"
+        },
+        "resolveResourceCollectionFromAttribute": {
+          "origin": "Illuminate\\Support\\Traits\\TransformsToResourceCollection",
+          "path": "src/Illuminate/Collections/Traits/TransformsToResourceCollection.php",
+          "line": 113,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "class",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "class-string<\\Illuminate\\Http\\Resources\\Json\\ResourceCollection>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": "class-string<*>|null",
+          "signature": "function resolveResourceCollectionFromAttribute(string $class): ?string"
         }
       }
     },

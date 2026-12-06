@@ -27,6 +27,14 @@ final class PostsQuery
     return $this->model;
   }
 
+  protected function getDefaultPerPage(): int {
+    return $this->model->getPerPage();
+  }
+
+  protected function getModelAttributes(Posts $model): Lara\RawRow {
+    return $model->getAttributes();
+  }
+
   protected function column<T>(
     \HH\EnumClass\Label<PostsFields, Lara\Column<T>> $key,
   ): Lara\Column<T> {

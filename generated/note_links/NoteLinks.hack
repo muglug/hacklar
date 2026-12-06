@@ -5,7 +5,7 @@ use namespace Lara;
 
 <<__ConsistentConstruct, \Hakana\Immutable>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, NoteLinksInsert, nothing> {
+class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, NoteLinksInsert, nothing, NoteLinks> {
   public function __construct(
     Lara\Executor $db,
     ?NoteLinksInsert $attributes = null,
@@ -50,8 +50,53 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getTable(): string { return 'note_links'; }
 
+  protected static dict<string, dict<
+    string,
+    \Illuminate\Database\Eloquent\GlobalScope<NoteLinksFields, NoteLinks>,
+  >> $globalScopes = dict[];
+
+  <<__Override>>
+  public static function getAllGlobalScopes(): dict<string, dict<
+    string,
+    \Illuminate\Database\Eloquent\GlobalScope<NoteLinksFields, NoteLinks>,
+  >> {
+    return static::$globalScopes;
+  }
+
+  <<__Override>>
+  public static function setAllGlobalScopes(
+    dict<string, dict<
+      string,
+      \Illuminate\Database\Eloquent\GlobalScope<NoteLinksFields, NoteLinks>,
+    >> $scopes,
+  ): void {
+    static::$globalScopes = $scopes;
+  }
+
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQuery(): NoteLinksQuery { return new NoteLinksQuery($this->connection, $this); }
+  public function newQuery(): NoteLinksQuery {
+    return $this->registerGlobalScopes($this->newQueryWithoutScopes());
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newModelQuery(): NoteLinksQuery {
+    return new NoteLinksQuery($this->connection, $this);
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryWithoutScopes(): NoteLinksQuery {
+    return $this->newModelQuery();
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<NoteLinksFields, NoteLinks> $scope): NoteLinksQuery {
+    return $this->newQuery()->withoutGlobalScope($scope);
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryWithoutRelationships(): NoteLinksQuery {
+    return $this->registerGlobalScopes($this->newModelQuery());
+  }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function toRow(): NoteLinksRow {
@@ -112,6 +157,14 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
     );
   }
 
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryForRestoration(int $note_id, string $linked_type, int $linked_id): NoteLinksQuery {
+    return $this->newQueryWithoutScopes()
+      ->where(#note_id, $note_id)
+      ->where(#linked_type, $linked_type)
+      ->where(#linked_id, $linked_id);
+  }
+
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
   <<__NeedsConcrete>>
   public static async function create(
@@ -163,7 +216,7 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
       'note_links',
       vec[$attributes],
     );
-    $select = $this->newQuery()
+    $select = $this->newModelQuery()
       ->whereRaw($this->setKeysForSaveQuery())
       ->limit(1)
       ->toSql();
@@ -174,7 +227,7 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
 
   public async function fresh(): Awaitable<?this> {
     if (!$this->exists) return null;
-    $select = $this->newQuery()
+    $select = $this->newModelQuery()
       ->whereRaw($this->setKeysForSaveQuery())
       ->limit(1)
       ->toSql();
@@ -222,8 +275,10 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
         );
         return tuple($value[0] as int, $value[1] as string, $value[2] as int);
       },
-      ($db, $key) ==>
-        static::query($db)->useWritePdo()->find($key[0], $key[1], $key[2]),
+      ($db, $key) ==> (new static($db))
+        ->newQueryForRestoration($key[0], $key[1], $key[2])
+        ->useWritePdo()
+        ->first(),
     );
   }
 

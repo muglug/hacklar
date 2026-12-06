@@ -4,9 +4,10 @@ use namespace HH\Lib\{C, Str, Vec};
 
 // Framework mutators preserve object identity; application snapshots use clone.
 <<__ConsistentConstruct, \Hakana\Immutable>>
-abstract class Model<TFields, TInsert, TUpdate> {
+abstract class Model<TFields, TInsert, TUpdate, TModel> {
   use \Illuminate\Database\Eloquent\Concerns\GuardsAttributes;
   use \Illuminate\Database\Eloquent\Concerns\HasAttributes<TFields>;
+  use \Illuminate\Database\Eloquent\Concerns\HasGlobalScopes<TFields, TModel>;
   use \Illuminate\Database\Eloquent\Concerns\HasTimestamps;
 
   protected static bool $modelsShouldPreventSilentlyDiscardingAttributes =
@@ -18,6 +19,7 @@ abstract class Model<TFields, TInsert, TUpdate> {
   ): void) $discardedAttributeViolationCallback = null;
 
   public bool $wasRecentlyCreated = false;
+  protected int $perPage = 15;
 
   public function __construct(protected \Lara\Executor $connection) {
     $this->initializeHasTimestamps();
@@ -115,6 +117,24 @@ abstract class Model<TFields, TInsert, TUpdate> {
   public async function fresh(): Awaitable<?this> {
     if (!$this->exists) return null;
     throw new \LogicException('Model does not have a primary key');
+  }
+
+  public function registerGlobalScopes<TBuilder as Builder<TFields, TModel>>(
+    TBuilder $builder,
+  ): TBuilder {
+    foreach ($this->getGlobalScopes() as $identifier => $scope)
+      $builder->withGlobalScope($identifier, $scope);
+    return $builder;
+  }
+
+  public function getPerPage(): int {
+    return $this->perPage;
+  }
+
+  public function setPerPage(int $perPage)[write_props]: this {
+    /* HAKANA_IGNORE[ImmutablePropertyWrite] Laravel configures the query model in place. */
+    $this->perPage = $perPage;
+    return $this;
   }
 
   public function getConnection(): \Lara\Executor {

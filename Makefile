@@ -64,6 +64,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel_parity.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/hashing.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_instances.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_scopes.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_guarding.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_timestamps.hack
 	DB_CONNECTION=sqlite APP_KEY=0123456789abcdef0123456789abcdef APP_PREVIOUS_KEYS=fedcba9876543210fedcba9876543210 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/encrypted_models.hack
@@ -123,6 +124,7 @@ test-http: hhbc
 
 test-mysql: hhbc
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_instances.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_scopes.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_timestamps.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/cache.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/rate_buckets.hack

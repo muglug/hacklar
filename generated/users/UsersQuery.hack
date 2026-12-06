@@ -26,6 +26,14 @@ final class UsersQuery
     return $this->model;
   }
 
+  protected function getDefaultPerPage(): int {
+    return $this->model->getPerPage();
+  }
+
+  protected function getModelAttributes(Users $model): Lara\RawRow {
+    return $model->getAttributes();
+  }
+
   protected function column<T>(
     \HH\EnumClass\Label<UsersFields, Lara\Column<T>> $key,
   ): Lara\Column<T> {

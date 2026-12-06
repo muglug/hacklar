@@ -5,7 +5,7 @@ use namespace Lara;
 
 <<__ConsistentConstruct, \Hakana\Immutable>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, SecretsInsert, SecretsUpdate> {
+class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, SecretsInsert, SecretsUpdate, Secrets> {
   public function __construct(
     Lara\Executor $db,
     ?SecretsInsert $attributes = null,
@@ -63,8 +63,53 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
       : $this->getAttribute(#secret_key);
   }
 
+  protected static dict<string, dict<
+    string,
+    \Illuminate\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
+  >> $globalScopes = dict[];
+
+  <<__Override>>
+  public static function getAllGlobalScopes(): dict<string, dict<
+    string,
+    \Illuminate\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
+  >> {
+    return static::$globalScopes;
+  }
+
+  <<__Override>>
+  public static function setAllGlobalScopes(
+    dict<string, dict<
+      string,
+      \Illuminate\Database\Eloquent\GlobalScope<SecretsFields, Secrets>,
+    >> $scopes,
+  ): void {
+    static::$globalScopes = $scopes;
+  }
+
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQuery(): SecretsQuery { return new SecretsQuery($this->connection, $this); }
+  public function newQuery(): SecretsQuery {
+    return $this->registerGlobalScopes($this->newQueryWithoutScopes());
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newModelQuery(): SecretsQuery {
+    return new SecretsQuery($this->connection, $this);
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryWithoutScopes(): SecretsQuery {
+    return $this->newModelQuery();
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<SecretsFields, Secrets> $scope): SecretsQuery {
+    return $this->newQuery()->withoutGlobalScope($scope);
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryWithoutRelationships(): SecretsQuery {
+    return $this->registerGlobalScopes($this->newModelQuery());
+  }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function toRow(): SecretsRow {
@@ -139,6 +184,14 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     );
   }
 
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<string> $ids): SecretsQuery {
+    $query = $this->newQueryWithoutScopes();
+    return $ids is vec<_>
+      ? $query->whereIn(#secret_key, $ids)
+      : $query->where(#secret_key, $ids);
+  }
+
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
   <<__NeedsConcrete>>
   public static async function create(
@@ -178,7 +231,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
       $attributes = $this->getAttributes();
     }
     await Lara\Writes::insert($this->connection, 'secrets', vec[$attributes]);
-    $select = $this->newQuery()
+    $select = $this->newModelQuery()
       ->whereRaw($this->setKeysForSaveQuery())
       ->limit(1)
       ->toSql();
@@ -198,12 +251,14 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
   }
 
   protected async function performDeleteOnModel(): Awaitable<void> {
-    await $this->newQuery()->whereRaw($this->setKeysForSaveQuery())->delete();
+    await $this->newModelQuery()
+      ->whereRaw($this->setKeysForSaveQuery())
+      ->delete();
   }
 
   public async function fresh(): Awaitable<?this> {
     if (!$this->exists) return null;
-    $select = $this->newQuery()
+    $select = $this->newModelQuery()
       ->whereRaw($this->setKeysForSaveQuery())
       ->limit(1)
       ->toSql();
@@ -236,7 +291,8 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
       'secrets',
       (Secrets $model) ==> $model->getAttribute(#secret_key),
       $value ==> $value as string,
-      ($db, $key) ==> static::query($db)->useWritePdo()->find($key),
+      ($db, $key) ==>
+        (new static($db))->newQueryForRestoration($key)->useWritePdo()->first(),
     );
   }
 

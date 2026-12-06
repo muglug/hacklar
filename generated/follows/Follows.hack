@@ -5,7 +5,7 @@ use namespace Lara;
 
 <<__ConsistentConstruct, \Hakana\Immutable>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, FollowsInsert, nothing> {
+class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, FollowsInsert, nothing, Follows> {
   public function __construct(
     Lara\Executor $db,
     ?FollowsInsert $attributes = null,
@@ -46,8 +46,53 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function getTable(): string { return 'follows'; }
 
+  protected static dict<string, dict<
+    string,
+    \Illuminate\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
+  >> $globalScopes = dict[];
+
+  <<__Override>>
+  public static function getAllGlobalScopes(): dict<string, dict<
+    string,
+    \Illuminate\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
+  >> {
+    return static::$globalScopes;
+  }
+
+  <<__Override>>
+  public static function setAllGlobalScopes(
+    dict<string, dict<
+      string,
+      \Illuminate\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
+    >> $scopes,
+  ): void {
+    static::$globalScopes = $scopes;
+  }
+
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQuery(): FollowsQuery { return new FollowsQuery($this->connection, $this); }
+  public function newQuery(): FollowsQuery {
+    return $this->registerGlobalScopes($this->newQueryWithoutScopes());
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newModelQuery(): FollowsQuery {
+    return new FollowsQuery($this->connection, $this);
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryWithoutScopes(): FollowsQuery {
+    return $this->newModelQuery();
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<FollowsFields, Follows> $scope): FollowsQuery {
+    return $this->newQuery()->withoutGlobalScope($scope);
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryWithoutRelationships(): FollowsQuery {
+    return $this->registerGlobalScopes($this->newModelQuery());
+  }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function toRow(): FollowsRow {
@@ -99,6 +144,13 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
     );
   }
 
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryForRestoration(int $follower_id, int $followed_id): FollowsQuery {
+    return $this->newQueryWithoutScopes()
+      ->where(#follower_id, $follower_id)
+      ->where(#followed_id, $followed_id);
+  }
+
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
   <<__NeedsConcrete>>
   public static async function create(
@@ -140,7 +192,7 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
   protected async function performInsert(): Awaitable<void> {
     $attributes = $this->getAttributes();
     await Lara\Writes::insert($this->connection, 'follows', vec[$attributes]);
-    $select = $this->newQuery()
+    $select = $this->newModelQuery()
       ->whereRaw($this->setKeysForSaveQuery())
       ->limit(1)
       ->toSql();
@@ -151,7 +203,7 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
 
   public async function fresh(): Awaitable<?this> {
     if (!$this->exists) return null;
-    $select = $this->newQuery()
+    $select = $this->newModelQuery()
       ->whereRaw($this->setKeysForSaveQuery())
       ->limit(1)
       ->toSql();
@@ -195,7 +247,10 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
         );
         return tuple($value[0] as int, $value[1] as int);
       },
-      ($db, $key) ==> static::query($db)->useWritePdo()->find($key[0], $key[1]),
+      ($db, $key) ==> (new static($db))
+        ->newQueryForRestoration($key[0], $key[1])
+        ->useWritePdo()
+        ->first(),
     );
   }
 

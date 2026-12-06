@@ -5,7 +5,7 @@ use namespace Lara;
 
 <<__ConsistentConstruct, \Hakana\Immutable>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert, PostsUpdate> {
+class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert, PostsUpdate, Posts> {
   public function __construct(
     Lara\Executor $db,
     ?PostsInsert $attributes = null,
@@ -65,8 +65,53 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
       ($attributes['id'] ?? null) is null ? null : $this->getAttribute(#id);
   }
 
+  protected static dict<
+    string,
+    dict<string, \Illuminate\Database\Eloquent\GlobalScope<PostsFields, Posts>>,
+  > $globalScopes = dict[];
+
+  <<__Override>>
+  public static function getAllGlobalScopes(): dict<
+    string,
+    dict<string, \Illuminate\Database\Eloquent\GlobalScope<PostsFields, Posts>>,
+  > {
+    return static::$globalScopes;
+  }
+
+  <<__Override>>
+  public static function setAllGlobalScopes(
+    dict<string, dict<
+      string,
+      \Illuminate\Database\Eloquent\GlobalScope<PostsFields, Posts>,
+    >> $scopes,
+  ): void {
+    static::$globalScopes = $scopes;
+  }
+
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQuery(): PostsQuery { return new PostsQuery($this->connection, $this); }
+  public function newQuery(): PostsQuery {
+    return $this->registerGlobalScopes($this->newQueryWithoutScopes());
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newModelQuery(): PostsQuery {
+    return new PostsQuery($this->connection, $this);
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryWithoutScopes(): PostsQuery {
+    return $this->newModelQuery();
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<PostsFields, Posts> $scope): PostsQuery {
+    return $this->newQuery()->withoutGlobalScope($scope);
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryWithoutRelationships(): PostsQuery {
+    return $this->registerGlobalScopes($this->newModelQuery());
+  }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function toRow(): PostsRow {
@@ -150,6 +195,13 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     );
   }
 
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<int> $ids): PostsQuery {
+    $query = $this->newQueryWithoutScopes();
+    return
+      $ids is vec<_> ? $query->whereIn(#id, $ids) : $query->where(#id, $ids);
+  }
+
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
   <<__NeedsConcrete>>
   public static async function create(
@@ -182,7 +234,7 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
   protected async function performInsert(): Awaitable<void> {
     $attributes = $this->getAttributes();
     await Lara\Writes::insert($this->connection, 'posts', vec[$attributes]);
-    $select = $this->newQuery()
+    $select = $this->newModelQuery()
       ->whereRaw($this->setKeysForSaveQuery())
       ->limit(1)
       ->toSql();
@@ -202,12 +254,14 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
   }
 
   protected async function performDeleteOnModel(): Awaitable<void> {
-    await $this->newQuery()->whereRaw($this->setKeysForSaveQuery())->delete();
+    await $this->newModelQuery()
+      ->whereRaw($this->setKeysForSaveQuery())
+      ->delete();
   }
 
   public async function fresh(): Awaitable<?this> {
     if (!$this->exists) return null;
-    $select = $this->newQuery()
+    $select = $this->newModelQuery()
       ->whereRaw($this->setKeysForSaveQuery())
       ->limit(1)
       ->toSql();
@@ -240,7 +294,8 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
       'posts',
       (Posts $model) ==> $model->getAttribute(#id),
       $value ==> $value as int,
-      ($db, $key) ==> static::query($db)->useWritePdo()->find($key),
+      ($db, $key) ==>
+        (new static($db))->newQueryForRestoration($key)->useWritePdo()->first(),
     );
   }
 

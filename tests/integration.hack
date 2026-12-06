@@ -4,6 +4,7 @@ use namespace HH\Lib\{Str, Vec};
 
 use namespace App\Models;
 use namespace Lara;
+use type Illuminate\Pagination\{Cursor, CursorPaginator, Paginator};
 
 function check(bool $ok, string $message): void {
   if (!$ok) throw new \RuntimeException($message);
@@ -444,25 +445,70 @@ async function integration(
     await Models\Posts::query($db)->where(#id, 21)->delete() === 1,
     'Delete post',
   );
-  $page = await (clone $users)->orderBy(#id)->paginate(2, 2);
+  $page = await (clone $users)->orderBy(#id)->paginate(2, 'page', 2);
+  $items = $page->items();
   check(
-    $page['total'] === 3 &&
-      $page['last_page'] === 2 &&
-      $page['data'][0]->getAttribute(#id) === 3 &&
-      \spl_object_hash($page['data'][0]->getConnection()) ===
-        \spl_object_hash($db) &&
-      $page['data'][0]->exists &&
-      $page['data'][0]->isClean(),
-    'Pagination returns clean attached models',
+    $page->total() === 3 &&
+      $page->lastPage() === 2 &&
+      $page->currentPage() === 2 &&
+      $page->perPage() === 2 &&
+      $page->firstItem() === 3 &&
+      $page->lastItem() === 3 &&
+      $page->hasPages() &&
+      $page->onLastPage() &&
+      $page->previousPageUrl() === '/?page=1' &&
+      $page->nextPageUrl() is null &&
+      $items[0]->getAttribute(#id) === 3 &&
+      \spl_object_hash($items[0]->getConnection()) === \spl_object_hash($db) &&
+      $items[0]->exists &&
+      $items[0]->isClean(),
+    'Length-aware pagination exposes metadata and clean attached models',
+  );
+  $defaultLength = await Models\Users::query($db)->orderBy(#id)->paginate();
+  $iterated = vec[];
+  foreach ($defaultLength as $model)
+    $iterated[] = $model->getAttribute(#id);
+  check(
+    $defaultLength->perPage() === 15 &&
+      $defaultLength->currentPage() === 1 &&
+      $defaultLength->path() === '/' &&
+      $defaultLength->getPageName() === 'page' &&
+      $defaultLength->isNotEmpty() &&
+      $defaultLength->count() === 3 &&
+      $iterated === vec[1, 2, 3],
+    'Length-aware pagination has the standard defaults',
+  );
+  $givenTotal =
+    await Models\Users::query($db)->orderBy(#id)->paginate(2, 'page', 1, 9);
+  check(
+    $givenTotal->total() === 9 &&
+      $givenTotal->count() === 2 &&
+      $givenTotal->lastPage() === 5 &&
+      Paginator::resolveCurrentPage('other', 3) === 3 &&
+      Paginator::resolveCurrentPath('/default') === '/default',
+    'An explicit count and resolver fallbacks are preserved',
   );
   $none = Models\Users::query($db)->where(#id, 99);
-  $empty = await $none->paginate(2, 2);
+  $empty = await $none->paginate(2, 'page', 2);
   check(
-    $empty['total'] === 0 &&
-      $empty['last_page'] === 1 &&
-      $empty['data'] === vec[] &&
+    $empty->total() === 0 &&
+      $empty->lastPage() === 1 &&
+      $empty->isEmpty() &&
+      $empty->firstItem() is null &&
       $none->toSql()->bindings() === vec[99],
     'Empty length-aware pagination stops after the count',
+  );
+  $legacyPage = await Lara\EloquentRows::paginate(
+    Models\Users::query($db)->orderBy(#id),
+    $user ==> $user->toRow(),
+    2,
+    2,
+  );
+  check(
+    $legacyPage['data'] === vec[$items[0]->toRow()] &&
+      $legacyPage['page'] === 2 &&
+      $legacyPage['last_page'] === 2,
+    'The extension still exposes explicit row pages',
   );
   $nav = new Lara\Pagination(
     new \Illuminate\Http\Request(
@@ -476,36 +522,134 @@ async function integration(
     'p',
     true,
   );
-  $simple =
-    await (clone $users)->orderBy(#id)->simplePaginate($nav->number(), 2);
+  Paginator::currentPageResolver(
+    (string $name) ==> $name === 'p' ? $nav->number() : 1,
+  );
+  Paginator::currentPathResolver(() ==> '/users/');
+  try {
+    $simple = await (clone $users)->orderBy(#id)->simplePaginate(2, 'p');
+  } finally {
+    Paginator::currentPageResolver(null);
+    Paginator::currentPathResolver(null);
+  }
+  $simplePrevious =
+    $simple->appends(dict['sort' => 'id', 'p' => 10])->previousPageUrl();
+  $simpleItems = $simple->items();
   check(
-    !$simple['has_more'] &&
-      $simple['data'][0]->getAttribute(#id) === 3 &&
-      $simple['data'][0]->exists &&
-      $nav->url(1) === '/users?sort=id&p=1',
-    'Simple page and query links',
+    !$simple->hasMorePages() &&
+      $simple->count() === 1 &&
+      $simple->currentPage() === 2 &&
+      $simple->getPageName() === 'p' &&
+      $simpleItems[0]->getAttribute(#id) === 3 &&
+      $simpleItems[0]->exists &&
+      $simplePrevious === $nav->url(1) &&
+      $simple->nextPageUrl() is null,
+    'Simple pagination resolves the named page and builds links with appends',
+  );
+  $legacySimple = await Lara\EloquentRows::simplePaginate(
+    Models\Users::query($db)->orderBy(#id),
+    $user ==> $user->toRow(),
+    2,
+    2,
+  );
+  check(
+    !$legacySimple['has_more'] &&
+      $legacySimple['data'] === vec[$simpleItems[0]->toRow()],
+    'The extension projects simple pages with a continuation flag',
+  );
+  $prototype = new Models\Users($db);
+  $simpleFirst =
+    await $prototype->setPerPage(1)->newQuery()->orderBy(#id)->simplePaginate();
+  check(
+    $simpleFirst->perPage() === 1 &&
+      $simpleFirst->count() === 1 &&
+      $simpleFirst->hasMorePages() &&
+      $simpleFirst->nextPageUrl() === '/?page=2',
+    'Simple pagination takes one extra row to determine whether a next page exists',
+  );
+  $noMore = $simpleFirst->withPath('/users?sort=id')->hasMorePagesWhen(false);
+  check(
+    $noMore->nextPageUrl() is null &&
+      $noMore->url(0) === '/users?sort=id&page=1',
+    'Simple pagination supports overriding the continuation flag and base path',
   );
   $default = await Models\Users::query($db)->cursorPaginate(2);
+  $next = $default->nextCursor();
   check(
-    Vec\map($default['data'], $user ==> $user->getAttribute(#id)) ===
+    Vec\map($default->items(), $user ==> $user->getAttribute(#id)) ===
       vec[1, 2] &&
-      $default['next_cursor'] is nonnull,
+      $default->onFirstPage() &&
+      $default->hasPages() &&
+      $default->isNotEmpty() &&
+      $default->previousPageUrl() is null &&
+      $default->cursor() is null &&
+      $next is nonnull &&
+      $next->pointsToNextItems(),
     'Cursor pagination defaults to primary-key ordering',
   );
-  $ordered = (clone $users)->orderBy(#name)->orderBy(#id, Lara\Direction::DESC);
-  $first = await (clone $ordered)->cursorPaginate(2);
-  $second = await (clone $ordered)->cursorPaginate(2, $first['next_cursor']);
-  $again =
-    await (clone $ordered)->cursorPaginate(2, $second['previous_cursor']);
+  $legacyOrder = dict['id' => Lara\Direction::ASC];
+  $legacyToken = Lara\Pagination::token(dict['id' => 2], $legacyOrder, false);
+  $legacyCursor = await Lara\EloquentRows::cursorPaginate(
+    Models\Users::query($db),
+    $user ==> $user->toRow(),
+    2,
+    $legacyToken,
+  );
   check(
-    $first['previous_cursor'] is null &&
-      $second['next_cursor'] is null &&
-      \HH\Lib\C\count($second['data']) === 1 &&
-      $first['next_cursor'] === $again['next_cursor'] &&
-      $again['previous_cursor'] is null &&
-      Vec\map($first['data'], $user ==> $user->toRow()) ===
-        Vec\map($again['data'], $user ==> $user->toRow()),
-    'Bidirectional compound cursor',
+    Lara\Pagination::decode($legacyToken, $legacyOrder) ===
+      tuple(false, vec[2]) &&
+      $legacyCursor['data'][0]['id'] === 3 &&
+      $legacyCursor['previous_cursor'] is nonnull &&
+      $legacyCursor['next_cursor'] is null,
+    'Previously issued tokens remain valid for explicit row cursor pages',
+  );
+  $ordered = (clone $users)->orderBy(#name)->orderBy(#id, Lara\Direction::DESC);
+  $first = await (clone $ordered)->cursorPaginate(2, 'position');
+  $forward = $first->nextCursor();
+  invariant($forward is nonnull, 'Expected a forward cursor');
+  check(
+    CursorPaginator::resolveCurrentCursor('position', $forward)?->encode() ===
+      $forward->encode(),
+    'An explicit cursor resolver fallback is preserved',
+  );
+  $nextLink = $first->withPath('/users')
+    ->appends(dict['sort' => 'name', 'position' => 'discard'])
+    ->nextPageUrl();
+  check(
+    $first->path() === '/users' &&
+      $first->getCursorName() === 'position' &&
+      $first->perPage() === 2 &&
+      $first->count() === 2 &&
+      $nextLink === '/users?sort=name&position='.$forward->encode(),
+    'Cursor links retain the query and custom cursor name',
+  );
+  CursorPaginator::currentCursorResolver(
+    (string $name) ==> $name === 'position' ? $forward : null,
+  );
+  try {
+    $second = await (clone $ordered)->cursorPaginate(2, 'position');
+  } finally {
+    CursorPaginator::currentCursorResolver(null);
+  }
+  $backward = $second->previousCursor();
+  invariant($backward is nonnull, 'Expected a backward cursor');
+  $again =
+    await (clone $ordered)->cursorPaginate(2, 'position', $backward->encode());
+  $decoded = Cursor::fromEncoded($backward->encode());
+  check(
+    $first->previousCursor() is null &&
+      $second->onLastPage() &&
+      $second->nextCursor() is null &&
+      $second->previousPageUrl() is nonnull &&
+      $second->count() === 1 &&
+      $backward->pointsToPreviousItems() &&
+      $decoded?->toArray() === $backward->toArray() &&
+      $forward->encode() === $again->nextCursor()?->encode() &&
+      $again->onFirstPage() &&
+      $again->previousCursor() is null &&
+      Vec\map($first->items(), $user ==> $user->toRow()) ===
+        Vec\map($again->items(), $user ==> $user->toRow()),
+    'Bidirectional compound cursors retain metadata and display order',
   );
   $ids = new Vector<int>(vec[]);
   await (clone $users)->orderBy(#name)

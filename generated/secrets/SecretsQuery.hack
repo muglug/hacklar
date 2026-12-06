@@ -29,6 +29,14 @@ final class SecretsQuery
     return $this->model;
   }
 
+  protected function getDefaultPerPage(): int {
+    return $this->model->getPerPage();
+  }
+
+  protected function getModelAttributes(Secrets $model): Lara\RawRow {
+    return $model->getAttributes();
+  }
+
   protected function column<T>(
     \HH\EnumClass\Label<SecretsFields, Lara\Column<T>> $key,
   ): Lara\Column<T> {

@@ -27,13 +27,13 @@ final class EloquentRows {
     int $page,
     int $perPage,
   ): Awaitable<Page<TRow>> {
-    $result = await $query->paginate($page, $perPage);
+    $result = await $query->paginate($perPage, 'page', $page);
     return shape(
-      'data' => Vec\map($result['data'], $toRow),
-      'page' => $result['page'],
-      'per_page' => $result['per_page'],
-      'total' => $result['total'],
-      'last_page' => $result['last_page'],
+      'data' => Vec\map($result->items(), $toRow),
+      'page' => $result->currentPage(),
+      'per_page' => $result->perPage(),
+      'total' => $result->total(),
+      'last_page' => $result->lastPage(),
     );
   }
 
@@ -44,10 +44,10 @@ final class EloquentRows {
     int $page,
     int $perPage,
   ): Awaitable<shape('data' => vec<TRow>, 'has_more' => bool)> {
-    $result = await $query->simplePaginate($page, $perPage);
+    $result = await $query->simplePaginate($perPage, 'page', $page);
     return shape(
-      'data' => Vec\map($result['data'], $toRow),
-      'has_more' => $result['has_more'],
+      'data' => Vec\map($result->items(), $toRow),
+      'has_more' => $result->hasMorePages(),
     );
   }
 
@@ -58,11 +58,11 @@ final class EloquentRows {
     int $size,
     ?string $cursor = null,
   ): Awaitable<CursorPage<TRow>> {
-    $result = await $query->cursorPaginate($size, $cursor);
+    $result = await $query->cursorPaginate($size, 'cursor', $cursor);
     return shape(
-      'data' => Vec\map($result['data'], $toRow),
-      'next_cursor' => $result['next_cursor'],
-      'previous_cursor' => $result['previous_cursor'],
+      'data' => Vec\map($result->items(), $toRow),
+      'next_cursor' => $result->nextCursor()?->encode(),
+      'previous_cursor' => $result->previousCursor()?->encode(),
     );
   }
 }

@@ -1,8 +1,15 @@
 namespace Illuminate\Database\Eloquent;
 
-use namespace HH\Lib\{C, Math, Str, Vec};
+use namespace HH\Lib\{C, Str, Vec};
 
 use type HH\EnumClass\Label;
+use type Illuminate\Pagination\{
+  Cursor,
+  CursorPaginator,
+  CursorPosition,
+  LengthAwarePaginator,
+  Paginator,
+};
 abstract class Builder<TFields, TModel> {
   abstract const string TABLE;
   abstract const vec<string> FIELDS;
@@ -14,7 +21,12 @@ abstract class Builder<TFields, TModel> {
     \Lara\RawRow $row,
   ): Awaitable<TModel>;
   abstract public function getModel(): TModel;
+  abstract protected function getDefaultPerPage(): int;
+  abstract protected function getModelAttributes(TModel $model): \Lara\RawRow;
 
+  private dict<string, GlobalScope<TFields, TModel>> $scopes = dict[];
+  private vec<string> $removedScopes = vec[];
+  private bool $applyingScopes = false;
   private vec<\Lara\Sql> $clauses = vec[];
   private dict<string, \Lara\Direction> $orders = dict[];
   private dict<string, \Lara\Sql> $orderExpressions = dict[];
@@ -25,6 +37,58 @@ abstract class Builder<TFields, TModel> {
   private bool $useWritePdo = false;
 
   public function __construct(protected \Lara\Executor $db) {}
+
+  public function withGlobalScope(
+    string $identifier,
+    GlobalScope<TFields, TModel> $scope,
+  ): this {
+    $this->scopes[$identifier] = $scope;
+    return $this;
+  }
+
+  public function withoutGlobalScope(
+    GlobalScopeKey<TFields, TModel> $scope,
+  ): this {
+    $identifier = $scope is string ? $scope : \get_class($scope);
+    unset($this->scopes[$identifier]);
+    $this->removedScopes[] = $identifier;
+    return $this;
+  }
+
+  public function withoutGlobalScopes(
+    ?vec<GlobalScopeKey<TFields, TModel>> $scopes = null,
+  ): this {
+    foreach ($scopes ?? Vec\keys($this->scopes) as $scope)
+      $this->withoutGlobalScope($scope);
+    return $this;
+  }
+
+  public function withoutGlobalScopesExcept(vec<string> $scopes = vec[]): this {
+    return
+      $this->withoutGlobalScopes(Vec\diff(Vec\keys($this->scopes), $scopes));
+  }
+
+  public function removedScopes(): vec<string> {
+    return $this->removedScopes;
+  }
+
+  public function applyScopes(): this {
+    if ($this->applyingScopes || C\is_empty($this->scopes)) return $this;
+    $builder = clone $this;
+    $builder->applyingScopes = true;
+    foreach ($this->scopes as $identifier => $scope) {
+      if (!C\contains_key($builder->scopes, $identifier)) continue;
+      if ($scope is Scope<_, _>) {
+        $scope->apply($builder, $this->getModel());
+      } else {
+        $scope($builder);
+      }
+    }
+    // The clone already contains these conditions.
+    $builder->scopes = dict[];
+    $builder->applyingScopes = false;
+    return $builder;
+  }
 
   public function useWritePdo(): this {
     $this->useWritePdo = true;
@@ -164,7 +228,8 @@ abstract class Builder<TFields, TModel> {
       $path,
     )
       ->then(\Lara\Sql::raw(' AS lara_json_value'));
-    $result = await $this->read($this->select($projection));
+    $builder = $this->applyScopes();
+    $result = await $builder->read($builder->select($projection));
     $values = vec[];
     foreach ($result['rows'] as $row) {
       $json = $row['lara_json_value'] ?? null;
@@ -224,11 +289,12 @@ abstract class Builder<TFields, TModel> {
   public function relatedKeys<T as \Lara\Scalar>(
     Label<TFields, \Lara\Column<T>> $key,
   ): \Lara\Sql {
-    invariant(!$this->locking, 'A related-model predicate cannot lock rows');
+    $builder = $this->applyScopes();
+    invariant(!$builder->locking, 'A related-model predicate cannot lock rows');
     $selected =
-      $this->select(\Lara\Sql::identifier($this->column($key)->name()));
+      $builder->select(\Lara\Sql::identifier($this->column($key)->name()));
     // MySQL requires a derived table if a subquery used by IN has a LIMIT.
-    return $this->take is null
+    return $builder->take is null
       ? $selected
       : \Lara\Sql::raw('SELECT * FROM ')->then($selected->parens())
         ->then(\Lara\Sql::raw(' AS related_keys'));
@@ -358,17 +424,22 @@ abstract class Builder<TFields, TModel> {
     $fields = vec[];
     foreach ($names as $name)
       $fields[] = \Lara\Sql::identifier($name);
-    $result = await $this->read(
-      $this->select(\Lara\Sql::join($fields, \Lara\Sql::raw(', '))),
+    $builder = $this->applyScopes();
+    $result = await $builder->read(
+      $builder->select(\Lara\Sql::join($fields, \Lara\Sql::raw(', '))),
     );
     return $result['rows'];
   }
 
   public function toSql(): \Lara\Sql {
+    return $this->applyScopes()->select($this->modelColumns());
+  }
+
+  private function modelColumns(): \Lara\Sql {
     $fields = vec[];
     foreach (static::FIELDS as $name)
       $fields[] = \Lara\Sql::identifier($name);
-    return $this->select(\Lara\Sql::join($fields, \Lara\Sql::raw(', ')));
+    return \Lara\Sql::join($fields, \Lara\Sql::raw(', '));
   }
 
   public async function hydrate(
@@ -381,12 +452,12 @@ abstract class Builder<TFields, TModel> {
   }
 
   public async function getModels(): Awaitable<vec<TModel>> {
-    $result = await $this->read($this->toSql());
+    $result = await $this->read($this->select($this->modelColumns()));
     return await $this->hydrate($result['rows']);
   }
 
   public function get(): Awaitable<vec<TModel>> {
-    return $this->getModels();
+    return $this->applyScopes()->getModels();
   }
 
   public async function first(): Awaitable<?TModel> {
@@ -397,15 +468,18 @@ abstract class Builder<TFields, TModel> {
   public async function firstPerGroup<T>(
     Label<TFields, \Lara\Column<T>> $key,
   ): Awaitable<vec<TModel>> {
+    $builder = $this->applyScopes();
     invariant(
-      !C\is_empty($this->orders) && $this->take is null && !$this->locking,
+      !C\is_empty($builder->orders) &&
+        $builder->take is null &&
+        !$builder->locking,
       'Grouped first rows require ordering and an unlocked query without a limit',
     );
     $fields = vec[];
     foreach (static::FIELDS as $name)
       $fields[] = \Lara\Sql::identifier($name);
     $projection = \Lara\Sql::join($fields, \Lara\Sql::raw(', '));
-    $partition = \Lara\Sql::identifier($this->column($key)->name());
+    $partition = \Lara\Sql::identifier($builder->column($key)->name());
     $rank = '__lara_relation_rank';
     while (C\contains(static::FIELDS, $rank))
       $rank .= '_';
@@ -414,77 +488,106 @@ abstract class Builder<TFields, TModel> {
       ->then(\Lara\Sql::raw(', ROW_NUMBER() OVER (PARTITION BY '))
       ->then($partition)
       ->then(\Lara\Sql::raw(' ORDER BY '))
-      ->then($this->orderSql())
+      ->then($builder->orderSql())
       ->then(\Lara\Sql::raw(') AS '))
       ->then($rankField)
-      ->then($this->fromWhere());
+      ->then($builder->fromWhere());
     $outer = \Lara\Sql::raw('SELECT ')->then($projection)
       ->then(\Lara\Sql::raw(' FROM '))
       ->then($inner->parens())
       ->then(\Lara\Sql::raw(' AS ranked_relations WHERE '))
       ->then($rankField)
       ->then(\Lara\Sql::raw(' = 1'));
-    $rows = await $this->read($outer);
-    return await $this->hydrate($rows['rows']);
+    $rows = await $builder->read($outer);
+    return await $builder->hydrate($rows['rows']);
   }
 
   public async function paginate(
-    int $page,
-    int $perPage,
-  ): Awaitable<\Lara\Page<TModel>> {
+    ?int $perPage = null,
+    string $pageName = 'page',
+    ?int $page = null,
+    ?int $total = null,
+  ): Awaitable<LengthAwarePaginator<TModel>> {
+    $page = $this->paginationPage($pageName, $page);
+    $perPage = $this->paginationSize($perPage);
     $offset = \Lara\Pagination::offset($page, $perPage);
-    $total = await $this->count();
+    $builder = $this->applyScopes();
+    if ($total is null) $total = await $builder->count();
     $models = vec[];
-    if ($total !== 0) $models = await $this->limit($perPage, $offset)->get();
-    return shape(
-      'data' => $models,
-      'page' => $page,
-      'per_page' => $perPage,
-      'total' => $total,
-      'last_page' => $total === 0 ? 1 : Math\int_div($total - 1, $perPage) + 1,
-    );
+    if ($total !== 0)
+      $models = await $builder->limit($perPage, $offset)->getModels();
+    return new LengthAwarePaginator($models, $total, $perPage, $page, shape(
+      'path' => Paginator::resolveCurrentPath(),
+      'pageName' => $pageName,
+    ));
   }
 
   public async function simplePaginate(
-    int $page,
-    int $perPage,
-  ): Awaitable<shape('data' => vec<TModel>, 'has_more' => bool)> {
+    ?int $perPage = null,
+    string $pageName = 'page',
+    ?int $page = null,
+  ): Awaitable<Paginator<TModel>> {
+    $page = $this->paginationPage($pageName, $page);
+    $perPage = $this->paginationSize($perPage);
     invariant($perPage < \PHP_INT_MAX, 'Page size too large');
-    $rows = await $this
+    $builder = $this->applyScopes();
+    $models = await $builder
       ->limit($perPage + 1, \Lara\Pagination::offset($page, $perPage))
-      ->get();
-    return shape(
-      'data' => Vec\take($rows, $perPage),
-      'has_more' => C\count($rows) > $perPage,
-    );
+      ->getModels();
+    return new Paginator($models, $perPage, $page, shape(
+      'path' => Paginator::resolveCurrentPath(),
+      'pageName' => $pageName,
+    ));
+  }
+
+  private function paginationPage(string $pageName, ?int $page): int {
+    return $page is null || $page === 0
+      ? Paginator::resolveCurrentPage($pageName)
+      : ($page < 1 ? 1 : $page);
+  }
+
+  private function paginationSize(?int $perPage): int {
+    return $perPage is null || $perPage === 0
+      ? $this->getDefaultPerPage()
+      : $perPage;
   }
 
   // Finish the order with a unique column so equal sort values page consistently.
   public async function cursorPaginate(
-    int $size,
-    ?string $cursor = null,
-  ): Awaitable<\Lara\CursorPage<TModel>> {
-    if (C\is_empty($this->orders)) {
+    ?int $perPage = null,
+    string $cursorName = 'cursor',
+    ?CursorPosition $cursor = null,
+  ): Awaitable<CursorPaginator<TModel>> {
+    $perPage = $this->paginationSize($perPage);
+    $builder = $this->applyScopes();
+    if (C\is_empty($builder->orders)) {
       foreach (static::PRIMARY_KEY as $key)
-        $this->orders[$key] = \Lara\Direction::ASC;
+        $builder->orders[$key] = \Lara\Direction::ASC;
     }
     invariant(
-      $size > 0 &&
-        $size < \PHP_INT_MAX &&
-        !C\is_empty($this->orders) &&
-        C\is_empty($this->orderExpressions),
+      $perPage > 0 &&
+        $perPage < \PHP_INT_MAX &&
+        !C\is_empty($builder->orders) &&
+        C\is_empty($builder->orderExpressions),
       'Cursor pagination requires column ordering and a positive size',
     );
-    $page = (clone $this)->limit($size + 1);
-    $previous = false;
+    $page = (clone $builder)->limit($perPage + 1);
+    if ($cursor is string) {
+      $cursor = Cursor::fromEncoded($cursor) ??
+        \Lara\Pagination::legacyCursor($cursor, $builder->orders);
+    } else if ($cursor is null) {
+      $cursor = CursorPaginator::resolveCurrentCursor($cursorName);
+    }
+    $columns = Vec\keys($builder->orders);
     if ($cursor is nonnull) {
-      list($previous, $values) =
-        \Lara\Pagination::decode($cursor, $this->orders);
+      $previous = $cursor->pointsToPreviousItems();
+      $values = $cursor->parameters($columns);
       $alternatives = vec[];
       $equal = vec[];
-      foreach ($this->orders as $column => $direction) {
+      foreach ($builder->orders as $column => $direction) {
         $ascending = ($direction === \Lara\Direction::ASC) !== $previous;
         $value = $values[C\count($equal)];
+        invariant($value is nonnull, 'Cursor columns must be non-null');
         $clause = $equal;
         $clause[] = \Lara\Sql::compare(
           $column,
@@ -498,28 +601,23 @@ abstract class Builder<TFields, TModel> {
       }
       $page = $page->condition(\Lara\Sql::anyOf($alternatives));
     }
-    $rows = await $page->selectFields(static::FIELDS);
-    $more = C\count($rows) > $size;
-    $rows = Vec\take($rows, $size);
-    if ($previous) $rows = Vec\reverse($rows);
-    $first = C\first($rows);
-    $last = C\last($rows);
-    return shape(
-      'data' => await $this->hydrate($rows),
-      'previous_cursor' =>
-        $first is nonnull && ($previous ? $more : $cursor is nonnull)
-          ? \Lara\Pagination::token($first, $this->orders, true)
-          : null,
-      'next_cursor' =>
-        $last is nonnull && ($previous ? $cursor is nonnull : $more)
-          ? \Lara\Pagination::token($last, $this->orders, false)
-          : null,
+    return new CursorPaginator<TModel>(
+      await $page->getModels(),
+      $perPage,
+      $cursor,
+      shape(
+        'path' => Paginator::resolveCurrentPath(),
+        'cursorName' => $cursorName,
+        'parameters' => $columns,
+        'parameterResolver' => $model ==> $builder->getModelAttributes($model),
+      ),
     );
   }
 
   public async function count(): Awaitable<int> {
-    $r = await $this->read(
-      \Lara\Sql::raw('SELECT COUNT(*) AS n')->then($this->fromWhere()),
+    $builder = $this->applyScopes();
+    $r = await $builder->read(
+      \Lara\Sql::raw('SELECT COUNT(*) AS n')->then($builder->fromWhere()),
     );
     return \Lara\Value::integer($r['rows'][0]['n'] ?? null);
   }
@@ -536,9 +634,10 @@ abstract class Builder<TFields, TModel> {
   }
 
   public async function exists(): Awaitable<bool> {
-    if ($this->take === 0) return false;
-    $result = await $this->read(
-      $this->limit(1, $this->skip ?? 0)->select(\Lara\Sql::raw('1')),
+    $builder = $this->applyScopes();
+    if ($builder->take === 0) return false;
+    $result = await $builder->read(
+      $builder->limit(1, $builder->skip ?? 0)->select(\Lara\Sql::raw('1')),
     );
     return !C\is_empty($result['rows']);
   }
@@ -593,10 +692,11 @@ abstract class Builder<TFields, TModel> {
   }
 
   private async function aggregate(\Lara\Sql $expression): Awaitable<mixed> {
-    $result = await $this->read(
+    $builder = $this->applyScopes();
+    $result = await $builder->read(
       \Lara\Sql::raw('SELECT ')->then($expression)
         ->then(\Lara\Sql::raw(' AS stat_value'))
-        ->then($this->fromWhere()),
+        ->then($builder->fromWhere()),
     );
     return $result['rows'][0]['stat_value'] ?? null;
   }
@@ -637,11 +737,12 @@ abstract class Builder<TFields, TModel> {
       ],
       \Lara\Sql::raw(', '),
     );
+    $builder = $this->applyScopes();
     $sql = \Lara\Sql::raw('SELECT ')->then($projection)
-      ->then($this->fromWhere())
+      ->then($builder->fromWhere())
       ->then(\Lara\Sql::raw(' GROUP BY '))
       ->then($groupField);
-    $result = await $this->read($sql);
+    $result = await $builder->read($sql);
     $stats = dict[];
     foreach ($result['rows'] as $row) {
       $key = $group->read(dict[$group->name() => $row['lara_group'] ?? null]);
@@ -667,8 +768,10 @@ abstract class Builder<TFields, TModel> {
     Label<TFields, \Lara\Column<T>> $key,
   ): Awaitable<vec<T>> {
     $column = $this->column($key);
-    $result =
-      await $this->read($this->select(\Lara\Sql::identifier($column->name())));
+    $builder = $this->applyScopes();
+    $result = await $builder->read(
+      $builder->select(\Lara\Sql::identifier($column->name())),
+    );
     $values = vec[];
     foreach ($result['rows'] as $row)
       $values[] = $column->read($row);
@@ -694,18 +797,20 @@ abstract class Builder<TFields, TModel> {
   protected async function updateFields(
     dict<string, \Lara\Scalar> $values,
   ): Awaitable<int> {
+    $builder = $this->applyScopes();
     $sql = \Lara\Sql::raw('UPDATE ')->then(\Lara\Sql::identifier(static::TABLE))
       ->then(\Lara\Sql::raw(' SET '))
       ->then(\Lara\Writes::assignments($values))
       ->then(\Lara\Sql::raw(' WHERE '))
-      ->then($this->writePredicate());
-    $r = await $this->db->execute($sql);
+      ->then($builder->writePredicate());
+    $r = await $builder->db->execute($sql);
     return $r['affected'];
   }
 
   protected async function deleteRows(): Awaitable<int> {
-    $r = await $this->db
-      ->execute(\Lara\Sql::raw('DELETE')->then($this->fromWhere()));
+    $builder = $this->applyScopes();
+    $r = await $builder->db
+      ->execute(\Lara\Sql::raw('DELETE')->then($builder->fromWhere()));
     return $r['affected'];
   }
 }

@@ -1,6 +1,7 @@
 namespace Lara;
 
-use namespace HH\Lib\{C, Str};
+use namespace HH\Lib\{C, Dict, Str, Vec};
+use type Illuminate\Pagination\Cursor;
 type CursorPage<T> = shape(
   'data' => vec<T>,
   'next_cursor' => ?string,
@@ -26,6 +27,32 @@ final class Pagination {
     $query[$this->parameter] = (string)$position;
     return $this->request->path.'?'.\http_build_query($query);
   }
+  public static function buildUrl(
+    string $path,
+    dict<arraykey, mixed> $query,
+    ?string $fragment,
+  ): string {
+    return $path.
+      (Str\contains($path, '?') ? '&' : '?').
+      \http_build_query($query, '', '&', \PHP_QUERY_RFC3986).
+      ($fragment is null || $fragment === '' ? '' : '#'.$fragment);
+  }
+
+  public static function legacyCursor(
+    string $token,
+    dict<string, \Lara\Direction> $order,
+  ): ?Cursor {
+    $parts = self::decodePayload($token);
+    if (
+      !($parts is dict<_, _>) ||
+      !C\contains_key($parts, 'previous') ||
+      !C\contains_key($parts, 'order') ||
+      !C\contains_key($parts, 'values')
+    ) return null;
+    list($previous, $values) = self::decodeParts($parts, $order);
+    return new Cursor(Dict\associate(Vec\keys($order), $values), !$previous);
+  }
+
   public static function offset(int $page, int $size): int {
     invariant(
       $page > 0 &&
@@ -59,11 +86,13 @@ final class Pagination {
     string $token,
     dict<string, \Lara\Direction> $order,
   ): (bool, vec<\Lara\Scalar>) {
-    $bytes = \base64_decode(
-      Str\replace(Str\replace($token, '-', '+'), '_', '/'),
-      true,
-    );
-    $parts = self::payload($bytes);
+    return self::decodeParts(self::decodePayload($token), $order);
+  }
+
+  private static function decodeParts(
+    mixed $parts,
+    dict<string, \Lara\Direction> $order,
+  ): (bool, vec<\Lara\Scalar>) {
     if (!($parts is dict<_, _>))
       throw new \Lara\HttpError(422, 'Invalid pagination cursor');
     $previous = $parts['previous'] ?? null;
@@ -86,7 +115,11 @@ final class Pagination {
     return tuple($previous, $values);
   }
 
-  private static function payload(mixed $bytes): mixed {
+  private static function decodePayload(string $token): mixed {
+    $bytes = \base64_decode(
+      Str\replace(Str\replace($token, '-', '+'), '_', '/'),
+      true,
+    );
     return $bytes is string
       ? \json_decode($bytes, true, 512, \JSON_FB_HACK_ARRAYS)
       : null;

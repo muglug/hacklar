@@ -5,7 +5,7 @@ use namespace Lara;
 
 <<__ConsistentConstruct, \Hakana\Immutable>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert, NotesUpdate> {
+class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert, NotesUpdate, Notes> {
   public function __construct(
     Lara\Executor $db,
     ?NotesInsert $attributes = null,
@@ -62,8 +62,53 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
       ($attributes['id'] ?? null) is null ? null : $this->getAttribute(#id);
   }
 
+  protected static dict<
+    string,
+    dict<string, \Illuminate\Database\Eloquent\GlobalScope<NotesFields, Notes>>,
+  > $globalScopes = dict[];
+
+  <<__Override>>
+  public static function getAllGlobalScopes(): dict<
+    string,
+    dict<string, \Illuminate\Database\Eloquent\GlobalScope<NotesFields, Notes>>,
+  > {
+    return static::$globalScopes;
+  }
+
+  <<__Override>>
+  public static function setAllGlobalScopes(
+    dict<string, dict<
+      string,
+      \Illuminate\Database\Eloquent\GlobalScope<NotesFields, Notes>,
+    >> $scopes,
+  ): void {
+    static::$globalScopes = $scopes;
+  }
+
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQuery(): NotesQuery { return new NotesQuery($this->connection, $this); }
+  public function newQuery(): NotesQuery {
+    return $this->registerGlobalScopes($this->newQueryWithoutScopes());
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newModelQuery(): NotesQuery {
+    return new NotesQuery($this->connection, $this);
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryWithoutScopes(): NotesQuery {
+    return $this->newModelQuery();
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryWithoutScope(\Illuminate\Database\Eloquent\GlobalScopeKey<NotesFields, Notes> $scope): NotesQuery {
+    return $this->newQuery()->withoutGlobalScope($scope);
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryWithoutRelationships(): NotesQuery {
+    return $this->registerGlobalScopes($this->newModelQuery());
+  }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
   public function toRow(): NotesRow {
@@ -138,6 +183,13 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     );
   }
 
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<int> $ids): NotesQuery {
+    $query = $this->newQueryWithoutScopes();
+    return
+      $ids is vec<_> ? $query->whereIn(#id, $ids) : $query->where(#id, $ids);
+  }
+
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
   <<__NeedsConcrete>>
   public static async function create(
@@ -170,7 +222,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
   protected async function performInsert(): Awaitable<void> {
     $attributes = $this->getAttributes();
     await Lara\Writes::insert($this->connection, 'notes', vec[$attributes]);
-    $select = $this->newQuery()
+    $select = $this->newModelQuery()
       ->whereRaw($this->setKeysForSaveQuery())
       ->limit(1)
       ->toSql();
@@ -190,12 +242,14 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
   }
 
   protected async function performDeleteOnModel(): Awaitable<void> {
-    await $this->newQuery()->whereRaw($this->setKeysForSaveQuery())->delete();
+    await $this->newModelQuery()
+      ->whereRaw($this->setKeysForSaveQuery())
+      ->delete();
   }
 
   public async function fresh(): Awaitable<?this> {
     if (!$this->exists) return null;
-    $select = $this->newQuery()
+    $select = $this->newModelQuery()
       ->whereRaw($this->setKeysForSaveQuery())
       ->limit(1)
       ->toSql();
@@ -228,7 +282,8 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
       'notes',
       (Notes $model) ==> $model->getAttribute(#id),
       $value ==> $value as int,
-      ($db, $key) ==> static::query($db)->useWritePdo()->find($key),
+      ($db, $key) ==>
+        (new static($db))->newQueryForRestoration($key)->useWritePdo()->first(),
     );
   }
 

@@ -26,6 +26,14 @@ final class NoteLinksQuery
     return $this->model;
   }
 
+  protected function getDefaultPerPage(): int {
+    return $this->model->getPerPage();
+  }
+
+  protected function getModelAttributes(NoteLinks $model): Lara\RawRow {
+    return $model->getAttributes();
+  }
+
   protected function column<T>(
     \HH\EnumClass\Label<NoteLinksFields, Lara\Column<T>> $key,
   ): Lara\Column<T> {

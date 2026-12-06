@@ -184,7 +184,24 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
              public_api, f"  public function getKey(): ?{columns[key]} {{",
              "    $attributes = $this->getAttributes();",
              f"    return ($attributes['{key}'] ?? null) is null ? null : $this->getAttribute(#{key});", "  }")
-    emit("", public_api, f"  public function newQuery(): {cls}Query {{ return new {cls}Query($this->connection, $this); }}",
+    scope = rf"\Illuminate\Database\Eloquent\GlobalScope<{cls}Fields, {cls}>"
+    scope_key = rf"\Illuminate\Database\Eloquent\GlobalScopeKey<{cls}Fields, {cls}>"
+    registry = f"dict<string, dict<string, {scope}>>"
+    emit("", f"  protected static {registry} $globalScopes = dict[];",
+         "", "  <<__Override>>", f"  public static function getAllGlobalScopes(): {registry} {{",
+         "    return static::$globalScopes;", "  }",
+         "", "  <<__Override>>", f"  public static function setAllGlobalScopes({registry} $scopes): void {{",
+         "    static::$globalScopes = $scopes;", "  }",
+         "", public_api, f"  public function newQuery(): {cls}Query {{",
+         "    return $this->registerGlobalScopes($this->newQueryWithoutScopes());", "  }",
+         "", public_api, f"  public function newModelQuery(): {cls}Query {{",
+         f"    return new {cls}Query($this->connection, $this);", "  }",
+         "", public_api, f"  public function newQueryWithoutScopes(): {cls}Query {{",
+         "    return $this->newModelQuery();", "  }",
+         "", public_api, f"  public function newQueryWithoutScope({scope_key} $scope): {cls}Query {{",
+         "    return $this->newQuery()->withoutGlobalScope($scope);", "  }",
+         "", public_api, f"  public function newQueryWithoutRelationships(): {cls}Query {{",
+         "    return $this->registerGlobalScopes($this->newModelQuery());", "  }",
          "", public_api, f"  public function toRow(): {cls}Row {{", "    return shape(")
     for name in columns:
         emit(f"      '{name}' => $this->getAttribute(#{name}),")
@@ -218,6 +235,16 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
         return lines + [""]
     args = ", ".join(columns[k] + " $" + k for k in pk)
     values = ", ".join("$" + k for k in pk)
+    if len(pk) == 1:
+        key = pk[0]
+        emit("", public_api,
+             rf"  public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<{columns[key]}> $ids): {cls}Query {{",
+             "    $query = $this->newQueryWithoutScopes();",
+             f"    return $ids is vec<_> ? $query->whereIn(#{key}, $ids) : $query->where(#{key}, $ids);", "  }")
+    else:
+        predicates = "".join(f"->where(#{key}, ${key})" for key in pk)
+        emit("", public_api, f"  public function newQueryForRestoration({args}): {cls}Query {{",
+             f"    return $this->newQueryWithoutScopes(){predicates};", "  }")
     if insert:
         emit("", "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */",
              "  <<__NeedsConcrete>>",
@@ -248,7 +275,7 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
                 emit(f"    if (!\\HH\\Lib\\C\\contains_key($attributes, '{key}')) {{",
                      "      $last = await $this->connection->execute($this->connection->dialect() === Lara\\Dialect::MYSQL ? Lara\\Sql::raw('SELECT LAST_INSERT_ID() AS id') : Lara\\Sql::raw('SELECT last_insert_rowid() AS id'));",
                      f"      $this->setAttribute(#{key}, Lara\\Value::integer($last['rows'][0]['id'] ?? null));", "    }")
-        emit("    $select = $this->newQuery()->whereRaw($this->setKeysForSaveQuery())->limit(1)->toSql();",
+        emit("    $select = $this->newModelQuery()->whereRaw($this->setKeysForSaveQuery())->limit(1)->toSql();",
              "    $rows = (await $this->connection->execute($select))['rows'];",
              "    invariant(!\\HH\\Lib\\C\\is_empty($rows), 'Inserted model was not found');",
              "    $this->setRawAttributes($rows[0]);", "  }")
@@ -259,10 +286,10 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
              "      ->then(Lara\\Writes::assignments($dirty))->then(Lara\\Sql::raw(' WHERE '))->then($this->setKeysForSaveQuery());",
              "    await $this->connection->execute($sql);", "  }", "",
              "  protected async function performDeleteOnModel(): Awaitable<void> {",
-             "    await $this->newQuery()->whereRaw($this->setKeysForSaveQuery())->delete();", "  }")
+             "    await $this->newModelQuery()->whereRaw($this->setKeysForSaveQuery())->delete();", "  }")
     emit("", "  public async function fresh(): Awaitable<?this> {",
          "    if (!$this->exists) return null;",
-         "    $select = $this->newQuery()->whereRaw($this->setKeysForSaveQuery())->limit(1)->toSql();",
+         "    $select = $this->newModelQuery()->whereRaw($this->setKeysForSaveQuery())->limit(1)->toSql();",
          "    $rows = (await $this->connection->execute($select))['rows'];",
          "    if (\\HH\\Lib\\C\\is_empty($rows)) return null;",
          "    return await $this->newFromBuilder($rows[0]);", "  }", "")
@@ -406,6 +433,8 @@ def render(path):
          "    }",
          f"    $this->model = $model ?? new {cls}($db);", "  }", "",
          f"  public function getModel(): {cls} {{ return $this->model; }}", "",
+         "  protected function getDefaultPerPage(): int { return $this->model->getPerPage(); }", "",
+         f"  protected function getModelAttributes({cls} $model): Lara\\RawRow {{ return $model->getAttributes(); }}", "",
          f"  protected function column<T>(\\HH\\EnumClass\\Label<{cls}Fields, Lara\\Column<T>> $key): Lara\\Column<T> {{",
          f"    return {cls}Fields::valueOf($key);", "  }", "",
          f"  protected function newModelFromBuilder(Lara\\RawRow $row): Awaitable<{cls}> {{",
@@ -463,7 +492,7 @@ def render(path):
     update_type = cls + "Update" if update else "nothing"
     emit("<<__ConsistentConstruct, \\Hakana\\Immutable>>",
          "/* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */",
-         f"class {cls} extends \\Illuminate\\Database\\Eloquent\\Model<{cls}Fields, {insert_type}, {update_type}> {{")
+         f"class {cls} extends \\Illuminate\\Database\\Eloquent\\Model<{cls}Fields, {insert_type}, {update_type}, {cls}> {{")
     emit(*instance_api(cls, table, fields, columns, pk, automatic, generated_key, encrypted, insert, update, skip,
                        timestamps, timestamp_fields, fillable, guarded, create_type))
     emit("  <<__NeedsConcrete>>",
@@ -501,7 +530,7 @@ def render(path):
              f"      {table!r},",
              f"      ({cls} $model) ==> {key_from_model},",
              *decode_key,
-             f"      ($db, $key) ==> static::query($db)->useWritePdo()->find({arguments}),",
+             f"      ($db, $key) ==> (new static($db))->newQueryForRestoration({arguments})->useWritePdo()->first(),",
              "    );", "  }")
         if encrypted and update:
             key_values = ", ".join(f"'{key}' => ${key}" for key in pk)

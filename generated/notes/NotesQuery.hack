@@ -26,6 +26,14 @@ final class NotesQuery
     return $this->model;
   }
 
+  protected function getDefaultPerPage(): int {
+    return $this->model->getPerPage();
+  }
+
+  protected function getModelAttributes(Notes $model): Lara\RawRow {
+    return $model->getAttributes();
+  }
+
   protected function column<T>(
     \HH\EnumClass\Label<NotesFields, Lara\Column<T>> $key,
   ): Lara\Column<T> {

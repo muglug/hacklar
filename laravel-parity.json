@@ -406,12 +406,45 @@
     "Illuminate\\Routing\\Route": {
       "hack": "src/Illuminate/Routing/Route.hack",
       "php": "src/Illuminate/Routing/Route.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Scope": {
+      "hack": "src/Illuminate/Database/Eloquent/Scope.hack",
+      "php": "src/Illuminate/Database/Eloquent/Scope.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Concerns\\HasGlobalScopes": {
+      "hack": "src/Illuminate/Database/Eloquent/Concerns/HasGlobalScopes.hack",
+      "php": "src/Illuminate/Database/Eloquent/Concerns/HasGlobalScopes.php"
+    },
+    "Illuminate\\Pagination\\AbstractPaginator": {
+      "hack": "src/Illuminate/Pagination/AbstractPaginator.hack",
+      "php": "src/Illuminate/Pagination/AbstractPaginator.php"
+    },
+    "Illuminate\\Pagination\\AbstractCursorPaginator": {
+      "hack": "src/Illuminate/Pagination/AbstractCursorPaginator.hack",
+      "php": "src/Illuminate/Pagination/AbstractCursorPaginator.php"
+    },
+    "Illuminate\\Pagination\\Paginator": {
+      "hack": "src/Illuminate/Pagination/Paginator.hack",
+      "php": "src/Illuminate/Pagination/Paginator.php"
+    },
+    "Illuminate\\Pagination\\LengthAwarePaginator": {
+      "hack": "src/Illuminate/Pagination/LengthAwarePaginator.hack",
+      "php": "src/Illuminate/Pagination/LengthAwarePaginator.php"
+    },
+    "Illuminate\\Pagination\\Cursor": {
+      "hack": "src/Illuminate/Pagination/Cursor.hack",
+      "php": "src/Illuminate/Pagination/Cursor.php"
+    },
+    "Illuminate\\Pagination\\CursorPaginator": {
+      "hack": "src/Illuminate/Pagination/CursorPaginator.hack",
+      "php": "src/Illuminate/Pagination/CursorPaginator.php"
     }
   },
   "php_dependency_paths": {
     "Illuminate\\Support\\Traits\\Conditionable": "src/Illuminate/Conditionable/Traits/Conditionable.php",
     "Illuminate\\Support\\Traits\\Macroable": "src/Illuminate/Macroable/Traits/Macroable.php",
-    "Illuminate\\Support\\Traits\\ReflectsClosures": "src/Illuminate/Reflection/Traits/ReflectsClosures.php"
+    "Illuminate\\Support\\Traits\\ReflectsClosures": "src/Illuminate/Reflection/Traits/ReflectsClosures.php",
+    "Illuminate\\Support\\Traits\\TransformsToResourceCollection": "src/Illuminate/Collections/Traits/TransformsToResourceCollection.php"
   },
   "php_forwarding": {
     "Illuminate\\Database\\Eloquent\\Model": [
@@ -425,6 +458,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "71749ba155b1346bb49025b20e4e722c848d94bbcac4fdc0298fecee545a1b96",
+  "upstream_snapshot_sha256": "c1dc1ccf5e43a23bbed30cfe2931383fbbb09e37cf68976d23d1cb5f326cfa03",
   "baseline": "laravel-parity-baseline.json"
 }
