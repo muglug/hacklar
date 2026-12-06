@@ -887,6 +887,10 @@
       "git_blob": "0cf4e5b251819982a3cc6dc8dab08be85c5ce698",
       "sha256": "3f8a30eeec4d1cee4d321c509010604b9ebb65e0809439c8ec60cbaf2a91a976"
     },
+    "src/Illuminate/Session/SessionManager.php": {
+      "git_blob": "239c1d09e58843b956a256675f9aef94fa2830e6",
+      "sha256": "c3ba1ccb3558fd5473545bd1a397d40805e07331e6f11695840e1407e5a79ad4"
+    },
     "src/Illuminate/Session/Store.php": {
       "git_blob": "d522451efec13e682fc8389f9ffbef5774d8944f",
       "sha256": "b73885a7482b29d2582d0fd346ab53e96ca917285d3e1966d0093e03f0867248"
@@ -109514,6 +109518,382 @@
           "signature": "function gc($lifetime): int"
         }
       }
+    },
+    "Illuminate\\Session\\SessionManager": {
+      "kind": "class",
+      "path": "src/Illuminate/Session/SessionManager.php",
+      "line": 12,
+      "parents": [
+        "Illuminate\\Support\\Manager"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "callCustomCreator": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 20,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Session\\Store",
+          "signature": "function callCustomCreator($driver)"
+        },
+        "createNullDriver": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 30,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Session\\Store",
+          "signature": "function createNullDriver()"
+        },
+        "createArrayDriver": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 40,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Session\\Store",
+          "signature": "function createArrayDriver()"
+        },
+        "createCookieDriver": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 52,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Session\\Store",
+          "signature": "function createCookieDriver()"
+        },
+        "createFileDriver": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 66,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Session\\Store",
+          "signature": "function createFileDriver()"
+        },
+        "createNativeDriver": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 76,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Session\\Store",
+          "signature": "function createNativeDriver()"
+        },
+        "createDatabaseDriver": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 90,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Session\\Store",
+          "signature": "function createDatabaseDriver()"
+        },
+        "getDatabaseConnection": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 106,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Connection",
+          "signature": "function getDatabaseConnection()"
+        },
+        "createApcDriver": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 118,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Session\\Store",
+          "signature": "function createApcDriver()"
+        },
+        "createMemcachedDriver": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 128,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Session\\Store",
+          "signature": "function createMemcachedDriver()"
+        },
+        "createRedisDriver": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 138,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Session\\Store",
+          "signature": "function createRedisDriver()"
+        },
+        "createDynamodbDriver": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 158,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Session\\Store",
+          "signature": "function createDynamodbDriver()"
+        },
+        "createCacheBased": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 169,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Session\\Store",
+          "signature": "function createCacheBased($driver)"
+        },
+        "createCacheHandler": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 180,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Session\\CacheBasedSessionHandler",
+          "signature": "function createCacheHandler($driver)"
+        },
+        "buildSession": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 196,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "handler",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\SessionHandlerInterface"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Session\\Store",
+          "signature": "function buildSession($handler)"
+        },
+        "buildEncryptedSession": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 214,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "handler",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\SessionHandlerInterface"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Session\\EncryptedStore",
+          "signature": "function buildEncryptedSession($handler)"
+        },
+        "shouldBlock": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 230,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function shouldBlock()"
+        },
+        "blockDriver": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 240,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function blockDriver()"
+        },
+        "defaultRouteBlockLockSeconds": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 250,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function defaultRouteBlockLockSeconds()"
+        },
+        "defaultRouteBlockWaitSeconds": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 260,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function defaultRouteBlockWaitSeconds()"
+        },
+        "getSessionConfig": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 270,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getSessionConfig()"
+        },
+        "getDefaultDriver": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 280,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function getDefaultDriver()"
+        },
+        "setDefaultDriver": {
+          "origin": "Illuminate\\Session\\SessionManager",
+          "path": "src/Illuminate/Session/SessionManager.php",
+          "line": 291,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setDefaultDriver($name)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": [
+        "Illuminate\\Session\\Store"
+      ]
     },
     "Illuminate\\Session\\Store": {
       "kind": "class",

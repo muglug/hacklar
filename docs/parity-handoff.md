@@ -42,17 +42,18 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `3f2d241`: length-aware paginators expose typed link collections and render page controls as XHP. Page windows retain query parameters and fragments.
 - `8fd7c0f`: requests expose case-insensitive header lookup, case-sensitive cookie lookup, and the pinned PHP bearer extraction behavior through the typed input concern.
 - `b7f36b7`: `queue:work` uses `Illuminate\Queue\Worker` and typed worker options. The existing transports and workflow operations provide per-lane job callbacks.
-- Eloquent builders apply typed local callbacks through `callScope()` and `scopes()`, grouping the newly added predicates and preserving the original builder and its other settings.
+- `1aa655c`: Eloquent builders apply typed local callbacks through `callScope()` and `scopes()`, grouping the newly added predicates and preserving the original builder and its other settings.
+- The example selects session drivers through `SessionManager`. It caches typed handlers and opens a fresh request store. Custom factories can register more drivers.
 
-All seven CI jobs passed through `8fd7c0f`. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `1aa655c`. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 134 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 246 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,595 unresolved structural findings**. Local scopes resolve two missing methods and record their typed signature differences.
+- `laravel-parity.json` maps 135 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 247 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **9,626 unresolved structural findings**. The latest map covers the typed session manager.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.

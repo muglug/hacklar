@@ -437,22 +437,32 @@ function application(
             true,
         ));
     }
-    $driver = setting('SESSION_DRIVER', 'database');
-    invariant(
-        $driver === 'database' || $driver === 'redis',
-        'Unknown SESSION_DRIVER',
-    );
-    $store = $driver === 'redis'
-        ? new \Illuminate\Session\CacheBasedSessionHandler(redis())
-        : new \Illuminate\Session\DatabaseSessionHandler($db);
-    $sessions = new \Illuminate\Session\Middleware\StartSession(
-        $store,
-        \Illuminate\Support\Env::integer('SESSION_TTL', 7200),
-    );
-
     $builder->withServices($services ==> {
         $services->singleton<Lara\Clock>(
             $_ ==> new Lara\Clock(setting('APP_TIMEZONE', 'UTC')),
+        );
+        $services->singleton<\Illuminate\Session\SessionManager>(
+            $s ==> (
+                new \Illuminate\Session\SessionManager(
+                    $s,
+                    setting('SESSION_DRIVER', 'database'),
+                    $s->get<Lara\Clock>(),
+                )
+            )
+                ->extend(
+                    'database',
+                    $_ ==> new \Illuminate\Session\DatabaseSessionHandler($db),
+                )
+                ->extend(
+                    'redis',
+                    $_ ==> new \Illuminate\Session\CacheBasedSessionHandler(redis()),
+                ),
+        );
+        $services->singleton<\Illuminate\Session\Middleware\StartSession>(
+            $s ==> new \Illuminate\Session\Middleware\StartSession(
+                $s->get<\Illuminate\Session\SessionManager>(),
+                \Illuminate\Support\Env::integer('SESSION_TTL', 7200),
+            ),
         );
         $services->singleton<\Lara\RateLimiter>($s ==> {
             $driver = setting('RATE_LIMIT_STORE', 'database');
@@ -536,7 +546,6 @@ function application(
                 $message ==> publishEventBroadcast($db, $logger, $message),
             );
         });
-        $services->singleton<\Illuminate\Session\Middleware\StartSession>($_ ==> $sessions);
         $services->singleton<Lara\BrowserForm>(
             $_ ==> new Lara\BrowserForm($db, '/app', keyset['id', 'name', 'email']),
         );
@@ -612,32 +621,47 @@ function application(
                     );
                 },
             );
-        })
-        ->withMiddleware(async ($request, $next) ==> {
-            if (
-                \HH\Lib\Str\starts_with($request->path, '/account/') &&
-                ($request->method === 'GET' || $request->isForm())
-            ) return await $sessions->handle($request, $next);
-            if ($request->method === 'GET' && ($request->path === '/login' || ($request->path === '/me' && $request->prefers(vec['application/json', 'text/html']) === 'text/html'))) return await $sessions->handle($request, $next);
-            if ($request->path === '/logout' && ($request->headers['x-inertia'] ?? '') === 'true')
-                return await $sessions->handle($request, $next);
-            if (
-                ($request->cookies[\Illuminate\Session\Store::COOKIE] ?? '') !== '' &&
+        });
+    $app = $builder->create();
+    $sessions = $app->service<\Illuminate\Session\Middleware\StartSession>();
+    $builder->withMiddleware(async ($request, $next) ==> {
+        if (
+            \HH\Lib\Str\starts_with($request->path, '/account/') &&
+            ($request->method === 'GET' || $request->isForm())
+        ) return await $sessions->handle($request, $next);
+        if (
+            $request->method === 'GET' &&
+            (
+                $request->path === '/login' ||
                 (
-                    $request->path === '/login' ||
-                    $request->path === '/logout' ||
-                    \HH\Lib\Str\starts_with($request->path, '/auth/')
+                    $request->path === '/me' &&
+                    $request->prefers(vec['application/json', 'text/html']) ===
+                        'text/html'
                 )
             )
-                return await $sessions->handle($request, $next);
-            return await $next($request);
-        })
+        ) return await $sessions->handle($request, $next);
+        if (
+            $request->path === '/logout' &&
+            ($request->headers['x-inertia'] ?? '') === 'true'
+        )
+            return await $sessions->handle($request, $next);
+        if (
+            ($request->cookies[\Illuminate\Session\Store::COOKIE] ?? '') !==
+                '' &&
+            (
+                $request->path === '/login' ||
+                $request->path === '/logout' ||
+                \HH\Lib\Str\starts_with($request->path, '/auth/')
+            )
+        )
+            return await $sessions->handle($request, $next);
+        return await $next($request);
+    })
         ->withMiddleware(async ($request, $next) ==> {
             $response = await $next($request);
             $response->headers['X-Content-Type-Options'] = 'nosniff';
             return $response;
         });
-    $app = $builder->create();
     $packages->web($app);
     return $app;
 }

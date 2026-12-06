@@ -702,9 +702,164 @@ async function in_memory_session_handlers(): Awaitable<void> {
     );
 }
 
+function session_manager_selection(): void {
+    $original = new \Illuminate\Container\Container();
+    $replacement = new \Illuminate\Container\Container();
+    $originalHandler = new \Illuminate\Session\NullSessionHandler();
+    $replacementHandler = new \Illuminate\Session\ArraySessionHandler();
+    $original->instance<Lara\SessionStore>($originalHandler);
+    $replacement->instance<Lara\SessionStore>($replacementHandler);
+
+    $manager = new \Illuminate\Session\SessionManager($original, 'array');
+    $calls = new \HH\Lib\Ref(0);
+    $manager->extend('custom', $services ==> {
+        $calls->value++;
+        return $services->get<Lara\SessionStore>();
+    });
+    invariant(
+        $manager->getDrivers() === dict[] &&
+            $manager->getDefaultDriver() === 'array' &&
+            $calls->value === 0,
+        'A session manager stores factories without resolving handlers',
+    );
+    invariant(
+        $manager->driver('') is \Illuminate\Session\ArraySessionHandler &&
+            $manager->driver('null') is \Illuminate\Session\NullSessionHandler,
+        'A session manager supplies its built-in drivers on demand',
+    );
+    $manager->setDefaultDriver('custom');
+    invariant(
+        \spl_object_hash($manager->driver()) ===
+            \spl_object_hash($originalHandler) &&
+            \spl_object_hash($manager->driver('custom')) ===
+                \spl_object_hash($originalHandler) &&
+            $calls->value === 1 &&
+            \HH\Lib\Vec\keys($manager->getDrivers()) ===
+                vec['array', 'null', 'custom'],
+        'Selecting the same driver returns its cached handler',
+    );
+    $manager->setContainer($replacement);
+    invariant(
+        \spl_object_hash($manager->getContainer()) ===
+            \spl_object_hash($replacement) &&
+            \spl_object_hash($manager->driver()) ===
+                \spl_object_hash($originalHandler),
+        'Changing the container preserves existing driver instances',
+    );
+    $manager->forgetDrivers();
+    invariant(
+        $manager->getDrivers() === dict[] &&
+            $manager->getDefaultDriver() === 'custom' &&
+            \spl_object_hash($manager->driver()) ===
+                \spl_object_hash($replacementHandler) &&
+            $calls->value === 2,
+        'Resetting cached drivers retains the default name and registered factories',
+    );
+
+    $manager->extend(
+        'array',
+        $_ ==> new \Illuminate\Session\NullSessionHandler(),
+    );
+    invariant(
+        $manager->driver('array') is \Illuminate\Session\NullSessionHandler,
+        'A custom creator may override an unresolved built-in driver',
+    );
+    try {
+        $manager->driver('missing');
+        invariant_violation('An unregistered session driver must fail');
+    } catch (\InvalidArgumentException $error) {
+        invariant(
+            $error->getMessage() === 'Driver [missing] not supported.',
+            'An unknown driver identifies the requested name',
+        );
+    }
+
+    $manager->setDefaultDriver(null);
+    try {
+        $manager->driver();
+        invariant_violation('A missing default session driver must fail');
+    } catch (\InvalidArgumentException $error) {
+        invariant(
+            Str\starts_with(
+                $error->getMessage(),
+                'Unable to resolve NULL driver',
+            ),
+            'A missing default fails before trying to instantiate a driver',
+        );
+    }
+    $manager->extend('recursive', $_ ==> $manager->driver('recursive'));
+    try {
+        $manager->driver('recursive');
+        invariant_violation('A circular driver dependency must fail');
+    } catch (\LogicException $error) {
+        invariant(
+            $error->getMessage() === 'Circular session driver [recursive].',
+            'Circular driver creation is detected',
+        );
+    }
+    $manager->extend(
+        'recursive',
+        $_ ==> new \Illuminate\Session\NullSessionHandler(),
+    );
+    invariant(
+        $manager->driver('recursive') is \Illuminate\Session\NullSessionHandler,
+        'A failed driver resolution leaves the registry ready for another attempt',
+    );
+}
+
+async function session_manager_application(
+    \Illuminate\Database\Connection $db,
+): Awaitable<void> {
+    $app = \App\application($db);
+    $manager = $app->service<\Illuminate\Session\SessionManager>();
+    invariant(
+        $manager->getDefaultDriver() ===
+            \App\setting('SESSION_DRIVER', 'database') &&
+            $manager->getDrivers() === dict[] &&
+            $manager->driver('database')
+                is \Illuminate\Session\DatabaseSessionHandler,
+        'The ordinary application registers its configured default and database factory lazily',
+    );
+
+    $path = '/account/test-session-driver';
+    $app->withRouting(($router, $_services) ==> {
+        $router->get($path, async $request ==> {
+            $session = $request->session as nonnull;
+            $count = ($session->get('count', 0) as int) + 1;
+            $session->put('count', $count);
+            return new \Illuminate\Http\Response(200, (string)$count);
+        });
+    });
+    $manager->setDefaultDriver('array');
+    $first = await $app->handle(new \Illuminate\Http\Request('GET', $path));
+    $secondRequest = session_request($first);
+    $secondRequest->path = $path;
+    $second = await $app->handle($secondRequest);
+    invariant(
+        $first->body === '1' && $second->body === '2',
+        'Separate middleware requests share their selected cached array handler',
+    );
+
+    $manager->setDefaultDriver('null');
+    $nullRequest = session_request($second);
+    $nullRequest->path = $path;
+    $discarded = await $app->handle($nullRequest);
+    $manager->setDefaultDriver('array');
+    $reopened = await $app->handle($secondRequest);
+    $manager->forgetDrivers();
+    $reset = await $app->handle($secondRequest);
+    invariant(
+        $discarded->body === '1' &&
+            $reopened->body === '3' &&
+            $reset->body === '1',
+        'Middleware observes default driver changes and cache resets between requests',
+    );
+}
+
 <<__EntryPoint>>
 async function session_tests(): Awaitable<void> {
     await request_guard_contract();
+    session_manager_selection();
     await in_memory_session_handlers();
     $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
     $connection = $mysql
@@ -728,6 +883,7 @@ async function session_tests(): Awaitable<void> {
         await session_data_contract($store);
         await session_flash_contract($store);
         await csrf_contract($store);
+        await session_manager_application($db);
     } finally {
         await $db->close();
     }
