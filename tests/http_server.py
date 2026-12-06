@@ -447,7 +447,7 @@ with tempfile.TemporaryDirectory() as directory:
         thread.start()
         try:
             subprocess.run([hhvm, *repo_flags, "tests/network_client.hack",
-                            f"http://127.0.0.1:{echo.server_port}"], cwd=root, env=env, check=True)
+                            f"http://127.0.0.1:{echo.server_port}"], cwd=root, env=env, check=True, timeout=45)
             timings = echo.retry_attempts
             schedule = timings["schedule"]
             assert len(schedule) == 4

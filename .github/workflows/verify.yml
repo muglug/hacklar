@@ -10,18 +10,32 @@ permissions:
 
 jobs:
   runtime:
-    name: HHVM, SQLite and MySQL
+    name: HHVM / ${{ matrix.suite }}
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: Hack types
+            target: check-hh
+          - suite: SQLite and CLI
+            target: test-sqlite
+          - suite: HTTP
+            target: test-http
+          - suite: Redis
+            target: test-redis
+          - suite: MySQL
+            target: test-mysql
     permissions:
       contents: read
       id-token: write
     services:
       redis:
-        image: redis:7-alpine
+        image: ${{ matrix.target == 'test-redis' && 'redis:7-alpine' || '' }}
       mysql:
-        image: mysql:8.4
+        image: ${{ matrix.target == 'test-mysql' && 'mysql:8.4' || '' }}
         env:
           MYSQL_DATABASE: larahack_test
           MYSQL_USER: larahack
@@ -44,19 +58,21 @@ jobs:
           registry=${image%%/*}
           aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
           docker build --platform linux/arm64 --build-arg HHVM_IMAGE="$image" -t larahack:test -f ci/Dockerfile ci
-      - name: Check Hack types and run SQLite and HTTP tests
-        run: docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/app" larahack:test make check-hh test-runtime
-      - name: Run Redis cache, lock and queue integration tests
+      - name: Run ${{ matrix.suite }} checks
         env:
-          REDIS_CONTAINER: ${{ job.services.redis.id }}
-        run: docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp --network "container:$REDIS_CONTAINER" -v "$PWD:/app" larahack:test make test-redis
-      - name: Run MySQL integration tests
-        env:
-          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+          MAKE_TARGET: ${{ matrix.target }}
+          SERVICE_CONTAINER: ${{ job.services.redis.id || job.services.mysql.id }}
         run: |
-          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp --network "container:$MYSQL_CONTAINER" -v "$PWD:/app" \
-            -e DB_HOST=127.0.0.1 -e DB_DATABASE=larahack_test \
-            -e DB_USERNAME=larahack -e DB_PASSWORD=ci-test-password larahack:test make test-mysql
+          set -euo pipefail
+          args=(--rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/app")
+          if [[ "$MAKE_TARGET" == test-redis || "$MAKE_TARGET" == test-mysql ]]; then
+            args+=(--network "container:${SERVICE_CONTAINER:?Missing database service container}")
+          fi
+          if [[ "$MAKE_TARGET" == test-mysql ]]; then
+            args+=(-e DB_HOST=127.0.0.1 -e DB_DATABASE=larahack_test
+                   -e DB_USERNAME=larahack -e DB_PASSWORD=ci-test-password)
+          fi
+          docker run "${args[@]}" larahack:test make "$MAKE_TARGET"
 
   websocket:
     name: WebSocket gateways

@@ -88,6 +88,7 @@ type AwsSigning = shape(
 
 final class CurlClient
   implements DeadlineHttpClient, StreamingHttpClient, HttpClientTimeout {
+  const int POLL_INTERVAL_MS = 5;
   private ?HttpDeadline $deadline = null;
 
   public function __construct(
@@ -365,9 +366,13 @@ final class CurlClient
         if ($code === \CURLM_CALL_MULTI_PERFORM) continue;
         invariant($code === \CURLM_OK, 'HTTP transport failed');
         if ($active === 0) break;
-        $waitMs = Math\minva(1000, $deadline?->remainingMilliseconds() ?? 1000);
-        if ((await \curl_multi_await($multi, $waitMs / 1000.0)) < 0)
-          await \HH\Asio\usleep(Math\minva($waitMs, 10) * 1000);
+        // Poll cooperatively on the pinned runtime, where curl_multi_await
+        // can stall while socket events are dispatched.
+        $waitMs = Math\minva(
+          self::POLL_INTERVAL_MS,
+          $deadline?->remainingMilliseconds() ?? self::POLL_INTERVAL_MS,
+        );
+        await \HH\Asio\usleep($waitMs * 1000);
       } while (true);
       $left = 0;
       $info = \curl_multi_info_read($multi, inout $left);

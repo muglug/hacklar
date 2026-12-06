@@ -5,7 +5,7 @@ export HHVM_BIN HAKANA_BIN
 
 HHBC_FLAGS = -vRepo.Authoritative=true -vRepo.Path="$(CURDIR)/build/hhvm.hhbc" -vServer.SourceRoot="$(CURDIR)"
 
-.PHONY: verify check-format check-hh check-hakana test test-models test-runtime test-mysql models hhbc migrate serve serve-built worker-built dev-backend
+.PHONY: verify check-format check-hh check-hakana test test-models test-runtime test-sqlite test-http test-mysql models hhbc migrate serve serve-built worker-built dev-backend
 
 verify: check-format check-hh check-hakana test
 
@@ -56,7 +56,9 @@ test-models:
 	bin/models --check
 	python3 tests/models.py
 
-test-runtime: hhbc
+test-runtime: test-sqlite test-http
+
+test-sqlite: hhbc
 	DB_CONNECTION=sqlite APP_KEY=0123456789abcdef0123456789abcdef APP_PREVIOUS_KEYS=fedcba9876543210fedcba9876543210 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/encrypted_models.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/encryption.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/signed.hack
@@ -107,6 +109,8 @@ test-runtime: hhbc
 	python3 tests/ticks.py
 	python3 tests/aws_credentials.py
 	python3 tests/cloud_queue.py
+
+test-http: hhbc
 	python3 tests/http_server.py
 
 test-mysql: hhbc
