@@ -1,6 +1,7 @@
 namespace Hacklar\Test;
 
 use type HH\Lib\Ref;
+use type Illuminate\Queue\WorkerStopReason;
 use type Illuminate\Validation\{ValidationException, Validator};
 
 <<__EntryPoint>>
@@ -8,8 +9,40 @@ function validated_input_tests(): void {
     project_declared_input();
     project_sparse_input();
     project_date_input();
+    project_enum_and_string_input();
     reject_invalid_projection();
     echo "Validated input projection passed\n";
+}
+
+function project_enum_and_string_input(): void {
+    $validator = new Validator(dict[
+        'job' => dict[
+            'status' => 'timed_out',
+            'private' => 'interrupted',
+            'history' => dict['previous' => 'empty', 'current' => 'timed_out'],
+        ],
+    ]);
+    $validator->field('job.status', vec[Validator::text(20)]);
+    $validator->field('job.history.*', vec[Validator::text(20)]);
+    $safe = $validator->safe();
+    invariant(
+        $safe->enum('job.status', WorkerStopReason::class) ===
+            WorkerStopReason::TimedOut &&
+            $safe->enum(
+                'job.private',
+                WorkerStopReason::class,
+                WorkerStopReason::QueueEmpty,
+            ) ===
+                WorkerStopReason::QueueEmpty &&
+            $safe->enums('job.history', WorkerStopReason::class) ===
+                dict[
+                    'previous' => WorkerStopReason::QueueEmpty,
+                    'current' => WorkerStopReason::TimedOut,
+                ] &&
+            $safe->str('job.status') === 'timed_out' &&
+            $safe->string('job.private', 'filtered') === 'filtered',
+        'Enum and string accessors read only the validated projection',
+    );
 }
 
 function project_date_input(): void {

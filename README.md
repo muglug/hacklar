@@ -192,6 +192,8 @@ Use `Request::old()` on the next request to refill a form after a validation red
 
 Requests, `Fluent`, and `ValidatedInput` expose `boolean()`, `integer()`, `float()` and `clamp()` for dotted input paths. The scalar accessors accept typed defaults. Pass `true` as the third argument for strict validation. `clamp()` applies its bounds to the numeric input or fallback. `array()` and `collect()` return native Hack dicts for the input, a dotted path, or a vector of field paths.
 
+Pass a Hack enum class pointer, such as `Priority::class`, to `enum()` or `enums()`. `enums()` retains the original keys when it skips invalid values. `str()` and `string()` return native Hack strings. Supply a value or a lazy callback as a default for `enum()`, `str()`, or `string()`.
+
 Use `date()` to read a `DateTimeImmutable` with an optional parsing format and timezone. Blank or absent values return null. Invalid input raises `InvalidArgumentException`.
 
 Use `Request::merge()` to normalize input with dotted paths, `mergeIfMissing()` to fill absent values, and `replace()` to replace the active input source. JSON normalization updates the decoded input while preserving the raw request body.

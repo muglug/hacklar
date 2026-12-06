@@ -118,7 +118,61 @@ async function http_client_parity_tests(): Awaitable<void> {
     await http_client_response_contract();
     verify_fluent_response();
     fluent_date_data();
+    fluent_string_data();
     echo "HTTP client Laravel parity passed\n";
+}
+
+function fluent_string_data(): void {
+    $input = new Fluent(dict[
+        'data' => dict[
+            'id' => 5,
+            'number' => 1.5,
+            'label' =>
+                \Illuminate\Auth\Access\Response::deny('Question denied'),
+            'code' => '005',
+        ],
+        'true' => true,
+        'false' => false,
+        'nil' => null,
+        'empty' => '',
+        'list' => vec[1],
+    ]);
+    $calls = new \HH\Lib\Ref(0);
+    $default = () ==> {
+        $calls->value++;
+        return 'fallback';
+    };
+    invariant(
+        $input->str('data.id', $default, true) === '5' &&
+            $input->string('data.number') === '1.5' &&
+            $input->string('data.label', $default, true) ===
+                'Question denied' &&
+            $input->string('data.code') === '005' &&
+            $input->string('true') === '1' &&
+            $input->string('false') === '' &&
+            $input->string('nil', $default) === '' &&
+            $input->string('empty', $default, true) === '' &&
+            $calls->value === 0,
+        'String accessors retain text, stringify scalars and stringable objects, and distinguish null from a missing key',
+    );
+    invariant(
+        $input->str('list', $default, true) === 'fallback' &&
+            $input->string('false', 'default', true) === 'default' &&
+            $input->str('missing', $default) === 'fallback' &&
+            $input->string('nil', $default, true) === 'fallback' &&
+            $calls->value === 3,
+        'Strict text falls back for unsupported input and evaluates each lazy default once',
+    );
+    $rejected = false;
+    try {
+        invariant(
+            $input->string('list') === '',
+            'Expected unsupported text input to throw',
+        );
+    } catch (\InvalidArgumentException $_) {
+        $rejected = true;
+    }
+    invariant($rejected, 'Compound values require an explicit text conversion');
 }
 
 function fluent_date_data(): void {

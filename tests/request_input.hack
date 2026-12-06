@@ -1,7 +1,13 @@
 namespace Hacklar\Test;
 
 use namespace HH\Lib\C;
+use type HH\Lib\Ref;
 use type Illuminate\Http\{Request, UploadedFile};
+
+enum InputPriority: int {
+    NORMAL = 0;
+    HIGH = 1;
+}
 
 function request_form_mutation(): void {
     $request = new Request(
@@ -437,6 +443,43 @@ function request_date_data(): void {
     }
 }
 
+function request_enum_data(): void {
+    $request = new Request(
+        'POST',
+        '/',
+        '{"filters":{"normal":0,"priorities":[1,"unknown","0",true,1.1],"blank":"  ","nil":null}}',
+        dict['content-type' => 'application/json'],
+        dict[],
+        dict['queryPriority' => '1'],
+    );
+    $calls = new Ref(0);
+    $default = () ==> {
+        $calls->value++;
+        return InputPriority::HIGH;
+    };
+    invariant(
+        $request->enum('filters.normal', InputPriority::class, $default) ===
+            InputPriority::NORMAL &&
+            $request->enum('queryPriority', InputPriority::class) ===
+                InputPriority::HIGH &&
+            $calls->value === 0 &&
+            $request->enum('filters.blank', InputPriority::class, $default) ===
+                InputPriority::HIGH &&
+            $request->enum('filters.nil', InputPriority::class) is null &&
+            $request->enum('missing', InputPriority::class) is null &&
+            $calls->value === 1,
+        'Enum input reads nested JSON and query fallbacks and resolves lazy defaults only when needed',
+    );
+    invariant(
+        $request->enums('filters.priorities', InputPriority::class) ===
+            dict[0 => InputPriority::HIGH, 2 => InputPriority::NORMAL] &&
+            $request->enums('queryPriority', InputPriority::class) ===
+                dict[0 => InputPriority::HIGH] &&
+            $request->enums('filters.blank', InputPriority::class) === dict[],
+        'Enum collections promote scalars, preserve sparse keys and zero cases, and skip unsupported values',
+    );
+}
+
 <<__EntryPoint>>
 function test_request_input(): void {
     request_form_mutation();
@@ -446,5 +489,6 @@ function test_request_input(): void {
     request_keyed_data();
     request_scalar_data();
     request_date_data();
+    request_enum_data();
     echo "Request input mutation passed\n";
 }

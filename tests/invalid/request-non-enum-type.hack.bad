@@ -1,0 +1,8 @@
+namespace Hacklar\Test;
+
+use type Illuminate\Http\Request;
+use type Illuminate\Queue\WorkerStopReason;
+
+function invalid_enum_pointer(Request $request): ?WorkerStopReason {
+    return $request->enum('value', Request::class);
+}

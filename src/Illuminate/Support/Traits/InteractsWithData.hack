@@ -6,6 +6,8 @@ use type Hacklar\DataPath;
 
 case type DataKeys = arraykey | vec<arraykey>;
 case type InputDateTimezone = string | \DateTimeZone;
+case type InputEnumDefault<T as arraykey> = T | (function(): ?T);
+case type InputStringDefault = string | (function(): ?string);
 
 trait InteractsWithData {
     abstract public function all(
@@ -68,6 +70,31 @@ trait InteractsWithData {
     protected function isEmptyString(arraykey $key): bool {
         $value = $this->data($key);
         return $value is null || ($value is string && Str\trim($value) === '');
+    }
+
+    public function str(
+        arraykey $key,
+        ?InputStringDefault $default = null,
+        bool $strict = false,
+    ): string {
+        return $this->string($key, $default, $strict);
+    }
+
+    public function string(
+        arraykey $key,
+        ?InputStringDefault $default = null,
+        bool $strict = false,
+    ): string {
+        $fallback = () ==> $default is null || $default is string
+            ? $default ?? ''
+            : $default() ?? '';
+        $value = $this->data($key, $fallback);
+        if ($value is string || $value is num) return (string)$value;
+        if ($value is \StringishObject) return $value->__toString();
+        if ($strict) return $fallback();
+        if ($value is null || $value is bool) return (string)$value;
+        throw
+            new \InvalidArgumentException('Input cannot be converted to text.');
     }
 
     public function boolean(
@@ -205,6 +232,43 @@ trait InteractsWithData {
         }
         if ($date is \DateTimeImmutable) return $date;
         throw new \InvalidArgumentException('Invalid date input.');
+    }
+
+    public function enum<T as arraykey>(
+        arraykey $key,
+        enum<T> $enumClass,
+        ?InputEnumDefault<T> $default = null,
+    ): ?T {
+        $value = $this->data($key);
+        if (
+            $value is arraykey && !($value is string && Str\trim($value) === '')
+        ) {
+            $parsed = $enumClass::coerce($value);
+            if ($parsed is nonnull) {
+                /* HAKANA_IGNORE[MixedAnyReturnStatement] Native Hack checks coerce on enum<T>. */
+                return $parsed;
+            }
+        }
+        return $default is null || $default is arraykey ? $default : $default();
+    }
+
+    public function enums<T as arraykey>(
+        arraykey $key,
+        enum<T> $enumClass,
+    ): dict<arraykey, T> {
+        $value = $this->data($key);
+        if ($value is null || ($value is string && Str\trim($value) === '')) {
+            return dict[];
+        }
+
+        $enums = dict[];
+        foreach (self::projectDataArray($value) as $index => $item) {
+            if (!($item is arraykey)) continue;
+            $parsed = $enumClass::coerce($item);
+            if ($parsed is nonnull) $enums[$index] = $parsed;
+        }
+        /* HAKANA_IGNORE[LessSpecificNestedAnyReturnStatement] Native Hack checks coerce on enum<T>. */
+        return $enums;
     }
 
     public function array(?DataKeys $key = null): dict<arraykey, mixed> {
