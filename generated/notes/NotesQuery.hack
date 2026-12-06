@@ -4,11 +4,23 @@ namespace App\Models;
 use namespace Lara;
 
 final class NotesQuery
-  extends \Illuminate\Database\Eloquent\Builder<NotesFields, NotesRow> {
+  extends \Illuminate\Database\Eloquent\Builder<NotesFields, Notes> {
   const string TABLE = 'notes';
   const vec<string> FIELDS = vec['id', 'body', 'subject_type', 'subject_id'];
   const vec<string> UPDATE_FIELDS = vec['body', 'subject_type', 'subject_id'];
   const vec<string> PRIMARY_KEY = vec['id'];
+
+  private Notes $model;
+
+  public function __construct(Lara\Executor $db, ?Notes $model = null) {
+    parent::__construct($db);
+    if ($model is nonnull) {
+      /* HAKANA_IGNORE[StrictObjectEquality] Hydrated models must retain this query's executor instance. */
+      $matches = $model->getConnection() === $db;
+      invariant($matches, 'Model and query connections must match');
+    }
+    $this->model = $model ?? new Notes($db);
+  }
 
   protected function column<T>(
     \HH\EnumClass\Label<NotesFields, Lara\Column<T>> $key,
@@ -16,13 +28,8 @@ final class NotesQuery
     return NotesFields::valueOf($key);
   }
 
-  protected function hydrate(Lara\RawRow $row): NotesRow {
-    return shape(
-      'id' => NotesFields::id->read($row),
-      'body' => NotesFields::body->read($row),
-      'subject_type' => NotesFields::subject_type->read($row),
-      'subject_id' => NotesFields::subject_id->read($row),
-    );
+  protected function newModelFromBuilder(Lara\RawRow $row): Awaitable<Notes> {
+    return $this->model->newFromBuilder($row);
   }
 
   public function whereSubject(?NotesSubject $parent): this {
@@ -82,28 +89,19 @@ final class NotesQuery
 
   public async function chunkById(
     int $size,
-    (function(vec<NotesRow>): Awaitable<void>) $consume,
+    (function(vec<Notes>): Awaitable<void>) $consume,
   ): Awaitable<void> {
     $cursor = null;
     do {
-      $rows = await (clone $this)->pageAfter($cursor, $size)->get();
-      $n = \HH\Lib\C\count($rows);
+      $models = await (clone $this)->pageAfter($cursor, $size)->get();
+      $n = \HH\Lib\C\count($models);
       if ($n === 0) return;
-      await $consume($rows);
-      $cursor = $rows[$n - 1]['id'];
+      await $consume($models);
+      $cursor = $models[$n - 1]->getAttribute(#id);
     } while ($n === $size);
   }
 
-  public async function getModels(): Awaitable<vec<Notes>> {
-    $prototype = new Notes($this->db);
-    $models = vec[];
-    foreach (await $this->selectFields(self::FIELDS) as $row)
-      $models[] = await $prototype->newFromBuilder($row);
-    return $models;
-  }
-
-  public async function find(int $id): Awaitable<?Notes> {
-    $models = await $this->where(#id, $id)->limit(1)->getModels();
-    return $models[0] ?? null;
+  public function find(int $id): Awaitable<?Notes> {
+    return $this->where(#id, $id)->first();
   }
 }

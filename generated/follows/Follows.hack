@@ -3,26 +3,146 @@ namespace App\Models;
 
 use namespace Lara;
 
-abstract final class Follows {
-  public static function query(Lara\Executor $db): FollowsQuery {
-    return new FollowsQuery($db);
+<<__ConsistentConstruct, \Hakana\Immutable>>
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
+class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, FollowsInsert, nothing> {
+  public function __construct(
+    Lara\Executor $db,
+    ?FollowsInsert $attributes = null,
+  ) {
+    parent::__construct($db);
+    if ($attributes is nonnull)
+      $this->setRawAttributes(self::fields($attributes));
   }
 
+  protected function column<T>(
+    \HH\EnumClass\Label<FollowsFields, Lara\Column<T>> $key,
+  ): Lara\Column<T> {
+    return FollowsFields::valueOf($key);
+  }
+
+  public function getCasts(): dict<string, string> {
+    return dict[
+      'follower_id' => 'int',
+      'followed_id' => 'int',
+    ];
+  }
+
+  protected function castAttribute(string $key, mixed $value): mixed {
+    if ($value is null) return null;
+    switch ($key) {
+      case 'follower_id':
+        return FollowsFields::follower_id->read(dict['follower_id' => $value]);
+      case 'followed_id':
+        return FollowsFields::followed_id->read(dict['followed_id' => $value]);
+      default:
+        return $value;
+    }
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function getTable(): string { return 'follows'; }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQuery(): FollowsQuery { return new FollowsQuery($this->connection, $this); }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function toRow(): FollowsRow {
+    return shape(
+      'follower_id' => $this->getAttribute(#follower_id),
+      'followed_id' => $this->getAttribute(#followed_id),
+    );
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
+  <<__NeedsConcrete>>
+  public static async function create(
+    Lara\Executor $db,
+    FollowsInsert $attributes,
+  ): Awaitable<Follows> {
+    $model = new static($db, $attributes);
+    await $model->save();
+    return $model;
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
+  <<__NeedsConcrete>>
+  public static function find(
+    Lara\Executor $db,
+    int $follower_id,
+    int $followed_id,
+  ): Awaitable<?Follows> {
+    return static::query($db)->find($follower_id, $followed_id);
+  }
+
+  protected function setKeysForSaveQuery(): Lara\Sql {
+    $attributes = $this->getAttributes();
+    $original = $this->getRawOriginal();
+    return Lara\Sql::allOf(vec[
+      Lara\Sql::compare(
+        'follower_id',
+        Lara\Comparison::EQ,
+        $original['follower_id'] ?? $attributes['follower_id'] ?? null,
+      ),
+      Lara\Sql::compare(
+        'followed_id',
+        Lara\Comparison::EQ,
+        $original['followed_id'] ?? $attributes['followed_id'] ?? null,
+      ),
+    ]);
+  }
+
+  protected async function performInsert(): Awaitable<void> {
+    $attributes = $this->getAttributes();
+    await Lara\Writes::insert($this->connection, 'follows', vec[$attributes]);
+    $select = $this->newQuery()
+      ->whereRaw($this->setKeysForSaveQuery())
+      ->limit(1)
+      ->toSql();
+    $rows = (await $this->connection->execute($select))['rows'];
+    invariant(!\HH\Lib\C\is_empty($rows), 'Inserted model was not found');
+    $this->setRawAttributes($rows[0]);
+  }
+
+  public async function fresh(): Awaitable<?this> {
+    if (!$this->exists) return null;
+    $select = $this->newQuery()
+      ->whereRaw($this->setKeysForSaveQuery())
+      ->limit(1)
+      ->toSql();
+    $rows = (await $this->connection->execute($select))['rows'];
+    if (\HH\Lib\C\is_empty($rows)) return null;
+    return await $this->newFromBuilder($rows[0]);
+  }
+
+  <<__NeedsConcrete>>
+  public static function query(Lara\Executor $db): FollowsQuery {
+    return (new static($db))->newQuery();
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
+  <<__NeedsConcrete>>
   public static function findRow(
     Lara\Executor $db,
     int $follower_id,
     int $followed_id,
   ): Awaitable<?FollowsRow> {
-    return self::query($db)->where(#follower_id, $follower_id)
-      ->where(#followed_id, $followed_id)
-      ->first();
+    return Lara\EloquentRows::first(
+      static::query($db)->where(#follower_id, $follower_id)
+        ->where(#followed_id, $followed_id),
+      $model ==> $model->toRow(),
+    );
   }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
-  public static function jobModel(): Lara\JobModel<FollowsRow, (int, int)> {
+  <<__NeedsConcrete>>
+  public static function jobModel(): Lara\JobModel<Follows, (int, int)> {
     return new Lara\JobModel(
       'follows',
-      (FollowsRow $row) ==> tuple($row['follower_id'], $row['followed_id']),
+      (Follows $model) ==> tuple(
+        $model->getAttribute(#follower_id),
+        $model->getAttribute(#followed_id),
+      ),
       $value ==> {
         invariant(
           $value is vec<_> && \HH\Lib\C\count($value) === 2,
@@ -30,7 +150,7 @@ abstract final class Follows {
         );
         return tuple($value[0] as int, $value[1] as int);
       },
-      ($db, $key) ==> self::findRow($db, $key[0], $key[1]),
+      ($db, $key) ==> static::query($db)->useWritePdo()->find($key[0], $key[1]),
     );
   }
 

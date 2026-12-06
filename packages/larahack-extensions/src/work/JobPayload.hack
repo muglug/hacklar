@@ -50,13 +50,28 @@ final class JobPayload<T> {
   }
 }
 
-final class JobModel<TRow as nonnull, TKey as nonnull> {
+final class JobModel<TModel as nonnull, TKey as nonnull> {
   public function __construct(
     private string $name,
-    private (function(TRow): TKey) $key,
+    private (function(TModel): TKey) $key,
     private (function(mixed): TKey) $decodeKey,
-    private (function(\Lara\Executor, TKey): Awaitable<?TRow>) $load,
+    private (function(\Lara\Executor, TKey): Awaitable<?TModel>) $load,
   ) {}
+
+  public function asRows<TRow as nonnull>(
+    (function(TRow): TKey) $rowKey,
+    (function(TModel): TRow) $toRow,
+  ): \Lara\JobModel<TRow, TKey> {
+    return new \Lara\JobModel(
+      $this->name,
+      $rowKey,
+      $this->decodeKey,
+      async ($db, $key) ==> {
+        $model = await ($this->load)($db, $key);
+        return $model is null ? null : $toRow($model);
+      },
+    );
+  }
 
   private function parseKey(mixed $input): TKey {
     try {
@@ -75,23 +90,23 @@ final class JobModel<TRow as nonnull, TKey as nonnull> {
   private async function loadRequired(
     \Lara\Executor $db,
     mixed $input,
-  ): Awaitable<TRow> {
+  ): Awaitable<TModel> {
     $key = $this->parseKey($input);
-    $row = await ($this->load)($db, $key);
-    if ($row is null) throw new \Lara\JobModelMissing($this->name, $key);
-    return $row;
+    $model = await ($this->load)($db, $key);
+    if ($model is null) throw new \Lara\JobModelMissing($this->name, $key);
+    return $model;
   }
 
-  public function required(): \Lara\JobPayload<TRow> {
+  public function required(): \Lara\JobPayload<TModel> {
     return new \Lara\JobPayload(
       $this->key,
       ($db, $input) ==> $this->loadRequired($db, $input),
     );
   }
 
-  public function optional(): \Lara\JobPayload<?TRow> {
+  public function optional(): \Lara\JobPayload<?TModel> {
     return new \Lara\JobPayload(
-      (?TRow $row) ==> $row is null ? null : ($this->key)($row),
+      (?TModel $model) ==> $model is null ? null : ($this->key)($model),
       async ($db, $input) ==> {
         if ($input is null) return null;
         return await $this->loadRequired($db, $input);
@@ -99,20 +114,20 @@ final class JobModel<TRow as nonnull, TKey as nonnull> {
     );
   }
 
-  public function many(): \Lara\JobPayload<vec<TRow>> {
+  public function many(): \Lara\JobPayload<vec<TModel>> {
     return new \Lara\JobPayload(
-      (vec<TRow> $rows) ==> Vec\map($rows, $this->key),
+      (vec<TModel> $models) ==> Vec\map($models, $this->key),
       async ($db, $input) ==> {
         if (!($input is vec<_>))
           throw
             new \Lara\InvalidJobPayload('Expected a list of queued model keys');
         $keys = Vec\map($input, $value ==> $this->parseKey($value));
-        $rows = vec[];
+        $models = vec[];
         foreach ($keys as $key) {
-          $row = await ($this->load)($db, $key);
-          if ($row is nonnull) $rows[] = $row;
+          $model = await ($this->load)($db, $key);
+          if ($model is nonnull) $models[] = $model;
         }
-        return $rows;
+        return $models;
       },
     );
   }

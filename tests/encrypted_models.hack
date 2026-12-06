@@ -94,7 +94,7 @@ async function encrypted_models_test(): Awaitable<void> {
       'Rotated to active key',
     );
     await Models\Secrets::query($db)->chunkById(1, async $rows ==> {
-      invariant($rows[0]['contents'] !== '', 'Decrypted chunk');
+      invariant($rows[0]->getAttribute(#contents) !== '', 'Decrypted chunk');
     });
     invariant((await (clone $query)->delete()) === 1, 'Delete selected secret');
     await Models\Secrets::insert($db, shape('contents' => 'generated'));

@@ -24,11 +24,11 @@ type NotesUpdate = shape(
 case type NotesSubject = NotesSubjectPost | NotesSubjectMember;
 
 final class NotesSubjectPost {
-  public function __construct(public PostsRow $row) {}
+  public function __construct(public Posts $model) {}
 }
 
 final class NotesSubjectMember {
-  public function __construct(public UsersRow $row) {}
+  public function __construct(public Users $model) {}
 }
 
 type NotesSubjectInsert = shape(

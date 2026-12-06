@@ -76,17 +76,20 @@ function frontendRoutes(
       });
       $routes->addRoute(Lara\Method::GET, '/users/{id}', async $r ==> {
         $id = $r->parameters['id'] ?? '';
-        $row = null;
+        $user = null;
         if ((string)(int)$id === $id)
-          $row = await Models\Users::findRow(
+          $user = await Models\Users::find(
             Lara\TracedExecutor::wrap($db, $r->span),
             (int)$id,
           );
-        if ($row is null) throw new Lara\HttpError(404, 'User not found');
+        if ($user is null) throw new Lara\HttpError(404, 'User not found');
         return await $inertia->page(
           $r,
           'Profile',
-          dict['name' => $row['name'], 'bio' => $row['bio']],
+          dict[
+            'name' => $user->getAttribute(#name),
+            'bio' => $user->getAttribute(#bio),
+          ],
         );
       });
     },

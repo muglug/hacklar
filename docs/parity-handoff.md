@@ -9,9 +9,10 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `db95496`: model-owned state uses `Hakana\Immutable`, with narrow suppressions inside framework mutators. `fill`, `setAttribute`, `save`, `update`, `refresh`, and deletion retain the same object. Aliases see changes; explicit clones retain independent value snapshots. Do not change save/update to return replacement models. No per-field accessors are generated.
 - `131bcd8`: encryption contracts, constructor/key management, PHP-compatible serialization defaults and explicit string methods; session dotted lookup/write/removal, defaults and pull; canonical cache-backed rate-limit counters and callback gating. The old quota/token-bucket API is now `Lara\RateLimiter` in the extension package. Existing encrypted storage uses string methods to preserve its wire format.
 - `6897c90`: pending-request configuration mutates in place. Retry arguments, callbacks, delay arrays/functions, POST replay, HTTP-error eligibility and response-exception defaults follow the pinned PHP implementation. Automatic Retry-After delays and the unkeyed-POST replay restriction were removed. Transport failures still throw.
-- The audit checkpoint delivered with this file replaces direct method-name lists with source-backed declarations, inheritance, traits/aliases, documented methods, explicit Eloquent forwarding and signature comparisons. See the next section.
+- `ea5d30c`: the audit uses source-backed declarations, inheritance, traits/aliases, documented methods, explicit Eloquent forwarding and signature comparisons. All seven CI jobs passed.
+- Eloquent reads now return attached models across `get`, `first`, batching, pagination entries, generated relationships and queued model restoration. Typed relation methods use the parent model’s executor and batched helpers return attached targets. Queued model restoration uses the write connection and keeps the durable identifier format. Row users can project via `toRow()`, `findRow`, `Lara\EloquentRows`, or the queue extension’s `JobModel::asRows()`.
 
-All seven CI jobs passed for each of the first three checkpoints. The audit checkpoint has its own verification run; inspect the latest commit's Actions status when resuming.
+All seven CI jobs passed for the first four commits. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
@@ -19,7 +20,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 78 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 189 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **6,195 unresolved structural findings** at this checkpoint. They are review items, including repeated inherited APIs and type adaptations, rather than 6,195 independently confirmed behavioral bugs. They are not approved exceptions.
+- `laravel-parity-baseline.json` records **6,193 unresolved structural findings** after the read migration. The count includes repeated inherited APIs and type adaptations. Each finding still needs review.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -39,12 +40,11 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 ## Next work
 
-1. Eloquent `get`/`first`, pagination, relationships and queued model payloads still expose row shapes. `find`, `create` and `getModels` already return attached models. Make ordinary reads consistently return models; preserve legacy shape consumers through explicit extension adapters. No read migration has been started after the audit checkpoint.
-2. Implement the remaining model traits and contracts: automatic timestamps, assignment guarding, observer/dispatcher registration, scopes, soft deletes, remaining casts/accessors and attached relationship APIs.
-3. Finish the four recently corrected areas rather than assuming their entire classes are ported. HTTP responses are still `Lara\ClientResponse` shapes; construction and several convenience APIs are custom. Encryption still has custom configuration/cookie/rotation helpers in core and lacks some canonical protected helpers. The core limiter still needs named limiters and remaining trait APIs. Session construction, handlers, cookies, serialization/flash representation and `save(response)` remain custom; nested removal through vec children and dotted flash keys need further work.
-4. Port `ApplicationBuilder`, kernel/provider bootstrapping, the remaining container API, actual `Route` objects, route grouping/resource APIs, validation/FormRequest and guard/provider contracts.
-5. Separate queue transport, worker and bus responsibilities from custom workflows. `QueueManager` still exposes workflow registration methods, and the transport/worker APIs remain custom.
-6. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.
+1. Implement the remaining model traits and contracts, including automatic timestamps, assignment guarding, observer and dispatcher registration, scopes, soft deletes, and remaining casts and accessors. Port canonical relation objects, model relation state and eager loading. Port paginator objects and Laravel’s full model identifier, collection and relation restoration semantics.
+2. Finish the four recently corrected areas rather than assuming their entire classes are ported. HTTP responses are still `Lara\ClientResponse` shapes; construction and several convenience APIs are custom. Encryption still has custom configuration/cookie/rotation helpers in core and lacks some canonical protected helpers. The core limiter still needs named limiters and remaining trait APIs. Session construction, handlers, cookies, serialization/flash representation and `save(response)` remain custom; nested removal through vec children and dotted flash keys need further work.
+3. Port `ApplicationBuilder`, kernel/provider bootstrapping, the remaining container API, actual `Route` objects, route grouping/resource APIs, validation/FormRequest and guard/provider contracts.
+4. Separate queue transport, worker and bus responsibilities from custom workflows. `QueueManager` still exposes workflow registration methods, and the transport/worker APIs remain custom.
+5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.
 
 ## Checks and runtime
 
@@ -55,8 +55,8 @@ make check-hh HH_BIN=../hhvm/hphp/hack/src/target/release/hh
 
 `test-models` includes 10 generator tests and 13 audit regression tests. Native Hack runs 13 shared plus three native-only negative fixtures. Hakana runs the shared fixtures plus four immutability fixtures. The checker revision is pinned in `.github/workflows/verify.yml`.
 
-HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven jobs: SQLite/CLI, MySQL, HTTP, Redis, native Hack, Hakana and WebSocket gateways. The local Lima runtime is described in sibling `../hhvm`; its launcher is `/Users/matthewbrown/.local/share/hhvm-arm-bench/lima/bin/limactl`, VM `hhvm-arm-bench`. This workspace session could not access its SSH/socket endpoints, so runtime validation used CI.
+HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven jobs: SQLite/CLI, MySQL, HTTP, Redis, native Hack, Hakana and WebSocket gateways. The local Lima runtime is described in sibling `../hhvm`; its launcher is `/Users/matthewbrown/.local/share/hhvm-arm-bench/lima/bin/limactl`, VM `hhvm-arm-bench`. The VM is reachable in the desktop session. Its cached HHVM image has a different revision, so use Actions for pinned runtime validation.
 
 ## Checkout state
 
-Commits were pushed through the connected GitHub API because local Git metadata was exposed read-only. The checkout later synced to `6897c90`, producing stash conflicts in the two audit files. Their working-tree contents were resolved and checked; the local index may still mark `bin/laravel-parity` and `laravel-parity.json` as unmerged until staged in the new Codex session. Review status before synchronizing. Preserve the audit checkpoint and any user changes; do not discard the snapshot, baseline or resolved files to clear the index.
+The Eloquent read checkpoint started from a clean `main` at `ea5d30c`, with the audit baseline, manifest and snapshot already committed. Review status before synchronizing.

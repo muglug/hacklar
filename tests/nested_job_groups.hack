@@ -19,7 +19,7 @@ final class NestedGroupFixture {
   public keyset<string> $fail = keyset[];
   public dict<string, Lara\ManagedJobHandler> $effects = dict[];
   public dict<string, Lara\JobOptions> $policy = dict[];
-  public Lara\TypedJob<Models\UsersRow> $missing;
+  public Lara\TypedJob<Models\Users> $missing;
 
   public function __construct(\Illuminate\Database\Connection $db) {
     $registry = new \Illuminate\Queue\QueueManager('database', NESTED_ORIGIN);
@@ -564,9 +564,9 @@ async function nested_group_missing_model(
   NestedGroupFixture $queue,
 ): Awaitable<void> {
   $queue->calls = vec[];
-  $row = await created_worker_user($db, 85127, 'Nested model fixture');
-  await Models\Users::query($db)->where(#id, $row['id'])->delete();
-  $missing = $queue->missing->entry($row);
+  $user = await created_worker_user($db, 85127, 'Nested model fixture');
+  await $user->delete();
+  $missing = $queue->missing->entry($user);
   $missing['connection'] = nested_member_connection();
   $missing['queue'] = NESTED_MEMBERS;
   $branch = new Lara\JobGroupPlan(

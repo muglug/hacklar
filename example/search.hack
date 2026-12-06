@@ -164,12 +164,15 @@ async function syncDirectory(
   );
   invariant($lock is nonnull, 'Another worker is indexing this record');
   try {
-    $row = await Models\Users::findRow($db, $id);
-    if ($row is null) await $index->remove((string)$id);
+    $user = await Models\Users::find($db, $id);
+    if ($user is null) await $index->remove((string)$id);
     else
       await $index->put(
         (string)$id,
-        dict['name' => $row['name'], 'bio' => $row['bio'] ?? ''],
+        dict[
+          'name' => $user->getAttribute(#name),
+          'bio' => $user->getAttribute(#bio) ?? '',
+        ],
       );
   } finally {
     await $lock->release();
@@ -229,9 +232,9 @@ function searchCommands(
     $index = directoryIndex($db);
     if ($index is null) return;
     await $index->configure();
-    await Models\Users::query($db)->chunkById(100, async $rows ==> {
-      foreach ($rows as $row)
-        await syncDirectory($db, $index, $row['id']);
+    await Models\Users::query($db)->chunkById(100, async $users ==> {
+      foreach ($users as $user)
+        await syncDirectory($db, $index, $user->getAttribute(#id));
     });
   });
 }

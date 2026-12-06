@@ -19,7 +19,7 @@ final class UsersRecords
     $query = Users::query($tx)->where(#id, $key);
     if ($tx->dialect() === Lara\Dialect::MYSQL)
       $query = $query->lockForUpdate();
-    return await $query->first();
+    return await Lara\EloquentRows::first($query, $model ==> $model->toRow());
   }
   protected async function updateRecord(
     Lara\Transaction $tx,

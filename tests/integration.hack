@@ -1,6 +1,6 @@
 namespace Lara\Test;
 
-use namespace HH\Lib\Str;
+use namespace HH\Lib\{Str, Vec};
 
 use namespace App\Models;
 use namespace Lara;
@@ -283,9 +283,10 @@ async function integration(
       Lara\Value::integer($summary[1]['id'] ?? null) === 2,
     'Joined, grouped and unioned report',
   );
-  $postRow = await Models\Posts::findRow($db, 21);
+  $postModel = await Models\Posts::find($db, 21);
+  $member = await Models\Users::find($db, 1);
   invariant(
-    $postRow is nonnull && $row is nonnull,
+    $postModel is nonnull && $member is nonnull,
     'Expected both related models',
   );
   await $db->execute(Lara\Sql::raw(
@@ -305,9 +306,9 @@ async function integration(
       1,
     'Bulk insert link',
   );
-  $following = await Models\Users::following($db, $row)->pluck(#id);
+  $following = await $member->following()->pluck(#id);
   check($following === vec[2], 'Many-to-many pivot');
-  $links = Models\Users::followingLinks($row);
+  $links = $member->followingLinks();
   await $links->attach($db, keyset[2, 3]);
   await $links->detach($db, keyset[2]);
   $loaded = await Models\Users::loadFollowing(
@@ -315,30 +316,32 @@ async function integration(
     await (clone $users)->orderBy(#id)->get(),
   );
   check(
-    ($loaded[1][0]['id'] ?? 0) === 3 &&
-      ($loaded[2][0]['id'] ?? 0) === 1 &&
+    ($loaded[1][0] ?? null)?->getAttribute(#id) === 3 &&
+      ($loaded[2][0] ?? null)?->getAttribute(#id) === 1 &&
       ($loaded[3] ?? null) === vec[],
     'Eager many-to-many across parents',
   );
   await $links->sync($db, keyset[2]);
   check(
-    await Models\Users::following($db, $row)->pluck(#id) === vec[2],
+    await $member->following()->pluck(#id) === vec[2],
     'Pivot sync replaces set',
   );
-  $follower = await Models\Posts::authorFollower($db, $postRow);
-  $followers = await Models\Posts::loadAuthorFollower($db, vec[$postRow]);
+  $follower = await $postModel->authorFollower();
+  $followers = await Models\Posts::loadAuthorFollower($db, vec[$postModel]);
   check(
-    ($follower['id'] ?? 0) === 2 && ($followers[1] ?? null) === $follower,
+    $follower?->getAttribute(#id) === 2 &&
+      ($followers[1] ?? null)?->getAttribute(#id) === 2,
     'Single through relationship',
   );
   $feed =
     await Models\Users::loadFollowingPosts($db, await (clone $users)->get());
   check(
-    ($feed[2][0]['id'] ?? 0) === 21 && ($feed[1] ?? null) === vec[],
+    ($feed[2][0] ?? null)?->getAttribute(#id) === 21 &&
+      ($feed[1] ?? null) === vec[],
     'Eager through relationship',
   );
   check(
-    await Models\Users::followingPosts($db, $row)->get() === vec[],
+    await $member->followingPosts()->get() === vec[],
     'Through relationship query',
   );
   $counts = await Models\Users::countPosts(
@@ -349,8 +352,12 @@ async function integration(
     $counts === dict[1 => 1, 2 => 0, 3 => 0],
     'Grouped relationship counts include empty parents',
   );
-  $authors = await Models\Posts::loadAuthor($db, vec[$postRow]);
-  check(($authors[1] ?? null) === $row, 'Batch belongs-to');
+  $authors = await Models\Posts::loadAuthor($db, vec[$postModel]);
+  check(
+    ($authors[1] ?? null)?->toRow() === $row &&
+      ($authors[1] ?? null)?->getConnection() === $db,
+    'Batch belongs-to returns an attached author',
+  );
   $byRating = Models\Posts::query($db)->where(#rating, 1.25)
     ->where(#rating, null, \Lara\Comparison::NE)
     ->whereBetween(#rating, 1.0, 2.0)
@@ -361,24 +368,34 @@ async function integration(
     'Nullable float bindings',
   );
   check(await (clone $byRating)->count() === 1, 'Nullable float predicates');
-  $author = await Models\Posts::author($db, $postRow);
+  $author = await $postModel->author();
   check(
-    $postRow['rating'] === 1.25 && $author === $row,
+    $postModel->getAttribute(#rating) === 1.25 && $author?->toRow() === $row,
     'Belongs-to and nullable float hydration',
   );
+  await $db->transaction(async $tx ==> {
+    $postInTransaction = await Models\Posts::find($tx, 21);
+    invariant($postInTransaction is nonnull, 'Expected the transaction post');
+    $authorInTransaction = await $postInTransaction->author();
+    check(
+      $authorInTransaction?->getConnection() === $tx,
+      'Lazy relationships use the attached transaction',
+    );
+  });
   check(
-    await Models\Users::posts($db, $row)->pageAfter(null, 3)->pluck(#title) ===
+    await $member->posts()->pageAfter(null, 3)->pluck(#title) ===
       vec['First post'],
     'Has-many with typed filtering',
   );
   $grouped = await Models\Users::loadPosts($db, await (clone $users)->get());
   check(
-    ($grouped[1] ?? null) === vec[$postRow] && ($grouped[2] ?? null) === vec[],
+    ($grouped[1][0] ?? null)?->toRow() === $postModel->toRow() &&
+      ($grouped[2] ?? null) === vec[],
     'Eager-loaded relationships',
   );
   $postChunks = new Vector<int>(vec[]);
   await Models\Posts::query($db)->chunkById(1, async $chunk ==> {
-    $postChunks->add($chunk[0]['id']);
+    $postChunks->add($chunk[0]->getAttribute(#id));
   });
   check(vec($postChunks) === vec[21], 'Post keyset iteration');
   check(await Models\Posts::insertMany($db, vec[]) === 0, 'Empty bulk insert');
@@ -400,8 +417,21 @@ async function integration(
   check(
     $page['total'] === 3 &&
       $page['last_page'] === 2 &&
-      $page['data'][0]['id'] === 3,
-    'Pagination',
+      $page['data'][0]->getAttribute(#id) === 3 &&
+      \spl_object_hash($page['data'][0]->getConnection()) ===
+        \spl_object_hash($db) &&
+      $page['data'][0]->exists &&
+      $page['data'][0]->isClean(),
+    'Pagination returns clean attached models',
+  );
+  $none = Models\Users::query($db)->where(#id, 99);
+  $empty = await $none->paginate(2, 2);
+  check(
+    $empty['total'] === 0 &&
+      $empty['last_page'] === 1 &&
+      $empty['data'] === vec[] &&
+      $none->toSql()->bindings() === vec[99],
+    'Empty length-aware pagination stops after the count',
   );
   $nav = new Lara\Pagination(
     new \Illuminate\Http\Request(
@@ -419,9 +449,17 @@ async function integration(
     await (clone $users)->orderBy(#id)->simplePaginate($nav->number(), 2);
   check(
     !$simple['has_more'] &&
-      $simple['data'][0]['id'] === 3 &&
+      $simple['data'][0]->getAttribute(#id) === 3 &&
+      $simple['data'][0]->exists &&
       $nav->url(1) === '/users?sort=id&p=1',
     'Simple page and query links',
+  );
+  $default = await Models\Users::query($db)->cursorPaginate(2);
+  check(
+    Vec\map($default['data'], $user ==> $user->getAttribute(#id)) ===
+      vec[1, 2] &&
+      $default['next_cursor'] is nonnull,
+    'Cursor pagination defaults to primary-key ordering',
   );
   $ordered = (clone $users)->orderBy(#name)->orderBy(#id, Lara\Direction::DESC);
   $first = await (clone $ordered)->cursorPaginate(2);
@@ -432,13 +470,16 @@ async function integration(
     $first['previous_cursor'] is null &&
       $second['next_cursor'] is null &&
       \HH\Lib\C\count($second['data']) === 1 &&
-      $first === $again,
+      $first['next_cursor'] === $again['next_cursor'] &&
+      $again['previous_cursor'] is null &&
+      Vec\map($first['data'], $user ==> $user->toRow()) ===
+        Vec\map($again['data'], $user ==> $user->toRow()),
     'Bidirectional compound cursor',
   );
   $ids = new Vector<int>(vec[]);
   await (clone $users)->orderBy(#name)
     ->chunkById(1, async $chunk ==> {
-      $ids->add($chunk[0]['id']);
+      $ids->add($chunk[0]->getAttribute(#id));
     });
   check(
     vec($ids) === vec[1, 2, 3],
@@ -675,19 +716,21 @@ async function morph_contract(
       3,
     'Insert polymorphic post parents',
   );
-  $post = await Models\Posts::findRow($db, 2);
-  $user = await Models\Users::findRow($db, 2);
-  $author = await Models\Users::findRow($db, 1);
+  $post = await Models\Posts::find($db, 2);
+  $user = await Models\Users::find($db, 2);
+  $author = await Models\Users::find($db, 1);
   invariant(
     $post is nonnull && $user is nonnull && $author is nonnull,
     'Morph parents',
   );
-  $top_post = await Models\Users::topPost($db, $author);
+  $top_post = await $author->topPost();
   $top_posts = await Models\Users::loadTopPost($db, vec[$author, $user]);
   check(
-    ($top_post['id'] ?? null) === 22 &&
-      $top_posts === dict[1 => $top_post, 2 => null],
-    'One-of-many selects one ordered row per parent with stable tie-breaking',
+    $top_post?->getAttribute(#id) === 22 &&
+      ($top_posts[1] ?? null)?->getAttribute(#id) === 22 &&
+      \HH\Lib\C\contains_key($top_posts, 2) &&
+      $top_posts[2] is null,
+    'One-of-many selects one ordered model per parent with stable tie-breaking',
   );
   $post_query = Models\Posts::query($db)->where(#user_id, 1);
   check(
@@ -734,20 +777,11 @@ async function morph_contract(
     'Filtered relationship stats distinguish values and absent groups',
   );
   check(
-    await Models\Posts::createNotes(
-      $db,
-      $post,
-      shape('id' => 1, 'body' => 'Post note'),
-    ) ===
-      1,
+    await $post->createNotes(shape('id' => 1, 'body' => 'Post note')) === 1,
     'Create related sets the post alias and key',
   );
   check(
-    await Models\Users::createProfileNote(
-      $db,
-      $user,
-      shape('id' => 2, 'body' => 'User note'),
-    ) ===
+    await $user->createProfileNote(shape('id' => 2, 'body' => 'User note')) ===
       1,
     'Create related sets the member alias and key',
   );
@@ -778,23 +812,25 @@ async function morph_contract(
       0,
     'Update with note upsert',
   );
-  $note = await Models\Notes::findRow($db, 1);
+  $note = await Models\Notes::find($db, 1);
   invariant($note is nonnull, 'Created note');
   await morph_links($db, $note, $post, $user);
-  $parent = await Models\Notes::subject($db, $note);
+  $parent = await $note->subject();
   check(
-    $parent is Models\NotesSubjectPost && $parent->row === $post,
+    $parent is Models\NotesSubjectPost &&
+      $parent->model->toRow() === $post->toRow() &&
+      $parent->model->getConnection() === $db,
     'Read typed parent',
   );
-  $rows = await Models\Notes::query($db)->get();
-  $parents = await Models\Notes::loadSubject($db, $rows);
+  $notes = await Models\Notes::query($db)->get();
+  $parents = await Models\Notes::loadSubject($db, $notes);
   $post_parent = $parents[1] ?? null;
   $member_parent = $parents[2] ?? null;
   check(
     $post_parent is Models\NotesSubjectPost &&
-      $post_parent->row === $post &&
+      $post_parent->model->toRow() === $post->toRow() &&
       $member_parent is Models\NotesSubjectMember &&
-      $member_parent->row === $user &&
+      $member_parent->model->toRow() === $user->toRow() &&
       ($parents[3] ?? null) is null &&
       ($parents[4] ?? null) is null,
     'Batch resolves overlapping keys by alias and leaves missing or empty relations null',
@@ -834,20 +870,24 @@ async function morph_contract(
     'Combining aliases preserves filters on each branch',
   );
   check(
-    await Models\Posts::notes($db, $post)->pluck(#id) === vec[1],
+    await $post->notes()->pluck(#id) === vec[1],
     'Post reverse query filters alias',
   );
   $notes = await Models\Posts::loadNotes($db, vec[$post]);
   $counts = await Models\Posts::countNotes($db, vec[$post]);
   check(
-    ($notes[2][0]['id'] ?? null) === 1 && $counts === dict[2 => 1],
+    ($notes[2][0] ?? null)?->getAttribute(#id) === 1 &&
+      $counts === dict[2 => 1],
     'Post eager and count filter alias',
   );
-  $profile = await Models\Users::profileNote($db, $user);
-  check(($profile['id'] ?? null) === 2, 'Member reverse query filters alias');
+  $profile = await $user->profileNote();
+  check(
+    $profile?->getAttribute(#id) === 2,
+    'Member reverse query filters alias',
+  );
   $profiles = await Models\Users::loadProfileNote($db, vec[$user]);
   check(
-    $profiles === dict[2 => $profile],
+    ($profiles[2] ?? null)?->getAttribute(#id) === 2,
     'One-to-one eager query matches single lookup',
   );
   check(
@@ -857,8 +897,7 @@ async function morph_contract(
     'Associate notes with a new subject',
   );
   check(
-    await Models\Posts::notes($db, $post)->orderBy(#id)->pluck(#id) ===
-      vec[1, 2],
+    await $post->notes()->orderBy(#id)->pluck(#id) === vec[1, 2],
     'Reassign typed parent',
   );
   check(
@@ -867,20 +906,14 @@ async function morph_contract(
       1,
     'Dissociate note',
   );
-  $detached = await Models\Notes::findRow($db, 2);
+  $detached = await Models\Notes::find($db, 2);
   invariant($detached is nonnull, 'Dissociated note');
-  check(
-    await Models\Notes::subject($db, $detached) is null,
-    'Detached note resolves no parent',
-  );
-  check(
-    await Models\Users::profileNote($db, $user) is null,
-    'Member relation cleared',
-  );
+  check(await $detached->subject() is null, 'Detached note resolves no parent');
+  check(await $user->profileNote() is null, 'Member relation cleared');
   $ids = new \HH\Lib\Ref(vec[]);
   await Models\Notes::query($db)->chunkById(2, async $chunk ==> {
-    foreach ($chunk as $row)
-      $ids->value[] = $row['id'];
+    foreach ($chunk as $note)
+      $ids->value[] = $note->getAttribute(#id);
   });
   check($ids->value === vec[1, 2, 3, 4], 'All notes in primary-key batches');
   check(
@@ -894,9 +927,9 @@ async function morph_contract(
 
 async function morph_links(
   \Illuminate\Database\Connection $db,
-  Models\NotesRow $note,
-  Models\PostsRow $post,
-  Models\UsersRow $user,
+  Models\Notes $note,
+  Models\Posts $post,
+  Models\Users $user,
 ): Awaitable<void> {
   await $db->execute(Lara\Sql::raw(
     'CREATE TEMPORARY TABLE note_links (note_id BIGINT NOT NULL, linked_type VARCHAR(40) NOT NULL, linked_id BIGINT NOT NULL, PRIMARY KEY (note_id, linked_type, linked_id))',
@@ -917,49 +950,44 @@ async function morph_links(
       1,
     'Insert pivot records in bulk',
   );
-  await Models\Users::linkedNotesLinks($user)->attach($db, keyset[1]);
-  await Models\Posts::linkedNotesLinks($post)->sync($db, keyset[1]);
+  await $user->linkedNotesLinks()->attach($db, keyset[1]);
+  await $post->linkedNotesLinks()->sync($db, keyset[1]);
+  check(await $post->linkedNotes()->pluck(#id) === vec[1], 'Read post links');
   check(
-    await Models\Posts::linkedNotes($db, $post)->pluck(#id) === vec[1],
-    'Read post links',
-  );
-  check(
-    await Models\Users::linkedNotes($db, $user)->pluck(#id) === vec[1],
+    await $user->linkedNotes()->pluck(#id) === vec[1],
     'Post sync leaves member links with shared key',
   );
   $post_notes = await Models\Posts::loadLinkedNotes($db, vec[$post]);
   $user_notes = await Models\Users::loadLinkedNotes($db, vec[$user]);
   check(
-    $post_notes === dict[2 => vec[$note]] &&
-      $user_notes === dict[2 => vec[$note]],
+    ($post_notes[2][0] ?? null)?->toRow() === $note->toRow() &&
+      ($user_notes[2][0] ?? null)?->toRow() === $note->toRow(),
     'Morph pivot eager loading',
   );
   check(
-    await Models\Notes::linkedPosts($db, $note)->pluck(#id) === vec[2],
+    await $note->linkedPosts()->pluck(#id) === vec[2],
     'Reverse post links',
   );
   check(
-    await Models\Notes::linkedMembers($db, $note)->pluck(#id) === vec[2],
+    await $note->linkedMembers()->pluck(#id) === vec[2],
     'Reverse member links',
   );
   $posts = await Models\Notes::loadLinkedPosts($db, vec[$note]);
   $members = await Models\Notes::loadLinkedMembers($db, vec[$note]);
   check(
-    $posts === dict[1 => vec[$post]] && $members === dict[1 => vec[$user]],
+    ($posts[1][0] ?? null)?->toRow() === $post->toRow() &&
+      ($members[1][0] ?? null)?->toRow() === $user->toRow(),
     'Reverse eager loading',
   );
-  await Models\Notes::linkedPostsLinks($note)->toggle($db, keyset[2, 21]);
+  await $note->linkedPostsLinks()->toggle($db, keyset[2, 21]);
   check(
-    await Models\Notes::linkedPosts($db, $note)->pluck(#id) === vec[21],
+    await $note->linkedPosts()->pluck(#id) === vec[21],
     'Toggle removes existing and inserts missing links',
   );
-  await Models\Notes::linkedMembersLinks($note)->detach($db, keyset[2]);
+  await $note->linkedMembersLinks()->detach($db, keyset[2]);
+  check(await $note->linkedMembers()->get() === vec[], 'Reverse detach');
   check(
-    await Models\Notes::linkedMembers($db, $note)->get() === vec[],
-    'Reverse detach',
-  );
-  check(
-    await Models\Notes::linkedPosts($db, $note)->pluck(#id) === vec[21],
+    await $note->linkedPosts()->pluck(#id) === vec[21],
     'Reverse detach preserves other alias',
   );
 }

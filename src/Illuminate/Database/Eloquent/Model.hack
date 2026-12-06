@@ -3,7 +3,7 @@ namespace Illuminate\Database\Eloquent;
 use namespace HH\Lib\C;
 
 // Framework mutators preserve object identity; application snapshots use clone.
-<<\Hakana\Immutable>>
+<<__ConsistentConstruct, \Hakana\Immutable>>
 abstract class Model<TFields, TInsert, TUpdate> {
   use \Illuminate\Database\Eloquent\Concerns\HasAttributes<TFields>;
 
@@ -12,11 +12,26 @@ abstract class Model<TFields, TInsert, TUpdate> {
 
   public function __construct(protected \Lara\Executor $connection) {}
 
-  abstract public function fill(TUpdate $attributes): this;
-  abstract protected function performInsert(): Awaitable<void>;
-  abstract protected function performUpdate(): Awaitable<void>;
-  abstract protected function performDeleteOnModel(): Awaitable<void>;
-  abstract public function fresh(): Awaitable<?this>;
+  public function fill(TUpdate $_attributes): this {
+    throw new \LogicException('Model does not support mass assignment');
+  }
+
+  protected async function performInsert(): Awaitable<void> {
+    throw new \LogicException('Model does not support instance inserts');
+  }
+
+  protected async function performUpdate(): Awaitable<void> {
+    throw new \LogicException('Model does not support instance updates');
+  }
+
+  protected async function performDeleteOnModel(): Awaitable<void> {
+    throw new \LogicException('Model does not support instance deletion');
+  }
+
+  public async function fresh(): Awaitable<?this> {
+    if (!$this->exists) return null;
+    throw new \LogicException('Model does not have a primary key');
+  }
 
   public function getConnection(): \Lara\Executor {
     return $this->connection;
@@ -25,12 +40,9 @@ abstract class Model<TFields, TInsert, TUpdate> {
   public async function newFromBuilder(
     \Lara\RawRow $attributes,
   ): Awaitable<this> {
-    $model = clone $this;
-    $model->changes = dict[];
-    $model->previous = dict[];
+    $model = new static($this->connection);
     $model->exists = true;
-    $model->wasRecentlyCreated = false;
-    $model = $model->setRawAttributes($attributes, true);
+    $model->setRawAttributes($attributes, true);
     await $model->fireModelEvent('retrieved', false);
     return $model;
   }

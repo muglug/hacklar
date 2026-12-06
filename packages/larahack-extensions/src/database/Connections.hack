@@ -34,7 +34,12 @@ final class ReadWriteConnection implements \Lara\ReadExecutor {
   public static function read(
     \Lara\Executor $db,
     \Lara\Sql $sql,
+    bool $useWritePdo = false,
   ): Awaitable<\Lara\QueryResult> {
+    if ($useWritePdo) {
+      if ($db is ReadWriteConnection) return $db->writer->execute($sql);
+      return $db->execute($sql);
+    }
     return $db is \Lara\ReadExecutor ? $db->select($sql) : $db->execute($sql);
   }
 }

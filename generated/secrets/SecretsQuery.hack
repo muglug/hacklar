@@ -4,7 +4,7 @@ namespace App\Models;
 use namespace Lara;
 
 final class SecretsQuery
-  extends \Illuminate\Database\Eloquent\Builder<SecretsFields, SecretsRow> {
+  extends \Illuminate\Database\Eloquent\Builder<SecretsFields, Secrets> {
   const string TABLE = 'secrets';
   const vec<string> FIELDS =
     vec['secret_key', 'contents', 'labels', 'metadata'];
@@ -13,19 +13,26 @@ final class SecretsQuery
   const dict<string, string> ENCRYPTED =
     dict['contents' => 'string', 'labels' => 'list', 'metadata' => 'object'];
 
+  private Secrets $model;
+
+  public function __construct(Lara\Executor $db, ?Secrets $model = null) {
+    parent::__construct($db);
+    if ($model is nonnull) {
+      /* HAKANA_IGNORE[StrictObjectEquality] Hydrated models must retain this query's executor instance. */
+      $matches = $model->getConnection() === $db;
+      invariant($matches, 'Model and query connections must match');
+    }
+    $this->model = $model ?? new Secrets($db);
+  }
+
   protected function column<T>(
     \HH\EnumClass\Label<SecretsFields, Lara\Column<T>> $key,
   ): Lara\Column<T> {
     return SecretsFields::valueOf($key);
   }
 
-  protected function hydrate(Lara\RawRow $row): SecretsRow {
-    return shape(
-      'secret_key' => SecretsFields::secret_key->read($row),
-      'contents' => SecretsFields::contents->read($row),
-      'labels' => SecretsFields::labels->read($row),
-      'metadata' => SecretsFields::metadata->read($row),
-    );
+  protected function newModelFromBuilder(Lara\RawRow $row): Awaitable<Secrets> {
+    return $this->model->newFromBuilder($row);
   }
 
   public async function getSecretValue(): Awaitable<vec<SecretsSecretValue>> {
@@ -57,29 +64,19 @@ final class SecretsQuery
 
   public async function chunkById(
     int $size,
-    (function(vec<SecretsRow>): Awaitable<void>) $consume,
+    (function(vec<Secrets>): Awaitable<void>) $consume,
   ): Awaitable<void> {
     $cursor = null;
     do {
-      $rows = await (clone $this)->pageAfter($cursor, $size)->get();
-      $n = \HH\Lib\C\count($rows);
+      $models = await (clone $this)->pageAfter($cursor, $size)->get();
+      $n = \HH\Lib\C\count($models);
       if ($n === 0) return;
-      await $consume($rows);
-      $cursor = $rows[$n - 1]['secret_key'];
+      await $consume($models);
+      $cursor = $models[$n - 1]->getAttribute(#secret_key);
     } while ($n === $size);
   }
 
-  public async function getModels(): Awaitable<vec<Secrets>> {
-    $prototype = new Secrets($this->db);
-    $models = vec[];
-    foreach (await $this->selectFields(self::FIELDS) as $row)
-      $models[] = await $prototype->newFromBuilder($row);
-    return $models;
-  }
-
-  public async function find(string $secret_key): Awaitable<?Secrets> {
-    $models =
-      await $this->where(#secret_key, $secret_key)->limit(1)->getModels();
-    return $models[0] ?? null;
+  public function find(string $secret_key): Awaitable<?Secrets> {
+    return $this->where(#secret_key, $secret_key)->first();
   }
 }

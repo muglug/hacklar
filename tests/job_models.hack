@@ -9,11 +9,11 @@ final class ModelLookupUnavailable extends \RuntimeException {}
 final class ModelInputRollback extends \RuntimeException {}
 
 function worker_reference_model(
-  (function(Lara\Executor, int): Awaitable<?Models\UsersRow>) $lookup,
-): Lara\JobModel<Models\UsersRow, int> {
+  (function(Lara\Executor, int): Awaitable<?Models\Users>) $lookup,
+): Lara\JobModel<Models\Users, int> {
   return new Lara\JobModel(
     'users',
-    $user ==> $user['id'],
+    $user ==> $user->getAttribute(#id),
     $key ==> $key as int,
     $lookup,
   );
@@ -60,7 +60,7 @@ async function typed_model_worker_contract(
   $unavailable = new Ref(false);
   $model = worker_reference_model(async ($executor, $id) ==> {
     if ($unavailable->value) throw new ModelLookupUnavailable('Database busy');
-    return await Models\Users::findRow($executor, $id);
+    return await Models\Users::find($executor, $id);
   });
   $job = new Lara\TypedJob($jobName, $model->required());
   $handled = new Ref<vec<(int, string)>>(vec[]);
@@ -73,7 +73,7 @@ async function typed_model_worker_contract(
   $jobs->manageTyped(
     $job,
     async ($attempt, $user) ==> {
-      $handled->value[] = tuple($attempt->number, $user['name']);
+      $handled->value[] = tuple($attempt->number, $user->getAttribute(#name));
     },
     $_ ==> shape(
       'tries' => 2,
@@ -81,14 +81,15 @@ async function typed_model_worker_contract(
       'fail_when_missing_models' => false,
     ),
     async ($_attempt, $user, $error) ==> {
-      $reported->value[] = tuple($user['name'], \get_class($error));
+      $reported->value[] =
+        tuple($user->getAttribute(#name), \get_class($error));
     },
     vec[(
       Lara\JobAttempt $attempt,
-      Models\UsersRow $user,
-      Lara\TypedJobHandler<Models\UsersRow> $next,
+      Models\Users $user,
+      Lara\TypedJobHandler<Models\Users> $next,
     ) ==> {
-      $middleware->value[] = $user['name'];
+      $middleware->value[] = $user->getAttribute(#name);
       return $next($attempt, $user);
     }],
   );
@@ -103,7 +104,7 @@ async function typed_model_worker_contract(
     ($stored['rows'][0]['payload'] ?? null) === '85001',
     'The persisted payload contains only the model key',
   );
-  await Models\Users::query($db)->where(#id, $user['id'])
+  await Models\Users::query($db)->where(#id, $user->getAttribute(#id))
     ->update(shape('name' => 'Fresh row'));
   $unavailable->value = true;
   await expect_job_failure<ModelLookupUnavailable>($jobs);
@@ -119,7 +120,7 @@ async function typed_model_worker_contract(
   invariant(
     $handled->value === vec[tuple(2, 'Fresh row')] &&
       $middleware->value === vec['Fresh row'],
-    'Handler and middleware receive the row loaded on delivery',
+    'Handler and middleware receive the model loaded on delivery',
   );
 
   await $db->transaction(async $tx ==> {
@@ -143,7 +144,8 @@ async function typed_model_worker_contract(
   );
 
   await $job->push($jobs, $user);
-  await Models\Users::query($db)->where(#id, $user['id'])->delete();
+  await Models\Users::query($db)->where(#id, $user->getAttribute(#id))
+    ->delete();
   invariant(
     await $jobs->workOne(),
     'An explicit opt-in consumes a missing model',
@@ -172,13 +174,13 @@ async function typed_model_worker_contract(
   $jobs->manageTyped(
     $failing,
     async ($_attempt, $input) ==> {
-      await Models\Users::query($db)->where(#id, $input['id'])
-        ->update(shape('name' => 'Updated after failure'));
+      await $input->update(shape('name' => 'Updated after failure'));
       throw new \DomainException('Expected job error');
     },
     $_ ==> shape('tries' => 1, 'fail_when_missing_models' => true),
     async ($_attempt, $input, $failure) ==> {
-      $reported->value[] = tuple($input['name'], \get_class($failure));
+      $reported->value[] =
+        tuple($input->getAttribute(#name), \get_class($failure));
     },
   );
   await $failing->push($jobs, $bad);
@@ -198,7 +200,7 @@ async function typed_model_worker_contract(
   $sync->manageTyped(
     $syncJob,
     async ($_attempt, $input) ==> {
-      $handled->value[] = tuple(1, $input['name']);
+      $handled->value[] = tuple(1, $input->getAttribute(#name));
     },
     $_ ==> shape('fail_when_missing_models' => false),
   );
@@ -218,23 +220,20 @@ async function created_worker_user(
   Lara\Executor $db,
   int $id,
   string $name,
-): Awaitable<Models\UsersRow> {
-  await Models\Users::insert($db, shape(
+): Awaitable<Models\Users> {
+  return await Models\Users::create($db, shape(
     'id' => $id,
     'name' => $name,
     'email' => 'queued-model-'.(string)$id.'@example.test',
   ));
-  $row = await Models\Users::findRow($db, $id);
-  invariant($row is nonnull, 'Expected the fixture model');
-  return $row;
 }
 
 async function typed_job_missing_provider_contract(
   \Illuminate\Database\Connection $db,
   Lara\JobQueue $jobs,
 ): Awaitable<void> {
-  $row = await created_worker_user($db, 85101, 'Provider fixture');
-  await Models\Users::query($db)->where(#id, $row['id'])->delete();
+  $user = await created_worker_user($db, 85101, 'Provider fixture');
+  await $user->delete();
   $job = new Lara\TypedJob(
     'typed.provider.model',
     Models\Users::jobModel()->required(),
@@ -255,7 +254,7 @@ async function typed_job_missing_provider_contract(
   $groups = $jobs->groups();
   $chain = await $groups->dispatch(
     Lara\JobGroupMode::CHAIN,
-    vec[$job->entry($row), $entry('chain tail')],
+    vec[$job->entry($user), $entry('chain tail')],
     $entry('chain then'),
     null,
     shape(
@@ -275,7 +274,7 @@ async function typed_job_missing_provider_contract(
   );
   $batch = await $groups->dispatch(
     Lara\JobGroupMode::BATCH,
-    vec[$job->entry($row), $entry('batch sibling')],
+    vec[$job->entry($user), $entry('batch sibling')],
     $entry('batch then'),
     null,
     shape(

@@ -1,11 +1,12 @@
 namespace Lara\Test;
 
 use namespace App\Models;
+use namespace HH\Lib\Vec;
 use namespace Lara;
 
 type JobPayloadFixture = shape(
-  'optional' => ?Models\UsersRow,
-  'recipients' => vec<Models\UsersRow>,
+  'optional' => ?Models\Users,
+  'recipients' => vec<Models\Users>,
 );
 
 <<__EntryPoint>>
@@ -19,9 +20,9 @@ async function verify_job_payload(): Awaitable<void> {
       shape('id' => 2, 'name' => 'Deleted', 'email' => 'deleted@example.org'),
       shape('id' => 3, 'name' => 'Other', 'email' => 'other@example.org'),
     ]);
-    $first = (await Models\Users::findRow($db, 1)) as nonnull;
-    $removed = (await Models\Users::findRow($db, 2)) as nonnull;
-    $last = (await Models\Users::findRow($db, 3)) as nonnull;
+    $first = (await Models\Users::find($db, 1)) as nonnull;
+    $removed = (await Models\Users::find($db, 2)) as nonnull;
+    $last = (await Models\Users::find($db, 3)) as nonnull;
     $model = Models\Users::jobModel();
     $required = $model->required();
     $optional = $model->optional();
@@ -63,10 +64,23 @@ async function verify_job_payload(): Awaitable<void> {
     $fresh = await $required->hydrate($db, $entry['payload']);
     $decoded = await $composition->hydrate($db, $payload);
     invariant(
-      $fresh['name'] === 'Fresh' &&
+      $fresh->getAttribute(#name) === 'Fresh' &&
+        $fresh->exists &&
+        !$fresh->isDirty() &&
+        $fresh->getConnection() === $db &&
         $decoded['optional'] is null &&
-        $decoded['recipients'] === vec[$last, $fresh, $last],
+        Vec\map($decoded['recipients'], $user ==> $user->getAttribute(#id)) ===
+          vec[3, 1, 3],
       'Hydration reads fresh data and retains order and duplicate surviving keys',
+    );
+    $legacy = $model
+      ->asRows((Models\UsersRow $row) ==> $row['id'], $user ==> $user->toRow())
+      ->required();
+    $legacyRow = await $legacy->hydrate($db, $entry['payload']);
+    invariant(
+      $legacy->encode($first->toRow()) === $entry['payload'] &&
+        $legacyRow === $fresh->toRow(),
+      'The row adapter encodes existing shapes and projects restored models',
     );
     try {
       await $optional->hydrate($db, '2');
@@ -86,10 +100,40 @@ async function verify_job_payload(): Awaitable<void> {
     await expect_invalid_job_payload(async () ==> {
       await $many->hydrate($db, '{"id":1}');
     });
+    await model_payload_primary($db, $required);
     await model_payload_key_contract($db);
     echo "Typed model payloads and fresh hydration passed\n";
   } finally {
     await $db->close();
+  }
+}
+
+async function model_payload_primary(
+  \Illuminate\Database\Connection $writer,
+  Lara\JobPayload<Models\Users> $payload,
+): Awaitable<void> {
+  $reader =
+    await \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
+  try {
+    await \Illuminate\Database\Migrations\Migrator::run(
+      $reader,
+      \App\migrations(),
+    );
+    await Models\Users::insert(
+      $reader,
+      shape('id' => 1, 'name' => 'Stale', 'email' => 'replica@example.org'),
+    );
+    $db = new Lara\ReadWriteConnection($writer, $reader, false);
+    $replicated = (await Models\Users::find($db, 1)) as nonnull;
+    $restored = await $payload->hydrate($db, '1');
+    invariant(
+      $replicated->getAttribute(#name) === 'Stale' &&
+        $restored->getAttribute(#name) === 'Fresh' &&
+        $restored->getConnection() === $db,
+      'Queued models restore from the primary with the supplied connection',
+    );
+  } finally {
+    await $reader->close();
   }
 }
 
@@ -110,9 +154,10 @@ async function model_payload_key_contract(
   $link = shape('follower_id' => 1, 'followed_id' => 3);
   await Models\Follows::insert($db, $link);
   $composite = Models\Follows::jobModel()->required();
+  $original = (await Models\Follows::find($db, 1, 3)) as nonnull;
   $found = await $composite->hydrate($db, '[1,3]');
   invariant(
-    $composite->encode($link) === '[1,3]' && $found === $link,
+    $composite->encode($original) === '[1,3]' && $found->toRow() === $link,
     'Composite keys preserve their order and types through JSON',
   );
   await expect_invalid_job_payload(async () ==> {
@@ -126,21 +171,21 @@ async function model_payload_key_contract(
   $mixed = shape('note_id' => 7, 'linked_type' => '001', 'linked_id' => 3);
   await Models\NoteLinks::insert($db, $mixed);
   $mixedKey = Models\NoteLinks::jobModel()->required();
-  $found = await $mixedKey->hydrate($db, '[7,"001",3]');
+  $mixedOriginal = (await Models\NoteLinks::find($db, 7, '001', 3)) as nonnull;
+  $mixedFound = await $mixedKey->hydrate($db, '[7,"001",3]');
   invariant(
-    $mixedKey->encode($mixed) === '[7,"001",3]' && $found === $mixed,
+    $mixedKey->encode($mixedOriginal) === '[7,"001",3]' &&
+      $mixedFound->toRow() === $mixed,
     'Composite hydration uses generated integer and text keys in find order',
   );
   await expect_invalid_job_payload(async () ==> {
     await $mixedKey->hydrate($db, '[7,1,3]');
   });
 
-  $secret = shape(
+  $secret = (new Models\Secrets($db))->setRawAttributes(dict[
     'secret_key' => '001',
-    'contents' => 'secret value',
-    'labels' => null,
-    'metadata' => null,
-  );
+    'contents' => 'stored contents',
+  ]);
   $text = Models\Secrets::jobModel()->required();
   invariant(
     $text->encode($secret) === '"001"',
@@ -150,12 +195,8 @@ async function model_payload_key_contract(
     await $text->hydrate($db, '1');
   });
   await expect_invalid_job_payload(async () ==> {
-    $text->encode(shape(
-      'secret_key' => "\xff",
-      'contents' => '',
-      'labels' => null,
-      'metadata' => null,
-    ));
+    $invalid = (new Models\Secrets($db))->setAttribute(#secret_key, "\xff");
+    $text->encode($invalid);
   });
   try {
     await $text->hydrate($db, '"001"');

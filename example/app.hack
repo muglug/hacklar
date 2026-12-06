@@ -562,8 +562,8 @@ function application(
       });
       $routes->getModel(
         '/users/{id}',
-        $id ==> Models\Users::findRow($models, $id),
-        async ($_, $user) ==> \Illuminate\Http\Response::json($user),
+        $id ==> Models\Users::find($models, $id),
+        async ($_, $user) ==> \Illuminate\Http\Response::json($user->toRow()),
       );
       $form = $services->get<Lara\BrowserForm>();
       $sessions = $services->get<\Illuminate\Session\Middleware\StartSession>();

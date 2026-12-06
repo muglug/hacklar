@@ -3,29 +3,165 @@ namespace App\Models;
 
 use namespace Lara;
 
-abstract final class NoteLinks {
-  public static function query(Lara\Executor $db): NoteLinksQuery {
-    return new NoteLinksQuery($db);
+<<__ConsistentConstruct, \Hakana\Immutable>>
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
+class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, NoteLinksInsert, nothing> {
+  public function __construct(
+    Lara\Executor $db,
+    ?NoteLinksInsert $attributes = null,
+  ) {
+    parent::__construct($db);
+    if ($attributes is nonnull)
+      $this->setRawAttributes(self::fields($attributes));
   }
 
+  protected function column<T>(
+    \HH\EnumClass\Label<NoteLinksFields, Lara\Column<T>> $key,
+  ): Lara\Column<T> {
+    return NoteLinksFields::valueOf($key);
+  }
+
+  public function getCasts(): dict<string, string> {
+    return dict[
+      'note_id' => 'int',
+      'linked_type' => 'string',
+      'linked_id' => 'int',
+    ];
+  }
+
+  protected function castAttribute(string $key, mixed $value): mixed {
+    if ($value is null) return null;
+    switch ($key) {
+      case 'note_id':
+        return NoteLinksFields::note_id->read(dict['note_id' => $value]);
+      case 'linked_type':
+        return
+          NoteLinksFields::linked_type->read(dict['linked_type' => $value]);
+      case 'linked_id':
+        return NoteLinksFields::linked_id->read(dict['linked_id' => $value]);
+      default:
+        return $value;
+    }
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function getTable(): string { return 'note_links'; }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function newQuery(): NoteLinksQuery { return new NoteLinksQuery($this->connection, $this); }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function toRow(): NoteLinksRow {
+    return shape(
+      'note_id' => $this->getAttribute(#note_id),
+      'linked_type' => $this->getAttribute(#linked_type),
+      'linked_id' => $this->getAttribute(#linked_id),
+    );
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
+  <<__NeedsConcrete>>
+  public static async function create(
+    Lara\Executor $db,
+    NoteLinksInsert $attributes,
+  ): Awaitable<NoteLinks> {
+    $model = new static($db, $attributes);
+    await $model->save();
+    return $model;
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
+  <<__NeedsConcrete>>
+  public static function find(
+    Lara\Executor $db,
+    int $note_id,
+    string $linked_type,
+    int $linked_id,
+  ): Awaitable<?NoteLinks> {
+    return static::query($db)->find($note_id, $linked_type, $linked_id);
+  }
+
+  protected function setKeysForSaveQuery(): Lara\Sql {
+    $attributes = $this->getAttributes();
+    $original = $this->getRawOriginal();
+    return Lara\Sql::allOf(vec[
+      Lara\Sql::compare(
+        'note_id',
+        Lara\Comparison::EQ,
+        $original['note_id'] ?? $attributes['note_id'] ?? null,
+      ),
+      Lara\Sql::compare(
+        'linked_type',
+        Lara\Comparison::EQ,
+        $original['linked_type'] ?? $attributes['linked_type'] ?? null,
+      ),
+      Lara\Sql::compare(
+        'linked_id',
+        Lara\Comparison::EQ,
+        $original['linked_id'] ?? $attributes['linked_id'] ?? null,
+      ),
+    ]);
+  }
+
+  protected async function performInsert(): Awaitable<void> {
+    $attributes = $this->getAttributes();
+    await Lara\Writes::insert(
+      $this->connection,
+      'note_links',
+      vec[$attributes],
+    );
+    $select = $this->newQuery()
+      ->whereRaw($this->setKeysForSaveQuery())
+      ->limit(1)
+      ->toSql();
+    $rows = (await $this->connection->execute($select))['rows'];
+    invariant(!\HH\Lib\C\is_empty($rows), 'Inserted model was not found');
+    $this->setRawAttributes($rows[0]);
+  }
+
+  public async function fresh(): Awaitable<?this> {
+    if (!$this->exists) return null;
+    $select = $this->newQuery()
+      ->whereRaw($this->setKeysForSaveQuery())
+      ->limit(1)
+      ->toSql();
+    $rows = (await $this->connection->execute($select))['rows'];
+    if (\HH\Lib\C\is_empty($rows)) return null;
+    return await $this->newFromBuilder($rows[0]);
+  }
+
+  <<__NeedsConcrete>>
+  public static function query(Lara\Executor $db): NoteLinksQuery {
+    return (new static($db))->newQuery();
+  }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
+  <<__NeedsConcrete>>
   public static function findRow(
     Lara\Executor $db,
     int $note_id,
     string $linked_type,
     int $linked_id,
   ): Awaitable<?NoteLinksRow> {
-    return self::query($db)->where(#note_id, $note_id)
-      ->where(#linked_type, $linked_type)
-      ->where(#linked_id, $linked_id)
-      ->first();
+    return Lara\EloquentRows::first(
+      static::query($db)->where(#note_id, $note_id)
+        ->where(#linked_type, $linked_type)
+        ->where(#linked_id, $linked_id),
+      $model ==> $model->toRow(),
+    );
   }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
-  public static function jobModel(): Lara\JobModel<NoteLinksRow, (int, string, int)> {
+  <<__NeedsConcrete>>
+  public static function jobModel(
+  ): Lara\JobModel<NoteLinks, (int, string, int)> {
     return new Lara\JobModel(
       'note_links',
-      (NoteLinksRow $row) ==>
-        tuple($row['note_id'], $row['linked_type'], $row['linked_id']),
+      (NoteLinks $model) ==> tuple(
+        $model->getAttribute(#note_id),
+        $model->getAttribute(#linked_type),
+        $model->getAttribute(#linked_id),
+      ),
       $value ==> {
         invariant(
           $value is vec<_> && \HH\Lib\C\count($value) === 3,
@@ -33,7 +169,8 @@ abstract final class NoteLinks {
         );
         return tuple($value[0] as int, $value[1] as string, $value[2] as int);
       },
-      ($db, $key) ==> self::findRow($db, $key[0], $key[1], $key[2]),
+      ($db, $key) ==>
+        static::query($db)->useWritePdo()->find($key[0], $key[1], $key[2]),
     );
   }
 

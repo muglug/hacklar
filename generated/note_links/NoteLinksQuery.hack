@@ -4,11 +4,23 @@ namespace App\Models;
 use namespace Lara;
 
 final class NoteLinksQuery
-  extends \Illuminate\Database\Eloquent\Builder<NoteLinksFields, NoteLinksRow> {
+  extends \Illuminate\Database\Eloquent\Builder<NoteLinksFields, NoteLinks> {
   const string TABLE = 'note_links';
   const vec<string> FIELDS = vec['note_id', 'linked_type', 'linked_id'];
   const vec<string> UPDATE_FIELDS = vec['note_id', 'linked_type', 'linked_id'];
   const vec<string> PRIMARY_KEY = vec['note_id', 'linked_type', 'linked_id'];
+
+  private NoteLinks $model;
+
+  public function __construct(Lara\Executor $db, ?NoteLinks $model = null) {
+    parent::__construct($db);
+    if ($model is nonnull) {
+      /* HAKANA_IGNORE[StrictObjectEquality] Hydrated models must retain this query's executor instance. */
+      $matches = $model->getConnection() === $db;
+      invariant($matches, 'Model and query connections must match');
+    }
+    $this->model = $model ?? new NoteLinks($db);
+  }
 
   protected function column<T>(
     \HH\EnumClass\Label<NoteLinksFields, Lara\Column<T>> $key,
@@ -16,11 +28,20 @@ final class NoteLinksQuery
     return NoteLinksFields::valueOf($key);
   }
 
-  protected function hydrate(Lara\RawRow $row): NoteLinksRow {
-    return shape(
-      'note_id' => NoteLinksFields::note_id->read($row),
-      'linked_type' => NoteLinksFields::linked_type->read($row),
-      'linked_id' => NoteLinksFields::linked_id->read($row),
-    );
+  protected function newModelFromBuilder(
+    Lara\RawRow $row,
+  ): Awaitable<NoteLinks> {
+    return $this->model->newFromBuilder($row);
+  }
+
+  public function find(
+    int $note_id,
+    string $linked_type,
+    int $linked_id,
+  ): Awaitable<?NoteLinks> {
+    return $this->where(#note_id, $note_id)
+      ->where(#linked_type, $linked_type)
+      ->where(#linked_id, $linked_id)
+      ->first();
   }
 }

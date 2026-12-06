@@ -183,6 +183,18 @@ async function model_instance_tests(): Awaitable<void> {
         $loaded->isClean(),
       'find returns an attached model and unrelated database changes survive save',
     );
+    $retrieved = await $user->newQuery()->where(#id, 1)->first();
+    invariant(
+      $retrieved is ObservedUser &&
+        $retrieved->events === vec['retrieved'] &&
+        $user->events === vec['saving', 'updating', 'updated', 'saved'],
+      'Query hydration retrieves a fresh subclass instance and fires its event',
+    );
+    $subclass = await ObservedUser::find($db, 1);
+    invariant(
+      $subclass is ObservedUser && $subclass->events === vec['retrieved'],
+      'Static queries hydrate the model subclass through late binding',
+    );
     $user->setAttribute(#name, 'Unsaved');
     $fresh = (await $user->fresh()) as nonnull;
     invariant(
@@ -283,6 +295,40 @@ async function model_instance_tests(): Awaitable<void> {
     invariant(
       C\count($models) === 2 && $models[0]->getAttribute(#id) === 2,
       'getModels hydrates independent attached instances',
+    );
+    $read = await Models\Users::query($db)->orderBy(#id)->get();
+    invariant(
+      C\count($read) === 2 &&
+        \spl_object_hash($read[0]) !== \spl_object_hash($models[0]) &&
+        $read[0]->toRow() === $models[0]->toRow() &&
+        \spl_object_hash($read[0]->getConnection()) === \spl_object_hash($db) &&
+        $read[0]->exists &&
+        !$read[0]->wasRecentlyCreated &&
+        $read[0]->isClean(),
+      'get returns independent clean models attached to the query executor',
+    );
+    await $db->transaction(async $tx ==> {
+      $first = await Models\Users::query($tx)->where(#id, 3)->first();
+      invariant(
+        $first is nonnull &&
+          \spl_object_hash($first->getConnection()) === \spl_object_hash($tx),
+        'first attaches the result to the transaction',
+      );
+      $before = $first->toRow();
+      invariant(
+        await $first->update(shape('score' => 42)) &&
+          $first->getAttribute(#score) === 42 &&
+          $before['score'] === 0,
+        'Models returned by first can be saved and their row projections are snapshots',
+      );
+      $missing = await Models\Users::query($tx)->where(#id, 4)->first();
+      invariant($missing is null, 'first returns null when no model matches');
+    });
+    $persistedScore =
+      await Models\Users::query($db)->where(#id, 3)->pluck(#score);
+    invariant(
+      $persistedScore === vec[42],
+      'Persisted an attached query result',
     );
     $unsaved = new Models\Users($db, shape(
       'id' => 4,

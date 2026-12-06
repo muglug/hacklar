@@ -1,6 +1,5 @@
 namespace Lara\Test;
 
-use namespace App\Models;
 use namespace Lara;
 
 async function nested_job_group_growth(
@@ -485,9 +484,9 @@ async function settle_prepended_group_tail(
   $queue->fail = $missing ? keyset[] : keyset['prepended failure'];
   $inserted = nested_entry('prepended failure', NESTED_MEMBERS);
   if ($missing) {
-    $row = await created_worker_user($db, 85129, 'Prepended model fixture');
-    await Models\Users::query($db)->where(#id, $row['id'])->delete();
-    $inserted = $queue->missing->entry($row);
+    $user = await created_worker_user($db, 85129, 'Prepended model fixture');
+    await $user->delete();
+    $inserted = $queue->missing->entry($user);
     $inserted['queue'] = NESTED_MEMBERS;
     $inserted['connection'] = nested_member_connection();
   }

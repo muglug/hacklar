@@ -146,9 +146,11 @@ async function laravel_parity_tests(): Awaitable<void> {
           ->update(shape('name' => 'Nested'));
       });
     });
-    $row = await \App\Models\Users::findRow($db, 1);
+    $user = await \App\Models\Users::find($db, 1);
     invariant(
-      $row is nonnull && $row['score'] === 7 && $row['name'] === 'Nested',
+      $user is nonnull &&
+        $user->getAttribute(#score) === 7 &&
+        $user->getAttribute(#name) === 'Nested',
       'Ambient queries, savepoints, and caught statement errors commit together',
     );
     $query = \App\Models\Users::query($db);
@@ -197,13 +199,11 @@ async function laravel_parity_tests(): Awaitable<void> {
     });
     $attempt = await $jobs->attempt(
       $job->name,
-      $job->input->encode(shape(
+      $job->input->encode(new \App\Models\Users($db, shape(
         'id' => 99,
         'name' => 'Gone',
         'email' => 'gone@example.org',
-        'bio' => null,
-        'score' => 0,
-      )),
+      ))),
     );
     invariant(
       $attempt['status'] === \Lara\JobAttemptStatus::FAILED,

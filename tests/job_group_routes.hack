@@ -205,9 +205,9 @@ async function group_routing_contract(
   await group_routed_batch_retry($origin, $default, $explicit, $seen, $fail);
 
   $seen->value = vec[];
-  $row = await created_worker_user($db, 85124, 'Routed group lookup');
-  await Models\Users::query($db)->where(#id, $row['id'])->delete();
-  $entry = $missing->entry($row);
+  $user = await created_worker_user($db, 85124, 'Routed group lookup');
+  await $user->delete();
+  $entry = $missing->entry($user);
   $entry['connection'] = GROUP_MEMBER_CONNECTION;
   $typedId = await $groups->dispatch(
     Lara\JobGroupMode::CHAIN,

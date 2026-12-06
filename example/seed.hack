@@ -20,7 +20,7 @@ function userFactory(): \Illuminate\Database\Eloquent\Factories\Factory<
 async function seedUsers(Lara\Transaction $tx): Awaitable<void> {
   $factory = userFactory();
   foreach ($factory->make(5, 10001) as $data) {
-    if (await Models\Users::findRow($tx, $data['id']) is null) {
+    if (await Models\Users::find($tx, $data['id']) is null) {
       await (new Models\UsersRecords($tx))->create($data);
     }
   }

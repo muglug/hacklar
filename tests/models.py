@@ -53,11 +53,11 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(set(code), {"Notes.hack", "NotesFields.hack", "NotesQuery.hack", "types.hack"})
         self.assertIn("?'id' => int", code["types.hack"])
         self.assertIn("->where(#id, $id)->where(#owner_id, $owner_id)", code["Notes.hack"])
-        self.assertIn("Lara\\JobModel<NotesRow, (int, int)>", code["Notes.hack"])
-        self.assertIn("tuple($row['id'], $row['owner_id'])", code["Notes.hack"])
+        self.assertIn("Lara\\JobModel<Notes, (int, int)>", code["Notes.hack"])
+        self.assertIn("tuple($model->getAttribute(#id), $model->getAttribute(#owner_id))", code["Notes.hack"])
         self.assertIn("C\\count($value) === 2", code["Notes.hack"])
         self.assertIn("tuple($value[0] as int, $value[1] as int)", code["Notes.hack"])
-        self.assertIn("self::findRow($db, $key[0], $key[1])", code["Notes.hack"])
+        self.assertIn("->useWritePdo()->find($key[0], $key[1])", code["Notes.hack"])
         self.assertNotIn("function pageAfter", code["NotesQuery.hack"])
         self.snapshot.write_text("""
             CREATE TABLE notes (
@@ -66,7 +66,7 @@ class GeneratorTest(unittest.TestCase):
             );
         """)
         model = models["render"](self.snapshot)["Notes.hack"]
-        self.assertIn("Lara\\JobModel<NotesRow, (string, float, int)>", model)
+        self.assertIn("Lara\\JobModel<Notes, (string, float, int)>", model)
         self.assertIn("tuple($value[0] as string, $value[1] as float, $value[2] as int)", model)
 
     def test_compound_record_keys_and_search(self):
@@ -93,7 +93,7 @@ class GeneratorTest(unittest.TestCase):
             files = models["render"](self.snapshot)
             self.assertIn(f"Identifiers::{kind}()", files["Notes.hack"])
             self.assertIn(f"Identifiers::{kind}()", files["NotesRecords.hack"])
-            self.assertIn("Lara\\JobModel<NotesRow, string>", files["Notes.hack"])
+            self.assertIn("Lara\\JobModel<Notes, string>", files["Notes.hack"])
             self.assertIn("$value ==> $value as string", files["Notes.hack"])
         config.write_text(json.dumps({"generated_key": "unknown"}))
         with self.assertRaisesRegex(ValueError, "generated_key"):
@@ -149,7 +149,7 @@ class GeneratorTest(unittest.TestCase):
         })
         self.assertEqual(self.run_models("--check").returncode, 0)
 
-    def test_has_one_batches_related_rows(self):
+    def test_has_one_batches_attached_models(self):
         self.snapshot.with_name("profiles.sql").write_text(
             "CREATE TABLE profiles (owner_id BIGINT PRIMARY KEY, title TEXT NOT NULL);"
         )
@@ -157,8 +157,9 @@ class GeneratorTest(unittest.TestCase):
             "has_one": {"profile": {"table": "profiles", "local": "owner_id", "foreign": "owner_id"}}
         }))
         model = models["render"](self.snapshot)["Notes.hack"]
-        self.assertIn("Awaitable<?ProfilesRow>", model)
+        self.assertIn("public function profile(): Awaitable<?Profiles>", model)
         self.assertIn("function loadProfile", model)
+        self.assertIn("Awaitable<dict<int, ?Profiles>>", model)
         self.assertIn("->whereIn(#owner_id", model)
 
     def test_polymorphic_aliases_and_keys_are_checked(self):
@@ -173,6 +174,7 @@ class GeneratorTest(unittest.TestCase):
         config_path.write_text(json.dumps({"morph_to": {"owner": relation}}))
         code = models["render"](self.snapshot)
         self.assertIn("case type NotesOwner = NotesOwnerMember;", code["types.hack"])
+        self.assertIn("public Profiles $model", code["types.hack"])
         self.assertIn("Awaitable<dict<int, ?NotesOwner>>", code["Notes.hack"])
         self.assertIn("Profiles::query($db)->whereIn(#id", code["Notes.hack"])
         self.snapshot.with_name("profiles.sql").write_text(

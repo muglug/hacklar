@@ -61,7 +61,17 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
   }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
-  public function newQuery(): SecretsQuery { return self::query($this->connection); }
+  public function newQuery(): SecretsQuery { return new SecretsQuery($this->connection, $this); }
+
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
+  public function toRow(): SecretsRow {
+    return shape(
+      'secret_key' => $this->getAttribute(#secret_key),
+      'contents' => $this->getAttribute(#contents),
+      'labels' => $this->getAttribute(#labels),
+      'metadata' => $this->getAttribute(#metadata),
+    );
+  }
 
   public function fill(SecretsUpdate $attributes): this {
     if (Shapes::keyExists($attributes, 'contents'))
@@ -73,17 +83,24 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     return $this;
   }
 
-  <<__NeedsConcrete>>
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model factory. */
-  public static async function create(Lara\Executor $db, SecretsInsert $attributes): Awaitable<Secrets> {
+  <<__NeedsConcrete>>
+  public static async function create(
+    Lara\Executor $db,
+    SecretsInsert $attributes,
+  ): Awaitable<Secrets> {
     $model = new static($db, $attributes);
     await $model->save();
     return $model;
   }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model lookup. */
-  public static function find(Lara\Executor $db, string $secret_key): Awaitable<?Secrets> {
-    return self::query($db)->find($secret_key);
+  <<__NeedsConcrete>>
+  public static function find(
+    Lara\Executor $db,
+    string $secret_key,
+  ): Awaitable<?Secrets> {
+    return static::query($db)->find($secret_key);
   }
 
   protected function setKeysForSaveQuery(): Lara\Sql {
@@ -105,7 +122,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
       $attributes = $this->getAttributes();
     }
     await Lara\Writes::insert($this->connection, 'secrets', vec[$attributes]);
-    $select = self::query($this->connection)
+    $select = $this->newQuery()
       ->whereRaw($this->setKeysForSaveQuery())
       ->limit(1)
       ->toSql();
@@ -125,13 +142,12 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
   }
 
   protected async function performDeleteOnModel(): Awaitable<void> {
-    await self::query($this->connection)->whereRaw($this->setKeysForSaveQuery())
-      ->delete();
+    await $this->newQuery()->whereRaw($this->setKeysForSaveQuery())->delete();
   }
 
   public async function fresh(): Awaitable<?this> {
     if (!$this->exists) return null;
-    $select = self::query($this->connection)
+    $select = $this->newQuery()
       ->whereRaw($this->setKeysForSaveQuery())
       ->limit(1)
       ->toSql();
@@ -140,24 +156,31 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     return await $this->newFromBuilder($rows[0]);
   }
 
+  <<__NeedsConcrete>>
   public static function query(Lara\Executor $db): SecretsQuery {
-    return new SecretsQuery($db);
+    return (new static($db))->newQuery();
   }
 
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row projection. */
+  <<__NeedsConcrete>>
   public static function findRow(
     Lara\Executor $db,
     string $secret_key,
   ): Awaitable<?SecretsRow> {
-    return self::query($db)->where(#secret_key, $secret_key)->first();
+    return Lara\EloquentRows::first(
+      static::query($db)->where(#secret_key, $secret_key),
+      $model ==> $model->toRow(),
+    );
   }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
-  public static function jobModel(): Lara\JobModel<SecretsRow, string> {
+  <<__NeedsConcrete>>
+  public static function jobModel(): Lara\JobModel<Secrets, string> {
     return new Lara\JobModel(
       'secrets',
-      (SecretsRow $row) ==> $row['secret_key'],
+      (Secrets $model) ==> $model->getAttribute(#secret_key),
       $value ==> $value as string,
-      Secrets::findRow<>,
+      ($db, $key) ==> static::query($db)->useWritePdo()->find($key),
     );
   }
 

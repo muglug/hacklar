@@ -1,16 +1,18 @@
 namespace Illuminate\Database\Eloquent;
 
-use namespace HH\Lib\{C, Math, Str};
+use namespace HH\Lib\{C, Math, Str, Vec};
 
 use type HH\EnumClass\Label;
-abstract class Builder<TFields, TRow> {
+abstract class Builder<TFields, TModel> {
   abstract const string TABLE;
   abstract const vec<string> FIELDS;
   abstract const vec<string> PRIMARY_KEY;
   abstract protected function column<T>(
     Label<TFields, \Lara\Column<T>> $key,
   ): \Lara\Column<T>;
-  abstract protected function hydrate(\Lara\RawRow $row): TRow;
+  abstract protected function newModelFromBuilder(
+    \Lara\RawRow $row,
+  ): Awaitable<TModel>;
 
   private vec<\Lara\Sql> $clauses = vec[];
   private dict<string, \Lara\Direction> $orders = dict[];
@@ -19,7 +21,18 @@ abstract class Builder<TFields, TRow> {
   private ?int $skip = null;
   private bool $locking = false;
 
+  private bool $useWritePdo = false;
+
   public function __construct(protected \Lara\Executor $db) {}
+
+  public function useWritePdo(): this {
+    $this->useWritePdo = true;
+    return $this;
+  }
+
+  private function read(\Lara\Sql $sql): Awaitable<\Lara\QueryResult> {
+    return \Lara\ReadWriteConnection::read($this->db, $sql, $this->useWritePdo);
+  }
 
   private function condition(\Lara\Sql $clause): this {
     $next = $this;
@@ -150,10 +163,7 @@ abstract class Builder<TFields, TRow> {
       $path,
     )
       ->then(\Lara\Sql::raw(' AS lara_json_value'));
-    $result = await \Lara\ReadWriteConnection::read(
-      $this->db,
-      $this->select($projection),
-    );
+    $result = await $this->read($this->select($projection));
     $values = vec[];
     foreach ($result['rows'] as $row) {
       $json = $row['lara_json_value'] ?? null;
@@ -347,8 +357,7 @@ abstract class Builder<TFields, TRow> {
     $fields = vec[];
     foreach ($names as $name)
       $fields[] = \Lara\Sql::identifier($name);
-    $result = await \Lara\ReadWriteConnection::read(
-      $this->db,
+    $result = await $this->read(
       $this->select(\Lara\Sql::join($fields, \Lara\Sql::raw(', '))),
     );
     return $result['rows'];
@@ -361,22 +370,32 @@ abstract class Builder<TFields, TRow> {
     return $this->select(\Lara\Sql::join($fields, \Lara\Sql::raw(', ')));
   }
 
-  public async function get(): Awaitable<vec<TRow>> {
-    $result = await \Lara\ReadWriteConnection::read($this->db, $this->toSql());
-    $rows = vec[];
-    foreach ($result['rows'] as $raw)
-      $rows[] = $this->hydrate($raw);
-    return $rows;
+  public async function hydrate(
+    vec<\Lara\RawRow> $items,
+  ): Awaitable<vec<TModel>> {
+    $models = vec[];
+    foreach ($items as $item)
+      $models[] = await $this->newModelFromBuilder($item);
+    return $models;
   }
 
-  public async function first(): Awaitable<?TRow> {
-    $rows = await $this->limit(1, $this->skip ?? 0)->get();
-    return $rows[0] ?? null;
+  public async function getModels(): Awaitable<vec<TModel>> {
+    $result = await $this->read($this->toSql());
+    return await $this->hydrate($result['rows']);
+  }
+
+  public function get(): Awaitable<vec<TModel>> {
+    return $this->getModels();
+  }
+
+  public async function first(): Awaitable<?TModel> {
+    $models = await $this->limit(1, $this->skip ?? 0)->get();
+    return $models[0] ?? null;
   }
 
   public async function firstPerGroup<T>(
     Label<TFields, \Lara\Column<T>> $key,
-  ): Awaitable<vec<TRow>> {
+  ): Awaitable<vec<TModel>> {
     invariant(
       !C\is_empty($this->orders) && $this->take is null && !$this->locking,
       'Grouped first rows require ordering and an unlocked query without a limit',
@@ -404,19 +423,20 @@ abstract class Builder<TFields, TRow> {
       ->then(\Lara\Sql::raw(' AS ranked_relations WHERE '))
       ->then($rankField)
       ->then(\Lara\Sql::raw(' = 1'));
-    $rows = await \Lara\ReadWriteConnection::read($this->db, $outer);
-    return \HH\Lib\Vec\map($rows['rows'], $row ==> $this->hydrate($row));
+    $rows = await $this->read($outer);
+    return await $this->hydrate($rows['rows']);
   }
 
   public async function paginate(
     int $page,
     int $perPage,
-  ): Awaitable<\Lara\Page<TRow>> {
+  ): Awaitable<\Lara\Page<TModel>> {
     $offset = \Lara\Pagination::offset($page, $perPage);
     $total = await $this->count();
-    $rows = await $this->limit($perPage, $offset)->get();
+    $models = vec[];
+    if ($total !== 0) $models = await $this->limit($perPage, $offset)->get();
     return shape(
-      'data' => $rows,
+      'data' => $models,
       'page' => $page,
       'per_page' => $perPage,
       'total' => $total,
@@ -427,13 +447,13 @@ abstract class Builder<TFields, TRow> {
   public async function simplePaginate(
     int $page,
     int $perPage,
-  ): Awaitable<shape('data' => vec<TRow>, 'has_more' => bool)> {
+  ): Awaitable<shape('data' => vec<TModel>, 'has_more' => bool)> {
     invariant($perPage < \PHP_INT_MAX, 'Page size too large');
     $rows = await $this
       ->limit($perPage + 1, \Lara\Pagination::offset($page, $perPage))
       ->get();
     return shape(
-      'data' => \HH\Lib\Vec\take($rows, $perPage),
+      'data' => Vec\take($rows, $perPage),
       'has_more' => C\count($rows) > $perPage,
     );
   }
@@ -442,7 +462,11 @@ abstract class Builder<TFields, TRow> {
   public async function cursorPaginate(
     int $size,
     ?string $cursor = null,
-  ): Awaitable<\Lara\CursorPage<TRow>> {
+  ): Awaitable<\Lara\CursorPage<TModel>> {
+    if (C\is_empty($this->orders)) {
+      foreach (static::PRIMARY_KEY as $key)
+        $this->orders[$key] = \Lara\Direction::ASC;
+    }
     invariant(
       $size > 0 &&
         $size < \PHP_INT_MAX &&
@@ -475,12 +499,12 @@ abstract class Builder<TFields, TRow> {
     }
     $rows = await $page->selectFields(static::FIELDS);
     $more = C\count($rows) > $size;
-    $rows = \HH\Lib\Vec\take($rows, $size);
-    if ($previous) $rows = \HH\Lib\Vec\reverse($rows);
+    $rows = Vec\take($rows, $size);
+    if ($previous) $rows = Vec\reverse($rows);
     $first = C\first($rows);
     $last = C\last($rows);
     return shape(
-      'data' => \HH\Lib\Vec\map($rows, $row ==> $this->hydrate($row)),
+      'data' => await $this->hydrate($rows),
       'previous_cursor' =>
         $first is nonnull && ($previous ? $more : $cursor is nonnull)
           ? \Lara\Pagination::token($first, $this->orders, true)
@@ -493,8 +517,7 @@ abstract class Builder<TFields, TRow> {
   }
 
   public async function count(): Awaitable<int> {
-    $r = await \Lara\ReadWriteConnection::read(
-      $this->db,
+    $r = await $this->read(
       \Lara\Sql::raw('SELECT COUNT(*) AS n')->then($this->fromWhere()),
     );
     return \Lara\Value::integer($r['rows'][0]['n'] ?? null);
@@ -513,8 +536,7 @@ abstract class Builder<TFields, TRow> {
 
   public async function exists(): Awaitable<bool> {
     if ($this->take === 0) return false;
-    $result = await \Lara\ReadWriteConnection::read(
-      $this->db,
+    $result = await $this->read(
       $this->limit(1, $this->skip ?? 0)->select(\Lara\Sql::raw('1')),
     );
     return !C\is_empty($result['rows']);
@@ -570,8 +592,7 @@ abstract class Builder<TFields, TRow> {
   }
 
   private async function aggregate(\Lara\Sql $expression): Awaitable<mixed> {
-    $result = await \Lara\ReadWriteConnection::read(
-      $this->db,
+    $result = await $this->read(
       \Lara\Sql::raw('SELECT ')->then($expression)
         ->then(\Lara\Sql::raw(' AS stat_value'))
         ->then($this->fromWhere()),
@@ -619,7 +640,7 @@ abstract class Builder<TFields, TRow> {
       ->then($this->fromWhere())
       ->then(\Lara\Sql::raw(' GROUP BY '))
       ->then($groupField);
-    $result = await \Lara\ReadWriteConnection::read($this->db, $sql);
+    $result = await $this->read($sql);
     $stats = dict[];
     foreach ($result['rows'] as $row) {
       $key = $group->read(dict[$group->name() => $row['lara_group'] ?? null]);
@@ -645,10 +666,8 @@ abstract class Builder<TFields, TRow> {
     Label<TFields, \Lara\Column<T>> $key,
   ): Awaitable<vec<T>> {
     $column = $this->column($key);
-    $result = await \Lara\ReadWriteConnection::read(
-      $this->db,
-      $this->select(\Lara\Sql::identifier($column->name())),
-    );
+    $result =
+      await $this->read($this->select(\Lara\Sql::identifier($column->name())));
     $values = vec[];
     foreach ($result['rows'] as $row)
       $values[] = $column->read($row);
