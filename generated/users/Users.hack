@@ -468,6 +468,36 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         );
     }
 
+    <<__NeedsConcrete>>
+    public static async function upsertMany(
+        Hacklar\Executor $db,
+        vec<UsersInsert> $rows,
+        vec<\Hacklar\UpsertColumn<UsersFields>> $uniqueBy,
+        ?vec<\Hacklar\UpsertColumn<UsersFields>> $update = null,
+    ): Awaitable<int> {
+        if (\HH\Lib\C\is_empty($rows)) return 0;
+        return await (new static($db))->newModelQuery()
+            ->upsert($rows, $uniqueBy, $update);
+    }
+
+    public async function upsertRowsForQuery(
+        vec<UsersInsert> $rows,
+        vec<\Hacklar\UpsertColumn<UsersFields>> $uniqueBy,
+        ?vec<\Hacklar\UpsertColumn<UsersFields>> $update = null,
+    ): Awaitable<int> {
+        $first = \HH\Lib\C\first($rows);
+        if ($first is null) return 0;
+        $values = \HH\Lib\Vec\map($rows, $row ==> self::fields($row));
+        return await Hacklar\Writes::upsertBatch(
+            $this,
+            UsersQuery::class,
+            $values,
+            $uniqueBy,
+            $update,
+            Shapes::toDict($first),
+        );
+    }
+
     <<__Override>>
     protected function modelForRelations(): Users {
         return $this;

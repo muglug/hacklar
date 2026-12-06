@@ -65,6 +65,14 @@ final class SoftDeleteRecordQuery
         return $this->deleteRows();
     }
 
+    public function upsert(
+        vec<SoftDeleteRecordInsert> $rows,
+        vec<\Hacklar\UpsertColumn<SoftDeleteRecordFields>> $uniqueBy,
+        ?vec<\Hacklar\UpsertColumn<SoftDeleteRecordFields>> $update = null,
+    ): Awaitable<int> {
+        return $this->model->upsertRowsForQuery($rows, $uniqueBy, $update);
+    }
+
     public function withTrashed(bool $withTrashed = true): this {
         return $withTrashed
             ? $this->withoutGlobalScope(

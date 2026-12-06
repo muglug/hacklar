@@ -58,6 +58,14 @@ final class PostsQuery
         return $this->deleteRows();
     }
 
+    public function upsert(
+        vec<PostsInsert> $rows,
+        vec<\Hacklar\UpsertColumn<PostsFields>> $uniqueBy,
+        ?vec<\Hacklar\UpsertColumn<PostsFields>> $update = null,
+    ): Awaitable<int> {
+        return $this->model->upsertRowsForQuery($rows, $uniqueBy, $update);
+    }
+
     public function pageAfter(?int $cursor, int $size): this {
         return $this->pageBy(#id, $cursor, $size);
     }

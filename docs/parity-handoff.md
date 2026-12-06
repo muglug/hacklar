@@ -100,6 +100,7 @@ Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs us
 - The Redis duration limiter waits asynchronously for a slot through `block()` and throws `LimiterTimeoutException` if the wait expires. `blockWith()` runs an async callback once after admission and returns its typed result.
 - Validation exceptions accept explicit messages, status, response, redirect and error-bag settings. Configured FormRequest redirects render inside the controller middleware stack so the session persists the bag and encrypts its cookie normally.
 - Generated single-row `upsert()` fills omitted optional timestamps. If the changes shape omits the update timestamp, the conflict uses the incoming column value from the database. Explicit values and timestamp suppression take precedence. Required insert fields retain their schema types.
+- Generated queries expose batch `upsert()` with typed conflict and update fields. Models offer the same operation through `upsertMany()`. SQLite matches the supplied unique columns and MySQL uses the table indexes. Each batch shares one clock value for omitted automatic timestamps and uses encoded incoming values when updating on conflict.
 - Requests, `Fluent`, and `ValidatedInput` expose `array()` and `collect()` as native Hack dict projections. A vector of keys uses the existing nested `only()` selection. Individual paths and unkeyed calls use the source's data accessor.
 - Builder `touch()` writes the model's update timestamp to scoped rows, returning null when automatic timestamps are unavailable or an affected-row count when a write runs. An explicit writable string label selects a single timestamp column even during timestamp suppression.
 - Configured browser validation redirects flash old input through the session. It preserves raw input precedence and indexes, excludes uploads and password fields, and supports additional dotted exclusions through `dontFlash()`. `Request::old()` reads it on the next request.
@@ -110,7 +111,7 @@ Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs us
 - Attached models can call `touchQuietly()` to apply their clock and refresh the row through the existing whole-row save. Model events stay suppressed for the operation, and database failures propagate.
 - `queue:work --stop-when-empty-for=SECONDS` stops an idle worker after the configured time since its last completed delivery or startup. The worker reports `QueueEmptyFor`, and a restart signal takes precedence when both conditions occur on the same poll.
 
-All seven CI jobs passed on `34412e6` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
+All seven CI jobs passed on `989a88c` and `7ec6a01` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
 
 ## Source audit
 
@@ -140,7 +141,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 ## Next work
 
-1. Extend model dispatcher integration with application-wide event registration. Implement global scope extensions, remaining casts and accessors, batch upserts and conflict-target selection. Port direct polymorphic relation objects, per-type count and constraint options, one-of-many subquery callbacks and related helpers, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
+1. Extend model dispatcher integration with application-wide event registration. Implement global scope extensions and remaining casts and accessors. Port direct polymorphic relation objects, per-type count and constraint options, one-of-many subquery callbacks and related helpers, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and remaining `Fluent` accessors. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
 3. Extend console class discovery, command input and event controls. Port provider discovery, the deferred provider manifest, remaining maintenance behavior, the remaining container API, deferred resource registration, validation and FormRequest, and guard and provider contracts.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
@@ -153,7 +154,7 @@ make check-format check-hakana test-models
 make check-hh HH_BIN=../hhvm/hphp/hack/src/target/release/hh
 ```
 
-`test-models` includes 16 generator tests and 19 audit regression tests. Native Hack runs 30 shared plus six native-only negative fixtures. Hakana runs the shared fixtures. `hakana.json` ignores `StrictObjectEquality` in tests and `UnusedPublicOrProtectedMethod` in generated models and generated test fixtures. `.github/workflows/verify.yml` pins `24a1030a404722dcd545ba095a05ba758f58d634` for recursive case types and method `where` constraints inside closures.
+`test-models` includes 16 generator tests and 19 audit regression tests. Native Hack runs 31 shared plus six native-only negative fixtures. Hakana runs the shared fixtures. `hakana.json` ignores `StrictObjectEquality` in tests and `UnusedPublicOrProtectedMethod` in generated models and generated test fixtures. `.github/workflows/verify.yml` pins `24a1030a404722dcd545ba095a05ba758f58d634` for recursive case types and method `where` constraints inside closures.
 
 HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven jobs: SQLite/CLI, MySQL, HTTP, Redis, native Hack, Hakana and WebSocket gateways. The local Lima runtime is described in sibling `../hhvm`; its launcher is `/Users/matthewbrown/.local/share/hhvm-arm-bench/lima/bin/limactl`, VM `hhvm-arm-bench`. The VM is reachable in the desktop session. Its cached HHVM image has a different revision, so use Actions for pinned runtime validation.
 

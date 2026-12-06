@@ -75,6 +75,14 @@ final class SecretsQuery
         return $this->deleteRows();
     }
 
+    public function upsert(
+        vec<SecretsInsert> $rows,
+        vec<\Hacklar\UpsertColumn<SecretsFields>> $uniqueBy,
+        ?vec<\Hacklar\UpsertColumn<SecretsFields>> $update = null,
+    ): Awaitable<int> {
+        return $this->model->upsertRowsForQuery($rows, $uniqueBy, $update);
+    }
+
     public function pageAfter(?string $cursor, int $size): this {
         return $this->pageBy(#secret_key, $cursor, $size);
     }

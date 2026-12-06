@@ -509,6 +509,36 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
         );
     }
 
+    <<__NeedsConcrete>>
+    public static async function upsertMany(
+        Hacklar\Executor $db,
+        vec<SoftDeleteRecordInsert> $rows,
+        vec<\Hacklar\UpsertColumn<SoftDeleteRecordFields>> $uniqueBy,
+        ?vec<\Hacklar\UpsertColumn<SoftDeleteRecordFields>> $update = null,
+    ): Awaitable<int> {
+        if (\HH\Lib\C\is_empty($rows)) return 0;
+        return await (new static($db))->newModelQuery()
+            ->upsert($rows, $uniqueBy, $update);
+    }
+
+    public async function upsertRowsForQuery(
+        vec<SoftDeleteRecordInsert> $rows,
+        vec<\Hacklar\UpsertColumn<SoftDeleteRecordFields>> $uniqueBy,
+        ?vec<\Hacklar\UpsertColumn<SoftDeleteRecordFields>> $update = null,
+    ): Awaitable<int> {
+        $first = \HH\Lib\C\first($rows);
+        if ($first is null) return 0;
+        $values = \HH\Lib\Vec\map($rows, $row ==> self::fields($row));
+        return await Hacklar\Writes::upsertBatch(
+            $this,
+            SoftDeleteRecordQuery::class,
+            $values,
+            $uniqueBy,
+            $update,
+            Shapes::toDict($first),
+        );
+    }
+
     <<__Override>>
     protected function modelForRelations(): SoftDeleteRecord {
         return $this;

@@ -76,6 +76,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_events.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_guarding.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_timestamps.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_upserts.hack
 	DB_CONNECTION=sqlite APP_KEY=0123456789abcdef0123456789abcdef APP_PREVIOUS_KEYS=fedcba9876543210fedcba9876543210 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/encrypted_models.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/encryption.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/encryption_provider.hack
@@ -153,6 +154,7 @@ test-mysql: hhbc
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_soft_deletes.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_events.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_timestamps.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_upserts.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_lookup.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/cache.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/rate_buckets.hack

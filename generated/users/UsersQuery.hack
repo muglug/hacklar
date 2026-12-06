@@ -72,6 +72,14 @@ final class UsersQuery
         return $this->deleteRows();
     }
 
+    public function upsert(
+        vec<UsersInsert> $rows,
+        vec<\Hacklar\UpsertColumn<UsersFields>> $uniqueBy,
+        ?vec<\Hacklar\UpsertColumn<UsersFields>> $update = null,
+    ): Awaitable<int> {
+        return $this->model->upsertRowsForQuery($rows, $uniqueBy, $update);
+    }
+
     public function pageAfter(?int $cursor, int $size): this {
         return $this->pageBy(#id, $cursor, $size);
     }

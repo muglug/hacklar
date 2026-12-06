@@ -1,6 +1,11 @@
 namespace Hacklar;
 
-use namespace HH\Lib\C;
+use namespace HH\Lib\{C, Dict, Vec};
+use type HH\MemberOf;
+use type Illuminate\Database\Eloquent\{Builder, Model};
+
+type UpsertColumn<TFields> = MemberOf<TFields, NamedColumn>;
+
 abstract final class Writes {
     public static function fields(
         dict<arraykey, mixed> $shape,
@@ -37,7 +42,7 @@ abstract final class Writes {
         vec<dict<string, \Hacklar\Scalar>> $rows,
         ?dict<string, \Hacklar\Scalar> $onConflict = null,
     ): Awaitable<int> {
-        return self::insertRows($db, $table, $rows, $onConflict, null);
+        return self::insertRows($db, $table, $rows, $onConflict, null, vec[]);
     }
 
     public static function upsertWithIncoming(
@@ -47,8 +52,98 @@ abstract final class Writes {
         dict<string, \Hacklar\Scalar> $changes,
         string $incomingColumn,
     ): Awaitable<int> {
-        return
-            self::insertRows($db, $table, vec[$row], $changes, $incomingColumn);
+        return self::insertRows(
+            $db,
+            $table,
+            vec[$row],
+            $changes,
+            null,
+            vec[$incomingColumn],
+        );
+    }
+
+    public static async function upsert(
+        \Hacklar\Executor $db,
+        string $table,
+        vec<dict<string, \Hacklar\Scalar>> $rows,
+        vec<string> $uniqueBy,
+        vec<string> $update,
+    ): Awaitable<int> {
+        if (C\is_empty($rows)) return 0;
+        if (C\is_empty($uniqueBy)) {
+            throw new \InvalidArgumentException(
+                'An upsert needs at least one conflict-target column',
+            );
+        }
+        return await self::insertRows(
+            $db,
+            $table,
+            $rows,
+            C\is_empty($update) ? null : dict[],
+            $uniqueBy,
+            $update,
+        );
+    }
+
+    public static function upsertBatch<TFields, TInsert, TUpdate, TModel>(
+        Model<TFields, TInsert, TUpdate, TModel> $model,
+        class<Builder<TFields, TModel>> $query,
+        vec<dict<string, \Hacklar\Scalar>> $rows,
+        vec<UpsertColumn<TFields>> $uniqueBy,
+        ?vec<UpsertColumn<TFields>> $update,
+        dict<arraykey, mixed> $supplied,
+    ): Awaitable<int> {
+        $target = Vec\map($uniqueBy, $column ==> $column->name());
+        $columns = $update is null
+            ? Vec\filter(
+                $query::UPDATE_FIELDS,
+                $name ==> C\contains_key($supplied, $name),
+            )
+            : Vec\map($update, $column ==> $column->name());
+        foreach ($columns as $column) {
+            if (!C\contains($query::UPDATE_FIELDS, $column)) {
+                throw new \InvalidArgumentException(
+                    'Cannot update column '.$column.' on conflict',
+                );
+            }
+        }
+        list($rows, $updated) = self::prepareUpsertRows($model, $query, $rows);
+        if ($updated is nonnull) $columns[] = $updated;
+        return self::upsert(
+            $model->getConnection(),
+            $query::TABLE,
+            $rows,
+            $target,
+            Vec\unique($columns),
+        );
+    }
+
+    public static function prepareUpsertRows<TFields, TInsert, TUpdate, TModel>(
+        Model<TFields, TInsert, TUpdate, TModel> $model,
+        class<Builder<TFields, TModel>> $query,
+        vec<dict<string, \Hacklar\Scalar>> $rows,
+    ): (vec<dict<string, \Hacklar\Scalar>>, ?string) {
+        if (!$model->usesTimestamps()) return tuple($rows, null);
+        $timestamp = $model->freshTimestampString();
+        $updated = $model->getUpdatedAtColumn();
+        $defaults = dict[];
+        foreach (vec[$model->getCreatedAtColumn(), $updated] as $column) {
+            if (
+                $column is nonnull &&
+                C\contains($query::FIELDS, $column) &&
+                !C\contains_key($query::ENCRYPTED, $column)
+            ) {
+                $defaults[$column] = $timestamp;
+            }
+        }
+        return tuple(
+            Vec\map($rows, $row ==> Dict\merge($defaults, $row)),
+            $updated is nonnull &&
+            C\contains_key($defaults, $updated) &&
+            C\contains($query::UPDATE_FIELDS, $updated)
+                ? $updated
+                : null,
+        );
     }
 
     private static async function insertRows(
@@ -56,7 +151,8 @@ abstract final class Writes {
         string $table,
         vec<dict<string, \Hacklar\Scalar>> $rows,
         ?dict<string, \Hacklar\Scalar> $onConflict,
-        ?string $incomingColumn,
+        ?vec<string> $uniqueBy,
+        vec<string> $incomingColumns,
     ): Awaitable<int> {
         if (C\is_empty($rows)) return 0;
         $first = $rows[0];
@@ -104,35 +200,52 @@ abstract final class Writes {
                 ->then(\Hacklar\Sql::join($groups, \Hacklar\Sql::raw(', ')));
         }
         if ($onConflict is nonnull) {
-            $sql = $sql->then(
-                $db->dialect() === \Hacklar\Dialect::SQLITE
-                    ? \Hacklar\Sql::raw(' ON CONFLICT DO UPDATE SET ')
-                    : \Hacklar\Sql::raw(' ON DUPLICATE KEY UPDATE '),
-            )
+            $dialect = $db->dialect();
+            $sql = $sql->then(self::conflictClause($dialect, $uniqueBy))
                 ->then(self::conflictAssignments(
-                    $db->dialect(),
+                    $dialect,
                     $onConflict,
-                    $incomingColumn,
+                    $incomingColumns,
                 ));
         }
         $result = await $db->execute($sql);
         return $result['affected'];
     }
 
+    private static function conflictClause(
+        \Hacklar\Dialect $dialect,
+        ?vec<string> $uniqueBy,
+    ): \Hacklar\Sql {
+        if ($dialect === \Hacklar\Dialect::MYSQL)
+            return \Hacklar\Sql::raw(' ON DUPLICATE KEY UPDATE ');
+        $clause = \Hacklar\Sql::raw(' ON CONFLICT');
+        if ($uniqueBy is nonnull) {
+            $columns = Vec\map($uniqueBy, \Hacklar\Sql::identifier<>);
+            $clause = $clause->then(\Hacklar\Sql::raw(' '))
+                ->then(
+                    \Hacklar\Sql::join($columns, \Hacklar\Sql::raw(', '))
+                        ->parens(),
+                );
+        }
+        return $clause->then(\Hacklar\Sql::raw(' DO UPDATE SET '));
+    }
+
     private static function conflictAssignments(
         \Hacklar\Dialect $dialect,
         dict<string, \Hacklar\Scalar> $changes,
-        ?string $incomingColumn,
+        vec<string> $incomingColumns,
     ): \Hacklar\Sql {
-        if ($incomingColumn is null) return self::assignments($changes);
-        $column = \Hacklar\Sql::identifier($incomingColumn);
-        $value = $dialect === \Hacklar\Dialect::SQLITE
-            ? \Hacklar\Sql::raw('excluded.')->then($column)
-            : \Hacklar\Sql::raw('VALUES')->then($column->parens());
-        $incoming = $column->then(\Hacklar\Sql::raw(' = '))->then($value);
-        return C\is_empty($changes)
-            ? $incoming
-            : self::assignments($changes)->then(\Hacklar\Sql::raw(', '))
-                ->then($incoming);
+        if (C\is_empty($incomingColumns)) return self::assignments($changes);
+        $assignments =
+            C\is_empty($changes) ? vec[] : vec[self::assignments($changes)];
+        foreach ($incomingColumns as $name) {
+            $column = \Hacklar\Sql::identifier($name);
+            $value = $dialect === \Hacklar\Dialect::SQLITE
+                ? \Hacklar\Sql::raw('excluded.')->then($column)
+                : \Hacklar\Sql::raw('VALUES')->then($column->parens());
+            $assignments[] =
+                $column->then(\Hacklar\Sql::raw(' = '))->then($value);
+        }
+        return \Hacklar\Sql::join($assignments, \Hacklar\Sql::raw(', '));
     }
 }

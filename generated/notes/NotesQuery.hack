@@ -98,6 +98,14 @@ final class NotesQuery
         return $this->deleteRows();
     }
 
+    public function upsert(
+        vec<NotesInsert> $rows,
+        vec<\Hacklar\UpsertColumn<NotesFields>> $uniqueBy,
+        ?vec<\Hacklar\UpsertColumn<NotesFields>> $update = null,
+    ): Awaitable<int> {
+        return $this->model->upsertRowsForQuery($rows, $uniqueBy, $update);
+    }
+
     public function pageAfter(?int $cursor, int $size): this {
         return $this->pageBy(#id, $cursor, $size);
     }

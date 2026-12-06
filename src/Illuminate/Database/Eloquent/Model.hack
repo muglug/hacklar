@@ -129,39 +129,21 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         dict<string, \Hacklar\Scalar> $row,
         dict<string, \Hacklar\Scalar> $changes,
     ): Awaitable<int> {
-        if ($this->usesTimestamps()) {
-            $timestamp = $this->freshTimestampString();
-            $updated = $this->getUpdatedAtColumn();
-            foreach (vec[$this->getCreatedAtColumn(), $updated] as $column) {
-                if (
-                    $column is nonnull &&
-                    C\contains($query::FIELDS, $column) &&
-                    !C\contains_key($query::ENCRYPTED, $column) &&
-                    !C\contains_key($row, $column)
-                ) {
-                    $row[$column] = $timestamp;
-                }
-            }
-            if (
-                $updated is nonnull &&
-                C\contains($query::UPDATE_FIELDS, $updated) &&
-                !C\contains_key($query::ENCRYPTED, $updated) &&
-                !C\contains_key($changes, $updated) &&
-                C\contains_key($row, $updated)
-            ) {
-                return \Hacklar\Writes::upsertWithIncoming(
-                    $this->connection,
-                    $query::TABLE,
-                    $row,
-                    $changes,
-                    $updated,
-                );
-            }
+        list($rows, $updated) =
+            \Hacklar\Writes::prepareUpsertRows($this, $query, vec[$row]);
+        if ($updated is nonnull && !C\contains_key($changes, $updated)) {
+            return \Hacklar\Writes::upsertWithIncoming(
+                $this->connection,
+                $query::TABLE,
+                $rows[0],
+                $changes,
+                $updated,
+            );
         }
         return \Hacklar\Writes::insert(
             $this->connection,
             $query::TABLE,
-            vec[$row],
+            $rows,
             C\is_empty($changes) ? null : $changes,
         );
     }

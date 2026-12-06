@@ -456,6 +456,36 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         );
     }
 
+    <<__NeedsConcrete>>
+    public static async function upsertMany(
+        Hacklar\Executor $db,
+        vec<NotesInsert> $rows,
+        vec<\Hacklar\UpsertColumn<NotesFields>> $uniqueBy,
+        ?vec<\Hacklar\UpsertColumn<NotesFields>> $update = null,
+    ): Awaitable<int> {
+        if (\HH\Lib\C\is_empty($rows)) return 0;
+        return await (new static($db))->newModelQuery()
+            ->upsert($rows, $uniqueBy, $update);
+    }
+
+    public async function upsertRowsForQuery(
+        vec<NotesInsert> $rows,
+        vec<\Hacklar\UpsertColumn<NotesFields>> $uniqueBy,
+        ?vec<\Hacklar\UpsertColumn<NotesFields>> $update = null,
+    ): Awaitable<int> {
+        $first = \HH\Lib\C\first($rows);
+        if ($first is null) return 0;
+        $values = \HH\Lib\Vec\map($rows, $row ==> self::fields($row));
+        return await Hacklar\Writes::upsertBatch(
+            $this,
+            NotesQuery::class,
+            $values,
+            $uniqueBy,
+            $update,
+            Shapes::toDict($first),
+        );
+    }
+
     public static async function findSubject(
         Hacklar\Executor $db,
         string $type,

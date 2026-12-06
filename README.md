@@ -117,6 +117,8 @@ Bulk query updates fill the configured update timestamp when the column is writa
 
 For models with timestamps enabled, `upsert()` fills omitted optional insert timestamps. On conflict, the incoming update timestamp is used unless the changes shape supplies one. Non-nullable insert fields with no default are required in the upsert input.
 
+Use `Users::query($db)->upsert($rows, vec[UsersFields::email])` or `Users::upsertMany($db, $rows, vec[UsersFields::email])` to write a batch. SQLite matches the selected unique columns. MySQL resolves conflicts against the table's unique indexes. By default, a conflict copies the writable fields supplied in the input. Pass a vector of field members as the final argument to select which incoming values to copy. An empty update vector inserts rows unless automatic timestamps supply an update column. Batch rows must share the same fields after automatic timestamps are filled.
+
 ```sh
 bin/models
 bin/models --table users

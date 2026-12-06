@@ -458,6 +458,9 @@ def render(path):
     shape("Row", names, [])
     insert = not config.get("skip_insert", False)
     update = not config.get("skip_update", False)
+    upsert_column = rf"\Hacklar\UpsertColumn<{cls}Fields>"
+    upsert_args = (f"vec<{cls}Insert> $rows, vec<{upsert_column}> $uniqueBy, "
+                   f"?vec<{upsert_column}> $update = null")
     fillable = config.get("fillable", [] if "guarded" in config else [
         name for name in names if insert or (update and name not in skip)
     ])
@@ -579,6 +582,9 @@ def render(path):
         emit("", f"  public function update({cls}Update $changes): Awaitable<int> {{",
              f"    return $this->updateFields({encode('changes', 'self::UPDATE_FIELDS')});", "  }", "",
              "  public function delete(): Awaitable<int> { return $this->deleteRows(); }")
+    if insert and update:
+        emit("", f"  public function upsert({upsert_args}): Awaitable<int> {{",
+             "    return $this->model->upsertRowsForQuery($rows, $uniqueBy, $update);", "  }")
     if deleted_at:
         scope = r"nameof \Illuminate\Database\Eloquent\SoftDeletingScope"
         emit("", "  public function withTrashed(bool $withTrashed = true): this {",
@@ -704,6 +710,15 @@ def render(path):
                  f"  public static function upsert(Hacklar\\Executor $db, {cls}Insert $row, {cls}Update $changes): Awaitable<int> {{",
                  f"    $update = {encode('changes', cls+'Query::UPDATE_FIELDS')};",
                  f"    {upsert}", "  }")
+            emit("", "  <<__NeedsConcrete>>",
+                 f"  public static async function upsertMany(Hacklar\\Executor $db, {upsert_args}): Awaitable<int> {{",
+                 "    if (\\HH\\Lib\\C\\is_empty($rows)) return 0;",
+                 "    return await (new static($db))->newModelQuery()->upsert($rows, $uniqueBy, $update);", "  }",
+                 "", f"  public async function upsertRowsForQuery({upsert_args}): Awaitable<int> {{",
+                 "    $first = \\HH\\Lib\\C\\first($rows);",
+                 "    if ($first is null) return 0;",
+                 "    $values = \\HH\\Lib\\Vec\\map($rows, $row ==> self::fields($row));",
+                 f"    return await Hacklar\\Writes::upsertBatch($this, {cls}Query::class, $values, $uniqueBy, $update, Shapes::toDict($first));", "  }")
     for method, (kind, key, targets) in morphs.items():
         family, name = cls + camel(method), camel(method)
         nullable = columns[key].startswith("?")

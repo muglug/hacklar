@@ -451,6 +451,36 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
         );
     }
 
+    <<__NeedsConcrete>>
+    public static async function upsertMany(
+        Hacklar\Executor $db,
+        vec<SecretsInsert> $rows,
+        vec<\Hacklar\UpsertColumn<SecretsFields>> $uniqueBy,
+        ?vec<\Hacklar\UpsertColumn<SecretsFields>> $update = null,
+    ): Awaitable<int> {
+        if (\HH\Lib\C\is_empty($rows)) return 0;
+        return await (new static($db))->newModelQuery()
+            ->upsert($rows, $uniqueBy, $update);
+    }
+
+    public async function upsertRowsForQuery(
+        vec<SecretsInsert> $rows,
+        vec<\Hacklar\UpsertColumn<SecretsFields>> $uniqueBy,
+        ?vec<\Hacklar\UpsertColumn<SecretsFields>> $update = null,
+    ): Awaitable<int> {
+        $first = \HH\Lib\C\first($rows);
+        if ($first is null) return 0;
+        $values = \HH\Lib\Vec\map($rows, $row ==> self::fields($row));
+        return await Hacklar\Writes::upsertBatch(
+            $this,
+            SecretsQuery::class,
+            $values,
+            $uniqueBy,
+            $update,
+            Shapes::toDict($first),
+        );
+    }
+
     <<__Override>>
     protected function modelForRelations(): Secrets {
         return $this;

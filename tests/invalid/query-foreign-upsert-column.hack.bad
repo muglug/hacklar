@@ -1,0 +1,10 @@
+namespace Hacklar\Test;
+
+use namespace App\Models;
+
+function query_foreign_upsert_column(Models\UsersQuery $query): Awaitable<int> {
+    return $query->upsert(
+        vec[shape('id' => 1, 'name' => 'One', 'email' => 'one@example.test')],
+        vec[Models\PostsFields::title],
+    );
+}

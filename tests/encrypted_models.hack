@@ -187,6 +187,31 @@ async function encrypted_models_test(): Awaitable<void> {
                 $reloaded->isClean(),
             'Instance persistence writes encrypted storage and keeps typed values',
         );
+        $batch = await Models\Secrets::query($db)->upsert(
+            vec[
+                shape('secret_key' => 'two', 'contents' => 'replacement'),
+                shape('secret_key' => 'four', 'contents' => 'new secret'),
+            ],
+            vec[Models\SecretsFields::secret_key],
+            vec[Models\SecretsFields::contents],
+        );
+        $contents = await Models\Secrets::query($db)
+            ->whereIn(#secret_key, vec['four', 'two'])
+            ->orderBy(#secret_key)
+            ->pluck(#contents);
+        $raw = await $db->execute(
+            Hacklar\Sql::raw('SELECT contents FROM secrets WHERE secret_key = ')
+                ->then(Hacklar\Sql::value('two')),
+        );
+        invariant(
+            $batch >= 2 &&
+                $contents === vec['new secret', 'replacement'] &&
+                $current->decryptString(
+                    ($raw['rows'][0]['contents'] ?? null) as string,
+                ) ===
+                    'replacement',
+            'Batch conflicts copy the incoming ciphertext and encode inserted values',
+        );
     } finally {
         await $db->close();
     }
