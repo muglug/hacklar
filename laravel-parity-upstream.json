@@ -559,6 +559,14 @@
       "git_blob": "d92b9fb095805efb63c569567246b25ba6ab4471",
       "sha256": "2e901ab4ddf25eaa8ac64d70d54af4083903772f4308486eabd507044a929aac"
     },
+    "src/Illuminate/Encryption/EncryptionServiceProvider.php": {
+      "git_blob": "5307042792af375523c21efd73c6520dd4ae17b9",
+      "sha256": "208096ec3803ca90981bcf717e1c3413229369fe9fd1b78eebd0bf15d8fb74ea"
+    },
+    "src/Illuminate/Encryption/MissingAppKeyException.php": {
+      "git_blob": "3f6b07b6375109271ee1b90de88f79f6fcb1f922",
+      "sha256": "a5dd79ac5fcc1717adc9635634feeef7e028e24e160aff3eb78c80deb087b6d1"
+    },
     "src/Illuminate/Events/Dispatcher.php": {
       "git_blob": "da8c87536cc6dceac56ab623af3cf44c9a0811d6",
       "sha256": "2b162bc6a32c255c8c5a9d9c862367114b938b6d445bb70bca5e17e5e1c4c1fe"
@@ -66393,6 +66401,140 @@
           "return_type": "",
           "doc_return": "$this",
           "signature": "function previousKeys(#[\\SensitiveParameter] array $keys)"
+        }
+      }
+    },
+    "Illuminate\\Encryption\\EncryptionServiceProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Encryption/EncryptionServiceProvider.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Support\\ServiceProvider"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "register": {
+          "origin": "Illuminate\\Encryption\\EncryptionServiceProvider",
+          "path": "src/Illuminate/Encryption/EncryptionServiceProvider.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function register()"
+        },
+        "registerEncrypter": {
+          "origin": "Illuminate\\Encryption\\EncryptionServiceProvider",
+          "path": "src/Illuminate/Encryption/EncryptionServiceProvider.php",
+          "line": 27,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerEncrypter()"
+        },
+        "registerSerializableClosureSecurityKey": {
+          "origin": "Illuminate\\Encryption\\EncryptionServiceProvider",
+          "path": "src/Illuminate/Encryption/EncryptionServiceProvider.php",
+          "line": 45,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerSerializableClosureSecurityKey()"
+        },
+        "parseKey": {
+          "origin": "Illuminate\\Encryption\\EncryptionServiceProvider",
+          "path": "src/Illuminate/Encryption/EncryptionServiceProvider.php",
+          "line": 62,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function parseKey(array $config)"
+        },
+        "key": {
+          "origin": "Illuminate\\Encryption\\EncryptionServiceProvider",
+          "path": "src/Illuminate/Encryption/EncryptionServiceProvider.php",
+          "line": 79,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function key(array $config)"
+        }
+      }
+    },
+    "Illuminate\\Encryption\\MissingAppKeyException": {
+      "kind": "class",
+      "path": "src/Illuminate/Encryption/MissingAppKeyException.php",
+      "line": 7,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Encryption\\MissingAppKeyException",
+          "path": "src/Illuminate/Encryption/MissingAppKeyException.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "message",
+              "type": "",
+              "optional": true,
+              "default": "'No application encryption key has been specified.'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($message = 'No application encryption key has been specified.')"
         }
       }
     },

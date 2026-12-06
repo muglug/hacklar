@@ -302,6 +302,8 @@ Start application setup with `Application::configure($basePath)`. Register typed
 
 Pass provider classes to `withProviders(vec[ExampleProvider::class])`. Providers register services in `register()` and can use those services in `boot()`. The first HTTP request runs the `RegisterProviders` and `BootProviders` stages. Attach callbacks to those classes with `beforeBootstrapping()` and `afterBootstrapping()`. Calling `boot()` directly also initializes the configured providers.
 
+To configure encryption through the application, bind `Lara\EncryptionConfig` in `withServices()` and register `Illuminate\Encryption\EncryptionServiceProvider`. Use `EncryptionConfig::fromEnvironment()` to read app keys from the environment. The provider resolves the concrete encrypter and both encryption contracts to the same instance.
+
 Use `withMiddlewareConfiguration()` to prepend, append, replace or remove global middleware. Pass the original callable when replacing or removing an entry. Use `withMiddleware()` to add one middleware directly.
 
 Register interval and calendar jobs with `SchedulePlan::every` and `SchedulePlan::cron`. A five-field expression accepts lists, ranges, steps, and weekday and month names. Supply an IANA time zone and an optional predicate. Run `schedule:list` to inspect the plan and `schedule:run` to run due tasks. Register foreground callbacks with `call`, console commands with `command`, and external argument vectors with `program`. They run in registration order and accept an interval in seconds or a cron expression. Set `overlap_ttl` to a lease longer than the maximum task duration.

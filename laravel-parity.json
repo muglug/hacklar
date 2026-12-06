@@ -279,6 +279,14 @@
       "hack": "src/Illuminate/Encryption/Encrypter.hack",
       "php": "src/Illuminate/Encryption/Encrypter.php"
     },
+    "Illuminate\\Encryption\\EncryptionServiceProvider": {
+      "hack": "src/Illuminate/Encryption/EncryptionServiceProvider.hack",
+      "php": "src/Illuminate/Encryption/EncryptionServiceProvider.php"
+    },
+    "Illuminate\\Encryption\\MissingAppKeyException": {
+      "hack": "src/Illuminate/Encryption/MissingAppKeyException.hack",
+      "php": "src/Illuminate/Encryption/MissingAppKeyException.php"
+    },
     "Illuminate\\Log\\Logger": {
       "hack": "src/Illuminate/Log/Logger.hack",
       "php": "src/Illuminate/Log/Logger.php"
@@ -538,6 +546,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "8c368386cb1c25a761c697e8895830f552becb44264aa7a223057d0e3549edd4",
+  "upstream_snapshot_sha256": "2895497742ddc9ee9b22c0bfdfd75cc22ebeb463fec7118a6d371b55bf8d5400",
   "baseline": "laravel-parity-baseline.json"
 }
