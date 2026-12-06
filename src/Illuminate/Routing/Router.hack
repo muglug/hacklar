@@ -1,6 +1,7 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
+use type Illuminate\Pipeline\Pipeline;
 
 case type RouteMethods = \Lara\Method | vec<\Lara\Method>;
 
@@ -483,13 +484,11 @@ final class Router {
         Route $route,
         \Illuminate\Http\Request $request,
     ): Awaitable<\Illuminate\Http\Response> {
-        $action = (\Illuminate\Http\Request $r) ==> $route->run($r);
-        foreach (
-            Vec\reverse($this->gatherRouteMiddleware($route)) as $middleware
-        ) {
-            $next = $action;
-            $action = (\Illuminate\Http\Request $r) ==> $middleware($r, $next);
-        }
-        return $action($request);
+        $middleware = $this->gatherRouteMiddleware($route);
+        return (
+            new Pipeline<\Illuminate\Http\Request, \Illuminate\Http\Response>()
+        )->send($request)
+            ->through($middleware)
+            ->then($r ==> $route->run($r));
     }
 }

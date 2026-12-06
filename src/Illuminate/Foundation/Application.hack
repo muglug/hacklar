@@ -4,6 +4,7 @@ use namespace HH\Lib\{C, Dict, Str, Vec};
 use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 use type Illuminate\Foundation\Configuration\ApplicationBuilder;
 use type Illuminate\Foundation\Configuration\Middleware;
+use type Illuminate\Pipeline\Pipeline;
 use type Illuminate\Support\ServiceProvider;
 use type Lara\Bootstrapper;
 
@@ -352,14 +353,15 @@ final class Application {
     private async function dispatch(
         \Illuminate\Http\Request $request,
     ): Awaitable<\Illuminate\Http\Response> {
-        $next = (\Illuminate\Http\Request $r) ==> $this->routes->dispatch($r);
-        for ($i = C\count($this->middleware) - 1; $i >= 0; $i--) {
-            $mw = $this->middleware[$i];
-            $inner = $next;
-            $next = (\Illuminate\Http\Request $r) ==> $mw($r, $inner);
-        }
         try {
-            return await $next($request);
+            return await (
+                new Pipeline<
+                    \Illuminate\Http\Request,
+                    \Illuminate\Http\Response,
+                >()
+            )->send($request)
+                ->through($this->middleware)
+                ->then($r ==> $this->routes->dispatch($r));
         } catch (\Throwable $error) {
             return await $this->errors->handleAsync($request, $error);
         }

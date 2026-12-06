@@ -56,6 +56,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - HTTP startup calls the provider registration and boot stages before dispatch. Each application can attach callbacks before and after a stage. Providers registered after boot initialize immediately.
 - `withMiddlewareConfiguration()` applies typed global middleware selection, replacement, removal and ordering before HTTP dispatch.
 - Route middleware accepts typed references to aliases and nested groups. The router resolves names before building the route middleware stack and rejects unknown or cyclic references.
+- Global and route middleware run through a shared typed async pipeline. Pipes preserve order and short-circuiting, and pipeline cleanup runs after either completion or failure.
 - Typed resource routes expose action selection, naming, parameters, and middleware. PUT and PATCH share a named update route.
 - Gate and FormRequest honor typed authorization responses and carry denial messages, reason codes, and statuses. The existing typed Gate continues to resolve one policy callback per instance.
 - Request headers and cookies expose typed lookup and presence methods. Header names are case-insensitive. Bearer token extraction follows the pinned PHP request API.

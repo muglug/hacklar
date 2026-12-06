@@ -275,6 +275,10 @@
       "git_blob": "c456ab54c58fef22b57634317f25c859898981bb",
       "sha256": "55b2d38d4c9bc55d871f1e66cf4323ade5b8fcd55a9689adeb0b62716a8f20e5"
     },
+    "src/Illuminate/Contracts/Pipeline/Pipeline.php": {
+      "git_blob": "e7dd6e02787cdf3aa700ceca1acc644ce4e314e1",
+      "sha256": "9e6414339cce6d667b74924b8f131e43b3e7ada8ad8088cfb58c5f42bc77d0a3"
+    },
     "src/Illuminate/Contracts/Process/InvokedProcess.php": {
       "git_blob": "327a9d4f64da41ddd02cd6a6b8d9ac0a57b910e4",
       "sha256": "e9c2e05a4fce54515c4024bbcee9f1656a4be09845bfedf70a5fa08196424849"
@@ -774,6 +778,10 @@
     "src/Illuminate/Pagination/UrlWindow.php": {
       "git_blob": "863d4c598c488b2393e1609c2dc00f9a968a1bd3",
       "sha256": "90300aee65503bcdeb73b5a11ef4ad602c0080e1ab952b53481a2f4dc55753d6"
+    },
+    "src/Illuminate/Pipeline/Pipeline.php": {
+      "git_blob": "dd29236a96d6a0dd7469a83bef92489c017000f6",
+      "sha256": "c9a4835e189aba69d39ca93f8616db96905aeb0d19d4f263974f0082c77ed974"
     },
     "src/Illuminate/Process/Factory.php": {
       "git_blob": "b5f5928c0438451700d7f02fb4fda20ce42ec2f6",
@@ -19631,6 +19639,109 @@
         }
       },
       "mixins": []
+    },
+    "Illuminate\\Contracts\\Pipeline\\Pipeline": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Pipeline/Pipeline.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "send": {
+          "origin": "Illuminate\\Contracts\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Contracts/Pipeline/Pipeline.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "passable",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function send($passable)"
+        },
+        "through": {
+          "origin": "Illuminate\\Contracts\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Contracts/Pipeline/Pipeline.php",
+          "line": 23,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pipes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function through($pipes)"
+        },
+        "via": {
+          "origin": "Illuminate\\Contracts\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Contracts/Pipeline/Pipeline.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function via($method)"
+        },
+        "then": {
+          "origin": "Illuminate\\Contracts\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Contracts/Pipeline/Pipeline.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "destination",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function then(Closure $destination)"
+        }
+      }
     },
     "Illuminate\\Contracts\\Process\\InvokedProcess": {
       "kind": "interface",
@@ -93161,6 +93272,382 @@
           "return_type": "",
           "doc_return": "int",
           "signature": "function lastPage()"
+        }
+      }
+    },
+    "Illuminate\\Pipeline\\Pipeline": {
+      "kind": "class",
+      "path": "src/Illuminate/Pipeline/Pipeline.php",
+      "line": 13,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Pipeline\\Pipeline"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Conditionable",
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 65,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "?Illuminate\\Contracts\\Container\\Container",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(?Container $container = null)"
+        },
+        "send": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 76,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "passable",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function send($passable)"
+        },
+        "through": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 89,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pipes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function through($pipes)"
+        },
+        "pipe": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 102,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pipes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function pipe($pipes)"
+        },
+        "via": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 115,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function via($method)"
+        },
+        "then": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 128,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "destination",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function then(Closure $destination)"
+        },
+        "thenReturn": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 150,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function thenReturn()"
+        },
+        "finally": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 163,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function finally(Closure $callback)"
+        },
+        "prepareDestination": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 176,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "destination",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Closure",
+          "signature": "function prepareDestination(Closure $destination)"
+        },
+        "carry": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 192,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Closure",
+          "signature": "function carry()"
+        },
+        "parsePipeString": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 236,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pipe",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function parsePipeString($pipe)"
+        },
+        "pipes": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 254,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function pipes()"
+        },
+        "withinTransaction": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 265,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "withinTransaction",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null|\\UnitEnum|false"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withinTransaction($withinTransaction = null)"
+        },
+        "getContainer": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 279,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Container\\Container",
+          "signature": "function getContainer()"
+        },
+        "setContainer": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 294,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setContainer(Container $container)"
+        },
+        "handleCarry": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 307,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "carry",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function handleCarry($carry)"
+        },
+        "handleException": {
+          "origin": "Illuminate\\Pipeline\\Pipeline",
+          "path": "src/Illuminate/Pipeline/Pipeline.php",
+          "line": 321,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "passable",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "e",
+              "type": "Throwable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function handleException($passable, Throwable $e)"
         }
       }
     },
