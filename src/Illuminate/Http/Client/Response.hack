@@ -1,6 +1,7 @@
 namespace Illuminate\Http\Client;
 
 use namespace HH\Lib\{C, Str, Vec};
+use type Illuminate\Support\Fluent;
 
 case type ResponseCondition = bool | (function(Response): bool);
 case type ResponseStatusCondition = int | (function(int, Response): bool);
@@ -101,6 +102,10 @@ final class Response {
         if ($value is dict<_, _>) return $value;
         if ($value is vec<_>) return dict($value);
         return $value is null ? dict[] : dict[0 => $value];
+    }
+
+    public function fluent(?string $key = null, ?int $flags = null): Fluent {
+        return new Fluent($this->collect($key, $flags));
     }
 
     public static function flushState(): void {

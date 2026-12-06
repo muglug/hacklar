@@ -399,6 +399,10 @@
       "hack": "src/Illuminate/Support/Env.hack",
       "php": "src/Illuminate/Support/Env.php"
     },
+    "Illuminate\\Support\\Fluent": {
+      "hack": "src/Illuminate/Support/Fluent.hack",
+      "php": "src/Illuminate/Support/Fluent.php"
+    },
     "Illuminate\\Support\\Lottery": {
       "hack": "src/Illuminate/Support/Lottery.hack",
       "php": "src/Illuminate/Support/Lottery.php"
@@ -669,6 +673,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "581ed6854dedfbebd71bbb7fc51a2634ad63c6a9736379a2593ceb63792eb7c6",
+  "upstream_snapshot_sha256": "83fb454254856c22702a422f877fe3f328a8d7ba5f04ffe38a7aa8080839bcdd",
   "baseline": "laravel-parity-baseline.json"
 }

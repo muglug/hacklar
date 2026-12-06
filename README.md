@@ -464,6 +464,8 @@ Resolve `EventBroadcasts` to attach broadcasts to typed events with `listen` or 
 
 `collect()` returns decoded JSON as a native `dict<arraykey, mixed>`. It preserves object keys and list indexes, wraps a scalar at index `0`, and returns an empty dict for null or missing values. It accepts the same dotted path and decoding flags as `json()`.
 
+Use `fluent()` for an `Illuminate\Support\Fluent` projection with dotted `get()` and `set()` methods, `has()` for presence, and `scope()` for an independent nested projection. `value()` reads a literal key. Edits affect the projection and leave the buffered response available for further reads.
+
 
 When a sub-minute task is due, `schedule:run` continues checking those tasks until the end of the current minute. `schedule:interrupt` asks active schedulers to stop after the current tick. Run `schedule:work` for a foreground scheduler that checks due tasks each second. `schedule:work --once` runs a single tick. Multiple schedulers can share the migrated database. Resolve `Clock` from application services for timezone-aware immutable dates. Set `APP_TIMEZONE` to choose the application timezone. Tests can supply a clock with a frozen Unix timestamp and explicitly advance it.
 

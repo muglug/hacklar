@@ -76,7 +76,7 @@ abstract final class DataPath {
         return $value;
     }
 
-    private static function defaultValue(mixed $default): mixed {
+    public static function defaultValue(mixed $default): mixed {
         if (!($default is \Closure)) return $default;
         /* HH_FIXME[4009] The closure signature is erased by the mixed default. */
         return $default();

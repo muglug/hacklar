@@ -2,6 +2,7 @@ namespace Lara\Test;
 
 use namespace HH\Lib\{C, Ref, Str};
 use namespace Illuminate\Http\Client;
+use type Illuminate\Support\Fluent;
 
 <<__EntryPoint>>
 async function http_client_parity_tests(): Awaitable<void> {
@@ -113,7 +114,52 @@ async function http_client_parity_tests(): Awaitable<void> {
         );
     }
     await http_client_response_contract();
+    verify_fluent_response();
     echo "HTTP client Laravel parity passed\n";
+}
+
+function verify_fluent_response(): void {
+    $response = new Client\Response(shape(
+        'status' => 200,
+        'body' =>
+            '{"user":{"name":"Ada","note":null},"token":18446744073709551616}',
+    ));
+    $fluent = $response->fluent();
+    $user = $fluent->scope('user');
+    invariant(
+        $fluent->get('user.name') === 'Ada' &&
+            $fluent->has('user.note') &&
+            $fluent->all('user.name', 'missing') ===
+                dict['user' => dict['name' => 'Ada'], 'missing' => null] &&
+            $user->value('note', 'fallback') is null &&
+            $user->value('missing', () ==> 'fallback') === 'fallback' &&
+            $user->scope('missing', dict['enabled' => true])
+                ->value('enabled') ===
+                true &&
+            $response->fluent('token', \JSON_BIGINT_AS_STRING)->value(0) ===
+                '18446744073709551616',
+        'Fluent responses support path lookup, scope and decoding flags',
+    );
+    $edited = $user->set('name', 'Grace')->fill(dict['literal.path' => 2]);
+    invariant(
+        $edited === $user &&
+            $edited->value('literal.path') === 2 &&
+            $edited->get('literal.path', 'missing') === 'missing' &&
+            $edited->getAttributes() === $edited->toArray() &&
+            $fluent->get('user.name') === 'Ada' &&
+            $response->fluent('user')->get('name') === 'Ada',
+        'Editing a fluent projection preserves the original response and parent scope',
+    );
+    $list = Fluent::make(vec[1, 2]);
+    invariant(
+        $list->isNotEmpty() &&
+            $list->toJson() === '[1,2]' &&
+            $response->fluent('missing')->isEmpty() &&
+            $response->fluent('missing')->toJson() === '[]' &&
+            $fluent->toPrettyJson(\JSON_UNESCAPED_UNICODE) !==
+                $fluent->toJson(),
+        'Fluent JSON preserves list and empty-array serialization',
+    );
 }
 
 async function http_client_response_contract(): Awaitable<void> {

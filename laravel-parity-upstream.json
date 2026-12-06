@@ -995,6 +995,10 @@
       "git_blob": "e55989be8288ce74c272ff00466ee0bec82e6109",
       "sha256": "63c1f7cd74c1133f5ef536a01d8d7ecb4c834a07c7e8f43e55a940a548b2e509"
     },
+    "src/Illuminate/Support/Fluent.php": {
+      "git_blob": "88d32bbf68bf3a628576e9f2bbde8aeaef0a908c",
+      "sha256": "285f8f08a661f94471adbbf247712ea9a587ae6995062ba940117f3e46a40cc3"
+    },
     "src/Illuminate/Support/InteractsWithTime.php": {
       "git_blob": "43a747cb2e4e5e736afdc32c8a6ebf6dfa362d99",
       "sha256": "ee4ef3a2e714fa539b223287a3a62b618b1d3a9e44f2e1f92981f2c3e2773ad5"
@@ -122744,6 +122748,646 @@
           "signature": "function addSlashesExceptFor(string $value, array $except = [])"
         }
       }
+    },
+    "Illuminate\\Support\\Fluent": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/Fluent.php",
+      "line": 23,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Arrayable",
+        "ArrayAccess",
+        "IteratorAggregate",
+        "Illuminate\\Contracts\\Support\\Jsonable",
+        "JsonSerializable"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Conditionable",
+        "Illuminate\\Support\\Traits\\InteractsWithData",
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [
+        {
+          "trait": null,
+          "method": "__call",
+          "visibility": null,
+          "alias": "macroCall"
+        }
+      ],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 41,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable<TKey, TValue>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($attributes = [])"
+        },
+        "make": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 52,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable<TKey, TValue>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function make($attributes = [])"
+        },
+        "get": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 66,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TGetDefault|(\\Closure(): TGetDefault)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TValue|TGetDefault",
+          "signature": "function get($key, $default = null)"
+        },
+        "set": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 78,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TValue"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function set($key, $value)"
+        },
+        "fill": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 91,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable<TKey, TValue>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function fill($attributes)"
+        },
+        "value": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 107,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function value($key, $default = null)"
+        },
+        "scope": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 123,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function scope($key, $default = null)"
+        },
+        "all": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 136,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "keys",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function all($keys = null)"
+        },
+        "data": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 160,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function data($key = null, $default = null)"
+        },
+        "getAttributes": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 170,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function getAttributes()"
+        },
+        "toArray": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 180,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function toArray()"
+        },
+        "jsonSerialize": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 190,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function jsonSerialize(): array"
+        },
+        "toJson": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 201,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toJson($options = 0)"
+        },
+        "toPrettyJson": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 212,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toPrettyJson(int $options = 0)"
+        },
+        "isEmpty": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 222,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function isEmpty(): bool"
+        },
+        "isNotEmpty": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 232,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function isNotEmpty(): bool"
+        },
+        "offsetExists": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 243,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function offsetExists($offset): bool"
+        },
+        "offsetGet": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 254,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": "TValue|null",
+          "signature": "function offsetGet($offset): mixed"
+        },
+        "offsetSet": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 266,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TValue"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetSet($offset, $value): void"
+        },
+        "offsetUnset": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 277,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetUnset($offset): void"
+        },
+        "getIterator": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 287,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Traversable",
+          "doc_return": "ArrayIterator<TKey, TValue>",
+          "signature": "function getIterator(): Traversable"
+        },
+        "__call": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 299,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array{0?: ?TValue}"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function __call($method, $parameters)"
+        },
+        "__get": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 316,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TValue|null",
+          "signature": "function __get($key)"
+        },
+        "__set": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 328,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TValue"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function __set($key, $value)"
+        },
+        "__isset": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 339,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function __isset($key)"
+        },
+        "__unset": {
+          "origin": "Illuminate\\Support\\Fluent",
+          "path": "src/Illuminate/Support/Fluent.php",
+          "line": 350,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function __unset($key)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
     },
     "Illuminate\\Support\\InteractsWithTime": {
       "kind": "trait",
