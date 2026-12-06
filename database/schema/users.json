@@ -13,7 +13,49 @@
     "posts": {
       "table": "posts",
       "local": "id",
-      "foreign": "user_id"
+      "foreign": "user_id",
+      "stats": true
+    }
+  },
+  "has_one_of_many": {
+    "topPost": {
+      "table": "posts", "local": "id", "foreign": "user_id",
+      "order_by": "rating", "direction": "desc"
+    }
+  },
+  "belongs_to_many": {
+    "following": {
+      "table": "users",
+      "local": "id",
+      "foreign": "id",
+      "pivot": "follows",
+      "pivot_local": "follower_id",
+      "pivot_foreign": "followed_id"
+    }
+  },
+  "searchable": [
+    "name",
+    "bio"
+  ],
+  "record_events": true,
+  "morph_one": {
+    "profileNote": {"table": "notes", "relation": "subject", "alias": "member"}
+  },
+  "morph_to_many": {
+    "linkedNotes": {
+      "table": "notes", "local": "id", "foreign": "id",
+      "pivot": "note_links", "pivot_local": "linked_id", "pivot_foreign": "note_id",
+      "pivot_type": "linked_type", "alias": "member"
+    }
+  },
+  "has_many_through": {
+    "followingPosts": {
+      "through": "follows",
+      "through_local": "follower_id",
+      "through_foreign": "followed_id",
+      "local": "id",
+      "foreign": "user_id",
+      "table": "posts"
     }
   }
 }

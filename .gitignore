@@ -4,3 +4,9 @@ __pycache__/
 *.sqlite-shm
 *.sqlite-wal
 /build/
+/node_modules/
+/example/public/build/
+/example/public/storage/
+/.env
+/.env.testing
+/example/larahack-down.json

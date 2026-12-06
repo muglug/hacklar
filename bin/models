@@ -35,7 +35,7 @@ def camel(name):
     return "".join(word[:1].upper() + word[1:] for word in name.split("_"))
 
 
-def schema(path):
+def table_definition(path):
     tokens = [t for t in TOKEN.findall(path.read_text()) if not t.isspace() and not t.startswith(("--", "/*"))]
     if len(tokens) < 6 or [x.upper() for x in tokens[:2]] != ["CREATE", "TABLE"] or tokens[3] != "(":
         raise ValueError("expected one CREATE TABLE statement")
@@ -84,14 +84,56 @@ def schema(path):
         fields = list(db.execute(f'PRAGMA table_info(`{table}`)'))
     keys = [f[1] for f in sorted(fields, key=lambda f: f[5]) if f[5]]
     return table, [(name, types[name], not (nn or pk), default is not None or name in automatic)
-                   for _, name, _, nn, default, pk in fields], keys
+                   for _, name, _, nn, default, pk in fields], keys, automatic
+
+
+def schema(path):
+    table, fields, keys, _ = table_definition(path)
+    return table, fields, keys
+
+
+def options(path):
+    config = path.with_suffix(".json")
+    return json.loads(config.read_text()) if config.exists() else {}
+
+
+def morph_relation(path, name, source_fields, config, relation):
+    kind, key = ident(relation["type"]), ident(relation["key"])
+    if (
+        source_fields.get(kind, "").lstrip("?") != "string"
+        or source_fields.get(key, "").lstrip("?") not in {"int", "string"}
+        or source_fields[kind].startswith("?") != source_fields[key].startswith("?")
+        or kind == key
+        or {kind, key} & set(config.get("encrypted", {}))
+    ):
+        raise ValueError(f"{name} needs a string discriminator and an array key with matching nullability")
+    target_specs = relation.get("targets")
+    if not isinstance(target_specs, dict) or not target_specs:
+        raise ValueError(f"{name} needs at least one polymorphic target")
+    targets = []
+    for alias, target in target_specs.items():
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", alias):
+            raise ValueError(f"invalid morph alias {alias!r}")
+        table = ident(target)
+        target_path = path.with_name(table + ".sql")
+        _, fields, primary = schema(target_path)
+        types = {column: typ for column, typ, _, _ in fields}
+        if len(primary) != 1 or types[primary[0]] != source_fields[key].lstrip("?"):
+            raise ValueError(f"{name} target {table} needs a matching single primary key")
+        model = ident(options(target_path).get("class_name", camel(table)))
+        targets.append((alias, table, model, primary[0]))
+    return kind, key, targets
 
 
 def render(path):
-    table, fields, pk = schema(path)
-    config_path = path.with_suffix(".json")
-    config = json.loads(config_path.read_text()) if config_path.exists() else {}
-    unknown = config.keys() - {"class_name", "skip_insert", "skip_update", "update_skip_fields", "column_sets", "belongs_to", "has_many"}
+    table, fields, pk, automatic = table_definition(path)
+    config = options(path)
+    unknown = config.keys() - {
+        "class_name", "skip_insert", "skip_update", "update_skip_fields", "column_sets",
+        "belongs_to", "has_many", "has_one", "has_one_of_many", "has_one_through", "has_many_through", "belongs_to_many",
+        "morph_to", "morph_one", "morph_many", "morph_to_many", "morphed_by_many",
+        "searchable", "record_events", "encrypted", "generated_key",
+    }
     if unknown:
         raise ValueError(f"unsupported model options: {sorted(unknown)}")
     cls = ident(config.get("class_name", camel(table)))
@@ -101,6 +143,33 @@ def render(path):
     if not skip.issubset(names) or any(not cols or not set(cols).issubset(names) for cols in sets.values()):
         raise ValueError("unknown or empty column selection")
     columns = {name: ("?" if nullable else "") + typ for name, typ, nullable, _ in fields}
+    morphs = {ident(name): morph_relation(path, name, columns, config, relation)
+              for name, relation in config.get("morph_to", {}).items()}
+    if morphs and (len(pk) != 1 or columns[pk[0]] not in {"int", "string"}):
+        raise ValueError("morph_to requires a single array-key primary key for eager loading")
+    generated_key = config.get("generated_key")
+    if generated_key is not None and (
+        generated_key not in ("uuid4", "uuid7", "ulid") or len(pk) != 1 or
+        columns.get(pk[0]) != "string" or config.get("skip_insert")
+    ):
+        raise ValueError("generated_key requires uuid4, uuid7 or ulid and a writable single string primary key")
+    searchable = config.get("searchable", [])
+    if not isinstance(searchable, list) or any(not isinstance(n, str) or columns.get(n) not in {"string", "?string"} for n in searchable):
+        raise ValueError("searchable must list string columns on this table")
+    encrypted = config.get("encrypted", {})
+    formats = {"string": "string", "list": "vec<mixed>", "object": "dict<arraykey, mixed>"}
+    if not isinstance(encrypted, dict) or any(
+        columns.get(n) not in {"string", "?string"} or not isinstance(fmt, str) or fmt not in formats
+        or n in pk or n in searchable for n, fmt in encrypted.items()
+    ):
+        raise ValueError("encrypted must map non-key, non-searchable text columns to string, list or object")
+    for name, fmt in encrypted.items():
+        columns[name] = ("?" if columns[name].startswith("?") else "") + formats[fmt]
+    def encode(value, allowed):
+        args = f"Shapes::toDict(${value}), {allowed}"
+        if encrypted:
+            return rf"Lara\EncryptedColumns::fields({args}, {cls}Query::ENCRYPTED, Lara\Encrypter::configured())"
+        return f"Lara\Writes::fields({args})"
     units = {}
     def unit(name, imports=""):
         lines = [HEADER.rstrip(), "namespace App\\Models;", ""]
@@ -122,25 +191,43 @@ def render(path):
     insert = not config.get("skip_insert", False)
     update = not config.get("skip_update", False)
     if insert:
-        shape("Insert", names, [n for n, _, null, default in fields if null or default])
+        shape("Insert", names, [n for n, _, null, default in fields if null or default or (generated_key and n == pk[0])])
     if update:
         mutable = [n for n in names if n not in skip]
         shape("Update", mutable, mutable)
     for subset, cols in sets.items():
         shape(ident(subset), [n for n in names if n in cols], [])
+    for method, (kind, key, targets) in morphs.items():
+        family = cls + camel(method)
+        variants = [family + camel(alias) for alias, _, _, _ in targets]
+        if len(variants) != len(set(variants)):
+            raise ValueError(f"{method} aliases must generate different names")
+        emit(f"case type {family} = {' | '.join(variants)};", "")
+        for variant, (_, _, model, _) in zip(variants, targets):
+            emit(f"final class {variant} {{", f"  public function __construct(public {model}Row $row) {{}}",
+                 "}", "")
+        if insert:
+            optional = {n for n, _, nullable, default in fields if nullable or default or (generated_key and n == pk[0])}
+            shape(camel(method) + "Insert", [n for n in names if n not in {kind, key}], optional)
     lines = unit(cls + "Fields", "use namespace Lara;")
     emit(f"enum class {cls}Fields: Lara\\NamedColumn {{")
     for name, typ, nullable, _ in fields:
         decode = {"string": "$v as string", "int": "Lara\\Value::integer($v)", "float": "Lara\\Value::decimalFloat($v)"}[typ]
+        if name in encrypted:
+            decode = "Lara\\Encrypter::configured()->decrypt($v as string)"
+            if encrypted[name] != "string":
+                decode = f"Lara\\EncryptedColumns::json({decode}) as {formats[encrypted[name]].replace('mixed', '_').replace('arraykey', '_')}"
         if nullable:
             decode = "$v is null ? null : " + decode
-        emit(f"  Lara\\Column<{columns[name]}> {name} = new Lara\\Column('{name}', $v ==> {decode});")
+        argument = "($v)[defaults]" if name in encrypted else "$v"
+        emit(f"  Lara\\Column<{columns[name]}> {name} = new Lara\\Column('{name}', {argument} ==> {decode});")
     emit("}")
     lines = unit(cls + "Query", "use namespace Lara;")
     emit(f"final class {cls}Query extends Lara\\ModelQuery<{cls}Fields, {cls}Row> {{",
          f"  const string TABLE = '{table}';", f"  const vec<string> FIELDS = vec[{', '.join(map(repr, names))}];",
          f"  const vec<string> UPDATE_FIELDS = vec[{', '.join(repr(n) for n in names if n not in skip)}];",
-         f"  const vec<string> PRIMARY_KEY = vec[{', '.join(map(repr, pk))}];", "",
+         f"  const vec<string> PRIMARY_KEY = vec[{', '.join(map(repr, pk))}];",
+         *([f"  const dict<string, string> ENCRYPTED = dict[{', '.join(f'{k!r} => {v!r}' for k,v in encrypted.items())}];"] if encrypted else []), "",
          f"  protected function column<T>(\\HH\\EnumClass\\Label<{cls}Fields, Lara\\Column<T>> $key): Lara\\Column<T> {{",
          f"    return {cls}Fields::valueOf($key);", "  }", "",
          f"  protected function hydrate(Lara\\RawRow $row): {cls}Row {{", "    return shape(")
@@ -149,6 +236,9 @@ def render(path):
     for name in names:
         emit(f"      '{name}' => {read(name)},")
     emit("    );", "  }")
+    if searchable:
+        emit("", "  public function search(string $terms): this {",
+             f"    return $this->searchColumns(vec[{', '.join(map(repr, searchable))}], $terms);", "  }")
     for subset, selected in sets.items():
         cols = [n for n in names if n in selected]
         emit("", f"  public async function get{subset}(): Awaitable<vec<{cls}{subset}>> {{",
@@ -157,9 +247,26 @@ def render(path):
         for col in cols:
             emit(f"      '{col}' => {read(col)},")
         emit("    );", "    return $rows;", "  }")
+    for method, (kind, key, targets) in morphs.items():
+        name = camel(method)
+        parent_type = ("?" if columns[key].startswith("?") else "") + cls + name
+        emit("", f"  public function where{name}({parent_type} $parent): this {{",
+             f"    list($type, $key) = {cls}::{method}Keys($parent);",
+             f"    return $this->allOf($q ==> $q->eq(#{kind}, $type)->eq(#{key}, $key));",
+             "  }", "", f"  public function has{name}(): this {{",
+             "    return $this->anyOf($q ==> $q")
+        for alias, _, _, _ in targets:
+            emit(f"      ->where{name}{camel(alias)}());" if alias == targets[-1][0] else f"      ->where{name}{camel(alias)}()")
+        emit("  }", "", f"  public function doesntHave{name}(): this {{",
+             f"    return $this->negate($q ==> $q->has{name}());", "  }")
+        for alias, _, model, target_key in targets:
+            emit("", f"  public function where{name}{camel(alias)}(?(function({model}Query): {model}Query) $filter = null): this {{",
+                 f"    $target = {model}::query($this->db);",
+                 "    if ($filter is nonnull) $target = $filter($target);",
+                 f"    return $this->allOf($q ==> $q->eq(#{kind}, '{alias}')->whereInSubquery(#{key}, $target->relatedKeys(#{target_key})));", "  }")
     if update:
         emit("", f"  public function update({cls}Update $changes): Awaitable<int> {{",
-             "    return $this->updateFields(Lara\\Writes::fields(Shapes::toDict($changes), self::UPDATE_FIELDS));", "  }", "",
+             f"    return $this->updateFields({encode('changes', 'self::UPDATE_FIELDS')});", "  }", "",
              "  public function delete(): Awaitable<int> { return $this->deleteRows(); }")
     if len(pk) == 1 and columns[pk[0]] in {"int", "string"}:
         key = pk[0]
@@ -178,9 +285,39 @@ def render(path):
         filters = "".join(f"->eq(#{k}, ${k})" for k in pk)
         emit("", f"  public static function find(Lara\\Executor $db, {args}): Awaitable<?{cls}Row> {{",
              f"    return self::query($db){filters}->first();", "  }")
+        if len(pk) == 1:
+            key = pk[0]
+            job_key = columns[key]
+            key_from_row = f"$row['{key}']"
+            decode_key = [f"      $value ==> $value as {job_key},"]
+            load_key = "      self::find<>,"
+        else:
+            job_key = "(" + ", ".join(columns[k] for k in pk) + ")"
+            key_from_row = "tuple(" + ", ".join(f"$row['{k}']" for k in pk) + ")"
+            decoded = ", ".join(f"$value[{i}] as {columns[k]}" for i, k in enumerate(pk))
+            decode_key = [
+                "      $value ==> {",
+                f"        invariant($value is vec<_> && \\HH\\Lib\\C\\count($value) === {len(pk)},",
+                f"          'Expected {len(pk)} primary key values');",
+                f"        return tuple({decoded});",
+                "      },",
+            ]
+            arguments = ", ".join(f"$key[{i}]" for i in range(len(pk)))
+            load_key = f"      ($db, $key) ==> self::find($db, {arguments}),"
+        emit("", "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */",
+             f"  public static function jobModel(): Lara\\JobModel<{cls}Row, {job_key}> {{",
+             "    return new Lara\\JobModel(",
+             f"      {table!r},",
+             f"      ({cls}Row $row) ==> {key_from_row},",
+             *decode_key, load_key, "    );", "  }")
+        if encrypted and update:
+            key_values = ", ".join(f"'{key}' => ${key}" for key in pk)
+            emit("", rf"  public static function rotateEncryption(Lara\Database $db, {args}): Awaitable<bool> {{",
+                 rf"    return Lara\EncryptedColumns::rotate($db, Lara\Encrypter::configured(), {cls}Query::TABLE, dict[{key_values}], \HH\Lib\Vec\keys({cls}Query::ENCRYPTED));", "  }")
     if insert:
         emit("", f"  private static function fields({cls}Insert $row): dict<string, Lara\\Scalar> {{",
-             f"    return Lara\\Writes::fields(Shapes::toDict($row), {cls}Query::FIELDS);", "  }",
+             *([f"    $row['{pk[0]}'] ??= Lara\\Identifiers::{generated_key}();"] if generated_key else []),
+             f"    return {encode('row', cls+'Query::FIELDS')};", "  }",
              "", f"  public static function insert(Lara\\Executor $db, {cls}Insert $row): Awaitable<int> {{",
              f"    return Lara\\Writes::insert($db, {cls}Query::TABLE, vec[self::fields($row)]);", "  }", "",
              f"  public static function insertMany(Lara\\Executor $db, vec<{cls}Insert> $rows): Awaitable<int> {{",
@@ -188,36 +325,254 @@ def render(path):
              f"    return Lara\\Writes::insert($db, {cls}Query::TABLE, $values);", "  }")
         if update:
             emit("", f"  public static function upsert(Lara\\Executor $db, {cls}Insert $row, {cls}Update $changes): Awaitable<int> {{",
-                 f"    $update = Lara\\Writes::fields(Shapes::toDict($changes), {cls}Query::UPDATE_FIELDS);",
+                 f"    $update = {encode('changes', cls+'Query::UPDATE_FIELDS')};",
                  f"    return Lara\\Writes::insert($db, {cls}Query::TABLE, vec[self::fields($row)], $update);", "  }")
-    for mode in ("belongs_to", "has_many"):
+    for method, (kind, key, targets) in morphs.items():
+        family, name = cls + camel(method), camel(method)
+        nullable = columns[key].startswith("?")
+        emit("", f"  public static async function find{name}(Lara\\Executor $db, string $type, {columns[key].lstrip('?')} $id):",
+             f"    Awaitable<?{family}> {{", "    switch ($type) {")
+        for alias, _, model, target_key in targets:
+            emit(f"      case '{alias}':", f"        $row = await {model}::find($db, $id);",
+                 f"        return $row is null ? null : new {family}{camel(alias)}($row);")
+        emit("      default: invariant_violation('Unknown morph type %s', $type);", "    }", "  }",
+             "", f"  public static async function {method}(Lara\\Executor $db, {cls}Row $row): Awaitable<?{family}> {{",
+             f"    $type = $row['{kind}']; $id = $row['{key}'];")
+        if nullable:
+            emit("    if ($type is null && $id is null) return null;",
+                 "    invariant($type is nonnull && $id is nonnull, 'Incomplete polymorphic key');")
+        emit(f"    return await self::find{name}($db, $type, $id);", "  }",
+             "", f"  public static async function load{name}(Lara\\Executor $db, vec<{cls}Row> $rows):",
+             f"    Awaitable<dict<{columns[pk[0]]}, ?{family}>> {{", "    $loaded = dict[]; $keys = dict[];",
+             "    foreach ($rows as $row) {", f"      $loaded[$row['{pk[0]}']] = null;",
+             f"      $type = $row['{kind}']; $id = $row['{key}'];")
+        if nullable:
+            emit("      if ($type is null && $id is null) continue;",
+                 "      invariant($type is nonnull && $id is nonnull, 'Incomplete polymorphic key');")
+        emit("      $keys[$type] ??= keyset[]; $keys[$type][] = $id;",
+             "    }", "    $related = dict[];", "    foreach ($keys as $type => $ids) {", "      switch ($type) {")
+        for alias, _, model, target_key in targets:
+            emit(f"        case '{alias}':", f"          $matches_{alias} = dict[];",
+                 "          foreach (\\HH\\Lib\\Vec\\chunk(vec($ids), 250) as $batch)",
+                 f"            foreach (await {model}::query($db)->whereIn(#{target_key}, $batch)->get() as $parent)",
+                 f"              $matches_{alias}[$parent['{target_key}']] = new {family}{camel(alias)}($parent);",
+                 f"          $related[$type] = $matches_{alias};", "          break;")
+        emit("        default: invariant_violation('Unknown morph type %s', $type);", "      }", "    }",
+             "    foreach ($rows as $row) {", f"      $type = $row['{kind}']; $id = $row['{key}'];")
+        if nullable:
+            emit("      if ($type is null || $id is null) continue;")
+        emit(f"      $loaded[$row['{pk[0]}']] = $related[$type][$id] ?? null;", "    }", "    return $loaded;", "  }")
+        can_update = update and kind not in skip and key not in skip
+        parent_type = '?' + family if nullable else family
+        emit("", f"  public static function {method}Keys({parent_type} $parent): ({columns[kind]}, {columns[key]}) {{")
+        if nullable:
+            emit("    if ($parent is null) return tuple(null, null);")
+        for alias, _, _, target_key in targets[:-1]:
+            emit(f"    if ($parent is {family}{camel(alias)}) return tuple('{alias}', $parent->row['{target_key}']);")
+        alias, _, _, target_key = targets[-1]
+        emit(f"    return tuple('{alias}', $parent->row['{target_key}']);", "  }")
+        if insert:
+            emit("", f"  public static function with{name}({family}Insert $row, {parent_type} $parent): {cls}Insert {{",
+                 f"    list($type, $key) = self::{method}Keys($parent);",
+                 f"    $row['{kind}'] = $type; $row['{key}'] = $key;", "    return $row;", "  }")
+        if can_update:
+            emit("", f"  public static function {method}Changes({parent_type} $parent): {cls}Update {{",
+                 f"    list($type, $key) = self::{method}Keys($parent);",
+                 f"    return shape('{kind}' => $type, '{key}' => $key);", "  }")
+    for mode in ("belongs_to", "has_many", "has_one", "has_one_of_many", "has_one_through", "has_many_through",
+                 "belongs_to_many", "morph_one", "morph_many", "morph_to_many", "morphed_by_many"):
         for method, relation in config.get(mode, {}).items():
             ident(method)
             target = ident(relation["table"])
             target_path = path.with_name(target + ".sql")
-            _, other_fields, _ = schema(target_path)
+            _, other_fields, target_pk = schema(target_path)
             other = {n: (t, null) for n, t, null, _ in other_fields}
-            target_config = target_path.with_suffix(".json")
-            target_options = json.loads(target_config.read_text()) if target_config.exists() else {}
+            target_options = options(target_path)
             target_cls = ident(target_options.get("class_name", camel(target)))
-            local, foreign = ident(relation["local"]), ident(relation["foreign"])
-            if local not in columns or other.get(foreign) != (columns[local], False) or columns[local] not in {"string", "int"}:
+            morph = mode in {"morph_one", "morph_many"}
+            filter_query, filter_sql, order = "", "", ""
+            if morph:
+                inverse = ident(relation["relation"])
+                alias = ident(relation["alias"])
+                inverse_spec = target_options.get("morph_to", {}).get(inverse)
+                if inverse_spec is None:
+                    raise ValueError(f"{method} needs a matching morph_to relation on {target}")
+                target_columns = {n: ("?" if nullable else "") + t for n, (t, nullable) in other.items()}
+                kind, foreign, candidates = morph_relation(target_path, inverse, target_columns, target_options, inverse_spec)
+                local = next((key for label, owner, _, key in candidates if label == alias and owner == table), None)
+                if local is None:
+                    raise ValueError(f"{method} alias must identify {table} in {target}.{inverse}")
+                filter_query = f"->eq(#{kind}, '{alias}')"
+                filter_sql = f"->where(Lara\\Sql::compare('{kind}', Lara\\Comparison::EQ, '{alias}'))"
+                if not target_options.get("skip_insert"):
+                    parent_family = target_cls + camel(inverse)
+                    emit("", f"  public static function create{camel(method)}(Lara\\Executor $db, {cls}Row $row, {parent_family}Insert $child): Awaitable<int> {{",
+                         f"    return {target_cls}::insert($db, {target_cls}::with{camel(inverse)}($child, new {parent_family}{camel(alias)}($row)));", "  }")
+            else:
+                local, foreign = ident(relation["local"]), ident(relation["foreign"])
+            if mode == "has_one_of_many" or (mode == "morph_one" and "order_by" in relation):
+                order_key = ident(relation["order_by"])
+                direction = relation.get("direction", "desc")
+                if (order_key not in other or order_key in target_options.get("encrypted", {})
+                        or direction not in {"asc", "desc"} or not target_pk):
+                    raise ValueError(f"{method} needs an orderable target field, direction, and target primary key")
+                for sort_key in [order_key, *(key for key in target_pk if key != order_key)]:
+                    order += f"->orderBy(#{sort_key}, Lara\\Direction::{direction.upper()})"
+            elif mode == "morph_one":
+                order = f"->orderBy(#{target_pk[0]})"
+            if local in encrypted or foreign in target_options.get("encrypted", {}):
+                raise ValueError(f"{method} cannot join encrypted columns")
+            if mode in {"belongs_to_many", "has_one_through", "has_many_through", "morph_to_many", "morphed_by_many"}:
+                through = mode in {"has_one_through", "has_many_through"}
+                prefix = "through" if through else "pivot"
+                pivot = ident(relation[prefix])
+                pivot_local, pivot_foreign = ident(relation[prefix + "_local"]), ident(relation[prefix + "_foreign"])
+                _, pivot_fields, pivot_pk = schema(path.with_name(pivot + ".sql"))
+                pivot_options = options(path.with_name(pivot + ".sql"))
+                pivot_encrypted = pivot_options.get("encrypted", {})
+                if pivot_local in pivot_encrypted or pivot_foreign in pivot_encrypted:
+                    raise ValueError(f"{method} cannot join encrypted pivot columns")
+                pivot_types = {n: (t, null) for n, t, null, _ in pivot_fields}
+                if (columns.get(local) not in {"int", "string"} or
+                        pivot_types.get(pivot_local) != (columns[local], False) or
+                        foreign not in other or other[foreign] not in {("int", False), ("string", False)} or
+                        pivot_types.get(pivot_foreign) != other[foreign]):
+                    raise ValueError(f"{method} needs matching non-null pivot keys")
+                pivot_keys = {pivot_local, pivot_foreign}
+                discriminator = ""
+                if mode in {"morph_to_many", "morphed_by_many"}:
+                    kind, alias = ident(relation["pivot_type"]), ident(relation["alias"])
+                    if kind in pivot_keys or kind in pivot_encrypted or pivot_types.get(kind) != ("string", False):
+                        raise ValueError(f"{method} needs a distinct non-null string pivot discriminator")
+                    pivot_keys.add(kind)
+                    filter_query = f"->eq(#{kind}, '{alias}')"
+                    filter_sql = f"->where(Lara\\Sql::compare('{kind}', Lara\\Comparison::EQ, '{alias}'))"
+                    discriminator = f", tuple('{kind}', '{alias}')"
+                one = mode == "has_one_through"
+                result_type = f"Awaitable<?{target_cls}Row>" if one else f"{target_cls}Query"
+                finish = "->first()" if one else ""
+                emit("", f"  public static function {method}(Lara\\Executor $db, {cls}Row $row): {result_type} {{",
+                     f"    $ids = (new Lara\\SelectQuery('{pivot}', vec[Lara\\Sql::identifier('{pivot_foreign}')]))",
+                     f"      ->where(Lara\\Sql::compare('{pivot_local}', Lara\\Comparison::EQ, $row['{local}'])){filter_sql};",
+                     f"    return {target_cls}::query($db)->whereInQuery(#{foreign}, $ids){finish};", "  }")
+                pivot_cls = ident(pivot_options.get("class_name", camel(pivot)))
+                target_key = other[foreign][0]
+                eager_type = f"?{target_cls}Row" if one else f"vec<{target_cls}Row>"
+                empty = "null" if one else "vec[]"
+                emit("", f"  public static async function load{camel(method)}(Lara\\Executor $db, vec<{cls}Row> $parents):",
+                     f"    Awaitable<dict<{columns[local]}, {eager_type}>> {{",
+                     "    $groups = dict[];", f"    foreach ($parents as $row) $groups[$row['{local}']] = {empty};",
+                     "    $links = vec[]; $keys = keyset[];",
+                     "    foreach (\\HH\\Lib\\Vec\\chunk(\\HH\\Lib\\Vec\\keys($groups), 250) as $batch) {",
+                     f"      foreach (await {pivot_cls}::query($db){filter_query}->whereIn(#{pivot_local}, $batch)->get() as $link) {{",
+                     f"        $links[] = tuple($link['{pivot_local}'], $link['{pivot_foreign}']); $keys[] = $link['{pivot_foreign}'];",
+                     "      }", "    }", "    $related = dict[];",
+                     "    foreach (\\HH\\Lib\\Vec\\chunk(vec($keys), 250) as $batch)",
+                     f"      foreach (await {target_cls}::query($db)->whereIn(#{foreign}, $batch)->get() as $item) {{ $key = $item['{foreign}']; $related[$key] ??= vec[]; $related[$key][] = $item; }}",
+                     "    foreach ($links as list($owner, $key)) {",
+                     ("      if ($groups[$owner] is null) $groups[$owner] = $related[$key][0] ?? null;" if one else
+                      "      foreach ($related[$key] ?? vec[] as $item) $groups[$owner][] = $item;"),
+                     "    }", "    return $groups;", "  }")
+                if (not through and not pivot_options.get("skip_insert") and set(pivot_pk) == pivot_keys
+                        and all(n in pivot_pk or nullable or default for n, _, nullable, default in pivot_fields)):
+                    decode = "Lara\\Value::integer<>" if target_key == "int" else "$v ==> $v as string"
+                    emit("", f"  public static function {method}Links({cls}Row $row): Lara\\Pivot<{target_key}> {{",
+                         f"    return new Lara\\Pivot('{table}', '{local}', $row['{local}'], '{pivot}', '{pivot_local}', '{pivot_foreign}', {decode}{discriminator});", "  }")
+                continue
+            if local not in columns or columns[local] not in {"string", "int"} or (
+                other.get(foreign) != (columns[local], False) and not (morph and other.get(foreign) == (columns[local], True))
+            ):
                 raise ValueError(f"{method} needs matching non-null array keys")
-            query = f"{target_cls}::query($db)->eq(#{foreign}, $row['{local}'])"
-            if mode == "belongs_to":
+            query = f"{target_cls}::query($db){filter_query}->eq(#{foreign}, $row['{local}']){order}"
+            row_key = f"$item['{foreign}']" + (f" as {columns[local]}" if other[foreign][1] else "")
+            if mode in {"belongs_to", "has_one", "has_one_of_many", "morph_one"}:
                 emit("", f"  public static function {method}(Lara\\Executor $db, {cls}Row $row): Awaitable<?{target_cls}Row> {{",
                      f"    return {query}->first();", "  }")
+                emit("", f"  public static async function load{camel(method)}(Lara\\Executor $db, vec<{cls}Row> $rows):",
+                     f"    Awaitable<dict<{columns[local]}, ?{target_cls}Row>> {{",
+                     "    $byKey = dict[];", f"    foreach ($rows as $row) $byKey[$row['{local}']] = null;",
+                     "    foreach (\\HH\\Lib\\Vec\\chunk(\\HH\\Lib\\Vec\\keys($byKey), 250) as $batch) {",
+                     f"      $related = await {target_cls}::query($db){filter_query}->whereIn(#{foreign}, $batch){order}"
+                     + (f"->firstPerGroup(#{foreign});" if order else "->get();"),
+                     f"      foreach ($related as $item) $byKey[{row_key}] = $item;",
+                     "    }",
+                     "    return $byKey;", "  }")
             else:
                 emit("", f"  public static function {method}(Lara\\Executor $db, {cls}Row $row): {target_cls}Query {{",
                      f"    return {query};", "  }", "",
                      f"  public static async function load{camel(method)}(Lara\\Executor $db, vec<{cls}Row> $parents):",
                      f"    Awaitable<dict<{columns[local]}, vec<{target_cls}Row>>> {{",
                      "    $groups = dict[];", f"    foreach ($parents as $row) $groups[$row['{local}']] = vec[];",
-                     "    if (\\HH\\Lib\\C\\is_empty($groups)) return $groups;",
-                     f"    $children = await {target_cls}::query($db)->whereIn(#{foreign}, \\HH\\Lib\\Vec\\keys($groups))->get();",
-                     f"    foreach ($children as $child) $groups[$child['{foreign}']][] = $child;",
+                     "    foreach (\\HH\\Lib\\Vec\\chunk(\\HH\\Lib\\Vec\\keys($groups), 250) as $batch) {",
+                     f"      $children = await {target_cls}::query($db){filter_query}->whereIn(#{foreign}, $batch)->get();",
+                     f"      foreach ($children as $item) $groups[{row_key}][] = $item;",
+                     "    }",
                      "    return $groups;", "  }")
+                key_value = "Lara\\Value::integer($item['relation_key'] ?? null)" if columns[local] == "int" else "(($item['relation_key'] ?? null) as string)"
+                emit("", f"  public static async function count{camel(method)}(Lara\\Executor $db, vec<{cls}Row> $parents):",
+                     f"    Awaitable<dict<{columns[local]}, int>> {{", "    $counts = dict[];",
+                     f"    foreach ($parents as $row) $counts[$row['{local}']] = 0;",
+                     "    if (\\HH\\Lib\\C\\is_empty($counts)) return $counts;",
+                     f"    $foreign = Lara\\Sql::identifier('{foreign}');",
+                     f"    $query = (new Lara\\SelectQuery('{target}', vec[$foreign->then(Lara\\Sql::raw(' AS relation_key')), Lara\\Sql::raw('COUNT(*) AS total')]))",
+                     f"      ->where(Lara\\Sql::inList('{foreign}', \\HH\\Lib\\Vec\\keys($counts))){filter_sql}->groupBy($foreign);",
+                     "    foreach (await $query->get($db) as $item) {",
+                     f"      $counts[{key_value}] = Lara\\Value::integer($item['total'] ?? null);",
+                     "    }", "    return $counts;", "  }")
+                if relation.get("stats", False):
+                    emit("", f"  public static async function summarize{camel(method)}<T as ?num>(",
+                         f"    Lara\\Executor $db, vec<{cls}Row> $parents,",
+                         f"    \\HH\\EnumClass\\Label<{target_cls}Fields, Lara\\Column<T>> $field,",
+                         f"    ?(function({target_cls}Query): {target_cls}Query) $filter = null,",
+                         f"  ): Awaitable<dict<{columns[local]}, Lara\\NumericStats>> {{",
+                         "    $stats = dict[];",
+                         f"    foreach ($parents as $parent) $stats[$parent['{local}']] = {target_cls}Query::emptyStats();",
+                         f"    $query = {target_cls}::query($db);",
+                         "    if ($filter is nonnull) $query = $filter($query);",
+                         *([f"    $query = $query{filter_query};"] if filter_query else []),
+                         "    foreach (\\HH\\Lib\\Vec\\chunk(\\HH\\Lib\\Vec\\keys($stats), 250) as $batch) {",
+                         f"      $grouped = await $query->whereIn(#{foreign}, $batch)->numericStats(#{foreign}, $field);",
+                         "      foreach ($batch as $key) $stats[$key] = $grouped[$key] ?? $stats[$key];",
+                         "    }", "    return $stats;", "  }")
     emit("}", "")
+    if config.get("record_events", False):
+        if not (pk and insert and update):
+            raise ValueError("record_events needs a writable model with a primary key")
+        single = len(pk) == 1
+        key_type = columns[pk[0]] if single else "shape(" + ", ".join(f"'{k}' => {columns[k]}" for k in pk) + ")"
+        def key_expr(values):
+            return values[0] if single else "shape(" + ", ".join(f"'{k}' => {v}" for k, v in zip(pk, values)) + ")"
+        key_fields = ["$key" if single else f"$key['{k}']" for k in pk]
+        where = "".join(f"->eq(#{k}, {v})" for k, v in zip(pk, key_fields))
+        lines = unit(cls + "Records", "use namespace Lara;")
+        emit(f"final class {cls}Records extends Lara\\Records<{key_type}, {cls}Row, {cls}Insert, {cls}Update> {{",
+             f"  protected async function insertRecord(Lara\\Transaction $tx, {cls}Insert $values): Awaitable<{key_type}> {{",
+             *([f"    $values['{pk[0]}'] ??= Lara\\Identifiers::{generated_key}();"] if generated_key else []),
+             f"    await {cls}::insert($tx, $values);")
+        inserted = []
+        defaults = {n for n, _, _, default in fields if default}
+        for k in pk:
+            if k in defaults and not generated_key:
+                emit(f"    $inserted_{k} = $values['{k}'] ?? null;")
+                if k in automatic and columns[k] == "int":
+                    emit(f"    if ($inserted_{k} is null) {{",
+                         "      $last = await $tx->execute($tx->dialect() === Lara\\Dialect::MYSQL ? Lara\\Sql::raw('SELECT LAST_INSERT_ID() AS id') : Lara\\Sql::raw('SELECT last_insert_rowid() AS id'));",
+                         f"      $inserted_{k} = Lara\\Value::integer($last['rows'][0]['id'] ?? null);", "    }")
+                else:
+                    emit(f"    invariant($inserted_{k} is nonnull, 'Supply the generated key {k} to retrieve the inserted row');")
+                inserted.append(f"$inserted_{k}")
+            else:
+                inserted.append(f"$values['{k}']")
+        emit(f"    return {key_expr(inserted)};", "  }",
+             f"  protected async function fetch(Lara\\Transaction $tx, {key_type} $key): Awaitable<?{cls}Row> {{",
+             f"    $query = {cls}::query($tx){where};",
+             "    if ($tx->dialect() === Lara\\Dialect::MYSQL) $query = $query->forUpdate();",
+             "    return await $query->first();", "  }",
+             f"  protected async function updateRecord(Lara\\Transaction $tx, {key_type} $key, {cls}Update $changes): Awaitable<{key_type}> {{",
+             f"    await {cls}::query($tx){where}->update($changes);",
+             "    return " + key_expr([v if k in skip else f"($changes['{k}'] ?? {v})" for k, v in zip(pk, key_fields)]) + ";", "  }",
+             f"  protected async function deleteRecord(Lara\\Transaction $tx, {key_type} $key): Awaitable<void> {{",
+             f"    await {cls}::query($tx){where}->delete();", "  }", "}")
     return {name: "\n".join(body).rstrip() + "\n" for name, body in units.items()}
 
 

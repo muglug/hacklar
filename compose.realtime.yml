@@ -1,0 +1,10 @@
+services:
+  realtime:
+    image: quay.io/soketi/soketi:1.6-16-alpine@sha256:5e45fe1adbf2d4ef8022d0126a3c7e4371b7b08f35784b76a2dc353954ee885c
+    ports:
+      - "127.0.0.1:${REVERB_PORT:-6001}:6001"
+    environment:
+      SOKETI_DEFAULT_APP_ID: ${REVERB_APP_ID:?Set REVERB_APP_ID}
+      SOKETI_DEFAULT_APP_KEY: ${REVERB_APP_KEY:?Set REVERB_APP_KEY}
+      SOKETI_DEFAULT_APP_SECRET: ${REVERB_APP_SECRET:?Set REVERB_APP_SECRET}
+      SOKETI_DEFAULT_APP_ENABLE_CLIENT_MESSAGES: "false"

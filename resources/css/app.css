@@ -1,0 +1,9 @@
+@import 'tailwindcss' source(none);
+@source '../js';
+:root { font-family: 'Source Sans 3', system-ui, sans-serif; color: #202c32; background: #f5f6f2; }
+main { max-width: 48rem; margin: 6vh auto; padding: 2rem; }
+h1 { font-family: Georgia, serif; font-size: clamp(2.5rem, 6vw, 4rem); margin: 1.5rem 0; }
+li { border-top: 1px solid #a4b1ad; }
+a { color: #185a46; text-decoration: underline; text-underline-offset: .2em; }
+li a { display: block; padding: .9rem 0; }
+a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

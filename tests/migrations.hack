@@ -17,7 +17,7 @@ async function migration_tests(): Awaitable<void> {
         $b = await Lara\Migrator::run($right, \App\migrations());
       }
       invariant(
-        C\count($a) + C\count($b) === 2,
+        C\count($a) + C\count($b) === C\count(\App\migrations()),
         'Migration ledger must apply each ID once',
       );
       await $left->execute(

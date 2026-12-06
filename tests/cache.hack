@@ -1,0 +1,86 @@
+namespace Lara\Test;
+
+use namespace Lara;
+
+async function cache_contract(Lara\Cache $cache): Awaitable<void> {
+  concurrent {
+    $first = await $cache->add('unique', '', 60);
+    $second = await $cache->add('unique', '', 60);
+  }
+  $pulled = await $cache->pull('unique');
+  invariant(
+    $first !== $second && $pulled === '',
+    'Only one caller added the value',
+  );
+  invariant((await $cache->pull('unique')) is null, 'Pull deletes');
+  invariant(
+    (await $cache->remember('miss', 30, async () ==> 'value')) === 'value',
+    'Read through',
+  );
+  invariant(
+    (await $cache->remember('miss', 30, async () ==> 'wrong')) === 'value',
+    'Cache hit',
+  );
+  concurrent {
+    $a = await $cache->increment('counter', 1, 30);
+    $b = await $cache->increment('counter', 1, 30);
+  }
+  $decremented = await $cache->increment('counter', -1, 60);
+  invariant($a + $b === 3 && $decremented === 1, 'Atomic signed counters');
+}
+<<__EntryPoint>>
+async function cache_test(): Awaitable<void> {
+  $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
+  $open = $mysql ? \App\connect() : Lara\SqliteDriver::connect(':memory:');
+  $db = await $open;
+  try {
+    await $db->execute(Lara\Sql::raw(
+      'CREATE TEMPORARY TABLE lara_cache (id CHAR(64) PRIMARY KEY, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
+    ));
+    await $db->execute(Lara\Sql::raw(
+      'CREATE TEMPORARY TABLE lara_locks (id CHAR(64) PRIMARY KEY, owner CHAR(48), expires BIGINT NOT NULL)',
+    ));
+    await cache_contract(new Lara\Cache($db));
+    $fallback =
+      new Lara\Cache($db, 'missing_cache_table', vec[new Lara\Cache($db)]);
+    $memo = $fallback->memo();
+    invariant((await $memo->get('memo')) is null, 'Initial memo miss');
+    await $fallback->put('memo', 'one', 60);
+    invariant((await $memo->get('memo')) is null, 'Miss memoized');
+    await $memo->put('memo', 'two', 60);
+    invariant((await $memo->get('memo')) === 'two', 'Write invalidates memo');
+    invariant(!(await $memo->add('memo', 'three', 60)), 'Add on existing memo');
+    invariant((await $memo->pull('memo')) === 'two', 'Pull via fallback');
+    invariant(
+      (await $memo->increment('memo', 2, 60)) === 2,
+      'Fallback counter',
+    );
+    await $memo->forget('memo');
+    invariant((await $memo->get('memo')) is null, 'Forgot memoized value');
+    $flexible = new Lara\FlexibleCache(new Lara\Cache($db), $db);
+    $pending = new Lara\Deferred();
+    $loads = new \HH\Lib\Ref(0);
+    $load = async () ==> {
+      $loads->value++;
+      return "test:\0".(string)$loads->value;
+    };
+    invariant(
+      (await $flexible->remember('report', 0, 10, $pending, $load)) ===
+        "test:\0001",
+      'Cold read',
+    );
+    await $flexible->remember('report', 0, 10, $pending, $load);
+    await $flexible->remember('report', 0, 10, $pending, $load);
+    invariant($loads->value === 1, 'Stale read defers refresh');
+    await $pending->run();
+    invariant($loads->value === 2, 'Single refresh for duplicate reads');
+    $lock = (await Lara\CacheLock::acquire($db, 'held', 15)) as nonnull;
+    $other = Lara\CacheLock::restore($db, 'held', 'different');
+    invariant(!(await $other->refresh(90)), 'Foreign owner cannot renew');
+    $restored = Lara\CacheLock::restore($db, 'held', $lock->owner());
+    invariant(await $restored->refresh(30), 'Owning worker renews');
+    invariant(await $restored->release(), 'Owning worker releases');
+  } finally {
+    await $db->close();
+  }
+}

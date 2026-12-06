@@ -3,6 +3,31 @@ namespace Lara;
 use namespace HH\Lib\C;
 
 abstract final class Migrator {
+  public static async function status(
+    Database $db,
+    vec<Migration> $migrations,
+  ): Awaitable<dict<string, bool>> {
+    $check = $db->dialect() === Dialect::MYSQL
+      ? Sql::raw(
+          'SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name = ',
+        )
+      : Sql::raw('SELECT 1 FROM sqlite_master WHERE type = ')
+        ->then(Sql::value('table'))
+        ->then(Sql::raw(' AND name = '));
+    $exists = await $db->execute($check->then(Sql::value('lara_migrations')));
+    $applied = keyset[];
+    if (!C\is_empty($exists['rows'])) {
+      $result = await $db->execute(Sql::raw('SELECT id FROM lara_migrations'));
+      foreach ($result['rows'] as $row)
+        $applied[] = ($row['id'] ?? null) as string;
+    }
+    $statuses = dict[];
+    foreach ($migrations as $migration) {
+      $id = $migration['id'];
+      $statuses[$id] = C\contains($applied, $id);
+    }
+    return $statuses;
+  }
   public static async function run(
     Database $db,
     vec<Migration> $migrations,

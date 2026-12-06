@@ -1,4 +1,33 @@
 {
-  "update_skip_fields": ["id", "user_id"],
-  "belongs_to": {"author": {"table": "users", "local": "user_id", "foreign": "id"}}
+  "update_skip_fields": [
+    "id",
+    "user_id"
+  ],
+  "belongs_to": {
+    "author": {
+      "table": "users",
+      "local": "user_id",
+      "foreign": "id"
+    }
+  },
+  "morph_many": {
+    "notes": {"table": "notes", "relation": "subject", "alias": "post"}
+  },
+  "morph_to_many": {
+    "linkedNotes": {
+      "table": "notes", "local": "id", "foreign": "id",
+      "pivot": "note_links", "pivot_local": "linked_id", "pivot_foreign": "note_id",
+      "pivot_type": "linked_type", "alias": "post"
+    }
+  },
+  "has_one_through": {
+    "authorFollower": {
+      "through": "follows",
+      "through_local": "followed_id",
+      "through_foreign": "follower_id",
+      "local": "user_id",
+      "foreign": "id",
+      "table": "users"
+    }
+  }
 }

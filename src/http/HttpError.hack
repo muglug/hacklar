@@ -1,7 +1,12 @@
 namespace Lara;
 
 final class HttpError extends \RuntimeException {
-  public function __construct(public int $status, string $message) {
+  public function __construct(
+    public int $status,
+    string $message,
+    public dict<string, string> $headers = dict[],
+  ) {
+    invariant($status >= 400 && $status <= 599, 'Invalid HTTP error status');
     parent::__construct($message);
   }
 }

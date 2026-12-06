@@ -15,6 +15,16 @@ abstract final class Posts {
     return self::query($db)->eq(#id, $id)->first();
   }
 
+  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Applications bind this model to typed jobs. */
+  public static function jobModel(): Lara\JobModel<PostsRow, int> {
+    return new Lara\JobModel(
+      'posts',
+      (PostsRow $row) ==> $row['id'],
+      $value ==> $value as int,
+      self::find<>,
+    );
+  }
+
   private static function fields(PostsInsert $row): dict<string, Lara\Scalar> {
     return Lara\Writes::fields(Shapes::toDict($row), PostsQuery::FIELDS);
   }
@@ -56,5 +66,179 @@ abstract final class Posts {
     PostsRow $row,
   ): Awaitable<?UsersRow> {
     return Users::query($db)->eq(#id, $row['user_id'])->first();
+  }
+
+  public static async function loadAuthor(
+    Lara\Executor $db,
+    vec<PostsRow> $rows,
+  ): Awaitable<dict<int, ?UsersRow>> {
+    $byKey = dict[];
+    foreach ($rows as $row)
+      $byKey[$row['user_id']] = null;
+    foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($byKey), 250) as $batch) {
+      $related = await Users::query($db)->whereIn(#id, $batch)->get();
+      foreach ($related as $item)
+        $byKey[$item['id']] = $item;
+    }
+    return $byKey;
+  }
+
+  public static function authorFollower(
+    Lara\Executor $db,
+    PostsRow $row,
+  ): Awaitable<?UsersRow> {
+    $ids = (
+      new Lara\SelectQuery('follows', vec[Lara\Sql::identifier('follower_id')])
+    )
+      ->where(
+        Lara\Sql::compare('followed_id', Lara\Comparison::EQ, $row['user_id']),
+      );
+    return Users::query($db)->whereInQuery(#id, $ids)->first();
+  }
+
+  public static async function loadAuthorFollower(
+    Lara\Executor $db,
+    vec<PostsRow> $parents,
+  ): Awaitable<dict<int, ?UsersRow>> {
+    $groups = dict[];
+    foreach ($parents as $row)
+      $groups[$row['user_id']] = null;
+    $links = vec[];
+    $keys = keyset[];
+    foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
+      foreach (
+        await Follows::query($db)->whereIn(#followed_id, $batch)->get() as $link
+      ) {
+        $links[] = tuple($link['followed_id'], $link['follower_id']);
+        $keys[] = $link['follower_id'];
+      }
+    }
+    $related = dict[];
+    foreach (\HH\Lib\Vec\chunk(vec($keys), 250) as $batch)
+      foreach (await Users::query($db)->whereIn(#id, $batch)->get() as $item) {
+        $key = $item['id'];
+        $related[$key] ??= vec[];
+        $related[$key][] = $item;
+      }
+    foreach ($links as list($owner, $key)) {
+      if ($groups[$owner] is null) $groups[$owner] = $related[$key][0] ?? null;
+    }
+    return $groups;
+  }
+
+  public static function createNotes(
+    Lara\Executor $db,
+    PostsRow $row,
+    NotesSubjectInsert $child,
+  ): Awaitable<int> {
+    return Notes::insert(
+      $db,
+      Notes::withSubject($child, new NotesSubjectPost($row)),
+    );
+  }
+
+  public static function notes(Lara\Executor $db, PostsRow $row): NotesQuery {
+    return
+      Notes::query($db)->eq(#subject_type, 'post')->eq(#subject_id, $row['id']);
+  }
+
+  public static async function loadNotes(
+    Lara\Executor $db,
+    vec<PostsRow> $parents,
+  ): Awaitable<dict<int, vec<NotesRow>>> {
+    $groups = dict[];
+    foreach ($parents as $row)
+      $groups[$row['id']] = vec[];
+    foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
+      $children = await Notes::query($db)->eq(#subject_type, 'post')
+        ->whereIn(#subject_id, $batch)
+        ->get();
+      foreach ($children as $item)
+        $groups[$item['subject_id'] as int][] = $item;
+    }
+    return $groups;
+  }
+
+  public static async function countNotes(
+    Lara\Executor $db,
+    vec<PostsRow> $parents,
+  ): Awaitable<dict<int, int>> {
+    $counts = dict[];
+    foreach ($parents as $row)
+      $counts[$row['id']] = 0;
+    if (\HH\Lib\C\is_empty($counts)) return $counts;
+    $foreign = Lara\Sql::identifier('subject_id');
+    $query = (
+      new Lara\SelectQuery('notes', vec[
+        $foreign->then(Lara\Sql::raw(' AS relation_key')),
+        Lara\Sql::raw('COUNT(*) AS total'),
+      ])
+    )
+      ->where(Lara\Sql::inList('subject_id', \HH\Lib\Vec\keys($counts)))
+      ->where(Lara\Sql::compare('subject_type', Lara\Comparison::EQ, 'post'))
+      ->groupBy($foreign);
+    foreach (await $query->get($db) as $item) {
+      $counts[Lara\Value::integer($item['relation_key'] ?? null)] =
+        Lara\Value::integer($item['total'] ?? null);
+    }
+    return $counts;
+  }
+
+  public static function linkedNotes(
+    Lara\Executor $db,
+    PostsRow $row,
+  ): NotesQuery {
+    $ids = (
+      new Lara\SelectQuery('note_links', vec[Lara\Sql::identifier('note_id')])
+    )
+      ->where(Lara\Sql::compare('linked_id', Lara\Comparison::EQ, $row['id']))
+      ->where(Lara\Sql::compare('linked_type', Lara\Comparison::EQ, 'post'));
+    return Notes::query($db)->whereInQuery(#id, $ids);
+  }
+
+  public static async function loadLinkedNotes(
+    Lara\Executor $db,
+    vec<PostsRow> $parents,
+  ): Awaitable<dict<int, vec<NotesRow>>> {
+    $groups = dict[];
+    foreach ($parents as $row)
+      $groups[$row['id']] = vec[];
+    $links = vec[];
+    $keys = keyset[];
+    foreach (\HH\Lib\Vec\chunk(\HH\Lib\Vec\keys($groups), 250) as $batch) {
+      foreach (
+        await NoteLinks::query($db)->eq(#linked_type, 'post')
+          ->whereIn(#linked_id, $batch)
+          ->get() as $link
+      ) {
+        $links[] = tuple($link['linked_id'], $link['note_id']);
+        $keys[] = $link['note_id'];
+      }
+    }
+    $related = dict[];
+    foreach (\HH\Lib\Vec\chunk(vec($keys), 250) as $batch)
+      foreach (await Notes::query($db)->whereIn(#id, $batch)->get() as $item) {
+        $key = $item['id'];
+        $related[$key] ??= vec[];
+        $related[$key][] = $item;
+      }
+    foreach ($links as list($owner, $key)) {
+      foreach ($related[$key] ?? vec[] as $item)
+        $groups[$owner][] = $item;
+    }
+    return $groups;
+  }
+
+  public static function linkedNotesLinks(PostsRow $row): Lara\Pivot<int> {
+    return new Lara\Pivot(
+      'posts',
+      'id',
+      $row['id'],
+      'note_links',
+      'linked_id',
+      'note_id',
+      Lara\Value::integer<>,
+      tuple('linked_type', 'post'),
+    );
   }
 }

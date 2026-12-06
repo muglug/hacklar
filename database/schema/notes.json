@@ -1,0 +1,22 @@
+{
+  "update_skip_fields": ["id"],
+  "morph_to": {
+    "subject": {
+      "type": "subject_type",
+      "key": "subject_id",
+      "targets": {"post": "posts", "member": "users"}
+    }
+  },
+  "morphed_by_many": {
+    "linkedPosts": {
+      "table": "posts", "local": "id", "foreign": "id",
+      "pivot": "note_links", "pivot_local": "note_id", "pivot_foreign": "linked_id",
+      "pivot_type": "linked_type", "alias": "post"
+    },
+    "linkedMembers": {
+      "table": "users", "local": "id", "foreign": "id",
+      "pivot": "note_links", "pivot_local": "note_id", "pivot_foreign": "linked_id",
+      "pivot_type": "linked_type", "alias": "member"
+    }
+  }
+}

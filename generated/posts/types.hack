@@ -6,6 +6,7 @@ type PostsRow = shape(
   'user_id' => int,
   'title' => string,
   'rating' => ?float,
+  'metadata' => ?string,
 );
 
 type PostsInsert = shape(
@@ -13,9 +14,11 @@ type PostsInsert = shape(
   'user_id' => int,
   'title' => string,
   ?'rating' => ?float,
+  ?'metadata' => ?string,
 );
 
 type PostsUpdate = shape(
   ?'title' => string,
   ?'rating' => ?float,
+  ?'metadata' => ?string,
 );

@@ -22,4 +22,13 @@ abstract final class Value {
     );
     return (float)$v;
   }
+
+  public static function number(mixed $v)[]: num {
+    if ($v is num) return $v;
+    invariant(
+      $v is string && \is_numeric($v),
+      'Invalid number returned by database',
+    );
+    return (string)(int)$v === $v ? (int)$v : (float)$v;
+  }
 }

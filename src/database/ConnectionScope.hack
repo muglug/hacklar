@@ -2,10 +2,10 @@ namespace Lara;
 
 <<__Sealed(Transaction::class)>>
 class ConnectionScope implements Executor {
-  private bool $active = true;
-  private ?\Throwable $failure = null;
-  private SerialQueue $queue;
-  public function __construct(private Driver $driver) {
+  protected bool $active = true;
+  protected ?\Throwable $failure = null;
+  protected SerialQueue $queue;
+  public function __construct(protected Driver $driver) {
     $this->queue = new SerialQueue();
   }
   public function dialect(): Dialect {

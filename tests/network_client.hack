@@ -1,0 +1,367 @@
+namespace Lara\Test;
+
+use namespace Lara;
+
+<<__EntryPoint>>
+async function network_client_test(): Awaitable<void> {
+  $args = \HH\global_get('argv') as vec<_>;
+  $url = ($args[1] ?? null) as string;
+  $client = new Lara\CurlClient();
+  await test_retry_policy($client, $url);
+  await test_retry_deadline($client, $url);
+  $reply = await $client->request(
+    'POST',
+    $url.'/echo',
+    dict['X-Test' => 'framework'],
+    'loopback body',
+  );
+  invariant(
+    $reply['status'] === 201 &&
+      $reply['body'] === 'framework:loopback body' &&
+      (($reply['headers'] ?? dict[])['server'] ?? vec[]) !== vec[],
+    'HTTP request headers, body and status',
+  );
+  $trace = new Lara\Trace('', 1.0);
+  $parent = new Lara\Span($trace, null, 'request', 1);
+  $traced = new Lara\TracedHttpClient($client, $parent);
+  $posted = await (new Lara\PendingRequest($traced, $url))
+    ->headers(dict['X-Test' => 'posted'])
+    ->open('POST', '/echo', 'stream response');
+  $postedBody = $posted['body'];
+  using ($postedBody->closeWhenDisposed()) {
+    $contents = await $postedBody->readAllAsync();
+    invariant(
+      $posted['status'] === 201 &&
+        \HH\Lib\Str\starts_with(
+          $posted['headers']['x-request-trace'][0] ?? '',
+          '00-'.$trace->id.'-',
+        ) &&
+        ($trace->spans[0]['parentSpanId'] ?? null) === $parent->id &&
+        $contents === 'posted:stream response',
+      'Stream open sends request bodies and propagates trace context',
+    );
+  }
+  try {
+    $postedBody->readImpl();
+    invariant_violation('Read from closed response accepted');
+  } catch (\HH\Lib\OS\ErrnoException $error) {
+    invariant(
+      $error->getErrno() === \HH\Lib\OS\Errno::EBADF,
+      'Closed stream uses the HSL file descriptor error',
+    );
+  }
+  $events = new \HH\Lib\Ref<vec<Lara\ServerEvent>>(vec[]);
+  $sse = new Lara\ServerEvents(
+    $event ==> {
+      $events->value[] = $event;
+    },
+    1024,
+  );
+  $sse->feed("id: test\r");
+  $sse->feed("\nevent: chunk\n");
+  $stream = await $client->stream(
+    'GET',
+    $url.'/events',
+    dict[],
+    null,
+    ($status, $chunk) ==> {
+      invariant($status === 200, 'Stream status');
+      $sse->feed($chunk);
+    },
+  );
+  invariant(
+    $stream['body'] === '' &&
+      $events->value ===
+        vec[shape('event' => 'chunk', 'id' => 'test', 'data' => "one\ntwo")],
+    'Incremental SSE response',
+  );
+  $pending = (new Lara\PendingRequest($client, $url))->bearer('client-key')
+    ->ensureSuccessful();
+  $reply = await $pending->open('GET', '/stream');
+  invariant(
+    $reply['status'] === 200 &&
+      ($reply['headers']['x-request-authorization'][0] ?? '') ===
+        'Bearer client-key',
+    'Open returns status and headers before the peer sends the end',
+  );
+  $body = $reply['body'];
+  using ($body->closeWhenDisposed()) {
+    $seen = vec[];
+    $stream = Lara\ServerEvents::read($body);
+    while (true) {
+      $event = await $stream->next();
+      if ($event is null) break;
+      $seen[] = $event['data'];
+      if ($event['data'] === 'early') {
+        $released =
+          await $client->request('GET', $url.'/release', dict[], null);
+        invariant(
+          $released['status'] === 204,
+          'Peer sent the end only after consuming the first event',
+        );
+      }
+    }
+    invariant(
+      $seen === vec['early', 'late'],
+      'Async SSE is yielded before transfer finishes',
+    );
+  }
+  try {
+    await $pending->open('GET', '/missing');
+    invariant_violation('Unsuccessful stream status accepted');
+  } catch (Lara\HttpStatusError $error) {
+    invariant(
+      $error->response['status'] === 404,
+      'Stream status error captures headers',
+    );
+  }
+  try {
+    await $pending->get('/missing');
+    invariant_violation('Unsuccessful status accepted');
+  } catch (Lara\HttpStatusError $error) {
+    invariant(
+      $error->response['body'] === 'missing',
+      'Buffered status error captures the response body',
+    );
+  }
+  $reply = await $pending->open('GET', '/truncated');
+  $body = $reply['body'];
+  using ($body->closeWhenDisposed()) {
+    try {
+      await $body->readAllAsync();
+      invariant_violation('Incomplete stream accepted');
+    } catch (Lara\HttpTransportError $error) {
+      invariant(!$error->timedOut(), 'Truncation differs from a timeout');
+    }
+  }
+  $idle = await $pending->open('GET', '/idle');
+  $body = $idle['body'];
+  using ($body->closeWhenDisposed()) {
+    try {
+      await $body->readAllowPartialSuccessAsync(1, 50000000);
+      invariant_violation('Idle read ignored deadline');
+    } catch (Lara\HttpTransportError $error) {
+      invariant($error->timedOut(), 'Idle stream has a typed timeout');
+    }
+  }
+  $firstAttempt = new \HH\Lib\IO\MemoryHandle('retry');
+  $calls = new \HH\Lib\Ref(0);
+  $fake = new Lara\Testing\FakeHttpClient(
+    $_ ==> shape('status' => 200, 'body' => 'ordinary'),
+    $_ ==> {
+      $calls->value++;
+      return $calls->value === 1
+        ? shape('status' => 503, 'headers' => dict[], 'body' => $firstAttempt)
+        : shape(
+            'status' => 200,
+            'headers' => dict[],
+            'body' => new \HH\Lib\IO\MemoryHandle('streamed'),
+          );
+    },
+  );
+  $opened = await (new Lara\PendingRequest($fake, $url))->retry(2, 0)
+    ->open('GET', '/fixture');
+  try {
+    await $firstAttempt->readAllAsync();
+    invariant_violation('Discarded stream remained open');
+  } catch (\HH\Lib\OS\ErrnoException $error) {
+    invariant(
+      $error->getErrno() === \HH\Lib\OS\Errno::EBADF,
+      'Discarded stream closed before retry',
+    );
+  }
+  $body = $opened['body'];
+  using ($body->closeWhenDisposed()) {
+    invariant(
+      await $body->readAllAsync() === 'streamed',
+      'Fake streaming response',
+    );
+  }
+  invariant(
+    \HH\Lib\C\count($fake->sent()) === 2 &&
+      $fake->sent()[0]['url'] === $url.'/fixture',
+    'Streaming fake records the request',
+  );
+  try {
+    await $client->request('GET', $url.'/truncated', dict[], null);
+    invariant_violation('Incomplete response accepted');
+  } catch (\RuntimeException $e) {
+    invariant(
+      \HH\Lib\Str\starts_with($e->getMessage(), 'HTTP transfer failed'),
+      'Transport error',
+    );
+  }
+}
+
+async function test_retry_deadline(
+  Lara\CurlClient $client,
+  string $url,
+): Awaitable<void> {
+  $pending = (new Lara\PendingRequest($client, $url))->retry(4, 0);
+  await expect_deadline(
+    $pending->totalTimeout(150)->get('/deadline/body'),
+    650,
+  );
+  $trace = new Lara\Trace('', 1.0);
+  $traced = new Lara\TracedHttpClient(
+    $client,
+    new Lara\Span($trace, null, 'request', 1),
+  );
+  await expect_deadline(
+    (new Lara\PendingRequest($traced, $url))->retry(2, 0)
+      ->totalTimeout(150)
+      ->open('GET', '/deadline/headers'),
+    650,
+  );
+  invariant(
+    \HH\Lib\C\count($trace->spans) === 1,
+    'Trace includes timed-out attempt',
+  );
+
+  $start = \clock_gettime_ns(\CLOCK_MONOTONIC);
+  $stopped =
+    await $pending->retry(3, 800)->totalTimeout(150)->get('/deadline/backoff');
+  invariant(
+    $stopped['status'] === 503 &&
+      \clock_gettime_ns(\CLOCK_MONOTONIC) - $start < 600000000,
+    'A wait outside the budget returns the latest response immediately',
+  );
+  await expect_deadline(
+    $pending->retry(4, 130)->totalTimeout(430)->get('/deadline/cumulative'),
+    650,
+  );
+
+  $slowRetry = new Lara\PendingRequest(new Lara\CurlClient(null, 1), $url);
+  $reply = await $slowRetry->retry(2, 0)
+    ->totalTimeout(3500)
+    ->get('/deadline/retry-after');
+  invariant(
+    $reply['status'] === 200,
+    'Retry-After is compared to the total budget when one is set',
+  );
+  $reply = await $slowRetry->retry(2, 0)
+    ->totalTimeout(3000)
+    ->get('/deadline/short-attempt');
+  invariant(
+    $reply['status'] === 200,
+    'A shorter attempt timeout can leave enough budget for another attempt',
+  );
+  $reset =
+    await $pending->totalTimeout(1)->totalTimeout(0)->get('/deadline/reset');
+  invariant(
+    $reset['status'] === 200,
+    'A zero total timeout clears the deadline',
+  );
+  $reply = await $pending->totalTimeout(180)->open('GET', '/deadline/handoff');
+  $body = $reply['body'];
+  using ($body->closeWhenDisposed()) {
+    invariant(
+      await $body->readAllAsync() === 'done',
+      'A caller-owned stream can outlive the retry deadline',
+    );
+  }
+
+  $metadata = new Lara\AwsCredentialChain(
+    $client,
+    $client,
+    new Lara\Processes(),
+    new Lara\Clock(),
+    ($name, $default) ==> $name === 'AWS_CONTAINER_CREDENTIALS_FULL_URI'
+      ? $url.'/deadline/credentials'
+      : $default,
+  );
+  $signed = new Lara\CurlClient(shape(
+    'origin' => $url,
+    'region' => 'us-east-1',
+    'service' => 's3',
+    'credentials' => $metadata,
+  ));
+  await expect_deadline(
+    (new Lara\PendingRequest($signed, $url))->totalTimeout(160)
+      ->get('/deadline/signed'),
+    650,
+  );
+}
+
+async function expect_deadline<T>(
+  Awaitable<T> $attempt,
+  int $limitMs,
+): Awaitable<void> {
+  $start = \clock_gettime_ns(\CLOCK_MONOTONIC);
+  try {
+    await $attempt;
+    invariant_violation('Expected an HTTP transport deadline');
+  } catch (Lara\HttpTransportError $error) {
+    invariant($error->timedOut(), 'HTTP deadline has a typed timeout');
+  }
+  invariant(
+    \clock_gettime_ns(\CLOCK_MONOTONIC) - $start < $limitMs * 1000000,
+    'HTTP transfer finished within its deadline allowance',
+  );
+}
+
+async function test_retry_policy(
+  Lara\CurlClient $client,
+  string $url,
+): Awaitable<void> {
+  $pending = (new Lara\PendingRequest($client, $url))->retry(4, 0);
+  $scheduled = await $pending->retry(4, 20, 60)->get('/retry/schedule');
+  $seconds = await $pending->get('/retry/seconds');
+  invariant(
+    $scheduled['status'] === 200 && $seconds['status'] === 200,
+    'Retry schedule and rate limit backoff',
+  );
+
+  $opened = await $pending->open('GET', '/retry/date');
+  $body = $opened['body'];
+  using ($body->closeWhenDisposed()) {
+    $contents = await $body->readAllAsync();
+    invariant(
+      $opened['status'] === 200 && $contents === 'retried',
+      'A streamed 503 waits for its HTTP-date Retry-After',
+    );
+  }
+  $long = await $pending->get('/retry/long');
+  $conflict = await $pending->get('/retry/default-conflict');
+  invariant(
+    $long['status'] === 503 && $conflict['status'] === 409,
+    'Oversized Retry-After and unmapped statuses return the original failure',
+  );
+  $limited = new Lara\PendingRequest(new Lara\CurlClient(null, 1), $url);
+  $shortLimit = await $limited->retry(2, 0)->get('/retry/short-limit');
+  invariant(
+    $shortLimit['status'] === 503,
+    'Retry-After uses the configured transport timeout',
+  );
+
+  $custom = $pending->retryWhen(
+    ($error, $attempt) ==> $attempt === 1 &&
+      $error is Lara\HttpStatusError &&
+      $error->response['status'] === 409,
+  );
+  $unkeyed = await $custom->send('POST', '/retry/unkeyed', 'purchase');
+  $keyed = await $custom->headers(dict['Idempotency-Key' => 'test-request'])
+    ->send('POST', '/retry/keyed', 'purchase');
+  invariant(
+    $unkeyed['status'] === 409 &&
+      $keyed['status'] === 200 &&
+      $keyed['body'] === 'purchase',
+    'Custom retry cannot replay an unkeyed POST',
+  );
+
+  $transport = await $pending
+    ->retryWhen(($error, $_) ==> $error is Lara\HttpTransportError)
+    ->get('/retry/transport');
+  invariant($transport['status'] === 200, 'Retry typed connection failure');
+
+  $exposed = await $pending->open('GET', '/retry/truncated');
+  $body = $exposed['body'];
+  using ($body->closeWhenDisposed()) {
+    try {
+      await $body->readAllAsync();
+      invariant_violation('Incomplete stream accepted');
+    } catch (Lara\HttpTransportError $error) {
+      invariant(!$error->timedOut(), 'Reading a stream exposes truncation');
+    }
+  }
+}

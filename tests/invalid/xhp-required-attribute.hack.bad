@@ -1,0 +1,7 @@
+namespace Lara\Invalid;
+
+use type App\Views\home;
+
+function missing_title(): \Facebook\XHP\Core\node {
+  return <home directory-url="/app" />;
+}

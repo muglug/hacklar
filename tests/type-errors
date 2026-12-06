@@ -17,7 +17,7 @@ if not binary:
 binary = str(Path(binary).resolve())
 with tempfile.TemporaryDirectory() as tmp:
     project = Path(tmp) / "project"
-    shutil.copytree(root, project, ignore=shutil.ignore_patterns(".git", "build", ".hakana_cache", "*.sqlite*"))
+    shutil.copytree(root, project, ignore=shutil.ignore_patterns(".git", "build", "node_modules", ".hakana_cache", "*.sqlite*"))
     cmd = ([binary, "check", str(project)] if args.checker == "hh" else
            [binary, "analyze", "--standalone", "--no-cache"])
     for source in sorted((root / "tests/invalid").glob("*.bad")):
@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if args.checker == "hakana":
             errors = [line for line in errors if any(x in line for x in (
                 "InvalidArgument", "TypeVariable", "ReturnStatement", "InvalidReturn", "ShapeField",
-                "LessSpecific", "IncompatibleTypeParameters", "ImpossibleTypeComparison",
+                "LessSpecific", "IncompatibleTypeParameters", "ImpossibleTypeComparison", "MissingRequiredXhpAttribute",
             ))]
         if source.name == "runtime-sql.hack.bad":
             expected = ("This argument must be a literal format string (Typing[4027])"

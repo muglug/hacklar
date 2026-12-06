@@ -1,0 +1,126 @@
+namespace Lara\Test;
+
+use namespace Lara;
+use namespace App\Models;
+
+<<__EntryPoint>>
+async function encrypted_models_test(): Awaitable<void> {
+  $connection = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
+    ? \App\connect()
+    : Lara\SqliteDriver::connect(':memory:');
+  $db = await $connection;
+  try {
+    await $db->execute(Lara\Sql::raw(
+      'CREATE TEMPORARY TABLE secrets (secret_key VARCHAR(190) PRIMARY KEY, contents TEXT NOT NULL, labels TEXT, metadata TEXT)',
+    ));
+    $written = await Models\Secrets::insert($db, shape(
+      'secret_key' => 'one',
+      'contents' => 'private',
+      'labels' => vec['a'],
+      'metadata' => dict['a' => vec[2]],
+    ));
+    invariant($written === 1, "Expected affected rows");
+    $select = Lara\Sql::raw(
+      'SELECT contents, labels, metadata FROM secrets WHERE secret_key = ',
+    )->then(Lara\Sql::value('one'));
+    $raw = (await $db->execute($select))['rows'][0];
+    $ciphertext = $raw['contents'] ?? null;
+    invariant(
+      $ciphertext is string && $ciphertext !== 'private',
+      'Raw storage contains ciphertext',
+    );
+    $one = (await Models\Secrets::find($db, 'one')) as nonnull;
+    invariant(
+      $one['contents'] === 'private' &&
+        $one['labels'] === vec['a'] &&
+        $one['metadata'] === dict['a' => vec[2]],
+      'Typed hydration',
+    );
+    $written = await Models\Secrets::insertMany($db, vec[
+      shape('secret_key' => 'two', 'contents' => 'b'),
+      shape('secret_key' => 'three', 'contents' => 'c'),
+    ]);
+    invariant($written === 2, "Expected affected rows");
+    $written = await Models\Secrets::upsert(
+      $db,
+      shape('secret_key' => 'one', 'contents' => 'insert'),
+      shape('contents' => 'changed'),
+    );
+    invariant($written >= 1, "Expected affected rows");
+    $query = Models\Secrets::query($db)->eq(#secret_key, 'one');
+    invariant(
+      (await $query->getSecretValue())[0]['contents'] === 'changed',
+      'Projection after upsert',
+    );
+    $changed =
+      await $query->update(shape('contents' => 'updated', 'metadata' => null));
+    invariant($changed === 1, 'Updated one row');
+    invariant(
+      (await $query->pluck(#contents)) === vec['updated'],
+      'Encrypted pluck',
+    );
+    $old = new Lara\Encrypter(
+      Lara\Cipher::AES256CBC,
+      'fedcba9876543210fedcba9876543210',
+    );
+    await $db->execute(
+      Lara\Sql::raw('UPDATE secrets SET contents = ')
+        ->then(Lara\Sql::value($old->encrypt('legacy')))
+        ->then(Lara\Sql::raw(' WHERE secret_key = '))
+        ->then(Lara\Sql::value('one')),
+    );
+    invariant(
+      await Models\Secrets::rotateEncryption($db, 'one'),
+      'Legacy value rotated',
+    );
+    invariant(
+      !(await Models\Secrets::rotateEncryption($db, 'one')),
+      'Rotation idempotent',
+    );
+    $rotated = (await $db->execute($select))['rows'][0];
+    invariant(
+      ($rotated['labels'] ?? null) === ($raw['labels'] ?? null) &&
+        ($rotated['metadata'] ?? null) is null,
+      'Rotation preserves current values and NULL',
+    );
+    $current = new Lara\Encrypter(
+      Lara\Cipher::AES256CBC,
+      '0123456789abcdef0123456789abcdef',
+    );
+    invariant(
+      $current->decrypt(($rotated['contents'] ?? null) as string) === 'legacy',
+      'Rotated to active key',
+    );
+    await Models\Secrets::query($db)->chunkById(1, async $rows ==> {
+      invariant($rows[0]['contents'] !== '', 'Decrypted chunk');
+    });
+    invariant((await $query->delete()) === 1, 'Delete selected secret');
+    await Models\Secrets::insert($db, shape('contents' => 'generated'));
+    $keys = await Models\Secrets::query($db)->pluck(#secret_key);
+    invariant(
+      \HH\Lib\C\any(
+        $keys,
+        $key ==> \HH\Lib\Regex\matches(
+          $key,
+          re'/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
+        ),
+      ),
+      'Generated model key',
+    );
+    invariant(
+      \HH\Lib\Regex\matches(
+        Lara\Identifiers::uuid4(),
+        re'/^[0-9a-f-]{14}4[0-9a-f-]{4}[89ab][0-9a-f-]{16}$/D',
+      ),
+      'UUID4 format',
+    );
+    invariant(
+      \HH\Lib\Str\starts_with(Lara\Identifiers::uuid7(0), '00000000-0000-7') &&
+        \HH\Lib\Str\starts_with(Lara\Identifiers::ulid(1), '0000000001') &&
+        \HH\Lib\Str\length(Lara\Identifiers::ulid()) === 26,
+      'Time-ordered identifiers',
+    );
+  } finally {
+    await $db->close();
+  }
+}

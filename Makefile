@@ -5,7 +5,7 @@ export HHVM_BIN HAKANA_BIN
 
 HHBC_FLAGS = -vRepo.Authoritative=true -vRepo.Path="$(CURDIR)/build/hhvm.hhbc" -vServer.SourceRoot="$(CURDIR)"
 
-.PHONY: verify check-format check-hh check-hakana test test-models test-runtime test-mysql models hhbc migrate serve
+.PHONY: verify check-format check-hh check-hakana test test-models test-runtime test-mysql models hhbc migrate serve serve-built worker-built dev-backend
 
 verify: check-format check-hh check-hakana test
 
@@ -14,18 +14,27 @@ models:
 
 hhbc:
 	mkdir -p build
-	"$(HHVM_BIN)" --hphp --input-dir . --output-dir build --dir src --dir generated --dir example --dir tests --inputs artisan.hack
+	"$(HHVM_BIN)" --hphp --input-dir . --output-dir build --dir third-party/xhp-lib/src --dir src --dir generated --dir example --dir tests --inputs artisan.hack
 
 migrate: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) artisan.hack migrate
 
 serve: hhbc
+	$(MAKE) serve-built
+
+serve-built:
 	"$(HHVM_BIN)" -m server $(HHBC_FLAGS) -vServer.Type=proxygen -vServer.IP=127.0.0.1 \
 		-vServer.Port=8080 -vAdminServer.Port=0 -vServer.GlobalDocument=/example/public/index.php
 
+worker-built:
+	"$(HHVM_BIN)" $(HHBC_FLAGS) artisan.hack queue:work
+
+dev-backend: hhbc
+	INERTIA_DEV=1 ./node_modules/.bin/concurrently --kill-others --names web,queue "npm:dev:serve" "npm:dev:worker"
+
 check-format:
 	@# Hakana prints unformatted paths and exits successfully when it finds them.
-	@files=$$("$(HAKANA_BIN)" format --check-formatting .) && \
+	@files=$$("$(HAKANA_BIN)" format --check-formatting src generated example tests artisan.hack) && \
 		if [ -n "$$files" ]; then printf 'Files needing hakana format:\n%s\n' "$$files"; exit 1; fi
 	@for fixture in tests/invalid/*.hack.bad; do \
 		"$(HAKANA_BIN)" format < "$$fixture" | diff -u "$$fixture" - || exit 1; \
@@ -42,13 +51,100 @@ check-hakana:
 test: test-models test-runtime
 
 test-models:
+	bin/scaffold --check
+	bin/migration --check
 	bin/models --check
 	python3 tests/models.py
 
 test-runtime: hhbc
+	DB_CONNECTION=sqlite APP_KEY=0123456789abcdef0123456789abcdef APP_PREVIOUS_KEYS=fedcba9876543210fedcba9876543210 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/encrypted_models.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/encryption.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/signed.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/telemetry.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/session.hack
 	DB_CONNECTION=sqlite "$(HHVM_BIN)" $(HHBC_FLAGS) tests/integration.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/migrations.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/client.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inertia_testing.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/mail_delivery.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/notifications.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/social.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_groups.hack
+	DB_CONNECTION=sqlite LARA_GROUP_ROUTE_TRANSPORT=database "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_group_routes.hack
+	DB_CONNECTION=sqlite LARA_NESTED_MEMBER_TRANSPORT=database "$(HHVM_BIN)" $(HHBC_FLAGS) tests/nested_job_groups.hack
+	DB_CONNECTION=sqlite "$(HHVM_BIN)" $(HHBC_FLAGS) tests/cache.hack
+	DB_CONNECTION=sqlite "$(HHVM_BIN)" $(HHBC_FLAGS) tests/rate_buckets.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/head.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/vite_assets.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/features.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/search.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/schedule.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/schedule_lifecycle.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/schedule_runner.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/errors.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/packages.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/cookies.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/environment.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/process.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inline_queue.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_events.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/event_broadcasts.hack
+	DB_CONNECTION=sqlite "$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_lease.hack
+	DB_CONNECTION=sqlite "$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_retry.hack
+	DB_CONNECTION=sqlite "$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_tokens.hack
+	DB_CONNECTION=sqlite "$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_stores.hack
+	DB_CONNECTION=sqlite "$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_memory.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_testing.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_fakes.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_step_testing.hack
+	DB_CONNECTION=sqlite "$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_typed_tokens.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/cloud_dashboard.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_policy.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_payload.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_models.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/console_testing.hack
+	python3 tests/console.py
+	python3 tests/ticks.py
+	python3 tests/aws_credentials.py
+	python3 tests/cloud_queue.py
 	python3 tests/http_server.py
 
 test-mysql: hhbc
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/cache.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/rate_buckets.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/schedule_lifecycle.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_groups.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_models.hack
+	DB_CONNECTION=mysql APP_KEY=0123456789abcdef0123456789abcdef APP_PREVIOUS_KEYS=fedcba9876543210fedcba9876543210 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/encrypted_models.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/session.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/integration.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_retry.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_lease.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_typed_tokens.hack
+
+.PHONY: test-redis
+test-redis: hhbc
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/redis.hack
+	TEST_RATE_BUCKETS_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/rate_buckets.hack
+	DB_CONNECTION=sqlite LARA_GROUP_ROUTE_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_group_routes.hack
+	DB_CONNECTION=sqlite LARA_NESTED_MEMBER_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/nested_job_groups.hack
+
+.PHONY: test-redis-tls
+test-redis-tls: hhbc
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/redis_tls.hack
+
+.PHONY: test-s3
+test-s3: hhbc
+	FILESYSTEM_DISK=s3 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/s3.hack
+
+.PHONY: test-sqs
+test-sqs: hhbc
+	QUEUE_CONNECTION=sqs SQS_VISIBILITY_TIMEOUT=1 SQS_OVERFLOW_ENABLED=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/sqs.hack
+
+.PHONY: test-search
+test-search: hhbc
+	SEARCH_QUEUE=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/search_engine.hack
+
+.PHONY: realtime
+realtime:
+	docker compose -f compose.realtime.yml up realtime

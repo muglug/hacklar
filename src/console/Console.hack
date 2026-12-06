@@ -1,0 +1,194 @@
+namespace Lara;
+
+use namespace HH\Lib\{C, Str, Vec};
+
+final class CommandFailed extends \RuntimeException {}
+
+final class Console {
+  private dict<string, (function(vec<string>, ConsoleIO): Awaitable<void>)>
+    $handlers = dict[];
+  private keyset<string> $optionCommands = keyset[];
+  private dict<string, string> $usages = dict[];
+  private dict<string, (int, int)> $limits = dict[];
+  private ?Ticks $ticks = null;
+
+  public function __construct(
+    private ?Logger $logger = null,
+    private ?ConsoleIO $io = null,
+  ) {}
+
+  public function withTicks(Ticks $ticks): this {
+    $this->ticks = $ticks;
+    return $this;
+  }
+
+  public function longRunning(
+    string $usage,
+    int $required,
+    int $maximum,
+    (function(vec<string>, ConsoleIO, TickScope): Awaitable<void>) $run,
+  ): void {
+    $name = Str\split($usage, ' ')[0];
+    $this->interactive($usage, $required, $maximum, ($args, $io) ==> {
+      $ticks = $this->ticks;
+      invariant($ticks is nonnull, 'No ticks registry configured');
+      return $ticks->run(
+        TickHost::command($name),
+        $scope ==> $run($args, $io->withScope($scope), $scope),
+      );
+    });
+  }
+
+  public function command(
+    string $usage,
+    int $required,
+    int $maximum,
+    (function(vec<string>): Awaitable<void>) $run,
+  ): void {
+    $this->interactive(
+      $usage,
+      $required,
+      $maximum,
+      ($args, $_io) ==> $run($args),
+    );
+  }
+  public function interactive(
+    string $usage,
+    int $required,
+    int $maximum,
+    (function(vec<string>, ConsoleIO): Awaitable<void>) $run,
+  ): void {
+    $name = Str\split($usage, ' ')[0];
+    invariant(
+      $required >= 0 && $required <= $maximum,
+      'Invalid argument counts',
+    );
+    invariant(
+      $name !== '' &&
+        $name !== 'help' &&
+        $name !== 'list' &&
+        !C\contains_key($this->handlers, $name),
+      'Invalid or duplicate command',
+    );
+    $this->handlers[$name] = $run;
+    $this->usages[$name] = $usage;
+    $this->limits[$name] = tuple($required, $maximum);
+  }
+
+  public function options(
+    string $usage,
+    int $required,
+    int $maximum,
+    dict<string, OptionType> $options,
+    (function(CommandInput): Awaitable<void>) $run,
+  ): void {
+    $this->optionCommands[] = Str\split($usage, ' ')[0];
+    $this->interactive($usage, 0, \PHP_INT_MAX, async ($tokens, $io) ==> {
+      $input = CommandInput::parse($tokens, $options, $io);
+      $count = C\count($input->arguments);
+      if ($count < $required || $count > $maximum)
+        throw new CommandUsageError('Wrong number of arguments');
+      await $run($input);
+    });
+  }
+
+  public async function run(
+    vec<string> $arguments,
+    ?ConsoleIO $capture = null,
+  ): Awaitable<int> {
+    $tokens = vec[];
+    $verbosity = 0;
+    $unattended = false;
+    $literal = false;
+    foreach ($arguments as $token) {
+      if ($token === '--') $literal = true;
+      if (!$literal) {
+        if ($token === '-n' || $token === '--no-interaction') {
+          $unattended = true;
+          continue;
+        }
+        if ($token === '-q' || $token === '--quiet') {
+          $verbosity = -1;
+          continue;
+        }
+        if (C\contains(keyset['-v', '-vv', '-vvv', '--verbose'], $token)) {
+          if ($verbosity >= 0)
+            $verbosity = \HH\Lib\Math\minva(
+              3,
+              $verbosity +
+                ($token === '--verbose' ? 1 : Str\length($token) - 1),
+            );
+          continue;
+        }
+        if ($token === '-h') $token = '--help';
+      }
+      $tokens[] = $token;
+    }
+    $arguments = $tokens;
+    $io = $capture;
+    if ($io is null) {
+      $this->io ??= ConsoleIO::terminal();
+      $io = $this->io;
+    }
+    $io = $io->settings($unattended, $verbosity);
+    $name = $arguments[0] ?? 'help';
+    if ($name === 'list' || $name === '--help') $name = 'help';
+    $subject = $name === 'help'
+      ? ($arguments[1] ?? null)
+      : (($arguments[1] ?? null) === '--help' ? $name : null);
+    if ($subject is nonnull) {
+      $usage = $this->usages[$subject] ?? null;
+      if ($usage is null) {
+        await $io->error('Unknown command '.$subject);
+        return 2;
+      }
+      await $io->line('Usage: '.$usage);
+      return 0;
+    }
+    $handler = $this->handlers[$name] ?? null;
+    if ($handler is null) {
+      await $io->line(Str\join($this->usages, "\n"));
+      return $name === 'help' ? 0 : 2;
+    }
+    $args = Vec\drop($arguments, 1);
+    if (!C\contains_key($this->optionCommands, $name)) {
+      foreach ($args as $separator => $arg) {
+        if ($arg !== '--') continue;
+        $args = Vec\concat(
+          Vec\take($args, $separator),
+          Vec\drop($args, $separator + 1),
+        );
+        break;
+      }
+    }
+    list($min, $max) = $this->limits[$name];
+    if (C\count($args) < $min || C\count($args) > $max) {
+      await $io->error('Usage: '.$this->usages[$name]);
+      return 2;
+    }
+    $log = $this->logger?->with(dict['command' => $name]);
+    try {
+      await $handler($args, $io);
+      $log?->log(LogLevel::INFO, 'Command completed');
+    } catch (ConsolePromptCancelled $_) {
+      return 130;
+    } catch (CommandUsageError $usage) {
+      await $io->error($usage->getMessage()."\nUsage: ".$this->usages[$name]);
+      return 2;
+    } catch (CommandFailed $failure) {
+      $log?->log(LogLevel::ERROR, 'Command failed');
+      await $io->error($failure->getMessage());
+      return 1;
+    } catch (\Throwable $failure) {
+      $log?->log(
+        LogLevel::ERROR,
+        'Command failed',
+        dict['exception' => \get_class($failure)],
+      );
+      throw $failure;
+    } finally {
+      await $io->deferred()->run();
+    }
+    return 0;
+  }
+}

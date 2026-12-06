@@ -53,7 +53,61 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(set(code), {"Notes.hack", "NotesFields.hack", "NotesQuery.hack", "types.hack"})
         self.assertIn("?'id' => int", code["types.hack"])
         self.assertIn("->eq(#id, $id)->eq(#owner_id, $owner_id)", code["Notes.hack"])
+        self.assertIn("Lara\\JobModel<NotesRow, (int, int)>", code["Notes.hack"])
+        self.assertIn("tuple($row['id'], $row['owner_id'])", code["Notes.hack"])
+        self.assertIn("C\\count($value) === 2", code["Notes.hack"])
+        self.assertIn("tuple($value[0] as int, $value[1] as int)", code["Notes.hack"])
+        self.assertIn("self::find($db, $key[0], $key[1])", code["Notes.hack"])
         self.assertNotIn("function pageAfter", code["NotesQuery.hack"])
+        self.snapshot.write_text("""
+            CREATE TABLE notes (
+              id INT NOT NULL, label VARCHAR(20) NOT NULL, point DOUBLE NOT NULL,
+              PRIMARY KEY (label, point, id)
+            );
+        """)
+        model = models["render"](self.snapshot)["Notes.hack"]
+        self.assertIn("Lara\\JobModel<NotesRow, (string, float, int)>", model)
+        self.assertIn("tuple($value[0] as string, $value[1] as float, $value[2] as int)", model)
+
+    def test_compound_record_keys_and_search(self):
+        config = self.snapshot.with_suffix(".json")
+        config.write_text(json.dumps({"record_events": True, "searchable": ["body"]}))
+        code = models["render"](self.snapshot)
+        self.assertIn("LAST_INSERT_ID()", code["NotesRecords.hack"])
+        self.assertIn("last_insert_rowid()", code["NotesRecords.hack"])
+        self.assertIn("->eq(#id, $key['id'])->eq(#owner_id, $key['owner_id'])", code["NotesRecords.hack"])
+        self.assertIn("searchColumns(vec['body']", code["NotesQuery.hack"])
+        for invalid in ["id", "missing", {}]:
+            config.write_text(json.dumps({"searchable": [invalid]}))
+            with self.assertRaisesRegex(ValueError, "string columns"):
+                models["render"](self.snapshot)
+
+    def test_generated_keys(self):
+        config = self.snapshot.with_suffix(".json")
+        config.write_text(json.dumps({"generated_key": "uuid7"}))
+        with self.assertRaisesRegex(ValueError, "single string primary key"):
+            models["render"](self.snapshot)
+        self.snapshot.write_text("CREATE TABLE notes (id VARCHAR(40) NOT NULL PRIMARY KEY, body TEXT NOT NULL);")
+        for kind in ["uuid4", "uuid7", "ulid"]:
+            config.write_text(json.dumps({"generated_key": kind, "record_events": True}))
+            files = models["render"](self.snapshot)
+            self.assertIn(f"Identifiers::{kind}()", files["Notes.hack"])
+            self.assertIn(f"Identifiers::{kind}()", files["NotesRecords.hack"])
+            self.assertIn("Lara\\JobModel<NotesRow, string>", files["Notes.hack"])
+            self.assertIn("$value ==> $value as string", files["Notes.hack"])
+        config.write_text(json.dumps({"generated_key": "unknown"}))
+        with self.assertRaisesRegex(ValueError, "generated_key"):
+            models["render"](self.snapshot)
+
+    def test_encrypted_columns(self):
+        config = self.snapshot.with_suffix(".json")
+        for invalid in [{"id": "string"}, {"body": "bytes"}, {"missing": "object"}]:
+            config.write_text(json.dumps({"encrypted": invalid}))
+            with self.assertRaisesRegex(ValueError, "encrypted"):
+                models["render"](self.snapshot)
+        config.write_text(json.dumps({"encrypted": {"body": "string"}, "searchable": ["body"]}))
+        with self.assertRaisesRegex(ValueError, "non-searchable"):
+            models["render"](self.snapshot)
 
     def test_read_only_and_projection(self):
         self.snapshot.with_suffix(".json").write_text(json.dumps({
@@ -64,6 +118,10 @@ class GeneratorTest(unittest.TestCase):
         self.assertNotIn("function update(", code["NotesViewQuery.hack"])
         self.assertNotIn("function insert(", code["NotesView.hack"])
         self.assertIn("type NotesViewPreview = shape(\n  'id' => int,\n  'body' => string", code["types.hack"])
+        self.assertIn("function jobModel(", code["NotesView.hack"])
+        self.snapshot.write_text("CREATE TABLE notes (id INT NOT NULL, body TEXT NOT NULL);")
+        code = models["render"](self.snapshot)
+        self.assertNotIn("function jobModel(", code["NotesView.hack"])
 
     def test_drift_check_and_regenerate(self):
         self.assertNotEqual(self.run_models("--check").returncode, 0)
@@ -90,6 +148,42 @@ class GeneratorTest(unittest.TestCase):
             "Types.hack", "TypesFields.hack", "TypesQuery.hack", "model_types.hack", custom.name,
         })
         self.assertEqual(self.run_models("--check").returncode, 0)
+
+    def test_has_one_batches_related_rows(self):
+        self.snapshot.with_name("profiles.sql").write_text(
+            "CREATE TABLE profiles (owner_id BIGINT PRIMARY KEY, title TEXT NOT NULL);"
+        )
+        self.snapshot.with_suffix(".json").write_text(json.dumps({
+            "has_one": {"profile": {"table": "profiles", "local": "owner_id", "foreign": "owner_id"}}
+        }))
+        model = models["render"](self.snapshot)["Notes.hack"]
+        self.assertIn("Awaitable<?ProfilesRow>", model)
+        self.assertIn("function loadProfile", model)
+        self.assertIn("->whereIn(#owner_id", model)
+
+    def test_polymorphic_aliases_and_keys_are_checked(self):
+        self.snapshot.write_text(
+            "CREATE TABLE notes (id INT PRIMARY KEY, kind VARCHAR(40), subject VARCHAR(40));"
+        )
+        self.snapshot.with_name("profiles.sql").write_text(
+            "CREATE TABLE profiles (id VARCHAR(40) NOT NULL PRIMARY KEY);"
+        )
+        config_path = self.snapshot.with_suffix(".json")
+        relation = {"type": "kind", "key": "subject", "targets": {"member": "profiles"}}
+        config_path.write_text(json.dumps({"morph_to": {"owner": relation}}))
+        code = models["render"](self.snapshot)
+        self.assertIn("case type NotesOwner = NotesOwnerMember;", code["types.hack"])
+        self.assertIn("Awaitable<dict<int, ?NotesOwner>>", code["Notes.hack"])
+        self.assertIn("Profiles::query($db)->whereIn(#id", code["Notes.hack"])
+        self.snapshot.with_name("profiles.sql").write_text(
+            "CREATE TABLE profiles (id INT NOT NULL PRIMARY KEY);"
+        )
+        with self.assertRaisesRegex(ValueError, "matching single primary key"):
+            models["render"](self.snapshot)
+        relation["targets"] = {"invalid' alias": "profiles"}
+        config_path.write_text(json.dumps({"morph_to": {"owner": relation}}))
+        with self.assertRaisesRegex(ValueError, "invalid morph alias"):
+            models["render"](self.snapshot)
 
     def test_unsupported_type_is_an_error(self):
         self.snapshot.write_text("CREATE TABLE notes (position POINT);")

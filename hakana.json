@@ -1,1 +1,37 @@
-{}
+{
+  "ignore_files": [
+    "node_modules/**"
+  ],
+  "ignore_issue_files": {
+    "*": [
+      "third-party/xhp-lib/**"
+    ],
+    "UnusedClass": [
+      "third-party/xhp-lib/**"
+    ],
+    "UnusedFunction": [
+      "third-party/xhp-lib/**"
+    ],
+    "UnusedInheritedMethod": [
+      "third-party/xhp-lib/**"
+    ],
+    "UnusedPrivateMethod": [
+      "third-party/xhp-lib/**"
+    ],
+    "UnusedPrivateProperty": [
+      "third-party/xhp-lib/**"
+    ],
+    "UnusedPublicOrProtectedMethod": [
+      "third-party/xhp-lib/**"
+    ],
+    "UnusedPublicOrProtectedProperty": [
+      "third-party/xhp-lib/**"
+    ],
+    "UnusedReturnValue": [
+      "third-party/xhp-lib/**"
+    ],
+    "UnusedXhpAttribute": [
+      "third-party/xhp-lib/**"
+    ]
+  }
+}

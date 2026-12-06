@@ -12,4 +12,6 @@ enum class PostsFields: Lara\NamedColumn {
     'rating',
     $v ==> $v is null ? null : Lara\Value::decimalFloat($v),
   );
+  Lara\Column<?string> metadata =
+    new Lara\Column('metadata', $v ==> $v is null ? null : $v as string);
 }

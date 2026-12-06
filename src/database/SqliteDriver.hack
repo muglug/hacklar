@@ -67,7 +67,7 @@ final class SqliteDriver implements Driver {
         if ($row === false) break;
         $fields = dict[];
         foreach (($row as dict<_, _>) as $name => $value) {
-          $fields[$name as string] = $value;
+          $fields[(string)$name] = $value;
         }
         $rows[] = $fields;
       }

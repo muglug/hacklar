@@ -1,17 +1,35 @@
-use namespace HH\Lib\{C, Str};
+use namespace HH\Lib\Vec;
 
 <<__EntryPoint>>
 async function artisan(): Awaitable<void> {
   $args = \HH\global_get('argv') as vec<_>;
-  if (($args[1] ?? null) !== 'migrate') {
-    echo "Usage: make migrate\n";
-    exit(2);
+  $settings = \Lara\Environment::load(__DIR__.'/.env');
+  $arguments = Vec\map(Vec\drop($args, 1), $arg ==> $arg as string);
+  $command = $arguments[0] ?? null;
+  if ($command === 'reverb:start') {
+    $console = new \Lara\Console(\App\logger());
+    \App\reverbCommands($console, $settings);
+    exit(await $console->run($arguments));
+  }
+  if ($command === 'up' || $command === 'down') {
+    $console = new \Lara\Console(\App\logger());
+    \App\maintenance()->commands($console);
+    exit(await $console->run($arguments));
   }
   $db = await \App\connect();
+  $workflow = null;
   try {
-    $ids = await \Lara\Migrator::run($db, \App\migrations());
-    echo C\is_empty($ids) ? "Already migrated\n" : Str\join($ids, "\n")."\n";
+    $workflow = await \App\openWorkflowStore($db);
+    $console = \App\commands($db, $workflow);
+    \App\reverbCommands($console, $settings);
+    $status = await $console->run($arguments);
   } finally {
-    await $db->close();
+    try {
+      $workflowDb = $workflow['database'] ?? null;
+      if ($workflowDb is nonnull) await $workflowDb->close();
+    } finally {
+      await $db->close();
+    }
   }
+  if ($status !== 0) exit($status);
 }

@@ -5,8 +5,9 @@ use namespace Lara;
 
 final class PostsQuery extends Lara\ModelQuery<PostsFields, PostsRow> {
   const string TABLE = 'posts';
-  const vec<string> FIELDS = vec['id', 'user_id', 'title', 'rating'];
-  const vec<string> UPDATE_FIELDS = vec['title', 'rating'];
+  const vec<string> FIELDS =
+    vec['id', 'user_id', 'title', 'rating', 'metadata'];
+  const vec<string> UPDATE_FIELDS = vec['title', 'rating', 'metadata'];
   const vec<string> PRIMARY_KEY = vec['id'];
 
   protected function column<T>(
@@ -21,6 +22,7 @@ final class PostsQuery extends Lara\ModelQuery<PostsFields, PostsRow> {
       'user_id' => PostsFields::user_id->read($row),
       'title' => PostsFields::title->read($row),
       'rating' => PostsFields::rating->read($row),
+      'metadata' => PostsFields::metadata->read($row),
     );
   }
 

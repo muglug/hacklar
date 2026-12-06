@@ -1,0 +1,122 @@
+namespace App;
+
+use namespace Lara;
+use namespace App\Models;
+
+function frontendInertia(): Lara\Inertia {
+  return new Lara\Inertia(
+    setting('ASSET_DIRECTORY', __DIR__.'/public/build'),
+    setting('INERTIA_DEV', '0') === '1',
+    setting('INERTIA_SSR', '0') === '1' ? new Lara\CurlClient() : null,
+    setting('INERTIA_SSR_URL', 'http://127.0.0.1:13714/render'),
+    dict['appName' => setting('APP_NAME', 'LaraHack')],
+    shape(
+      'encrypt_history' => true,
+      'asset_origin' => setting('VITE_DEV_ORIGIN', ''),
+    ),
+  );
+}
+
+function frontendRoutes(
+  Lara\Router $routes,
+  Lara\Executor $db,
+  Lara\BrowserForm $form,
+  Lara\Sessions $sessions,
+  Lara\SessionGuard<BrowserUser> $browser,
+  Lara\Cache $cache,
+): void {
+  $inertia = frontendInertia();
+  $routes->on(
+    Lara\Method::GET,
+    '/build/{asset...}',
+    async $r ==> $inertia->asset($r->parameters['asset'] ?? ''),
+  );
+  $routes->group(
+    '/app',
+    'app.',
+    vec[
+      (Lara\Request $r, Lara\Handler $next) ==> $sessions->handle($r, $next),
+      Lara\Inertia::redirects<>,
+    ],
+    $routes ==> {
+      $routes->get('/', async $r ==> {
+        $terms = $r->query['q'] ?? '';
+        if (\HH\Lib\Str\length($terms) > 256)
+          throw new Lara\HttpError(422, 'Search is limited to 256 bytes');
+        $people = new Lara\InertiaProp(async () ==> {
+          $rows = await directorySearch(
+            Lara\TracedExecutor::wrap($db, $r->span),
+            $terms,
+          );
+          $list = vec[];
+          foreach ($rows as $row)
+            $list[] = shape('id' => (string)$row['id'], 'name' => $row['name']);
+          return $list;
+        });
+        $props = dict['people' => $people, 'query' => $terms];
+        if (setting('BROADCAST_CONNECTION', 'database') === 'reverb') {
+          if ((await $browser->user($r)) is nonnull)
+            $props['announcement'] = new Lara\InertiaProp(
+              () ==> $cache->get('last-announcement'),
+              shape(
+                'live' => shape(
+                  'listeners' => vec[shape(
+                    'channel' => shape(
+                      'type' => Lara\LiveChannelType::PRIVATE,
+                      'name' => 'announcements',
+                    ),
+                    'events' => vec['Announcement'],
+                  )],
+                ),
+              ),
+            );
+        }
+        return await $inertia->page($r, 'Directory', $props, 200, $form);
+      });
+      $routes->on(Lara\Method::GET, '/users/{id}', async $r ==> {
+        $id = $r->parameters['id'] ?? '';
+        $row = null;
+        if ((string)(int)$id === $id)
+          $row = await Models\Users::find(
+            Lara\TracedExecutor::wrap($db, $r->span),
+            (int)$id,
+          );
+        if ($row is null) throw new Lara\HttpError(404, 'User not found');
+        return await $inertia->page(
+          $r,
+          'Profile',
+          dict['name' => $row['name'], 'bio' => $row['bio']],
+        );
+      });
+    },
+  );
+}
+
+function inertiaErrors(
+  Lara\Inertia $inertia,
+  Lara\ErrorHandler $errors,
+  bool $debug,
+): void {
+  $errors->renderAsyncUsing(async ($r, $error, $status) ==> {
+    $inertiaVisit = ($r->headers['x-inertia'] ?? '') === 'true';
+    if (
+      ($r->path !== '/app' && !\HH\Lib\Str\starts_with($r->path, '/app/')) ||
+      ($status >= 500 && $debug) ||
+      (
+        !$inertiaVisit &&
+        $r->prefers(vec['application/json', 'text/html']) !== 'text/html'
+      )
+    ) return null;
+    $message = $status >= 500 ? 'Server Error' : $error->getMessage();
+    $response = await $inertia->page(
+      $r,
+      'Error',
+      dict['error' => shape('status' => $status, 'message' => $message)],
+      $status,
+    );
+    if ($error is Lara\HttpError)
+      foreach ($error->headers as $name => $value)
+        $response->headers[$name] = $value;
+    return $response;
+  });
+}

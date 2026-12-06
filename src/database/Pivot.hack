@@ -1,0 +1,96 @@
+namespace Lara;
+
+use namespace HH\Lib\C;
+
+// Serialize changes through the parent row, including the first link.
+final class Pivot<T as arraykey> {
+  public function __construct(
+    private string $parent,
+    private string $ownerKey,
+    private arraykey $owner,
+    private string $table,
+    private string $local,
+    private string $foreign,
+    private (function(mixed): T) $decode,
+    private ?(string, string) $discriminator = null,
+  ) {}
+  public function attach(Database $db, keyset<T> $ids): Awaitable<void> {
+    return $this->change($db, $ids, true, false);
+  }
+  public function detach(Database $db, keyset<T> $ids): Awaitable<void> {
+    return $this->change($db, $ids, false, false);
+  }
+  public function sync(Database $db, keyset<T> $ids): Awaitable<void> {
+    return $this->change($db, $ids, true, true);
+  }
+  public function toggle(Database $db, keyset<T> $ids): Awaitable<void> {
+    return $this->change($db, $ids, true, false, true);
+  }
+  private async function change(
+    Database $db,
+    keyset<T> $ids,
+    bool $attach,
+    bool $sync,
+    bool $toggle = false,
+  ): Awaitable<void> {
+    await $db->transaction(
+      async $tx ==> {
+        $parent = Sql::raw('SELECT ')->then(Sql::identifier($this->ownerKey))
+          ->then(Sql::raw(' FROM '))
+          ->then(Sql::identifier($this->parent))
+          ->then(Sql::raw(' WHERE '))
+          ->then(Sql::compare($this->ownerKey, Comparison::EQ, $this->owner));
+        if ($tx->dialect() === Dialect::MYSQL)
+          $parent = $parent->then(Sql::raw(' FOR UPDATE'));
+        invariant(
+          !C\is_empty((await $tx->execute($parent))['rows']),
+          'Parent record does not exist',
+        );
+        $where = Sql::raw(' WHERE ')->then(
+          Sql::compare($this->local, Comparison::EQ, $this->owner),
+        );
+        $discriminator = $this->discriminator;
+        if ($discriminator is nonnull) {
+          list($column, $value) = $discriminator;
+          $where = $where->then(Sql::raw(' AND '))
+            ->then(Sql::compare($column, Comparison::EQ, $value));
+        }
+        $table = Sql::identifier($this->table);
+        $select = Sql::raw('SELECT ')->then(Sql::identifier($this->foreign))
+          ->then(Sql::raw(' FROM '))
+          ->then($table)
+          ->then($where);
+        if ($tx->dialect() === Dialect::MYSQL)
+          $select = $select->then(Sql::raw(' FOR UPDATE'));
+        $existing = keyset[];
+        foreach ((await $tx->execute($select))['rows'] as $row)
+          $existing[] = ($this->decode)($row[$this->foreign] ?? null);
+        $remove = vec[];
+        foreach ($existing as $key) {
+          $wanted = C\contains($ids, $key);
+          if (($sync && !$wanted) || ((!$attach || $toggle) && $wanted))
+            $remove[] = $key;
+        }
+        foreach (\HH\Lib\Vec\chunk($remove, 250) as $group)
+          await $tx->execute(
+            Sql::raw('DELETE FROM ')->then($table)
+              ->then($where)
+              ->then(Sql::raw(' AND '))
+              ->then(Sql::inList($this->foreign, $group)),
+          );
+        if (!$attach) return;
+        $rows = vec[];
+        foreach ($ids as $key) {
+          if (C\contains($existing, $key)) continue;
+          $row = dict[$this->local => $this->owner, $this->foreign => $key];
+          if ($discriminator is nonnull)
+            $row[$discriminator[0]] = $discriminator[1];
+          $rows[] = $row;
+        }
+        foreach (\HH\Lib\Vec\chunk($rows, 250) as $group)
+          await Writes::insert($tx, $this->table, $group);
+      },
+      $db->dialect() === Dialect::SQLITE,
+    );
+  }
+}

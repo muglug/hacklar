@@ -18,6 +18,8 @@ jobs:
       contents: read
       id-token: write
     services:
+      redis:
+        image: redis:7-alpine
       mysql:
         image: mysql:8.4
         env:
@@ -44,6 +46,10 @@ jobs:
           docker build --platform linux/arm64 --build-arg HHVM_IMAGE="$image" -t larahack:test -f ci/Dockerfile ci
       - name: Check Hack types and run SQLite and HTTP tests
         run: docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/app" larahack:test make check-hh test-runtime
+      - name: Run Redis cache, lock and queue integration tests
+        env:
+          REDIS_CONTAINER: ${{ job.services.redis.id }}
+        run: docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp --network "container:$REDIS_CONTAINER" -v "$PWD:/app" larahack:test make test-redis
       - name: Run MySQL integration tests
         env:
           MYSQL_CONTAINER: ${{ job.services.mysql.id }}
@@ -51,6 +57,17 @@ jobs:
           docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp --network "container:$MYSQL_CONTAINER" -v "$PWD:/app" \
             -e DB_HOST=127.0.0.1 -e DB_DATABASE=larahack_test \
             -e DB_USERNAME=larahack -e DB_PASSWORD=ci-test-password larahack:test make test-mysql
+
+  websocket:
+    name: WebSocket gateways
+    runs-on: ubuntu-24.04
+    container: node:24-bookworm
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: npm ci
+      - run: npm run test:broadcast
+      - run: npm run test:reverb
 
   hakana:
     name: Hakana

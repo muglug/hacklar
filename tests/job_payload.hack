@@ -1,0 +1,186 @@
+namespace Lara\Test;
+
+use namespace App\Models;
+use namespace Lara;
+
+type JobPayloadFixture = shape(
+  'optional' => ?Models\UsersRow,
+  'recipients' => vec<Models\UsersRow>,
+);
+
+<<__EntryPoint>>
+async function verify_job_payload(): Awaitable<void> {
+  $db = await Lara\SqliteDriver::connect(':memory:');
+  try {
+    await Lara\Migrator::run($db, \App\migrations());
+    await Models\Users::insertMany($db, vec[
+      shape('id' => 1, 'name' => 'Original', 'email' => 'original@example.org'),
+      shape('id' => 2, 'name' => 'Deleted', 'email' => 'deleted@example.org'),
+      shape('id' => 3, 'name' => 'Other', 'email' => 'other@example.org'),
+    ]);
+    $first = (await Models\Users::find($db, 1)) as nonnull;
+    $removed = (await Models\Users::find($db, 2)) as nonnull;
+    $last = (await Models\Users::find($db, 3)) as nonnull;
+    $model = Models\Users::jobModel();
+    $required = $model->required();
+    $optional = $model->optional();
+    $many = $model->many();
+
+    $job = new Lara\TypedJob('welcome', $required);
+    $entry = $job->entry($first);
+    invariant(
+      $entry === shape('name' => 'welcome', 'payload' => '1'),
+      'Only the typed model key is stored in the queue entry',
+    );
+    $composition = new Lara\JobPayload<JobPayloadFixture>(
+      $value ==> shape(
+        'optional' => $optional->encodeValue($value['optional']),
+        'recipients' => $many->encodeValue($value['recipients']),
+      ),
+      async ($source, $wire) ==> {
+        if (!($wire is dict<_, _>))
+          throw new Lara\InvalidJobPayload('Expected a job object');
+        return shape(
+          'optional' =>
+            await $optional->hydrateValue($source, $wire['optional'] ?? null),
+          'recipients' =>
+            await $many->hydrateValue($source, $wire['recipients'] ?? null),
+        );
+      },
+    );
+    $payload = $composition->encode(shape(
+      'optional' => null,
+      'recipients' => vec[$last, $removed, $first, $last],
+    ));
+    invariant(
+      $payload === '{"optional":null,"recipients":[3,2,1,3]}',
+      'Nested codecs use only references without nested JSON strings',
+    );
+    await Models\Users::query($db)->eq(#id, 1)
+      ->update(shape('name' => 'Fresh'));
+    await Models\Users::query($db)->eq(#id, 2)->delete();
+    $fresh = await $required->hydrate($db, $entry['payload']);
+    $decoded = await $composition->hydrate($db, $payload);
+    invariant(
+      $fresh['name'] === 'Fresh' &&
+        $decoded['optional'] is null &&
+        $decoded['recipients'] === vec[$last, $fresh, $last],
+      'Hydration reads fresh data and retains order and duplicate surviving keys',
+    );
+    try {
+      await $optional->hydrate($db, '2');
+      invariant_violation('A present optional key still needs its row');
+    } catch (Lara\JobModelMissing $missing) {
+      invariant(
+        $missing->model === 'users' && $missing->key === 2,
+        'Typed missing reference',
+      );
+    }
+    await expect_invalid_job_payload(async () ==> {
+      await $required->hydrate($db, '{"unfinished"');
+    });
+    await expect_invalid_job_payload(async () ==> {
+      await $many->hydrate($db, '[1,"1"]');
+    });
+    await expect_invalid_job_payload(async () ==> {
+      await $many->hydrate($db, '{"id":1}');
+    });
+    await model_payload_key_contract($db);
+    echo "Typed model payloads and fresh hydration passed\n";
+  } finally {
+    await $db->close();
+  }
+}
+
+async function expect_invalid_job_payload(
+  (function(): Awaitable<void>) $operation,
+): Awaitable<void> {
+  try {
+    await $operation();
+  } catch (Lara\InvalidJobPayload $_) {
+    return;
+  }
+  invariant_violation('Expected invalid job payload');
+}
+
+async function model_payload_key_contract(Lara\Database $db): Awaitable<void> {
+  $link = shape('follower_id' => 1, 'followed_id' => 3);
+  await Models\Follows::insert($db, $link);
+  $composite = Models\Follows::jobModel()->required();
+  $found = await $composite->hydrate($db, '[1,3]');
+  invariant(
+    $composite->encode($link) === '[1,3]' && $found === $link,
+    'Composite keys preserve their order and types through JSON',
+  );
+  await expect_invalid_job_payload(async () ==> {
+    await $composite->hydrate($db, '[1,3,9]');
+  });
+
+  await Models\Notes::insert(
+    $db,
+    shape('id' => 7, 'body' => 'Composite primary key'),
+  );
+  $mixed = shape('note_id' => 7, 'linked_type' => '001', 'linked_id' => 3);
+  await Models\NoteLinks::insert($db, $mixed);
+  $mixedKey = Models\NoteLinks::jobModel()->required();
+  $found = await $mixedKey->hydrate($db, '[7,"001",3]');
+  invariant(
+    $mixedKey->encode($mixed) === '[7,"001",3]' && $found === $mixed,
+    'Composite hydration uses generated integer and text keys in find order',
+  );
+  await expect_invalid_job_payload(async () ==> {
+    await $mixedKey->hydrate($db, '[7,1,3]');
+  });
+
+  $secret = shape(
+    'secret_key' => '001',
+    'contents' => 'secret value',
+    'labels' => null,
+    'metadata' => null,
+  );
+  $text = Models\Secrets::jobModel()->required();
+  invariant(
+    $text->encode($secret) === '"001"',
+    'A generated text key preserves leading zeroes and excludes protected data',
+  );
+  await expect_invalid_job_payload(async () ==> {
+    await $text->hydrate($db, '1');
+  });
+  await expect_invalid_job_payload(async () ==> {
+    $text->encode(shape(
+      'secret_key' => "\xff",
+      'contents' => '',
+      'labels' => null,
+      'metadata' => null,
+    ));
+  });
+  try {
+    await $text->hydrate($db, '"001"');
+    invariant_violation('Expected a missing record');
+  } catch (Lara\JobModelMissing $missing) {
+    invariant(
+      $missing->key === '001',
+      'Generated lookup gets the exact string key',
+    );
+  }
+
+  $unavailable = (
+    new Lara\JobModel<string, string>(
+      'unavailable',
+      $key ==> $key,
+      $wire ==> $wire as string,
+      async ($_source, $_key) ==> {
+        throw new \DomainException('Storage is unavailable');
+      },
+    )
+  )->required();
+  try {
+    await $unavailable->hydrate($db, '"record"');
+    invariant_violation('Expected the loader error');
+  } catch (\DomainException $failure) {
+    invariant(
+      $failure->getMessage() === 'Storage is unavailable',
+      'Loader failures pass through without becoming missing or invalid payloads',
+    );
+  }
+}

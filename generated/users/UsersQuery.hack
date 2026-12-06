@@ -25,6 +25,10 @@ final class UsersQuery extends Lara\ModelQuery<UsersFields, UsersRow> {
     );
   }
 
+  public function search(string $terms): this {
+    return $this->searchColumns(vec['name', 'bio'], $terms);
+  }
+
   public async function getSummary(): Awaitable<vec<UsersSummary>> {
     $raw = await $this->selectFields(vec['id', 'name']);
     $rows = vec[];
