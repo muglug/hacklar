@@ -1,6 +1,6 @@
 namespace Illuminate\Routing;
 
-use namespace HH\Lib\{C, Regex, Str};
+use namespace HH\Lib\{C, Regex, Str, Vec};
 use type Lara\Method;
 
 type ResourceActions = shape(
@@ -85,10 +85,16 @@ final class ResourceRegistrar {
 
     public function singleton(
         string $name,
-        string $path,
+        ?string $path,
         ResourceActions $actions,
         ResourceOptions $options = shape(),
     ): vec<Route> {
+        if ($path is null) {
+            list($name, $prefix) = $this->getResourcePrefix($name);
+            $uri =
+                $this->getResourceUri($name, $options['parameters'] ?? dict[]);
+            $path = '/'.($prefix === '' ? '' : $prefix.'/').$uri;
+        }
         $base = self::basePath($name, $path);
         $collection = $base === '' ? '/' : $base;
         $definitions = vec[
@@ -136,6 +142,55 @@ final class ResourceRegistrar {
         }
 
         return $this->registerDefinitions($name, $definitions, $options);
+    }
+
+    protected function getResourcePrefix(string $name): (string, string) {
+        $segments = Str\split(Str\trim_left($name, '/'), '/');
+        $prefix = Vec\take($segments, C\count($segments) - 1);
+        foreach ($prefix as $segment)
+            self::validateInferredSegment($segment);
+        return tuple(C\lastx($segments), Str\join($prefix, '/'));
+    }
+
+    public function getResourceUri(
+        string $resource,
+        dict<string, string> $parameters = dict[],
+    ): string {
+        $segments = Str\split($resource, '.');
+        $parts = vec[];
+        $seen = keyset[];
+        $leaf = C\count($segments) - 1;
+        foreach ($segments as $index => $segment) {
+            self::validateInferredSegment($segment);
+            $parts[] = $segment;
+            if ($index === $leaf) break;
+
+            invariant(
+                C\contains_key($parameters, $segment),
+                'Missing singleton parent parameter for %s',
+                $segment,
+            );
+            $parameter = $this->getResourceWildcard($segment, $parameters);
+            invariant(
+                !C\contains($seen, $parameter),
+                'Duplicate singleton parent parameter %s',
+                $parameter,
+            );
+            $seen[] = $parameter;
+            $parts[] = '{'.$parameter.'}';
+        }
+        return Str\join($parts, '/');
+    }
+
+    private static function validateInferredSegment(string $segment): void {
+        invariant(
+            $segment !== '' &&
+                $segment !== '.' &&
+                $segment !== '..' &&
+                !Regex\matches($segment, re'/[\x00-\x20\x7f{}?#]/'),
+            'Invalid singleton resource segment %s',
+            $segment,
+        );
     }
 
     private static function basePath(string $name, string $path): string {

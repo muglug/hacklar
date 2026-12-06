@@ -216,6 +216,120 @@ async function singleton_resource_routes(): Awaitable<void> {
     }
 }
 
+async function inferred_singleton_routes(): Awaitable<void> {
+    $app = Application::configure()->withRouting(($router, $_services) ==> {
+        $router->group('/v3/{tenant}', 'v3.', vec[], $group ==> {
+            $render = async (Request $request) ==> {
+                $route = $request->route() as nonnull;
+                return Response::json(dict[
+                    'tenant' => $route->originalParameter('tenant'),
+                    'account' => $route->originalParameter('account'),
+                    'team' => $route->originalParameter('team_id'),
+                    'photo' => $route->originalParameter('photo'),
+                    'name' => $route->getName(),
+                ]);
+            };
+            $routes = $group->apiSingleton(
+                'media/accounts.team-members.photo',
+                null,
+                shape('show' => $render, 'update' => $render),
+                shape(
+                    'parameters' => dict[
+                        'accounts' => 'account',
+                        'team-members' => 'team-id',
+                        'photo' => 'unused',
+                    ],
+                ),
+            );
+            $path =
+                '/v3/{tenant}/media/accounts/{account}/team-members/{team_id}/photo';
+            $name = 'v3.accounts.team-members.photo';
+            invariant(
+                Vec\map($routes, $route ==> $route->uri()) ===
+                    vec[$path, $path] &&
+                    Vec\map($routes, $route ==> $route->getName()) ===
+                        vec[$name.'.show', $name.'.update'] &&
+                    $group->url(
+                        $name.'.show',
+                        dict[
+                            'tenant' => 'red',
+                            'account' => 'north 1',
+                            'team_id' => 'blue',
+                        ],
+                    ) ===
+                        '/v3/red/media/accounts/north%201/team-members/blue/photo',
+                'Inferred URIs separate the prefix and retain only parent placeholders',
+            );
+        });
+        $root = $router->singleton(
+            'profile',
+            null,
+            shape('show' => resource_route_action('profile inferred')),
+            shape('only' => vec['show']),
+        );
+        invariant(
+            $root[0]->uri() === '/profile' &&
+                $root[0]->getName() === 'profile.show',
+            'A standalone inferred singleton uses its name as the URI',
+        );
+        $before = C\count($router->getRoutes());
+        foreach (
+            vec[
+                tuple(
+                    'accounts.photo',
+                    dict[],
+                    'Missing singleton parent parameter for accounts',
+                ),
+                tuple(
+                    'accounts.teams.photo',
+                    dict['accounts' => 'same-id', 'teams' => 'same_id'],
+                    'Duplicate singleton parent parameter same_id',
+                ),
+                tuple(
+                    'media//photo',
+                    dict[],
+                    'Invalid singleton resource segment ',
+                ),
+            ] as list($name, $parameters, $message)
+        ) {
+            try {
+                $router->singleton(
+                    $name,
+                    null,
+                    shape('show' => resource_route_action('invalid')),
+                    shape('only' => vec['show'], 'parameters' => $parameters),
+                );
+                invariant_violation(
+                    'Invalid singleton URI inference must fail',
+                );
+            } catch (\HH\InvariantException $error) {
+                invariant(
+                    $error->getMessage() === $message &&
+                        C\count($router->getRoutes()) === $before,
+                    'Invalid inferred URIs leave the route table intact',
+                );
+            }
+        }
+    })
+        ->create();
+
+    $base = '/v3/red/media/accounts/north%201/team-members/blue/photo';
+    foreach (dict['GET' => 'show', 'PATCH' => 'update'] as $verb => $suffix) {
+        $response = await $app->handle(new Request($verb, $base));
+        invariant(
+            $response->status === 200 &&
+                $response->body ===
+                    '{"tenant":"red","account":"north 1","team":"blue","photo":null,'.
+                    '"name":"v3.accounts.team-members.photo.'.
+                    $suffix.
+                    '"}',
+            'The routed action receives each decoded parent and no child identifier',
+        );
+    }
+    $child = await $app->handle(new Request('GET', $base.'/unexpected'));
+    invariant($child->status === 404, 'No child member route is inferred');
+}
+
 <<__EntryPoint>>
 async function resource_route_tests(): Awaitable<void> {
     $app = Application::configure()->withRouting(($router, $_services) ==> {
@@ -407,5 +521,6 @@ async function resource_route_tests(): Awaitable<void> {
         'Filtered resource actions and the API resource retain their dispatch behavior',
     );
     await singleton_resource_routes();
+    await inferred_singleton_routes();
     echo "Typed resource and singleton routes passed\n";
 }

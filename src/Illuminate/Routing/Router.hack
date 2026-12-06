@@ -126,7 +126,7 @@ final class Router {
 
     public function singleton(
         string $name,
-        string $path,
+        ?string $path,
         ResourceActions $actions,
         ResourceOptions $options = shape(),
     ): vec<Route> {
@@ -140,7 +140,7 @@ final class Router {
 
     public function apiSingleton(
         string $name,
-        string $path,
+        ?string $path,
         ResourceActions $actions,
         ResourceOptions $options = shape(),
     ): vec<Route> {

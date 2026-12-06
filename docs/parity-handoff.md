@@ -72,6 +72,7 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `singleton()` and `apiSingleton()` register typed named routes immediately. They apply action filters, support optional creation and deletion, and use explicit paths that can include a parent parameter without an identifier for the singleton itself.
 - Typed container callbacks observe freshly built services through `resolving()` and `afterResolving()`. Global callbacks run before the matching type callbacks in each phase. Singleton instances enter the cache before callbacks run. Failed deferred provider registration also restores the callback registries.
 - `beforeResolving()` observes exact service keys, including cached lookups. Global callbacks run before exact-key callbacks. A needed deferred provider activates first, and before callbacks may install a binding before the container selects the instance or factory.
+- A null singleton route path infers the URI from slash-separated prefixes and dotted resource names. Inferred parent placeholders use explicit parameter mappings. Slash prefixes affect the path, and the dotted resource name supplies the route name.
 
 All seven CI jobs passed on `b833c6f` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
 
@@ -81,7 +82,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 159 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 270 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **10,238 unresolved structural findings**. This includes the inherited PHP collection surface of `SortedMiddleware` and typed signatures for provider registration, singleton routing and container callbacks. The auditor does not yet compare enum members such as `WorkerStopReason`.
+- `laravel-parity-baseline.json` records **10,241 unresolved structural findings**. This includes the inherited PHP collection surface of `SortedMiddleware` and typed signatures for provider registration, singleton routing and container callbacks. The auditor does not yet compare enum members such as `WorkerStopReason`.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -103,7 +104,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 1. Implement custom model events and dispatcher integration, observer discovery, declarative local scope discovery, global scope discovery and extensions, remaining casts and accessors, and bulk timestamp behavior. Extend eager loading to polymorphic relations. Port exact one-of-many constraints, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and response collection helpers. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration, blocking duration acquisition and remaining trait APIs. Session construction, handlers, cookies, serialization selection and `save(response)` still differ.
-3. Extend HTTP kernel termination middleware and console discovery and command events. Port provider discovery, the deferred provider manifest, route-file discovery, the remaining container API, nested resource URI inference and deferred resource registration, validation and FormRequest, and guard and provider contracts.
+3. Extend HTTP kernel termination middleware and console discovery and command events. Port provider discovery, the deferred provider manifest, route-file discovery, the remaining container API, collection resource URI inference and deferred resource registration, validation and FormRequest, and guard and provider contracts.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
 5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.
 
