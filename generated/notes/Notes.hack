@@ -3,7 +3,7 @@ namespace App\Models;
 
 use namespace Lara;
 
-<<__ConsistentConstruct>>
+<<__ConsistentConstruct, \Hakana\Immutable>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert, NotesUpdate> {
   public function __construct(
@@ -21,13 +21,29 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     return NotesFields::valueOf($key);
   }
 
-  public function getCasts(): dict<string, Lara\NamedColumn> {
+  public function getCasts(): dict<string, string> {
     return dict[
-      'id' => NotesFields::id,
-      'body' => NotesFields::body,
-      'subject_type' => NotesFields::subject_type,
-      'subject_id' => NotesFields::subject_id,
+      'id' => 'int',
+      'body' => 'string',
+      'subject_type' => 'string',
+      'subject_id' => 'int',
     ];
+  }
+
+  protected function castAttribute(string $key, mixed $value): mixed {
+    if ($value is null) return null;
+    switch ($key) {
+      case 'id':
+        return NotesFields::id->read(dict['id' => $value]);
+      case 'body':
+        return NotesFields::body->read(dict['body' => $value]);
+      case 'subject_type':
+        return NotesFields::subject_type->read(dict['subject_type' => $value]);
+      case 'subject_id':
+        return NotesFields::subject_id->read(dict['subject_id' => $value]);
+      default:
+        return $value;
+    }
   }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
@@ -94,7 +110,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
   }
 
   protected async function performUpdate(): Awaitable<void> {
-    $dirty = $this->getDirty();
+    $dirty = $this->getDirtyForUpdate();
     $sql = Lara\Sql::raw('UPDATE ')->then(Lara\Sql::identifier('notes'))
       ->then(Lara\Sql::raw(' SET '))
       ->then(Lara\Writes::assignments($dirty))

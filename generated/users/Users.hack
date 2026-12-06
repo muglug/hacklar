@@ -3,7 +3,7 @@ namespace App\Models;
 
 use namespace Lara;
 
-<<__ConsistentConstruct>>
+<<__ConsistentConstruct, \Hakana\Immutable>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert, UsersUpdate> {
   public function __construct(
@@ -21,14 +21,32 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     return UsersFields::valueOf($key);
   }
 
-  public function getCasts(): dict<string, Lara\NamedColumn> {
+  public function getCasts(): dict<string, string> {
     return dict[
-      'id' => UsersFields::id,
-      'name' => UsersFields::name,
-      'email' => UsersFields::email,
-      'bio' => UsersFields::bio,
-      'score' => UsersFields::score,
+      'id' => 'int',
+      'name' => 'string',
+      'email' => 'string',
+      'bio' => 'string',
+      'score' => 'int',
     ];
+  }
+
+  protected function castAttribute(string $key, mixed $value): mixed {
+    if ($value is null) return null;
+    switch ($key) {
+      case 'id':
+        return UsersFields::id->read(dict['id' => $value]);
+      case 'name':
+        return UsersFields::name->read(dict['name' => $value]);
+      case 'email':
+        return UsersFields::email->read(dict['email' => $value]);
+      case 'bio':
+        return UsersFields::bio->read(dict['bio' => $value]);
+      case 'score':
+        return UsersFields::score->read(dict['score' => $value]);
+      default:
+        return $value;
+    }
   }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
@@ -97,7 +115,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
   }
 
   protected async function performUpdate(): Awaitable<void> {
-    $dirty = $this->getDirty();
+    $dirty = $this->getDirtyForUpdate();
     $sql = Lara\Sql::raw('UPDATE ')->then(Lara\Sql::identifier('users'))
       ->then(Lara\Sql::raw(' SET '))
       ->then(Lara\Writes::assignments($dirty))

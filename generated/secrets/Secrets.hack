@@ -3,7 +3,7 @@ namespace App\Models;
 
 use namespace Lara;
 
-<<__ConsistentConstruct>>
+<<__ConsistentConstruct, \Hakana\Immutable>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, SecretsInsert, SecretsUpdate> {
   public function __construct(
@@ -21,13 +21,29 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     return SecretsFields::valueOf($key);
   }
 
-  public function getCasts(): dict<string, Lara\NamedColumn> {
+  public function getCasts(): dict<string, string> {
     return dict[
-      'secret_key' => SecretsFields::secret_key,
-      'contents' => SecretsFields::contents,
-      'labels' => SecretsFields::labels,
-      'metadata' => SecretsFields::metadata,
+      'secret_key' => 'string',
+      'contents' => 'encrypted',
+      'labels' => 'encrypted:array',
+      'metadata' => 'encrypted:object',
     ];
+  }
+
+  protected function castAttribute(string $key, mixed $value): mixed {
+    if ($value is null) return null;
+    switch ($key) {
+      case 'secret_key':
+        return SecretsFields::secret_key->read(dict['secret_key' => $value]);
+      case 'contents':
+        return SecretsFields::contents->read(dict['contents' => $value]);
+      case 'labels':
+        return SecretsFields::labels->read(dict['labels' => $value]);
+      case 'metadata':
+        return SecretsFields::metadata->read(dict['metadata' => $value]);
+      default:
+        return $value;
+    }
   }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
@@ -99,7 +115,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
   }
 
   protected async function performUpdate(): Awaitable<void> {
-    $dirty = $this->getDirty();
+    $dirty = $this->getDirtyForUpdate();
     $sql = Lara\Sql::raw('UPDATE ')->then(Lara\Sql::identifier('secrets'))
       ->then(Lara\Sql::raw(' SET '))
       ->then(Lara\Writes::assignments($dirty))

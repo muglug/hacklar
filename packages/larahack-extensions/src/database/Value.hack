@@ -1,6 +1,6 @@
 namespace Lara;
 abstract final class Value {
-  public static function scalar(mixed $v): \Lara\Scalar {
+  public static function scalar(mixed $v)[]: \Lara\Scalar {
     if ($v is null || $v is arraykey || $v is float) return $v;
     throw new \InvalidArgumentException('Expected a scalar field');
   }

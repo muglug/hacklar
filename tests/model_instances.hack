@@ -7,6 +7,7 @@ use namespace Lara;
 final class ObservedUser extends Models\Users {
   public vec<string> $events = vec[];
   public ?string $veto = null;
+  public bool $restoreNameOnUpdate = false;
 
   <<__Override>>
   protected async function fireModelEvent(
@@ -14,8 +15,37 @@ final class ObservedUser extends Models\Users {
     bool $halt = true,
   ): Awaitable<bool> {
     $this->events[] = $event;
+    if ($event === 'updating' && $this->restoreNameOnUpdate)
+      $this->setAttribute(
+        #name,
+        ($this->getRawOriginal()['name'] ?? null) as string,
+      );
     return !$halt || $this->veto !== $event;
   }
+}
+
+<<\Hakana\Immutable>>
+final class SnapshotUser extends Models\Users {
+  public string $note = 'original';
+  public vec<string> $tags = vec['original'];
+}
+
+function edit_model_clone(SnapshotUser $model): SnapshotUser {
+  $draft = clone $model;
+  $draft->note = 'draft';
+  $draft->tags[] = 'draft';
+  $draft->exists = false;
+  return $draft;
+}
+
+function inspect_model_state(
+  readonly Models\Users $model,
+)[]: dict<string, Lara\Scalar> {
+  return $model->getRawOriginal();
+}
+
+function discard_model_edits(Models\Users $model)[write_props]: void {
+  $model->discardChanges();
 }
 
 <<__EntryPoint>>
@@ -46,25 +76,49 @@ async function model_instance_tests(): Awaitable<void> {
     ));
     invariant(
       $post->getAttribute(#title) === 'Typed post' &&
-        $note->getAttribute(#body) === 'Typed note',
+        $note->getAttribute(#body) === 'Typed note' &&
+        ($post->getCasts()['rating'] ?? '') === 'float',
       'Generated instance factories work across model schemas',
     );
+    $post->setAttribute(#rating, 0.1);
+    await $post->save();
+    $post->setAttribute(#rating, 0.1 + 1.0e-16);
+    invariant(
+      $post->isClean('rating'),
+      'Float casts use PHP epsilon comparison',
+    );
+    $post->setAttribute(#rating, 0.2);
+    invariant($post->isDirty('rating'), 'Larger float changes remain dirty');
     $user = new ObservedUser($db, shape(
       'id' => 1,
       'name' => 'Original',
       'email' => 'model@example.test',
     ));
+    $alias = $user;
+    $beforeInsert = clone $user;
+    $snapshotUser = new SnapshotUser($db);
+    $draftUser = edit_model_clone($snapshotUser);
+    invariant(
+      $snapshotUser->note === 'original' &&
+        $snapshotUser->tags === vec['original'] &&
+        $draftUser->note === 'draft' &&
+        $draftUser->tags === vec['original', 'draft'],
+      'Immutable model properties and value arrays can be edited on a clone',
+    );
     $existed = $user->exists;
     $connection = $user->getConnection();
     invariant(
       !$existed &&
         $connection->dialect() === $db->dialect() &&
-        $user->isDirty() &&
+        $user->isDirty(vec[]) &&
         $user->getAttribute(#name) === 'Original',
       'New models hold typed attributes before persistence',
     );
     invariant(
       await $user->save() &&
+        \spl_object_hash($alias) === \spl_object_hash($user) &&
+        $alias->exists &&
+        !$beforeInsert->exists &&
         $user->exists &&
         $user->wasRecentlyCreated &&
         $user->isClean(vec['name', 'email']) &&
@@ -74,9 +128,24 @@ async function model_instance_tests(): Awaitable<void> {
       'Instance save inserts, hydrates defaults and runs the creation lifecycle',
     );
     $user->events = vec[];
-    $user->setAttribute(#name, 'Changed')->setAttribute(#bio, null);
+    $beforeUpdate = clone $user;
+    $draft = clone $user;
+    $draft->setAttribute(#name, 'Changed');
     invariant(
-      $user->isDirty(vec['name']) &&
+      $alias->getAttribute(#name) === 'Original' &&
+        $beforeUpdate->getAttribute(#name) === 'Original' &&
+        $draft->getAttribute(#name) === 'Changed',
+      'Editing a draft leaves the authoritative model and snapshots unchanged',
+    );
+    $filled = $user->fill(shape(
+      'name' => $draft->getAttribute(#name),
+      'bio' => null,
+    ));
+    invariant(
+      \spl_object_hash($filled) === \spl_object_hash($user) &&
+        $alias->getAttribute(#name) === 'Changed' &&
+        $user->isDirty(vec['name']) &&
+        $user->isDirty('email', 'name') &&
         !$user->isDirty(vec['bio', 'score']) &&
         $user->getDirty() === dict['name' => 'Changed'],
       'Typed setters track changed values and ignore equivalent values',
@@ -86,12 +155,25 @@ async function model_instance_tests(): Awaitable<void> {
     );
     invariant(
       await $user->save() &&
+        $alias->getAttribute(#name) === 'Changed' &&
+        $alias->getChanges() === dict['name' => 'Changed'] &&
+        $beforeUpdate->getAttribute(#name) === 'Original' &&
+        $beforeUpdate->getChanges() === dict[] &&
         $user->isClean() &&
         $user->wasChanged(vec['name']) &&
         !$user->wasChanged(vec['score']) &&
         $user->getChanges() === dict['name' => 'Changed'] &&
+        $user->getPrevious() === dict['name' => 'Original'] &&
+        $user->wasChanged(vec[]) &&
         $user->events === vec['saving', 'updating', 'updated', 'saved'],
       'Saving writes dirty fields and records the last update',
+    );
+    $snapshot = inspect_model_state(readonly $user);
+    $snapshot['name'] = 'Copy only';
+    invariant(
+      $snapshot['name'] === 'Copy only' &&
+        ($user->getRawOriginal()['name'] ?? null) === 'Changed',
+      'Readonly inspection returns a value snapshot without exposing model mutation',
     );
     $loaded = (await Models\Users::find($db, 1)) as nonnull;
     invariant(
@@ -104,7 +186,8 @@ async function model_instance_tests(): Awaitable<void> {
     $user->setAttribute(#name, 'Unsaved');
     $fresh = (await $user->fresh()) as nonnull;
     invariant(
-      $fresh->getAttribute(#name) === 'Changed' &&
+      \spl_object_hash($fresh) !== \spl_object_hash($user) &&
+        $fresh->getAttribute(#name) === 'Changed' &&
         $user->getAttribute(#name) === 'Unsaved' &&
         $user->isDirty(),
       'fresh returns another model without changing the current instance',
@@ -112,6 +195,8 @@ async function model_instance_tests(): Awaitable<void> {
     $refreshed = await $user->refresh();
     invariant(
       $refreshed->getAttribute(#name) === 'Changed' &&
+        \spl_object_hash($refreshed) === \spl_object_hash($user) &&
+        $alias->getAttribute(#name) === 'Changed' &&
         $user->getAttribute(#score) === 17 &&
         $user->isClean(),
       'refresh replaces current attributes and synchronizes the original values',
@@ -121,9 +206,21 @@ async function model_instance_tests(): Awaitable<void> {
       await $user->save() && $user->events === vec['saving', 'saved'],
       'A clean save skips updating and updated events',
     );
+    $user->events = vec[];
+    $user->restoreNameOnUpdate = true;
+    $user->setAttribute(#name, 'Restored by the updating hook');
+    invariant(
+      await $user->save() &&
+        $user->isClean() &&
+        $user->getAttribute(#name) === 'Changed' &&
+        $user->events === vec['saving', 'updating', 'saved'],
+      'An updating hook that restores original values skips the empty SQL update',
+    );
+    $user->restoreNameOnUpdate = false;
     invariant(
       await $user->update(shape('name' => 'Updated')) &&
-        $user->getAttribute(#name) === 'Updated',
+        $alias->getAttribute(#name) === 'Updated' &&
+        $beforeUpdate->getAttribute(#name) === 'Original',
       'Instance update fills typed attributes and saves',
     );
     $user->setAttribute(#id, 2);
@@ -147,6 +244,14 @@ async function model_instance_tests(): Awaitable<void> {
       'A veto leaves pending attributes dirty and does not write',
     );
     $user->veto = null;
+    discard_model_edits($user);
+    invariant(
+      $user->getAttribute(#name) === 'Updated' &&
+        $user->isClean() &&
+        $user->getChanges() === dict[] &&
+        $user->getPrevious() === dict[],
+      'discardChanges restores originals and clears saved change history',
+    );
     await $user->refresh();
     $other = await Models\Users::create($db, shape(
       'id' => 3,
@@ -156,6 +261,23 @@ async function model_instance_tests(): Awaitable<void> {
     invariant(
       $other->exists && $other->getAttribute(#name) === 'Factory',
       'create returns a persistent model instance',
+    );
+    $otherAlias = $other;
+    $otherSnapshot = clone $other;
+    $otherDraft = clone $other;
+    $otherDraft->setAttribute(#name, 'Saved clone');
+    invariant(
+      await $otherDraft->save() &&
+        $otherDraft->getAttribute(#name) === 'Saved clone' &&
+        $otherAlias->getAttribute(#name) === 'Factory' &&
+        $otherSnapshot->getAttribute(#name) === 'Factory',
+      'Saving a clone persists its values without replacing the original object',
+    );
+    await $other->refresh();
+    invariant(
+      $otherAlias->getAttribute(#name) === 'Saved clone' &&
+        $otherSnapshot->getAttribute(#name) === 'Factory',
+      'Refreshing the shared instance updates its aliases and preserves snapshots',
     );
     $models = await Models\Users::query($db)->orderBy(#id)->getModels();
     invariant(
@@ -181,6 +303,8 @@ async function model_instance_tests(): Awaitable<void> {
     invariant(
       $deleted === true &&
         !$user->exists &&
+        !$alias->exists &&
+        $beforeUpdate->exists &&
         $user->events === vec['deleting', 'deleted'] &&
         $missing is null,
       'Instance delete runs its lifecycle and marks the model as absent',

@@ -19,9 +19,6 @@ final class Column<T> extends \Lara\NamedColumn {
     );
     return ($this->decode)($row[$this->field]);
   }
-  public function readUntyped(\Lara\RawRow $row): mixed {
-    return $this->read($row);
-  }
   public function write(T $value): \Lara\Scalar {
     $encode = $this->encode;
     return $encode is null ? \Lara\Value::scalar($value) : $encode($value);

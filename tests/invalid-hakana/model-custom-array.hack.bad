@@ -1,0 +1,10 @@
+namespace Lara\Invalid;
+
+<<\Hakana\Immutable>>
+final class ArrayUser extends \App\Models\Users {
+  public vec<string> $tags = vec[];
+}
+
+function invalid_custom_array(ArrayUser $user): void {
+  $user->tags[] = 'Uncontrolled write';
+}

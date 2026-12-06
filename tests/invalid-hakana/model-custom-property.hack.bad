@@ -1,0 +1,10 @@
+namespace Lara\Invalid;
+
+<<\Hakana\Immutable>>
+final class CustomUser extends \App\Models\Users {
+  public string $note = '';
+}
+
+function invalid_custom_property(CustomUser $user): void {
+  $user->note = 'Uncontrolled write';
+}

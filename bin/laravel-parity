@@ -33,7 +33,7 @@ def inspect(manifest):
             failures.append(f'{entry["hack"]}: missing canonical declaration {short}')
         if entry['php'] != str(expected.with_suffix('.php')):
             failures.append(f'{name}: PHP path differs from the Hack path')
-        methods = sorted(set(re.findall(r'\bpublic\s+(?:(?:static|async)\s+)*function\s+(\w+)', source)))
+        methods = sorted(set(re.findall(r'\bpublic\s+(?:(?:static|async|readonly)\s+)*function\s+(\w+)', source)))
         report.append({
             'class': name,
             'hack': entry['hack'],

@@ -131,11 +131,23 @@ async function encrypted_models_test(): Awaitable<void> {
         $attached->getAttribute(#labels) === vec['first'],
       'Attached models decode encrypted attributes through typed getters',
     );
+    $previousKeys = \getenv('APP_PREVIOUS_KEYS');
+    \putenv('APP_PREVIOUS_KEYS=');
     $attached->setAttribute(#contents, 'instance secret');
     invariant(
       $attached->isClean(vec['contents']),
       'Equivalent encrypted plaintext does not dirty an attribute',
     );
+    \putenv(
+      'APP_PREVIOUS_KEYS='.($previousKeys is string ? $previousKeys : ''),
+    );
+    if ($previousKeys is string && $previousKeys !== '') {
+      $attached->setAttribute(#contents, 'instance secret');
+      invariant(
+        $attached->isDirty('contents'),
+        'Previous encryption keys make newly encoded values dirty for rotation',
+      );
+    }
     $attached->setAttribute(#contents, 'changed secret')
       ->setAttribute(#labels, vec['second']);
     invariant(

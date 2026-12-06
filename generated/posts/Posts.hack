@@ -3,7 +3,7 @@ namespace App\Models;
 
 use namespace Lara;
 
-<<__ConsistentConstruct>>
+<<__ConsistentConstruct, \Hakana\Immutable>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert, PostsUpdate> {
   public function __construct(
@@ -21,14 +21,32 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     return PostsFields::valueOf($key);
   }
 
-  public function getCasts(): dict<string, Lara\NamedColumn> {
+  public function getCasts(): dict<string, string> {
     return dict[
-      'id' => PostsFields::id,
-      'user_id' => PostsFields::user_id,
-      'title' => PostsFields::title,
-      'rating' => PostsFields::rating,
-      'metadata' => PostsFields::metadata,
+      'id' => 'int',
+      'user_id' => 'int',
+      'title' => 'string',
+      'rating' => 'float',
+      'metadata' => 'string',
     ];
+  }
+
+  protected function castAttribute(string $key, mixed $value): mixed {
+    if ($value is null) return null;
+    switch ($key) {
+      case 'id':
+        return PostsFields::id->read(dict['id' => $value]);
+      case 'user_id':
+        return PostsFields::user_id->read(dict['user_id' => $value]);
+      case 'title':
+        return PostsFields::title->read(dict['title' => $value]);
+      case 'rating':
+        return PostsFields::rating->read(dict['rating' => $value]);
+      case 'metadata':
+        return PostsFields::metadata->read(dict['metadata' => $value]);
+      default:
+        return $value;
+    }
   }
 
   /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */
@@ -95,7 +113,7 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
   }
 
   protected async function performUpdate(): Awaitable<void> {
-    $dirty = $this->getDirty();
+    $dirty = $this->getDirtyForUpdate();
     $sql = Lara\Sql::raw('UPDATE ')->then(Lara\Sql::identifier('posts'))
       ->then(Lara\Sql::raw(' SET '))
       ->then(Lara\Writes::assignments($dirty))

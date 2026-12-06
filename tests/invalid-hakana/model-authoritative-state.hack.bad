@@ -1,0 +1,3 @@
+function invalid_authoritative_state(\App\Models\Users $user): void {
+  $user->exists = false;
+}

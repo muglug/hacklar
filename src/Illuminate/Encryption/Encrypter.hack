@@ -46,6 +46,10 @@ final class Encrypter {
         : 32;
   }
 
+  public function getPreviousKeys(): vec<string> {
+    return Vec\slice($this->keys, 1);
+  }
+
   public static function generate(\Lara\Cipher $cipher): string {
     return
       'base64:'.\base64_encode(SecureRandom\string(self::keySize($cipher)));

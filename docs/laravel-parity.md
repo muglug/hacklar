@@ -2,7 +2,7 @@
 
 The PHP framework is the behavioral and naming reference. The approved material differences are SQL drivers (native async MySQL, PDO SQLite, no PostgreSQL), XHP views, and typed getters and setters in place of PHP Eloquent's dynamic property access, retaining instance persistence. Components without an upstream counterpart belong in `packages/larahack-extensions`.
 
-The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 73 current declarations with their PHP source paths and inventories their upstream methods. `bin/laravel-parity --check` verifies those paths and declarations. `--report` includes exact upstream links, public method names requiring review, and imports from the extension package. Its method comparison uses direct PHP declarations, so inherited, trait and forwarded methods require manual review.
+The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 74 current declarations with their PHP source paths and inventories their upstream methods. `bin/laravel-parity --check` verifies those paths and declarations. `--report` includes exact upstream links, public method names requiring review, and imports from the extension package. Its method comparison uses direct PHP declarations, so inherited, trait and forwarded methods require manual review.
 
 ## Changes implemented
 
@@ -20,6 +20,20 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 - Generated writable models hold private attributes and their connection, with typed getters/setters, instance persistence, dirty tracking, lifecycle stages, primary-key changes, encrypted values and primary-backed refresh. `find` and `create` return model instances. The legacy transactional record service lives in the extension package.
 - Missing queued models fail by default. Rate limit windows begin at the first hit. Single-server schedule claims require opt-in.
 
+## Model attributes and Hack capabilities
+
+Generated models retain Laravel's `getAttribute`/`setAttribute` names, using typed column labels in place of dynamic PHP property access. `fill`, `update`, `save`, `refresh`, and `delete` mutate the same model, so existing references see attribute and lifecycle changes. `save` and `update` retain their boolean results. `fresh` returns a separate model. No per-field getter/setter methods are generated.
+
+Attribute state now lives at the matching `Concerns/HasAttributes` source path. `getCasts` reports PHP-style cast names. Dirty tracking includes previous values, discarding changes, string/list/variadic filters, empty-filter semantics, float epsilon comparison, and encrypted-key rotation behavior. An updating hook that restores all original values avoids an empty SQL update.
+
+The base model, `HasAttributes` trait, and generated model declarations use `<<Hakana\Immutable>>`. Only explicit framework mutation sites suppress `ImmutablePropertyWrite`; there is no class-wide or project-wide exemption. Application writes to model-owned properties through borrowed references are rejected by Hakana. Fresh objects and explicit clones can be edited. Typed attribute dictionaries remain private and are copied by value when cloning. Apply a draft through the authoritative model's `fill`/`update` API to preserve aliases; saving a clone alone updates that clone and the database. This is controlled mutation rather than absolute immutability, and does not supply a database identity map or concurrency control. The attribute is a Hakana check, not an HHVM runtime restriction. Custom properties need the annotation on their declaring class; nested mutable object references are not frozen.
+
+`getRawOriginal`, `getChanges` and `getPrevious` accept readonly receivers and use `[]` contexts. They return copies of scalar dictionaries, so callers can inspect them from pure code without obtaining mutable model references. `setRawAttributes` and `discardChanges` require `[write_props]`. These annotations apply to specific contracts; full accessors keep the capabilities needed for custom casts, configuration, caching and eventual lazy relationships. Readonly references do not freeze other references to the same object or intercept property writes. Context constants/dependent callback contexts can describe future effect-aware casts; the current cast pipeline retains its actual capabilities.
+
+The native checker verifies readonly and capability failures and trait-private visibility. The pinned Hakana checker does not diagnose those cases, so their negative fixtures live in `tests/invalid-hh`; shared API type fixtures continue to run in both checkers. Hakana-specific immutability failures live in `tests/invalid-hakana`, since native Hack treats that attribute as opaque.
+
+References: [Laravel accessors and mutators](https://laravel.com/php/docs/13.x/eloquent-mutators), [Hack readonly syntax](https://docs.hhvm.com/hack/readonly/syntax/), [Hack capabilities](https://docs.hhvm.com/hack/contexts-and-capabilities/available-contexts-and-capabilities/).
+
 ## Remaining parity work
 
 This is an initial migration, not a completed PHP-compatible framework.
@@ -35,6 +49,6 @@ This is an initial migration, not a completed PHP-compatible framework.
 
 ## Verification
 
-All seven [CI jobs for `99f2789`](https://github.com/muglug/larahack/actions/runs/47674519010) passed: HHVM SQLite/CLI, MySQL, HTTP, Redis, native Hack types, Hakana, and WebSocket gateways. These include attached model persistence, encrypted attributes, lifecycle ordering, partial writes, original-key updates and primary reads with a lagging replica.
+CI runs seven jobs: HHVM SQLite/CLI, MySQL, HTTP, Redis, native Hack types, Hakana, and WebSocket gateways. Model regressions cover shared object identity, clone isolation, typed attributes, persistence, encrypted attributes, lifecycle ordering, partial writes, original-key updates and primary reads with a lagging replica. Runtime checks use the pinned HHVM v6 container.
 
-`make check-format check-hakana test-models` also passes locally, covering all 14 negative type fixtures, generated-file drift and 10 generator tests. The native `hh` checker and all 14 negative fixtures pass using the sibling HHVM checkout. Runtime checks use the pinned HHVM CI container because this session cannot connect to the local Lima SSH/socket endpoint. These checks cover the implemented surface and selected regressions, not complete framework parity.
+Local `make check-format check-hakana test-models` and `make check-hh` pass. The native checker verifies 13 shared and three native-specific negative fixtures; Hakana verifies the shared fixtures and four immutability fixtures. Generator checks include generated-file drift and 10 generator tests. These checks cover the implemented surface and selected regressions, not complete framework parity.

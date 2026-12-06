@@ -1,0 +1,3 @@
+function invalid_authoritative_history(\App\Models\Users $user): void {
+  $user->wasRecentlyCreated = true;
+}

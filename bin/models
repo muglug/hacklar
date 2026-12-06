@@ -125,7 +125,7 @@ def morph_relation(path, name, source_fields, config, relation):
     return kind, key, targets
 
 
-def instance_api(cls, table, fields, columns, pk, automatic, generated_key):
+def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encrypted):
     """Generate the typed implementation behind Laravel's instance model API."""
     lines = []
     def emit(*values):
@@ -136,12 +136,20 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key):
          "  }", "",
          f"  protected function column<T>(\\HH\\EnumClass\\Label<{cls}Fields, Lara\\Column<T>> $key): Lara\\Column<T> {{",
          f"    return {cls}Fields::valueOf($key);", "  }", "",
-         "  public function getCasts(): dict<string, Lara\\NamedColumn> {",
+         "  public function getCasts(): dict<string, string> {",
          "    return dict[")
     for name in columns:
-        emit(f"      '{name}' => {cls}Fields::{name},")
+        cast = {"int": "int", "float": "float", "string": "string"}.get(columns[name].lstrip("?"), "array")
+        if name in encrypted:
+            cast = "encrypted" if encrypted[name] == "string" else "encrypted:" + ("object" if encrypted[name] == "object" else "array")
+        emit(f"      '{name}' => '{cast}',")
+    emit("    ];", "  }", "", "  protected function castAttribute(string $key, mixed $value): mixed {",
+         "    if ($value is null) return null;", "    switch ($key) {")
+    for name in columns:
+        emit(f"      case '{name}': return {cls}Fields::{name}->read(dict['{name}' => $value]);")
+    emit("      default: return $value;", "    }", "  }")
     public_api = "  /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Public generated model API. */"
-    emit("    ];", "  }", "", public_api, f"  public function getTable(): string {{ return '{table}'; }}")
+    emit("", public_api, f"  public function getTable(): string {{ return '{table}'; }}")
     if len(pk) == 1:
         key = pk[0]
         emit("", public_api, f"  public function getKeyName(): string {{ return '{key}'; }}", "",
@@ -186,7 +194,7 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key):
          "    invariant(!\\HH\\Lib\\C\\is_empty($rows), 'Inserted model was not found');",
          "    $this->setRawAttributes($rows[0]);", "  }", "",
          "  protected async function performUpdate(): Awaitable<void> {",
-         "    $dirty = $this->getDirty();",
+         "    $dirty = $this->getDirtyForUpdate();",
          f"    $sql = Lara\\Sql::raw('UPDATE ')->then(Lara\\Sql::identifier('{table}'))->then(Lara\\Sql::raw(' SET '))",
          "      ->then(Lara\\Writes::assignments($dirty))->then(Lara\\Sql::raw(' WHERE '))->then($this->setKeysForSaveQuery());",
          "    await $this->connection->execute($sql);", "  }", "",
@@ -374,10 +382,10 @@ def render(path):
     emit("}")
     lines = unit(cls, "use namespace Lara;")
     if attached:
-        emit("<<__ConsistentConstruct>>",
+        emit("<<__ConsistentConstruct, \\Hakana\\Immutable>>",
              "/* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */",
              f"class {cls} extends \\Illuminate\\Database\\Eloquent\\Model<{cls}Fields, {cls}Insert, {cls}Update> {{")
-        api = instance_api(cls, table, fields, columns, pk, automatic, generated_key)
+        api = instance_api(cls, table, fields, columns, pk, automatic, generated_key, encrypted)
         for line in api:
             if any(f"keyExists($attributes, '{key}')" in line for key in skip):
                 continue
