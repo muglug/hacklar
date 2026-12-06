@@ -28,23 +28,15 @@ if not hhvm:
     raise SystemExit("Set HHVM_BIN to the HHVM executable")
 repo_flags = ["-vRepo.Authoritative=true", f"-vRepo.Path={root / 'build/hhvm.hhbc'}", f"-vServer.SourceRoot={root}"]
 
-def exercise_multipart_input():
+def exercise_local_fixture(document, make_request, check_response):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     command = [hhvm, "-m", "server", *repo_flags, "-vServer.Type=proxygen",
                "-vServer.IP=127.0.0.1", f"-vServer.Port={port}",
                "-vAdminServer.Port=0", "-vServer.ThreadCount=2",
-               "-vServer.GlobalDocument=/tests/request_multipart.hack"]
-    boundary = "larahack-multipart-input"
-    parts = []
-    for name, value in [("rows[blank]", "  "), ("rows[kept]", "typed value")]:
-        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n')
-    for name, filename in [("rows[blank]", "blank.txt"), ("rows[kept]", "kept.txt"), ("list[]", "list.txt")]:
-        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\n\r\ncontent\r\n')
-    parts.append(f"--{boundary}--\r\n")
-    request = Request(f"http://127.0.0.1:{port}/?page=2", data="".join(parts).encode(),
-                      headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+               f"-vServer.GlobalDocument=/tests/{document}.hack"]
+    request = make_request(f"http://127.0.0.1:{port}")
     with tempfile.TemporaryFile(mode="w+") as log:
         server = subprocess.Popen(command, cwd=root, stdout=log, stderr=log)
         try:
@@ -52,7 +44,7 @@ def exercise_multipart_input():
             while True:
                 try:
                     with urlopen(request, timeout=3) as response:
-                        assert json.load(response) == {"ok": True}
+                        check_response(response)
                     return
                 except URLError as error:
                     if isinstance(error, HTTPError) or server.poll() is not None or time.monotonic() >= deadline:
@@ -63,6 +55,35 @@ def exercise_multipart_input():
             server.terminate()
             server.wait(timeout=10)
 
+def exercise_multipart_input():
+    boundary = "larahack-multipart-input"
+    parts = []
+    for name, value in [("rows[blank]", "  "), ("rows[kept]", "typed value")]:
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n')
+    for name, filename in [("rows[blank]", "blank.txt"), ("rows[kept]", "kept.txt"), ("list[]", "list.txt")]:
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\n\r\ncontent\r\n')
+    parts.append(f"--{boundary}--\r\n")
+    def make_request(base):
+        return Request(base + "/?page=2", data="".join(parts).encode(),
+                       headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    def check_response(response):
+        assert json.load(response) == {"ok": True}
+    exercise_local_fixture("request_multipart", make_request, check_response)
+
+def exercise_response_trait():
+    def check_response(response):
+        assert response.status == 202 and response.read() == b"first second"
+        assert response.headers.get_all("X-Sequence") == ["direct", "two", "three"]
+        assert response.headers.get_all("X-Replaced") == ["current"]
+        assert response.headers.get_all("X-Direct-Removal") is None
+        assert response.headers.get_all("X-Typed-Removal") is None
+        secret, clear, expired = response.headers.get_all("Set-Cookie")
+        assert secret.startswith("secret=") and not secret.startswith("secret=encrypted;")
+        assert clear == "clear=visible; Path=/"
+        assert expired.startswith("expired=") and "; Path=/fixture;" in expired and "; Max-Age=0" in expired
+    exercise_local_fixture("response_trait", lambda base: Request(base + "/"), check_response)
+
+exercise_response_trait()
 exercise_multipart_input()
 
 with tempfile.TemporaryDirectory() as directory:

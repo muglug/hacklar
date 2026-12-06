@@ -2,6 +2,8 @@ namespace Illuminate\Http;
 
 use namespace HH\Lib\IO;
 final class Response {
+    use ResponseTrait;
+
     private ?(function(): Traversable<string>) $chunks = null;
     private ?IO\CloseableReadHandle $source = null;
 
@@ -66,16 +68,13 @@ final class Response {
     }
 
     public vec<string> $additionalCookies = vec[];
-    public function cookie(string $value): void {
-        if (($this->headers['Set-Cookie'] ?? null) is null)
-            $this->headers['Set-Cookie'] = $value;
-        else $this->additionalCookies[] = $value;
-    }
     public function __construct(
         public int $status,
         public string $body,
         public dict<string, string> $headers = dict[],
-    ) {}
+    ) {
+        $this->original = $body;
+    }
 
     public static function json(
         mixed $data,
@@ -83,11 +82,13 @@ final class Response {
     ): \Illuminate\Http\Response {
         $encoded = \json_encode($data);
         invariant($encoded is string, 'Cannot encode response as JSON');
-        return new \Illuminate\Http\Response(
+        $response = new \Illuminate\Http\Response(
             $status,
             $encoded,
             dict['Content-Type' => 'application/json'],
         );
+        $response->original = $data;
+        return $response;
     }
 
     public function withoutBody(): void {
@@ -98,8 +99,11 @@ final class Response {
     }
     private function sendHeaders(): void {
         \http_response_code($this->status);
-        foreach ($this->headers as $key => $value)
+        foreach ($this->headers as $key => $value) {
             \header($key.': '.$value);
+            foreach ($this->additionalHeaders[$key] ?? vec[] as $additional)
+                \header($key.': '.$additional, false);
+        }
         foreach ($this->additionalCookies as $cookie)
             \header('Set-Cookie: '.$cookie, false);
     }

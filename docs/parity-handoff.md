@@ -61,17 +61,18 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `526b556`: request content negotiation exposes typed Accept, JSON, AJAX, and PJAX methods. Explicit `prefers()` calls retain zero-quality exclusions and the first offered type for open requests.
 - `bc68f73`: each paginator exports its Laravel navigation fields with a typed item projection. JSON output uses the same metadata and projected items.
 - `cd2b979`: explicit model array export includes cached relations, respects visibility before relation key conversion, and handles cycles without new database queries.
-- Artisan and the console test helper share a typed console kernel over the existing command registry and preserve argument, output, status, and cleanup behavior.
+- `7746d2a`: Artisan and the console test helper share a typed console kernel over the existing command registry and preserve argument, output, status, and cleanup behavior.
+- The server response trait exposes typed response metadata and fluent headers, cookies, and exception handling. Repeated headers preserve the primary value and encrypted cookies keep wire order.
 
-All seven CI jobs passed through `526b556` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `cd2b979` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 157 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity.json` maps 158 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 266 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,994 unresolved structural findings**. The latest map covers the typed console kernel. The auditor does not yet compare enum members such as `WorkerStopReason`.
+- `laravel-parity-baseline.json` records **10,011 unresolved structural findings**. The latest map covers the server response trait. The auditor does not yet compare enum members such as `WorkerStopReason`.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.

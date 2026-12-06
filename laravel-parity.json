@@ -115,6 +115,10 @@
       "hack": "src/Illuminate/Http/Response.hack",
       "php": "src/Illuminate/Http/Response.php"
     },
+    "Illuminate\\Http\\ResponseTrait": {
+      "hack": "src/Illuminate/Http/ResponseTrait.hack",
+      "php": "src/Illuminate/Http/ResponseTrait.php"
+    },
     "Illuminate\\Http\\UploadedFile": {
       "hack": "src/Illuminate/Http/UploadedFile.hack",
       "php": "src/Illuminate/Http/UploadedFile.php"
