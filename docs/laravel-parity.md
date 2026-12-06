@@ -77,7 +77,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 
 Generated scalar column properties retain their SQL names and Hack types. Schemas can use typed `getAttribute` and `setAttribute` labels for encrypted attributes and columns whose names are reserved by the model. Ordinary models are mutable. `fill`, `update`, `save`, `refresh`, and `delete` retain the same instance. `fresh` loads a separate instance, and a clone starts with an independent copy of the scalar column state.
 
-`HidesAttributes` applies an instance's visible and hidden names to `attributesToArray()`. The projection reads current properties and casts only the selected attributes. Class constants supply the default names, and clones retain independent visibility state. Date normalization and serialization of loaded relations remain open.
+`HidesAttributes` applies an instance's visible and hidden names to `attributesToArray()`. The projection reads current properties and casts only the selected attributes. Class constants supply the default names, and clones retain independent visibility state. Explicit `toArray()` also includes cached relations through the same visibility policy and guards circular graphs. Date normalization remains open.
 
 Existing-model `save()` writes each schema-writable column other than primary keys, `id`, and the creation timestamp. It generates the update timestamp when enabled and reloads the saved row from the primary. Partial `update(shape(...))` applies mass assignment, persists and refreshes the accepted fields and automatic update timestamp, and leaves other in-memory edits pending. Inserts keep SQL defaults for omitted fields.
 

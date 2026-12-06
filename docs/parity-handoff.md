@@ -59,9 +59,10 @@ Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, X
 - `a79d6cd`: offset and cursor paginator defaults come from the current async request. `withQueryString()` keeps filters and excludes the paginator's own position key.
 - `63f900a`: the HTTP kernel emits typed response and termination events. Application termination uses an ordered snapshot of its async callbacks after request-owned deferred work.
 - `526b556`: request content negotiation exposes typed Accept, JSON, AJAX, and PJAX methods. Explicit `prefers()` calls retain zero-quality exclusions and the first offered type for open requests.
-- Each paginator exports its Laravel navigation fields with a typed item projection. JSON output uses the same metadata and projected items.
+- `bc68f73`: each paginator exports its Laravel navigation fields with a typed item projection. JSON output uses the same metadata and projected items.
+- Explicit model array export includes cached relations, respects visibility before relation key conversion, and handles cycles without new database queries.
 
-All seven CI jobs passed through `63f900a` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
+All seven CI jobs passed through `526b556` with Hakana analysis paused. Check the latest commit’s Actions run when resuming.
 
 ## Source audit
 
@@ -69,7 +70,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 155 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 264 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **9,947 unresolved structural findings**. Paginator export uses explicit typed projection parameters. The auditor does not yet compare enum members such as `WorkerStopReason`.
+- `laravel-parity-baseline.json` records **9,944 unresolved structural findings**. Model array exports resolve three missing methods. The auditor does not yet compare enum members such as `WorkerStopReason`.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
@@ -102,7 +103,7 @@ make check-format test-models
 make check-hh HH_BIN=../hhvm/hphp/hack/src/target/release/hh
 ```
 
-`test-models` includes 15 generator tests and 14 audit regression tests. Native Hack runs 21 shared plus three native-only negative fixtures. Hakana analysis and its negative fixtures are paused because the pinned analyzer overflows its stack on a recursive case type. Run `make check-hakana HAKANA_ANALYSIS=1` with a fixed binary, then restore the default and update the checker revision pinned in `.github/workflows/verify.yml`.
+`test-models` includes 16 generator tests and 14 audit regression tests. Native Hack runs 21 shared plus three native-only negative fixtures. Hakana analysis and its negative fixtures are paused because the pinned analyzer overflows its stack on a recursive case type. Run `make check-hakana HAKANA_ANALYSIS=1` with a fixed binary, then restore the default and update the checker revision pinned in `.github/workflows/verify.yml`.
 
 HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven jobs: SQLite/CLI, MySQL, HTTP, Redis, native Hack, Hakana and WebSocket gateways. The local Lima runtime is described in sibling `../hhvm`; its launcher is `/Users/matthewbrown/.local/share/hhvm-arm-bench/lima/bin/limactl`, VM `hhvm-arm-bench`. The VM is reachable in the desktop session. Its cached HHVM image has a different revision, so use Actions for pinned runtime validation.
 

@@ -1,9 +1,11 @@
 namespace Illuminate\Database\Eloquent;
 
-use namespace HH\Lib\{C, Str, Vec};
+use namespace HH\Lib\{C, Dict, Regex, Str, Vec};
+use type Illuminate\Contracts\Support\Arrayable;
 
 <<__ConsistentConstruct>>
-abstract class Model<TFields, TInsert, TUpdate, TModel> {
+abstract class Model<TFields, TInsert, TUpdate, TModel>
+    implements Arrayable<string, mixed> {
     use \Illuminate\Database\Eloquent\Concerns\GuardsAttributes;
     use \Illuminate\Database\Eloquent\Concerns\HasAttributes<TFields>;
     use \Illuminate\Database\Eloquent\Concerns\HasEvents<TModel>;
@@ -157,6 +159,79 @@ abstract class Model<TFields, TInsert, TUpdate, TModel> {
 
     public function getConnection(): \Lara\Executor {
         return $this->connection;
+    }
+
+    public function toArray(): dict<string, mixed> {
+        return $this->arrayWithAncestors(keyset[]);
+    }
+
+    public function relationsToArray(): dict<string, mixed> {
+        return $this->relationsWithAncestors(
+            keyset[\spl_object_hash($this) as string],
+        );
+    }
+
+    protected function getArrayableRelations(): dict<string, mixed> {
+        return $this->getArrayableItems($this->getRelations());
+    }
+
+    private function arrayWithAncestors(
+        keyset<string> $ancestors,
+    ): dict<string, mixed> {
+        $attributes = $this->attributesToArray();
+        $identity = \spl_object_hash($this) as string;
+        if (C\contains($ancestors, $identity)) return $attributes;
+
+        $ancestors[] = $identity;
+        return
+            Dict\merge($attributes, $this->relationsWithAncestors($ancestors));
+    }
+
+    private function relationsWithAncestors(
+        keyset<string> $ancestors,
+    ): dict<string, mixed> {
+        $relations = dict[];
+        foreach ($this->getArrayableRelations() as $name => $value) {
+            $key = static::$snakeAttributes
+                ? self::snakeRelationName($name)
+                : $name;
+            if ($value is null) {
+                $relations[$key] = null;
+                continue;
+            }
+            $array = $value is vec<_>
+                ? self::arrayableRelationItems($value, $ancestors)
+                : self::arrayableRelation($value, $ancestors);
+            if ($array is nonnull) $relations[$key] = $array;
+        }
+        return $relations;
+    }
+
+    private static function arrayableRelationItems(
+        vec<mixed> $values,
+        keyset<string> $ancestors,
+    ): ?vec<?dict<arraykey, mixed>> {
+        $items = vec[];
+        foreach ($values as $value) {
+            $array = self::arrayableRelation($value, $ancestors);
+            if ($value is nonnull && $array is null) return null;
+            $items[] = $array;
+        }
+        return $items;
+    }
+
+    private static function arrayableRelation(
+        mixed $value,
+        keyset<string> $ancestors,
+    ): ?dict<arraykey, mixed> {
+        if ($value is Model<_, _, _, _>)
+            return $value->arrayWithAncestors($ancestors);
+        return $value is Arrayable<_, _> ? $value->toArray() : null;
+    }
+
+    private static function snakeRelationName(string $name): string {
+        $words = Regex\replace(\ucwords($name) as string, re'/\s+/u', '');
+        return Str\lowercase(Regex\replace($words, re'/(.)(?=[A-Z])/u', '$1_'));
     }
 
     public async function newFromBuilder(

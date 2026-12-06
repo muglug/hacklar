@@ -147,6 +147,7 @@ async function model_relationship_tests(): Awaitable<void> {
         );
         await builder_relationship_loads($db);
         await nested_builder_relationship_loads($db);
+        model_relation_array_cycles($db);
         echo "model relationships ok\n";
     } finally {
         await $db->close();
@@ -286,6 +287,20 @@ async function nested_builder_relationship_loads(
         'Nested paths batch shared prefixes and retain the same related objects',
     );
 
+    $nested = $users[0]->toArray();
+    $nestedPosts = $nested['posts'] as vec<_>;
+    $nestedAuthors = Vec\map(
+        $nestedPosts,
+        $post ==> ($post as dict<_, _>)['author'] as dict<_, _>,
+    );
+    invariant(
+        $db->queries === 5 &&
+            $nestedAuthors[0] === $nestedAuthors[1] &&
+            ($nestedAuthors[0]['top_post'] as dict<_, _>)['id'] === 3 &&
+            $users[1]->relationsToArray() === dict['posts' => vec[]],
+        'The loaded graph serializes shared nested instances and empty relations without queries',
+    );
+
     $removed = await (clone $query)->without($posts)->get();
     invariant(
         $db->queries === 6 && !$removed[0]->relationLoaded($posts),
@@ -312,5 +327,72 @@ async function nested_builder_relationship_loads(
             $orphan->relationLoaded($author) &&
             $orphan->getRelation($author) is null,
         'A null nested parent is cached and skips its child query',
+    );
+}
+
+function model_relation_array_cycles(Lara\Executor $connection): void {
+    $db = new EagerQueryCounter($connection);
+    $owner = new Models\Users($db, shape(
+        'id' => 40,
+        'name' => 'Owner',
+        'email' => 'owner@example.test',
+        'bio' => null,
+    ));
+    $post = new Models\Posts($db, shape(
+        'id' => 41,
+        'user_id' => 40,
+        'title' => 'Circular',
+        'rating' => 1.5,
+    ));
+    $owner->setVisible(vec['id', 'name', 'bio', 'posts', 'topPost']);
+    $owner->setRelation(Models\UsersRelations::posts, vec[$post]);
+    $owner->setRelation(Models\UsersRelations::topPost, $post);
+    $post->setRelation(Models\PostsRelations::author, $owner);
+    $post->setHidden(vec['user_id']);
+
+    $attributes = dict['id' => 40, 'name' => 'Owner', 'bio' => null];
+    $expectedPost = dict[
+        'id' => 41,
+        'title' => 'Circular',
+        'rating' => 1.5,
+        'author' => $attributes,
+    ];
+    $relations =
+        dict['posts' => vec[$expectedPost], 'top_post' => $expectedPost];
+    invariant(
+        $owner->relationsToArray() === $relations &&
+            $owner->toArray() === \HH\Lib\Dict\merge($attributes, $relations),
+        'Circular ancestors contribute cast attributes and repeated sibling models serialize fully',
+    );
+
+    $owner->setHidden(vec['topPost']);
+    invariant(
+        $owner->relationsToArray() === dict['posts' => vec[$expectedPost]],
+        'A hidden relation takes precedence over its visible name before snake casing',
+    );
+    $owner->makeVisible('topPost');
+    $snake = Models\Users::$snakeAttributes;
+    Models\Users::$snakeAttributes = false;
+    try {
+        invariant(
+            $owner->relationsToArray() ===
+                dict['posts' => vec[$expectedPost], 'topPost' => $expectedPost],
+            'Models can retain the declared relation key casing',
+        );
+    } finally {
+        Models\Users::$snakeAttributes = $snake;
+    }
+
+    $unloaded = new Models\Posts($db);
+    invariant(
+        !C\contains_key($unloaded->toArray(), 'author') &&
+            !$unloaded->relationLoaded(Models\PostsRelations::author),
+        'Serializing a model does not lazy load an absent relation',
+    );
+    $unloaded->setRelation(Models\PostsRelations::author, null);
+    invariant(
+        $unloaded->relationsToArray() === dict['author' => null] &&
+            $db->queries === 0,
+        'Loaded null relationships remain present without database access',
     );
 }

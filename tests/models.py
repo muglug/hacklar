@@ -92,6 +92,15 @@ class GeneratorTest(unittest.TestCase):
         self.assertNotIn("function findOrFail", files["Notes.hack"])
         self.assertNotIn("function findOrFail", files["NotesQuery.hack"])
 
+    def test_snake_attributes_column_keeps_its_typed_label(self):
+        self.snapshot.write_text(
+            "CREATE TABLE notes (id INT NOT NULL PRIMARY KEY, snakeAttributes TEXT NOT NULL);"
+        )
+        code = models["render"](self.snapshot)
+        self.assertNotIn("public string $snakeAttributes", code["Notes.hack"])
+        self.assertIn("Lara\\Column<string> snakeAttributes", code["NotesFields.hack"])
+        self.assertIn("'snakeAttributes' => $this->getAttribute(#snakeAttributes)", code["Notes.hack"])
+
     def test_compound_record_keys_and_search(self):
         config = self.snapshot.with_suffix(".json")
         config.write_text(json.dumps({"record_events": True, "searchable": ["body"]}))

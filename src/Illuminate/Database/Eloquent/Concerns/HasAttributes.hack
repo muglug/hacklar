@@ -14,6 +14,7 @@ trait HasAttributes<TFields> {
     private keyset<string> $resetPublicAttributes = keyset[];
 
     const dict<string, \Lara\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[];
+    public static bool $snakeAttributes = true;
 
     abstract protected function column<T>(
         Label<TFields, \Lara\Column<T>> $key,

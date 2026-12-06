@@ -78,6 +78,7 @@ function model_attribute_visibility(\Lara\Executor $db): void {
     $secret->setVisible(vec[])->setHidden(vec['contents']);
     invariant(
         $secret->attributesToArray() === dict['secret_key' => 'fixture'] &&
+            $secret->toArray() === dict['secret_key' => 'fixture'] &&
             ($secret->getAttributes()['contents'] ?? null) === 'opaque bytes',
         'Hidden encrypted values are filtered before decryption',
     );
