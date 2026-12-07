@@ -963,6 +963,7 @@ function commands(
                 ? vec[$defaultQueue]
                 : vec(keyset(Str\split($sequence, ',')));
             $shortPoll = C\count($names) > 1;
+            $events = $services->get<Hacklar\WorkerEvents>()->dispatcher;
             $queues = dict[];
             foreach ($names as $name) {
                 $queue = jobs(
@@ -975,7 +976,7 @@ function commands(
                     null,
                     $workflow,
                 );
-                $queues[$name] = () ==> $queue->workOne();
+                $queues[$name] = () ==> $queue->workOne($events);
             }
             $worker = new Worker(
                 () ==> maintenance()->response() is nonnull,
@@ -984,7 +985,7 @@ function commands(
                     'system.queue.restart',
                     $lane is null ? null : $scope($driver, $lane),
                 ),
-                $services->get<Hacklar\WorkerEvents>()->dispatcher,
+                $events,
                 ($driver, $names) ==>
                     $queueManager->getPausedQueues($driver, $names),
             );

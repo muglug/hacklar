@@ -267,12 +267,11 @@ function runtimeRoutes(
     $routes->get('/profile/share', async $r ==> {
         $user = await $browser->requireUser($r);
         $url = $services->get<\Hacklar\Routing\UrlGenerator>()
-            ->route(
+            ->temporarySignedRoute(
                 $routes,
                 'shared.profile',
+                300,
                 dict['name' => $user->id],
-                dict[],
-                \time() + 300,
             );
         return new \Hacklar\Http\Response(200, $url, dict[
             'Cache-Control' => 'private, no-store',

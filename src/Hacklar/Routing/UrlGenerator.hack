@@ -1,10 +1,19 @@
 namespace Hacklar\Routing;
 
-use namespace HH\Lib\{C, Regex, Str, Vec};
+use namespace HH\Lib\{C, Dict, Regex, Str, Vec};
 use type Hacklar\Http\Request;
+use type Hacklar\Routing\Exceptions\InvalidSignatureException;
+
+case type SignedUrlExpiration = int
+    | \DateTime
+    | \DateTimeImmutable
+    | \DateInterval;
+case type SignatureQueryIgnore = keyset<string> | (function(string): bool);
+
 final class UrlGenerator {
     private string $authority;
     private vec<string> $keys;
+    private dict<string, string> $defaultParameters = dict[];
     public function __construct(
         private string $origin,
         string $key,
@@ -111,37 +120,206 @@ final class UrlGenerator {
     }
 
     public function route(
-        \Hacklar\Routing\Router $router,
+        Router $router,
         string $name,
-        dict<string, string> $parameters,
-        dict<string, string> $query = dict[],
-        ?int $expires = null,
+        dict<string, string> $parameters = dict[],
+        bool $absolute = true,
     ): string {
-        foreach ($query as $key => $_) {
+        return $this->namedUrl(
+            $router,
+            $name,
+            $parameters,
+            $absolute,
+            dict[],
+            false,
+        );
+    }
+
+    public function defaults(dict<string, string> $defaults): void {
+        $this->defaultParameters =
+            Dict\merge($this->defaultParameters, $defaults);
+    }
+
+    public function getDefaultParameters(): dict<string, string> {
+        return $this->defaultParameters;
+    }
+
+    public function signedRoute(
+        Router $router,
+        string $name,
+        dict<string, string> $parameters = dict[],
+        ?SignedUrlExpiration $expiration = null,
+        bool $absolute = true,
+        dict<string, string> $query = dict[],
+    ): string {
+        foreach (Vec\keys(Dict\merge($parameters, $query)) as $key) {
             invariant(
-                Regex\matches($key, re'/^[A-Za-z_][A-Za-z_0-9-]*$/D') &&
-                    $key !== 'expires' &&
-                    $key !== 'signature',
-                'Invalid signed URL parameter',
+                $key !== 'expires' && $key !== 'signature',
+                'Signed URL parameter %s is reserved',
+                $key,
             );
         }
-        if ($expires is nonnull) $query['expires'] = (string)$expires;
-        $pairs = vec[];
-        foreach (Vec\sort(Vec\keys($query)) as $key)
-            $pairs[] = $key.'='.\rawurlencode($query[$key]);
-        $origin = $this->originFor($router->getRouteByName($name), $parameters);
-        $url = $origin.$router->url($name, $parameters);
-        if (!C\is_empty($pairs)) $url .= '?'.Str\join($pairs, '&');
+        if ($expiration is nonnull && $expiration !== 0)
+            $query['expires'] = (string)$this->availableAt($expiration);
+        $url = $this->namedUrl(
+            $router,
+            $name,
+            $parameters,
+            $absolute,
+            $query,
+            true,
+        );
         return $url.
-            (C\is_empty($pairs) ? '?' : '&').
+            (Str\contains($url, '?') ? '&' : '?').
             'signature='.
             $this->mac($url, $this->keys[0]);
     }
+
+    public function temporarySignedRoute(
+        Router $router,
+        string $name,
+        SignedUrlExpiration $expiration,
+        dict<string, string> $parameters = dict[],
+        bool $absolute = true,
+    ): string {
+        return $this->signedRoute(
+            $router,
+            $name,
+            $parameters,
+            $expiration,
+            $absolute,
+        );
+    }
+
+    private function namedUrl(
+        Router $router,
+        string $name,
+        dict<string, string> $parameters,
+        bool $absolute,
+        dict<string, string> $query,
+        bool $signed,
+    ): string {
+        $route = $router->getRouteByName($name);
+        $names = keyset($route->parameterNames());
+        $routeParameters = dict[];
+        foreach ($names as $key) {
+            $binding = $route->bindingFieldFor($key);
+            $defaultKey = $binding is null ? $key : $key.':'.$binding;
+            $value = $parameters[$key] ?? '';
+            if ($value === '')
+                $value = $this->defaultParameters[$defaultKey] ??
+                    $this->defaultParameters[$key] ??
+                    '';
+            if ($value !== '') $routeParameters[$key] = $value;
+        }
+        foreach ($parameters as $key => $value) {
+            if (!C\contains($names, $key) && !C\contains_key($query, $key))
+                $query[$key] = $value;
+        }
+
+        $origin = $this->originFor($route, $routeParameters);
+        $url = ($absolute ? $origin : '').$router->url($name, $routeParameters);
+        $keys = Vec\keys($query);
+        if ($signed) $keys = Vec\sort($keys);
+        $pairs = vec[];
+        foreach ($keys as $key) {
+            invariant(
+                !$signed || self::canonicalQueryName($key),
+                'Invalid signed URL parameter',
+            );
+            $pairs[] = \rawurlencode($key).'='.\rawurlencode($query[$key]);
+        }
+        return C\is_empty($pairs) ? $url : $url.'?'.Str\join($pairs, '&');
+    }
+
+    private function availableAt(SignedUrlExpiration $expiration): int {
+        if ($expiration is int) {
+            $now = $this->now();
+            invariant(
+                ($expiration <= 0 || $now <= \PHP_INT_MAX - $expiration) &&
+                    ($expiration >= 0 || $now >= \PHP_INT_MIN - $expiration),
+                'Signed URL expiration is out of range',
+            );
+            return $now + $expiration;
+        }
+        if ($expiration is \DateInterval) {
+            $now = $this->clock?->now() ?? new \DateTimeImmutable();
+            return $now->add($expiration)->getTimestamp();
+        }
+        return $expiration->getTimestamp();
+    }
+
+    private function now(): int {
+        return $this->clock?->timestamp() ?? \time();
+    }
+
+    public function hasValidSignature(
+        Request $request,
+        bool $absolute = true,
+        SignatureQueryIgnore $ignoreQuery = keyset[],
+    ): bool {
+        return $this->hasCorrectSignature($request, $absolute, $ignoreQuery) &&
+            $this->signatureHasNotExpired($request);
+    }
+
+    public function hasValidRelativeSignature(
+        Request $request,
+        SignatureQueryIgnore $ignoreQuery = keyset[],
+    ): bool {
+        return $this->hasValidSignature($request, false, $ignoreQuery);
+    }
+
     public function verify(
-        \Hacklar\Http\Request $request,
-        keyset<string> $ignore = keyset[],
+        Request $request,
+        SignatureQueryIgnore $ignore = keyset[],
+        bool $absolute = true,
     ): void {
-        $invalid = new \Hacklar\HttpError(403, 'Invalid signature');
+        if (!$this->hasCorrectSignature($request, $absolute, $ignore))
+            throw new InvalidSignatureException();
+        list($valid, $expires) = self::expiresAt($request);
+        if (!$valid) throw new InvalidSignatureException();
+        if ($expires is nonnull && $expires < $this->now())
+            throw new InvalidSignatureException('This link has expired');
+    }
+
+    public function hasCorrectSignature(
+        Request $request,
+        bool $absolute = true,
+        SignatureQueryIgnore $ignoreQuery = keyset[],
+    ): bool {
+        $origin = $absolute ? $this->requestOrigin($request) : '';
+        if ($origin is null) return false;
+        $kept = vec[];
+        $signature = null;
+        foreach (Str\split($request->rawQuery, '&') as $pair) {
+            $parts = Str\split($pair, '=', 2);
+            $key = $parts[0];
+            if ($key === 'signature') {
+                $value = $parts[1] ?? '';
+                if (
+                    $signature is nonnull ||
+                    !Regex\matches($value, re'/^[a-f0-9]{64}$/D')
+                )
+                    return false;
+                $signature = $value;
+                continue;
+            }
+            if ($key !== 'expires' && self::ignores($ignoreQuery, $key)) {
+                // Noncanonical names can be normalized to different request parameters.
+                if (!self::canonicalQueryName($key)) return false;
+                continue;
+            }
+            $kept[] = $pair;
+        }
+        if ($signature is null) return false;
+        $url = $origin.$request->path;
+        if (!C\is_empty($kept)) $url .= '?'.Str\join($kept, '&');
+        foreach ($this->keys as $key)
+            if (\hash_equals($this->mac($url, $key), $signature)) return true;
+        return false;
+    }
+
+    private function requestOrigin(Request $request): ?string {
         $route = $request->route();
         $origin = $route is nonnull && $route->getDomain() is nonnull
             ? $this->originFor($route, $route->originalParameters())
@@ -150,46 +328,36 @@ final class UrlGenerator {
             Str\lowercase($request->header('host') ?? '') !==
                 Str\lowercase(Str\split($origin, '://', 2)[1]) ||
             !Str\starts_with($origin, $request->scheme.'://')
-        ) throw $invalid;
-        $kept = vec[];
-        $signature = null;
-        $expiry = null;
+        ) return null;
+        return $origin;
+    }
+
+    public function signatureHasNotExpired(Request $request): bool {
+        list($valid, $expires) = self::expiresAt($request);
+        return $valid && ($expires is null || $expires >= $this->now());
+    }
+
+    private static function expiresAt(Request $request): (bool, ?int) {
+        $expires = null;
         foreach (Str\split($request->rawQuery, '&') as $pair) {
             $parts = Str\split($pair, '=', 2);
-            $key = $parts[0];
+            if ($parts[0] !== 'expires') continue;
             $value = $parts[1] ?? '';
-            if ($key === 'signature') {
-                if (
-                    $signature is nonnull ||
-                    !Regex\matches($value, re'/^[a-f0-9]{64}$/D')
-                ) throw $invalid;
-                $signature = $value;
-            } else {
-                if ($key === 'expires') {
-                    if ($expiry is nonnull || (string)(int)$value !== $value)
-                        throw $invalid;
-                    $expiry = (int)$value;
-                } else if (C\contains($ignore, $key)) {
-                    // Only canonical scalar names may be ignored. PHP normalizes other
-                    // spellings (such as dotted names) when populating request parameters.
-                    if (!Regex\matches($key, re'/^[A-Za-z_][A-Za-z_0-9-]*$/D'))
-                        throw $invalid;
-                    continue;
-                }
-                $kept[] = $pair;
-            }
+            if ($expires is nonnull || (string)(int)$value !== $value)
+                return tuple(false, null);
+            $expires = (int)$value;
         }
-        if ($signature is null) throw $invalid;
-        $url = $origin.$request->path;
-        if (!C\is_empty($kept)) $url .= '?'.Str\join($kept, '&');
-        $valid = false;
-        foreach ($this->keys as $key)
-            if (\hash_equals($this->mac($url, $key), $signature)) $valid = true;
-        if (!$valid) throw $invalid;
-        if (
-            $expiry is nonnull &&
-            $expiry < ($this->clock?->timestamp() ?? \time())
-        )
-            throw new \Hacklar\HttpError(403, 'This link has expired');
+        return tuple(true, $expires);
+    }
+
+    private static function ignores(
+        SignatureQueryIgnore $ignore,
+        string $key,
+    ): bool {
+        return $ignore is keyset<_> ? C\contains($ignore, $key) : $ignore($key);
+    }
+
+    private static function canonicalQueryName(string $name): bool {
+        return Regex\matches($name, re'/^[A-Za-z_][A-Za-z_0-9-]*$/D');
     }
 }

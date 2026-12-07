@@ -527,6 +527,10 @@
       "git_blob": "b737532d8e4c76e7873cd1a8a245527cc23fb706",
       "sha256": "fd227cbfe507575d339e3ddd93f2fe51c6dd9d1b7e0ca73e9a19caffe2287faa"
     },
+    "src/Illuminate/Database/Eloquent/Casts/Attribute.php": {
+      "git_blob": "740e808785b0305804ff7767a341fc53b02af7dd",
+      "sha256": "67a2ff51dcae4c58ab7f82d0b88fc7cb23de107bf8cf5850017698728cabba45"
+    },
     "src/Illuminate/Database/Eloquent/Concerns/GuardsAttributes.php": {
       "git_blob": "8986461e698fabbff8716da8b40f48ac4aa37e98",
       "sha256": "a2f7388bccf7f18032a06878e7cb3d1acce65e2e3d5f57e824e1a6099e0b55a5"
@@ -991,6 +995,42 @@
       "git_blob": "093c25fea59654ca068c836d5c4bee1a0f276f53",
       "sha256": "842e5e09e3f00fcdda63729265447ea91360df85368df9fa71d572b837dea47b"
     },
+    "src/Illuminate/Queue/Events/JobAttempted.php": {
+      "git_blob": "8e300183cbf468e4d0b10942a2947eb33b7b4450",
+      "sha256": "a753ba777c8322bd1e25cfa33ba88b9a11d2630e11032c8fb5b51a1ac0d136cc"
+    },
+    "src/Illuminate/Queue/Events/JobExceptionOccurred.php": {
+      "git_blob": "3d4661710033183c16e5bafd975432b23df8b299",
+      "sha256": "357db2b05876005fe113af6a5ee2825aeb4efd9eaf2d312c938cc656035ca9bb"
+    },
+    "src/Illuminate/Queue/Events/JobFailed.php": {
+      "git_blob": "0c616fdcf95a0582a99a9cef5de41ff891f41ab2",
+      "sha256": "eb308c1616f783755212abff0b2255d0a29e6e2f158cb9da07a5f9d61fa8cd5f"
+    },
+    "src/Illuminate/Queue/Events/JobPopped.php": {
+      "git_blob": "eeda0c8cd9a84465715f291ffdcc83d870b4c79a",
+      "sha256": "599e4d303edc5576363ebc822f736de0f8b07b3d5113744b194ada307d617fe2"
+    },
+    "src/Illuminate/Queue/Events/JobPopping.php": {
+      "git_blob": "ec314303bf92cf4136de3d997805b3da87c2a733",
+      "sha256": "a68d973373a21a10e635c7adb585e9115fa3f606b1f8462da1371797790d4c6e"
+    },
+    "src/Illuminate/Queue/Events/JobProcessed.php": {
+      "git_blob": "cf8dce949858b603d42876826289e14710a531b9",
+      "sha256": "e0358f429d1a1a76a0d39d2f91c941ba923c6c117aca27d06b6c4a3ff813bbc1"
+    },
+    "src/Illuminate/Queue/Events/JobProcessing.php": {
+      "git_blob": "4c1bf8bbee8f86b85d13c9dcb33d36daceb50956",
+      "sha256": "6129431a8a8420907069b555e1e8b03b2ee914797eb3fc8a11bdd6a825af63a1"
+    },
+    "src/Illuminate/Queue/Events/JobReleased.php": {
+      "git_blob": "7998d190740ac5ff19355ed19fc773a0ed0be0b8",
+      "sha256": "e04caec75ebd6dda37ab6d18651b31c5e07ec365d669211c0f75186a5da5578b"
+    },
+    "src/Illuminate/Queue/Events/JobReleasedAfterException.php": {
+      "git_blob": "9799d7c9ccd61e2a48d8dfa1e02201d776038ab1",
+      "sha256": "f8051cf0588047cc210e311a7062f7962a02bd0ff1df417e9f770247477d24b7"
+    },
     "src/Illuminate/Queue/Events/Looping.php": {
       "git_blob": "efe2295bd38ab4d645072feb133e0cfa1c3d9fc0",
       "sha256": "cd0cbafc752639b6864103545e1bf2d1b5b3b4f0c042433b60db309beacf6606"
@@ -1103,6 +1143,10 @@
       "git_blob": "c17374cef7c6fc0029d54a301a51660826ca6208",
       "sha256": "e21d382380275a09a156c7dbf3dc9359289816ab56b1d85679ef1bcfe05b347f"
     },
+    "src/Illuminate/Routing/Exceptions/InvalidSignatureException.php": {
+      "git_blob": "e7c9c899d60e3ed33dd0a30a8c42960ba5e4cae0",
+      "sha256": "689e7aa06591b3932bbdead27667814b3c35186650de90d13901b33d940fbdba"
+    },
     "src/Illuminate/Routing/Exceptions/MissingRateLimiterException.php": {
       "git_blob": "3b71c444b837817deffd8bf40befe6bf2496315a",
       "sha256": "8b8561ae9eeb2aee3ab411df98ae3349a63b7de07813aa12eed9ff414e65dfa6"
@@ -1122,6 +1166,10 @@
     "src/Illuminate/Routing/Middleware/ThrottleRequestsWithRedis.php": {
       "git_blob": "f5f9b6efa64de77de6f79d6c162921d070b8f07c",
       "sha256": "be0d6ffb4876b696d86c36b9204424625a9bbf6efe5b17a7405f0efd2439ce57"
+    },
+    "src/Illuminate/Routing/Middleware/ValidateSignature.php": {
+      "git_blob": "2ce5ae154ccb1bd13b2f8f0a24fa94b1a3feaa83",
+      "sha256": "5c1a4a7c03849f847f211c7d150d2532ed1677dce91cb10d3da3afc1e293a245"
     },
     "src/Illuminate/Routing/MiddlewareNameResolver.php": {
       "git_blob": "5d3ca533c38617634b68b2e7af695e0627371edf",
@@ -36199,6 +36247,153 @@
       "mixins": [
         "Illuminate\\Database\\Query\\Builder"
       ]
+    },
+    "Illuminate\\Database\\Eloquent\\Casts\\Attribute": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Casts/Attribute.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\Attribute",
+          "path": "src/Illuminate/Database/Eloquent/Casts/Attribute.php",
+          "line": 41,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "get",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            },
+            {
+              "name": "set",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(?callable $get = null, ?callable $set = null)"
+        },
+        "make": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\Attribute",
+          "path": "src/Illuminate/Database/Eloquent/Casts/Attribute.php",
+          "line": 54,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "get",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            },
+            {
+              "name": "set",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": "static",
+          "signature": "function make(?callable $get = null, ?callable $set = null): static"
+        },
+        "get": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\Attribute",
+          "path": "src/Illuminate/Database/Eloquent/Casts/Attribute.php",
+          "line": 65,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "get",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function get(callable $get)"
+        },
+        "set": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\Attribute",
+          "path": "src/Illuminate/Database/Eloquent/Casts/Attribute.php",
+          "line": 76,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "set",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function set(callable $set)"
+        },
+        "withoutObjectCaching": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\Attribute",
+          "path": "src/Illuminate/Database/Eloquent/Casts/Attribute.php",
+          "line": 86,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withoutObjectCaching()"
+        },
+        "shouldCache": {
+          "origin": "Illuminate\\Database\\Eloquent\\Casts\\Attribute",
+          "path": "src/Illuminate/Database/Eloquent/Casts/Attribute.php",
+          "line": 98,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function shouldCache()"
+        }
+      }
     },
     "Illuminate\\Database\\Eloquent\\Concerns\\GuardsAttributes": {
       "kind": "trait",
@@ -101817,6 +102012,478 @@
       "trait_aliases": [],
       "methods": {}
     },
+    "Illuminate\\Queue\\Events\\JobAttempted": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/JobAttempted.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\JobAttempted",
+          "path": "src/Illuminate/Queue/Events/JobAttempted.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "exception",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Throwable|null"
+            },
+            {
+              "name": "duration",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "float|null"
+            },
+            {
+              "name": "memoryUsage",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connectionName,\n        public $job,\n        public $exception = null,\n        public $duration = null,\n        public $memoryUsage = null,\n    )"
+        },
+        "successful": {
+          "origin": "Illuminate\\Queue\\Events\\JobAttempted",
+          "path": "src/Illuminate/Queue/Events/JobAttempted.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function successful(): bool"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\JobExceptionOccurred": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/JobExceptionOccurred.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\JobExceptionOccurred",
+          "path": "src/Illuminate/Queue/Events/JobExceptionOccurred.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "exception",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Throwable"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connectionName,\n        public $job,\n        public $exception,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\JobFailed": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/JobFailed.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\JobFailed",
+          "path": "src/Illuminate/Queue/Events/JobFailed.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "exception",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Throwable"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connectionName,\n        public $job,\n        public $exception,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\JobPopped": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/JobPopped.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\JobPopped",
+          "path": "src/Illuminate/Queue/Events/JobPopped.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connectionName,\n        public $job,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\JobPopping": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/JobPopping.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\JobPopping",
+          "path": "src/Illuminate/Queue/Events/JobPopping.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connectionName,\n        public $queue = null\n    )"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\JobProcessed": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/JobProcessed.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\JobProcessed",
+          "path": "src/Illuminate/Queue/Events/JobProcessed.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "duration",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "float|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connectionName,\n        public $job,\n        public $duration = null,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\JobProcessing": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/JobProcessing.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\JobProcessing",
+          "path": "src/Illuminate/Queue/Events/JobProcessing.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connectionName,\n        public $job,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\JobReleased": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/JobReleased.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\JobReleased",
+          "path": "src/Illuminate/Queue/Events/JobReleased.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connectionName,\n        public $job,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\JobReleasedAfterException": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/JobReleasedAfterException.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\JobReleasedAfterException",
+          "path": "src/Illuminate/Queue/Events/JobReleasedAfterException.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Queue\\Job"
+            },
+            {
+              "name": "backoff",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "exception",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Throwable|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connectionName,\n        public $job,\n        public $backoff = null,\n        public $exception = null,\n    )"
+        }
+      }
+    },
     "Illuminate\\Queue\\Events\\Looping": {
       "kind": "class",
       "path": "src/Illuminate/Queue/Events/Looping.php",
@@ -109486,6 +110153,32 @@
         }
       }
     },
+    "Illuminate\\Routing\\Exceptions\\InvalidSignatureException": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Exceptions/InvalidSignatureException.php",
+      "line": 7,
+      "parents": [
+        "Symfony\\Component\\HttpKernel\\Exception\\HttpException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\Exceptions\\InvalidSignatureException",
+          "path": "src/Illuminate/Routing/Exceptions/InvalidSignatureException.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct()"
+        }
+      }
+    },
     "Illuminate\\Routing\\Exceptions\\MissingRateLimiterException": {
       "kind": "class",
       "path": "src/Illuminate/Routing/Exceptions/MissingRateLimiterException.php",
@@ -110604,6 +111297,150 @@
           "return_type": "",
           "doc_return": "\\Illuminate\\Redis\\Connections\\Connection",
           "signature": "function getRedisConnection()"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Middleware\\ValidateSignature": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Middleware/ValidateSignature.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "relative": {
+          "origin": "Illuminate\\Routing\\Middleware\\ValidateSignature",
+          "path": "src/Illuminate/Routing/Middleware/ValidateSignature.php",
+          "line": 33,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "ignore",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function relative($ignore = [])"
+        },
+        "absolute": {
+          "origin": "Illuminate\\Routing\\Middleware\\ValidateSignature",
+          "path": "src/Illuminate/Routing/Middleware/ValidateSignature.php",
+          "line": 46,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "ignore",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "class-string",
+          "signature": "function absolute($ignore = [])"
+        },
+        "handle": {
+          "origin": "Illuminate\\Routing\\Middleware\\ValidateSignature",
+          "path": "src/Illuminate/Routing/Middleware/ValidateSignature.php",
+          "line": 65,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            },
+            {
+              "name": "args",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false,
+              "doc_type": "array|null"
+            }
+          ],
+          "required": 2,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Response",
+          "signature": "function handle($request, Closure $next, ...$args)"
+        },
+        "parseArguments": {
+          "origin": "Illuminate\\Routing\\Middleware\\ValidateSignature",
+          "path": "src/Illuminate/Routing/Middleware/ValidateSignature.php",
+          "line": 82,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "args",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function parseArguments(array $args)"
+        },
+        "except": {
+          "origin": "Illuminate\\Routing\\Middleware\\ValidateSignature",
+          "path": "src/Illuminate/Routing/Middleware/ValidateSignature.php",
+          "line": 104,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function except($parameters)"
         }
       }
     },

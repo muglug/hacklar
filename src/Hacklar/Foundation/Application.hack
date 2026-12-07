@@ -681,16 +681,35 @@ final class Application {
         else $this->bootstrapHttp();
     }
 
+    public function route(
+        string $name,
+        dict<string, string> $parameters = dict[],
+        bool $absolute = true,
+    ): string {
+        $this->bootstrapPendingRoutes();
+        return $this->services
+            ->get<\Hacklar\Routing\UrlGenerator>()
+            ->route($this->routes, $name, $parameters, $absolute);
+    }
+
     public function signedRoute(
         string $name,
         dict<string, string> $parameters,
         int $expires,
         dict<string, string> $query = dict[],
+        bool $absolute = true,
     ): string {
         $this->bootstrapPendingRoutes();
         return $this->services
             ->get<\Hacklar\Routing\UrlGenerator>()
-            ->route($this->routes, $name, $parameters, $query, $expires);
+            ->signedRoute(
+                $this->routes,
+                $name,
+                $parameters,
+                new \DateTimeImmutable('@'.(string)$expires),
+                $absolute,
+                $query,
+            );
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */

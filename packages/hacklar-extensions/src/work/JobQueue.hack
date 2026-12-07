@@ -1,6 +1,8 @@
 namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, SecureRandom, Str, Vec};
+use type Hacklar\Events\Dispatcher;
+use type Hacklar\Queue\WorkerEvent;
 enum ImmediateQueue: string {
     SYNC = 'sync';
     DISCARD = 'discard';
@@ -94,6 +96,7 @@ type JobDecision = shape(
     'disposition' => \Hacklar\JobDisposition,
     'at' => ?int,
     'failure' => ?\Throwable,
+    ?'backoff' => int,
 );
 type JobResume = shape('at' => int, 'suspended' => bool);
 
@@ -3365,7 +3368,9 @@ final class JobQueue {
         int $defaultDelay,
         ?\Hacklar\GroupMember $member,
         ?(function(\Hacklar\JobAttempt): Awaitable<void>) $complete = null,
+        ?JobDeliveryEvents $events = null,
     ): Awaitable<\Hacklar\JobDecision> {
+        if ($events is nonnull) await $events->processing();
         $group = $job['name'] === self::GROUP_JOB;
         if ($group && $member is null) return self::completed();
         $driverJob = $this->workflowDriver is nonnull &&
@@ -3397,6 +3402,7 @@ final class JobQueue {
         try {
             $execution->begin($policy->timeoutMs ?? 60000);
             $last = !$policy->allows($next, $queuedAt, $now);
+            $events?->start();
             if ($group)
                 $resume =
                     await $this->runGroup($job['payload'], $execution, $last);
@@ -3423,6 +3429,8 @@ final class JobQueue {
                 );
         } catch (\Throwable $error) {
             $failure = $error;
+        } finally {
+            $events?->finish();
         }
         if ($failure is null && $resume is null) return self::completed();
         if ($resume is nonnull && $resume['suspended'])
@@ -3431,8 +3439,12 @@ final class JobQueue {
                 'at' => $resume['at'],
                 'failure' => null,
             );
-        $at =
-            $resume['at'] ?? (\time() + $policy->delay($number, $defaultDelay));
+        $at = $resume['at'] ?? null;
+        $backoff = null;
+        if ($at is null) {
+            $backoff = $policy->delay($number, $defaultDelay);
+            $at = \time() + $backoff;
+        }
         $terminal = (!$driverJob && !$policy->allows($next, $queuedAt, $at)) ||
             $failure is \Hacklar\FailJob ||
             $failure is \Hacklar\InvalidJobPayload ||
@@ -3462,11 +3474,13 @@ final class JobQueue {
                         'Release exceeded the job retry budget',
                     ),
             );
-        return shape(
+        $decision = shape(
             'disposition' => \Hacklar\JobDisposition::POSTPONED,
             'at' => $at,
             'failure' => $failure,
         );
+        if ($backoff is nonnull) $decision['backoff'] = $backoff;
+        return $decision;
     }
 
     private async function settled(
@@ -3475,6 +3489,7 @@ final class JobQueue {
         \Hacklar\JobPolicy $policy,
         \Hacklar\JobDecision $decision,
         ?\Hacklar\GroupMember $member,
+        ?JobDeliveryEvents $events,
     ): Awaitable<void> {
         $kind = $decision['disposition'];
         if (
@@ -3502,6 +3517,7 @@ final class JobQueue {
                 $failure,
             );
         }
+        if ($events is nonnull) await $events->settled($decision);
         if ($failure is nonnull) {
             $this->logger?->log(
                 $kind === \Hacklar\JobDisposition::FAILED
@@ -3582,17 +3598,38 @@ final class JobQueue {
         );
     }
 
-    public async function workOne(): Awaitable<bool> {
+    public async function workOne(
+        ?Dispatcher<WorkerEvent> $events = null,
+    ): Awaitable<bool> {
+        if ($events is null) return await $this->workOneWithEvents(null);
+        $delivery =
+            new JobDeliveryEvents($events, $this->connection, $this->queue);
+        try {
+            return await $this->workOneWithEvents($delivery);
+        } catch (\Throwable $failure) {
+            $delivery->recordFailure($failure);
+            throw $failure;
+        } finally {
+            await $delivery->attempted();
+        }
+    }
+
+    private async function workOneWithEvents(
+        ?JobDeliveryEvents $delivery,
+    ): Awaitable<bool> {
         if ($this->immediate is nonnull) return false;
         if ($this->flows !== dict[]) {
             await $this->stageWorkflowWake();
             await $this->relayWorkflowDeliveries();
         }
         $transport = $this->transport;
-        if ($transport is nonnull) {
+        if ($transport is nonnull)
             await $transport->outbox()->relay($this->db, $transport);
+        if ($delivery is nonnull) await $delivery->popping();
+        if ($transport is nonnull) {
             $job = await $transport->claim();
             if ($job is null) return false;
+            if ($delivery is nonnull) await $delivery->popped($job);
             if (!$this->acceptsDelivery($job['name'])) {
                 await $transport->postpone($job, \time() + 1);
                 return true;
@@ -3654,6 +3691,7 @@ final class JobQueue {
                     ? null
                     : (\Hacklar\JobAttempt $finished) ==>
                         $this->completeBrokerContinuation($finished, $route),
+                $delivery,
             );
             if (
                 $route is nonnull &&
@@ -3666,6 +3704,7 @@ final class JobQueue {
                 );
                 if ($settled) $decision = self::completed();
             }
+            $delivery?->recordFailure($decision['failure']);
             switch ($decision['disposition']) {
                 case \Hacklar\JobDisposition::FAILED:
                     if ($job['name'] === self::GROUP_JOB) {
@@ -3700,7 +3739,14 @@ final class JobQueue {
                     await $transport->finish($job, $decision['at']);
                     break;
             }
-            await $this->settled($job, $attempt, $policy, $decision, $member);
+            await $this->settled(
+                $job,
+                $attempt,
+                $policy,
+                $decision,
+                $member,
+                $delivery,
+            );
             return true;
         }
 
@@ -3759,6 +3805,7 @@ final class JobQueue {
         );
         if ($claimed is null) return false;
         list($job, $policy, $member) = $claimed;
+        if ($delivery is nonnull) await $delivery->popped($job);
         $standalone = C\contains_key($this->managed, $job['name']);
         $attempt = $this->attemptFor(
             $job['id'],
@@ -3798,7 +3845,9 @@ final class JobQueue {
             60,
             $member,
             $standalone ? $complete : null,
+            $delivery,
         );
+        $delivery?->recordFailure($decision['failure']);
         if ($continuation->value is nonnull) {
             if ($continuation->value)
                 await $this->settled(
@@ -3807,6 +3856,7 @@ final class JobQueue {
                     $policy,
                     $decision,
                     $member,
+                    $delivery,
                 );
             return true;
         }
@@ -3873,7 +3923,14 @@ final class JobQueue {
             $applied = $updated['affected'] === 1 ? $decision : null;
         }
         if ($applied is nonnull)
-            await $this->settled($job, $attempt, $policy, $applied, $member);
+            await $this->settled(
+                $job,
+                $attempt,
+                $policy,
+                $applied,
+                $member,
+                $delivery,
+            );
         return true;
     }
 }

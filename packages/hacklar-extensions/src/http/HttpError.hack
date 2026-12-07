@@ -1,5 +1,7 @@
 namespace Hacklar;
-final class HttpError extends \RuntimeException {
+
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Framework HTTP exceptions can specialize status and messages. */
+class HttpError extends \RuntimeException {
     public function __construct(
         public int $status,
         string $message,

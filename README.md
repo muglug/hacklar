@@ -83,6 +83,8 @@ Use `attributesToArray()` for a cast-aware projection of model attributes. A sub
 
 Override `attributeAccessors()` in a model subclass to bind export names to typed methods. An accessor for a stored column takes precedence over its export cast. Use `<<Appends('display_name')>>` from `Hacklar\Database\Eloquent\Attributes` or call `append('display_name')` on an instance to include a computed field. Use `setAppends()` to replace the list and `withoutAppends()` to clear it. Visibility applies before accessors run. Read computed values directly through the typed methods when working with a model, and use column labels or public properties for persisted fields.
 
+Return `Attribute::get(() ==> $this->displayName())->shouldCache()` from `attributeAccessors()` to cache a scalar or nullable export value. `Hacklar\Database\Eloquent\Casts\Attribute` caches objects by default and supports `withoutObjectCaching()`. The cache belongs to the model instance and refreshes when its stored attributes change or its row is reloaded. Use cached accessors for values derived from model columns.
+
 For an existing model, `save()` writes all schema-writable columns except primary keys, `id`, and the creation timestamp. It refreshes the configured update timestamp and reloads the saved row from the primary into the same object. `update(shape(...))` writes the accepted supplied fields and the update timestamp. It refreshes those fields from the primary and keeps other pending property edits dirty. For tables with a primary key, `fresh()` loads a separate model and `refresh()` reloads the same instance. Use `toRow()`, `findRow()`, or `Hacklar\EloquentRows` when a caller needs a shape.
 
 Use `SelectQuery` for reports with joins, grouping, `HAVING`, or unions. Selections and predicates are composed from the same checked SQL fragments as model queries. The integration suite runs a grouped post-count report with a left join and union on both database drivers.
@@ -564,6 +566,8 @@ The concrete dispatcher accepts mixed direct and queued commands in `bulk()`. It
 
 Use `dispatchAfterResponse()` to run a callable or queued command synchronously during termination. HTTP requests run these callbacks after the response is sent and application termination callbacks finish. Artisan drains them with the command's deferred work. The dispatcher reports failures and continues with subsequent commands. Outside a request or command, or when `withoutDispatchingAfterResponses()` is set, it runs the command immediately.
 
+The worker dispatches typed queue delivery events through `Hacklar\WorkerEvents`. An idle poll emits `JobPopping`. A claimed delivery can emit processing, release, failure, and attempt events as it settles. Each event identifies the connection, and delivery events carry the job ID, registered name, queue, and attempt count. Pass the worker event dispatcher to `JobQueue::workOne()` to observe a standalone poll.
+
 
 Set `CACHE_STORE=failover` to try Redis first and SQL when an operation raises an exception. A healthy store's miss is returned directly. Use one shared backend when all clients must agree on a counter or lock during outages. `$cache->memo()` shares in-flight reads, including misses, for the lifetime of the memoized instance. Writes through that instance invalidate its local result. `FlexibleCache::remember` serves a fresh value, returns stale data while scheduling a refresh on `$request->deferred`, or rebuilds synchronously after expiry.
 
@@ -618,6 +622,12 @@ Use `Head::withAssets` with `ViteAssets` and a list of source entries to load sc
 Hacklar vendors the [XHP library from Hakana](https://github.com/slackhq/hakana/tree/df4bdbe08cd676387c27d943517800f8e09b99cb/third-party/xhp-lib), with its [MIT license](third-party/xhp-lib/LICENSE). The local adaptations use HSL for async mapping and align a few imports, scalar checks, and reflection calls with the pinned HHVM release. [Upstream XHP library](https://github.com/hhvm/xhp-lib)
 
 Run `route:list` to inspect registered methods, paths and names. Routes support a final optional parameter such as `{page?}`, a final catch-all such as `{path...}` for one or more segments, and named parameter constraints with `where`. GET handlers also answer HEAD. OPTIONS reports the allowed methods. HTML forms can send `_method=PUT`, `PATCH` or `DELETE` in a POST body.
+
+Use `Application::route()` or `UrlGenerator::route()` to generate an unsigned named URL. Supply named string parameters, including any extra query values, and pass `false` for the absolute flag to get a path. `UrlGenerator::defaults()` fills omitted route parameters.
+
+Use `UrlGenerator::signedRoute()` for a signed link and `temporarySignedRoute()` for a deadline. The generator accepts a duration in seconds, a `DateInterval`, or a deadline as `DateTimeImmutable` or `DateTime`. `Application::signedRoute()` takes a Unix timestamp. Attach `ValidateSignature::absolute()` or `relative()` on a middleware instance configured with the same generator. Relative signatures validate the path and query across hosts. The middleware can ignore explicitly named query parameters, while expiry remains signed.
+
+When upgrading code that called `UrlGenerator::route()` to sign links, switch those calls to `signedRoute()` or `temporarySignedRoute()`. Convert existing Unix timestamp arguments to `new \DateTimeImmutable('@'.(string)$expires)` when calling the generator directly.
 
 
 Sign-in uses replenishing token buckets on SQL by default. Set `RATE_LIMIT_STORE=redis` to share buckets through Redis. Pass a vector of quotas shaped as `shape('maximum' => 15, 'seconds' => 300)` to `RateLimiter::check`, `consume`, `clear`, or `throttleBuckets`. Each quota refills steadily. A successful consume spends one token from every quota, and a rejected consume leaves the whole group intact. Checks read available capacity, and clear resets the selected key and quota set. Middleware returns remaining-quota headers and `Retry-After` on rejection.

@@ -4,13 +4,14 @@ use namespace HH\Lib\{C, Str};
 use type HH\Lib\Ref;
 use type Hacklar\Foundation\Application;
 use type Hacklar\Http\{Request, Response};
+use type Hacklar\Routing\Middleware\ValidateSignature;
 use type Hacklar\Routing\{
     PendingResourceRegistration,
     RouteGroup,
     Router,
     UrlGenerator,
 };
-use type Hacklar\{Method, RouteRows};
+use type Hacklar\{Method, MiddlewareReference, RouteRows};
 
 function domain_request(
     string $host,
@@ -34,6 +35,17 @@ async function grouped_routes(): Awaitable<void> {
     };
     $app = Application::configure()
         ->withRouting(($router, $_services) ==> {
+            $signatures = new ValidateSignature($urls);
+            $signatures->except(keyset['utm_source']);
+            $router->aliasMiddleware('signed', $signatures->absolute());
+            $router->aliasMiddleware('signed-relative', $signatures->relative(keyset['utm_campaign']));
+            $router->named(
+                Method::GET,
+                'portable',
+                '/portable',
+                async $_ ==> new Response(200, 'portable'),
+                vec[MiddlewareReference::alias('signed-relative')],
+            );
             $router->named(
                 Method::GET,
                 'public.report',
@@ -124,10 +136,8 @@ async function grouped_routes(): Awaitable<void> {
                         Method::GET,
                         'signed',
                         '/signed/{item}',
-                        async $request ==> {
-                            $urls->verify($request);
-                            return new Response(200, 'signed');
-                        },
+                        async $_ ==> new Response(200, 'signed'),
+                        vec[MiddlewareReference::alias('signed')],
                     );
                     $outer->groupWith(
                         shape('prefix' => 'offline'),
@@ -228,21 +238,31 @@ async function grouped_routes(): Awaitable<void> {
         'Route listing keeps overlapping paths from different domains',
     );
 
+    $urls->defaults(dict['tenant:slug' => 'TEAM', 'item' => 'report 6']);
+    invariant(
+        $app->route('tenant.signed') ===
+            'https://api-team.example.net:8443/v1/signed/report%206' &&
+            $app->route('tenant.signed', dict['item' => 'report 7'], false) ===
+                '/v1/signed/report%207',
+        'Bound hosts and path parameters resolve their defaults for both URL forms',
+    );
     $url = $app->signedRoute(
         'tenant.signed',
         dict['tenant' => 'TEAM', 'item' => 'report 6'],
         2000000000,
+        dict['item' => 'search value'],
     );
     list($base, $query) = Str\split($url, '?', 2);
     invariant(
-        $base === 'https://api-team.example.net:8443/v1/signed/report%206',
+        $base === 'https://api-team.example.net:8443/v1/signed/report%206' &&
+            Str\starts_with($query, 'expires=2000000000&item=search%20value&'),
         'Named URLs include the rendered host, configured port, and path',
     );
     $signed = await $app->handle(domain_request(
         'api-team.example.net:8443',
         '/v1/signed/report%206',
         'GET',
-        $query,
+        $query.'&utm_source=news',
     ));
     $forged = await $app->handle(domain_request(
         'api-other.example.net:8443',
@@ -253,6 +273,27 @@ async function grouped_routes(): Awaitable<void> {
     invariant(
         $signed->body === 'signed' && $forged->status === 403,
         'A valid signed URL cannot be replayed against another tenant host',
+    );
+
+    $portableUrl =
+        $app->signedRoute('portable', dict[], 2000000000, dict[], false);
+    $portableQuery = Str\split($portableUrl, '?', 2)[1];
+    $portable = await $app->handle(domain_request(
+        'mirror.example.net',
+        '/portable',
+        'GET',
+        $portableQuery.'&utm_source=news&utm_campaign=demo',
+    ));
+    $absoluteUrl = $app->signedRoute('portable', dict[], 2000000000);
+    $rejected = await $app->handle(domain_request(
+        'app.example.net:8443',
+        '/portable',
+        'GET',
+        Str\split($absoluteUrl, '?', 2)[1],
+    ));
+    invariant(
+        $portable->body === 'portable' && $rejected->status === 403,
+        'Relative middleware applies declared ignores and requires a relative signature',
     );
 }
 

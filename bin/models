@@ -167,6 +167,7 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
         "this", "connection", "exists", "timestamps", "wasRecentlyCreated", "perPage", "attributes",
         "original", "changes", "previous", "resetPublicAttributes", "decodedPublicAttributes", "fillable", "guarded", "unguarded",
         "hidden", "visible", "snakeAttributes", "appends", "declaredAppends",
+        "attributeCastCache", "attributeCastSnapshot",
         "globalScopes", "modelsShouldPreventSilentlyDiscardingAttributes", "discardedAttributeViolationCallback",
     }
     public_attributes = [name for name in columns if name not in encrypted and name not in reserved_properties]

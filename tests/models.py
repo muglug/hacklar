@@ -92,14 +92,17 @@ class GeneratorTest(unittest.TestCase):
         self.assertNotIn("function findOrFail", files["Notes.hack"])
         self.assertNotIn("function findOrFail", files["NotesQuery.hack"])
 
-    def test_snake_attributes_column_keeps_its_typed_label(self):
+    def test_reserved_attribute_columns_keep_typed_labels(self):
+        reserved = ("snakeAttributes", "attributeCastCache", "attributeCastSnapshot")
         self.snapshot.write_text(
-            "CREATE TABLE notes (id INT NOT NULL PRIMARY KEY, snakeAttributes TEXT NOT NULL);"
+            "CREATE TABLE notes (id INT NOT NULL PRIMARY KEY, " +
+            ", ".join(f"{column} TEXT NOT NULL" for column in reserved) + ");"
         )
         code = models["render"](self.snapshot)
-        self.assertNotIn("public string $snakeAttributes", code["Notes.hack"])
-        self.assertIn("Hacklar\\Column<string> snakeAttributes", code["NotesFields.hack"])
-        self.assertIn("'snakeAttributes' => $this->getAttribute(#snakeAttributes)", code["Notes.hack"])
+        for name in reserved:
+            self.assertNotIn(f"public string ${name}", code["Notes.hack"])
+            self.assertIn(f"Hacklar\\Column<string> {name}", code["NotesFields.hack"])
+            self.assertIn(f"'{name}' => $this->getAttribute(#{name})", code["Notes.hack"])
 
     def test_compound_record_keys_and_search(self):
         config = self.snapshot.with_suffix(".json")

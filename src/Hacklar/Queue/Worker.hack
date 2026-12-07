@@ -3,6 +3,15 @@ namespace Hacklar\Queue;
 use namespace HH\Lib\{C, Math, Str, Vec};
 use type Hacklar\Events\Dispatcher;
 use type Hacklar\Queue\Events\{
+    JobAttempted,
+    JobExceptionOccurred,
+    JobFailed,
+    JobPopped,
+    JobPopping,
+    JobProcessed,
+    JobProcessing,
+    JobReleased,
+    JobReleasedAfterException,
     Looping,
     WorkerIdle,
     WorkerQueuePaused,
@@ -19,7 +28,16 @@ case type WorkerEvent = WorkerStarting
     | WorkerIdle
     | WorkerQueuePaused
     | WorkerQueueResumed
-    | WorkerStopping;
+    | WorkerStopping
+    | JobPopping
+    | JobPopped
+    | JobProcessing
+    | JobProcessed
+    | JobReleased
+    | JobExceptionOccurred
+    | JobReleasedAfterException
+    | JobFailed
+    | JobAttempted;
 
 final class Worker {
     const int EXIT_SUCCESS = 0;

@@ -123,6 +123,11 @@ async function foundation_route_files_contract(): Awaitable<void> {
         'Inline and package registration stay eager while route files wait for boot',
     );
 
+    $url = $app->route('api.second', dict['page' => '2']);
+    invariant(
+        $url === 'https://example.test/v3/api/second?page=2',
+        'Unsigned named URL generation bootstraps the pending route files',
+    );
     $signed = $app->signedRoute('api.second', dict[], 2000000000);
     invariant(
         Str\starts_with(

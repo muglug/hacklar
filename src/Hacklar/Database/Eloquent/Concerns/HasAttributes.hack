@@ -4,8 +4,10 @@ use namespace HH\Lib\{C, Math, Str, Vec};
 use type HH\EnumClass\Label;
 use type Hacklar\Contracts\Support\Arrayable;
 use type Hacklar\Database\Eloquent\Attributes\{AppendSelection, Appends};
+use type Hacklar\Database\Eloquent\Casts\Attribute;
 
 case type AttributeSelection = null | string | vec<string>;
+case type AttributeAccessor = (function(): mixed) | Attribute<mixed>;
 
 trait HasAttributes<TFields> {
     private static dict<string, vec<string>> $declaredAppends = dict[];
@@ -18,6 +20,11 @@ trait HasAttributes<TFields> {
     private dict<string, \Hacklar\Scalar> $previous = dict[];
     private dict<string, \Hacklar\Scalar> $decodedPublicAttributes = dict[];
     private keyset<string> $resetPublicAttributes = keyset[];
+    private dict<string, mixed> $attributeCastCache = dict[];
+    private ?shape(
+        'owner' => string,
+        'raw' => dict<string, \Hacklar\Scalar>,
+    ) $attributeCastSnapshot = null;
 
     const dict<string, \Hacklar\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[];
     public static bool $snakeAttributes = true;
@@ -73,6 +80,7 @@ trait HasAttributes<TFields> {
                 $this->writePublicAttribute($name, dict[$name => $value]);
         $this->attributes[$name] = $value;
         unset($this->resetPublicAttributes[$name]);
+        unset($this->attributeCastCache[$name]);
     }
 
     public function getAttributes()[]: dict<string, \Hacklar\Scalar> {
@@ -98,10 +106,13 @@ trait HasAttributes<TFields> {
         $casts = $this->getCasts();
         $attributes = $this->getArrayableAttributes();
         $accessors = $this->attributeAccessors();
+        if (C\any($accessors, $accessor ==> $accessor is Attribute<_>))
+            $this->refreshAttributeCastCache();
         foreach ($attributes as $key => $value) {
             $accessor = $accessors[$key] ?? null;
             if ($accessor is nonnull) {
-                $attributes[$key] = $this->mutateAttributeForArray($accessor);
+                $attributes[$key] =
+                    $this->serializeAttributeAccessor($key, $accessor);
             } else if (C\contains_key($casts, $key)) {
                 $attributes[$key] = $this->castAttribute($key, $value);
             }
@@ -118,13 +129,61 @@ trait HasAttributes<TFields> {
                 'No attribute accessor declared for %s',
                 $key,
             );
-            $attributes[$key] = $this->mutateAttributeForArray($accessor);
+            $attributes[$key] =
+                $this->serializeAttributeAccessor($key, $accessor);
         }
         return $attributes;
     }
 
-    protected function attributeAccessors(): dict<string, (function(): mixed)> {
+    protected function attributeAccessors(): dict<string, AttributeAccessor> {
         return dict[];
+    }
+
+    private function refreshAttributeCastCache(): void {
+        $snapshot = shape(
+            'owner' => \spl_object_hash($this) as string,
+            'raw' => $this->getAttributes(),
+        );
+        if ($snapshot !== $this->attributeCastSnapshot) {
+            $this->attributeCastCache = dict[];
+            $this->attributeCastSnapshot = $snapshot;
+        }
+    }
+
+    private function serializeAttributeAccessor(
+        string $name,
+        AttributeAccessor $accessor,
+    ): mixed {
+        if ($accessor is Attribute<_>) {
+            return $this->mutateAttributeForArray(
+                () ==> $this->mutateAttributeMarkedAttribute($name, $accessor),
+            );
+        }
+        return $this->mutateAttributeForArray($accessor);
+    }
+
+    private function mutateAttributeMarkedAttribute(
+        string $name,
+        Attribute<mixed> $accessor,
+    ): mixed {
+        if (C\contains_key($this->attributeCastCache, $name)) {
+            $cached = $this->attributeCastCache[$name];
+            if (
+                $accessor->withCaching ||
+                ($accessor->withObjectCaching && \is_object($cached))
+            )
+                return $cached;
+        }
+        $value = $accessor->value();
+        if (
+            $accessor->withCaching ||
+            ($accessor->withObjectCaching && \is_object($value))
+        ) {
+            $this->attributeCastCache[$name] = $value;
+        } else {
+            unset($this->attributeCastCache[$name]);
+        }
+        return $value;
     }
 
     protected function mutateAttributeForArray(
@@ -264,6 +323,8 @@ trait HasAttributes<TFields> {
         $this->decodedPublicAttributes = $decoded;
         $this->attributes = $raw;
         $this->relationAggregateValues = dict[];
+        $this->attributeCastCache = dict[];
+        $this->attributeCastSnapshot = null;
         if ($sync) $this->syncOriginal();
         return $this;
     }

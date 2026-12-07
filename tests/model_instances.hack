@@ -4,6 +4,8 @@ use namespace App\Models;
 use namespace HH\Lib\{C, Str};
 use namespace Hacklar;
 use type Hacklar\Database\Eloquent\Attributes\Appends;
+use type Hacklar\Database\Eloquent\Casts\Attribute;
+use type Hacklar\Database\Eloquent\Concerns\AttributeAccessor;
 use type Hacklar\Support\ValidatedInput;
 
 final class ObservedUser extends Models\Users {
@@ -78,6 +80,40 @@ final class OwnAccessorUser extends AccessorUser {
     use PrivateAccessorAppends;
 }
 
+<<Appends('contact', 'comment', 'live', 'sequence')>>
+final class CachedAccessorUser extends Models\Users {
+    public dict<string, int> $reads = dict[];
+
+    private function accessed(string $name): int {
+        $count = ($this->reads[$name] ?? 0) + 1;
+        $this->reads[$name] = $count;
+        return $count;
+    }
+
+    <<__Override>>
+    protected function attributeAccessors(): dict<string, AttributeAccessor> {
+        return dict[
+            'name' => Attribute::get(() ==> {
+                $this->accessed('name');
+                return Str\uppercase($this->name);
+            })->shouldCache(),
+            'contact' => Attribute::make(() ==> {
+                $this->accessed('contact');
+                return new ValidatedInput(dict['email' => $this->email]);
+            }),
+            'comment' => Attribute::get(() ==> {
+                $this->accessed('comment');
+                return $this->bio;
+            })->shouldCache(),
+            'live' => Attribute::get(
+                () ==>
+                    new ValidatedInput(dict['read' => $this->accessed('live')]),
+            )->withoutObjectCaching(),
+            'sequence' => Attribute::get(() ==> $this->accessed('sequence')),
+        ];
+    }
+}
+
 async function model_attribute_accessors(
     Hacklar\Executor $db,
 ): Awaitable<void> {
@@ -141,6 +177,96 @@ async function model_attribute_accessors(
             !C\contains_key($model->getAttributes(), 'label') &&
             !C\contains_key($model->getRawOriginal(), 'label'),
         'Computed attributes reevaluate after a public property write and remain outside persistence',
+    );
+    await $model->delete();
+}
+
+async function model_accessor_cache(Hacklar\Executor $db): Awaitable<void> {
+    $model = new CachedAccessorUser($db, shape(
+        'id' => 1982,
+        'name' => 'Ada',
+        'email' => 'cache@example.test',
+    ));
+    await $model->save();
+    $first = $model->attributesToArray();
+    $second = $model->toArray();
+    invariant(
+        ($first['name'] ?? null) === 'ADA' &&
+            ($second['name'] ?? null) === 'ADA' &&
+            ($second['contact'] ?? null) ===
+                dict['email' => 'cache@example.test'] &&
+            C\contains_key($second, 'comment') &&
+            $second['comment'] is null &&
+            ($first['live'] ?? null) === dict['read' => 1] &&
+            ($second['live'] ?? null) === dict['read' => 2] &&
+            ($first['sequence'] ?? null) === 1 &&
+            ($second['sequence'] ?? null) === 2 &&
+            $model->reads ===
+                dict[
+                    'name' => 1,
+                    'contact' => 1,
+                    'comment' => 1,
+                    'live' => 2,
+                    'sequence' => 2,
+                ],
+        'Export caches objects by default and supports scalar, null, and uncached reads',
+    );
+
+    $clone = clone $model;
+    $clone->attributesToArray();
+    invariant(
+        ($clone->reads['contact'] ?? null) === 2 &&
+            ($model->reads['contact'] ?? null) === 1,
+        'A clone computes its own attribute objects',
+    );
+    $clone->makeHidden(vec['contact']);
+    $clone->email = 'clone@example.test';
+    invariant(
+        !C\contains_key($clone->attributesToArray(), 'contact') &&
+            ($clone->reads['contact'] ?? null) === 2,
+        'A hidden accessor is skipped after its cache is invalidated',
+    );
+
+    $model->makeHidden(vec['email']);
+    $model->email = 'pending@example.test';
+    $model->bio = 'Pending bio';
+    $dirty = $model->attributesToArray();
+    invariant(
+        ($dirty['contact'] ?? null) ===
+            dict['email' => 'pending@example.test'] &&
+            ($dirty['comment'] ?? null) === 'Pending bio' &&
+            ($model->reads['contact'] ?? null) === 2 &&
+            ($model->reads['comment'] ?? null) === 2,
+        'Direct property changes invalidate even accessors that depend on a hidden column',
+    );
+
+    await $model->update(shape('name' => 'Grace'));
+    $partial = $model->attributesToArray();
+    $stored = await Models\Users::findOrFail($db, 1982);
+    invariant(
+        ($partial['name'] ?? null) === 'GRACE' &&
+            ($partial['contact'] ?? null) ===
+                dict['email' => 'pending@example.test'] &&
+            $model->getAttribute(#name) === 'Grace' &&
+            $stored->email === 'cache@example.test' &&
+            $stored->bio is null &&
+            $model->isDirty('email'),
+        'Cached export values follow partial updates and pending model edits',
+    );
+
+    await $model->save();
+    $model->attributesToArray();
+    $reads = $model->reads['contact'] ?? 0;
+    await $model->refresh();
+    $refreshed = $model->attributesToArray();
+    invariant(
+        $model->email === 'pending@example.test' &&
+            $model->isClean() &&
+            ($refreshed['contact'] ?? null) ===
+                dict['email' => 'pending@example.test'] &&
+            ($model->reads['contact'] ?? null) === $reads + 1 &&
+            !C\contains_key($model->getRawOriginal(), 'contact'),
+        'Reloading the row clears the accessor cache and preserves stored values',
     );
     await $model->delete();
 }
@@ -239,6 +365,7 @@ async function model_instance_tests(): Awaitable<void> {
             'CREATE TEMPORARY TABLE notes (id BIGINT PRIMARY KEY, body TEXT NOT NULL, subject_type VARCHAR(40), subject_id BIGINT)',
         ));
         await model_attribute_accessors($db);
+        await model_accessor_cache($db);
         $post = await Models\Posts::create($db, shape(
             'id' => 1,
             'user_id' => 1,
