@@ -11,7 +11,7 @@ final class Precognition {
         return (Validator $validator) ==> {
             if (
                 $request->header('Precognition-Validate-Only') is nonnull &&
-                C\is_empty($validator->errors())
+                $validator->errors()->isEmpty()
             ) self::success()->throwResponse();
         };
     }

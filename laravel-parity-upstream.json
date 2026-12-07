@@ -511,6 +511,10 @@
       "git_blob": "f5641c308c43f54bb6a858ef8aa879153fa649c4",
       "sha256": "472aa9df71c593a21d5382d4ed9fe05997543d622da5f833ac443b0bf9f719fd"
     },
+    "src/Illuminate/Contracts/Support/MessageBag.php": {
+      "git_blob": "14855d06e984eda573d1f728db5b9bdde18a27a0",
+      "sha256": "60a202261b4b4442dd34692872371a4ba4df02dc0bae8b38090edaffa76a1da5"
+    },
     "src/Illuminate/Contracts/Support/MessageProvider.php": {
       "git_blob": "f15ce730d478d780c0ee8794ab1fd2ecf3aa2dc2",
       "sha256": "c58e7bc63232570793b1f8a2ab5278ae52325cc956a65adf220e248c2bfbff55"
@@ -1538,6 +1542,10 @@
     "src/Illuminate/Support/Manager.php": {
       "git_blob": "e5d9e9ed766dde4b0a8e0cef2a09756547601f79",
       "sha256": "93912aac036681ec3cf5164bd27444bc1691d1ca664cfe9c4b5f7f70a68afe80"
+    },
+    "src/Illuminate/Support/MessageBag.php": {
+      "git_blob": "c2ec05d197b3eaf4799912cc5151c3935707cd3c",
+      "sha256": "3366a8074a2862131a9c605de470209da088fd0c7d08ef3dc92c8ed5c52c2868"
     },
     "src/Illuminate/Support/Queue/Concerns/ResolvesQueueRoutes.php": {
       "git_blob": "641f90dfc95a1629cbd84ebb07e30694d99b5df4",
@@ -28784,6 +28792,296 @@
           "return_type": "",
           "doc_return": "string",
           "signature": "function toJson($options = 0)"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Support\\MessageBag": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Support/MessageBag.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Arrayable",
+        "Countable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "keys": {
+          "origin": "Illuminate\\Contracts\\Support\\MessageBag",
+          "path": "src/Illuminate/Contracts/Support/MessageBag.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function keys()"
+        },
+        "add": {
+          "origin": "Illuminate\\Contracts\\Support\\MessageBag",
+          "path": "src/Illuminate/Contracts/Support/MessageBag.php",
+          "line": 23,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function add($key, $message)"
+        },
+        "merge": {
+          "origin": "Illuminate\\Contracts\\Support\\MessageBag",
+          "path": "src/Illuminate/Contracts/Support/MessageBag.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "messages",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Support\\MessageProvider|array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function merge($messages)"
+        },
+        "has": {
+          "origin": "Illuminate\\Contracts\\Support\\MessageBag",
+          "path": "src/Illuminate/Contracts/Support/MessageBag.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function has($key)"
+        },
+        "first": {
+          "origin": "Illuminate\\Contracts\\Support\\MessageBag",
+          "path": "src/Illuminate/Contracts/Support/MessageBag.php",
+          "line": 48,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "format",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function first($key = null, $format = null)"
+        },
+        "get": {
+          "origin": "Illuminate\\Contracts\\Support\\MessageBag",
+          "path": "src/Illuminate/Contracts/Support/MessageBag.php",
+          "line": 57,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "format",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function get($key, $format = null)"
+        },
+        "all": {
+          "origin": "Illuminate\\Contracts\\Support\\MessageBag",
+          "path": "src/Illuminate/Contracts/Support/MessageBag.php",
+          "line": 65,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "format",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function all($format = null)"
+        },
+        "forget": {
+          "origin": "Illuminate\\Contracts\\Support\\MessageBag",
+          "path": "src/Illuminate/Contracts/Support/MessageBag.php",
+          "line": 73,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function forget($key)"
+        },
+        "getMessages": {
+          "origin": "Illuminate\\Contracts\\Support\\MessageBag",
+          "path": "src/Illuminate/Contracts/Support/MessageBag.php",
+          "line": 80,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getMessages()"
+        },
+        "getFormat": {
+          "origin": "Illuminate\\Contracts\\Support\\MessageBag",
+          "path": "src/Illuminate/Contracts/Support/MessageBag.php",
+          "line": 87,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getFormat()"
+        },
+        "setFormat": {
+          "origin": "Illuminate\\Contracts\\Support\\MessageBag",
+          "path": "src/Illuminate/Contracts/Support/MessageBag.php",
+          "line": 95,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "format",
+              "type": "",
+              "optional": true,
+              "default": "':message'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setFormat($format = ':message')"
+        },
+        "isEmpty": {
+          "origin": "Illuminate\\Contracts\\Support\\MessageBag",
+          "path": "src/Illuminate/Contracts/Support/MessageBag.php",
+          "line": 102,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isEmpty()"
+        },
+        "isNotEmpty": {
+          "origin": "Illuminate\\Contracts\\Support\\MessageBag",
+          "path": "src/Illuminate/Contracts/Support/MessageBag.php",
+          "line": 109,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isNotEmpty()"
         }
       }
     },
@@ -142771,6 +143069,697 @@
           "return_type": "",
           "doc_return": "mixed",
           "signature": "function __call($method, $parameters)"
+        }
+      }
+    },
+    "Illuminate\\Support\\MessageBag": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/MessageBag.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Jsonable",
+        "JsonSerializable",
+        "Illuminate\\Contracts\\Support\\MessageBag",
+        "Illuminate\\Contracts\\Support\\MessageProvider",
+        "Stringable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "messages",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, Illuminate\\Contracts\\Support\\Arrayable|string|array<string>>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array $messages = [])"
+        },
+        "keys": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 47,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string>",
+          "signature": "function keys()"
+        },
+        "add": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 59,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function add($key, $message)"
+        },
+        "addIf": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 76,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "boolean",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function addIf($boolean, $key, $message)"
+        },
+        "isUnique": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 88,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isUnique($key, $message)"
+        },
+        "merge": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 101,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "messages",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Support\\MessageProvider|array<string, array<string>>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function merge($messages)"
+        },
+        "has": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 118,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string>|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function has($key)"
+        },
+        "hasAny": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 139,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "keys",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string>|string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasAny($keys = [])"
+        },
+        "missing": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 156,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string>|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function missing($key)"
+        },
+        "first": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 170,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "format",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function first($key = null, $format = null)"
+        },
+        "get": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 186,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "format",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string>|array<string, array<string>>",
+          "signature": "function get($key, $format = null)"
+        },
+        "getMessagesForWildcardKey": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 211,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "format",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, array<string>>",
+          "signature": "function getMessagesForWildcardKey($key, $format)"
+        },
+        "all": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 227,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "format",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string>",
+          "signature": "function all($format = null)"
+        },
+        "unique": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 246,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "format",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string>",
+          "signature": "function unique($format = null)"
+        },
+        "forget": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 257,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function forget($key)"
+        },
+        "transform": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 272,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "messages",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string>"
+            },
+            {
+              "name": "format",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "messageKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string>",
+          "signature": "function transform($messages, $format, $messageKey)"
+        },
+        "checkFormat": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 293,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "format",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function checkFormat($format)"
+        },
+        "messages": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 303,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, array<string>>",
+          "signature": "function messages()"
+        },
+        "getMessages": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 313,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, array<string>>",
+          "signature": "function getMessages()"
+        },
+        "getMessageBag": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 323,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\MessageBag",
+          "signature": "function getMessageBag()"
+        },
+        "getFormat": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 333,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getFormat()"
+        },
+        "setFormat": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 344,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "format",
+              "type": "",
+              "optional": true,
+              "default": "':message'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\MessageBag",
+          "signature": "function setFormat($format = ':message')"
+        },
+        "isEmpty": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 356,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isEmpty()"
+        },
+        "isNotEmpty": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 366,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isNotEmpty()"
+        },
+        "any": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 376,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function any()"
+        },
+        "count": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 386,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function count(): int"
+        },
+        "toArray": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 396,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, array<string>>",
+          "signature": "function toArray()"
+        },
+        "jsonSerialize": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 406,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<string, array<string>>",
+          "signature": "function jsonSerialize(): array"
+        },
+        "toJson": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 417,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toJson($options = 0)"
+        },
+        "toPrettyJson": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 428,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toPrettyJson(int $options = 0)"
+        },
+        "__toString": {
+          "origin": "Illuminate\\Support\\MessageBag",
+          "path": "src/Illuminate/Support/MessageBag.php",
+          "line": 438,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function __toString()"
         }
       }
     },

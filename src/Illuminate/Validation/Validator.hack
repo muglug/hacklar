@@ -120,8 +120,8 @@ final class Validator {
     private vec<string> $defaultNumericRules =
         vec['Numeric', 'Integer', 'Decimal'];
     private vec<AfterValidationCallback> $afterCallbacks = vec[];
-    private ?Ref<dict<string, vec<string>>> $activeErrors = null;
-    private ?dict<string, vec<string>> $checkedErrors = null;
+    private ?\Illuminate\Support\MessageBag $activeErrors = null;
+    private ?\Illuminate\Support\MessageBag $checkedErrors = null;
     private ValidationSelection $selection;
     private bool $stopOnFirstFailure = false;
 
@@ -147,17 +147,17 @@ final class Validator {
     }
 
     public function passes(): bool {
-        return C\is_empty(
-            $this->activeErrors?->value ?? $this->runAfterCallbacks(),
-        );
+        return ($this->activeErrors ?? $this->runAfterCallbacks())->isEmpty();
     }
 
     public function fails(): bool {
         return !$this->passes();
     }
 
-    public function errors(): dict<string, vec<string>> {
-        return $this->activeErrors?->value ??
+    // The messages of the last run, which later calls return until the
+    // rules, data or messages change; messages added to the bag stay.
+    public function errors(): \Illuminate\Support\MessageBag {
+        return $this->activeErrors ??
             $this->checkedErrors ??
             $this->runAfterCallbacks();
     }
@@ -532,11 +532,7 @@ final class Validator {
     public function add(string $field, string $message): void {
         $active = $this->activeErrors;
         if ($active is nonnull) {
-            $messages = $active->value[$field] ?? vec[];
-            if (!C\contains($messages, $message)) {
-                $messages[] = $message;
-                $active->value[$field] = $messages;
-            }
+            $active->add($field, $message);
             return;
         }
 
@@ -658,12 +654,12 @@ final class Validator {
     }
     private function shouldStop(): bool {
         return $this->stopOnFirstFailure &&
-            !C\is_empty($this->activeErrors?->value ?? $this->errors);
+            ($this->activeErrors?->isNotEmpty() ?? !C\is_empty($this->errors));
     }
 
-    private function runAfterCallbacks(): dict<string, vec<string>> {
+    private function runAfterCallbacks(): \Illuminate\Support\MessageBag {
         // Eager rule errors persist across runs. Callback errors belong to this run.
-        $active = new Ref($this->errors);
+        $active = new \Illuminate\Support\MessageBag($this->errors);
         $this->activeErrors = $active;
         $this->checkedErrors = null;
         $this->failedRules = $this->fieldFailedRules;
@@ -686,15 +682,15 @@ final class Validator {
             }
             foreach ($this->afterCallbacks as $callback)
                 $callback($this);
-            $this->checkedErrors = $active->value;
-            return $active->value;
+            $this->checkedErrors = $active;
+            return $active;
         } finally {
             $this->activeErrors = null;
         }
     }
 
     public function check(): void {
-        if (C\is_empty($this->errors())) return;
+        if ($this->errors()->isEmpty()) return;
         $exception = $this->exception;
         throw $exception is null
             ? new \Illuminate\Validation\ValidationException($this)
@@ -1302,7 +1298,7 @@ final class Validator {
     }
 
     protected function shouldStopValidating(string $attribute): bool {
-        $messages = $this->activeErrors?->value ?? $this->errors;
+        $messages = $this->activeErrors?->messages() ?? $this->errors;
         if ($this->hasRule($attribute, 'Bail'))
             return C\contains_key($messages, $attribute);
         $failed = $this->failedRules[$attribute] ?? dict[];
@@ -1390,8 +1386,8 @@ final class Validator {
 
     protected function attributesThatHaveMessages(): keyset<string> {
         return Keyset\map(
-            Vec\keys($this->errors()),
-            $key ==> Str\split($key, '.')[0],
+            $this->errors()->keys(),
+            $key ==> Str\split((string)$key, '.')[0],
         );
     }
 
@@ -1401,11 +1397,11 @@ final class Validator {
         return $this->failedRules;
     }
 
-    public function messages(): dict<string, vec<string>> {
+    public function messages(): \Illuminate\Support\MessageBag {
         return $this->errors();
     }
 
-    public function getMessageBag(): dict<string, vec<string>> {
+    public function getMessageBag(): \Illuminate\Support\MessageBag {
         return $this->errors();
     }
 

@@ -341,7 +341,7 @@ function validation_after_callbacks(): void {
         (Validator $checked) ==> {
             if ($checked->fails()) {
                 invariant(
-                    $checked->errors() ===
+                    $checked->errors()->messages() ===
                         dict['name' => vec['Name rejected.']],
                     'Each callback sees earlier validation messages',
                 );
@@ -358,7 +358,7 @@ function validation_after_callbacks(): void {
     } catch (ValidationException $error) {
         invariant(
             $error->errors() === $errors &&
-                $validator->errors() === $errors &&
+                $validator->errors()->messages() === $errors &&
                 $callbacks->value === 1,
             'Validated output and error reads reuse a pass and keep unique callback errors',
         );
@@ -382,7 +382,8 @@ function validation_after_callbacks(): void {
         (Validator $checked) ==> $checked->add('role', 'Role rejected.'),
     );
     invariant(
-        $validator->errors() === dict['role' => vec['Role rejected.']] &&
+        $validator->errors()->messages() ===
+            dict['role' => vec['Role rejected.']] &&
             $callbacks->value === 4,
         'Registering a callback prompts the next read to run the updated list',
     );
@@ -394,7 +395,7 @@ function retry_failed_validation_callback(): void {
         (Validator $checked) ==> {
             $attempts->value++;
             invariant(
-                $checked->errors() ===
+                $checked->errors()->messages() ===
                     dict['email' => vec['This field is required.']],
                 'Callbacks run even after an eager failure stops validation',
             );
@@ -418,7 +419,7 @@ function retry_failed_validation_callback(): void {
 
     invariant(
         $validator->fails() &&
-            $validator->errors() ===
+            $validator->errors()->messages() ===
                 dict[
                     'email' => vec['This field is required.'],
                     'callback' => vec['Additional validation failure.'],

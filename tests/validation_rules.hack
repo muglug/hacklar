@@ -38,7 +38,7 @@ function check_rule(
         '%s should %s: %s',
         $label,
         $expected ? 'pass' : 'fail',
-        Str\join(Vec\flatten(vec($validator->errors())), ' | '),
+        Str\join(Vec\flatten(vec($validator->errors()->messages())), ' | '),
     );
 }
 
@@ -770,7 +770,7 @@ function laravel_distinct_rules(): void {
             dict['foo.*' => vec[Rules::distinct($strict, $ignoreCase)]],
         );
         $validator->passes();
-        $keys = Vec\keys($validator->errors());
+        $keys = Vec\keys($validator->errors()->messages());
         invariant(
             $keys === $failing,
             '%s failed %s, expected %s',
@@ -883,7 +883,7 @@ function rule_messages(): void {
         'items.*.name' => vec[Rules::required()],
         'code' => vec[Rules::required()->withMessage('Send the :attribute.')],
     ]);
-    $errors = $validator->errors();
+    $errors = $validator->errors()->messages();
     invariant(
         idx($errors, 'first_name') === vec['The first name field is required.'],
         'an implicit failure stops the attribute: %s',
@@ -927,11 +927,15 @@ function rule_messages(): void {
             'Item :position (:ordinal-position) needs a :Attribute',
     ])
         ->setImplicitAttributesFormatter($_attribute ==> 'name')
+        ->messages()
         ->messages();
     invariant(
         idx($messages, 'items.0.name') === vec['Item 1 (1st) needs a Name'],
         'custom wildcard message with placeholders: %s',
-        Str\join(idx($validator->messages(), 'items.0.name') ?? vec[], ' | '),
+        Str\join(
+            idx($validator->messages()->messages(), 'items.0.name') ?? vec[],
+            ' | ',
+        ),
     );
 
     $validator =
@@ -945,7 +949,8 @@ function rule_messages(): void {
         ->addCustomAttributes(dict['state' => 'home state'])
         ->setValueNames(dict['state' => dict['ca' => 'California']])
         ->addCustomValues(dict['n' => dict['5' => 'five']])
-        ->getMessageBag();
+        ->getMessageBag()
+        ->messages();
     invariant(
         idx($bag, 'email') === vec['The e-mail address field is required.'] &&
             idx($bag, 'state') === vec['The selected home state is invalid.'] &&
@@ -959,13 +964,13 @@ function rule_messages(): void {
         dict['x' => vec[Rules::bail(), Rules::string(), Rules::min(3)]],
     );
     invariant(
-        C\count(idx($validator->errors(), 'x') ?? vec[]) === 1,
+        C\count(idx($validator->errors()->messages(), 'x') ?? vec[]) === 1,
         'bail stops at the first failure',
     );
     $validator = new Validator(dict['x' => 5]);
     $validator->setRules(dict['x' => vec[Rules::string(), Rules::min(3)]]);
     invariant(
-        C\count(idx($validator->errors(), 'x') ?? vec[]) === 2,
+        C\count(idx($validator->errors()->messages(), 'x') ?? vec[]) === 2,
         'without bail every rule runs',
     );
 
@@ -979,7 +984,7 @@ function rule_messages(): void {
         dict['shiny' => 'The :attribute must shine.'],
     );
     invariant(
-        idx($validator->errors(), 'x') === vec['The x must shine.'],
+        idx($validator->errors()->messages(), 'x') === vec['The x must shine.'],
         'fallback messages for extensions',
     );
 }
@@ -1047,9 +1052,10 @@ function validator_controls(): void {
         ->setData(dict['name' => 'Ada', 'age' => 'x', 'tags' => vec[1, 2]])
         ->attributes();
     invariant(
-        idx($data, 'age') === 'x' && C\count($validator->errors()) === 3,
+        idx($data, 'age') === 'x' &&
+            C\count($validator->errors()->messages()) === 3,
         'setData reruns the rules: %s',
-        Str\join(Vec\keys($validator->errors()), ', '),
+        Str\join(Vec\keys($validator->errors()->messages()), ', '),
     );
     $passed = new Ref(false);
     $passing = (new Validator(dict['x' => 'a']))
@@ -1072,14 +1078,15 @@ function validator_controls(): void {
         'b' => vec[Rules::required()],
     ]);
     invariant(
-        Vec\keys($stopping->errors()) === vec['a'],
+        Vec\keys($stopping->errors()->messages()) === vec['a'],
         'stopOnFirstFailure stops the declared rules',
     );
 
     $eager = new Validator(dict['name' => '']);
     $eager->field('name', vec[Rules::required()]);
     invariant(
-        idx($eager->errors(), 'name') === vec['The name field is required.'],
+        idx($eager->errors()->messages(), 'name') ===
+            vec['The name field is required.'],
         'field() runs Laravel rules',
     );
 
@@ -1158,7 +1165,7 @@ function validator_extensions(): void {
                 Validator::extension('odd'),
             ],
         ]);
-    $errors = $validator->errors();
+    $errors = $validator->errors()->messages();
     invariant(
         idx($errors, 'x') === vec['The x must be even.'] &&
             C\first(idx($errors, 'y') ?? vec[]) === 'The y must be below x.' &&

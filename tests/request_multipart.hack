@@ -121,7 +121,7 @@ async function test_request_multipart(): Awaitable<void> {
         ],
     ]);
     $failed = $rejected->fails();
-    $errors = $rejected->errors();
+    $errors = $rejected->errors()->messages();
     invariant(
         $fileRules->passes() &&
             $failed &&

@@ -1,6 +1,6 @@
 namespace Illuminate\Validation;
 
-use namespace HH\Lib\{C, Vec};
+use namespace HH\Lib\{C, Dict};
 use type Illuminate\Http\Response;
 
 case type ValidationMessage = string | vec<string>;
@@ -33,7 +33,7 @@ final class ValidationException extends \RuntimeException {
 
     // The first message, noting how many more follow.
     protected static function summarize(Validator $validator): string {
-        $messages = Vec\flatten(vec($validator->errors()));
+        $messages = $validator->errors()->all();
         if (C\is_empty($messages)) return 'The given data was invalid.';
         $count = C\count($messages) - 1;
         return $count === 0
@@ -46,8 +46,12 @@ final class ValidationException extends \RuntimeException {
             ')';
     }
 
+    // The validator's messages, keyed by attribute.
     public function errors(): dict<string, vec<string>> {
-        return $this->validator->errors();
+        return Dict\map_keys(
+            $this->validator->errors()->messages(),
+            $key ==> (string)$key,
+        );
     }
 
     public function status(int $status): this {
