@@ -1388,7 +1388,7 @@ final class Validator {
         return $result;
     }
 
-    private function attributesThatHaveMessages(): keyset<string> {
+    protected function attributesThatHaveMessages(): keyset<string> {
         return Keyset\map(
             Vec\keys($this->errors()),
             $key ==> Str\split($key, '.')[0],

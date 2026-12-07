@@ -394,7 +394,7 @@ final class ResourceRegistrar {
             : $name;
     }
 
-    private function getResourceRouteName(
+    protected function getResourceRouteName(
         string $resource,
         string $method,
         ResourceOptions $options,

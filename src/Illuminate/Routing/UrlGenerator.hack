@@ -426,7 +426,7 @@ final class UrlGenerator implements UrlGeneratorContract {
         return $this->toRoute($route, $parameters, $absolute);
     }
 
-    private function formatAction(UrlControllerAction $action): string {
+    protected function formatAction(UrlControllerAction $action): string {
         if (!($action is string)) return (string)$action[0].'@'.$action[1];
         if (
             $this->rootControllerNamespace !== '' &&

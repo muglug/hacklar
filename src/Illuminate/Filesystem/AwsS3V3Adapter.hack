@@ -49,7 +49,7 @@ final class AwsS3V3Adapter implements \Hacklar\ConditionalDisk {
             Str\strip_prefix($url, $this->base());
     }
 
-    private function url(string $path): string {
+    public function url(string $path): string {
         invariant(
             $path !== '' && Str\length($path) <= 1024,
             'Invalid S3 key length',

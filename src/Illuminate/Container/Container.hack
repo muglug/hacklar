@@ -364,7 +364,7 @@ final class Container {
         });
     }
 
-    private function rebound(string $abstract): void {
+    protected function rebound(string $abstract): void {
         $registration = $this->reboundRegistrations[$abstract] ?? null;
         if ($registration is null) return;
         $callbacks = $registration['callbacks'];
