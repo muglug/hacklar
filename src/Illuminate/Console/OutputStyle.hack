@@ -152,6 +152,14 @@ final class OutputStyle {
         return $this->newLinesWritten->value;
     }
 
+    public function newLineWritten(): bool {
+        return $this->newLinesWritten->value > 0;
+    }
+
+    public function getOutput(): IO\WriteHandle {
+        return $this->output;
+    }
+
     protected function trailingNewLineCount(string $messages): int {
         return
             Str\length($messages) - Str\length(Str\trim_right($messages, "\n"));

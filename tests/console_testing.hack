@@ -516,6 +516,10 @@ async function console_command_helpers(): Awaitable<void> {
     await $writer->write('verbose', false, 1);
     $counts[] = $writer->newLinesWritten();
     invariant(
+        !$writer->newLineWritten() && $writer->getOutput() === $writes,
+        'The output style exposes its handle and trailing line state',
+    );
+    invariant(
         $writes->getBuffer() === "ab\n\n\nc\n\n\n" &&
             $counts === vec[1, 0, 3, 1, 3, 3, 0],
         'Writes track how many line breaks ended the output',
