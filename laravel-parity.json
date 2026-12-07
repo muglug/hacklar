@@ -591,6 +591,42 @@
       "hack": "src/Illuminate/Support/Traits/ParsesSqlServerConfigurationUrls.hack",
       "php": "src/Illuminate/Support/Traits/ParsesSqlServerConfigurationUrls.php"
     },
+    "Illuminate\\Translation\\ArrayLoader": {
+      "hack": "src/Illuminate/Translation/ArrayLoader.hack",
+      "php": "src/Illuminate/Translation/ArrayLoader.php"
+    },
+    "Illuminate\\Translation\\FileLoader": {
+      "hack": "src/Illuminate/Translation/FileLoader.hack",
+      "php": "src/Illuminate/Translation/FileLoader.php"
+    },
+    "Illuminate\\Translation\\MessageSelector": {
+      "hack": "src/Illuminate/Translation/MessageSelector.hack",
+      "php": "src/Illuminate/Translation/MessageSelector.php"
+    },
+    "Illuminate\\Translation\\PotentiallyTranslatedString": {
+      "hack": "src/Illuminate/Translation/PotentiallyTranslatedString.hack",
+      "php": "src/Illuminate/Translation/PotentiallyTranslatedString.php"
+    },
+    "Illuminate\\Translation\\TranslationServiceProvider": {
+      "hack": "src/Illuminate/Translation/TranslationServiceProvider.hack",
+      "php": "src/Illuminate/Translation/TranslationServiceProvider.php"
+    },
+    "Illuminate\\Translation\\Translator": {
+      "hack": "src/Illuminate/Translation/Translator.hack",
+      "php": "src/Illuminate/Translation/Translator.php"
+    },
+    "Illuminate\\Contracts\\Translation\\HasLocalePreference": {
+      "hack": "src/Illuminate/Contracts/Translation/HasLocalePreference.hack",
+      "php": "src/Illuminate/Contracts/Translation/HasLocalePreference.php"
+    },
+    "Illuminate\\Contracts\\Translation\\Loader": {
+      "hack": "src/Illuminate/Contracts/Translation/Loader.hack",
+      "php": "src/Illuminate/Contracts/Translation/Loader.php"
+    },
+    "Illuminate\\Contracts\\Translation\\Translator": {
+      "hack": "src/Illuminate/Contracts/Translation/Translator.hack",
+      "php": "src/Illuminate/Contracts/Translation/Translator.php"
+    },
     "Illuminate\\Support\\NamespacedItemResolver": {
       "hack": "src/Illuminate/Support/NamespacedItemResolver.hack",
       "php": "src/Illuminate/Support/NamespacedItemResolver.php"
@@ -1293,6 +1329,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "f2cc8aed929dd655cd5458fe813a28ec6d1ebd37335d2a1f4de685a2ad60d6a1",
+  "upstream_snapshot_sha256": "a6760344515742ffc5edc4a3c22ef5bf9258b5dc4e1c15ba0f29281f9a4da8e8",
   "baseline": "laravel-parity-baseline.json"
 }

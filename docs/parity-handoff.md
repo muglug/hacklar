@@ -220,6 +220,14 @@ Classes that mirror a Laravel class use its `Illuminate` namespace and live at t
   - `Js` (encoding errors throw `UnexpectedValueException`, as HHVM has no `JsonException`).
   - `Benchmark` (`measure`, and `value`, which returns a `(result, ms)` tuple; no `dd`).
   - `BinaryCodec` for string values, with UUID and ULID text converted to bytes here rather than through ramsey and Symfony objects. HHVM won't reset its static codecs through reflection, so the test that registers a custom `uuid` codec runs last.
+- New mapped Translation component: the `Loader`, `Translator` and `HasLocalePreference` contracts, `ArrayLoader`, `FileLoader`, `MessageSelector`, `PotentiallyTranslatedString`, `Translator` (over `NamespacedItemResolver`, without macros) and a deferred `TranslationServiceProvider`.
+  - **Lang files are JSON.** Hack can't `require` PHP lang arrays, so group files are JSON (`lang/en/validation.json`, vendor overrides under `vendor/{ns}`), alongside the usual `lang/en.json`. Laravel's English lang files ship as JSON under `src/Illuminate/Translation/lang`.
+  - **File reads.** There is no Filesystem port, so `FileLoader` takes an optional `(function(string): ?string)` file reader in Filesystem's place.
+  - **Numeric keys.** JSON numeric keys stay strings in Hack dicts, so the Translator looks keys up both ways.
+  - **Replacements.** Replacement values are checked at runtime: strings, numbers, enums, objects with a `stringable<T>()` handler, and closures for tag replacements.
+  - **Left out.** `CreatesPotentiallyTranslatedStrings` needs an anonymous class with a destructor.
+  - **Validation.** The Validator still uses its own English messages.
+  - **Tests.** All upstream cases of `TranslationFileLoaderTest`, `TranslationMessageSelectorTest` and `TranslationTranslatorTest` pass, with named fake loaders in place of Mockery.
 - `Auth\Middleware\Authenticate` splits into Laravel's protected `authenticate`, `unauthenticated` and `redirectTo`, with static `redirectUsing` as the fallback redirect and an instance `using(...$guards)` that returns the middleware closure.
 - `SessionGuard` has `setProvider` and Laravel's protected `fireAttemptEvent`, `fireValidatedEvent`, `fireFailedEvent`, `fireLoginEvent`, `fireAuthenticatedEvent` and `rehashPasswordIfRequired`, which the attempt and login flows now go through.
 - `EnsureEmailIsVerified` takes Laravel's optional notice argument and an instance `redirectTo(...)` middleware; `ResponseSequence` has `pushFile`; `MissingRateLimiterException` has `forLimiterAndUser`; the file and cache maintenance drivers expose protected `path` and `getStore`.
@@ -318,7 +326,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 261 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 378 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **20,460 unresolved structural findings**. Forwarding typed builder methods to relations removes missing-method findings but adds signature findings, as typed labels and callbacks differ from Laravel's string parameters. The baseline covers Laravel's inherited console command and Symfony dependencies, forwarded builder differences, HTTP-client interfaces, and the typed routing, event, cast, and authentication contracts.
+- `laravel-parity-baseline.json` records **20,519 unresolved structural findings**. Forwarding typed builder methods to relations removes missing-method findings but adds signature findings, as typed labels and callbacks differ from Laravel's string parameters. The baseline covers Laravel's inherited console command and Symfony dependencies, forwarded builder differences, HTTP-client interfaces, and the typed routing, event, cast, and authentication contracts.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` accepts the Hacklar or PHP class name and includes both declarations and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - Grouped imports resolve aliases in inheritance, trait origins and signatures. Fully qualified references and quoted shape keys retain their meaning when an import uses the same name.

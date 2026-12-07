@@ -527,6 +527,18 @@
       "git_blob": "8e7a5207886e23ce484a8ec30267728ca43fb22d",
       "sha256": "df98cf7afa78bc0217aee7cbd13433c77e3119f34209f2345e0766a68006c17f"
     },
+    "src/Illuminate/Contracts/Translation/HasLocalePreference.php": {
+      "git_blob": "1b1f16d6e760084f61537b8b19037e8d33719bb2",
+      "sha256": "3564e8ed6f838489d4b53b8792d78be179d5dd846e7be7b4ebff2b4c68b90267"
+    },
+    "src/Illuminate/Contracts/Translation/Loader.php": {
+      "git_blob": "6f43109e87c0977dcaf80dc331de4b85a3f695be",
+      "sha256": "444e125221bc557a49e4718f0f8c83f340b09a46fdf3592cb417f93ca6c32f2f"
+    },
+    "src/Illuminate/Contracts/Translation/Translator.php": {
+      "git_blob": "ded1a8b864f91dbd80f6636e0bddb521e152e3f1",
+      "sha256": "d680a3155f868fd7a9e3082eb15c3c293f9c566990d89795a2c309d58bc58019"
+    },
     "src/Illuminate/Contracts/Validation/ValidatesWhenResolved.php": {
       "git_blob": "4e6b7577b2a3da97e42f3d6083bcf464a97b0c87",
       "sha256": "a46cfcbba100ddac76a33cc487d9cdd55cd085f6eb7693edd1aa35c07aa6edcf"
@@ -1662,6 +1674,30 @@
     "src/Illuminate/Support/ViewErrorBag.php": {
       "git_blob": "3d95bded960b023283b0bc9fb12c482adee0020a",
       "sha256": "28fbf677741f987e765f1af370df4ee64a3f097f485d5337b9deef25457f04d3"
+    },
+    "src/Illuminate/Translation/ArrayLoader.php": {
+      "git_blob": "44268092051a17e3e845fd7c2a2f13598ad7fe8a",
+      "sha256": "f662cbb71213e8466fd07d7e39dea02d061de237f96a3d7c8989c5fbb4566d1f"
+    },
+    "src/Illuminate/Translation/FileLoader.php": {
+      "git_blob": "a3d5009f1cb7f89cb9254c65b2598a06920c4a8c",
+      "sha256": "ad069072b18144e7a5c8a47885879cae01966217bfbe2576c8f361001c969a91"
+    },
+    "src/Illuminate/Translation/MessageSelector.php": {
+      "git_blob": "2c701b1d997175d9b3a056982983516b9c0505b3",
+      "sha256": "c246d9d61a5e627b0c739dc913fe29b90a7e7bebb091a1504e13e10aad5046f0"
+    },
+    "src/Illuminate/Translation/PotentiallyTranslatedString.php": {
+      "git_blob": "efcccca283310b8b40c6ea4d031bd9738d1c1a4f",
+      "sha256": "e69c42c72391b54a3082149d2c9be25c404bdbde7d33b6c492d625a22977c00c"
+    },
+    "src/Illuminate/Translation/TranslationServiceProvider.php": {
+      "git_blob": "9b7416758dd26bddd4296cadc3a514c5e1637207",
+      "sha256": "bf578710aece02d98c0d5443ac5dbb634b94bc5cffdc5fbbc2cbf1deab169215"
+    },
+    "src/Illuminate/Translation/Translator.php": {
+      "git_blob": "00785097dd10b8f47cda1775f436d2ca09219e83",
+      "sha256": "5e316f1ebf9931ac1463e77b5a39076aa44aaa999e763c56425b6bd3bc7782f0"
     },
     "src/Illuminate/Validation/Concerns/FormatsMessages.php": {
       "git_blob": "74f64123d203a22aa7a91bd45dbd302a4bc5243e",
@@ -29178,6 +29214,288 @@
       "traits": [],
       "trait_aliases": [],
       "methods": {}
+    },
+    "Illuminate\\Contracts\\Translation\\HasLocalePreference": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Translation/HasLocalePreference.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "preferredLocale": {
+          "origin": "Illuminate\\Contracts\\Translation\\HasLocalePreference",
+          "path": "src/Illuminate/Contracts/Translation/HasLocalePreference.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function preferredLocale()"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Translation\\Loader": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Translation/Loader.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "load": {
+          "origin": "Illuminate\\Contracts\\Translation\\Loader",
+          "path": "src/Illuminate/Contracts/Translation/Loader.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "group",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "namespace",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function load($locale, $group, $namespace = null)"
+        },
+        "addNamespace": {
+          "origin": "Illuminate\\Contracts\\Translation\\Loader",
+          "path": "src/Illuminate/Contracts/Translation/Loader.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "namespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "hint",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addNamespace($namespace, $hint)"
+        },
+        "addJsonPath": {
+          "origin": "Illuminate\\Contracts\\Translation\\Loader",
+          "path": "src/Illuminate/Contracts/Translation/Loader.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addJsonPath($path)"
+        },
+        "namespaces": {
+          "origin": "Illuminate\\Contracts\\Translation\\Loader",
+          "path": "src/Illuminate/Contracts/Translation/Loader.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, string>",
+          "signature": "function namespaces()"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Translation\\Translator": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Translation/Translator.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "get": {
+          "origin": "Illuminate\\Contracts\\Translation\\Translator",
+          "path": "src/Illuminate/Contracts/Translation/Translator.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function get($key, array $replace = [], $locale = null)"
+        },
+        "choice": {
+          "origin": "Illuminate\\Contracts\\Translation\\Translator",
+          "path": "src/Illuminate/Contracts/Translation/Translator.php",
+          "line": 26,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "number",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Countable|int|float|array"
+            },
+            {
+              "name": "replace",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function choice($key, $number, array $replace = [], $locale = null)"
+        },
+        "getLocale": {
+          "origin": "Illuminate\\Contracts\\Translation\\Translator",
+          "path": "src/Illuminate/Contracts/Translation/Translator.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getLocale()"
+        },
+        "setLocale": {
+          "origin": "Illuminate\\Contracts\\Translation\\Translator",
+          "path": "src/Illuminate/Contracts/Translation/Translator.php",
+          "line": 41,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setLocale($locale)"
+        }
+      }
     },
     "Illuminate\\Contracts\\Validation\\ValidatesWhenResolved": {
       "kind": "interface",
@@ -164394,6 +164712,1920 @@
       "mixins": [
         "Illuminate\\Contracts\\Support\\MessageBag"
       ]
+    },
+    "Illuminate\\Translation\\ArrayLoader": {
+      "kind": "class",
+      "path": "src/Illuminate/Translation/ArrayLoader.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Translation\\Loader"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "load": {
+          "origin": "Illuminate\\Translation\\ArrayLoader",
+          "path": "src/Illuminate/Translation/ArrayLoader.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "group",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "namespace",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function load($locale, $group, $namespace = null)"
+        },
+        "addNamespace": {
+          "origin": "Illuminate\\Translation\\ArrayLoader",
+          "path": "src/Illuminate/Translation/ArrayLoader.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "namespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "hint",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addNamespace($namespace, $hint)"
+        },
+        "addJsonPath": {
+          "origin": "Illuminate\\Translation\\ArrayLoader",
+          "path": "src/Illuminate/Translation/ArrayLoader.php",
+          "line": 49,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addJsonPath($path)"
+        },
+        "addMessages": {
+          "origin": "Illuminate\\Translation\\ArrayLoader",
+          "path": "src/Illuminate/Translation/ArrayLoader.php",
+          "line": 63,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "group",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "messages",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "namespace",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function addMessages($locale, $group, array $messages, $namespace = null)"
+        },
+        "namespaces": {
+          "origin": "Illuminate\\Translation\\ArrayLoader",
+          "path": "src/Illuminate/Translation/ArrayLoader.php",
+          "line": 77,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, string>",
+          "signature": "function namespaces()"
+        }
+      }
+    },
+    "Illuminate\\Translation\\FileLoader": {
+      "kind": "class",
+      "path": "src/Illuminate/Translation/FileLoader.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Translation\\Loader"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Translation\\FileLoader",
+          "path": "src/Illuminate/Translation/FileLoader.php",
+          "line": 46,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "files",
+              "type": "Illuminate\\Filesystem\\Filesystem",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Filesystem\\Filesystem"
+            },
+            {
+              "name": "path",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Filesystem $files, array|string $path)"
+        },
+        "load": {
+          "origin": "Illuminate\\Translation\\FileLoader",
+          "path": "src/Illuminate/Translation/FileLoader.php",
+          "line": 61,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "group",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "namespace",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function load($locale, $group, $namespace = null)"
+        },
+        "loadNamespaced": {
+          "origin": "Illuminate\\Translation\\FileLoader",
+          "path": "src/Illuminate/Translation/FileLoader.php",
+          "line": 87,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "group",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "namespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function loadNamespaced($locale, $group, $namespace)"
+        },
+        "loadNamespaceOverrides": {
+          "origin": "Illuminate\\Translation\\FileLoader",
+          "path": "src/Illuminate/Translation/FileLoader.php",
+          "line": 107,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "lines",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "group",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "namespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function loadNamespaceOverrides(array $lines, $locale, $group, $namespace)"
+        },
+        "loadPaths": {
+          "origin": "Illuminate\\Translation\\FileLoader",
+          "path": "src/Illuminate/Translation/FileLoader.php",
+          "line": 129,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "paths",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "group",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function loadPaths(array $paths, $locale, $group)"
+        },
+        "loadJsonPaths": {
+          "origin": "Illuminate\\Translation\\FileLoader",
+          "path": "src/Illuminate/Translation/FileLoader.php",
+          "line": 149,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function loadJsonPaths($locale)"
+        },
+        "isUnsafePathSegment": {
+          "origin": "Illuminate\\Translation\\FileLoader",
+          "path": "src/Illuminate/Translation/FileLoader.php",
+          "line": 174,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "allowSlashes",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isUnsafePathSegment($value, $allowSlashes = false)"
+        },
+        "addNamespace": {
+          "origin": "Illuminate\\Translation\\FileLoader",
+          "path": "src/Illuminate/Translation/FileLoader.php",
+          "line": 191,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "namespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "hint",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addNamespace($namespace, $hint)"
+        },
+        "namespaces": {
+          "origin": "Illuminate\\Translation\\FileLoader",
+          "path": "src/Illuminate/Translation/FileLoader.php",
+          "line": 201,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, string>",
+          "signature": "function namespaces()"
+        },
+        "addPath": {
+          "origin": "Illuminate\\Translation\\FileLoader",
+          "path": "src/Illuminate/Translation/FileLoader.php",
+          "line": 212,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addPath($path)"
+        },
+        "addJsonPath": {
+          "origin": "Illuminate\\Translation\\FileLoader",
+          "path": "src/Illuminate/Translation/FileLoader.php",
+          "line": 223,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addJsonPath($path)"
+        },
+        "paths": {
+          "origin": "Illuminate\\Translation\\FileLoader",
+          "path": "src/Illuminate/Translation/FileLoader.php",
+          "line": 233,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function paths()"
+        },
+        "jsonPaths": {
+          "origin": "Illuminate\\Translation\\FileLoader",
+          "path": "src/Illuminate/Translation/FileLoader.php",
+          "line": 243,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function jsonPaths()"
+        }
+      }
+    },
+    "Illuminate\\Translation\\MessageSelector": {
+      "kind": "class",
+      "path": "src/Illuminate/Translation/MessageSelector.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "choose": {
+          "origin": "Illuminate\\Translation\\MessageSelector",
+          "path": "src/Illuminate/Translation/MessageSelector.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "line",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "number",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function choose($line, $number, $locale)"
+        },
+        "extract": {
+          "origin": "Illuminate\\Translation\\MessageSelector",
+          "path": "src/Illuminate/Translation/MessageSelector.php",
+          "line": 43,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "segments",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "number",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function extract($segments, $number)"
+        },
+        "extractFromString": {
+          "origin": "Illuminate\\Translation\\MessageSelector",
+          "path": "src/Illuminate/Translation/MessageSelector.php",
+          "line": 59,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "part",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "number",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function extractFromString($part, $number)"
+        },
+        "stripConditions": {
+          "origin": "Illuminate\\Translation\\MessageSelector",
+          "path": "src/Illuminate/Translation/MessageSelector.php",
+          "line": 92,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "segments",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function stripConditions($segments)"
+        },
+        "getPluralIndex": {
+          "origin": "Illuminate\\Translation\\MessageSelector",
+          "path": "src/Illuminate/Translation/MessageSelector.php",
+          "line": 110,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "number",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function getPluralIndex($locale, $number)"
+        }
+      }
+    },
+    "Illuminate\\Translation\\PotentiallyTranslatedString": {
+      "kind": "class",
+      "path": "src/Illuminate/Translation/PotentiallyTranslatedString.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Stringable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Translation\\PotentiallyTranslatedString",
+          "path": "src/Illuminate/Translation/PotentiallyTranslatedString.php",
+          "line": 36,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "translator",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Translation\\Translator"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($string, $translator)"
+        },
+        "translate": {
+          "origin": "Illuminate\\Translation\\PotentiallyTranslatedString",
+          "path": "src/Illuminate/Translation/PotentiallyTranslatedString.php",
+          "line": 50,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "replace",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function translate($replace = [], $locale = null)"
+        },
+        "translateChoice": {
+          "origin": "Illuminate\\Translation\\PotentiallyTranslatedString",
+          "path": "src/Illuminate/Translation/PotentiallyTranslatedString.php",
+          "line": 65,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "number",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Countable|int|float|array"
+            },
+            {
+              "name": "replace",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function translateChoice($number, array $replace = [], $locale = null)"
+        },
+        "original": {
+          "origin": "Illuminate\\Translation\\PotentiallyTranslatedString",
+          "path": "src/Illuminate/Translation/PotentiallyTranslatedString.php",
+          "line": 77,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function original()"
+        },
+        "__toString": {
+          "origin": "Illuminate\\Translation\\PotentiallyTranslatedString",
+          "path": "src/Illuminate/Translation/PotentiallyTranslatedString.php",
+          "line": 87,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function __toString()"
+        },
+        "toString": {
+          "origin": "Illuminate\\Translation\\PotentiallyTranslatedString",
+          "path": "src/Illuminate/Translation/PotentiallyTranslatedString.php",
+          "line": 97,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toString()"
+        }
+      }
+    },
+    "Illuminate\\Translation\\TranslationServiceProvider": {
+      "kind": "class",
+      "path": "src/Illuminate/Translation/TranslationServiceProvider.php",
+      "line": 8,
+      "parents": [
+        "Illuminate\\Support\\ServiceProvider"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\DeferrableProvider"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "register": {
+          "origin": "Illuminate\\Translation\\TranslationServiceProvider",
+          "path": "src/Illuminate/Translation/TranslationServiceProvider.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function register()"
+        },
+        "registerLoader": {
+          "origin": "Illuminate\\Translation\\TranslationServiceProvider",
+          "path": "src/Illuminate/Translation/TranslationServiceProvider.php",
+          "line": 40,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerLoader()"
+        },
+        "provides": {
+          "origin": "Illuminate\\Translation\\TranslationServiceProvider",
+          "path": "src/Illuminate/Translation/TranslationServiceProvider.php",
+          "line": 52,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function provides()"
+        }
+      }
+    },
+    "Illuminate\\Translation\\Translator": {
+      "kind": "class",
+      "path": "src/Illuminate/Translation/Translator.php",
+      "line": 17,
+      "parents": [
+        "Illuminate\\Support\\NamespacedItemResolver"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Translation\\Translator"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Macroable",
+        "Illuminate\\Support\\Traits\\ReflectsClosures"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 90,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "loader",
+              "type": "Illuminate\\Contracts\\Translation\\Loader",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Translation\\Loader"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Loader $loader, $locale)"
+        },
+        "hasForLocale": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 104,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasForLocale($key, $locale = null)"
+        },
+        "has": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 117,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "fallback",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function has($key, $locale = null, $fallback = true)"
+        },
+        "get": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 151,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "fallback",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|array",
+          "signature": "function get($key, array $replace = [], $locale = null, $fallback = true)"
+        },
+        "string": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 197,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "replace",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "locale",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "fallback",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function string(string $key, array $replace = [], ?string $locale = null, bool $fallback = true): string"
+        },
+        "array": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 217,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "replace",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "locale",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "fallback",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<array-key, mixed>",
+          "signature": "function array(string $key, array $replace = [], ?string $locale = null, bool $fallback = true): array"
+        },
+        "choice": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 239,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "number",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Countable|int|float|array"
+            },
+            {
+              "name": "replace",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function choice($key, $number, array $replace = [], $locale = null)"
+        },
+        "localeForChoice": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 268,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function localeForChoice($key, $locale)"
+        },
+        "getLine": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 285,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "namespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "group",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "item",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 5,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|array|null",
+          "signature": "function getLine($namespace, $group, $locale, $item, array $replace)"
+        },
+        "makeReplacements": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 309,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "line",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function makeReplacements($line, array $replace)"
+        },
+        "addLines": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 350,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "lines",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "namespace",
+              "type": "",
+              "optional": true,
+              "default": "'*'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addLines(array $lines, $locale, $namespace = '*')"
+        },
+        "load": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 367,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "namespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "group",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function load($namespace, $group, $locale)"
+        },
+        "isLoaded": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 389,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "namespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "group",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isLoaded($namespace, $group, $locale)"
+        },
+        "handleMissingTranslationKey": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 403,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "fallback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function handleMissingTranslationKey($key, $replace, $locale, $fallback)"
+        },
+        "handleMissingKeysUsing": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 429,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "?callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function handleMissingKeysUsing(?callable $callback)"
+        },
+        "addNamespace": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 443,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "namespace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "hint",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addNamespace($namespace, $hint)"
+        },
+        "addPath": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 454,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addPath($path)"
+        },
+        "addJsonPath": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 465,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addJsonPath($path)"
+        },
+        "parseKey": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 476,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function parseKey($key)"
+        },
+        "localeArray": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 493,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function localeArray($locale)"
+        },
+        "determineLocalesUsing": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 508,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function determineLocalesUsing($callback)"
+        },
+        "getSelector": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 518,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Translation\\MessageSelector",
+          "signature": "function getSelector()"
+        },
+        "setSelector": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 533,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "selector",
+              "type": "MessageSelector",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Translation\\MessageSelector"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setSelector(MessageSelector $selector)"
+        },
+        "getLoader": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 543,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Translation\\Loader",
+          "signature": "function getLoader()"
+        },
+        "locale": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 553,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function locale()"
+        },
+        "getLocale": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 563,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getLocale()"
+        },
+        "setLocale": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 576,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "locale",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setLocale($locale)"
+        },
+        "getFallback": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 590,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getFallback()"
+        },
+        "setFallback": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 601,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "fallback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setFallback($fallback)"
+        },
+        "setLoaded": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 612,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "loaded",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setLoaded(array $loaded)"
+        },
+        "stringable": {
+          "origin": "Illuminate\\Translation\\Translator",
+          "path": "src/Illuminate/Translation/Translator.php",
+          "line": 624,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "class",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|string"
+            },
+            {
+              "name": "handler",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function stringable($class, $handler = null)"
+        }
+      }
     },
     "Illuminate\\Validation\\Concerns\\FormatsMessages": {
       "kind": "trait",
