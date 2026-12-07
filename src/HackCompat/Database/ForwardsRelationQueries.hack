@@ -632,6 +632,15 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function orWhereFullText(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        string $value,
+        bool $booleanMode = false,
+    ): this {
+        $this->getQuery()->orWhereFullText($columns, $value, $booleanMode);
+        return $this;
+    }
+
     public function orWhereFuture<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
     ): this {
@@ -719,6 +728,15 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function orWhereJsonDoesntOverlap<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): this {
+        $this->getQuery()->orWhereJsonDoesntOverlap<T>($key, $path, $values);
+        return $this;
+    }
+
     public function orWhereJsonLength<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         vec<arraykey> $path,
@@ -727,6 +745,15 @@ trait ForwardsRelationQueries<
     ): this {
         $this->getQuery()
             ->orWhereJsonLength<T>($key, $path, $comparison, $length);
+        return $this;
+    }
+
+    public function orWhereJsonOverlaps<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): this {
+        $this->getQuery()->orWhereJsonOverlaps<T>($key, $path, $values);
         return $this;
     }
 
@@ -1279,6 +1306,15 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function whereFullText(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        string $value,
+        bool $booleanMode = false,
+    ): this {
+        $this->getQuery()->whereFullText($columns, $value, $booleanMode);
+        return $this;
+    }
+
     public function whereFuture<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
     ): this {
@@ -1375,6 +1411,15 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function whereJsonDoesntOverlap<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): this {
+        $this->getQuery()->whereJsonDoesntOverlap<T>($key, $path, $values);
+        return $this;
+    }
+
     public function whereJsonEq<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         vec<arraykey> $path,
@@ -1410,6 +1455,16 @@ trait ForwardsRelationQueries<
     ): this {
         $this->getQuery()
             ->whereJsonLength<T>($key, $path, $comparison, $length);
+        return $this;
+    }
+
+    public function whereJsonOverlaps<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+        bool $present = true,
+    ): this {
+        $this->getQuery()->whereJsonOverlaps<T>($key, $path, $values, $present);
         return $this;
     }
 

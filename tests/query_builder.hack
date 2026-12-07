@@ -886,6 +886,54 @@ async function query_builder_round_two(Hacklar\Executor $db): Awaitable<void> {
     $some = await $p()->doesntExistOr(() ==> 'some');
     invariant($none === true && $some === 'some', 'doesntExistOr');
 
+    $overlapB = await post_ids(
+        $p()->whereJsonOverlaps(#metadata, vec['tags'], vec['b', 'z']),
+    );
+    $overlapCA = await post_ids(
+        $p()->whereJsonOverlaps(#metadata, vec['tags'], vec['c', 'a']),
+    );
+    $overlapNone =
+        await post_ids($p()->whereJsonOverlaps(#metadata, vec['tags'], vec[]));
+    $noOverlap = await post_ids(
+        $p()->whereJsonDoesntOverlap(#metadata, vec['tags'], vec['c']),
+    );
+    $orOverlap = await post_ids(
+        $p()->where(#id, 1)
+            ->orWhereJsonOverlaps(#metadata, vec['tags'], vec['c']),
+    );
+    $orNoOverlap = await post_ids(
+        $p()->where(#id, 3)
+            ->orWhereJsonDoesntOverlap(#metadata, vec['tags'], vec['a']),
+    );
+    invariant(
+        $overlapB === vec[2] &&
+            $overlapCA === vec[2, 3] &&
+            $overlapNone === vec[] &&
+            $noOverlap === vec[1, 2] &&
+            $orOverlap === vec[1, 3] &&
+            $orNoOverlap === vec[1, 3],
+        'whereJsonOverlaps',
+    );
+    if ($mysql) {
+        $search = $p()->whereFullText(vec[Models\PostsFields::title], 'Tagged')
+            ->orWhereFullText(vec[Models\PostsFields::title], '+Other', true)
+            ->toSql()
+            ->text();
+        invariant(
+            Str\contains($search, 'MATCH (`posts`.`title`) AGAINST (') &&
+                Str\contains($search, 'IN BOOLEAN MODE'),
+            'whereFullText',
+        );
+    } else {
+        $unsupported = false;
+        try {
+            $p()->whereFullText(vec[Models\PostsFields::title], 'Tagged');
+        } catch (\RuntimeException $_) {
+            $unsupported = true;
+        }
+        invariant($unsupported, 'SQLite has no full text search');
+    }
+
     // Relations forward typed builder methods and keep their own constraint.
     $ada = (await $q()->firstWhere(#id, 1, Comparison::EQ)) as nonnull;
     invariant(

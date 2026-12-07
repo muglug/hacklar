@@ -194,6 +194,87 @@ abstract class Builder<TFields> {
         ));
     }
 
+    public function whereJsonOverlaps<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+        bool $present = true,
+    ): this {
+        return $this->condition(\Hacklar\JsonQuery::overlaps(
+            $this->db->dialect(),
+            $this->document($key),
+            $path,
+            $values,
+            $present,
+        ));
+    }
+
+    public function orWhereJsonOverlaps<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): this {
+        return
+            $this->orGroup($q ==> $q->whereJsonOverlaps($key, $path, $values));
+    }
+
+    public function whereJsonDoesntOverlap<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): this {
+        return $this->whereJsonOverlaps($key, $path, $values, false);
+    }
+
+    public function orWhereJsonDoesntOverlap<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): this {
+        return $this->orGroup(
+            $q ==> $q->whereJsonDoesntOverlap($key, $path, $values),
+        );
+    }
+
+    // MySQL MATCH ... AGAINST over FULLTEXT-indexed columns, given as enum
+    // class members so columns of any text type can be listed together.
+    public function whereFullText(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        string $value,
+        bool $booleanMode = false,
+    ): this {
+        if ($this->db->dialect() !== \Hacklar\Dialect::MYSQL)
+            throw new \RuntimeException(
+                'This database engine does not support fulltext search operations.',
+            );
+        invariant(!C\is_empty($columns), 'Full text search needs columns');
+        $names = Vec\map(
+            $columns,
+            $column ==> \Hacklar\Sql::column(static::TABLE, $column->name()),
+        );
+        return $this->condition(
+            \Hacklar\Sql::raw('MATCH (')
+                ->then(\Hacklar\Sql::join($names, \Hacklar\Sql::raw(', ')))
+                ->then(\Hacklar\Sql::raw(') AGAINST ('))
+                ->then(\Hacklar\Sql::value($value))
+                ->then(
+                    $booleanMode
+                        ? \Hacklar\Sql::raw(' IN BOOLEAN MODE)')
+                        : \Hacklar\Sql::raw(' IN NATURAL LANGUAGE MODE)'),
+                ),
+        );
+    }
+
+    public function orWhereFullText(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        string $value,
+        bool $booleanMode = false,
+    ): this {
+        return $this->orGroup(
+            $q ==> $q->whereFullText($columns, $value, $booleanMode),
+        );
+    }
+
     public function whereJsonLength<T as ?string>(
         Label<TFields, \Hacklar\Column<T>> $key,
         vec<arraykey> $path,

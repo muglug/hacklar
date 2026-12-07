@@ -192,6 +192,54 @@ abstract final class JsonQuery {
                 ->then(\Hacklar\Sql::raw(', 0)'));
     }
 
+    // Whether the array at the path shares any element with $values.
+    public static function overlaps(
+        \Hacklar\Dialect $dialect,
+        \Hacklar\Sql $document,
+        vec<arraykey> $segments,
+        vec<\Hacklar\JsonScalar> $values,
+        bool $present,
+    ): \Hacklar\Sql {
+        if (\HH\Lib\C\is_empty($values)) {
+            return $present
+                ? \Hacklar\Sql::raw('1 = 0')
+                : \Hacklar\Sql::raw('1 = 1');
+        }
+        $path = self::path($segments);
+        $array = self::type($dialect, $document, $path)
+            ->then(\Hacklar\Sql::raw(' = '))
+            ->then(\Hacklar\Sql::value('array'));
+        if ($dialect === \Hacklar\Dialect::MYSQL) {
+            $shared = self::functionCall(
+                \Hacklar\Sql::raw('JSON_OVERLAPS'),
+                vec[self::pick($document, $path), self::encoded($values)],
+            );
+        } else {
+            $members = self::functionCall(
+                \Hacklar\Sql::raw('json_each'),
+                vec[$document, $path],
+            );
+            $matches = vec[];
+            foreach ($values as $value) {
+                $matches[] = self::sqliteEquals(
+                    \Hacklar\Sql::column('lara_member', 'type'),
+                    \Hacklar\Sql::column('lara_member', 'value'),
+                    $value,
+                );
+            }
+            $shared = \Hacklar\Sql::raw('EXISTS (SELECT 1 FROM ')
+                ->then($members)
+                ->then(\Hacklar\Sql::raw(' AS lara_member WHERE '))
+                ->then(\Hacklar\Sql::anyOf($matches))
+                ->then(\Hacklar\Sql::raw(')'));
+        }
+        $overlap = \Hacklar\Sql::allOf(vec[$array, $shared]);
+        return $present
+            ? $overlap
+            : \Hacklar\Sql::raw('NOT COALESCE(')->then($overlap)
+                ->then(\Hacklar\Sql::raw(', 0)'));
+    }
+
     public static function length(
         \Hacklar\Dialect $dialect,
         \Hacklar\Sql $document,

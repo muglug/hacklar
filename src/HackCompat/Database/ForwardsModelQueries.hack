@@ -688,6 +688,19 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function orWhereFullText(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        string $value,
+        bool $booleanMode = false,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->orWhereFullText(
+            $columns,
+            $value,
+            $booleanMode,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function orWhereFuture<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
@@ -765,6 +778,19 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function orWhereJsonDoesntOverlap<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->orWhereJsonDoesntOverlap<T>(
+            $key,
+            $path,
+            $values,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function orWhereJsonLength<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         vec<arraykey> $path,
@@ -776,6 +802,19 @@ trait ForwardsModelQueries<TFields, TModel> {
             $path,
             $comparison,
             $length,
+        );
+    }
+
+    <<__NeedsConcrete>>
+    public static function orWhereJsonOverlaps<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->orWhereJsonOverlaps<T>(
+            $key,
+            $path,
+            $values,
         );
     }
 
@@ -1338,6 +1377,19 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function whereFullText(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+        string $value,
+        bool $booleanMode = false,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereFullText(
+            $columns,
+            $value,
+            $booleanMode,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function whereFuture<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
@@ -1422,6 +1474,19 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function whereJsonDoesntOverlap<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereJsonDoesntOverlap<T>(
+            $key,
+            $path,
+            $values,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function whereJsonEq<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         vec<arraykey> $path,
@@ -1461,6 +1526,21 @@ trait ForwardsModelQueries<TFields, TModel> {
             $path,
             $comparison,
             $length,
+        );
+    }
+
+    <<__NeedsConcrete>>
+    public static function whereJsonOverlaps<T as ?string>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+        bool $present = true,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereJsonOverlaps<T>(
+            $key,
+            $path,
+            $values,
+            $present,
         );
     }
 
