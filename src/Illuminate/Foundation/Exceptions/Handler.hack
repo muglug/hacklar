@@ -196,11 +196,41 @@ final class Handler {
         return \Hacklar\LogLevel::ERROR;
     }
 
+    public function buildContextForException(
+        \Throwable $e,
+    ): dict<string, mixed> {
+        return $this->exceptionContext($e);
+    }
+
     protected function exceptionContext(\Throwable $e): dict<string, mixed> {
         $context = dict[];
         foreach ($this->contextCallbacks as $callback)
             $context = Dict\merge($context, $callback($e));
         return $context;
+    }
+
+    // Context for every report: the signed-in principal, as Laravel adds
+    // the authenticated user's ID.
+    protected function context(
+        \Illuminate\Http\Request $request,
+    ): dict<string, mixed> {
+        $principal = $request->principal;
+        return $principal is null ? dict[] : dict['userId' => $principal];
+    }
+
+    protected function buildExceptionContext(
+        \Illuminate\Http\Request $request,
+        \Throwable $e,
+    ): dict<string, mixed> {
+        return Dict\merge(
+            $this->buildContextForException($e),
+            $this->context($request),
+            dict[
+                'exception' => \get_class($e),
+                'message' => $e->getMessage(),
+                'route' => $request->route()?->uri(),
+            ],
+        );
     }
 
     private static function isA(
@@ -285,14 +315,7 @@ final class Handler {
             ($request->logger ?? $this->logger)?->log(
                 $this->mapLogLevel($error),
                 'Unhandled HTTP error',
-                Dict\merge(
-                    $this->exceptionContext($error),
-                    dict[
-                        'exception' => \get_class($error),
-                        'message' => $error->getMessage(),
-                        'route' => $request->route()?->uri(),
-                    ],
-                ),
+                $this->buildExceptionContext($request, $error),
             );
             foreach ($this->reporters as $report)
                 $report($request, $error);

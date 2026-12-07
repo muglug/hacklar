@@ -1,7 +1,7 @@
 namespace Hacklar\Test;
 
 use namespace Hacklar;
-use namespace HH\Lib\Str;
+use namespace HH\Lib\{C, Str};
 
 <<__EntryPoint>>
 async function error_tests(): Awaitable<void> {
@@ -159,15 +159,14 @@ async function error_reporting_controls(): Awaitable<void> {
     await $handler->render($request, new \RuntimeException('quiet'));
     $mapped = await $handler->render($request, new \DomainException('logic'));
     $teapot = $handler->handle($request, new \OverflowException('tea'));
-    $page = await $handler->render(
-        new \Illuminate\Http\Request(
-            'GET',
-            '/page',
-            '',
-            dict['accept' => 'application/json'],
-        ),
-        new \RuntimeException('page'),
+    $pageRequest = new \Illuminate\Http\Request(
+        'GET',
+        '/page',
+        '',
+        dict['accept' => 'application/json'],
     );
+    $pageRequest->principal = 'user-7';
+    $page = await $handler->render($pageRequest, new \RuntimeException('page'));
     invariant(
         $reported->value ===
             vec[
@@ -179,6 +178,11 @@ async function error_reporting_controls(): Awaitable<void> {
             Str\contains($lines->value[0], '"level":"warning"') &&
             Str\contains($lines->value[0], '"tenant":"acme"') &&
             Str\contains($lines->value[1], 'wrapped: logic') &&
+            !Str\contains($lines->value[1], 'userId') &&
+            Str\contains(
+                $lines->value[C\count($lines->value) - 1],
+                '"userId":"user-7"',
+            ) &&
             ($first->headers['X-Handled'] ?? null) === 'yes' &&
             Str\contains($first->body, '"message":"Server Error"') &&
             $mapped->status === 500 &&
