@@ -27,19 +27,19 @@ final class ValidationResponseForm extends FormRequest<string> {
 
     <<__Override>>
     protected function prepareForValidation(Request $request): void {
-        if ($request->inputValue('numeric_keys') === true) {
+        if ($request->input('numeric_keys') === true) {
             $request->merge(dict[7 => 'integer key', 8 => 'omit-integer']);
         }
     }
 
     <<__Override>>
     public async function authorize(Request $request): Awaitable<bool> {
-        return $request->inputValue('deny') !== true;
+        return $request->input('deny') !== true;
     }
 
     <<__Override>>
     public function validate(Request $request): string {
-        if ($request->inputValue('response') === true) {
+        if ($request->input('response') === true) {
             throw new ValidationException(
                 dict['field' => vec['Ignored by explicit response']],
                 new Response(
@@ -68,7 +68,7 @@ final class ControlledValidationForm extends FormRequest<ControlledFormData> {
 
     <<__Override>>
     protected function prepareForValidation(Request $request): void {
-        $supplied = $request->inputValue('supplied');
+        $supplied = $request->input('supplied');
         $request->merge(dict['normalized' => $supplied]);
         $request->context->set('form-stage', 'prepared');
     }
@@ -84,7 +84,7 @@ final class ControlledValidationForm extends FormRequest<ControlledFormData> {
             0,
         );
         $request->context->set('form-stage', 'authorized');
-        return $request->inputValue('denied') !== true;
+        return $request->input('denied') !== true;
     }
 
     <<__Override>>

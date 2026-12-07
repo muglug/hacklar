@@ -601,7 +601,9 @@ final class Request {
         return $type === 'application/x-www-form-urlencoded' ||
             $type === 'multipart/form-data';
     }
-    public function input(): dict<arraykey, mixed> {
+    // Body input with query values for keys the body doesn't set: Laravel's
+    // input() with no key, typed.
+    protected function mergedInput(): dict<arraykey, mixed> {
         $source = $this->getInputSource();
         foreach ($this->query as $key => $value)
             if (!C\contains_key($source, $key)) $source[$key] = $value;
@@ -616,15 +618,17 @@ final class Request {
     }
 
     public function flash(): void {
-        $this->flashInput($this->input());
+        $this->flashInput($this->mergedInput());
     }
 
     public function flashOnly(DataKeys $keys, arraykey ...$more): void {
-        $this->flashInput(self::onlyInputPaths($this->input(), $keys, $more));
+        $this->flashInput(
+            self::onlyInputPaths($this->mergedInput(), $keys, $more),
+        );
     }
 
     public function flashExcept(DataKeys $keys, arraykey ...$more): void {
-        $input = $this->input();
+        $input = $this->mergedInput();
         foreach (self::keyList($keys, $more) as $key) {
             // After removing the literal key, also remove its nested or numeric alias.
             unset($input[$key]);

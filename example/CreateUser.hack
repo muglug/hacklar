@@ -38,7 +38,7 @@ final class CreateUser
     public function validationData(
         \Illuminate\Http\Request $request,
     ): dict<arraykey, mixed> {
-        $data = $request->input();
+        $data = $request->array();
         $id = $data['id'] ?? null;
         if ($request->isForm() && $id is string && (string)(int)$id === $id)
             $data['id'] = (int)$id;

@@ -39,7 +39,7 @@ function request_headers_and_cookies(): void {
     );
     invariant(
         $request->isJson() &&
-            $request->input() === dict['received' => true] &&
+            $request->array() === dict['received' => true] &&
             $request->prefers(vec['text/html', 'application/json']) ===
                 'application/json',
         'Request input and content negotiation consult the header names',
@@ -471,7 +471,7 @@ function request_url_and_input_helpers(): void {
         dict['content-type' => 'application/json'],
     );
     invariant(
-        $json->setJson(dict['b' => 2])->input() === dict['b' => 2],
+        $json->setJson(dict['b' => 2])->array() === dict['b' => 2],
         'Replacing the JSON payload changes the input',
     );
 

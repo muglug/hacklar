@@ -15,7 +15,11 @@ trait InteractsWithInput {
     private dict<arraykey, mixed> $uploads = dict[];
     private dict<arraykey, ?UploadedFileTree> $convertedFiles = dict[];
 
-    abstract public function input(): dict<arraykey, mixed>;
+    abstract protected function mergedInput(): dict<arraykey, mixed>;
+
+    public function input(?arraykey $key = null, mixed $default = null): mixed {
+        return $this->data($key, $default);
+    }
 
     public function hasHeader(string $key): bool {
         return $this->header($key) is nonnull;
@@ -49,14 +53,18 @@ trait InteractsWithInput {
     }
 
     public function keys(): vec<arraykey> {
-        return Vec\concat(Vec\keys($this->input()), Vec\keys($this->uploads));
+        return Vec\concat(
+            Vec\keys($this->mergedInput()),
+            Vec\keys($this->uploads),
+        );
     }
 
     public function all(
         ?RequestInputKeys $keys = null,
         arraykey ...$more
     ): dict<arraykey, mixed> {
-        $input = self::mergeFilesWithInput($this->input(), $this->allFiles());
+        $input =
+            self::mergeFilesWithInput($this->mergedInput(), $this->allFiles());
         if (
             $keys is null ||
             $keys === vec[] ||
@@ -73,12 +81,8 @@ trait InteractsWithInput {
         mixed $default = null,
     ): mixed {
         return $key is null
-            ? $this->input()
-            : DataPath::get($this->input(), $key, $default);
-    }
-
-    public function inputValue(arraykey $key, mixed $default = null): mixed {
-        return $this->data($key, $default);
+            ? $this->mergedInput()
+            : DataPath::get($this->mergedInput(), $key, $default);
     }
 
     public function allFiles(): dict<arraykey, UploadedFileTree> {

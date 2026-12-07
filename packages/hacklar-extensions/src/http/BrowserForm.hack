@@ -42,7 +42,7 @@ final class BrowserForm {
             return $response;
         } catch (\Illuminate\Validation\ValidationException $error) {
             $old = dict[];
-            $input = $request->input();
+            $input = $request->array();
             foreach ($this->remember as $name) {
                 $value = $input[$name] ?? null;
                 if (

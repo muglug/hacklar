@@ -70,8 +70,7 @@ abstract class AbstractPaginator<TItem>
 
         $request = PaginationState::request();
         if ($request is null) return $default > 0 ? $default : 1;
-        $page =
-            \filter_var($request->inputValue($pageName), \FILTER_VALIDATE_INT);
+        $page = \filter_var($request->input($pageName), \FILTER_VALIDATE_INT);
         return $page is int && $page > 0 ? $page : 1;
     }
 

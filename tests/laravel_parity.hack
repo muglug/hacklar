@@ -479,7 +479,7 @@ async function laravel_parity_tests(): Awaitable<void> {
         dict['filter' => dict['name' => 'Ada']],
     );
     invariant(
-        ($get->input()['filter'] ?? null) === dict['name' => 'Ada'],
+        ($get->input('filter')) === dict['name' => 'Ada'],
         'Query arrays are available as input',
     );
     $json = new Http\Request(
@@ -491,7 +491,7 @@ async function laravel_parity_tests(): Awaitable<void> {
         dict['name' => 'Query', 'page' => '2'],
     );
     invariant(
-        $json->input() === dict['name' => 'Body', 'page' => '2'],
+        $json->array() === dict['name' => 'Body', 'page' => '2'],
         'Body values take precedence over query values',
     );
     invariant(

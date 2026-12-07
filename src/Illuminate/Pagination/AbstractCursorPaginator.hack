@@ -50,7 +50,7 @@ abstract class AbstractCursorPaginator<TItem>
 
         $request = PaginationState::request();
         if ($request is null) return $default;
-        $value = $request->inputValue($cursorName);
+        $value = $request->input($cursorName);
         return $value is string ? Cursor::fromEncoded($value) : null;
     }
 

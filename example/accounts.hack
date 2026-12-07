@@ -114,7 +114,7 @@ function accountRoutes(
         ],
     );
     $routes->addRoute(Hacklar\Method::POST, '/account/email', async $r ==> {
-        $input = $r->input();
+        $input = $r->array();
         $email = Hacklar\Accounts::email($input['email'] ?? null);
         $password = $input['current_password'] ?? null;
         if (!($password is string))
@@ -172,7 +172,7 @@ function accountRoutes(
         Hacklar\Method::POST,
         '/account/email/confirm',
         async $r ==> {
-            $input = $r->input();
+            $input = $r->array();
             $response = await $accounts->confirmEmailChange(
                 $r,
                 Hacklar\Accounts::email($input['email'] ?? null),
@@ -190,7 +190,7 @@ function accountRoutes(
         Hacklar\Method::POST,
         '/account/sessions/logout-others',
         async $r ==> {
-            $current = $r->input()['current_password'] ?? null;
+            $current = $r->input('current_password');
             if (!($current is string))
                 throw new Hacklar\HttpError(422, 'Current password required');
             await (new Hacklar\Accounts($db))->logoutOtherDevices($r, $current);
@@ -209,7 +209,7 @@ function accountRoutes(
         },
     );
     $routes->addRoute(Hacklar\Method::POST, '/account/password', async $r ==> {
-        $input = $r->input();
+        $input = $r->array();
         $current = $input['current_password'] ?? null;
         if (!($current is string))
             throw new Hacklar\HttpError(422, 'Current password required');
@@ -280,8 +280,7 @@ function accountRoutes(
                 if ($request->isForm()) Hacklar\FormToken::verify($request);
                 else if (($request->headers['x-lara-login'] ?? '') !== '1')
                     throw new Hacklar\HttpError(403, 'Login header required');
-                $email =
-                    Hacklar\Accounts::email($request->input()['email'] ?? null);
+                $email = Hacklar\Accounts::email($request->input('email'));
                 $limiter = new \Hacklar\RateLimiter($db);
                 if (
                     !await $limiter->allow(
@@ -322,7 +321,7 @@ function accountRoutes(
         );
         $routes->addRoute(Hacklar\Method::POST, $path, async $request ==> {
             if ($request->isForm()) Hacklar\FormToken::verify($request);
-            $input = $request->input();
+            $input = $request->array();
             await (new Hacklar\Accounts($db))->finish(
                 $action,
                 Hacklar\Accounts::email($input['email'] ?? null),

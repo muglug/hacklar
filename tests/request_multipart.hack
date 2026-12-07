@@ -25,7 +25,7 @@ async function test_request_multipart(): Awaitable<void> {
     $inputs = $request->all();
     $rows = ($inputs['rows'] ?? null) as dict<_, _>;
     $file = ($rows['blank'] ?? null) as UploadedFile;
-    $formRows = ($request->input()['rows'] ?? null) as dict<_, _>;
+    $formRows = ($request->input('rows')) as dict<_, _>;
     invariant(
         \spl_object_hash($file) === \spl_object_hash($blank) &&
             ($rows['kept'] ?? null) === 'typed value' &&
@@ -41,7 +41,7 @@ async function test_request_multipart(): Awaitable<void> {
     invariant(
         (($fileRows['kept'] ?? null) as UploadedFile)->name === 'kept.txt' &&
             (($selectedList[0] ?? null) as UploadedFile)->name === 'list.txt' &&
-            !C\contains_key($request->input(), 'list') &&
+            !C\contains_key($request->array(), 'list') &&
             ($selected['rows'] ?? null) === dict['kept' => 'typed value'] &&
             C\contains_key($selected, 'missing') &&
             $selected['missing'] is null,
@@ -56,7 +56,7 @@ async function test_request_multipart(): Awaitable<void> {
             $request->hasAny(vec['missing', 'list.0']) &&
             $request->isNotFilled('list.0', 'rows.blank') &&
             $request->filled('rows.kept') &&
-            $request->inputValue('list.0', 'fallback') === 'fallback' &&
+            $request->input('list.0', 'fallback') === 'fallback' &&
             (($pickedList[0] ?? null) as UploadedFile)->name === 'list.txt' &&
             ($withoutBlank['rows'] ?? null) === dict['kept' => 'typed value'],
         'Combined selection sees uploaded files while keyed input and filled use form data',
@@ -67,7 +67,7 @@ async function test_request_multipart(): Awaitable<void> {
     ];
     invariant(
         $request->array() === $request->input() &&
-            $request->collect()->all() === $request->input() &&
+            $request->collect()->all() === $request->array() &&
             $request->array('list.0') === dict[] &&
             $request->collect('rows.blank')->all() === dict[0 => '  '] &&
             $request->array(vec['list.0', 'rows.blank', 'absent']) ===

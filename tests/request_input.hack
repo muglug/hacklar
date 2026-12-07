@@ -75,14 +75,14 @@ function request_form_mutation(): void {
             ] &&
             /* HAKANA_IGNORE[StrictObjectEquality] Verify the fluent methods return the mutated request. */
             $request === $merged &&
-            ($request->input()['page'] ?? null) === '2' &&
+            ($request->input('page')) === '2' &&
             $request->body === 'raw form body',
         'Form merging uses nested input paths and preserves existing values and query fallback',
     );
     $replaced = $request->replace(dict['only.literal' => 'remain literal']);
     invariant(
         $replaced->form === dict['only.literal' => 'remain literal'] &&
-            $request->input() ===
+            $request->array() ===
                 dict[
                     'only.literal' => 'remain literal',
                     'page' => '2',
@@ -113,14 +113,14 @@ function request_query_mutation(): void {
                     'filters' => dict['old' => true, 'new' => true],
                     'page' => 3,
                 ] &&
-                $request->input() === $before->query &&
+                $request->array() === $before->query &&
                 $request->form === dict['untouched' => true],
             'GET and HEAD mutate the query bag',
         );
         invariant(
             $request->replace(dict['q' => 'query term'])->query('q') ===
                 'query term' &&
-                $request->input() === dict['q' => 'query term'],
+                $request->array() === dict['q' => 'query term'],
             'Replacing the query bag removes its old values',
         );
     }
@@ -141,7 +141,7 @@ function request_json_mutation(): void {
         ->merge(
             dict['items.0.note' => 'normalized', 'items.3.note' => 'sparse'],
         );
-    $input = $request->input();
+    $input = $request->array();
     invariant(
         $request->json() ===
             dict[
@@ -159,7 +159,7 @@ function request_json_mutation(): void {
     invariant(
         $request->replace(dict[])->json() === dict[] &&
             $request->body === $body &&
-            $request->input() === dict['first' => false, 'page' => null],
+            $request->array() === dict['first' => false, 'page' => null],
         'JSON replacement may be empty and keeps the public body and query intact',
     );
     $request->body = '{"changed":"outside normalization"}';
@@ -189,8 +189,8 @@ function request_input_collection(): void {
         $noFile,
     );
     invariant(
-        $request->all() === $request->input() &&
-            $request->all(vec[]) === $request->input() &&
+        $request->all() === $request->array() &&
+            $request->all(vec[]) === $request->array() &&
             $request->keys() === vec['count', 'rows', 'a.b', 'page', 'empty'] &&
             !$request->hasFile('empty') &&
             $request->allFiles() === dict[] &&
@@ -253,20 +253,19 @@ function request_keyed_data(): void {
         'Presence finds nulls and exact keys, preserving Laravel quantifiers',
     );
     invariant(
-        $request->inputValue('literal.dot') === 'inner' &&
-            $request->inputValue('exact.only', 'fallback') === 'fallback' &&
-            $request->inputValue('rows.1.name', 'fallback') is null &&
-            $request->inputValue('rows.2.name', () ==> 'computed') ===
-                'computed' &&
-            $request->inputValue('rows.*.name') === vec['Ada', null, null] &&
-            $request->inputValue('rows.{first}.name') === 'Ada' &&
-            $request->inputValue('rows.{last}.id') === 3 &&
-            $request->inputValue('markers.\\*') === 'star' &&
-            $request->inputValue('markers.\\{first}') === 'literal first' &&
-            $request->inputValue('markers.\\{last}') === 'literal last' &&
-            $request->inputValue(5) === 'numeric' &&
-            $request->inputValue('query.page') === '2' &&
-            $request->inputValue('count') === 0,
+        $request->input('literal.dot') === 'inner' &&
+            $request->input('exact.only', 'fallback') === 'fallback' &&
+            $request->input('rows.1.name', 'fallback') is null &&
+            $request->input('rows.2.name', () ==> 'computed') === 'computed' &&
+            $request->input('rows.*.name') === vec['Ada', null, null] &&
+            $request->input('rows.{first}.name') === 'Ada' &&
+            $request->input('rows.{last}.id') === 3 &&
+            $request->input('markers.\\*') === 'star' &&
+            $request->input('markers.\\{first}') === 'literal first' &&
+            $request->input('markers.\\{last}') === 'literal last' &&
+            $request->input(5) === 'numeric' &&
+            $request->input('query.page') === '2' &&
+            $request->input('count') === 0,
         'Keyed input follows data navigation and leaves present nulls intact',
     );
     invariant(
@@ -280,7 +279,7 @@ function request_keyed_data(): void {
     );
     invariant(
         $request->array() === $request->input() &&
-            $request->collect()->all() === $request->input() &&
+            $request->collect()->all() === $request->array() &&
             $request->array('rows.*.name') ===
                 dict[0 => 'Ada', 1 => null, 2 => null] &&
             $request->collect('count')->all() === dict[0 => 0] &&

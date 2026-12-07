@@ -4,7 +4,7 @@
 
 Use `Request::all()` to combine form or JSON input with uploaded files. Files fill blank fields and preserve nonempty values. Pass a list of dotted paths to select fields, or use `allFiles()` for the typed upload tree.
 
-Use `inputValue($path, $default)` to read a single form, JSON, or query value. It follows dotted paths and supports `*`, `{first}`, `{last}`, and escaped markers. `has()` and `exists()` check exact top-level keys before following dots, including literal dotted keys and keys whose values are null. `only()` and `except()` select from the combined input and files. `filled()` checks the input bag and treats missing values, nulls, and whitespace-only strings as empty.
+Use `input($path, $default)` to read a single form, JSON, or query value. It follows dotted paths and supports `*`, `{first}`, `{last}`, and escaped markers. `has()` and `exists()` check exact top-level keys before following dots, including literal dotted keys and keys whose values are null. `only()` and `except()` select from the combined input and files. `filled()` checks the input bag and treats missing values, nulls, and whitespace-only strings as empty.
 
 Requests, `Fluent`, `ValidatedInput` and command input expose `boolean()`, `integer()`, `float()` and `clamp()` for dotted input paths. The scalar accessors accept typed defaults. Pass `true` as the third argument for strict validation. `clamp()` applies its bounds to the numeric input or fallback. `array()` and `collect()` return native Hack dicts for the input, a dotted path, or a vector of field paths.
 

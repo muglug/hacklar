@@ -453,7 +453,7 @@ final class Handler {
             $request->flashExcept(vec($this->dontFlash));
             $stored = $session->get('errors');
             $bags = $stored is dict<_, _> ? $stored : dict[];
-            $bag = $request->inputValue('_error_bag');
+            $bag = $request->input('_error_bag');
             $bags[$bag is string ? $bag : $error->errorBag] = $error->errors();
             $session->flash('errors', $bags);
         }

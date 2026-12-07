@@ -408,7 +408,7 @@ async function request_flash_contract(
     $session->put('cart', 'keep');
     $request->flash();
     invariant(
-        $request->old() === $request->input() &&
+        $request->old() === $request->array() &&
             $request->old('name', 'fallback') is null &&
             $request->old('page') === 2,
         'Flashing input preserves body precedence, explicit nulls and query fields',
@@ -2203,7 +2203,7 @@ async function database_auth_provider_contract(
                 Hacklar\Method::POST,
                 '/session',
                 async $request ==> {
-                    $body = $request->input();
+                    $body = $request->array();
                     $response = await $auth->sessionGuard('members', $request)
                         ->attempt(
                             $request,

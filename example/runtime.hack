@@ -351,7 +351,7 @@ function runtimeRoutes(
     );
     $routes->addRoute(Hacklar\Method::POST, '/broadcasting/auth', async $r ==> {
         $user = await $browser->requireUser($r);
-        $input = $r->input();
+        $input = $r->array();
         $socket = $input['socket_id'] ?? null;
         $channel = $input['channel_name'] ?? null;
         if (!($channel is string) || !($socket is string))
@@ -459,7 +459,7 @@ function runtimeRoutes(
             ],
         );
         $limit->enforce('Too many login attempts');
-        $input = $r->input();
+        $input = $r->array();
         $password = $input['password'] ?? null;
         $remember = ($input['remember'] ?? false) === true ||
             ($form && ($input['remember'] ?? '') === '1');

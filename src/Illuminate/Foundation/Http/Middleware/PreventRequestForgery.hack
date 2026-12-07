@@ -67,7 +67,7 @@ final class PreventRequestForgery {
         \Illuminate\Http\Request $request,
         string $known,
     ): bool {
-        $form = $request->input()['_token'] ?? null;
+        $form = $request->input('_token');
         $given = $form is string && $form !== '' && $form !== '0'
             ? $form
             : ($request->headers['x-csrf-token'] ?? '');

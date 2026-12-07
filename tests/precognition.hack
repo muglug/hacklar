@@ -24,7 +24,7 @@ final class PreviewForm extends FormRequest<PrecognitionInput> {
     <<__Override>>
     protected function prepareForValidation(Request $request): void {
         $this->stages->value[] = 'prepare';
-        $request->merge(dict['name' => $request->inputValue('nickname')]);
+        $request->merge(dict['name' => $request->input('nickname')]);
         if ($request->isPrecognitive())
             $request->session?->put('preview-write', true);
     }
@@ -33,7 +33,7 @@ final class PreviewForm extends FormRequest<PrecognitionInput> {
     public async function authorize(Request $request): Awaitable<bool> {
         $this->stages->value[] = 'authorize';
         $subject = $request->route()?->parameter('subject');
-        return $request->inputValue('denied') !== true &&
+        return $request->input('denied') !== true &&
             (
                 $subject is null ||
                 ($subject is PreviewSubject && $subject->writable)
@@ -55,7 +55,7 @@ final class PreviewForm extends FormRequest<PrecognitionInput> {
     ): vec<AfterValidationCallback> {
         return vec[(Validator $validator) ==> {
             $this->stages->value[] = 'after';
-            if ($request->inputValue('reject_after') === true)
+            if ($request->input('reject_after') === true)
                 $validator->add('preview', 'Post-validation rejection.');
         }];
     }
