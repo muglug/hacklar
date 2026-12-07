@@ -850,6 +850,14 @@
     "Illuminate\\Foundation\\Events\\MaintenanceModeEnabled": {
       "hack": "src/Illuminate/Foundation/Events/MaintenanceModeEnabled.hack",
       "php": "src/Illuminate/Foundation/Events/MaintenanceModeEnabled.php"
+    },
+    "Illuminate\\Container\\ContextualBindingBuilder": {
+      "hack": "src/Illuminate/Container/ContextualBindingBuilder.hack",
+      "php": "src/Illuminate/Container/ContextualBindingBuilder.php"
+    },
+    "Illuminate\\Routing\\RouteGroup": {
+      "hack": "src/Illuminate/Routing/RouteGroup.hack",
+      "php": "src/Illuminate/Routing/RouteGroup.php"
     }
   },
   "php_dependency_paths": {
@@ -873,6 +881,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "9f21d25fb801ad0717f9b59e4eec424b7dca470c9c782c9ef4ce6001c2c63266",
+  "upstream_snapshot_sha256": "15393245985f30346cb5799c5f9700061c73761ed5920dc23c2999882dabc433",
   "baseline": "laravel-parity-baseline.json"
 }

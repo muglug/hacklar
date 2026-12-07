@@ -1,6 +1,6 @@
 namespace Illuminate\Container;
 
-use namespace HH\Lib\C;
+use namespace HH\Lib\{C, Vec};
 
 type BeforeResolutionCallback = (function(
     classname<nonnull>,
@@ -22,9 +22,10 @@ type ReboundCallback = (function(
     nonnull,
 ): void);
 
+type ContextualFactory = (function(\Illuminate\Container\Container): nonnull);
 type ServiceAlias = shape(
     'type' => classname<nonnull>,
-    'resolve' => (function(\Illuminate\Container\Container): nonnull),
+    'resolve' => (function(\Illuminate\Container\Container, bool): nonnull),
     'accepts' => (function(nonnull): bool),
 );
 
@@ -42,6 +43,8 @@ final class Container {
     private dict<string, nonnull> $instances = dict[];
     private keyset<string> $scopedInstances = keyset[];
     private dict<string, ServiceAlias> $aliases = dict[];
+    private dict<string, dict<string, ContextualFactory>> $contextual = dict[];
+    private vec<string> $buildStack = vec[];
     private dict<string, vec<ServiceExtender>> $extenders = dict[];
     private keyset<string> $resolved = keyset[];
     private keyset<string> $resolving = keyset[];
@@ -70,6 +73,33 @@ final class Container {
         return (string)\HH\ReifiedGenerics\get_classname<T>();
     }
 
+    public function when<reify TConsumer as nonnull>(
+    ): ContextualBindingBuilder<nothing> {
+        return new ContextualBindingBuilder(
+            $this,
+            \HH\ReifiedGenerics\get_classname<TConsumer>(),
+        );
+    }
+
+    public function addContextualBinding<reify T as nonnull>(
+        classname<nonnull> $consumer,
+        (function(\Illuminate\Container\Container): T) $factory,
+    ): void {
+        $name = (string)$consumer;
+        $context = $this->canonicalKey($name, $this->aliasTarget($name));
+        $service = (string)$this->getAlias<T>();
+        $this->contextual[$context] ??= dict[];
+        $this->contextual[$context][$service] = $factory;
+    }
+
+    private function getContextualConcrete(string $key): ?ContextualFactory {
+        if (C\is_empty($this->contextual)) return null;
+        $context = C\last($this->buildStack);
+        return $context is null
+            ? null
+            : ($this->contextual[$context][$key] ?? null);
+    }
+
     public function alias<
         <<__Enforceable>> reify TTarget as nonnull,
         reify TAlias as nonnull,
@@ -94,7 +124,8 @@ final class Container {
             'type' => $type,
             'resolve' => (
                 \Illuminate\Container\Container $container,
-            ): nonnull ==> $container->make<TTarget>(),
+                bool $withContext,
+            ): nonnull ==> $container->makeService<TTarget>($withContext),
             'accepts' => (nonnull $value): bool ==> $value is TTarget,
         );
     }
@@ -286,10 +317,10 @@ final class Container {
         $requested = self::key<T>();
         $target = $this->aliasTarget($requested);
         $key = $this->canonicalKey($requested, $target);
-        $resolve = $target is nonnull
-            ? $target['resolve']
-            : (\Illuminate\Container\Container $container): nonnull ==>
-                $container->make<T>();
+        $resolve = (\Illuminate\Container\Container $container): nonnull ==>
+            $target is nonnull
+                ? ($target['resolve'])($container, false)
+                : $container->makeService<T>(false);
         $this->reboundRegistrations[$key] ??= shape(
             'resolve' => $resolve,
             'callbacks' => vec[],
@@ -457,21 +488,37 @@ final class Container {
     }
 
     public function make<<<__Enforceable>> reify T as nonnull>(): T {
+        return $this->makeService<T>(true);
+    }
+
+    private function makeService<<<__Enforceable>> reify T as nonnull>(
+        bool $withContext,
+    ): T {
         $type = \HH\ReifiedGenerics\get_classname<T>();
         $key = (string)$type;
         $target = $this->aliasTarget($key);
-        if ($target is nonnull) return ($target['resolve'])($this) as T;
+        if ($target is nonnull)
+            return ($target['resolve'])($this, $withContext) as T;
 
         if (C\contains_key($this->reboundPending, $key)) {
-            return $this->resolve<T>($type, $key);
+            list($value, $_contextual) =
+                $this->resolve<T>($type, $key, $withContext);
+            return $value;
         }
 
         $this->reboundPending[$key] = null;
         try {
-            $value = $this->resolve<T>($type, $key);
+            list($value, $contextual) =
+                $this->resolve<T>($type, $key, $withContext);
             $callbacks = $this->reboundPending[$key];
             if ($callbacks is nonnull) {
-                $this->fireReboundCallbacks($key, $callbacks, $value);
+                $rebound = $value;
+                if ($contextual) {
+                    // Rebinding observers track the ordinary service.
+                    list($rebound, $_context) =
+                        $this->resolve<T>($type, $key, false, false);
+                }
+                $this->fireReboundCallbacks($key, $callbacks, $rebound);
             }
             return $value;
         } finally {
@@ -482,7 +529,9 @@ final class Container {
     private function resolve<<<__Enforceable>> reify T as nonnull>(
         classname<T> $type,
         string $key,
-    ): T {
+        bool $withContext,
+        bool $fireBeforeCallbacks = true,
+    ): (T, bool) {
         $loadDeferred = $this->loadDeferred;
         if (
             $loadDeferred is nonnull &&
@@ -494,14 +543,22 @@ final class Container {
         ) {
             $loadDeferred($key);
             $target = $this->aliasTarget($key);
-            if ($target is nonnull) return ($target['resolve'])($this) as T;
+            if ($target is nonnull)
+                return tuple(
+                    ($target['resolve'])($this, $withContext) as T,
+                    false,
+                );
         }
 
-        $this->fireBeforeResolutionCallbacks($type, $key);
+        if ($fireBeforeCallbacks)
+            $this->fireBeforeResolutionCallbacks($type, $key);
+        $contextual = $withContext ? $this->getContextualConcrete($key) : null;
         $existing = $this->instances[$key] ?? null;
-        if ($existing is nonnull) return $existing as T;
+        if ($contextual is null && $existing is nonnull)
+            return tuple($existing as T, false);
         $binding = $this->bindings[$key] ?? null;
-        invariant($binding is nonnull, 'Unknown service %s', $key);
+        $factory = $contextual ?? $binding['factory'] ?? null;
+        invariant($factory is nonnull, 'Unknown service %s', $key);
         invariant(
             !C\contains_key($this->resolving, $key),
             'Circular service dependency %s',
@@ -509,16 +566,27 @@ final class Container {
         );
         $this->resolving[] = $key;
         try {
-            $value = ($binding['factory'])($this) as T;
+            $value = $this->build($key, $factory) as T;
             foreach ($this->extenders[$key] ?? vec[] as $extender) {
                 $value = $extender($value, $this) as T;
             }
-            if ($binding['shared']) $this->instances[$key] = $value;
+            if ($contextual is null && ($binding['shared'] ?? false))
+                $this->instances[$key] = $value;
             $this->fireResolutionCallbacks($value);
-            $this->resolved[] = $key;
-            return $value;
+            if ($contextual is null) $this->resolved[] = $key;
+            return tuple($value, $contextual is nonnull);
         } finally {
             unset($this->resolving[$key]);
+        }
+    }
+
+    private function build(string $key, ContextualFactory $factory): nonnull {
+        $this->buildStack[] = $key;
+        try {
+            return $factory($this);
+        } finally {
+            $this->buildStack =
+                Vec\take($this->buildStack, C\count($this->buildStack) - 1);
         }
     }
 
@@ -528,6 +596,7 @@ final class Container {
         $instances = $this->instances;
         $scopedInstances = $this->scopedInstances;
         $aliases = $this->aliases;
+        $contextual = $this->contextual;
         $extenders = $this->extenders;
         $resolved = $this->resolved;
         $globalBeforeResolvingCallbacks = $this->globalBeforeResolvingCallbacks;
@@ -545,6 +614,7 @@ final class Container {
             $this->instances = $instances;
             $this->scopedInstances = $scopedInstances;
             $this->aliases = $aliases;
+            $this->contextual = $contextual;
             $this->extenders = $extenders;
             $this->resolved = $resolved;
             $this->globalBeforeResolvingCallbacks =
@@ -582,6 +652,7 @@ final class Container {
         );
         $this->bindings = dict[];
         $this->aliases = dict[];
+        $this->contextual = dict[];
         $this->forgetInstances();
         $this->scopedInstances = keyset[];
         $this->resolved = keyset[];

@@ -30,6 +30,17 @@ final class UrlGenerator {
         return \hash_hmac('sha256', $url, $key) as string;
     }
 
+    private function originFor(
+        Route $route,
+        dict<string, string> $parameters,
+    ): string {
+        $domain = $route->resolveDomain($parameters);
+        if ($domain is null) return $this->origin;
+        $scheme = Str\split($this->origin, '://', 2)[0];
+        $port = Regex\first_match($this->authority, re'/:[0-9]+$/D');
+        return $scheme.'://'.$domain.($port[0] ?? '');
+    }
+
     public static function previous(
         Request $request,
         ?string $fallback = null,
@@ -118,7 +129,8 @@ final class UrlGenerator {
         $pairs = vec[];
         foreach (Vec\sort(Vec\keys($query)) as $key)
             $pairs[] = $key.'='.\rawurlencode($query[$key]);
-        $url = $this->origin.$router->url($name, $parameters);
+        $origin = $this->originFor($router->getRouteByName($name), $parameters);
+        $url = $origin.$router->url($name, $parameters);
         if (!C\is_empty($pairs)) $url .= '?'.Str\join($pairs, '&');
         return $url.
             (C\is_empty($pairs) ? '?' : '&').
@@ -130,10 +142,14 @@ final class UrlGenerator {
         keyset<string> $ignore = keyset[],
     ): void {
         $invalid = new \Hacklar\HttpError(403, 'Invalid signature');
+        $route = $request->route();
+        $origin = $route is nonnull && $route->getDomain() is nonnull
+            ? $this->originFor($route, $route->originalParameters())
+            : $this->origin;
         if (
-            Str\lowercase($request->headers['host'] ?? '') !==
-                $this->authority ||
-            !Str\starts_with($this->origin, $request->scheme.'://')
+            Str\lowercase($request->header('host') ?? '') !==
+                Str\lowercase(Str\split($origin, '://', 2)[1]) ||
+            !Str\starts_with($origin, $request->scheme.'://')
         ) throw $invalid;
         $kept = vec[];
         $signature = null;
@@ -164,7 +180,7 @@ final class UrlGenerator {
             }
         }
         if ($signature is null) throw $invalid;
-        $url = $this->origin.$request->path;
+        $url = $origin.$request->path;
         if (!C\is_empty($kept)) $url .= '?'.Str\join($kept, '&');
         $valid = false;
         foreach ($this->keys as $key)

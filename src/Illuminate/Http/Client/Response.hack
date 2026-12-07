@@ -2,6 +2,7 @@ namespace Illuminate\Http\Client;
 
 use namespace HH\Lib\{C, Str, Vec};
 use type Illuminate\Support\Fluent;
+use type Hacklar\HttpClientCookieJar;
 
 case type ResponseCondition = bool | (function(Response): bool);
 case type ResponseStatusCondition = int | (function(int, Response): bool);
@@ -17,14 +18,23 @@ final class Response {
     private ?int $decodingFlags = null;
     private mixed $decoded = null;
     private ?ExceptionTruncation $truncateExceptionsAt = null;
+    private ?HttpClientCookieJar $cookieJar = null;
 
-    public function __construct(private \Hacklar\ClientResponse $response) {
+    public function __construct(
+        private \Hacklar\ClientResponse $response,
+        private ?string $requestUrl = null,
+        ?HttpClientCookieJar $jar = null,
+    ) {
         foreach ($response['headers'] ?? dict[] as $name => $values) {
             $key = Str\lowercase($name);
             $canonical = $this->headerNames[$key] ?? $name;
             $this->headerNames[$key] = $canonical;
             $this->headers[$canonical] =
                 Vec\concat($this->headers[$canonical] ?? vec[], $values);
+        }
+        if ($jar is nonnull) {
+            $this->captureCookies($jar);
+            $this->cookieJar = clone $jar;
         }
     }
 
@@ -63,6 +73,23 @@ final class Response {
 
     public function headers(): dict<string, vec<string>> {
         return $this->headers;
+    }
+
+    public function cookies(): HttpClientCookieJar {
+        $jar = $this->cookieJar;
+        if ($jar is null) {
+            $jar = new HttpClientCookieJar();
+            $this->captureCookies($jar);
+            $this->cookieJar = $jar;
+        }
+        return $jar;
+    }
+
+    private function captureCookies(HttpClientCookieJar $jar): void {
+        $name = $this->headerNames['set-cookie'] ?? null;
+        if ($name is null) return;
+        $url = $this->effectiveUri() ?? $this->requestUrl;
+        if ($url is nonnull) $jar->capture($url, $this->headers[$name]);
     }
 
     public function json(

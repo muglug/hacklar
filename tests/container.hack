@@ -21,6 +21,17 @@ final class ContainerTestConsumer {
     public function __construct(public ContainerTestService $service) {}
 }
 
+final class ContainerTestContextRelay {
+    public function __construct(
+        public ContainerTestConsumer $nested,
+        public ContainerTestService $service,
+    ) {}
+}
+
+final class ContainerTestContextAliasConsumer {
+    public function __construct(public ContainerTestAlias $service) {}
+}
+
 /* HAKANA_IGNORE[InterfaceSingleImplementor] The interface hierarchy exercises transitive service aliases. */
 interface ContainerTestAlias {
     public function label(): string;
@@ -57,6 +68,9 @@ function container_tests(): void {
     container_extender_rebounds();
     container_alias_lifetimes();
     container_alias_cycles();
+    container_contextual_lifetimes();
+    container_contextual_aliases();
+    container_contextual_rebound_recovery();
     echo "Container registration, resolution and cache lifetimes passed\n";
 }
 
@@ -944,6 +958,175 @@ function container_alias_cycles(): void {
     invariant(
         $services->get<ContainerTestAlias>()->label() === 'recovered',
         'The original alias still reaches its canonical key after cycle failures',
+    );
+}
+
+function container_contextual_lifetimes(): void {
+    $container = new Container();
+    $observed = new Ref<vec<string>>(vec[]);
+    $container->scoped<ContainerTestService>(
+        $_ ==> new ContainerTestValue('ordinary'),
+    );
+    $container->extend<ContainerTestService>(
+        ($value, $_) ==> new ContainerTestValue($value->label().' decorated'),
+    );
+    $container->afterResolving<ContainerTestService>(($service, $_) ==> {
+        $observed->value[] = $service->label();
+    });
+    $container->bind<ContainerTestConsumer>(
+        $services ==>
+            new ContainerTestConsumer($services->get<ContainerTestService>()),
+    );
+    $container->bind<ContainerTestContextRelay>(
+        $services ==> new ContainerTestContextRelay(
+            $services->get<ContainerTestConsumer>(),
+            $services->get<ContainerTestService>(),
+        ),
+    );
+    $container->when<ContainerTestContextRelay>()
+        ->needs<ContainerTestService>()
+        ->give($_ ==> new ContainerTestValue('relay'));
+    $ordinary = $container->get<ContainerTestService>();
+    $relay = $container->get<ContainerTestContextRelay>();
+    $nextRelay = $container->get<ContainerTestContextRelay>();
+    invariant(
+        $relay->nested->service === $ordinary &&
+            $relay->service !== $nextRelay->service &&
+            $relay->service->label() === 'relay decorated' &&
+            $observed->value ===
+                vec['ordinary decorated', 'relay decorated', 'relay decorated'],
+        'Contextual builds affect their immediate consumer and fire the resolution hooks',
+    );
+    $container->forgetScopedInstances();
+    $nextOrdinary = $container->get<ContainerTestService>();
+    invariant(
+        $nextOrdinary !== $ordinary &&
+            $container->get<ContainerTestContextRelay>()->nested->service ===
+                $nextOrdinary,
+        'Contextual resolution does not displace the ordinary scoped instance',
+    );
+
+    $isolated = new Container();
+    $isolated->bind<ContainerTestConsumer>(
+        $services ==>
+            new ContainerTestConsumer($services->get<ContainerTestService>()),
+    );
+    $isolated->when<ContainerTestConsumer>()
+        ->needs<ContainerTestService>()
+        ->give($_ ==> new ContainerTestValue('context only'));
+    invariant(
+        $isolated->get<ContainerTestConsumer>()->service->label() ===
+            'context only' &&
+            !$isolated->resolved<ContainerTestService>() &&
+            !$isolated->bound<ContainerTestService>(),
+        'A contextual factory can supply an unbound dependency for one consumer',
+    );
+}
+
+function container_contextual_aliases(): void {
+    $container = new Container();
+    $container->singleton<ContainerTestAliasChild>(
+        $_ ==> new ContainerTestAliasValue('default'),
+    );
+    $container->alias<ContainerTestAliasChild, ContainerTestAlias>();
+    $container->singleton<ContainerTestAliasAlternative>(
+        $_ ==> new ContainerTestAliasAlternative(),
+    );
+    $container->bind<ContainerTestContextAliasConsumer>(
+        $services ==> new ContainerTestContextAliasConsumer(
+            $services->get<ContainerTestAlias>(),
+        ),
+    );
+    $ordinary = $container->get<ContainerTestAlias>();
+    $container->when<ContainerTestContextAliasConsumer>()
+        ->needs<ContainerTestAliasChild>()
+        ->giveService<ContainerTestAliasAlternative>();
+    $consumer = $container->get<ContainerTestContextAliasConsumer>();
+    invariant(
+        $consumer->service ===
+            $container->get<ContainerTestAliasAlternative>() &&
+            $container->get<ContainerTestAliasChild>() === $ordinary,
+        'Contextual concrete services keep their own lifetime across aliases',
+    );
+}
+
+function container_contextual_rebound_recovery(): void {
+    $container = new Container();
+    $container->instance<ContainerTestService>(
+        new ContainerTestValue('initial'),
+    );
+    $container->bind<ContainerTestConsumer>(
+        $services ==>
+            new ContainerTestConsumer($services->get<ContainerTestService>()),
+    );
+    $container->when<ContainerTestConsumer>()
+        ->needs<ContainerTestService>()
+        ->give($_ ==> new ContainerTestValue('context'));
+    $rebound = new Ref<vec<string>>(vec[]);
+    $installed = $container->rebinding<ContainerTestService>(($_, $value) ==> {
+        $rebound->value[] = $value->label();
+    });
+    invariant(
+        $installed?->label() === 'initial',
+        'Rebinding starts from the ordinary service',
+    );
+    $hookCalls = new Ref(0);
+    $container->beforeResolving<ContainerTestService>(($_, $services) ==> {
+        $hookCalls->value++;
+        if ($hookCalls->value === 1)
+            $services->instance<ContainerTestService>(
+                new ContainerTestValue('replacement'),
+            );
+    });
+    invariant(
+        $container->get<ContainerTestConsumer>()->service->label() ===
+            'context' &&
+            $hookCalls->value === 1 &&
+            $rebound->value === vec['replacement'],
+        'A rebound triggered during a contextual lookup still delivers the ordinary binding',
+    );
+    $failure = new \DomainException('context registration failed');
+    expect_callback_failure(
+        () ==> $container->registerBindings(() ==> {
+            $container->when<ContainerTestConsumer>()
+                ->needs<ContainerTestService>()
+                ->give($_ ==> new ContainerTestValue('changed'));
+            throw $failure;
+        }),
+        $failure,
+    );
+    invariant(
+        $container->get<ContainerTestConsumer>()->service->label() ===
+            'context',
+        'Failed registrations restore contextual factories',
+    );
+    $container->when<ContainerTestConsumer>()
+        ->needs<ContainerTestService>()
+        ->give($_ ==> {
+            throw $failure;
+        });
+    expect_callback_failure(
+        () ==> {
+            $container->get<ContainerTestConsumer>();
+        },
+        $failure,
+    );
+    invariant(
+        $container->get<ContainerTestService>()->label() === 'replacement',
+        'Throwing factories unwind the active consumer and resolution guard',
+    );
+    $container->flush();
+    $container->singleton<ContainerTestService>(
+        $_ ==> new ContainerTestValue('after flush'),
+    );
+    $container->bind<ContainerTestConsumer>(
+        $services ==>
+            new ContainerTestConsumer($services->get<ContainerTestService>()),
+    );
+    invariant(
+        $container->get<ContainerTestConsumer>()->service->label() ===
+            'after flush',
+        'Flushing removes contextual factories',
     );
 }
 

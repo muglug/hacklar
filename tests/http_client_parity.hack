@@ -1,6 +1,6 @@
 namespace Hacklar\Test;
 
-use namespace HH\Lib\{C, IO, Ref, Str};
+use namespace HH\Lib\{C, IO, Ref, Str, Vec};
 use namespace Illuminate\Http\Client;
 use type Illuminate\Contracts\Support\Arrayable;
 use type Illuminate\Support\Fluent;
@@ -118,10 +118,132 @@ async function http_client_parity_tests(): Awaitable<void> {
     await http_client_response_contract();
     await http_client_fluent_requests();
     await http_client_multipart_requests();
+    await http_client_cookies();
     verify_fluent_response();
     fluent_date_data();
     fluent_string_data();
     echo "HTTP client Laravel parity passed\n";
+}
+
+async function http_client_cookies(): Awaitable<void> {
+    $attempts = new \HH\Lib\Ref(0);
+    $wire = new \Hacklar\Testing\FakeHttpClient($request ==> {
+        $url = $request['url'];
+        $status = 200;
+        $headers = dict[];
+        if (Str\ends_with($url, '/private/set')) {
+            $headers = dict[
+                'Set-Cookie' => vec[
+                    'sid=global; Path=/',
+                    'sid=private; Secure; HttpOnly; SameSite=Lax; Max-Age=3600',
+                    'peer=valid; Domain=.example.test; Path=/',
+                ],
+                'set-cookie' => vec[
+                    'outsider=ignored; Domain=outside.test',
+                    'expired=ignored; Expires=Wed, 09 Jun 2021 10:18:14 GMT',
+                    "invalid=ignored\r\nInjected: true",
+                ],
+            ];
+        } else if (Str\ends_with($url, '/private/remove')) {
+            $headers['set-cookie'] = vec[
+                'sid=gone; Path=/private; Max-Age=0; Expires=Thu, 31 Dec 2099 20:00:00 GMT',
+            ];
+        } else if (Str\ends_with($url, '/retry')) {
+            $attempts->value++;
+            if ($attempts->value === 1) {
+                $status = 503;
+                $headers['set-cookie'] = vec['retry=next; Path=/'];
+            }
+        } else if (Str\ends_with($url, '/stream')) {
+            $headers['set-cookie'] = vec['streamed=yes; Path=/'];
+        }
+        return shape(
+            'status' => $status,
+            'body' => $request['headers']['cookie'] ?? '',
+            'headers' => $headers,
+        );
+    });
+    $base = 'https://api.example.test';
+    $unseeded = new Client\PendingRequest($wire, $base);
+    $snapshot = await $unseeded->get('/private/set');
+    $cookies = $snapshot->cookies()->toArray();
+    invariant(
+        Vec\map($cookies, $cookie ==> $cookie['value']) ===
+            vec['global', 'private', 'valid'] &&
+            $cookies[1]['path'] === '/private' &&
+            $cookies[1]['host_only'] &&
+            $cookies[1]['secure'] &&
+            $cookies[1]['http_only'] &&
+            $cookies[1]['same_site'] === \Hacklar\SameSite::LAX &&
+            $cookies[1]['max_age'] === 3600 &&
+            $cookies[1]['expires'] is nonnull,
+        'Mixed-case Set-Cookie lines preserve valid cookie values and attributes',
+    );
+    $notReplayed = await $unseeded->get('/private/check');
+    invariant(
+        $notReplayed->body() === '' &&
+            C\is_empty($notReplayed->cookies()->toArray()),
+        'An ordinary response jar is scoped to its own exchange',
+    );
+
+    $pending = (new Client\PendingRequest($wire, $base))
+        ->withCookies(dict['seed' => 'yes'], 'example.test');
+    $received = await $pending->get('/private/set');
+    $scoped = await $pending->get('/private/check');
+    $outside = await $pending->get('/privately');
+    $normalized = await $pending->get('/private/../public');
+    invariant(
+        $received->body() === 'seed=yes' &&
+            $scoped->body() ===
+                'sid=private; seed=yes; sid=global; peer=valid' &&
+            $outside->body() === 'seed=yes; sid=global; peer=valid' &&
+            $normalized->body() === $outside->body(),
+        'Replayed cookies respect domain and path boundaries, with narrower paths first',
+    );
+
+    await $pending->get('/private/remove');
+    $removed = await $pending->get('/private/check');
+    invariant(
+        $removed->body() === $outside->body() &&
+            C\count($received->cookies()->toArray()) === 4,
+        'Expiry only removes the matching scope, leaving older response snapshots intact',
+    );
+    invariant(
+        ($removed->cookies()->getCookieByName('SID')['value'] ?? null) ===
+            'global',
+        'Lookup returns the remaining cookie by name',
+    );
+
+    $retried = await $pending->retry(2)->get('/retry');
+    invariant(
+        Str\contains($retried->body(), 'retry=next'),
+        'A cookie received on a failed attempt applies to its retry',
+    );
+    $stream = await $pending->ensureSuccessful()->open('GET', '/stream');
+    $body = $stream['body'];
+    using ($body->closeWhenDisposed()) {
+        $sent = await $body->readAllAsync();
+        invariant(
+            Str\contains($sent, 'retry=next'),
+            'Streams send stored cookies',
+        );
+    }
+    $afterStream = await $pending->retry(1)->get('/after-stream');
+    invariant(
+        Str\contains($afterStream->body(), 'streamed=yes'),
+        'Headers received on streams update the pending request cookie jar',
+    );
+
+    $http = (new Client\PendingRequest($wire, 'http://api.example.test'))
+        ->withCookies(dict['wrong' => 'domain'], 'outside.test')
+        ->withHeaders(dict['Cookie' => 'manual=yes']);
+    $insecure = await $http->get('/private/set');
+    $secureCookieSuppressed = await $http->get('/private/check');
+    invariant(
+        $insecure->body() === 'manual=yes' &&
+            $secureCookieSuppressed->body() === 'sid=global; peer=valid',
+        'An unrelated seed cannot replace an explicit header and Secure cookies require HTTPS',
+    );
 }
 
 async function http_client_fluent_requests(): Awaitable<void> {

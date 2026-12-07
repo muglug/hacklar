@@ -404,6 +404,8 @@ Use `beforeResolving<T>()` to observe lookups for a specific typed key, includin
 
 Use `rebinding<T>()` to observe replacements for a typed key. It returns the current service when the key is bound. `refresh<T>()` accepts a typed assignment callable and invokes it on later replacements.
 
+Use `$services->when<Report>()->needs<Storage>()->give($container ==> new ReportStorage())` to select a dependency while the `Report` factory is running. `giveService<ReportStorage>()` resolves that implementation through its own binding. Contextual selections run the dependency's decorators and resolution hooks. They bypass the default instance cache, and nested factories get their own context. Configure aliases before declaring contextual bindings that use them.
+
 Use `extend<T>()` to decorate services before resolution callbacks run. A registered decorator applies to later factory builds. Extending an already cached service applies the new decorator immediately and notifies rebound listeners. `forgetExtenders<T>()` clears the decorators for future builds.
 
 Use `alias<TTarget, TAlias>()` to expose a service through a supertype. Lookups share the target’s resolution, cache, decorators, and rebound listeners. An explicit binding or instance can replace the alias.
@@ -417,6 +419,8 @@ Implement `Hacklar\TerminableMiddleware` when middleware needs to run after the 
 The public entry point uses `Application::handleRequest()` to handle the request, send the response, and drain deferred work through the bound HTTP kernel. Application code can bind a typed `Illuminate\Contracts\Http\Kernel` to customize that lifecycle.
 
 Register route middleware names with `alias()` and `group()` in `withMiddlewareConfiguration()`. Add `Hacklar\MiddlewareReference::alias('name')` or `::group('name')` to a route’s `middleware()` list. Groups can contain callables and other named groups.
+
+Use `groupWith(shape(...), $register)` to share path and name prefixes, middleware, a typed controller adapter, a domain, `where` predicates, or metadata. Nested groups append prefixes and middleware, replace the domain or predicates they specify, and recursively merge metadata dictionaries. Metadata lists replace the outer list. Domain groups accept DNS patterns such as `{tenant:slug}.example.com`. Host parameters are available before path parameters, and host-specific routes take precedence over general routes. Signed named URLs use the group domain and require the same host when verified.
 
 Pass a compiled route-file function to `withRouting(null, shape('web' => App\Routes\web<>))`. The configuration also accepts `api` loaders, an `api_prefix` override, and a `then` callback. API and web files load after providers boot. Early route listing and signed URL generation load pending files as needed.
 
@@ -585,6 +589,8 @@ Resolve `EventBroadcasts` to attach broadcasts to typed events with `listen` or 
 Use `asJson()` or `asForm()` with `post()`, `put()`, `patch()`, `delete()`, and `query()`. Use `acceptJson()` to request a JSON response and `contentType()` to set an explicit request content type. `withBody()` supplies buffered bytes for one send and reuses those bytes on each retry. Pass a relative path to each request method.
 
 Use `asMultipart()` for multipart form fields, or call `attach($name, $contents, $filename, $headers)` to add a file and select multipart encoding. The next request combines its form fields with the queued attachments and sets the request's `Content-Type` to match the generated boundary. An attachment can be a byte string or a caller-owned HSL read handle. Hacklar reads the remaining bytes once within the request's total timeout and buffers the encoded body for retries. `open()` also accepts queued attachments and streams the response.
+
+Use `$response->cookies()` to inspect a snapshot of the exchange's cookie jar with `toArray()` or `getCookieByName()`. Call `withCookies($cookies, $domain)` to seed the jar and reuse it for requests and retries on the same pending client. Use an empty dict to start a fresh jar. The client applies domain, path, HTTPS, and expiry rules when sending cookies, and accepts cookie updates from both buffered and streaming response headers.
 
 `collect()` returns decoded JSON as a native `dict<arraykey, mixed>`. It preserves object keys and list indexes, wraps a scalar at index `0`, and returns an empty dict for null or missing values. It accepts the same dotted path and decoding flags as `json()`.
 

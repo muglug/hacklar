@@ -159,6 +159,10 @@
       "git_blob": "26a819ccb69572c9dc4d4b641287946d47a645a5",
       "sha256": "552f066bb595357189994f5ead63f1a94676b02ac52853f6eea0a46bda29aab4"
     },
+    "src/Illuminate/Container/ContextualBindingBuilder.php": {
+      "git_blob": "aeed0cfd1c1639aee90088529aa65cf233d10a4c",
+      "sha256": "cc829723cb7294f99ebcfcb7f2cf0328146578c1f375868222a7cc0abef86403"
+    },
     "src/Illuminate/Contracts/Auth/Access/Gate.php": {
       "git_blob": "dd43d69a50c65fab576bce3765ef237f364ef79c",
       "sha256": "32ee78f88c6ddc0a765c0df382e5bc5c32c63f8e3f977d3bbeb5db9dd5531948"
@@ -226,6 +230,10 @@
     "src/Illuminate/Contracts/Container/Container.php": {
       "git_blob": "e09b4764786b35e25f04b5a942f643142b7d166c",
       "sha256": "cca1c6c4c50aa8bf7007e786cde473cc9bab83317367f384ab711a0c4d305611"
+    },
+    "src/Illuminate/Contracts/Container/ContextualBindingBuilder.php": {
+      "git_blob": "38399acc72a797e3bcc20f243c7b080c745857f5",
+      "sha256": "edc295c36c194bfcd210be079efa51b74e4e26683bde88c03f32a9daaa9985a9"
     },
     "src/Illuminate/Contracts/Cookie/Factory.php": {
       "git_blob": "f03b376f79c6f4a03a04cbd0c3f012dfdcc3119e",
@@ -1150,6 +1158,10 @@
     "src/Illuminate/Routing/RouteFileRegistrar.php": {
       "git_blob": "f94e31d8d57eed5fa64d835bf738e9598e053a7e",
       "sha256": "719a04600b26e5a7e070048e3172329ea224e46e8ac62aae9705d9b6bf8f7e39"
+    },
+    "src/Illuminate/Routing/RouteGroup.php": {
+      "git_blob": "b61eb0bf63f0bdb21b6d60116d09816501ac0168",
+      "sha256": "d041293d9e5bb3ed4f6097f3141594dc2013d7d08deb1e061b10d7f6eced1320"
     },
     "src/Illuminate/Routing/RouteUri.php": {
       "git_blob": "77003fac9a92da5a738aee1e3d4efe6ebc53e9fc",
@@ -15010,6 +15022,152 @@
         }
       }
     },
+    "Illuminate\\Container\\ContextualBindingBuilder": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/ContextualBindingBuilder.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Container\\ContextualBindingBuilder"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Container\\ContextualBindingBuilder",
+          "path": "src/Illuminate/Container/ContextualBindingBuilder.php",
+          "line": 37,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            },
+            {
+              "name": "concrete",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Container $container, $concrete)"
+        },
+        "needs": {
+          "origin": "Illuminate\\Container\\ContextualBindingBuilder",
+          "path": "src/Illuminate/Container/ContextualBindingBuilder.php",
+          "line": 49,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "abstract",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function needs($abstract)"
+        },
+        "give": {
+          "origin": "Illuminate\\Container\\ContextualBindingBuilder",
+          "path": "src/Illuminate/Container/ContextualBindingBuilder.php",
+          "line": 62,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "implementation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure|string|array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function give($implementation)"
+        },
+        "giveTagged": {
+          "origin": "Illuminate\\Container\\ContextualBindingBuilder",
+          "path": "src/Illuminate/Container/ContextualBindingBuilder.php",
+          "line": 77,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "tag",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function giveTagged($tag)"
+        },
+        "giveConfig": {
+          "origin": "Illuminate\\Container\\ContextualBindingBuilder",
+          "path": "src/Illuminate/Container/ContextualBindingBuilder.php",
+          "line": 93,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function giveConfig($key, $default = null)"
+        }
+      }
+    },
     "Illuminate\\Contracts\\Auth\\Access\\Gate": {
       "kind": "interface",
       "path": "src/Illuminate/Contracts/Auth/Access/Gate.php",
@@ -18260,6 +18418,118 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function afterResolving($abstract, ?Closure $callback = null)"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Container\\ContextualBindingBuilder": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Container/ContextualBindingBuilder.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "needs": {
+          "origin": "Illuminate\\Contracts\\Container\\ContextualBindingBuilder",
+          "path": "src/Illuminate/Contracts/Container/ContextualBindingBuilder.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "abstract",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function needs($abstract)"
+        },
+        "give": {
+          "origin": "Illuminate\\Contracts\\Container\\ContextualBindingBuilder",
+          "path": "src/Illuminate/Contracts/Container/ContextualBindingBuilder.php",
+          "line": 21,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "implementation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure|string|array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function give($implementation)"
+        },
+        "giveTagged": {
+          "origin": "Illuminate\\Contracts\\Container\\ContextualBindingBuilder",
+          "path": "src/Illuminate/Contracts/Container/ContextualBindingBuilder.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "tag",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function giveTagged($tag)"
+        },
+        "giveConfig": {
+          "origin": "Illuminate\\Contracts\\Container\\ContextualBindingBuilder",
+          "path": "src/Illuminate/Contracts/Container/ContextualBindingBuilder.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function giveConfig($key, $default = null)"
         }
       }
     },
@@ -115281,6 +115551,291 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function register($routes)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\RouteGroup": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/RouteGroup.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "merge": {
+          "origin": "Illuminate\\Routing\\RouteGroup",
+          "path": "src/Illuminate/Routing/RouteGroup.php",
+          "line": 17,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "new",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "old",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "prependExistingPrefix",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function merge($new, $old, $prependExistingPrefix = true)"
+        },
+        "formatMetadata": {
+          "origin": "Illuminate\\Routing\\RouteGroup",
+          "path": "src/Illuminate/Routing/RouteGroup.php",
+          "line": 53,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "new",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "old",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function formatMetadata($new, $old)"
+        },
+        "mergeMetadata": {
+          "origin": "Illuminate\\Routing\\RouteGroup",
+          "path": "src/Illuminate/Routing/RouteGroup.php",
+          "line": 70,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "old",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "new",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function mergeMetadata(array $old, array $new)"
+        },
+        "mergableMetadata": {
+          "origin": "Illuminate\\Routing\\RouteGroup",
+          "path": "src/Illuminate/Routing/RouteGroup.php",
+          "line": 90,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "old",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "new",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function mergableMetadata($old, $new)"
+        },
+        "formatNamespace": {
+          "origin": "Illuminate\\Routing\\RouteGroup",
+          "path": "src/Illuminate/Routing/RouteGroup.php",
+          "line": 105,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "new",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "old",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function formatNamespace($new, $old)"
+        },
+        "formatPrefix": {
+          "origin": "Illuminate\\Routing\\RouteGroup",
+          "path": "src/Illuminate/Routing/RouteGroup.php",
+          "line": 124,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "new",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "old",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "prependExistingPrefix",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function formatPrefix($new, $old, $prependExistingPrefix = true)"
+        },
+        "formatWhere": {
+          "origin": "Illuminate\\Routing\\RouteGroup",
+          "path": "src/Illuminate/Routing/RouteGroup.php",
+          "line": 142,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "new",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "old",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function formatWhere($new, $old)"
+        },
+        "formatAs": {
+          "origin": "Illuminate\\Routing\\RouteGroup",
+          "path": "src/Illuminate/Routing/RouteGroup.php",
+          "line": 157,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "new",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "old",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function formatAs($new, $old)"
         }
       }
     },

@@ -1,7 +1,7 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\{C, Dict, Str, Vec};
-use type Hacklar\{ControllerAction, RouteModelBinding};
+use type Hacklar\{ControllerAction, DataPath, RouteDomain, RouteModelBinding};
 use type Illuminate\Database\Eloquent\ModelNotFoundException;
 use type Illuminate\Foundation\Precognition;
 use type Illuminate\Http\{Request, Response};
@@ -29,6 +29,7 @@ final class Route {
     private ?\Hacklar\Handler $precognitiveAction = null;
     private ?int $lockSeconds = null;
     private ?int $waitSeconds = null;
+    private RouteMetadata $metadata = dict[];
     public bool $isFallback = false;
     public ResourceConstraints $wheres = dict[];
 
@@ -39,10 +40,19 @@ final class Route {
         private vec<RouteMiddleware> $middleware = vec[],
         private string $namePrefix = '',
         private ?string $name = null,
+        private ?RouteDomain $domain = null,
     ) {
         $parsed = $uri is string ? RouteUri::parse($uri) : $uri;
         $this->uri = $parsed->uri;
-        $this->bindingFields = $parsed->bindingFields;
+        $domainFields = $domain?->bindingFields() ?? dict[];
+        foreach ($this->pathParameterNames() as $parameter)
+            invariant(
+                !C\contains_key($domainFields, $parameter),
+                'Route parameter %s occurs in both the host and path',
+                $parameter,
+            );
+        $this->bindingFields =
+            Dict\merge($domainFields, $parsed->bindingFields);
     }
 
     public function methods(): vec<\Hacklar\Method> {
@@ -51,6 +61,19 @@ final class Route {
 
     public function uri(): string {
         return $this->uri;
+    }
+
+    public function getDomain(): ?string {
+        return $this->domain?->pattern();
+    }
+
+    public function matchDomain(string $host): ?dict<string, string> {
+        $domain = $this->domain;
+        return $domain is null ? dict[] : $domain->match($host);
+    }
+
+    public function resolveDomain(dict<string, string> $parameters): ?string {
+        return $this->domain?->render($parameters);
     }
 
     public function getName(): ?string {
@@ -144,6 +167,35 @@ final class Route {
         return $this;
     }
 
+    public function metadata(RouteMetadata $metadata): this {
+        $this->metadata = RouteGroup::mergeMetadata($this->metadata, $metadata);
+        return $this;
+    }
+
+    public function getMetadata(
+        ?arraykey $key = null,
+        mixed $default = null,
+    ): mixed {
+        if ($key is null) return $this->metadata;
+        if (C\contains_key($this->metadata, $key)) return $this->metadata[$key];
+        if ($key is int) return DataPath::defaultValue($default);
+        $value = $this->metadata;
+        foreach (Str\split($key, '.') as $segment) {
+            if (!($value is dict<_, _> || $value is vec<_>))
+                return DataPath::defaultValue($default);
+            $index = DataPath::key($value, $segment);
+            if (!C\contains_key($value, $index))
+                return DataPath::defaultValue($default);
+            $value = \HH\idx($value, $index);
+        }
+        return $value;
+    }
+
+    public function setMetadata(RouteMetadata $metadata): this {
+        $this->metadata = $metadata;
+        return $this;
+    }
+
     public function fallback(): this {
         $this->isFallback = true;
         return $this;
@@ -156,6 +208,13 @@ final class Route {
     }
 
     public function parameterNames(): vec<string> {
+        return Vec\concat(
+            Vec\keys($this->domain?->bindingFields() ?? dict[]),
+            $this->pathParameterNames(),
+        );
+    }
+
+    private function pathParameterNames(): vec<string> {
         $names = vec[];
         foreach (Str\split($this->uri, '/') as $part) {
             if (!Str\starts_with($part, '{') || !Str\ends_with($part, '}'))

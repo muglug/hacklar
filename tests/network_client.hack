@@ -11,6 +11,10 @@ async function network_client_test(): Awaitable<void> {
         await test_socket_multipart($client, $url);
         return;
     }
+    if (($args[2] ?? '') === '--cookies') {
+        await test_socket_cookies($client, $url);
+        return;
+    }
     if (($args[2] ?? '') === '--abandon') {
         $pending = $client->request('GET', $url.'/await/pending', dict[], null);
         await \HH\Asio\usleep(20000);
@@ -263,6 +267,28 @@ async function test_socket_multipart(
                     ],
                 ],
         'A real MIME parser receives the scalar field and exact attachment',
+    );
+}
+
+async function test_socket_cookies(
+    Hacklar\CurlClient $client,
+    string $url,
+): Awaitable<void> {
+    $request = (new \Illuminate\Http\Client\PendingRequest($client, $url))
+        ->withCookies(dict['seed' => '1'], '127.0.0.1');
+    $issued = await $request->get('/cookies/scope/set');
+    $inside = await $request->get('/cookies/scope/show');
+    $outside = await $request->get('/cookies/show');
+    $scoped = $issued->cookies()->getCookieByName('scoped');
+    invariant(
+        $issued->body() === 'seed=1' &&
+            $scoped is nonnull &&
+            $scoped['value'] === 'one' &&
+            $scoped['http_only'] &&
+            $scoped['path'] === '/cookies/scope' &&
+            $inside->body() === 'scoped=one; seed=1; plain=two' &&
+            $outside->body() === 'seed=1; plain=two',
+        'Real HTTP responds with separate cookie lines and replays them by path',
     );
 }
 

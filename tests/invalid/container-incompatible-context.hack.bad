@@ -1,0 +1,9 @@
+namespace Hacklar\Test;
+
+use type Illuminate\Container\Container;
+
+function invalid_container_context(Container $services): void {
+    $services->when<ContainerTestConsumer>()
+        ->needs<ContainerTestService>()
+        ->give($_ ==> new ContainerTestAliasValue('wrong service'));
+}

@@ -5,6 +5,7 @@ type RouteInfo = shape(
     'path' => string,
     'name' => ?string,
     ?'action' => string,
+    ?'domain' => string,
 );
 
 abstract final class RouteRows {
@@ -15,6 +16,7 @@ abstract final class RouteRows {
         foreach ($routes as $route) {
             if ($route->isFallback) continue;
             $path = $route->uri();
+            $domain = $route->getDomain();
             foreach ($route->methods() as $method) {
                 $row = shape(
                     'method' => $method,
@@ -23,7 +25,8 @@ abstract final class RouteRows {
                 );
                 if ($route->getControllerClass() is nonnull)
                     $row['action'] = $route->getActionName();
-                $rows[$method.' '.$path] = $row;
+                if ($domain is nonnull) $row['domain'] = $domain;
+                $rows[$method.' '.($domain ?? '').$path] = $row;
             }
         }
         return vec($rows);

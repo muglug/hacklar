@@ -1,0 +1,288 @@
+namespace Hacklar\Test;
+
+use namespace HH\Lib\{C, Str};
+use type HH\Lib\Ref;
+use type Illuminate\Foundation\Application;
+use type Illuminate\Http\{Request, Response};
+use type Illuminate\Routing\{
+    PendingResourceRegistration,
+    RouteGroup,
+    Router,
+    UrlGenerator,
+};
+use type Hacklar\{Method, RouteRows};
+
+function domain_request(
+    string $host,
+    string $path,
+    string $method = 'GET',
+    string $query = '',
+): Request {
+    $request = new Request($method, $path, '', dict['Host' => $host]);
+    $request->scheme = 'https';
+    $request->rawQuery = $query;
+    return $request;
+}
+
+async function grouped_routes(): Awaitable<void> {
+    $urls =
+        new UrlGenerator('https://app.example.net:8443', 'route-group-secret');
+    $middleware = async (Request $request, \Hacklar\Handler $next) ==> {
+        $response = await $next($request);
+        $response->headers['X-Route-Group'] = 'tenant';
+        return $response;
+    };
+    $app = Application::configure()
+        ->withRouting(($router, $_services) ==> {
+            $router->named(
+                Method::GET,
+                'public.report',
+                '/v1/reports/2026',
+                async $_ ==> new Response(200, 'public'),
+            );
+            $pending = new Ref<?PendingResourceRegistration>(null);
+            $router->groupWith(
+                shape(
+                    'prefix' => '/v1/',
+                    'as' => 'tenant.',
+                    'domain' => 'api-{tenant:slug}.example.net',
+                    'middleware' => vec[$middleware],
+                    'where' => dict[
+                        'tenant' => $value ==> $value !== 'blocked',
+                        'year' => $value ==> $value === 'never',
+                    ],
+                    'metadata' => dict[
+                        'permissions' => dict['read' => true, 'write' => false],
+                        'tags' => vec['outer', 'common'],
+                        'reset' => dict['outer' => true],
+                    ],
+                ),
+                $outer ==> {
+                    $outer->groupWith(
+                        shape(
+                            'prefix' => 'reports',
+                            'as' => 'reports.',
+                            'where' => dict['year' => $value ==> $value === '2026'],
+                            'metadata' => dict[
+                                'permissions' => dict['write' => true],
+                                'tags' => vec['inner'],
+                                'reset' => null,
+                            ],
+                        ),
+                        $inner ==> {
+                            $route = $inner->named(
+                                Method::GET,
+                                'show',
+                                '/{year}',
+                                async $request ==> {
+                                    $r = $request->route() as nonnull;
+                                    invariant(
+                                        $r->originalParameters() ===
+                                            dict[
+                                                'tenant' => 'team',
+                                                'year' => '2026',
+                                            ] &&
+                                            $r->bindingFieldFor('tenant') === 'slug',
+                                        'The host parameter is captured before the path parameter',
+                                    );
+                                    return new Response(200, 'tenant report');
+                                },
+                            )
+                                ->metadata(dict[
+                                    'permissions' => dict['download' => true],
+                                    'tags.0' => 'literal key',
+                                ]);
+                            invariant(
+                                $route->getDomain() === 'api-{tenant}.example.net' &&
+                                    $route->parameterNames() === vec['tenant', 'year'] &&
+                                    $route->getMetadata('permissions') ===
+                                        dict[
+                                            'read' => true,
+                                            'write' => true,
+                                            'download' => true,
+                                        ] &&
+                                    $route->getMetadata('tags') === vec['inner'] &&
+                                    $route->getMetadata('tags.0') === 'literal key' &&
+                                    $route->getMetadata('reset', false) is null &&
+                                    $route->getMetadata('permissions.missing', 'fallback') === 'fallback',
+                                'Group metadata merges dictionaries and replaces lists and nulls',
+                            );
+                        },
+                    );
+                    $outer->groupWith(
+                        shape('domain' => 'admin.example.net', 'as' => 'admin.'),
+                        $admin ==> {
+                            $admin->named(
+                                Method::GET,
+                                'report',
+                                '/reports/2026',
+                                async $_ ==> new Response(200, 'admin'),
+                            );
+                        },
+                    );
+                    $outer->named(
+                        Method::GET,
+                        'signed',
+                        '/signed/{item}',
+                        async $request ==> {
+                            $urls->verify($request);
+                            return new Response(200, 'signed');
+                        },
+                    );
+                    $outer->groupWith(
+                        shape('prefix' => 'offline'),
+                        $offline ==> {
+                            $offline->fallback(async $request ==> {
+                                $route = $request->route() as nonnull;
+                                return new Response(
+                                    200,
+                                    'offline:'.($route->originalParameter('fallbackPlaceholder') ?? ''),
+                                );
+                            });
+                        },
+                    );
+                    $pending->value = $outer->pendingResource(
+                        'widgets',
+                        null,
+                        shape('index' => async $_ ==> new Response(200, 'widgets')),
+                    )
+                        ->only(vec['index']);
+                },
+            );
+            $registered = ($pending->value as nonnull)->register();
+            invariant(
+                $registered[0]->getDomain() === 'api-{tenant}.example.net' &&
+                    $registered[0]->getMetadata('permissions.read') === true,
+                'Delayed resource registration captures all group attributes',
+            );
+            $router->where('tenant.reports.show', 'tenant', $host ==> $host === 'team');
+
+            $router->groupWith(
+                shape('domain' => 'jobs.example.net'),
+                $jobs ==> {
+                    $jobs->addRoute(
+                        Method::POST,
+                        '/enqueue',
+                        async $_ ==> new Response(201, 'created'),
+                    );
+                },
+            );
+        })
+        ->withServices($services ==> $services->instance<UrlGenerator>($urls))
+        ->create();
+
+    $tenant = await $app->handle(
+        domain_request('API-TEAM.EXAMPLE.NET:8443', '/v1/reports/2026'),
+    );
+    $public = await $app->handle(
+        domain_request('public.example.net', '/v1/reports/2026'),
+    );
+    $blocked = await $app->handle(
+        domain_request('api-other.example.net', '/v1/reports/2026'),
+    );
+    $admin = await $app->handle(
+        domain_request('admin.example.net', '/v1/reports/2026'),
+    );
+    $invalidYear = await $app->handle(
+        domain_request('api-team.example.net', '/v1/reports/2025'),
+    );
+    $widgets = await $app->handle(
+        domain_request('api-team.example.net', '/v1/widgets'),
+    );
+    $offline = await $app->handle(
+        domain_request('api-team.example.net', '/v1/offline/nested/path'),
+    );
+    $offlinePrefix = await $app->handle(
+        domain_request('api-team.example.net', '/v1/offline'),
+    );
+    $options = await $app->handle(
+        domain_request('jobs.example.net', '/enqueue', 'OPTIONS'),
+    );
+    $wrongHost = await $app->handle(
+        domain_request('public.example.net', '/enqueue', 'OPTIONS'),
+    );
+    invariant(
+        $tenant->body === 'tenant report' &&
+            ($tenant->headers['X-Route-Group'] ?? null) === 'tenant' &&
+            $public->body === 'public' &&
+            ($public->headers['X-Route-Group'] ?? null) is null &&
+            $blocked->body === 'public' &&
+            $admin->body === 'admin' &&
+            $invalidYear->status === 404 &&
+            $widgets->body === 'widgets' &&
+            $offline->body === 'offline:nested/path' &&
+            $offlinePrefix->body === 'offline:' &&
+            $options->status === 200 &&
+            ($options->headers['Allow'] ?? '') === 'POST' &&
+            $wrongHost->status === 404,
+        'Host routes take priority, scopes compose, and method discovery respects domains',
+    );
+    $rows = RouteRows::fromRoutes($app->routes());
+    invariant(
+        C\any(
+            $rows,
+            $row ==> ($row['domain'] ?? '') === 'admin.example.net' &&
+                $row['name'] === 'tenant.admin.report',
+        ) &&
+            C\any($rows, $row ==> $row['name'] === 'public.report'),
+        'Route listing keeps overlapping paths from different domains',
+    );
+
+    $url = $app->signedRoute(
+        'tenant.signed',
+        dict['tenant' => 'TEAM', 'item' => 'report 6'],
+        2000000000,
+    );
+    list($base, $query) = Str\split($url, '?', 2);
+    invariant(
+        $base === 'https://api-team.example.net:8443/v1/signed/report%206',
+        'Named URLs include the rendered host, configured port, and path',
+    );
+    $signed = await $app->handle(domain_request(
+        'api-team.example.net:8443',
+        '/v1/signed/report%206',
+        'GET',
+        $query,
+    ));
+    $forged = await $app->handle(domain_request(
+        'api-other.example.net:8443',
+        '/v1/signed/report%206',
+        'GET',
+        $query,
+    ));
+    invariant(
+        $signed->body === 'signed' && $forged->status === 403,
+        'A valid signed URL cannot be replayed against another tenant host',
+    );
+}
+
+<<__EntryPoint>>
+async function route_groups_tests(): Awaitable<void> {
+    $merged = RouteGroup::merge(
+        shape('prefix' => '/inner/', 'domain' => 'inner.test'),
+        shape('prefix' => '/outer', 'domain' => 'outer.test'),
+        false,
+    );
+    invariant(
+        ($merged['prefix'] ?? '') === '/inner/outer' &&
+            ($merged['domain'] ?? '') === 'inner.test',
+        'Group merge can append the old path prefix and replaces the outer domain',
+    );
+    $router = new Router();
+    $router->named(
+        Method::GET,
+        'replace',
+        '/replace',
+        async $_ ==> new Response(200, 'old'),
+    );
+    $replacement = $router
+        ->get('/replace', async $_ ==> new Response(200, 'new'))
+        ->metadata(dict['version' => 2]);
+    invariant(
+        $replacement->getName() === 'replace' &&
+            $router->getRouteByName('replace')->getMetadata('version') === 2,
+        'Replacing a named route updates the named lookup',
+    );
+    await grouped_routes();
+    echo "Typed route groups passed\n";
+}

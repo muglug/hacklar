@@ -513,6 +513,15 @@ with tempfile.TemporaryDirectory() as directory:
             self.wfile.write(body or b"retried")
 
         def do_GET(self):
+            if self.path.startswith("/cookies/"):
+                self.send_response(200)
+                if self.path == "/cookies/scope/set":
+                    self.send_header("Set-Cookie", "scoped=one; HttpOnly")
+                    self.send_header("Set-Cookie", "plain=two; Path=/")
+                    self.send_header("Set-Cookie", "secure=hidden; Secure; Path=/")
+                self.end_headers()
+                self.wfile.write(self.headers.get("Cookie", "").encode())
+                return
             if self.path == "/await/pending":
                 self.server.abandoned_wait.wait(2)
                 try:
@@ -610,6 +619,9 @@ with tempfile.TemporaryDirectory() as directory:
         try:
             subprocess.run([hhvm, *repo_flags, "tests/network_client.hack",
                             f"http://127.0.0.1:{echo.server_port}", "--multipart"],
+                           cwd=root, env=env, check=True, timeout=5)
+            subprocess.run([hhvm, *repo_flags, "tests/network_client.hack",
+                            f"http://127.0.0.1:{echo.server_port}", "--cookies"],
                            cwd=root, env=env, check=True, timeout=5)
             for _ in range(3):
                 subprocess.run([hhvm, *repo_flags, "tests/network_client.hack",

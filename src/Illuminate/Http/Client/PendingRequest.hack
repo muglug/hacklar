@@ -2,7 +2,7 @@ namespace Illuminate\Http\Client;
 
 use namespace HH\Lib\{C, IO, Math, OS, Regex, Str, Vec};
 use type Illuminate\Contracts\Support\Arrayable;
-use type Hacklar\HttpDeadline;
+use type Hacklar\{HttpClientCookieJar, HttpDeadline};
 
 case type RetryTimes = int | vec<int>;
 case type RetryDelay = int | (function(int, \Exception): int);
@@ -40,6 +40,7 @@ final class PendingRequest {
     private string $bodyFormat = 'json';
     private ?string $pendingBody = null;
     private vec<MultipartPart> $pendingFiles = vec[];
+    private ?HttpClientCookieJar $cookieJar = null;
     public function __construct(
         private \Hacklar\HttpClient $client,
         private string $base,
@@ -56,6 +57,14 @@ final class PendingRequest {
     }
     public function withToken(string $token): this {
         return $this->withHeaders(dict['Authorization' => 'Bearer '.$token]);
+    }
+
+    public function withCookies(
+        dict<string, string> $cookies,
+        string $domain,
+    ): this {
+        $this->cookieJar = HttpClientCookieJar::fromArray($cookies, $domain);
+        return $this;
     }
 
     public function withBody(
@@ -170,40 +179,38 @@ final class PendingRequest {
         $url = $this->url($path);
         $deadline = $this->createDeadline();
         $prepared = await $this->prepareBody($body, null, $deadline);
-        $reply = await $this->attempt(
+        list($reply, $response) = await $this->attempt(
             $method,
             $deadline,
             $client ==> \Hacklar\HttpStreams::open(
                 $client,
                 $method,
                 $url,
-                $this->headersFor($prepared),
+                $this->headersFor($prepared, $url),
                 $prepared['contents'],
             ),
-            $response ==> $this->describeStream($response),
+            $response ==> $this->describeStream($response, $url),
             (\Hacklar\StreamResponse $response) ==> $response['body']->close(),
         );
-        if ($this->successOnly) {
-            $response = $this->describeStream($reply);
-            if (!$response->successful()) {
-                $reply['body']->close();
-                throw new RequestException(
-                    $response,
-                    $this->truncateExceptionsAt,
-                );
-            }
+        if ($this->successOnly && !$response->successful()) {
+            $reply['body']->close();
+            throw new RequestException($response, $this->truncateExceptionsAt);
         }
         return $reply;
     }
 
     private function describeStream(
         \Hacklar\StreamResponse $response,
+        string $url,
     ): Response {
-        return $this->newResponse(shape(
-            'status' => $response['status'],
-            'headers' => $response['headers'],
-            'body' => '',
-        ));
+        return $this->newResponse(
+            shape(
+                'status' => $response['status'],
+                'headers' => $response['headers'],
+                'body' => '',
+            ),
+            $url,
+        );
     }
 
     public function send(
@@ -224,16 +231,17 @@ final class PendingRequest {
         $url = $this->url($path);
         $deadline = $this->createDeadline();
         $prepared = await $this->prepareBody($body, $data, $deadline, $parts);
-        $reply = await $this->attempt(
+        list($reply, $_description) = await $this->attempt(
             $method,
             $deadline,
             async $client ==> $this->newResponse(
                 await $client->request(
                     $method,
                     $url,
-                    $this->headersFor($prepared),
+                    $this->headersFor($prepared, $url),
                     $prepared['contents'],
                 ),
+                $url,
             ),
             (Response $response) ==> $response,
         );
@@ -244,6 +252,7 @@ final class PendingRequest {
 
     private function headersFor(
         PreparedRequestBody $body,
+        string $url,
     ): dict<string, string> {
         $headers = $this->defaults;
         $boundary = $body['boundary'] ?? null;
@@ -254,6 +263,8 @@ final class PendingRequest {
         } else if ($contentType is nonnull) {
             $headers['content-type'] ??= $contentType;
         }
+        $cookie = $this->cookieJar?->headerFor($url);
+        if ($cookie is nonnull) $headers['cookie'] = $cookie;
         return $headers;
     }
 
@@ -367,8 +378,9 @@ final class PendingRequest {
 
     protected function newResponse(
         \Hacklar\ClientResponse $response,
+        string $url,
     ): Response {
-        $result = new Response($response);
+        $result = new Response($response, $url, $this->cookieJar);
         $length = $this->truncateExceptionsAt;
         if ($length is int) return $result->truncateExceptionsAt($length);
         if ($length === false) return $result->dontTruncateExceptions();
@@ -396,7 +408,7 @@ final class PendingRequest {
         (function(\Hacklar\HttpClient): Awaitable<T>) $send,
         (function(T): Response) $describe,
         ?(function(T): void) $discard = null,
-    ): Awaitable<T> {
+    ): Awaitable<(T, Response)> {
         $limit = Math\maxva(1, $this->attempts);
         $test = $this->retryCondition;
         $client = $this->client;
@@ -423,12 +435,12 @@ final class PendingRequest {
                 if ($discard is nonnull) $discard($reply);
                 throw \Hacklar\HttpDeadline::timeout();
             }
-            $response = $describe($reply);
-            if ($response->successful()) return $reply;
-            $failure = $response->toException();
             try {
+                $response = $describe($reply);
+                if ($response->successful()) return tuple($reply, $response);
+                $failure = $response->toException();
                 $shouldRetry = $test is null || $test($failure, $this, $method);
-                if ($failure is null) return $reply;
+                if ($failure is null) return tuple($reply, $response);
                 if ($attempt < $limit && $shouldRetry) {
                     $delay = $this->delayFor($attempt, $failure);
                     if (self::delayFits($delay, $deadline)) {
@@ -442,7 +454,7 @@ final class PendingRequest {
                 if ($discard is nonnull) $discard($reply);
                 throw $error;
             }
-            return $reply;
+            return tuple($reply, $response);
         }
     }
 

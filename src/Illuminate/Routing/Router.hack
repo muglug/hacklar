@@ -6,10 +6,20 @@ use type Illuminate\Foundation\Precognition;
 use type Illuminate\Http\Exceptions\HttpResponseException;
 use type Illuminate\Pipeline\Pipeline;
 use type Illuminate\Validation\ValidationException;
-use type Hacklar\{ControllerActions, HttpMiddlewareStack, MiddlewareReference};
+use type Hacklar\{
+    ControllerActions,
+    HttpMiddlewareStack,
+    MiddlewareReference,
+    RouteDomain,
+};
 
 case type RouteMethods = \Hacklar\Method | vec<\Hacklar\Method>;
 case type RouteHandlerInput = RouteHandler | string;
+type RouterRegistration = shape(
+    'method' => \Hacklar\Method,
+    'route' => Route,
+    'model' => bool,
+);
 
 type ValidationRedirectRenderer = (function(
     \Illuminate\Http\Request,
@@ -22,14 +32,12 @@ final class Router {
     const vec<string> API_SINGLETON_ACTIONS =
         vec['store', 'show', 'update', 'destroy'];
 
-    private dict<
-        string,
-        shape('method' => \Hacklar\Method, 'route' => Route, 'model' => bool),
-    > $registration = dict[];
+    private dict<string, RouterRegistration> $registration = dict[];
+    private dict<string, RouterRegistration> $domainRegistration = dict[];
     private dict<string, dict<string, (function(string): bool)>> $constraints =
         dict[];
-    private dict<string, string> $names = dict[];
-    private ?Route $fallback = null;
+    private dict<string, Route> $names = dict[];
+    private dict<string, Route> $fallbacks = dict[];
     private dict<string, \Hacklar\MiddlewareEntry> $middleware = dict[];
     private dict<string, vec<RouteMiddleware>> $middlewareGroups = dict[];
 
@@ -37,10 +45,7 @@ final class Router {
     private vec<(MiddlewarePriorityEdit, bool)> $middlewarePriorityEdits =
         vec[];
 
-    private string $prefix = '';
-    private string $namePrefix = '';
-    private vec<RouteMiddleware> $groupMiddleware = vec[];
-    private ?ControllerActions $groupController = null;
+    private RouteGroupAttributes $group = shape();
     private ?vec<(function(): void)> $pendingResourceRollbacks = null;
 
     public function loadRoutes((function(Router): void) $routes): void {
@@ -50,9 +55,10 @@ final class Router {
             $routes($this);
         } catch (\Throwable $error) {
             $this->registration = $previous->registration;
+            $this->domainRegistration = $previous->domainRegistration;
             $this->constraints = $previous->constraints;
             $this->names = $previous->names;
-            $this->fallback = $previous->fallback;
+            $this->fallbacks = $previous->fallbacks;
             $this->middleware = $previous->middleware;
             $this->middlewareGroups = $previous->middlewareGroups;
             $this->middlewarePriority = $previous->middlewarePriority;
@@ -83,17 +89,26 @@ final class Router {
                 (Str\starts_with($prefix, '/') && !Str\ends_with($prefix, '/')),
             'Invalid group prefix',
         );
-        $previous =
-            tuple($this->prefix, $this->namePrefix, $this->groupMiddleware);
-        $this->prefix .= $prefix;
-        $this->namePrefix .= $namePrefix;
-        $this->groupMiddleware =
-            Vec\concat($this->groupMiddleware, $middleware);
+        $this->groupWith(
+            shape(
+                'prefix' => $prefix,
+                'as' => $namePrefix,
+                'middleware' => $middleware,
+            ),
+            $register,
+        );
+    }
+
+    public function groupWith(
+        RouteGroupAttributes $attributes,
+        (function(Router): void) $register,
+    ): void {
+        $previous = $this->group;
+        $this->group = RouteGroup::merge($attributes, $previous);
         try {
             $register($this);
         } finally {
-            list($this->prefix, $this->namePrefix, $this->groupMiddleware) =
-                $previous;
+            $this->group = $previous;
         }
     }
 
@@ -101,13 +116,7 @@ final class Router {
         ControllerActions $actions,
         (function(Router): void) $register,
     ): void {
-        $previous = $this->groupController;
-        $this->groupController = $actions;
-        try {
-            $register($this);
-        } finally {
-            $this->groupController = $previous;
-        }
+        $this->groupWith(shape('controller' => $actions), $register);
     }
 
     public function getMiddleware(): dict<string, \Hacklar\MiddlewareEntry> {
@@ -150,9 +159,8 @@ final class Router {
     }
 
     private function path(string $path): string {
-        return $this->prefix !== '' && $path === '/'
-            ? $this->prefix
-            : $this->prefix.$path;
+        $prefix = $this->group['prefix'] ?? '';
+        return $prefix !== '' && $path === '/' ? $prefix : $prefix.$path;
     }
 
     public function resources(
@@ -291,16 +299,13 @@ final class Router {
     private function captureResourceRegistration(
         (function(ResourceOptions): vec<Route>) $register,
     ): RegisterPendingResource {
-        $group =
-            tuple($this->prefix, $this->namePrefix, $this->groupMiddleware);
+        $group = $this->group;
         return (
             ResourceOptions $options,
             (function(): void) $onRollback,
         ): vec<Route> ==> {
-            $previous =
-                tuple($this->prefix, $this->namePrefix, $this->groupMiddleware);
-            list($this->prefix, $this->namePrefix, $this->groupMiddleware) =
-                $group;
+            $previous = $this->group;
+            $this->group = $group;
             try {
                 $result = new Ref<vec<Route>>(vec[]);
                 $this->loadRoutes($_ ==> {
@@ -310,8 +315,7 @@ final class Router {
                     $this->pendingResourceRollbacks[] = $onRollback;
                 return $result->value;
             } finally {
-                list($this->prefix, $this->namePrefix, $this->groupMiddleware) =
-                    $previous;
+                $this->group = $previous;
             }
         };
     }
@@ -324,22 +328,20 @@ final class Router {
         RouteHandlerInput $handler,
         vec<RouteMiddleware> $middleware = vec[],
     ): Route {
-        $route = $this->registerRoute(
+        return $this->registerRoute(
             $method,
             $this->path($path),
             $handler,
             $middleware,
             $name,
         );
-        $this->names[$this->namePrefix.$name] = $route->uri();
-        return $route;
     }
 
-    private function namedPath(string $name): string {
-        $path = $this->names[$name] ?? null;
-        if ($path is nonnull) return $path;
+    public function getRouteByName(string $name): Route {
+        $named = $this->names[$name] ?? null;
+        if ($named is nonnull) return $named;
         foreach (Vec\reverse($this->getRoutes()) as $route) {
-            if ($route->getName() === $name) return $route->uri();
+            if ($route->getName() === $name) return $route;
         }
         throw new \OutOfBoundsException('Unknown route '.$name);
     }
@@ -349,7 +351,7 @@ final class Router {
         dict<string, string> $parameters,
     ): string {
         $segments = vec[];
-        foreach (Str\split($this->namedPath($name), '/') as $part) {
+        foreach (Str\split($this->getRouteByName($name)->uri(), '/') as $part) {
             if (!Str\starts_with($part, '{')) {
                 $segments[] = $part;
                 continue;
@@ -391,11 +393,11 @@ final class Router {
         string $parameter,
         (function(string): bool) $allows,
     ): void {
-        $pattern = $this->namedPath($route);
         invariant(
-            Str\contains($pattern, '{'.$parameter.'}') ||
-                Str\contains($pattern, '{'.$parameter.'?}') ||
-                Str\contains($pattern, '{'.$parameter.'...}'),
+            C\contains(
+                $this->getRouteByName($route)->parameterNames(),
+                $parameter,
+            ),
             'Unknown route parameter',
         );
         $rules = $this->constraints[$route] ?? dict[];
@@ -406,26 +408,54 @@ final class Router {
     public function getRoutes(): vec<Route> {
         $result = vec[];
         $seen = keyset[];
-        foreach ($this->registration as $entry) {
-            $route = $entry['route'];
-            $identity = \spl_object_hash($route) as string;
-            if (C\contains($seen, $identity)) continue;
-            $seen[] = $identity;
-            $result[] = $route;
+        foreach ($this->registrationGroups() as $registration) {
+            foreach ($registration as $entry) {
+                $route = $entry['route'];
+                $identity = \spl_object_hash($route) as string;
+                if (C\contains($seen, $identity)) continue;
+                $seen[] = $identity;
+                $result[] = $route;
+            }
         }
-        if ($this->fallback is nonnull) $result[] = $this->fallback;
-        return $result;
+        return Vec\concat($result, $this->orderedFallbacks());
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
     public function fallback(\Hacklar\Handler $handler): Route {
-        $route = new Route(
+        $uri = RouteUri::parse($this->path('/{fallbackPlaceholder...}'));
+        self::validatePath($uri->uri);
+        $domain = $this->groupDomain();
+        $route = $this->newRoute(
             vec[\Hacklar\Method::GET, \Hacklar\Method::HEAD],
-            '/{fallbackPlaceholder...}',
+            $uri,
             $handler,
+            vec[],
+            null,
+            $domain,
         );
-        $this->fallback = $route->fallback();
+        $this->fallbacks[($route->getDomain() ?? '').$route->uri()] =
+            $route->fallback();
         return $route;
+    }
+
+    private function registrationGroups(
+    ): vec<dict<string, RouterRegistration>> {
+        return vec[$this->domainRegistration, $this->registration];
+    }
+
+    private function orderedFallbacks(): vec<Route> {
+        $domain = vec[];
+        $general = vec[];
+        foreach ($this->fallbacks as $fallback) {
+            if ($fallback->getDomain() is nonnull) $domain[] = $fallback;
+            else $general[] = $fallback;
+        }
+        return Vec\concat($domain, $general);
+    }
+
+    private function groupDomain(): ?RouteDomain {
+        $pattern = $this->group['domain'] ?? null;
+        return $pattern is null ? null : new RouteDomain($pattern);
     }
 
     private static function catchAll(string $part): ?string {
@@ -506,7 +536,8 @@ final class Router {
         ?string $name = null,
         bool $model = false,
     ): Route {
-        $action = RouteAction::parse($handler, $this->groupController);
+        $action =
+            RouteAction::parse($handler, $this->group['controller'] ?? null);
         $uri = RouteUri::parse($path);
         self::validatePath($uri->uri);
         $expanded = $method is vec<_> ? keyset($method) : keyset[$method];
@@ -514,26 +545,56 @@ final class Router {
         if (C\contains($expanded, \Hacklar\Method::GET))
             $expanded[] = \Hacklar\Method::HEAD;
         $methods = vec($expanded);
-        $primary = $methods[0];
-        $previous =
-            $this->registration[$primary.' '.$uri->uri]['route'] ?? null;
-        $route = new Route(
+        $domain = $this->groupDomain();
+        $address = ($domain?->pattern() ?? '').$uri->uri;
+        $key = $methods[0].' '.$address;
+        $previous = $domain is null
+            ? ($this->registration[$key]['route'] ?? null)
+            : ($this->domainRegistration[$key]['route'] ?? null);
+        $route = $this->newRoute(
             $methods,
             $uri,
             $action,
-            Vec\concat($this->groupMiddleware, $middleware),
-            $this->namePrefix,
+            $middleware,
             $name is null ? $previous?->getName() : null,
+            $domain,
         );
         if ($name is nonnull) $route = $route->name($name);
         foreach ($methods as $verb) {
-            $this->registration[$verb.' '.$uri->uri] = shape(
+            $entry = shape(
                 'method' => $verb,
                 'route' => $route,
                 'model' => $model,
             );
+            $key = $verb.' '.$address;
+            if ($domain is nonnull) $this->domainRegistration[$key] = $entry;
+            else $this->registration[$key] = $entry;
         }
+        $name = $route->getName();
+        if ($name is nonnull) $this->names[$name] = $route;
         return $route;
+    }
+
+    private function newRoute(
+        vec<\Hacklar\Method> $methods,
+        RouteUri $uri,
+        RouteHandler $action,
+        vec<RouteMiddleware> $middleware,
+        ?string $name,
+        ?RouteDomain $domain,
+    ): Route {
+        return (
+            new Route(
+                $methods,
+                $uri,
+                $action,
+                Vec\concat($this->group['middleware'] ?? vec[], $middleware),
+                $this->group['as'] ?? '',
+                $name,
+                $domain,
+            )
+        )->where($this->group['where'] ?? dict[])
+            ->setMetadata($this->group['metadata'] ?? dict[]);
     }
 
     public function addRoute(
@@ -649,41 +710,39 @@ final class Router {
         $request->setRouteResolver(() ==> null);
         $request->middlewareStack->selectRoute(vec[]);
         $allowed = keyset[];
-        foreach ($this->registration as $entry) {
-            $route = $entry['route'];
-            $method = $entry['method'];
-            $parameters = self::matchPath($route->uri(), $request->path);
-            if (
-                $parameters is null ||
-                !$this->satisfiesConstraints($route, $parameters)
-            ) continue;
-            $allowed[] = $method;
-            if ($method !== $request->method) continue;
-            $bound = (clone $route)->bind($parameters);
-            $request->setRouteResolver(() ==> $bound);
-            if ($entry['model']) {
-                $id =
-                    \filter_var($parameters['id'] ?? '', \FILTER_VALIDATE_INT);
-                if (!($id is int))
-                    throw new \Hacklar\HttpError(404, 'Not found');
-                $bound->setParameter('id', (string)$id);
+        $host = RouteDomain::host($request->schemeAndHttpHost());
+        foreach ($this->registrationGroups() as $registration) {
+            foreach ($registration as $entry) {
+                $route = $entry['route'];
+                $method = $entry['method'];
+                $parameters =
+                    $this->matchParameters($route, $host, $request->path);
+                if ($parameters is null) continue;
+                $allowed[] = $method;
+                if ($method !== $request->method) continue;
+                $bound = (clone $route)->bind($parameters);
+                $request->setRouteResolver(() ==> $bound);
+                if ($entry['model']) {
+                    $id = \filter_var(
+                        $parameters['id'] ?? '',
+                        \FILTER_VALIDATE_INT,
+                    );
+                    if (!($id is int))
+                        throw new \Hacklar\HttpError(404, 'Not found');
+                    $bound->setParameter('id', (string)$id);
+                }
+                return await $this->runRouteWithinStack(
+                    $bound,
+                    $request,
+                    $renderValidationRedirect,
+                );
             }
-            return await $this->runRouteWithinStack(
-                $bound,
-                $request,
-                $renderValidationRedirect,
-            );
         }
-        $fallback = $this->fallback;
-        if (
-            $fallback is nonnull &&
-            C\contains(keyset['GET', 'HEAD'], $request->method)
-        ) {
-            $parameters = dict[
-                'fallbackPlaceholder' =>
-                    \rawurldecode(Str\strip_prefix($request->path, '/')),
-            ];
-            if ($this->satisfiesConstraints($fallback, $parameters)) {
+        if (C\contains(keyset['GET', 'HEAD'], $request->method)) {
+            foreach ($this->orderedFallbacks() as $fallback) {
+                $parameters =
+                    $this->matchParameters($fallback, $host, $request->path);
+                if ($parameters is null) continue;
                 $bound = (clone $fallback)->bind($parameters);
                 return await $this->runRouteWithinStack(
                     $bound,
@@ -695,6 +754,40 @@ final class Router {
         if (!C\is_empty($allowed))
             return self::methodError($request->method, vec($allowed));
         throw new \Hacklar\HttpError(404, 'Not found');
+    }
+
+    private function matchParameters(
+        Route $route,
+        string $host,
+        string $path,
+    ): ?dict<string, string> {
+        $domain = $route->matchDomain($host);
+        if ($domain is null) return null;
+        $parameters = $route->isFallback &&
+            Str\ends_with($route->uri(), '/{fallbackPlaceholder...}')
+            ? self::matchFallbackPath($route->uri(), $path)
+            : self::matchPath($route->uri(), $path);
+        if ($parameters is null) return null;
+        $bound = Dict\merge($domain, $parameters);
+        return $this->satisfiesConstraints($route, $bound) ? $bound : null;
+    }
+
+    private static function matchFallbackPath(
+        string $pattern,
+        string $path,
+    ): ?dict<string, string> {
+        $prefix = Str\strip_suffix($pattern, '/{fallbackPlaceholder...}');
+        if ($prefix === '') {
+            return dict[
+                'fallbackPlaceholder' =>
+                    \rawurldecode(Str\strip_prefix($path, '/')),
+            ];
+        }
+        // A grouped fallback applies to its prefix with or without a remaining path.
+        $parameters = self::matchPath($prefix, Str\trim_right($path, '/'));
+        if ($parameters is null) return self::matchPath($pattern, $path);
+        $parameters['fallbackPlaceholder'] = '';
+        return $parameters;
     }
 
     public function gatherRouteMiddleware(
