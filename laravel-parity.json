@@ -343,6 +343,14 @@
       "hack": "src/Illuminate/Contracts/Cache/LockTimeoutException.hack",
       "php": "src/Illuminate/Contracts/Cache/LockTimeoutException.php"
     },
+    "Illuminate\\Contracts\\Filesystem\\FileNotFoundException": {
+      "hack": "src/Illuminate/Contracts/Filesystem/FileNotFoundException.hack",
+      "php": "src/Illuminate/Contracts/Filesystem/FileNotFoundException.php"
+    },
+    "Illuminate\\Contracts\\Filesystem\\LockTimeoutException": {
+      "hack": "src/Illuminate/Contracts/Filesystem/LockTimeoutException.hack",
+      "php": "src/Illuminate/Contracts/Filesystem/LockTimeoutException.php"
+    },
     "Illuminate\\Database\\Connection": {
       "hack": "src/Illuminate/Database/Connection.hack",
       "php": "src/Illuminate/Database/Connection.php"
@@ -714,6 +722,14 @@
     "Illuminate\\Filesystem\\FilesystemManager": {
       "hack": "src/Illuminate/Filesystem/FilesystemManager.hack",
       "php": "src/Illuminate/Filesystem/FilesystemManager.php"
+    },
+    "Illuminate\\Filesystem\\Filesystem": {
+      "hack": "src/Illuminate/Filesystem/Filesystem.hack",
+      "php": "src/Illuminate/Filesystem/Filesystem.php"
+    },
+    "Illuminate\\Filesystem\\LockableFile": {
+      "hack": "src/Illuminate/Filesystem/LockableFile.hack",
+      "php": "src/Illuminate/Filesystem/LockableFile.php"
     },
     "Illuminate\\Console\\Application": {
       "hack": "src/Illuminate/Console/Application.hack",
@@ -1329,6 +1345,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "a6760344515742ffc5edc4a3c22ef5bf9258b5dc4e1c15ba0f29281f9a4da8e8",
+  "upstream_snapshot_sha256": "48be49eb3635d11b943fd52cddef6443963e45ebd71cb25d24b47342d4cce7c5",
   "baseline": "laravel-parity-baseline.json"
 }

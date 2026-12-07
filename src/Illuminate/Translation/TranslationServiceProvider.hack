@@ -3,6 +3,7 @@ namespace Illuminate\Translation;
 use type Illuminate\Contracts\Support\DeferrableProvider;
 use type Illuminate\Contracts\Translation\Loader;
 use type Illuminate\Contracts\Translation\Translator as TranslatorContract;
+use type Illuminate\Filesystem\Filesystem;
 use type Illuminate\Support\ServiceProvider;
 
 // Laravel's Illuminate\Translation\TranslationServiceProvider. Laravel's
@@ -45,7 +46,7 @@ class TranslationServiceProvider
         $this->app->withServices($services ==> {
             $services->singleton<Loader>(
                 $_container ==> new FileLoader(
-                    null,
+                    new Filesystem(),
                     vec[__DIR__.'/lang', $this->app->langPath()],
                 ),
             );

@@ -379,9 +379,17 @@
       "git_blob": "2f9e612ff629ad4da47c84c663db01532bdd0d94",
       "sha256": "e0281bd9e4539eec6c68d562c748127f11f4941cbf278544a8b75647443e6955"
     },
+    "src/Illuminate/Contracts/Filesystem/FileNotFoundException.php": {
+      "git_blob": "37b7930dcc9bd226917ee0525c679cc7d93932b8",
+      "sha256": "d99d5f4f524bcee5fac2f14bbab1a8843da00ca424239d1bb362f8eead66329f"
+    },
     "src/Illuminate/Contracts/Filesystem/Filesystem.php": {
       "git_blob": "00488a2c2367ba5f25da79c728ad6c4fa708aae7",
       "sha256": "7f296ec3fcb8fcc5205d8615a41ed30e0b4f6f1a6d3914f7f9e0954eb8db2df0"
+    },
+    "src/Illuminate/Contracts/Filesystem/LockTimeoutException.php": {
+      "git_blob": "f03f5c4e6c1de2561b710b5c3531363414b4e41d",
+      "sha256": "ad6abd6daafca7b5de1c36900d4a85837d792d752a0008f77aaff3460176ce1b"
     },
     "src/Illuminate/Contracts/Foundation/Application.php": {
       "git_blob": "70722848a50c437c4f5a4a441d7d40d761261fcc",
@@ -847,6 +855,10 @@
       "git_blob": "a4e09d3cb1f08728115dae4f5a70f9e73fc0fc74",
       "sha256": "1419b759c9789d27f5a2b044be1248f164db7ecfb1c8d719ac798dd2d29cb729"
     },
+    "src/Illuminate/Filesystem/Filesystem.php": {
+      "git_blob": "5132737412d52edef61d373423e0e0d70253924b",
+      "sha256": "a501a652dcc1f91acbcb6c1d3c103fcb13540d38233cf7faf3bf4d4e26f694c6"
+    },
     "src/Illuminate/Filesystem/FilesystemAdapter.php": {
       "git_blob": "98000ed97720311f61e2563d613f13e184a10cb0",
       "sha256": "0dc69741b6a02bdcdeb179b552c21afb1114dd26f79cc367b137876b68726bdd"
@@ -858,6 +870,10 @@
     "src/Illuminate/Filesystem/LocalFilesystemAdapter.php": {
       "git_blob": "a21d8099ed12ff4261f92d726376c85523547996",
       "sha256": "37729c8abb791865c715de9fe797fb32a9b27e0c581344efa97b299e92acd2de"
+    },
+    "src/Illuminate/Filesystem/LockableFile.php": {
+      "git_blob": "6afd33012cfdded3c3d6a20705402975e8cebbf6",
+      "sha256": "2879edfbb097570c05d306a69a1f2054344b18212159e69caba3870e5fa424d4"
     },
     "src/Illuminate/Filesystem/ReadThroughFilesystemAdapter.php": {
       "git_blob": "95bc146ff4991f640a4e467df9515574f91710a5",
@@ -23359,6 +23375,18 @@
         }
       }
     },
+    "Illuminate\\Contracts\\Filesystem\\FileNotFoundException": {
+      "kind": "class",
+      "path": "src/Illuminate/Contracts/Filesystem/FileNotFoundException.php",
+      "line": 7,
+      "parents": [
+        "Exception"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
     "Illuminate\\Contracts\\Filesystem\\Filesystem": {
       "kind": "interface",
       "path": "src/Illuminate/Contracts/Filesystem/Filesystem.php",
@@ -24042,6 +24070,18 @@
           "signature": "function deleteDirectory($directory)"
         }
       }
+    },
+    "Illuminate\\Contracts\\Filesystem\\LockTimeoutException": {
+      "kind": "class",
+      "path": "src/Illuminate/Contracts/Filesystem/LockTimeoutException.php",
+      "line": 7,
+      "parents": [
+        "Exception"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Contracts\\Foundation\\Application": {
       "kind": "interface",
@@ -78051,6 +78091,1454 @@
         }
       }
     },
+    "Illuminate\\Filesystem\\Filesystem": {
+      "kind": "class",
+      "path": "src/Illuminate/Filesystem/Filesystem.php",
+      "line": 17,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Conditionable",
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "exists": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function exists($path)"
+        },
+        "missing": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 42,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function missing($path)"
+        },
+        "get": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 56,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "lock",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function get($path, $lock = false)"
+        },
+        "json": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 75,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "flags",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "lock",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function json($path, $flags = 0, $lock = false)"
+        },
+        "sharedGet": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 86,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function sharedGet($path)"
+        },
+        "getRequire": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 118,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "data",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function getRequire($path, array $data = [])"
+        },
+        "requireOnce": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 143,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "data",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function requireOnce($path, array $data = [])"
+        },
+        "lines": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 167,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\LazyCollection",
+          "signature": "function lines($path)"
+        },
+        "hash": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 193,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "algorithm",
+              "type": "",
+              "optional": true,
+              "default": "'md5'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|false",
+          "signature": "function hash($path, $algorithm = 'md5')"
+        },
+        "put": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 206,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "contents",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "lock",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|bool",
+          "signature": "function put($path, $contents, $lock = false)"
+        },
+        "replace": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 219,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "content",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "mode",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function replace($path, $content, $mode = null)"
+        },
+        "replaceInFile": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 248,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function replaceInFile($search, $replace, $path)"
+        },
+        "prepend": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 260,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function prepend($path, $data)"
+        },
+        "append": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 277,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "lock",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function append($path, $data, $lock = false)"
+        },
+        "chmod": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 289,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "mode",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function chmod($path, $mode = null)"
+        },
+        "delete": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 304,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "paths",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function delete($paths)"
+        },
+        "move": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 332,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "target",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function move($path, $target)"
+        },
+        "copy": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 344,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "target",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function copy($path, $target)"
+        },
+        "link": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 356,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "target",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "link",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool|null",
+          "signature": "function link($target, $link)"
+        },
+        "relativeLink": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 380,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "target",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "link",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function relativeLink($target, $link)"
+        },
+        "name": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 399,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function name($path)"
+        },
+        "basename": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 410,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function basename($path)"
+        },
+        "dirname": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 421,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function dirname($path)"
+        },
+        "extension": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 432,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function extension($path)"
+        },
+        "guessExtension": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 445,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function guessExtension($path)"
+        },
+        "type": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 462,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|false",
+          "signature": "function type($path)"
+        },
+        "mimeType": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 473,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|false",
+          "signature": "function mimeType($path)"
+        },
+        "size": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 484,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function size($path)"
+        },
+        "lastModified": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 495,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function lastModified($path)"
+        },
+        "isDirectory": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 506,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "directory",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isDirectory($directory)"
+        },
+        "isEmptyDirectory": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 518,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "directory",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "ignoreDotFiles",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isEmptyDirectory($directory, $ignoreDotFiles = false)"
+        },
+        "isReadable": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 529,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isReadable($path)"
+        },
+        "isWritable": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 540,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isWritable($path)"
+        },
+        "hasSameHash": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 552,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "firstFile",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "secondFile",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasSameHash($firstFile, $secondFile)"
+        },
+        "isFile": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 565,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "file",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isFile($file)"
+        },
+        "hasDangerousStreamWrapper": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 580,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasDangerousStreamWrapper($path)"
+        },
+        "glob": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 600,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pattern",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "flags",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function glob($pattern, $flags = 0)"
+        },
+        "files": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 612,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "directory",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "hidden",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "depth",
+              "type": "array|string|int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Finder\\SplFileInfo[]",
+          "signature": "function files($directory, $hidden = false, array|string|int $depth = 0)"
+        },
+        "allFiles": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 627,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "directory",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "hidden",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Finder\\SplFileInfo[]",
+          "signature": "function allFiles($directory, $hidden = false)"
+        },
+        "directories": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 638,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "directory",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "depth",
+              "type": "array|string|int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function directories($directory, array|string|int $depth = 0)"
+        },
+        "allDirectories": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 654,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "directory",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array",
+          "signature": "function allDirectories(string $directory): array"
+        },
+        "ensureDirectoryExists": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 667,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "mode",
+              "type": "",
+              "optional": true,
+              "default": "0755",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "recursive",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function ensureDirectoryExists($path, $mode = 0755, $recursive = true)"
+        },
+        "makeDirectory": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 683,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "mode",
+              "type": "",
+              "optional": true,
+              "default": "0755",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "recursive",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "force",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function makeDirectory($path, $mode = 0755, $recursive = false, $force = false)"
+        },
+        "moveDirectory": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 700,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "from",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "to",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "overwrite",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function moveDirectory($from, $to, $overwrite = false)"
+        },
+        "copyDirectory": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 717,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "directory",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "destination",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function copyDirectory($directory, $destination, $options = null)"
+        },
+        "deleteDirectory": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 766,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "directory",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "preserve",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function deleteDirectory($directory, $preserve = false)"
+        },
+        "deleteDirectories": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 805,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "directory",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function deleteDirectories($directory)"
+        },
+        "cleanDirectory": {
+          "origin": "Illuminate\\Filesystem\\Filesystem",
+          "path": "src/Illuminate/Filesystem/Filesystem.php",
+          "line": 826,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "directory",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function cleanDirectory($directory)"
+        }
+      }
+    },
     "Illuminate\\Filesystem\\FilesystemAdapter": {
       "kind": "class",
       "path": "src/Illuminate/Filesystem/FilesystemAdapter.php",
@@ -80680,6 +82168,248 @@
           "return_type": "",
           "doc_return": "$this",
           "signature": "function shouldServeSignedUrls(bool $serve = true, ?Closure $urlGeneratorResolver = null)"
+        }
+      }
+    },
+    "Illuminate\\Filesystem\\LockableFile": {
+      "kind": "class",
+      "path": "src/Illuminate/Filesystem/LockableFile.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Filesystem\\LockableFile",
+          "path": "src/Illuminate/Filesystem/LockableFile.php",
+          "line": 36,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "mode",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($path, $mode)"
+        },
+        "ensureDirectoryExists": {
+          "origin": "Illuminate\\Filesystem\\LockableFile",
+          "path": "src/Illuminate/Filesystem/LockableFile.php",
+          "line": 50,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function ensureDirectoryExists($path)"
+        },
+        "createResource": {
+          "origin": "Illuminate\\Filesystem\\LockableFile",
+          "path": "src/Illuminate/Filesystem/LockableFile.php",
+          "line": 66,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "mode",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createResource($path, $mode)"
+        },
+        "read": {
+          "origin": "Illuminate\\Filesystem\\LockableFile",
+          "path": "src/Illuminate/Filesystem/LockableFile.php",
+          "line": 77,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "length",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function read($length = null)"
+        },
+        "size": {
+          "origin": "Illuminate\\Filesystem\\LockableFile",
+          "path": "src/Illuminate/Filesystem/LockableFile.php",
+          "line": 89,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function size()"
+        },
+        "write": {
+          "origin": "Illuminate\\Filesystem\\LockableFile",
+          "path": "src/Illuminate/Filesystem/LockableFile.php",
+          "line": 100,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function write($contents)"
+        },
+        "truncate": {
+          "origin": "Illuminate\\Filesystem\\LockableFile",
+          "path": "src/Illuminate/Filesystem/LockableFile.php",
+          "line": 114,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function truncate()"
+        },
+        "getSharedLock": {
+          "origin": "Illuminate\\Filesystem\\LockableFile",
+          "path": "src/Illuminate/Filesystem/LockableFile.php",
+          "line": 131,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "block",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function getSharedLock($block = false)"
+        },
+        "getExclusiveLock": {
+          "origin": "Illuminate\\Filesystem\\LockableFile",
+          "path": "src/Illuminate/Filesystem/LockableFile.php",
+          "line": 150,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "block",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function getExclusiveLock($block = false)"
+        },
+        "releaseLock": {
+          "origin": "Illuminate\\Filesystem\\LockableFile",
+          "path": "src/Illuminate/Filesystem/LockableFile.php",
+          "line": 166,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function releaseLock()"
+        },
+        "close": {
+          "origin": "Illuminate\\Filesystem\\LockableFile",
+          "path": "src/Illuminate/Filesystem/LockableFile.php",
+          "line": 180,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function close()"
         }
       }
     },

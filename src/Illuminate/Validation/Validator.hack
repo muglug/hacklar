@@ -162,7 +162,12 @@ final class Validator {
     private static function defaultTranslator(): Translator {
         $lines = self::$defaultLines;
         if ($lines is null) {
-            $lines = (new FileLoader(null, __DIR__.'/../Translation/lang'))
+            $lines = (
+                new FileLoader(
+                    new \Illuminate\Filesystem\Filesystem(),
+                    __DIR__.'/../Translation/lang',
+                )
+            )
                 ->load('en', 'validation');
             self::$defaultLines = $lines;
         }

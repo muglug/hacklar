@@ -2,12 +2,10 @@ namespace Illuminate\Translation;
 
 use namespace HH\Lib\{Str, Vec};
 use type Illuminate\Contracts\Translation\Loader;
+use type Illuminate\Filesystem\Filesystem;
 
 // Laravel's array|string $path.
 case type FileLoaderPaths = string | vec<string>;
-
-// Reads a file's contents, or returns null when the file does not exist.
-type TranslationFileReader = (function(string): ?string);
 
 /**
  * Laravel's Illuminate\Translation\FileLoader. Laravel's group files are
@@ -16,17 +14,13 @@ type TranslationFileReader = (function(string): ?string);
  * group files are JSON: lang/en/validation.json instead of
  * lang/en/validation.php, and vendor overrides are
  * lang/vendor/{namespace}/{locale}/{group}.json. JSON translation files
- * (lang/en.json) load as upstream.
- *
- * There is no Illuminate\Filesystem\Filesystem port, so in its place the
- * loader takes a reader that returns a file's contents, or null when the
- * file does not exist (Filesystem's exists and get in one call). Null
- * reads the local disk.
+ * (lang/en.json) load as upstream. Group files are therefore read with the
+ * Filesystem's exists and get, as JSON files are, in place of getRequire.
  */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's loaders may be extended. */
 class FileLoader implements Loader {
-    // The filesystem reader.
-    protected TranslationFileReader $files;
+    // The filesystem instance.
+    protected Filesystem $files;
 
     // The default paths for the loader.
     protected vec<string> $paths;
@@ -38,11 +32,8 @@ class FileLoader implements Loader {
     protected dict<string, string> $hints = dict[];
 
     // Create a new file loader instance.
-    public function __construct(
-        ?TranslationFileReader $files,
-        FileLoaderPaths $path,
-    ) {
-        $this->files = $files ?? FileLoader::readLocalFile<>;
+    public function __construct(Filesystem $files, FileLoaderPaths $path) {
+        $this->files = $files;
 
         $this->paths = $path is string ? vec[$path] : $path;
     }
@@ -146,12 +137,16 @@ class FileLoader implements Loader {
 
     // Decode a JSON translation file, or null when it does not exist.
     private function readJson(string $full): ?dict<arraykey, mixed> {
-        $contents = ($this->files)($full);
-        if ($contents is null) {
+        if (!$this->files->exists($full)) {
             return null;
         }
 
-        $decoded = \json_decode($contents, true, 512, \JSON_FB_HACK_ARRAYS);
+        $decoded = \json_decode(
+            $this->files->get($full),
+            true,
+            512,
+            \JSON_FB_HACK_ARRAYS,
+        );
 
         if (!($decoded is KeyedContainer<_, _>)) {
             throw new \RuntimeException(
@@ -243,14 +238,5 @@ class FileLoader implements Loader {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function jsonPaths(): vec<string> {
         return $this->jsonPaths;
-    }
-
-    // The default reader: the local disk.
-    private static function readLocalFile(string $path): ?string {
-        if (!\is_file($path)) {
-            return null;
-        }
-        $contents = \file_get_contents($path);
-        return $contents is string ? $contents : null;
     }
 }

@@ -2,22 +2,24 @@ namespace Hacklar\Test\Laravel\Translation;
 
 use namespace HH\Lib\{C, Vec};
 use type Hacklar\Test\Laravel\TestCase;
+use type Illuminate\Filesystem\Filesystem;
 use type Illuminate\Translation\FileLoader;
 
 /**
  * Port of laravel/framework tests/Translation/TranslationFileLoaderTest.php.
  * Every test is ported.
  *
- * Group files are JSON in Hack (en/messages.json for en/messages.php), and
- * the loader reads through a file reader in place of Laravel's Filesystem.
- * The Filesystem doubles are FakeTranslationFiles: canned contents per path,
- * where exists returning false is a missing path, getRequire's arrays are
- * JSON, and expects(...)->never() is asserting the reads.
+ * Group files are JSON in Hack (en/messages.json for en/messages.php), read
+ * with exists and get in place of getRequire. The Filesystem doubles are
+ * FakeTranslationFiles, a Filesystem subclass with canned contents per
+ * path: exists returning false is a missing path, getRequire's arrays are
+ * JSON, and the expected exists calls (or expects(...)->never()) are
+ * asserted from the paths it recorded.
  * testLoadMethodForJSONPreservesNumericKeys's keys stay strings ('404'):
  * Hack dicts do not turn integer-like string keys into ints as PHP arrays
  * do. The order and the replacements are upstream's.
- * testLoadMethodReadsTheLocalDiskByDefault is Hack-only: it covers the
- * default reader against Fixtures/lang.
+ * testLoadMethodReadsTheLocalDisk is Hack-only: it covers a real
+ * Filesystem against Fixtures/lang.
  */
 final class TranslationFileLoaderTest extends TestCase {
     public function testLoadMethodLoadsTranslationsFromAddedPath(): void {
@@ -25,7 +27,7 @@ final class TranslationFileLoaderTest extends TestCase {
             __DIR__.'/en/messages.json' => '{"foo":"bar"}',
             __DIR__.'/another/en/messages.json' => '{"baz":"backagesplash"}',
         ]);
-        $loader = new FileLoader($files->reader(), __DIR__);
+        $loader = new FileLoader($files, __DIR__);
         $loader->addPath(__DIR__.'/another');
 
         self::assertEquals(
@@ -37,7 +39,7 @@ final class TranslationFileLoaderTest extends TestCase {
     public function testLoadMethodIgnoresLocalesAndGroupsContainingPathTraversal(
     ): void {
         $files = new FakeTranslationFiles(dict[]);
-        $loader = new FileLoader($files->reader(), __DIR__);
+        $loader = new FileLoader($files, __DIR__);
         $loader->addNamespace('namespace', __DIR__.'/namespace');
 
         self::assertEquals(dict[], $loader->load('../secret', 'config'));
@@ -58,7 +60,7 @@ final class TranslationFileLoaderTest extends TestCase {
         $files = new FakeTranslationFiles(dict[
             __DIR__.'/en/admin/messages.json' => '{"foo":"bar"}',
         ]);
-        $loader = new FileLoader($files->reader(), __DIR__);
+        $loader = new FileLoader($files, __DIR__);
 
         self::assertEquals(
             dict['foo' => 'bar'],
@@ -70,7 +72,7 @@ final class TranslationFileLoaderTest extends TestCase {
         $files = new FakeTranslationFiles(dict[
             __DIR__.'/en/messages.json' => '{"foo":"bar"}',
         ]);
-        $loader = new FileLoader($files->reader(), __DIR__);
+        $loader = new FileLoader($files, __DIR__);
         $loader->addPath(__DIR__.'/missing');
 
         self::assertEquals(
@@ -91,7 +93,7 @@ final class TranslationFileLoaderTest extends TestCase {
             __DIR__.'/en/messages.json' => '{"foo":"bar"}',
             __DIR__.'/another/en/messages.json' => '{"foo":"baz"}',
         ]);
-        $loader = new FileLoader($files->reader(), __DIR__);
+        $loader = new FileLoader($files, __DIR__);
         $loader->addPath(__DIR__.'/another');
 
         self::assertEquals(
@@ -107,7 +109,7 @@ final class TranslationFileLoaderTest extends TestCase {
             __DIR__.'/another/en/messages.json' => '{"baz":"backagesplash"}',
             __DIR__.'/yet-another/en/messages.json' => '{"qux":"quux"}',
         ]);
-        $loader = new FileLoader($files->reader(), __DIR__);
+        $loader = new FileLoader($files, __DIR__);
         $loader->addPath(__DIR__.'/another');
         $loader->addPath(__DIR__.'/yet-another');
 
@@ -121,7 +123,7 @@ final class TranslationFileLoaderTest extends TestCase {
         $files = new FakeTranslationFiles(dict[
             __DIR__.'/en/foo.json' => '["messages"]',
         ]);
-        $loader = new FileLoader($files->reader(), __DIR__);
+        $loader = new FileLoader($files, __DIR__);
 
         self::assertEquals(
             dict[0 => 'messages'],
@@ -135,8 +137,7 @@ final class TranslationFileLoaderTest extends TestCase {
             __DIR__.'/en/foo.json' => '{"messages":"first"}',
             __DIR__.'/second/en/foo.json' => '{"messages":"second"}',
         ]);
-        $loader =
-            new FileLoader($files->reader(), vec[__DIR__, __DIR__.'/second']);
+        $loader = new FileLoader($files, vec[__DIR__, __DIR__.'/second']);
 
         self::assertEquals(
             dict['messages' => 'second'],
@@ -148,7 +149,7 @@ final class TranslationFileLoaderTest extends TestCase {
         $files = new FakeTranslationFiles(dict[
             'bar/en/foo.json' => '{"foo":"bar"}',
         ]);
-        $loader = new FileLoader($files->reader(), __DIR__);
+        $loader = new FileLoader($files, __DIR__);
         $loader->addNamespace('namespace', 'bar');
 
         self::assertEquals(
@@ -166,8 +167,7 @@ final class TranslationFileLoaderTest extends TestCase {
         $files = new FakeTranslationFiles(dict[
             'test-namespace-dir/en/foo.json' => '{"foo":"bar"}',
         ]);
-        $loader =
-            new FileLoader($files->reader(), vec[__DIR__, __DIR__.'/second']);
+        $loader = new FileLoader($files, vec[__DIR__, __DIR__.'/second']);
         $loader->addNamespace('namespace', 'test-namespace-dir');
 
         self::assertEquals(
@@ -191,7 +191,7 @@ final class TranslationFileLoaderTest extends TestCase {
             __DIR__.'/vendor/namespace/en/foo.json' =>
                 '{"foo":"override","baz":"boom"}',
         ]);
-        $loader = new FileLoader($files->reader(), __DIR__);
+        $loader = new FileLoader($files, __DIR__);
         $loader->addNamespace('namespace', 'bar');
 
         self::assertEquals(
@@ -209,8 +209,7 @@ final class TranslationFileLoaderTest extends TestCase {
             __DIR__.'/second/vendor/namespace/en/foo.json' =>
                 '{"foo":"override-2","baz":"boom-2"}',
         ]);
-        $loader =
-            new FileLoader($files->reader(), vec[__DIR__, __DIR__.'/second']);
+        $loader = new FileLoader($files, vec[__DIR__, __DIR__.'/second']);
         $loader->addNamespace('namespace', 'test-namespace-dir');
 
         self::assertEquals(
@@ -228,8 +227,7 @@ final class TranslationFileLoaderTest extends TestCase {
             __DIR__.'/second/vendor/namespace/en/foo.json' =>
                 '{"baz":"boom-2"}',
         ]);
-        $loader =
-            new FileLoader($files->reader(), vec[__DIR__, __DIR__.'/second']);
+        $loader = new FileLoader($files, vec[__DIR__, __DIR__.'/second']);
         $loader->addNamespace('namespace', 'test-namespace-dir');
 
         self::assertEquals(
@@ -240,7 +238,7 @@ final class TranslationFileLoaderTest extends TestCase {
 
     public function testEmptyArraysReturnedWhenFilesDontExist(): void {
         $files = new FakeTranslationFiles(dict[]);
-        $loader = new FileLoader($files->reader(), __DIR__);
+        $loader = new FileLoader($files, __DIR__);
 
         self::assertSame(dict[], $loader->load('en', 'foo', null));
         self::assertSame(vec[__DIR__.'/en/foo.json'], $files->reads);
@@ -249,7 +247,7 @@ final class TranslationFileLoaderTest extends TestCase {
     public function testEmptyArraysReturnedWhenFilesDontExistForNamespacedItems(
     ): void {
         $files = new FakeTranslationFiles(dict[]);
-        $loader = new FileLoader($files->reader(), __DIR__);
+        $loader = new FileLoader($files, __DIR__);
 
         self::assertSame(dict[], $loader->load('en', 'foo', 'bar'));
         self::assertSame(vec[], $files->reads);
@@ -259,7 +257,7 @@ final class TranslationFileLoaderTest extends TestCase {
         $files = new FakeTranslationFiles(dict[
             __DIR__.'/en.json' => '{"foo":"bar"}',
         ]);
-        $loader = new FileLoader($files->reader(), __DIR__);
+        $loader = new FileLoader($files, __DIR__);
 
         self::assertEquals(dict['foo' => 'bar'], $loader->load('en', '*', '*'));
     }
@@ -271,7 +269,7 @@ final class TranslationFileLoaderTest extends TestCase {
             __DIR__.'/another/en.json' =>
                 '{"foo":"backagebar", "baz": "backagesplash"}',
         ]);
-        $loader = new FileLoader($files->reader(), __DIR__);
+        $loader = new FileLoader($files, __DIR__);
         $loader->addJsonPath(__DIR__.'/another');
 
         self::assertEquals(
@@ -286,7 +284,7 @@ final class TranslationFileLoaderTest extends TestCase {
             __DIR__.'/another/en.json' =>
                 '{"404":"Not found","500":"Server error"}',
         ]);
-        $loader = new FileLoader($files->reader(), __DIR__);
+        $loader = new FileLoader($files, __DIR__);
         $loader->addJsonPath(__DIR__.'/another');
 
         self::assertSame(
@@ -304,7 +302,7 @@ final class TranslationFileLoaderTest extends TestCase {
             __DIR__.'/invalid/en.json' =>
                 '.{"foo":"cricket", "baz": "football"}',
         ]);
-        $loader = new FileLoader($files->reader(), __DIR__);
+        $loader = new FileLoader($files, __DIR__);
         $loader->addJsonPath(__DIR__.'/invalid');
 
         self::assertThrows(
@@ -314,10 +312,7 @@ final class TranslationFileLoaderTest extends TestCase {
     }
 
     public function testAllRegisteredNamespaceReturnProperly(): void {
-        $loader = new FileLoader(
-            (new FakeTranslationFiles(dict[]))->reader(),
-            __DIR__,
-        );
+        $loader = new FileLoader(new FakeTranslationFiles(dict[]), __DIR__);
         $loader->addNamespace('namespace', 'foo');
         $loader->addNamespace('namespace2', 'bar');
         self::assertEquals(
@@ -327,10 +322,7 @@ final class TranslationFileLoaderTest extends TestCase {
     }
 
     public function testAllAddedJsonPathsReturnProperly(): void {
-        $loader = new FileLoader(
-            (new FakeTranslationFiles(dict[]))->reader(),
-            __DIR__,
-        );
+        $loader = new FileLoader(new FakeTranslationFiles(dict[]), __DIR__);
         $path1 = __DIR__.'/another';
         $path2 = __DIR__.'/another2';
         $loader->addJsonPath($path1);
@@ -339,10 +331,7 @@ final class TranslationFileLoaderTest extends TestCase {
     }
 
     public function testAllAddedPathsReturnProperly(): void {
-        $loader = new FileLoader(
-            (new FakeTranslationFiles(dict[]))->reader(),
-            __DIR__,
-        );
+        $loader = new FileLoader(new FakeTranslationFiles(dict[]), __DIR__);
         $path1 = __DIR__.'/another';
         $path2 = __DIR__.'/another2';
         $loader->addPath($path1);
@@ -350,8 +339,8 @@ final class TranslationFileLoaderTest extends TestCase {
         self::assertEquals(vec[$path1, $path2], Vec\drop($loader->paths(), 1));
     }
 
-    public function testLoadMethodReadsTheLocalDiskByDefault(): void {
-        $loader = new FileLoader(null, __DIR__.'/Fixtures/lang');
+    public function testLoadMethodReadsTheLocalDisk(): void {
+        $loader = new FileLoader(new Filesystem(), __DIR__.'/Fixtures/lang');
 
         self::assertEquals(
             dict['foo' => 'bar', 'nested' => dict['baz' => 'qux']],
@@ -368,17 +357,21 @@ final class TranslationFileLoaderTest extends TestCase {
 }
 
 // Laravel's Filesystem double: canned file contents by path, recording
-// each read.
-final class FakeTranslationFiles {
+// each exists check.
+final class FakeTranslationFiles extends Filesystem {
     public vec<string> $reads = vec[];
 
     public function __construct(private dict<string, string> $contents) {}
 
-    public function reader(): (function(string): ?string) {
-        return (string $path): ?string ==> {
-            $this->reads[] = $path;
-            return $this->contents[$path] ?? null;
-        };
+    <<__Override>>
+    public function exists(string $path): bool {
+        $this->reads[] = $path;
+        return C\contains_key($this->contents, $path);
+    }
+
+    <<__Override>>
+    public function get(string $path, bool $lock = false): string {
+        return $this->contents[$path];
     }
 }
 

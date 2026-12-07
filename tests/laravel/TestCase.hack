@@ -15,6 +15,9 @@ use namespace HH\Lib\{C, Math, Str};
 abstract class TestCase {
     private static ?TestCase $running = null;
 
+    // Runs before each test, like PHPUnit's setUp.
+    protected function setUp(): void {}
+
     // Runs after each test, even when it fails, like PHPUnit's tearDown.
     protected function tearDown(): void {}
 
@@ -24,6 +27,7 @@ abstract class TestCase {
         foreach ($this->discover() as list($name, $method, $arguments)) {
             $count++;
             try {
+                $this->setUp();
                 $result = $this->callByName($method, $arguments);
                 if ($result is Awaitable<_>) await $result;
             } catch (\Throwable $error) {
@@ -333,6 +337,63 @@ abstract class TestCase {
                 (string)$expected.
                 '.',
             );
+    }
+
+    final protected static function assertGreaterThan(
+        num $expected,
+        num $actual,
+    ): void {
+        if (!($actual > $expected))
+            self::fail(
+                'Failed asserting that '.
+                (string)$actual.
+                ' is greater than '.
+                (string)$expected.
+                '.',
+            );
+    }
+
+    final protected static function assertFileExists(string $path): void {
+        if (!\file_exists($path))
+            self::fail('Failed asserting that file "'.$path.'" exists.');
+    }
+
+    final protected static function assertFileDoesNotExist(string $path): void {
+        if (\file_exists($path))
+            self::fail(
+                'Failed asserting that file "'.$path.'" does not exist.',
+            );
+    }
+
+    final protected static function assertDirectoryExists(string $path): void {
+        if (!\is_dir($path))
+            self::fail('Failed asserting that directory "'.$path.'" exists.');
+    }
+
+    final protected static function assertDirectoryDoesNotExist(
+        string $path,
+    ): void {
+        if (\is_dir($path))
+            self::fail(
+                'Failed asserting that directory "'.$path.'" does not exist.',
+            );
+    }
+
+    // PHPUnit's assertStringEqualsFile: the file's contents are $actual.
+    final protected static function assertStringEqualsFile(
+        string $expectedFile,
+        string $actual,
+    ): void {
+        self::assertFileExists($expectedFile);
+        self::assertSame(\file_get_contents($expectedFile), $actual);
+    }
+
+    final protected static function assertContainsOnlyInstancesOf(
+        classname<nonnull> $class,
+        Traversable<mixed> $haystack,
+    ): void {
+        foreach ($haystack as $value)
+            self::assertInstanceOf($class, $value);
     }
 
     final protected static function fail(string $message): noreturn {
