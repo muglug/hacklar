@@ -84,12 +84,21 @@ final class ProviderRepository {
             $this->app->addDeferredProviderEventNames($provider, $events);
     }
 
-    private function compileManifest(
+    protected function freshManifest(
         vec<class<ServiceProvider>> $providers,
     ): ProviderManifest {
-        $eager = vec[];
-        $deferred = dict[];
-        $when = vec[];
+        return shape(
+            'providers' => $providers,
+            'eager' => vec[],
+            'deferred' => dict[],
+            'when' => vec[],
+        );
+    }
+
+    protected function compileManifest(
+        vec<class<ServiceProvider>> $providers,
+    ): ProviderManifest {
+        $manifest = $this->freshManifest($providers);
         $seen = keyset[];
         $contract = \HH\class_to_classname(DeferrableProvider::class);
         foreach ($providers as $provider) {
@@ -101,32 +110,28 @@ final class ProviderRepository {
                 $this->app->getProvider($provider) is nonnull ||
                 !\is_subclass_of($name, $contract)
             ) {
-                $eager[] = $provider;
+                $manifest['eager'][] = $provider;
                 continue;
             }
 
             $instance = $this->createProvider($provider);
             if (!$instance->isDeferred()) {
-                $eager[] = $provider;
+                $manifest['eager'][] = $provider;
                 continue;
             }
             $deferrable = $instance as DeferrableProvider;
             foreach ($deferrable->provides() as $service) {
-                $deferred[ProviderManifestCache::className($service)] =
-                    $provider;
+                $manifest['deferred'][ProviderManifestCache::className(
+                    $service,
+                )] = $provider;
             }
             $events = Vec\map(
                 $instance->when(),
                 $event ==> ProviderManifestCache::className($event),
             );
-            $when[] = tuple($provider, $events);
+            $manifest['when'][] = tuple($provider, $events);
         }
-        return shape(
-            'providers' => $providers,
-            'eager' => $eager,
-            'deferred' => $deferred,
-            'when' => $when,
-        );
+        return $manifest;
     }
 
     public function createProvider(
