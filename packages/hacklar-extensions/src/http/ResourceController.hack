@@ -1,11 +1,9 @@
 namespace Hacklar;
 
 use type Illuminate\Container\Container;
-use type Illuminate\Routing\{
-    ControllerDispatcher,
-    ControllerMethod,
-    RouteMiddleware,
-};
+use type Illuminate\Routing\{ControllerMethod, RouteMiddleware};
+
+use type Illuminate\Routing\Controllers\HasMiddleware;
 
 enum ResourceAction: string as string {
     INDEX = 'index';
@@ -27,18 +25,27 @@ final class ResourceController {
         dict<ResourceAction, ControllerMethod<T>> $actions,
         dict<ResourceAction, vec<RouteMiddleware>> $middleware = dict[],
     ): ResourceController {
-        $dispatcher = new ControllerDispatcher($container);
-        $controller = \HH\ReifiedGenerics\get_classname<T>();
-        $definitions = dict[];
-        foreach ($actions as $method => $action) {
-            $definitions[$method] = new ControllerAction(
-                $controller,
-                $method,
-                $request ==> $dispatcher->dispatch<T>($request, $action),
-                $middleware[$method] ?? vec[],
-            );
-        }
-        return new self($definitions);
+        return new self(
+            ControllerActions::forType<T>($container, $actions, $middleware)
+                ->actions(),
+        );
+    }
+
+    public static function forTypeWithMiddleware<
+        <<__Enforceable>> reify T as HasMiddleware,
+    >(
+        Container $container,
+        dict<ResourceAction, ControllerMethod<T>> $actions,
+        dict<ResourceAction, vec<RouteMiddleware>> $middleware = dict[],
+    ): ResourceController {
+        return new self(
+            ControllerActions::forTypeWithMiddleware<T>(
+                $container,
+                $actions,
+                $middleware,
+            )
+                ->actions(),
+        );
     }
 
     public function actions(): dict<string, ControllerAction> {

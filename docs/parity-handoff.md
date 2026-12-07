@@ -129,6 +129,7 @@ Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs us
 - Routes and pending resources support typed model-binding callbacks, explicit child scope and key fields, original URL parameters, and missing handlers. Shallow member routes resolve their standalone child.
 - Inline route parameters such as `{post:slug}` and `{post:slug?}` set binding fields through `RouteUri`. Matching, constraints, route listing and named URL generation use the normalized parameter name.
 - Typed resource and singleton controllers resolve through the container when their action runs. Action adapters receive the bound request, and controller middleware uses the existing route middleware pipeline.
+- Controller groups accept typed named actions and restore their enclosing controller after nested registration. Static controller middleware supports action filters and runs through the usual alias, exclusion, and priority rules.
 - Models can replace or suppress the dispatcher for an async callback. Concurrent requests retain their application dispatcher. Named model callbacks can be removed for selected phases.
 - Opt-in precognitive requests run route binding, authorization and FormRequest validation before skipping the action. The field-selection header supports concrete paths and wildcards. Successful previews leave stored sessions intact.
 - HTTP and Artisan bootstrap discover providers from typed package definitions. An application-local manifest orders framework, package, and application providers and advertises the service keys of deferrable providers. A first lookup can resolve an alias installed by its provider.
@@ -146,9 +147,9 @@ All seven CI jobs passed on `ba9d68c` with Hakana analysis enabled. Check the la
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 196 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 307 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **12,818 unresolved structural findings**. Newly mapped reverse polymorphic classes expose inherited and forwarded builder differences. The baseline also covers existing dynamic PHP traits and remaining one-of-many helpers.
+- `laravel-parity.json` maps 199 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 309 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **12,823 unresolved structural findings**. Newly mapped reverse polymorphic classes expose inherited and forwarded builder differences. The baseline also covers existing dynamic PHP traits and remaining one-of-many helpers.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - Grouped imports resolve aliases in inheritance, trait origins and signatures. Fully qualified references and quoted shape keys retain their meaning when an import uses the same name.
@@ -172,7 +173,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 1. Implement remaining casts and accessors. Port batch per-type constraint options, one-of-many subquery callbacks, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and remaining `Fluent` accessors. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration and remaining trait APIs. Sessions still need database metadata and additional backend integrations.
-3. Extend console class discovery, command input and event controls. Port durable provider manifest caching, remaining maintenance behavior, the remaining container API, validation and FormRequest, and guard and provider contracts. Continue routing with controller groups and static controller middleware declarations.
+3. Extend console class discovery, command input and event controls. Port durable provider manifest caching, remaining maintenance behavior, the remaining container API, validation and FormRequest, and guard and provider contracts. Continue routing with invokable and API resource controller conventions and additional route group attributes.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
 5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.
 

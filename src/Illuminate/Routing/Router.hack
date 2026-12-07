@@ -6,9 +6,10 @@ use type Illuminate\Foundation\Precognition;
 use type Illuminate\Http\Exceptions\HttpResponseException;
 use type Illuminate\Pipeline\Pipeline;
 use type Illuminate\Validation\ValidationException;
-use type Hacklar\{HttpMiddlewareStack, MiddlewareReference};
+use type Hacklar\{ControllerActions, HttpMiddlewareStack, MiddlewareReference};
 
 case type RouteMethods = \Hacklar\Method | vec<\Hacklar\Method>;
+case type RouteHandlerInput = RouteHandler | string;
 
 type ValidationRedirectRenderer = (function(
     \Illuminate\Http\Request,
@@ -39,6 +40,7 @@ final class Router {
     private string $prefix = '';
     private string $namePrefix = '';
     private vec<RouteMiddleware> $groupMiddleware = vec[];
+    private ?ControllerActions $groupController = null;
     private ?vec<(function(): void)> $pendingResourceRollbacks = null;
 
     public function loadRoutes((function(Router): void) $routes): void {
@@ -92,6 +94,19 @@ final class Router {
         } finally {
             list($this->prefix, $this->namePrefix, $this->groupMiddleware) =
                 $previous;
+        }
+    }
+
+    public function controller(
+        ControllerActions $actions,
+        (function(Router): void) $register,
+    ): void {
+        $previous = $this->groupController;
+        $this->groupController = $actions;
+        try {
+            $register($this);
+        } finally {
+            $this->groupController = $previous;
         }
     }
 
@@ -274,7 +289,7 @@ final class Router {
         RouteMethods $method,
         string $name,
         string $path,
-        RouteHandler $handler,
+        RouteHandlerInput $handler,
         vec<RouteMiddleware> $middleware = vec[],
     ): Route {
         $route = $this->registerRoute(
@@ -454,11 +469,19 @@ final class Router {
     private function registerRoute(
         RouteMethods $method,
         string $path,
-        RouteHandler $handler,
+        RouteHandlerInput $handler,
         vec<RouteMiddleware> $middleware = vec[],
         ?string $name = null,
         bool $model = false,
     ): Route {
+        if ($handler is string) {
+            $controller = $this->groupController;
+            if ($controller is null)
+                throw new \InvalidArgumentException(
+                    'A named controller action requires a controller group',
+                );
+            $handler = $controller->action($handler);
+        }
         $uri = RouteUri::parse($path);
         self::validatePath($uri->uri);
         $expanded = $method is vec<_> ? keyset($method) : keyset[$method];
@@ -491,7 +514,7 @@ final class Router {
     public function addRoute(
         RouteMethods $method,
         string $path,
-        \Hacklar\Handler $handler,
+        RouteHandlerInput $handler,
     ): Route {
         return $this->registerRoute($method, $this->path($path), $handler);
     }
@@ -499,12 +522,12 @@ final class Router {
     public function match(
         vec<\Hacklar\Method> $methods,
         string $path,
-        \Hacklar\Handler $handler,
+        RouteHandlerInput $handler,
     ): Route {
         return $this->addRoute($methods, $path, $handler);
     }
 
-    public function get(string $path, \Hacklar\Handler $handler): Route {
+    public function get(string $path, RouteHandlerInput $handler): Route {
         return $this->addRoute(\Hacklar\Method::GET, $path, $handler);
     }
 

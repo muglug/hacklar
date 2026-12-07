@@ -6,7 +6,13 @@ use type Illuminate\Foundation\Application;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Queue\WorkerStopReason;
 use type Illuminate\Routing\{PendingResourceRegistration, Router};
+use type Illuminate\Routing\Controllers\{
+    ControllerMiddlewareDefinition,
+    HasMiddleware,
+    Middleware as ControllerMiddleware,
+};
 use type Hacklar\{
+    ControllerActions,
     Method,
     Middleware,
     MiddlewareReference,
@@ -20,8 +26,31 @@ final class ResourceControllerRecord {
     public function __construct(public string $handle) {}
 }
 
-final class ResourceRoutesController {
+final class ResourceRoutesController implements HasMiddleware {
+    public static int $middlewareCalls = 0;
+
     public function __construct(private int $instance) {}
+
+    public static function middleware(): vec<ControllerMiddlewareDefinition> {
+        self::$middlewareCalls++;
+        return vec[
+            MiddlewareReference::alias('static-shared'),
+            (
+                new ControllerMiddleware(
+                    MiddlewareReference::group('static-members'),
+                )
+            )->only(vec['show', 'update'])
+                ->except('update'),
+            new ControllerMiddleware(
+                vec[singleton_stack_marker('W')],
+                vec['update'],
+                vec['show'],
+            ),
+            (new ControllerMiddleware(singleton_stack_marker('X')))->only(
+                vec[],
+            ),
+        ];
+    }
 
     public function index(): Response {
         return new Response(200, 'list:'.$this->instance);
@@ -165,6 +194,162 @@ async function controller_resource_routes(): Awaitable<void> {
             $path,
         );
     }
+}
+
+final class NestedRoutesController implements HasMiddleware {
+    public static function middleware(): vec<ControllerMiddlewareDefinition> {
+        return vec[singleton_stack_marker('N')];
+    }
+
+    public function show(): Response {
+        return new Response(200, 'nested');
+    }
+}
+
+async function controller_groups(): Awaitable<void> {
+    ResourceRoutesController::$middlewareCalls = 0;
+    $made = new Ref<int>(0);
+    $app = Application::configure()
+        ->withServices($services ==> {
+            $services->bind<ResourceRoutesController>($_ ==> {
+                $made->value++;
+                return new ResourceRoutesController($made->value);
+            });
+            $services->singleton<NestedRoutesController>($_ ==> new NestedRoutesController());
+        })
+        ->withRouting(($router, $services) ==> {
+            $show = async (
+                ResourceRoutesController $controller,
+                Request $request,
+            ) ==> $controller->show(
+                ($request->route() as nonnull)->parameter('item') as ResourceControllerRecord,
+            );
+            $update = async (
+                ResourceRoutesController $controller,
+                Request $request,
+            ) ==> $controller->update($request);
+            $actions = ControllerActions::forTypeWithMiddleware<ResourceRoutesController>(
+                $services,
+                dict[
+                    'index' => async (ResourceRoutesController $controller, Request $_request) ==>
+                        $controller->index(),
+                    'show' => $show,
+                    'update' => $update,
+                ],
+                dict['show' => vec[singleton_stack_marker('E')]],
+            );
+            $nested = ControllerActions::forTypeWithMiddleware<NestedRoutesController>(
+                $services,
+                dict[
+                    'show' => async (NestedRoutesController $controller, Request $_request) ==>
+                        $controller->show(),
+                ],
+            );
+            $resource = ResourceController::forTypeWithMiddleware<ResourceRoutesController>(
+                $services,
+                dict[ResourceAction::UPDATE => $update],
+                dict[ResourceAction::UPDATE => vec[singleton_stack_marker('Q')]],
+            );
+            $groupMarker = singleton_stack_marker('G');
+            $shared = MiddlewareReference::alias('static-shared');
+            $router->configureMiddlewarePriority(vec[$shared, $groupMarker], vec[], vec[]);
+            $router->group(
+                '/grouped',
+                'grouped.',
+                vec[$groupMarker],
+                $group ==> {
+                    $group->controller($actions, $scope ==> {
+                        $read = $scope->named(Method::GET, 'read', '/items/{item:handle}', 'show')
+                            ->bindModels(dict[
+                                'item' => RouteModelBinding::forModel<ResourceControllerRecord>(
+                                    async (string $key, ?string $field) ==> {
+                                        invariant($field === 'handle', 'Inline group controller field');
+                                        return new ResourceControllerRecord($key);
+                                    },
+                                ),
+                            ]);
+                        invariant(
+                            $read->getControllerClass() === nameof ResourceRoutesController &&
+                                $read->getActionMethod() === 'show' &&
+                                $scope->url('grouped.read', dict['item' => 'sample']) === '/grouped/items/sample',
+                            'Controller group supplies the class and named action',
+                        );
+                        $scope->match(vec[Method::PUT, Method::PATCH], '/items', 'update')
+                            ->withoutMiddleware($shared)
+                            ->name('update');
+                        $scope->get('/closure', resource_route_action('closure'))->name('closure');
+                        $scope->controller($nested, $inner ==> {
+                            $inner->get('/override', 'show')->name('override');
+                        });
+                        try {
+                            $scope->controller($nested, $inner ==> {
+                                $inner->get('/invalid', 'unknown');
+                            });
+                            invariant_violation('Unregistered controller action must fail');
+                        } catch (\InvalidArgumentException $error) {
+                            invariant(Str\ends_with($error->getMessage(), '@unknown'), 'Unknown controller method');
+                        }
+                        $scope->addRoute(Method::GET, '/after', 'index')->name('after');
+                        $scope->apiSingleton('prefs', '/prefs', $resource, shape('only' => vec['update']));
+                    });
+                },
+            );
+            try {
+                $router->get('/no-group', 'index');
+                invariant_violation('String controller action requires a group');
+            } catch (\InvalidArgumentException $error) {
+                invariant(Str\contains($error->getMessage(), 'controller group'), 'Controller scope was restored');
+            }
+            $router->get('/explicit-controller', $actions->action('index'));
+            $router->aliasMiddleware('static-shared', singleton_stack_marker('S'));
+            $router->middlewareGroup('static-members', vec[MiddlewareReference::alias('static-member')]);
+            $router->aliasMiddleware('static-member', singleton_stack_marker('M'));
+        })
+        ->create();
+
+    $rows = RouteRows::fromRoutes($app->routes());
+    invariant(
+        $made->value === 0 &&
+            ResourceRoutesController::$middlewareCalls === 0 &&
+            C\any(
+                $rows,
+                $row ==> $row['path'] === '/grouped/override' &&
+                    ($row['action'] ?? null) ===
+                        nameof NestedRoutesController.'@show',
+            ) &&
+            C\any(
+                $rows,
+                $row ==> $row['path'] === '/grouped/closure' &&
+                    !\HH\Shapes::keyExists($row, 'action'),
+            ) &&
+            !C\any($rows, $row ==> $row['path'] === '/grouped/invalid'),
+        'Listing grouped actions preserves metadata without constructing controllers or gathering middleware',
+    );
+    foreach (
+        vec[
+            tuple('GET', '/grouped/items/sample', 'sample:1', 'SGME'),
+            tuple('PATCH', '/grouped/items', 'PATCH:2', 'GW'),
+            tuple('GET', '/grouped/closure', 'closure', 'G'),
+            tuple('GET', '/grouped/override', 'nested', 'GN'),
+            tuple('GET', '/grouped/after', 'list:3', 'SG'),
+            tuple('PATCH', '/grouped/prefs', 'PATCH:4', 'SGWQ'),
+            tuple('GET', '/explicit-controller', 'list:5', 'S'),
+        ] as list($method, $path, $body, $stack)
+    ) {
+        $response = await $app->handle(new Request($method, $path));
+        invariant(
+            $response->status === 200 &&
+                $response->body === $body &&
+                ($response->headers['X-Singleton-Stack'] ?? null) === $stack,
+            'Controller group behavior failed for %s %s',
+            $method,
+            $path,
+        );
+    }
+    invariant(
+        ResourceRoutesController::$middlewareCalls === 5,
+        'Static middleware ran once per matching controller request',
+    );
 }
 
 function resource_route_action(
@@ -1290,5 +1475,6 @@ async function resource_route_tests(): Awaitable<void> {
     await shallow_resource_routes();
     await resource_route_constraints();
     await controller_resource_routes();
+    await controller_groups();
     echo "Typed resource and singleton routes passed\n";
 }

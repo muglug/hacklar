@@ -747,6 +747,18 @@
       "hack": "src/Illuminate/Routing/ControllerDispatcher.hack",
       "php": "src/Illuminate/Routing/ControllerDispatcher.php"
     },
+    "Illuminate\\Routing\\FiltersControllerMiddleware": {
+      "hack": "src/Illuminate/Routing/FiltersControllerMiddleware.hack",
+      "php": "src/Illuminate/Routing/FiltersControllerMiddleware.php"
+    },
+    "Illuminate\\Routing\\Controllers\\HasMiddleware": {
+      "hack": "src/Illuminate/Routing/Controllers/HasMiddleware.hack",
+      "php": "src/Illuminate/Routing/Controllers/HasMiddleware.php"
+    },
+    "Illuminate\\Routing\\Controllers\\Middleware": {
+      "hack": "src/Illuminate/Routing/Controllers/Middleware.hack",
+      "php": "src/Illuminate/Routing/Controllers/Middleware.php"
+    },
     "Illuminate\\Routing\\ImplicitRouteBinding": {
       "hack": "src/Illuminate/Routing/ImplicitRouteBinding.hack",
       "php": "src/Illuminate/Routing/ImplicitRouteBinding.php"
@@ -813,6 +825,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "17edfe1c8229b5f3e6b7049fe9cdabed4a3e521165144041864f95335464e746",
+  "upstream_snapshot_sha256": "46a22c310b9cd1131d7e0471f7298d99fbdf1885c1f5e2b3ffc4a3448889d4f5",
   "baseline": "laravel-parity-baseline.json"
 }

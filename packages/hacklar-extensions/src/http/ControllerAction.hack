@@ -1,6 +1,10 @@
 namespace Hacklar;
 
 use type Illuminate\Routing\RouteMiddleware;
+use type Illuminate\Routing\Controllers\ControllerMiddlewareDefinition;
+
+type DeclaredControllerMiddleware =
+    (function(): vec<ControllerMiddlewareDefinition>);
 
 final class ControllerAction {
     public function __construct(
@@ -8,6 +12,7 @@ final class ControllerAction {
         private string $method,
         private Handler $handler,
         private vec<RouteMiddleware> $middleware,
+        private ?DeclaredControllerMiddleware $declaredMiddleware = null,
     ) {}
 
     public function controller(): classname<nonnull> {
@@ -20,6 +25,11 @@ final class ControllerAction {
 
     public function handler(): Handler {
         return $this->handler;
+    }
+
+    public function declaredMiddleware(): vec<ControllerMiddlewareDefinition> {
+        $provider = $this->declaredMiddleware;
+        return $provider is null ? vec[] : $provider();
     }
 
     public function middleware(): vec<RouteMiddleware> {

@@ -5,6 +5,7 @@ use type Hacklar\{ControllerAction, RouteModelBinding};
 use type Illuminate\Database\Eloquent\ModelNotFoundException;
 use type Illuminate\Foundation\Precognition;
 use type Illuminate\Http\{Request, Response};
+use type Illuminate\Routing\Controllers\Middleware;
 
 case type RouteHandler = \Hacklar\Handler | ControllerAction;
 
@@ -15,6 +16,7 @@ type MissingRouteModelHandler = (function(
 
 final class Route {
     use CreatesRegularExpressionRouteConstraints;
+    use FiltersControllerMiddleware;
 
     private dict<string, RouteModelBinding> $modelBindings = dict[];
     private string $uri;
@@ -84,7 +86,32 @@ final class Route {
 
     public function controllerMiddleware(): vec<RouteMiddleware> {
         $action = $this->action;
-        return $action is ControllerAction ? $action->middleware() : vec[];
+        if (!($action is ControllerAction)) return vec[];
+
+        $declared = vec[];
+        foreach ($action->declaredMiddleware() as $definition) {
+            if (!($definition is Middleware)) {
+                $declared[] = $definition;
+                continue;
+            }
+
+            if (
+                self::methodExcludedByOptions(
+                    $action->method(),
+                    shape(
+                        'only' => $definition->only,
+                        'except' => $definition->except,
+                    ),
+                )
+            ) continue;
+
+            $entries = $definition->middleware;
+            $declared = Vec\concat(
+                $declared,
+                $entries is vec<_> ? $entries : vec[$entries],
+            );
+        }
+        return Vec\concat($declared, $action->middleware());
     }
 
     public function gatherMiddleware(): vec<RouteMiddleware> {

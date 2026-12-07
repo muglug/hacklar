@@ -1011,6 +1011,14 @@
       "git_blob": "edf039630663ac5315f9218c86f04a2c79889088",
       "sha256": "af3f316677f62fd0313a03b6b757a391025456e2553194eb174e4e25b3afaf14"
     },
+    "src/Illuminate/Routing/Controllers/HasMiddleware.php": {
+      "git_blob": "f04b7d6b589ed00a6bcfbc78712be358a63d9bfd",
+      "sha256": "3bb171af6bd8bf4a6b2766dd9d63742321ddb8027646aae5b33ee8b0e09448ae"
+    },
+    "src/Illuminate/Routing/Controllers/Middleware.php": {
+      "git_blob": "67c456d5a1558036ec6b9dd134299cc5d053d8b4",
+      "sha256": "e01d7f8202dd5253329b8b01ee55a1d1ea2f13c44e1e6bd4a8a7c646cedeff56"
+    },
     "src/Illuminate/Routing/CreatesRegularExpressionRouteConstraints.php": {
       "git_blob": "c17374cef7c6fc0029d54a301a51660826ca6208",
       "sha256": "e21d382380275a09a156c7dbf3dc9359289816ab56b1d85679ef1bcfe05b347f"
@@ -106110,6 +106118,130 @@
           "signature": "function getMiddleware($controller, $method)"
         }
       }
+    },
+    "Illuminate\\Routing\\Controllers\\HasMiddleware": {
+      "kind": "interface",
+      "path": "src/Illuminate/Routing/Controllers/HasMiddleware.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "middleware": {
+          "origin": "Illuminate\\Routing\\Controllers\\HasMiddleware",
+          "path": "src/Illuminate/Routing/Controllers/HasMiddleware.php",
+          "line": 12,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<int,\\Illuminate\\Routing\\Controllers\\Middleware|\\Closure|string>",
+          "signature": "function middleware()"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Controllers\\Middleware": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Controllers/Middleware.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\Controllers\\Middleware",
+          "path": "src/Illuminate/Routing/Controllers/Middleware.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "middleware",
+              "type": "Closure|string|array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(\\Illuminate\\Http\\Request, NextClosure): \\Symfony\\Component\\HttpFoundation\\Response)|string|array"
+            },
+            {
+              "name": "only",
+              "type": "?array",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string>|null"
+            },
+            {
+              "name": "except",
+              "type": "?array",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string>|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public Closure|string|array $middleware, public ?array $only = null, public ?array $except = null)"
+        },
+        "only": {
+          "origin": "Illuminate\\Routing\\Controllers\\Middleware",
+          "path": "src/Illuminate/Routing/Controllers/Middleware.php",
+          "line": 30,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "only",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function only(array|string $only)"
+        },
+        "except": {
+          "origin": "Illuminate\\Routing\\Controllers\\Middleware",
+          "path": "src/Illuminate/Routing/Controllers/Middleware.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "except",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function except(array|string $except)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
     },
     "Illuminate\\Routing\\CreatesRegularExpressionRouteConstraints": {
       "kind": "trait",
