@@ -2,17 +2,24 @@ namespace Hacklar\Test;
 
 use namespace Hacklar;
 use namespace HH\Lib\{Str, Vec};
-use type Hacklar\{Handler, LockBackend, Method, SessionStore};
+use type Hacklar\{Clock, Handler, LockBackend, Method, SessionStore, Sql};
 use type Illuminate\Cache\Lock;
+use type Illuminate\Container\Container;
 use type Illuminate\Contracts\Cache\LockTimeoutException;
 use type Illuminate\Contracts\Encryption\Encrypter as EncrypterContract;
 use type Illuminate\Cookie\Middleware\EncryptCookies;
+use type Illuminate\Database\{Connection, DatabaseManager};
 use type Illuminate\Encryption\Encrypter;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Http\Middleware\TrustProxies;
 use type Illuminate\Routing\{Redirector, Router, UrlGenerator};
 use type Illuminate\Session\Middleware\StartSession;
-use type Illuminate\Session\{CookieSessionHandler, SessionManager, Store};
+use type Illuminate\Session\{
+    CookieSessionHandler,
+    DatabaseSessionHandler,
+    SessionManager,
+    Store,
+};
 
 function session_request(
     \Illuminate\Http\Response $response,
@@ -1923,6 +1930,114 @@ async function file_session_handler_contract(): Awaitable<void> {
     }
 }
 
+final class SessionMetadataUser {
+    public function __construct(public int $id) {}
+}
+
+async function database_session_metadata(Connection $db): Awaitable<void> {
+    await $db->execute(Sql::raw(
+        'CREATE TEMPORARY TABLE session_metadata (id CHAR(64) PRIMARY KEY, revision CHAR(32) NOT NULL, contents TEXT NOT NULL, expires BIGINT NOT NULL, last_activity BIGINT, user_id VARCHAR(255), ip_address VARCHAR(45), user_agent TEXT)',
+    ));
+    $connections = new DatabaseManager();
+    $connections->add('sessions', $db, null);
+    $services = new Container();
+    $services->instance<DatabaseManager>($connections);
+    $clock = new Clock('UTC', 1000);
+    $manager = new SessionManager($services, 'database', $clock, shape(
+        'database_connection' => 'sessions',
+        'database_table' => 'session_metadata',
+        'database_metadata' => true,
+        'database_user_id' => (Request $request) ==>
+            $request->user<SessionMetadataUser>()?->id,
+    ));
+    $middleware = new StartSession($manager, 60);
+    $agent = Str\repeat('é', 504);
+    $alice = new Request(
+        'GET',
+        '/',
+        '',
+        dict['User-Agent' => $agent],
+        dict[],
+        dict[],
+        '2001:db8::7',
+    );
+    $guest =
+        new Request('GET', '/', '', dict['X-Forwarded-For' => '198.51.100.8']);
+    concurrent {
+        await $middleware->handle($alice, async $request ==> {
+            await \HH\Asio\usleep(1000);
+            $request->setRequestUser('alice', new SessionMetadataUser(42));
+            ($request->session as nonnull)->put('marker', 'kept');
+            return new Response(200, 'ok');
+        });
+        await $middleware->handle($guest, async $_ ==> new Response(200, 'ok'));
+    }
+    $aliceId = ($alice->session as nonnull)->id();
+    $guestId = ($guest->session as nonnull)->id();
+    $load = async (string $token) ==> {
+        $result = await $db->execute(
+            Sql::raw(
+                'SELECT user_id, ip_address, user_agent, last_activity, expires FROM session_metadata WHERE id = ',
+            )
+                ->then(Sql::value(\hash('sha256', $token) as string)),
+        );
+        return $result['rows'][0];
+    };
+    $aliceRow = await $load($aliceId);
+    $guestRow = await $load($guestId);
+    invariant(
+        ($aliceRow['user_id'] ?? null) === '42' &&
+            ($aliceRow['ip_address'] ?? null) === '2001:db8::7' &&
+            ($aliceRow['user_agent'] ?? null) === Str\repeat('é', 500) &&
+            (int)($aliceRow['last_activity'] ?? 0) === 1000 &&
+            (int)($aliceRow['expires'] ?? 0) === 1060,
+        'A save records the typed user and request data at the same instant as expiry',
+    );
+    invariant(
+        ($guestRow['user_id'] ?? null) is null &&
+            ($guestRow['ip_address'] ?? null) is null &&
+            ($guestRow['user_agent'] ?? null) === '',
+        'Overlapping requests keep independent metadata and ignore raw forwarding headers',
+    );
+
+    $clock->advance(15);
+    $update = new Request(
+        'GET',
+        '/',
+        '',
+        dict['user-agent' => "bad\xffagent"],
+        dict[Store::COOKIE => $aliceId],
+        dict[],
+        '198.51.100.6',
+    );
+    await $middleware->handle($update, async $request ==> {
+        invariant(
+            $request->session?->get('marker') === 'kept',
+            'The session payload keeps its existing format on the named connection',
+        );
+        return new Response(200, 'ok');
+    });
+    $updated = await $load($aliceId);
+    invariant(
+        ($updated['user_id'] ?? null) is null &&
+            ($updated['ip_address'] ?? null) === '198.51.100.6' &&
+            \mb_check_encoding(
+                ($updated['user_agent'] ?? '') as string,
+                'UTF-8',
+            ) &&
+            (int)($updated['last_activity'] ?? 0) === 1015 &&
+            (int)($updated['expires'] ?? 0) === 1075,
+        'A new request replaces metadata and clears a previous user when anonymous',
+    );
+    $clock->advance(45);
+    $handler = $manager->driver() as DatabaseSessionHandler;
+    $collected = await $handler->gc(60);
+    invariant(
+        $collected === 1,
+        'GC keeps its configured table and expiry semantics',
+    );
+}
+
 <<__EntryPoint>>
 async function session_tests(): Awaitable<void> {
     session_navigation_urls();
@@ -1968,6 +2083,7 @@ async function session_tests(): Awaitable<void> {
         await session_blocking_contract($db, $store);
         await session_middleware_controls($db);
         await cache_session_driver_contract($db);
+        await database_session_metadata($db);
     } finally {
         await $db->close();
     }

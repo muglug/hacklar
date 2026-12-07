@@ -476,6 +476,7 @@ function application(
                     'serialization' => Hacklar\SessionSerialization::assert(setting('SESSION_SERIALIZATION', 'php')),
                     'encrypt' => \Illuminate\Support\Env::flag('SESSION_ENCRYPT', false),
                     'redis_connection' => setting('SESSION_REDIS_CONNECTION', 'default'),
+                    'database_metadata' => \Illuminate\Support\Env::flag('SESSION_DATABASE_METADATA', false),
                     'cookie_options' => shape(
                         'path' => setting('SESSION_PATH', '/'),
                         'domain' => setting('SESSION_DOMAIN', ''),

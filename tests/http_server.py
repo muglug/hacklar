@@ -126,7 +126,8 @@ exercise_response_trait()
 exercise_multipart_input()
 
 with tempfile.TemporaryDirectory() as directory:
-    env = dict(os.environ, DB_CONNECTION="sqlite", DB_DATABASE=directory + "/app.sqlite")
+    env = dict(os.environ, DB_CONNECTION="sqlite", DB_DATABASE=directory + "/app.sqlite",
+               SESSION_DRIVER="database", SESSION_DATABASE_METADATA="true")
     env.pop("APP_NAME", None)
     env["EXAMPLE_PASSWORD_HASH"] = "$2y$04$aMyXIlpYcHDg5hNza2e8duK7jkWKHWiJ7vOovLFLT2/gfo.nYERCO"
     mailbox = Path(directory) / 'mail'
@@ -984,8 +985,13 @@ with tempfile.TemporaryDirectory() as directory:
                 props = json.load(response)["props"]
                 assert props["old"] == {"id": "3", "name": "Chris", "email": "bad"}
                 assert set(props["errors"]) == {"email"}
-            with urlopen(Request(base + "/app", headers=flash_visit)) as response:
+            with urlopen(Request(base + "/app", headers={**flash_visit, "User-Agent": "session-fixture"})) as response:
                 assert "old" not in json.load(response)["props"]
+            with sqlite3.connect(env["DB_DATABASE"]) as db:
+                assert db.execute(
+                    "SELECT user_id, ip_address, expires > last_activity FROM lara_session_data WHERE user_agent = ?",
+                    ("session-fixture",),
+                ).fetchall() == [(None, "127.0.0.1", 1)]
             with urlopen(base + "/app") as response:
                 html = response.read()
                 assert b'data-page="app"' in html and b'/build/assets/chunks/app-test.js' in html

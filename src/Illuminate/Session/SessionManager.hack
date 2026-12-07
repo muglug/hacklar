@@ -3,7 +3,7 @@ namespace Illuminate\Session;
 use namespace HH\Lib\C;
 use type Illuminate\Container\Container;
 use type Illuminate\Contracts\Encryption\Encrypter;
-use type Illuminate\Database\Connection;
+use type Illuminate\Database\{Connection, DatabaseManager};
 use type Illuminate\Redis\RedisManager;
 use type Hacklar\{Clock, SessionConfig, SessionStore};
 
@@ -96,7 +96,17 @@ final class SessionManager {
     }
 
     protected function createDatabaseDriver(): DatabaseSessionHandler {
-        return new DatabaseSessionHandler($this->container->get<Connection>());
+        $connection = $this->config['database_connection'] ?? null;
+        $database = $connection is null
+            ? $this->container->get<Connection>()
+            : $this->container->get<DatabaseManager>()->connection($connection);
+        return new DatabaseSessionHandler(
+            $database,
+            $this->config['database_table'] ?? DatabaseSessionHandler::TABLE,
+            $this->config['database_metadata'] ?? false,
+            $this->config['database_user_id'] ?? null,
+            $this->clock,
+        );
     }
 
     protected function createRedisDriver(): CacheBasedSessionHandler {

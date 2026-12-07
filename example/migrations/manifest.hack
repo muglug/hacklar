@@ -148,5 +148,9 @@ function registered(Hacklar\Dialect $dialect): vec<Hacklar\Migration> {
             'id' => '050_token_buckets',
             'statements' => m_050_token_buckets($dialect),
         ),
+        shape(
+            'id' => '051_session_metadata',
+            'statements' => m_051_session_metadata($dialect),
+        ),
     ];
 }
