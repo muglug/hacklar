@@ -1571,6 +1571,10 @@
       "git_blob": "71267dde5dca0150f8965b7137f689d800a19ea3",
       "sha256": "91cef16cb0eac045cb28513ee892f35d3bd3a945033575191d29fd1e50bf1ad9"
     },
+    "src/Illuminate/Support/Timebox.php": {
+      "git_blob": "85df90c664cbccd23f3e14afd0a98d3a6613daff",
+      "sha256": "d3247d6d89ffb9303944fcb472ba5faf3227b969591158ef4812cb08cb4ff57a"
+    },
     "src/Illuminate/Support/Traits/Dumpable.php": {
       "git_blob": "44ad14dfc3930c3bd7fefc6deba497346b063e59",
       "sha256": "5ee524eba6728c03ac2743fb83643d2178f7a632664167f92d87323c10206ad8"
@@ -147249,6 +147253,98 @@
       },
       "documented_methods": {},
       "mixins": []
+    },
+    "Illuminate\\Support\\Timebox": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/Timebox.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "call": {
+          "origin": "Illuminate\\Support\\Timebox",
+          "path": "src/Illuminate/Support/Timebox.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable($this): TCallReturnType)"
+            },
+            {
+              "name": "microseconds",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TCallReturnType",
+          "signature": "function call(callable $callback, int $microseconds)"
+        },
+        "returnEarly": {
+          "origin": "Illuminate\\Support\\Timebox",
+          "path": "src/Illuminate/Support/Timebox.php",
+          "line": 57,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function returnEarly()"
+        },
+        "dontReturnEarly": {
+          "origin": "Illuminate\\Support\\Timebox",
+          "path": "src/Illuminate/Support/Timebox.php",
+          "line": 69,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function dontReturnEarly()"
+        },
+        "usleep": {
+          "origin": "Illuminate\\Support\\Timebox",
+          "path": "src/Illuminate/Support/Timebox.php",
+          "line": 82,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "microseconds",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function usleep(int $microseconds)"
+        }
+      }
     },
     "Illuminate\\Support\\Traits\\Conditionable": {
       "kind": "trait",

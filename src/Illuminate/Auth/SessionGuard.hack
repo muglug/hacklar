@@ -40,8 +40,22 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         private (function(string): Awaitable<?TUser>) $findUser,
         private ?string $login = '/login',
         private string $name = 'web',
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel's guard takes a timebox to substitute. */
+        ?\Illuminate\Support\Timebox $timebox = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel's guard takes the timebox duration. */
+        private int $timeboxDuration = 200000,
     ) {
         $this->memo = 'auth.session.'.Identifiers::uuid4();
+        $this->timebox = $timebox ?? new \Illuminate\Support\Timebox();
+    }
+
+    private \Illuminate\Support\Timebox $timebox;
+
+    // The timebox that gives every credential check the same minimum
+    // duration.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel's public guard API. */
+    public function getTimebox(): \Illuminate\Support\Timebox {
+        return $this->timebox;
     }
 
     public static function withProvider<
@@ -249,31 +263,39 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         return $principal($user);
     }
 
+    // Checked inside the timebox, as Laravel's attempt and validate are;
+    // only an accepted user returns before the minimum duration.
     private async function verifyCredentials(
         UserProvider<TUser> $provider,
         dict<string, string> $credentials,
         ?(function(TUser): Awaitable<bool>) $allow = null,
         bool $reportFailure = false,
     ): Awaitable<?TUser> {
-        $started = (float)\microtime(true);
-        $user = await $provider->retrieveByCredentials($credentials);
-        if ($user is nonnull) {
-            $valid = await $provider->validateCredentials($user, $credentials);
-            if ($valid) {
-                await $this->fireValidatedEvent($user);
-                if ($allow is null) return $user;
-                if (await $allow($user)) return $user;
-            }
-        }
+        return await $this->timebox->call(
+            async $timebox ==> {
+                $user = await $provider->retrieveByCredentials($credentials);
+                if ($user is nonnull) {
+                    $valid = await $provider->validateCredentials(
+                        $user,
+                        $credentials,
+                    );
+                    if ($valid) {
+                        await $this->fireValidatedEvent($user);
+                        $allowed = true;
+                        if ($allow is nonnull) $allowed = await $allow($user);
+                        if ($allowed) {
+                            $timebox->returnEarly();
+                            return $user;
+                        }
+                    }
+                }
 
-        if ($reportFailure)
-            await $this->fireFailedEvent($user, $credentials);
-
-        // Apply the same minimum duration to each rejected credential lookup.
-        $remaining =
-            200000 - (int)(((float)\microtime(true) - $started) * 1000000);
-        if ($remaining > 0) await \HH\Asio\usleep($remaining);
-        return null;
+                if ($reportFailure)
+                    await $this->fireFailedEvent($user, $credentials);
+                return null;
+            },
+            $this->timeboxDuration,
+        );
     }
 
     public async function validate(

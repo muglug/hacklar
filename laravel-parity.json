@@ -567,6 +567,10 @@
       "hack": "src/Illuminate/Support/ValidatedInput.hack",
       "php": "src/Illuminate/Support/ValidatedInput.php"
     },
+    "Illuminate\\Support\\Timebox": {
+      "hack": "src/Illuminate/Support/Timebox.hack",
+      "php": "src/Illuminate/Support/Timebox.php"
+    },
     "Illuminate\\Support\\Lottery": {
       "hack": "src/Illuminate/Support/Lottery.hack",
       "php": "src/Illuminate/Support/Lottery.php"
@@ -1213,6 +1217,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "838eb94495e4f09390725955b87177feb4a4bc435b693c5b569bad7b76923a58",
+  "upstream_snapshot_sha256": "b512476c731f99c48cc4ff76dddf5650d3a1b03df963deebd31c336ebaeb47a7",
   "baseline": "laravel-parity-baseline.json"
 }
