@@ -95,6 +95,10 @@ trait SoftDeletes<TFields, TInsert, TUpdate, TModel> {
         return $restored;
     }
 
+    public function isSoftDeletable(): bool {
+        return true;
+    }
+
     public function trashed(): bool {
         return ($this->getAttributes()[$this->getDeletedAtColumn()] ?? null)
             is nonnull;

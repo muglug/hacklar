@@ -359,6 +359,21 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         return $this->getAttributes()[$this->getKeyName()] ?? null;
     }
 
+    // The key the stored row had when loaded, so a changed key still
+    // updates the right row.
+    public function getKeyForSaveQuery(): mixed {
+        return $this->getRawOriginal()[$this->getKeyName()] ?? $this->getKey();
+    }
+
+    public function getKeyForSelectQuery(): mixed {
+        return $this->getKeyForSaveQuery();
+    }
+
+    // The SoftDeletes trait overrides this.
+    public function isSoftDeletable(): bool {
+        return false;
+    }
+
     public function getQualifiedKeyName(): string {
         return $this->getTable().'.'.$this->getKeyName();
     }

@@ -89,6 +89,45 @@ trait HasAttributes<TFields> {
         return $column->read($this->attributes);
     }
 
+    // getAttribute without the missing-attribute check, as Laravel's
+    // getAttributeValue skips relation lookups.
+    public function getAttributeValue<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): T {
+        return $this->column($key)->read($this->getAttributes());
+    }
+
+    protected function getAttributeFromArray(string $key): \HackCompat\Scalar {
+        return $this->getAttributes()[$key] ?? null;
+    }
+
+    // The value the attribute had when the model was loaded or last synced.
+    public function getOriginal<T>(Label<TFields, \Hacklar\Column<T>> $key): T {
+        return $this->column($key)->read($this->original);
+    }
+
+    public function getOriginalWithoutRewindingModel<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): T {
+        return $this->getOriginal($key);
+    }
+
+    // The stored values of the named attributes, null when absent.
+    public function only(string ...$keys): dict<string, \HackCompat\Scalar> {
+        $values = dict[];
+        foreach ($keys as $key) {
+            $values[$key] = $this->getAttributeFromArray($key);
+        }
+        return $values;
+    }
+
+    public function except(string ...$keys): dict<string, \HackCompat\Scalar> {
+        return Dict\filter_keys(
+            $this->getAttributes(),
+            $key ==> !C\contains($keys, $key),
+        );
+    }
+
     abstract protected function throwMissingAttributeExceptionIfApplicable(
         string $key,
     ): void;

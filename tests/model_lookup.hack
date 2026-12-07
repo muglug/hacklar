@@ -779,6 +779,20 @@ async function model_attribute_helpers(Executor $db): Awaitable<void> {
             !$user->isRelation('name'),
         'withoutRelation and isRelation',
     );
+    $user->setAttribute(#name, 'Changed');
+    invariant(
+        $user->getOriginal(#name) === 'Renamed' &&
+            $user->getOriginalWithoutRewindingModel(#name) === 'Renamed' &&
+            $user->getAttributeValue(#name) === 'Changed' &&
+            $user->only('name', 'missing') ===
+                dict['name' => 'Changed', 'missing' => null] &&
+            !C\contains_key($user->except('name'), 'name') &&
+            C\contains_key($user->except('name'), 'email') &&
+            $user->getKeyForSaveQuery() === 700 &&
+            $user->getKeyForSelectQuery() === 700 &&
+            !$user->isSoftDeletable(),
+        'Original values, attribute subsets and save keys',
+    );
     $conditional = $user
         ->when(true, ($model, $_) ==> $model->setAttribute(#bio, 'set'))
         ->unless(true, ($model, $_) ==> $model->setAttribute(#bio, 'unset'));
