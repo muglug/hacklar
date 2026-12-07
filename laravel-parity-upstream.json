@@ -1523,6 +1523,18 @@
       "git_blob": "d522451efec13e682fc8389f9ffbef5774d8944f",
       "sha256": "b73885a7482b29d2582d0fd346ab53e96ca917285d3e1966d0093e03f0867248"
     },
+    "src/Illuminate/Support/Benchmark.php": {
+      "git_blob": "da9bcd855afa199bd2cad5fb251450f39114f86d",
+      "sha256": "1a687ba7fbd65638e7b0d3a5c2099c41a2abe6989f9f3e80f89daaf3de917732"
+    },
+    "src/Illuminate/Support/BinaryCodec.php": {
+      "git_blob": "81c94299f69847c25e71e8d2672ad64eda09467b",
+      "sha256": "f2d6372082474ac4fc40b074d70dc5bd78e9bb5d796a8b1b55a364779e045e57"
+    },
+    "src/Illuminate/Support/ConfigurationUrlParser.php": {
+      "git_blob": "6c19bcc71bab31bef954f7f9746103484b26cc03",
+      "sha256": "3bf25261a1935feeecc2c971de192462d383d9073c0c4e3a326ef2ab846fe34c"
+    },
     "src/Illuminate/Support/Defer/DeferredCallbackCollection.php": {
       "git_blob": "01be01fc9a557c8a52ca228e7775a577d0a0000a",
       "sha256": "be670264427bc6002e8ff0342232e912340a91702177c9bd8b0d7e20bcc448c3"
@@ -1547,6 +1559,10 @@
       "git_blob": "43a747cb2e4e5e736afdc32c8a6ebf6dfa362d99",
       "sha256": "ee4ef3a2e714fa539b223287a3a62b618b1d3a9e44f2e1f92981f2c3e2773ad5"
     },
+    "src/Illuminate/Support/Js.php": {
+      "git_blob": "c1635057cc133288e2d9b415ac7cfee678f40f7a",
+      "sha256": "9d308b9555e537736e0842412808c2d15b816eaf2a65a531bb708240330b338c"
+    },
     "src/Illuminate/Support/Lottery.php": {
       "git_blob": "c191a97e421e8bd1da99d30c5dde9fb35161887c",
       "sha256": "bc93667099183675c4bb7258282cd2a8aa612ac093ea83fb97246b3167d920d3"
@@ -1558,6 +1574,10 @@
     "src/Illuminate/Support/MessageBag.php": {
       "git_blob": "c2ec05d197b3eaf4799912cc5151c3935707cd3c",
       "sha256": "3366a8074a2862131a9c605de470209da088fd0c7d08ef3dc92c8ed5c52c2868"
+    },
+    "src/Illuminate/Support/NamespacedItemResolver.php": {
+      "git_blob": "10007be9e30e0b40bf2784fc1658d6516b650337",
+      "sha256": "58dde602b81c74f178865a56f919d9758fb0bb686753f16023ba8b628b94c564"
     },
     "src/Illuminate/Support/Number.php": {
       "git_blob": "f6ad184bd876be0133a736716c970045d51fa26d",
@@ -1623,6 +1643,10 @@
       "git_blob": "5144a85e2266793ca2a2ed9381665a06d7a46e57",
       "sha256": "f1b06f1fbc14e3c6205b8ed06560bea3a364bed40e35cd6495dd8ac0e964bdf8"
     },
+    "src/Illuminate/Support/Traits/ParsesSqlServerConfigurationUrls.php": {
+      "git_blob": "4ac499fd02c387f3f0db9d913e39d0eef5caf401",
+      "sha256": "3767ac5ab631b148fa3be864dbc5913f1e83f20ec6c19a8ada2d9d05f7c0fd18"
+    },
     "src/Illuminate/Support/Traits/ReadsClassAttributes.php": {
       "git_blob": "3d42fe914b90a6d5bdca978f0ab8b1e13ff7aad5",
       "sha256": "59928cfc02453092238efb65d9d7b430e5bdfe4d0d27d4dd4dbc7c37a743e55d"
@@ -1634,6 +1658,10 @@
     "src/Illuminate/Support/ValidatedInput.php": {
       "git_blob": "9cbcbf2ddba39ee4c4882b147782fc0b14c2fe39",
       "sha256": "3dce63063b7823f9ef5964b4441672014379b4a29fd1c2b83afa064f30763ecd"
+    },
+    "src/Illuminate/Support/ViewErrorBag.php": {
+      "git_blob": "3d95bded960b023283b0bc9fb12c482adee0020a",
+      "sha256": "28fbf677741f987e765f1af370df4ee64a3f097f485d5337b9deef25457f04d3"
     },
     "src/Illuminate/Validation/Concerns/FormatsMessages.php": {
       "git_blob": "74f64123d203a22aa7a91bd45dbd302a4bc5243e",
@@ -136308,6 +136336,250 @@
         }
       }
     },
+    "Illuminate\\Support\\Benchmark": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/Benchmark.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "measure": {
+          "origin": "Illuminate\\Support\\Benchmark",
+          "path": "src/Illuminate/Support/Benchmark.php",
+          "line": 19,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "benchmarkables",
+              "type": "Closure|array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|array<callable>"
+            },
+            {
+              "name": "iterations",
+              "type": "int",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array|float",
+          "doc_return": "array<float|int|null>|float",
+          "signature": "function measure(Closure|array $benchmarkables, int $iterations = 1): array|float"
+        },
+        "value": {
+          "origin": "Illuminate\\Support\\Benchmark",
+          "path": "src/Illuminate/Support/Benchmark.php",
+          "line": 46,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(): TReturn)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array{0: TReturn, 1: float}",
+          "signature": "function value(callable $callback): array"
+        },
+        "dd": {
+          "origin": "Illuminate\\Support\\Benchmark",
+          "path": "src/Illuminate/Support/Benchmark.php",
+          "line": 64,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "benchmarkables",
+              "type": "Closure|array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|array<callable>"
+            },
+            {
+              "name": "iterations",
+              "type": "int",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "never",
+          "doc_return": "never",
+          "signature": "function dd(Closure|array $benchmarkables, int $iterations = 1): never"
+        }
+      }
+    },
+    "Illuminate\\Support\\BinaryCodec": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/BinaryCodec.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "register": {
+          "origin": "Illuminate\\Support\\BinaryCodec",
+          "path": "src/Illuminate/Support/BinaryCodec.php",
+          "line": 18,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "encode",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "decode",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function register(string $name, callable $encode, callable $decode): void"
+        },
+        "encode": {
+          "origin": "Illuminate\\Support\\BinaryCodec",
+          "path": "src/Illuminate/Support/BinaryCodec.php",
+          "line": 31,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "Ramsey\\Uuid\\UuidInterface|Symfony\\Component\\Uid\\Ulid|string|null",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "format",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": null,
+          "signature": "function encode(UuidInterface|Ulid|string|null $value, string $format): ?string"
+        },
+        "decode": {
+          "origin": "Illuminate\\Support\\BinaryCodec",
+          "path": "src/Illuminate/Support/BinaryCodec.php",
+          "line": 61,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "?string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "format",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": null,
+          "signature": "function decode(?string $value, string $format): ?string"
+        },
+        "formats": {
+          "origin": "Illuminate\\Support\\BinaryCodec",
+          "path": "src/Illuminate/Support/BinaryCodec.php",
+          "line": 83,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<string>",
+          "signature": "function formats(): array"
+        },
+        "isBinary": {
+          "origin": "Illuminate\\Support\\BinaryCodec",
+          "path": "src/Illuminate/Support/BinaryCodec.php",
+          "line": 91,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function isBinary(mixed $value): bool"
+        }
+      }
+    },
     "Illuminate\\Support\\Collection": {
       "kind": "class",
       "path": "src/Illuminate/Collections/Collection.php",
@@ -139283,6 +139555,225 @@
       },
       "documented_methods": {},
       "mixins": []
+    },
+    "Illuminate\\Support\\ConfigurationUrlParser": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/ConfigurationUrlParser.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\Traits\\ParsesSqlServerConfigurationUrls"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "parseConfiguration": {
+          "origin": "Illuminate\\Support\\ConfigurationUrlParser",
+          "path": "src/Illuminate/Support/ConfigurationUrlParser.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, mixed>",
+          "signature": "function parseConfiguration($config)"
+        },
+        "getPrimaryOptions": {
+          "origin": "Illuminate\\Support\\ConfigurationUrlParser",
+          "path": "src/Illuminate/Support/ConfigurationUrlParser.php",
+          "line": 70,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, mixed>",
+          "signature": "function getPrimaryOptions($url)"
+        },
+        "getDriver": {
+          "origin": "Illuminate\\Support\\ConfigurationUrlParser",
+          "path": "src/Illuminate/Support/ConfigurationUrlParser.php",
+          "line": 88,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function getDriver($url)"
+        },
+        "getDatabase": {
+          "origin": "Illuminate\\Support\\ConfigurationUrlParser",
+          "path": "src/Illuminate/Support/ConfigurationUrlParser.php",
+          "line": 105,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function getDatabase($url)"
+        },
+        "getQueryOptions": {
+          "origin": "Illuminate\\Support\\ConfigurationUrlParser",
+          "path": "src/Illuminate/Support/ConfigurationUrlParser.php",
+          "line": 118,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, mixed>",
+          "signature": "function getQueryOptions($url)"
+        },
+        "parseUrl": {
+          "origin": "Illuminate\\Support\\ConfigurationUrlParser",
+          "path": "src/Illuminate/Support/ConfigurationUrlParser.php",
+          "line": 141,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, mixed>",
+          "signature": "function parseUrl($url)"
+        },
+        "parseStringsToNativeTypes": {
+          "origin": "Illuminate\\Support\\ConfigurationUrlParser",
+          "path": "src/Illuminate/Support/ConfigurationUrlParser.php",
+          "line": 160,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function parseStringsToNativeTypes($value)"
+        },
+        "getDriverAliases": {
+          "origin": "Illuminate\\Support\\ConfigurationUrlParser",
+          "path": "src/Illuminate/Support/ConfigurationUrlParser.php",
+          "line": 184,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, string>",
+          "signature": "function getDriverAliases()"
+        },
+        "addDriverAlias": {
+          "origin": "Illuminate\\Support\\ConfigurationUrlParser",
+          "path": "src/Illuminate/Support/ConfigurationUrlParser.php",
+          "line": 196,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "alias",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "driver",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addDriverAlias($alias, $driver)"
+        }
+      }
     },
     "Illuminate\\Support\\Defer\\DeferredCallbackCollection": {
       "kind": "class",
@@ -144651,6 +145142,242 @@
       "trait_aliases": [],
       "methods": {}
     },
+    "Illuminate\\Support\\Js": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/Js.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Htmlable",
+        "Stringable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Support\\Js",
+          "path": "src/Illuminate/Support/Js.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "flags",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "depth",
+              "type": "",
+              "optional": true,
+              "default": "512",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($data, $flags = 0, $depth = 512)"
+        },
+        "from": {
+          "origin": "Illuminate\\Support\\Js",
+          "path": "src/Illuminate/Support/Js.php",
+          "line": 58,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "flags",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "depth",
+              "type": "",
+              "optional": true,
+              "default": "512",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function from($data, $flags = 0, $depth = 512)"
+        },
+        "convertDataToJavaScriptExpression": {
+          "origin": "Illuminate\\Support\\Js",
+          "path": "src/Illuminate/Support/Js.php",
+          "line": 73,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "flags",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "depth",
+              "type": "",
+              "optional": true,
+              "default": "512",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function convertDataToJavaScriptExpression($data, $flags = 0, $depth = 512)"
+        },
+        "encode": {
+          "origin": "Illuminate\\Support\\Js",
+          "path": "src/Illuminate/Support/Js.php",
+          "line": 111,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "flags",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "depth",
+              "type": "",
+              "optional": true,
+              "default": "512",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function encode($data, $flags = 0, $depth = 512)"
+        },
+        "convertJsonToJavaScriptExpression": {
+          "origin": "Illuminate\\Support\\Js",
+          "path": "src/Illuminate/Support/Js.php",
+          "line": 133,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "json",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "flags",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function convertJsonToJavaScriptExpression($json, $flags = 0)"
+        },
+        "toHtml": {
+          "origin": "Illuminate\\Support\\Js",
+          "path": "src/Illuminate/Support/Js.php",
+          "line": 151,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toHtml()"
+        },
+        "__toString": {
+          "origin": "Illuminate\\Support\\Js",
+          "path": "src/Illuminate/Support/Js.php",
+          "line": 161,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function __toString()"
+        }
+      }
+    },
     "Illuminate\\Support\\Lottery": {
       "kind": "class",
       "path": "src/Illuminate/Support/Lottery.php",
@@ -146022,6 +146749,131 @@
           "return_type": "",
           "doc_return": "int",
           "signature": "function getCount()"
+        }
+      }
+    },
+    "Illuminate\\Support\\NamespacedItemResolver": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/NamespacedItemResolver.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "parseKey": {
+          "origin": "Illuminate\\Support\\NamespacedItemResolver",
+          "path": "src/Illuminate/Support/NamespacedItemResolver.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function parseKey($key)"
+        },
+        "parseBasicSegments": {
+          "origin": "Illuminate\\Support\\NamespacedItemResolver",
+          "path": "src/Illuminate/Support/NamespacedItemResolver.php",
+          "line": 52,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "segments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function parseBasicSegments(array $segments)"
+        },
+        "parseNamespacedSegments": {
+          "origin": "Illuminate\\Support\\NamespacedItemResolver",
+          "path": "src/Illuminate/Support/NamespacedItemResolver.php",
+          "line": 75,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function parseNamespacedSegments($key)"
+        },
+        "setParsedKey": {
+          "origin": "Illuminate\\Support\\NamespacedItemResolver",
+          "path": "src/Illuminate/Support/NamespacedItemResolver.php",
+          "line": 98,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parsed",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setParsedKey($key, $parsed)"
+        },
+        "flushParsedKeys": {
+          "origin": "Illuminate\\Support\\NamespacedItemResolver",
+          "path": "src/Illuminate/Support/NamespacedItemResolver.php",
+          "line": 108,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flushParsedKeys()"
         }
       }
     },
@@ -162324,6 +163176,141 @@
         }
       }
     },
+    "Illuminate\\Support\\Traits\\ParsesSqlServerConfigurationUrls": {
+      "kind": "trait",
+      "path": "src/Illuminate/Support/Traits/ParsesSqlServerConfigurationUrls.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "isSqlServerDsn": {
+          "origin": "Illuminate\\Support\\Traits\\ParsesSqlServerConfigurationUrls",
+          "path": "src/Illuminate/Support/Traits/ParsesSqlServerConfigurationUrls.php",
+          "line": 34,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isSqlServerDsn($url)"
+        },
+        "parseSqlServerDsnConfiguration": {
+          "origin": "Illuminate\\Support\\Traits\\ParsesSqlServerConfigurationUrls",
+          "path": "src/Illuminate/Support/Traits/ParsesSqlServerConfigurationUrls.php",
+          "line": 46,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            },
+            {
+              "name": "dsn",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, mixed>",
+          "signature": "function parseSqlServerDsnConfiguration($config, $dsn)"
+        },
+        "getSqlServerDsnConfigurationOptions": {
+          "origin": "Illuminate\\Support\\Traits\\ParsesSqlServerConfigurationUrls",
+          "path": "src/Illuminate/Support/Traits/ParsesSqlServerConfigurationUrls.php",
+          "line": 70,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, mixed>",
+          "signature": "function getSqlServerDsnConfigurationOptions($options)"
+        },
+        "parseSqlServerDsnOptions": {
+          "origin": "Illuminate\\Support\\Traits\\ParsesSqlServerConfigurationUrls",
+          "path": "src/Illuminate/Support/Traits/ParsesSqlServerConfigurationUrls.php",
+          "line": 99,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "dsn",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, string>",
+          "signature": "function parseSqlServerDsnOptions($dsn)"
+        },
+        "parseSqlServerDsnServer": {
+          "origin": "Illuminate\\Support\\Traits\\ParsesSqlServerConfigurationUrls",
+          "path": "src/Illuminate/Support/Traits/ParsesSqlServerConfigurationUrls.php",
+          "line": 129,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "server",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array{0: string|null, 1: int|null}",
+          "signature": "function parseSqlServerDsnServer($server)"
+        }
+      }
+    },
     "Illuminate\\Support\\Traits\\ReadsClassAttributes": {
       "kind": "trait",
       "path": "src/Illuminate/Support/Traits/ReadsClassAttributes.php",
@@ -163172,6 +164159,241 @@
           "signature": "function getIterator(): Traversable"
         }
       }
+    },
+    "Illuminate\\Support\\ViewErrorBag": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/ViewErrorBag.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [
+        "Countable",
+        "Stringable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "hasBag": {
+          "origin": "Illuminate\\Support\\ViewErrorBag",
+          "path": "src/Illuminate/Support/ViewErrorBag.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "'default'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasBag($key = 'default')"
+        },
+        "getBag": {
+          "origin": "Illuminate\\Support\\ViewErrorBag",
+          "path": "src/Illuminate/Support/ViewErrorBag.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Support\\MessageBag",
+          "signature": "function getBag($key)"
+        },
+        "getBags": {
+          "origin": "Illuminate\\Support\\ViewErrorBag",
+          "path": "src/Illuminate/Support/ViewErrorBag.php",
+          "line": 48,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, \\Illuminate\\Contracts\\Support\\MessageBag>",
+          "signature": "function getBags()"
+        },
+        "put": {
+          "origin": "Illuminate\\Support\\ViewErrorBag",
+          "path": "src/Illuminate/Support/ViewErrorBag.php",
+          "line": 60,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "bag",
+              "type": "Illuminate\\Contracts\\Support\\MessageBag",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Support\\MessageBag"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function put($key, MessageBagContract $bag)"
+        },
+        "any": {
+          "origin": "Illuminate\\Support\\ViewErrorBag",
+          "path": "src/Illuminate/Support/ViewErrorBag.php",
+          "line": 72,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function any()"
+        },
+        "count": {
+          "origin": "Illuminate\\Support\\ViewErrorBag",
+          "path": "src/Illuminate/Support/ViewErrorBag.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function count(): int"
+        },
+        "__call": {
+          "origin": "Illuminate\\Support\\ViewErrorBag",
+          "path": "src/Illuminate/Support/ViewErrorBag.php",
+          "line": 94,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __call($method, $parameters)"
+        },
+        "__get": {
+          "origin": "Illuminate\\Support\\ViewErrorBag",
+          "path": "src/Illuminate/Support/ViewErrorBag.php",
+          "line": 105,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Support\\MessageBag",
+          "signature": "function __get($key)"
+        },
+        "__set": {
+          "origin": "Illuminate\\Support\\ViewErrorBag",
+          "path": "src/Illuminate/Support/ViewErrorBag.php",
+          "line": 117,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Support\\MessageBag"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function __set($key, $value)"
+        },
+        "__toString": {
+          "origin": "Illuminate\\Support\\ViewErrorBag",
+          "path": "src/Illuminate/Support/ViewErrorBag.php",
+          "line": 127,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function __toString()"
+        }
+      },
+      "documented_methods": {},
+      "mixins": [
+        "Illuminate\\Contracts\\Support\\MessageBag"
+      ]
     },
     "Illuminate\\Validation\\Concerns\\FormatsMessages": {
       "kind": "trait",

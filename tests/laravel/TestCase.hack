@@ -278,11 +278,34 @@ abstract class TestCase {
         );
     }
 
+    // A Container's or Countable's count.
     final protected static function assertCount(
         int $expected,
-        Container<mixed> $haystack,
+        mixed $haystack,
     ): void {
-        self::assertSame($expected, C\count($haystack));
+        if ($haystack is Container<_>) {
+            self::assertSame($expected, C\count($haystack));
+            return;
+        }
+        if ($haystack is \Countable) {
+            self::assertSame($expected, $haystack->count());
+            return;
+        }
+        self::fail(self::export($haystack).' is not countable.');
+    }
+
+    final protected static function assertInstanceOf(
+        classname<nonnull> $expected,
+        mixed $actual,
+    ): void {
+        if (!\is_a($actual, $expected))
+            self::fail(
+                'Failed asserting that '.
+                self::export($actual).
+                ' is an instance of '.
+                $expected.
+                '.',
+            );
     }
 
     final protected static function assertLessThan(

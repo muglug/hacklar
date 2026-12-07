@@ -583,6 +583,34 @@
       "hack": "src/Illuminate/Support/HtmlString.hack",
       "php": "src/Illuminate/Support/HtmlString.php"
     },
+    "Illuminate\\Support\\ConfigurationUrlParser": {
+      "hack": "src/Illuminate/Support/ConfigurationUrlParser.hack",
+      "php": "src/Illuminate/Support/ConfigurationUrlParser.php"
+    },
+    "Illuminate\\Support\\Traits\\ParsesSqlServerConfigurationUrls": {
+      "hack": "src/Illuminate/Support/Traits/ParsesSqlServerConfigurationUrls.hack",
+      "php": "src/Illuminate/Support/Traits/ParsesSqlServerConfigurationUrls.php"
+    },
+    "Illuminate\\Support\\NamespacedItemResolver": {
+      "hack": "src/Illuminate/Support/NamespacedItemResolver.hack",
+      "php": "src/Illuminate/Support/NamespacedItemResolver.php"
+    },
+    "Illuminate\\Support\\ViewErrorBag": {
+      "hack": "src/Illuminate/Support/ViewErrorBag.hack",
+      "php": "src/Illuminate/Support/ViewErrorBag.php"
+    },
+    "Illuminate\\Support\\Js": {
+      "hack": "src/Illuminate/Support/Js.hack",
+      "php": "src/Illuminate/Support/Js.php"
+    },
+    "Illuminate\\Support\\Benchmark": {
+      "hack": "src/Illuminate/Support/Benchmark.hack",
+      "php": "src/Illuminate/Support/Benchmark.php"
+    },
+    "Illuminate\\Support\\BinaryCodec": {
+      "hack": "src/Illuminate/Support/BinaryCodec.hack",
+      "php": "src/Illuminate/Support/BinaryCodec.php"
+    },
     "Illuminate\\Contracts\\Support\\Htmlable": {
       "hack": "src/Illuminate/Contracts/Support/Htmlable.hack",
       "php": "src/Illuminate/Contracts/Support/Htmlable.php"
@@ -1265,6 +1293,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "d877dfd0b773c0245734322bdbaaae752738488096d768523bfe308ad4a6dfbe",
+  "upstream_snapshot_sha256": "f2cc8aed929dd655cd5458fe813a28ec6d1ebd37335d2a1f4de685a2ad60d6a1",
   "baseline": "laravel-parity-baseline.json"
 }
