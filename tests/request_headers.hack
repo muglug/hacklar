@@ -246,6 +246,27 @@ async function token_guard_header_lookup(): Awaitable<void> {
     );
 }
 
+function request_resolvers_and_locale(): void {
+    $request = new Request('GET', '/');
+    invariant(
+        $request->user<Request>() is null &&
+            $request->getUserResolver()() is null,
+        'No user without a guard or resolver',
+    );
+    $resolved = new Request('GET', '/resolved');
+    $request->setUserResolver(() ==> $resolved)->setRequestLocale('fr');
+    invariant(
+        $request->user<Request>() === $resolved &&
+            $request->getUserResolver()() === $resolved &&
+            $request->duplicate()->user<Request>() === $resolved &&
+            $request->getLocale() === 'fr',
+        'The user resolver supplies the user',
+    );
+    $plain = new Request('GET', '/');
+    $plain->setDefaultRequestLocale('de');
+    invariant($plain->getLocale() === 'de', 'The default locale applies');
+}
+
 function request_url_and_input_helpers(): void {
     $request = new Request(
         'get',
@@ -425,6 +446,7 @@ async function test_request_headers(): Awaitable<void> {
     request_content_negotiation();
     request_bearer_tokens();
     request_url_and_input_helpers();
+    request_resolvers_and_locale();
     await token_guard_header_lookup();
     echo "Request header and cookie lookup passed\n";
 }

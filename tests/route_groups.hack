@@ -295,6 +295,40 @@ async function grouped_routes(): Awaitable<void> {
         $portable->body === 'portable' && $rejected->status === 403,
         'Relative middleware applies declared ignores and requires a relative signature',
     );
+    $relative = domain_request(
+        'mirror.example.net',
+        '/portable',
+        'GET',
+        $portableQuery,
+    );
+    $tracked = domain_request(
+        'mirror.example.net',
+        '/portable',
+        'GET',
+        $portableQuery.'&utm_source=news',
+    );
+    $absolute = domain_request(
+        'app.example.net:8443',
+        '/portable',
+        'GET',
+        Str\split($absoluteUrl, '?', 2)[1].'&utm_source=news',
+    );
+    invariant(
+        $relative->hasValidRelativeSignature($urls) &&
+            !$relative->hasValidSignature($urls) &&
+            !$tracked->hasValidRelativeSignature($urls) &&
+            $tracked->hasValidRelativeSignatureWhileIgnoring(
+                $urls,
+                keyset['utm_source'],
+            ) &&
+            !$absolute->hasValidSignature($urls, true) &&
+            $absolute->hasValidSignatureWhileIgnoring(
+                $urls,
+                keyset['utm_source'],
+                true,
+            ),
+        'Requests check their own signatures',
+    );
 }
 
 async function router_verbs_and_current_route(): Awaitable<void> {

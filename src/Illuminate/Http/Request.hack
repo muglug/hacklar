@@ -22,6 +22,9 @@ final class Request {
     public ?\Laravel\Tracing\Span $span = null;
     private ?(function(): ?Route) $routeResolver = null;
     private ?nonnull $authenticatedUser = null;
+    private ?(function(): ?nonnull) $userResolver = null;
+    private ?string $locale = null;
+    private string $defaultLocale = 'en';
     private int $sessionAuthVersion = 0;
     private bool $sessionRecalled = false;
     private bool $precognitive = false;
@@ -79,9 +82,84 @@ final class Request {
         $this->csrfToken = null;
     }
 
+    // The authenticated user, or what the user resolver returns when no
+    // guard has set one.
     public function user<<<__Enforceable>> reify TUser as nonnull>(): ?TUser {
         $user = $this->authenticatedUser;
+        if ($user is null) {
+            $resolver = $this->userResolver;
+            $user = $resolver is nonnull ? $resolver() : null;
+        }
         return $user is TUser ? $user : null;
+    }
+
+    public function setUserResolver((function(): ?nonnull) $callback): this {
+        $this->userResolver = $callback;
+        return $this;
+    }
+
+    public function getUserResolver(): (function(): ?nonnull) {
+        $resolver = $this->userResolver;
+        if ($resolver is nonnull) return $resolver;
+        return () ==> $this->authenticatedUser;
+    }
+
+    public function setRequestLocale(string $locale): void {
+        $this->locale = $locale;
+    }
+
+    public function setDefaultRequestLocale(string $locale): void {
+        $this->defaultLocale = $locale;
+    }
+
+    public function getLocale(): string {
+        return $this->locale ?? $this->defaultLocale;
+    }
+
+    // Laravel registers these as request macros over the URL facade; the
+    // URL generator is passed explicitly here.
+    public function hasValidSignature(
+        \Illuminate\Routing\UrlGenerator $urls,
+        bool $absolute = true,
+    ): bool {
+        return $urls->hasValidSignature($this, $absolute);
+    }
+
+    public function hasValidRelativeSignature(
+        \Illuminate\Routing\UrlGenerator $urls,
+    ): bool {
+        return $urls->hasValidSignature($this, false);
+    }
+
+    public function hasValidSignatureWhileIgnoring(
+        \Illuminate\Routing\UrlGenerator $urls,
+        \Illuminate\Routing\SignatureQueryIgnore $ignoreQuery,
+        bool $absolute = true,
+    ): bool {
+        return $urls->hasValidSignature($this, $absolute, $ignoreQuery);
+    }
+
+    public function hasValidRelativeSignatureWhileIgnoring(
+        \Illuminate\Routing\UrlGenerator $urls,
+        \Illuminate\Routing\SignatureQueryIgnore $ignoreQuery,
+    ): bool {
+        return $urls->hasValidSignature($this, false, $ignoreQuery);
+    }
+
+    public function whenEnum<T as arraykey>(
+        arraykey $key,
+        enum<T> $enumClass,
+        (function(T): void) $callback,
+        ?(function(): void) $default = null,
+    ): this {
+        /* HAKANA_IGNORE[PossiblyInvalidArgument] Hakana widens enum<T> to class<T>; hh checks the call. */
+        $value = $this->filled($key) ? $this->enum<T>($key, $enumClass) : null;
+        if ($value is nonnull) {
+            $callback($value);
+        } else if ($default is nonnull) {
+            $default();
+        }
+        return $this;
     }
 
     public function sessionAuthVersion(): int {
@@ -488,6 +566,9 @@ final class Request {
         );
         $copy->session = $this->session;
         $copy->routeResolver = $this->routeResolver;
+        $copy->userResolver = $this->userResolver;
+        $copy->locale = $this->locale;
+        $copy->defaultLocale = $this->defaultLocale;
         $copy->normalizedJson = $this->normalizedJson;
         return $copy;
     }

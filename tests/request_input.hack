@@ -478,6 +478,29 @@ function request_enum_data(): void {
             $request->enums('filters.blank', InputPriority::class) === dict[],
         'Enum collections promote scalars, preserve sparse keys and zero cases, and skip unsupported values',
     );
+    $seen = new Ref(vec[]);
+    $request
+        ->whenEnum(
+            'queryPriority',
+            InputPriority::class,
+            $priority ==> {
+                $seen->value[] = $priority;
+            },
+        )
+        ->whenEnum(
+            'filters.blank',
+            InputPriority::class,
+            $priority ==> {
+                $seen->value[] = $priority;
+            },
+            () ==> {
+                $seen->value[] = null;
+            },
+        );
+    invariant(
+        $seen->value === vec[InputPriority::HIGH, null],
+        'whenEnum runs the callback for a valid case and the default otherwise',
+    );
 }
 
 <<__EntryPoint>>
