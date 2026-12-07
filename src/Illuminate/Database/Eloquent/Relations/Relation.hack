@@ -9,6 +9,8 @@ abstract class Relation<
     TQuery as Builder<TFields, TModel>,
     TResult,
 > {
+    use \HackCompat\Database\ForwardsRelationQueries<TFields, TModel, TQuery>;
+
     public function __construct(
         protected TQuery $query,
         protected TParent $parent,

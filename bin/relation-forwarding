@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Generate the typed query methods that Eloquent relations forward.
+
+Laravel relations forward unknown calls to their query builder with
+__call. Hack has no magic methods, so this script writes one typed
+delegating method per public builder method into a trait that
+Relation uses. Run it after changing the query or Eloquent builder;
+--check fails when the trait is stale.
+"""
+import argparse
+import re
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCES = [
+    ROOT / "src/Illuminate/Database/Query/Builder.hack",
+    ROOT / "src/Illuminate/Database/Eloquent/Builder.hack",
+]
+RELATIONS = ROOT / "src/Illuminate/Database/Eloquent/Relations"
+TARGET = ROOT / "src/HackCompat/Database/ForwardsRelationQueries.hack"
+HAKANA = os.environ.get("HAKANA_BIN") or shutil.which("hakana") or ROOT.parent / "hakana/target/release/hakana"
+CLASS_GENERICS = {"TFields", "TModel", "TQuery"}
+BUILTIN = {
+    "vec", "dict", "keyset", "string", "int", "float", "bool", "num",
+    "arraykey", "mixed", "void", "nonnull", "noreturn", "this", "null",
+    "Awaitable", "AsyncGenerator", "Traversable", "KeyedTraversable",
+    "Container", "KeyedContainer", "shape", "tuple", "function", "true",
+    "false", "as", "super", "dynamic", "nothing",
+}
+
+
+def balanced(text, start, opening, closing):
+    depth = 0
+    for index in range(start, len(text)):
+        if text[index] == opening:
+            depth += 1
+        elif text[index] == closing:
+            depth -= 1
+            if depth == 0:
+                return index
+    raise ValueError(f"unbalanced {opening} at {start}")
+
+
+def split_top(text):
+    parts, depth, current = [], 0, ""
+    for char in text:
+        if char in "(<[{":
+            depth += 1
+        elif char in ")>]}":
+            depth -= 1
+        if char == "," and depth == 0:
+            parts.append(current)
+            current = ""
+        else:
+            current += char
+    if current.strip():
+        parts.append(current)
+    return [part.strip() for part in parts if part.strip()]
+
+
+def imports(source):
+    namespace = re.search(r"^namespace ([\w\\]+);", source, re.M).group(1)
+    names = {}
+    for match in re.finditer(r"^use type \\?([\w\\]+)\\\{([^}]*)\};", source, re.M):
+        for item in split_top(match.group(2)):
+            original, _, alias = item.partition(" as ")
+            names[(alias or original).strip()] = match.group(1) + "\\" + original.strip()
+    for match in re.finditer(r"^use type \\?([\w\\]+?)(?: as (\w+))?;", source, re.M):
+        full = match.group(1)
+        names[match.group(2) or full.rsplit("\\", 1)[-1]] = full
+    return namespace, names
+
+
+def qualify(text, namespace, names, generics):
+    def replace(match):
+        word = match.group(0)
+        if word in BUILTIN or word in generics or word[0].islower():
+            return word
+        return "\\" + names.get(word, namespace + "\\" + word)
+    # Leave already-qualified names, member access, variables and strings alone.
+    pieces = re.split(r"('(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\")", text)
+    for index in range(0, len(pieces), 2):
+        pieces[index] = re.sub(r"(?<![\\\w$:>#])[A-Za-z_]\w*(?![\w\\(])(?!::)", replace, pieces[index])
+        pieces[index] = re.sub(r"(?<![\\\w$:>#])([A-Z]\w*)(?=::)", lambda m: replace(m), pieces[index])
+    return "".join(pieces)
+
+
+def methods(path):
+    source = path.read_text()
+    namespace, names = imports(source)
+    found = {}
+    for match in re.finditer(r"^    public (?:async )?function (\w+)", source, re.M):
+        name = match.group(1)
+        header_start = match.start()
+        cursor = match.end()
+        generics_text = ""
+        if source[cursor] == "<":
+            end = balanced(source, cursor, "<", ">")
+            generics_text = source[cursor + 1:end]
+            cursor = end + 1
+        params_end = balanced(source, cursor, "(", ")")
+        params_text = source[cursor + 1:params_end]
+        brace = source.index("{", params_end)
+        semicolon = source.find(";", params_end)
+        if semicolon != -1 and semicolon < brace:
+            continue  # abstract
+        return_text = source[params_end + 1:brace].strip()
+        if not return_text.startswith(":"):
+            continue
+        return_type = return_text[1:].strip()
+        found[name] = {
+            "async": "async " in source[header_start:match.end()],
+            "generics": generics_text,
+            "params": params_text,
+            "return": return_type,
+            "namespace": namespace,
+            "names": names,
+        }
+    return found
+
+
+# These return a modified copy, so "change the query, return the relation"
+# would drop the change.
+RETURNS_COPY = {"applyScopes", "applyBeforeQueryCallbacks", "clone"}
+
+
+def excluded():
+    names = {"__construct", "__clone"} | RETURNS_COPY
+    for path in RELATIONS.rglob("*.hack"):
+        names.update(re.findall(r"function (\w+)", path.read_text()))
+    return names
+
+
+def render(name, method):
+    generics = split_top(method["generics"])
+    generic_names = {g.split()[-1] if g.split()[0] in {"reify", "<<__Enforceable>>"} else g.split()[0] for g in generics}
+    if "reify" in method["generics"] or generic_names & (CLASS_GENERICS | {"TParent", "TResult"}):
+        return None
+    params = split_top(method["params"])
+    if any(re.search(r"\bthis\b", p) for p in params):
+        return None
+    if re.search(r"\bthis\b", method["return"]) and method["return"] != "this":
+        return None
+    if any(p.startswith("inout ") for p in params):
+        return None
+    scope = generic_names | CLASS_GENERICS
+    ns, names = method["namespace"], method["names"]
+    q = lambda text: qualify(text, ns, names, scope)
+    arguments = []
+    for param in params:
+        variable = re.search(r"(\.\.\.)?\s*(\$\w+)", param)
+        arguments.append((variable.group(1) or "") + variable.group(2))
+    signature = "    public function " + name
+    if generics:
+        signature += "<" + ", ".join(q(g) for g in generics) + ">"
+    signature += "(" + ", ".join(q(p) for p in params) + "): " + q(method["return"]) + " {\n"
+    # Explicit type arguments keep Hakana from widening them to their bounds.
+    ordered = [g.split()[0] for g in generics]
+    explicit = "<" + ", ".join(ordered) + ">" if ordered else ""
+    call = "$this->getQuery()->" + name + explicit + "(" + ", ".join(arguments) + ")"
+    if method["return"] == "this":
+        body = "        " + call + ";\n        return $this;\n"
+    elif method["return"] == "void":
+        body = "        " + call + ";\n"
+    else:
+        body = "        return " + call + ";\n"
+    return signature + body + "    }\n"
+
+
+def generate():
+    merged = {}
+    for path in SOURCES:
+        merged.update(methods(path))
+    skip = excluded()
+    rendered = []
+    for name in sorted(merged):
+        if name in skip:
+            continue
+        text = render(name, merged[name])
+        if text is not None:
+            rendered.append(text)
+    body = "\n".join(rendered)
+    source = (
+        "// Generated by bin/relation-forwarding from the query and Eloquent builders.\n"
+        "namespace HackCompat\\Database;\n\n"
+        "// Typed stand-ins for the builder calls Laravel relations forward through\n"
+        "// __call. Each method runs on the relation's query and returns the\n"
+        "// relation for chaining.\n"
+        "trait ForwardsRelationQueries<\n"
+        "    TFields,\n"
+        "    TModel,\n"
+        "    TQuery as \\Illuminate\\Database\\Eloquent\\Builder<TFields, TModel>,\n"
+        "> {\n"
+        "    abstract public function getQuery(): TQuery;\n\n"
+        + body + "}\n"
+    )
+    return subprocess.run([str(HAKANA), "format", "--root", str(ROOT)], input=source,
+                          text=True, capture_output=True, check=True).stdout
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    source = generate()
+    if args.check:
+        if not TARGET.exists() or TARGET.read_text() != source:
+            sys.exit("Relation forwarding is stale. Run bin/relation-forwarding.")
+        return
+    TARGET.write_text(source)
+
+
+if __name__ == "__main__":
+    main()

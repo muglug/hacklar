@@ -735,6 +735,29 @@ async function query_builder_round_two(Hacklar\Executor $db): Awaitable<void> {
         'decrement subtracts',
     );
 
+    // Relations forward typed builder methods and keep their own constraint.
+    $ada = (await $q()->firstWhere(#id, 1, Comparison::EQ)) as nonnull;
+    invariant(
+        await $ada->posts()->count() === 2,
+        'a forwarded count keeps the relation constraint',
+    );
+    invariant(
+        await $ada->posts()->orderByDesc(#id)->take(1)->pluck(#id) === vec[2],
+        'forwarded order and limit',
+    );
+    $hello = $ada->posts()->where(#title, 'Hello');
+    invariant(
+        Vec\map(await $hello->get(), $post ==> $post->getAttribute(#id)) ===
+            vec[1],
+        'a forwarded where narrows the relation',
+    );
+    invariant(
+        await $ada->posts()
+            ->whereJsonContainsKey(#metadata, vec['meta'])
+            ->exists(),
+        'forwarded JSON where',
+    );
+
     await $p()->truncate();
     invariant(await $p()->count() === 0, 'truncate');
 }

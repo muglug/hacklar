@@ -27,6 +27,7 @@
     ],
     "UnusedPublicOrProtectedMethod": [
       "generated/**",
+      "src/HackCompat/Database/ForwardsRelationQueries.hack",
       "tests/fixtures/**/generated/**",
       "third-party/xhp-lib/**"
     ],
@@ -38,6 +39,9 @@
     ],
     "UnusedXhpAttribute": [
       "third-party/xhp-lib/**"
+    ],
+    "UnusedOptionalParameter": [
+      "src/HackCompat/Database/ForwardsRelationQueries.hack"
     ]
   }
 }
