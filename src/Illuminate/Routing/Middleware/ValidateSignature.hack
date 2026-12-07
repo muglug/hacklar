@@ -6,7 +6,8 @@ use type Illuminate\Http\{Request, Response};
 use type Illuminate\Routing\UrlGenerator;
 
 final class ValidateSignature {
-    private keyset<string> $ignored = keyset[];
+    // Query parameters every instance ignores when verifying signatures.
+    private static keyset<string> $neverValidate = keyset[];
 
     public function __construct(private UrlGenerator $urls) {}
 
@@ -20,8 +21,9 @@ final class ValidateSignature {
             $this->handle($request, $next, false, $ignore);
     }
 
-    public function except(keyset<string> $parameters): void {
-        $this->ignored = keyset(Vec\concat($this->ignored, $parameters));
+    public static function except(keyset<string> $parameters): void {
+        self::$neverValidate =
+            keyset(Vec\concat(self::$neverValidate, $parameters));
     }
 
     public function handle(
@@ -32,7 +34,7 @@ final class ValidateSignature {
     ): Awaitable<Response> {
         $this->urls->verify(
             $request,
-            keyset(Vec\concat($this->ignored, $ignore)),
+            keyset(Vec\concat($ignore, self::$neverValidate)),
             $absolute,
         );
         return $next($request);

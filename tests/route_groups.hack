@@ -33,10 +33,12 @@ async function grouped_routes(): Awaitable<void> {
         $response->headers['X-Route-Group'] = 'tenant';
         return $response;
     };
+    (new \Illuminate\Foundation\Configuration\Middleware())
+        ->validateSignatures(vec['utm_source'])
+        ->validateSignatures();
     $app = Application::configure()
         ->withRouting(($router, $_services) ==> {
             $signatures = new ValidateSignature($urls);
-            $signatures->except(keyset['utm_source']);
             $router->aliasMiddleware('signed', $signatures->absolute());
             $router->aliasMiddleware('signed-relative', $signatures->relative(keyset['utm_campaign']));
             $router->named(

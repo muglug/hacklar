@@ -358,6 +358,14 @@ final class Middleware {
         return $this->preventRequestForgery($except);
     }
 
+    // Query parameters every ValidateSignature instance ignores.
+    public function validateSignatures(vec<string> $except = vec[]): this {
+        \Illuminate\Routing\Middleware\ValidateSignature::except(
+            keyset($except),
+        );
+        return $this;
+    }
+
     // Proxies every TrustProxies instance trusts in place of its own.
     public function trustProxies(?vec<string> $at = null): this {
         if ($at is nonnull) \Illuminate\Http\Middleware\TrustProxies::at($at);
