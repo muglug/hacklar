@@ -1,4 +1,5 @@
 namespace Laravel\Workflow;
+
 final class WorkflowToken {
     private int $reads = 0;
     private int $received = 0;

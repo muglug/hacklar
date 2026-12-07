@@ -1,11 +1,4 @@
 namespace Laravel\Workflow;
-type WorkflowTokenValue<T> = shape('value' => T);
-
-/* HAKANA_IGNORE[InterfaceSingleImplementor] A generic wait uses an already reified decoder. */
-interface WorkflowTokenDecoder<T> {
-    public function name(): string;
-    public function decode(string $json): T;
-}
 
 final class TypedWorkflowToken<<<__Enforceable>> reify T>
     implements \JsonSerializable, \Laravel\Workflow\WorkflowTokenDecoder<T> {
@@ -72,25 +65,5 @@ final class TypedWorkflowToken<<<__Enforceable>> reify T>
             $expectedOwner,
             $tx,
         );
-    }
-}
-
-final class TypedWorkflowTokenInbox<T> {
-    public function __construct(
-        private \Laravel\Workflow\WorkflowToken $inbox,
-        private \Laravel\Workflow\WorkflowTokenDecoder<T> $token,
-    ) {}
-
-    public async function next(): Awaitable<T> {
-        return $this->token->decode(await $this->inbox->next());
-    }
-
-    public async function nextWithin(
-        int $seconds,
-    ): Awaitable<?\Laravel\Workflow\WorkflowTokenValue<T>> {
-        $payload = await $this->inbox->nextWithin($seconds);
-        return $payload is null
-            ? null
-            : shape('value' => $this->token->decode($payload));
     }
 }

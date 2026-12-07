@@ -343,19 +343,10 @@ function runtimeRoutes(
         async $r ==> {
             $secret = setting('SLACK_SIGNING_SECRET', '');
             if ($secret === '') throw new Hacklar\HttpError(404, 'Not found');
-            $actions = new \Laravel\Slack\SlackActions(
-                $secret,
+            return await slackBot(
+                new Hacklar\CurlClient(),
                 $services->get<Hacklar\Clock>(),
-            );
-            $actions->on(
-                'acknowledge',
-                async $interaction ==> \Illuminate\Http\Response::json(shape(
-                    'response_type' => 'ephemeral',
-                    'replace_original' => false,
-                    'text' => 'Acknowledged by '.$interaction['user'],
-                )),
-            );
-            return await $actions->handle($r);
+            )->interactions($r);
         },
     );
     $routes->addRoute(Hacklar\Method::POST, '/broadcasting/auth', async $r ==> {

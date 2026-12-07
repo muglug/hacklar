@@ -1,4 +1,5 @@
 namespace Laravel\Workflow;
+
 abstract final class WorkflowStarts {
     public static async function reserve(
         \Hacklar\Transaction $tx,

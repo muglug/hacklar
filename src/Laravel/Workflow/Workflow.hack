@@ -1,28 +1,5 @@
 namespace Laravel\Workflow;
-type WorkflowWait = shape(
-    'kind' => string,
-    'key' => string,
-    'name' => string,
-    'position' => int,
-    ?'deadline' => int,
-);
 
-final class WorkflowSuspended extends \Exception {
-    public function __construct(
-        public int $resumeAt,
-        public vec<\Laravel\Workflow\WorkflowWait> $waits = vec[],
-    ) {
-        parent::__construct('Workflow suspended');
-    }
-}
-
-final class PermanentStepFailure extends \RuntimeException {}
-final class RetryAfter extends \RuntimeException {
-    public function __construct(public int $seconds, string $reason) {
-        invariant($seconds >= 0, 'Invalid retry delay');
-        parent::__construct($reason);
-    }
-}
 type StepAttempt =
     shape('key' => string, 'attempt' => int, 'deadline' => ?float);
 

@@ -701,20 +701,49 @@ with tempfile.TemporaryDirectory() as directory:
             assert request("/me")[0] == 401
             assert request("/login", {"password": "wrong"})[0] == 403
             base = f"http://127.0.0.1:{port}"
-            action = {"type": "block_actions", "actions": [{"action_id": "acknowledge"}], "user": {"id": "U1"}}
-            payload = urlencode({"payload": json.dumps(action)}).encode()
-            stamp = str(int(time.time()))
-            signature = hmac.new(b"fixture-signing-secret", b"v0:" + stamp.encode() + b":" + payload, hashlib.sha256).hexdigest()
-            headers = {"X-Slack-Request-Timestamp": stamp, "X-Slack-Signature": "v0=" + signature,
-                       "Content-Type": "application/x-www-form-urlencoded"}
-            with urlopen(Request(base + "/slack/interactions", data=payload, headers=headers)) as reply:
-                assert json.load(reply)["text"] == "Acknowledged by U1"
-            try:
-                urlopen(Request(base + "/slack/interactions", data=payload + b"&changed=1", headers=headers))
-            except HTTPError as error:
-                assert error.code == 403
-            else:
-                raise AssertionError("Expected invalid Slack signature")
+            class SlackResponses(BaseHTTPRequestHandler):
+                def do_POST(self):
+                    self.server.replies.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write(b"ok")
+            with ThreadingHTTPServer(("127.0.0.1", 0), SlackResponses) as responses:
+                responses.replies = []
+                responder = Thread(target=responses.serve_forever)
+                responder.start()
+                try:
+                    value = '{"review":"R1"}'
+                    digest = 0x811C9DC5
+                    for byte in b"button\0" + value.encode():
+                        digest = ((digest ^ byte) * 0x01000193) & 0xFFFFFFFF
+                    action = {
+                        "type": "block_actions",
+                        "user": {"id": "U1", "team_id": "T1"},
+                        "container": {"channel_id": "C1", "message_ts": "1.2"},
+                        "response_url": f"http://127.0.0.1:{responses.server_port}/actions/1",
+                        "actions": [{"type": "button", "action_id": f"acknowledge#{digest:08x}", "value": value}],
+                    }
+                    payload = urlencode({"payload": json.dumps(action)}).encode()
+                    stamp = str(int(time.time()))
+                    signature = hmac.new(b"fixture-signing-secret", b"v0:" + stamp.encode() + b":" + payload, hashlib.sha256).hexdigest()
+                    headers = {"X-Slack-Request-Timestamp": stamp, "X-Slack-Signature": "v0=" + signature,
+                               "Content-Type": "application/x-www-form-urlencoded"}
+                    with urlopen(Request(base + "/slack/interactions", data=payload, headers=headers)) as reply:
+                        assert reply.status == 200 and reply.read() == b""
+                    assert responses.replies == [{
+                        "response_type": "ephemeral",
+                        "replace_original": False,
+                        "text": "Review R1 acknowledged by <@U1>",
+                    }], responses.replies
+                    try:
+                        urlopen(Request(base + "/slack/interactions", data=payload + b"&changed=1", headers=headers))
+                    except HTTPError as error:
+                        assert error.code == 401
+                    else:
+                        raise AssertionError("Expected invalid Slack signature")
+                finally:
+                    responses.shutdown()
+                    responder.join()
             path = "reports/nested/file.bin"
             upload_url = artisan("storage:url", path, "60", "PUT").decode().strip()
             with urlopen(Request(upload_url, method="PUT", data=b"private file")) as response:

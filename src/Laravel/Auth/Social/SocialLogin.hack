@@ -8,12 +8,6 @@ type SocialProfile = shape(
     ?'verified_email' => string,
 );
 
-enum SocialEmailSource: string {
-    GOOGLE = 'google';
-    GITHUB = 'github';
-    MICROSOFT = 'microsoft';
-}
-
 type OAuthProvider = shape(
     ?'principal' => (function(
         \Laravel\Auth\Social\SocialProfile,

@@ -1,5 +1,4 @@
 namespace Laravel\Workflow;
-final class WorkflowCancelled extends \Exception {}
 
 type WorkflowStepState = shape(
     'name' => string,
@@ -11,8 +10,10 @@ type WorkflowStepState = shape(
     'resume_at' => ?int,
     'error' => ?string,
 );
+
 type WorkflowInput =
     shape('payload' => string, 'context' => \Illuminate\Log\Context\Repository);
+
 type WorkflowTransition =
     shape('run' => \Laravel\Workflow\WorkflowRunInfo, 'input' => ?string);
 

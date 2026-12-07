@@ -1171,6 +1171,12 @@ function commands(
             ));
         },
     );
+    $console->command('slack:post CHANNEL REVIEW', 2, 2, async $args ==> {
+        await slackBot(new Hacklar\CurlClient(), new Hacklar\Clock())->post(
+            \Laravel\Slack\Route::channel($args[0]),
+            slackReviewMessage($args[1]),
+        );
+    });
     $console->interactive(
         'notify:queue CHANNEL RECIPIENT SUBJECT TEXT',
         4,

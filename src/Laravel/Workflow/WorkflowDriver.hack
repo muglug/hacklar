@@ -1,4 +1,5 @@
 namespace Laravel\Workflow;
+
 type DriverStart = shape(
     'id' => string,
     'name' => string,
@@ -30,12 +31,6 @@ type DriverRun = shape(
     'attributes' => dict<string, string>,
     ?'waits' => vec<\Laravel\Workflow\WorkflowWait>,
 );
-
-enum DriverClaimStatus: string {
-    CLAIMED = 'claimed';
-    BUSY = 'busy';
-    STALE = 'stale';
-}
 
 type DriverClaim = shape(
     'status' => \Laravel\Workflow\DriverClaimStatus,

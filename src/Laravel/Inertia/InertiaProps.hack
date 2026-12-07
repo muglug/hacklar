@@ -1,29 +1,12 @@
 namespace Laravel\Inertia;
 
-use namespace HH\Lib\{C, Str, Vec};
-enum PropLoad: string {
-    LAZY = 'lazy';
-    ALWAYS = 'always';
-    OPTIONAL = 'optional';
-    DEFERRED = 'deferred';
-}
-enum PropMerge: string as string {
-    APPEND = 'mergeProps';
-    PREPEND = 'prependProps';
-    DEEP = 'deepMergeProps';
-}
+use namespace HH\Lib\{C, Str};
 type ScrollInfo = shape(
     'pageName' => string,
     'previousPage' => ?arraykey,
     'nextPage' => ?arraykey,
     'currentPage' => ?arraykey,
 );
-enum LiveChannelType: string as string {
-    PUBLIC = 'public';
-    PRIVATE = 'private';
-    PRESENCE = 'presence';
-    ENCRYPTED_PRIVATE = 'encrypted-private';
-}
 
 type LiveListener = shape(
     'channel' =>
@@ -35,26 +18,6 @@ type LiveProp = shape(
     'listeners' => vec<\Laravel\Inertia\LiveListener>,
     ?'throttle' => int,
 );
-
-type PropOptions = shape(
-    ?'load' => \Laravel\Inertia\PropLoad,
-    ?'group' => string,
-    ?'rescue' => bool,
-    ?'merge' => \Laravel\Inertia\PropMerge,
-    ?'path' => string,
-    ?'match' => string,
-    ?'once' => string,
-    ?'expires_at_ms' => int,
-    ?'scroll' => (function(mixed): \Laravel\Inertia\ScrollInfo),
-    ?'live' => \Laravel\Inertia\LiveProp,
-);
-
-final class InertiaProp {
-    public function __construct(
-        public (function(): Awaitable<mixed>) $resolve,
-        public \Laravel\Inertia\PropOptions $options = shape(),
-    ) {}
-}
 
 final class InertiaProps {
     private bool $visit;

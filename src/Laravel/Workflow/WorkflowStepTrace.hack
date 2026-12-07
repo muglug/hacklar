@@ -1,4 +1,5 @@
 namespace Laravel\Workflow;
+
 type WorkflowStepSnapshot = shape(
     'name' => string,
     'kind' => string,

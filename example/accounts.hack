@@ -439,9 +439,13 @@ function notificationChannel(string $name): Hacklar\NotificationChannel {
     if ($name === 'mail') return mailer();
     $http = new Hacklar\CurlClient();
     if ($name === 'slack') {
-        $token = setting('SLACK_BOT_TOKEN', '');
-        invariant($token !== '', 'Configure SLACK_BOT_TOKEN');
-        return new Hacklar\SlackChannel($http, $token);
+        invariant(
+            setting('SLACK_BOT_TOKEN', '') !== '',
+            'Configure SLACK_BOT_TOKEN',
+        );
+        return new \Laravel\Slack\SlackChannel(
+            slackBot($http, new Hacklar\Clock()),
+        );
     }
     $key = setting('TELNYX_KEY', '');
     $from = setting('SMS_FROM', '');

@@ -1,12 +1,6 @@
 namespace Laravel\Search;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
-enum SearchRanking: string as string {
-    TEXT = 'text';
-    SEMANTIC = 'semantic';
-    HYBRID = 'hybrid';
-}
-
 type ApplicationEmbedding = shape(
     'dimensions' => int,
     'embed' => \Laravel\Search\EmbedText,

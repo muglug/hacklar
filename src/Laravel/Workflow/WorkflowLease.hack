@@ -1,8 +1,6 @@
 namespace Laravel\Workflow;
 
 use namespace HH\Lib\Math;
-final class WorkflowLeaseLost extends \RuntimeException {}
-
 final class WorkflowLease {
     const int DEFAULT_SECONDS = 60;
 

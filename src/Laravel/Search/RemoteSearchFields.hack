@@ -1,29 +1,11 @@
 namespace Laravel\Search;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
-enum SearchAttributeType: string as string {
-    TEXT = 'string';
-    INTEGER = 'int';
-    DECIMAL = 'float';
-    BOOLEAN = 'bool';
-}
-
 type SearchAttribute = shape(
     'type' => \Laravel\Search\SearchAttributeType,
     ?'filterable' => bool,
     ?'sortable' => bool,
 );
-
-enum SearchOperator: string as string {
-    EQ = '=';
-    NE = '!=';
-    LT = '<';
-    LE = '<=';
-    GT = '>';
-    GE = '>=';
-    IN = 'IN';
-    NOT_IN = 'NOT IN';
-}
 
 type SearchFilter = shape(
     'field' => string,

@@ -1,4 +1,5 @@
 namespace Laravel\Workflow;
+
 final class WorkflowInbox {
     private string $key;
     private int $timedReads = 0;

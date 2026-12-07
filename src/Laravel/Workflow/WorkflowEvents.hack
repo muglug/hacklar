@@ -1,33 +1,4 @@
 namespace Laravel\Workflow;
-final class WorkflowRunInfo {
-    public function __construct(
-        public string $id,
-        public string $name,
-        public int $generation,
-        public \Illuminate\Log\Context\Repository $context,
-    ) {}
-}
-
-final class WorkflowCompleted {
-    public function __construct(
-        public \Laravel\Workflow\WorkflowRunInfo $run,
-        public ?string $output,
-    ) {}
-}
-
-final class WorkflowFailed {
-    public function __construct(
-        public \Laravel\Workflow\WorkflowRunInfo $run,
-        public \Throwable $error,
-    ) {}
-}
-
-final class WorkflowCancelledEvent {
-    public function __construct(
-        public \Laravel\Workflow\WorkflowRunInfo $run,
-        public ?string $reason,
-    ) {}
-}
 
 final class WorkflowEvents {
     private \Illuminate\Events\Dispatcher<\Laravel\Workflow\WorkflowCompleted>

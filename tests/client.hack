@@ -899,25 +899,29 @@ async function feature_client_tests(): Awaitable<void> {
         $delivery = new Hacklar\Testing\FakeHttpClient(
             $_ ==> shape('status' => 200, 'body' => '{"ok":true}'),
         );
-        await (new Hacklar\SlackChannel($delivery, 'test'))->send(
+        $slack = new \Laravel\Slack\Bot(
+            $delivery,
+            shape('bot_token' => 'test'),
+            new Hacklar\Clock(),
+        );
+        await (new \Laravel\Slack\SlackChannel($slack))->send(
             'C1',
             'Ready',
-            'Review posted',
+            'Review <posted>',
         );
-        await (new Hacklar\SlackChannel($delivery, 'test'))->post(
-            'C1',
-            'Review',
-            vec[dict[
-                'type' => 'section',
-                'text' => dict['type' => 'plain_text', 'text' => 'Review'],
-            ]],
-            '123.45',
+        await $slack->post(
+            \Laravel\Slack\Route::channel('C1'),
+            (new \Laravel\Slack\Message(\Laravel\Slack\md('Review')))
+                ->withBlocks(new \Laravel\Slack\Header('Review'))
+                ->inThread('123.45'),
         );
         invariant(
-            \HH\Lib\Str\contains(
-                $delivery->sent()[1]['body'] ?? '',
-                'thread_ts',
-            ),
+            ($delivery->sent()[0]['body'] ?? '') ===
+                '{"channel":"C1","text":"*Ready*\nReview &lt;posted&gt;"}' &&
+                \HH\Lib\Str\contains(
+                    $delivery->sent()[1]['body'] ?? '',
+                    '"thread_ts":"123.45"',
+                ),
             'Threaded Slack blocks',
         );
         await (new Hacklar\SmsChannel($delivery, 'test', '+15555550100'))->send(

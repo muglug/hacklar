@@ -1,22 +1,10 @@
 namespace Laravel\Workflow;
 
 use namespace HH\Lib\C;
-enum WorkflowResumeStatus: string {
-    NOT_FOUND = 'not_found';
-    QUEUED = 'queued';
-    DUE = 'due';
-}
-
 type WorkflowTokenResume = shape(
     'status' => \Laravel\Workflow\WorkflowResumeStatus,
     'run_id' => ?string,
 );
-
-final class WorkflowTokenOwned extends \RuntimeException {
-    public function __construct(public string $ownerId) {
-        parent::__construct('Workflow token is owned by run '.$ownerId);
-    }
-}
 
 abstract final class WorkflowTokens {
     const vec<string> ACTIVE_STATES = vec[

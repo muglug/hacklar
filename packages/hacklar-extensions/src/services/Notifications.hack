@@ -9,49 +9,6 @@ interface NotificationChannel {
     ): Awaitable<void>;
 }
 
-final class SlackChannel implements \Hacklar\NotificationChannel {
-    public function __construct(
-        private \Hacklar\HttpClient $http,
-        private string $token,
-    ) {}
-    private static function decode(string $body): mixed {
-        return \json_decode($body, true);
-    }
-    public async function send(
-        string $to,
-        string $subject,
-        string $text,
-    ): Awaitable<void> {
-        await $this->post($to, $subject."\n".$text);
-    }
-    public async function post(
-        string $to,
-        string $text,
-        vec<dict<string, mixed>> $blocks = vec[],
-        ?string $thread = null,
-    ): Awaitable<void> {
-        $payload = dict['channel' => $to, 'text' => $text];
-        if (!\HH\Lib\C\is_empty($blocks)) $payload['blocks'] = $blocks;
-        if ($thread is nonnull) $payload['thread_ts'] = $thread;
-        $response = await $this->http->request(
-            'POST',
-            'https://slack.com/api/chat.postMessage',
-            dict[
-                'Authorization' => 'Bearer '.$this->token,
-                'Content-Type' => 'application/json',
-            ],
-            \json_encode($payload) as string,
-        );
-        $data = self::decode($response['body']);
-        invariant(
-            $response['status'] === 200 &&
-                $data is dict<_, _> &&
-                ($data['ok'] ?? false) === true,
-            'Slack rejected notification',
-        );
-    }
-}
-
 final class SmsChannel implements \Hacklar\NotificationChannel {
     public function __construct(
         private \Hacklar\HttpClient $http,
