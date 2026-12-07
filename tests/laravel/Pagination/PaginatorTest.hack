@@ -1,7 +1,7 @@
 namespace Hacklar\Test\Laravel\Pagination;
 
 use namespace HH\Lib\Str;
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Pagination\Paginator;
 
 /**
@@ -14,50 +14,6 @@ use type Illuminate\Pagination\Paginator;
  * type checker guarantees it.
  */
 final class PaginatorTest extends TestCase {
-    <<__Override>>
-    public function tests(): TestCaseList {
-        return vec[
-            tuple(
-                'testSimplePaginatorReturnsRelevantContextInformation',
-                async () ==> $this
-                    ->testSimplePaginatorReturnsRelevantContextInformation(),
-            ),
-            tuple(
-                'testPaginatorRemovesTrailingSlashes',
-                async () ==> $this->testPaginatorRemovesTrailingSlashes(),
-            ),
-            tuple(
-                'testPaginatorGeneratesUrlsWithoutTrailingSlash',
-                async () ==>
-                    $this->testPaginatorGeneratesUrlsWithoutTrailingSlash(),
-            ),
-            tuple(
-                'testPaginatorReturnsPath',
-                async () ==> $this->testPaginatorReturnsPath(),
-            ),
-            tuple(
-                'testCanTransformPaginatorItems',
-                async () ==> $this->testCanTransformPaginatorItems(),
-            ),
-            tuple(
-                'testPaginatorToJson',
-                async () ==> $this->testPaginatorToJson(),
-            ),
-            tuple(
-                'testPaginatorToPrettyJson',
-                async () ==> $this->testPaginatorToPrettyJson(),
-            ),
-            tuple(
-                'testCurrentPageIsResolvedUsingPageName',
-                async () ==> $this->testCurrentPageIsResolvedUsingPageName(),
-            ),
-            tuple(
-                'testItRetrievesThePaginatorOptions',
-                async () ==> $this->testItRetrievesThePaginatorOptions(),
-            ),
-        ];
-    }
-
     <<__Override>>
     protected function tearDown(): void {
         Paginator::currentPageResolver(null);

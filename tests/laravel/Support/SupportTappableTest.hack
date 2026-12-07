@@ -1,6 +1,6 @@
 namespace Hacklar\Test\Laravel\Support;
 
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Support\Traits\Tappable;
 
 /**
@@ -13,16 +13,6 @@ use type Illuminate\Support\Traits\Tappable;
  * relies on __call.
  */
 final class SupportTappableTest extends TestCase {
-    <<__Override>>
-    public function tests(): TestCaseList {
-        return vec[
-            tuple(
-                'testTappableClassWithCallback',
-                async () ==> $this->testTappableClassWithCallback(),
-            ),
-        ];
-    }
-
     public function testTappableClassWithCallback(): void {
         $name = TappableClass::make()
             ->tap($tappable ==> $tappable->setName('MyName'))

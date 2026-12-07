@@ -2,27 +2,30 @@ namespace Hacklar\Test\Laravel;
 
 use namespace HH\Lib\{C, Str};
 
-type TestCaseList = vec<(string, (function(): Awaitable<void>))>;
-
 /**
  * The subset of PHPUnit's assertions the ported laravel/framework tests
- * use; add more as ported tests need them. Each ported class lists its
- * test methods in tests(), since Hack has no annotation-driven discovery
- * without reflection, and its entry point calls run(), which runs every
- * test, reports each failure and then fails the process.
+ * use; add more as ported tests need them. Like PHPUnit, run() finds the
+ * tests by reflection: public instance methods whose names start with
+ * "test" and that return void or Awaitable<void>. A <<DataProvider>>
+ * attribute names an instance method whose rows the test runs
+ * once each. Each test file's entry point
+ * calls run(), which runs every test, reports each failure and then fails
+ * the process.
  */
 abstract class TestCase {
-    abstract public function tests(): TestCaseList;
+    private static ?TestCase $running = null;
 
     // Runs after each test, even when it fails, like PHPUnit's tearDown.
     protected function tearDown(): void {}
 
     final public async function run(): Awaitable<void> {
         $failures = vec[];
-        $tests = $this->tests();
-        foreach ($tests as list($name, $test)) {
+        $count = 0;
+        foreach ($this->discover() as list($name, $method, $arguments)) {
+            $count++;
             try {
-                await $test();
+                $result = $this->callByName($method, $arguments);
+                if ($result is Awaitable<_>) await $result;
             } catch (\Throwable $error) {
                 $failures[] =
                     $name.': '.\get_class($error).': '.$error->getMessage();
@@ -31,15 +34,76 @@ abstract class TestCase {
             }
         }
         $class = \get_class($this);
+        invariant($count > 0, '%s has no test methods', $class);
         if (!C\is_empty($failures))
             throw new \RuntimeException(Str\format(
                 "%s failed %d of %d:\n%s",
                 $class,
                 C\count($failures),
-                C\count($tests),
+                $count,
                 Str\join($failures, "\n"),
             ));
-        echo $class.': '.C\count($tests)." tests passed\n";
+        echo $class.': '.(string)$count." tests passed\n";
+    }
+
+    // Each test run as (label, method, arguments); a data set's label is
+    // "method with data set <key>", as PHPUnit names it.
+    private function discover(): vec<(string, string, vec<dynamic>)> {
+        $runs = vec[];
+        $class = new \ReflectionClass(static::class);
+        foreach ($class->getMethods() as $method) {
+            $name = $method->getName();
+            if (!Str\starts_with($name, 'test')) continue;
+            $returns = $method->getReturnTypeText();
+            // HHVM reports builtin types qualified, as HH\void.
+            if ($returns !== 'HH\void' && $returns !== 'HH\Awaitable<HH\void>')
+                continue;
+            invariant(
+                $method->isPublic() && !$method->isStatic(),
+                'Test method %s must be public and non-static',
+                $name,
+            );
+            $provider = $method->getAttributeClass(DataProvider::class);
+            if ($provider is null) {
+                $runs[] = tuple($name, $name, vec[]);
+                continue;
+            }
+            // Unlike PHPUnit's, providers are instance methods: Hack bans
+            // dynamic calls to static methods.
+            $rows = $this->callByName($provider->method, vec[]);
+            foreach ($rows as $key => $row) {
+                $arguments = vec[];
+                foreach ($row as $argument)
+                    $arguments[] = $argument;
+                $runs[] = tuple(
+                    $name.' with data set '.(string)$key,
+                    $name,
+                    $arguments,
+                );
+            }
+        }
+        return $runs;
+    }
+
+    // Tests and providers are found by name, so they are called by name,
+    // as HackTest does: the running test is fetched as a dynamic value
+    // through running(), and the method is called on that.
+    private function callByName(
+        string $method,
+        /* HAKANA_IGNORE[UnusedParameter] Spread into the dynamic call. */
+        vec<dynamic> $arguments,
+    ): dynamic {
+        self::$running = $this;
+        /* HH_IGNORE[12039] Fetched by name. */
+        $test = \HH\dynamic_class_meth(static::class, 'running')();
+        /* HH_IGNORE[12038] Called by name. */
+        /* HAKANA_IGNORE[MixedAnyMethodCall] Called by name. */
+        return $test->$method(...$arguments);
+    }
+
+    <<__DynamicallyCallable>>
+    public static function running(): TestCase {
+        return self::$running as nonnull;
     }
 
     final protected static function assertSame(

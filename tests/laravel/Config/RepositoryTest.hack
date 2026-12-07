@@ -1,7 +1,7 @@
 namespace Hacklar\Test\Laravel\Config;
 
 use namespace HH\Lib\{C, Regex};
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Config\Repository;
 
 /**
@@ -38,60 +38,6 @@ final class RepositoryTest extends TestCase {
             'b.c' => 'd',
         ],
     ];
-
-    <<__Override>>
-    public function tests(): TestCaseList {
-        $tests = dict[
-            'testGetValueWhenKeyContainDot' => () ==>
-                $this->testGetValueWhenKeyContainDot(),
-            'testGetBooleanValue' => () ==> $this->testGetBooleanValue(),
-            'testGetNullValue' => () ==> $this->testGetNullValue(),
-            'testHasIsTrue' => () ==> $this->testHasIsTrue(),
-            'testHasIsFalse' => () ==> $this->testHasIsFalse(),
-            'testGet' => () ==> $this->testGet(),
-            'testGetWithArrayOfKeys' => () ==> $this->testGetWithArrayOfKeys(),
-            'testGetMany' => () ==> $this->testGetMany(),
-            'testGetWithDefault' => () ==> $this->testGetWithDefault(),
-            'testSet' => () ==> $this->testSet(),
-            'testSetArray' => () ==> $this->testSetArray(),
-            'testPrepend' => () ==> $this->testPrepend(),
-            'testPush' => () ==> $this->testPush(),
-            'testPrependWithNewKey' => () ==> $this->testPrependWithNewKey(),
-            'testPushWithNewKey' => () ==> $this->testPushWithNewKey(),
-            'testAll' => () ==> $this->testAll(),
-            'testOffsetExists' => () ==> $this->testOffsetExists(),
-            'testOffsetGet' => () ==> $this->testOffsetGet(),
-            'testOffsetSet' => () ==> $this->testOffsetSet(),
-            'testOffsetUnset' => () ==> $this->testOffsetUnset(),
-            'testItGetsAsString' => () ==> $this->testItGetsAsString(),
-            'testItThrowsAnExceptionWhenTryingToGetNonStringValueAsString' =>
-                () ==> $this
-                    ->testItThrowsAnExceptionWhenTryingToGetNonStringValueAsString(),
-            'testItGetsAsArray' => () ==> $this->testItGetsAsArray(),
-            'testItThrowsAnExceptionWhenTryingToGetNonArrayValueAsArray' =>
-                () ==> $this
-                    ->testItThrowsAnExceptionWhenTryingToGetNonArrayValueAsArray(),
-            'testItGetsAsCollection' => () ==> $this->testItGetsAsCollection(),
-            'testItGetsAsBoolean' => () ==> $this->testItGetsAsBoolean(),
-            'testItThrowsAnExceptionWhenTryingToGetNonBooleanValueAsBoolean' =>
-                () ==> $this
-                    ->testItThrowsAnExceptionWhenTryingToGetNonBooleanValueAsBoolean(),
-            'testItGetsAsInteger' => () ==> $this->testItGetsAsInteger(),
-            'testItThrowsAnExceptionWhenTryingToGetNonIntegerValueAsInteger' =>
-                () ==> $this
-                    ->testItThrowsAnExceptionWhenTryingToGetNonIntegerValueAsInteger(),
-            'testItGetsAsFloat' => () ==> $this->testItGetsAsFloat(),
-            'testItThrowsAnExceptionWhenTryingToGetNonFloatValueAsFloat' =>
-                () ==> $this
-                    ->testItThrowsAnExceptionWhenTryingToGetNonFloatValueAsFloat(),
-        ];
-        $list = vec[];
-        foreach ($tests as $name => $test)
-            $list[] = tuple((string)$name, async () ==> {
-                $test();
-            });
-        return $list;
-    }
 
     // Laravel's setUp, run fresh for each test.
     private function repository(): Repository {

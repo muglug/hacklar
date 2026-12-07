@@ -1,7 +1,7 @@
 namespace Hacklar\Test\Laravel\Encryption;
 
 use namespace HH\Lib\{Math, Str, Vec};
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\{DataProvider, TestCase};
 use type Illuminate\Contracts\Encryption\DecryptException;
 use type Illuminate\Encryption\Encrypter;
 
@@ -13,124 +13,6 @@ use type Illuminate\Encryption\Encrypter;
 final class EncrypterTest extends TestCase {
     const string UNSUPPORTED =
         'Unsupported cipher or incorrect key length. Supported ciphers are: aes-128-cbc, aes-256-cbc, aes-128-gcm, aes-256-gcm.';
-
-    <<__Override>>
-    public function tests(): TestCaseList {
-        $tests = vec[
-            tuple('testEncryption', () ==> $this->testEncryption()),
-            tuple(
-                'testRawStringEncryption',
-                () ==> $this->testRawStringEncryption(),
-            ),
-            tuple(
-                'testRawStringEncryptionWithPreviousKeys',
-                () ==> $this->testRawStringEncryptionWithPreviousKeys(),
-            ),
-            tuple(
-                'testItValidatesMacOnPerKeyBasis',
-                () ==> $this->testItValidatesMacOnPerKeyBasis(),
-            ),
-            tuple(
-                'testItDecryptsUsingTheFirstMacValidatedKey',
-                () ==> $this->testItDecryptsUsingTheFirstMacValidatedKey(),
-            ),
-            tuple(
-                'testItDoesNotDecryptWithAKeyWhoseMacDidNotValidate',
-                () ==>
-                    $this->testItDoesNotDecryptWithAKeyWhoseMacDidNotValidate(),
-            ),
-            tuple(
-                'testEncryptionUsingBase64EncodedKey',
-                () ==> $this->testEncryptionUsingBase64EncodedKey(),
-            ),
-            tuple(
-                'testEncryptedLengthIsFixed',
-                () ==> $this->testEncryptedLengthIsFixed(),
-            ),
-            tuple('testWithCustomCipher', () ==> $this->testWithCustomCipher()),
-            tuple(
-                'testCipherNamesCanBeMixedCase',
-                () ==> $this->testCipherNamesCanBeMixedCase(),
-            ),
-            tuple(
-                'testThatAnAeadCipherIncludesTag',
-                () ==> $this->testThatAnAeadCipherIncludesTag(),
-            ),
-            tuple(
-                'testThatAnAeadTagMustBeProvidedInFullLength',
-                () ==> $this->testThatAnAeadTagMustBeProvidedInFullLength(),
-            ),
-            tuple(
-                'testThatAnAeadTagCantBeModified',
-                () ==> $this->testThatAnAeadTagCantBeModified(),
-            ),
-            tuple(
-                'testThatANonAeadCipherIncludesMac',
-                () ==> $this->testThatANonAeadCipherIncludesMac(),
-            ),
-            tuple(
-                'testDoNoAllowLongerKey',
-                () ==> $this->testDoNoAllowLongerKey(),
-            ),
-            tuple('testWithBadKeyLength', () ==> $this->testWithBadKeyLength()),
-            tuple(
-                'testWithBadKeyLengthAlternativeCipher',
-                () ==> $this->testWithBadKeyLengthAlternativeCipher(),
-            ),
-            tuple(
-                'testWithUnsupportedCipher',
-                () ==> $this->testWithUnsupportedCipher(),
-            ),
-            tuple(
-                'testExceptionThrownWhenPayloadIsInvalid',
-                () ==> $this->testExceptionThrownWhenPayloadIsInvalid(),
-            ),
-            tuple(
-                'testDecryptionExceptionIsThrownWhenUnexpectedTagIsAdded',
-                () ==> $this
-                    ->testDecryptionExceptionIsThrownWhenUnexpectedTagIsAdded(),
-            ),
-            tuple(
-                'testExceptionThrownWithDifferentKey',
-                () ==> $this->testExceptionThrownWithDifferentKey(),
-            ),
-            tuple(
-                'testExceptionThrownWhenIvIsTooLong',
-                () ==> $this->testExceptionThrownWhenIvIsTooLong(),
-            ),
-            tuple(
-                'testSupportedMethodAcceptsAnyCasing',
-                () ==> $this->testSupportedMethodAcceptsAnyCasing(),
-            ),
-            tuple(
-                'testEncryptedReturnsTrueForEncryptedValue',
-                () ==> $this->testEncryptedReturnsTrueForEncryptedValue(),
-            ),
-            tuple(
-                'testEncryptedReturnsTrueForEncryptedArray',
-                () ==> $this->testEncryptedReturnsTrueForEncryptedArray(),
-            ),
-            tuple(
-                'testEncryptedReturnsFalseForPlainText',
-                () ==> $this->testEncryptedReturnsFalseForPlainText(),
-            ),
-            tuple(
-                'testEncryptedReturnsFalseForNonString',
-                () ==> $this->testEncryptedReturnsFalseForNonString(),
-            ),
-        ];
-        foreach (self::provideTamperedData() as $i => $payload)
-            $tests[] = tuple(
-                'testTamperedPayloadWillGetRejected #'.(string)$i,
-                () ==> $this->testTamperedPayloadWillGetRejected($payload),
-            );
-        return Vec\map(
-            $tests,
-            $test ==> tuple($test[0], async () ==> {
-                $test[1]();
-            }),
-        );
-    }
 
     private static function payload(string $encrypted): dict<arraykey, mixed> {
         return \json_decode(
@@ -394,35 +276,40 @@ final class EncrypterTest extends TestCase {
         self::assertTrue(Encrypter::supported($key, 'aes-128-cbc'));
     }
 
-    public static function provideTamperedData(): vec<dict<string, mixed>> {
+    public function provideTamperedData(): vec<vec<dict<string, mixed>>> {
         $validIv = \base64_encode(Str\repeat('.', 16));
         $object = dict['property' => true];
 
         return vec[
-            dict['iv' => vec['value_in_array'], 'value' => '', 'mac' => ''],
-            dict['iv' => $object, 'value' => '', 'mac' => ''],
-            dict[
+            vec[
+                dict['iv' => vec['value_in_array'], 'value' => '', 'mac' => ''],
+            ],
+            vec[dict['iv' => $object, 'value' => '', 'mac' => '']],
+            vec[dict[
                 'iv' => $validIv,
                 'value' => vec['value_in_array'],
                 'mac' => '',
-            ],
-            dict['iv' => $validIv, 'value' => $object, 'mac' => ''],
-            dict[
+            ]],
+            vec[dict['iv' => $validIv, 'value' => $object, 'mac' => '']],
+            vec[dict[
                 'iv' => $validIv,
                 'value' => '',
                 'mac' => vec['value_in_array'],
-            ],
-            dict['iv' => $validIv, 'value' => '', 'mac' => null],
-            dict[
+            ]],
+            vec[dict['iv' => $validIv, 'value' => '', 'mac' => null]],
+            vec[dict[
                 'iv' => $validIv,
                 'value' => '',
                 'mac' => '',
                 'tag' => vec['value_in_array'],
+            ]],
+            vec[
+                dict['iv' => $validIv, 'value' => '', 'mac' => '', 'tag' => -1],
             ],
-            dict['iv' => $validIv, 'value' => '', 'mac' => '', 'tag' => -1],
         ];
     }
 
+    <<DataProvider('provideTamperedData')>>
     public function testTamperedPayloadWillGetRejected(
         dict<string, mixed> $payload,
     ): void {

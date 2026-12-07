@@ -1,7 +1,6 @@
 namespace Hacklar\Test\Laravel\Cache;
 
-use namespace HH\Lib\Vec;
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\{DataProvider, TestCase};
 use type Illuminate\Cache\RateLimiter;
 use type Illuminate\Cache\RateLimiting\Limit;
 
@@ -14,35 +13,16 @@ use type Illuminate\Cache\RateLimiting\Limit;
  * Left out: testMacroable — macros rely on __call.
  */
 final class RateLimiterTest extends TestCase {
-    <<__Override>>
-    public function tests(): TestCaseList {
-        return Vec\concat(
-            Vec\map(
-                vec[
-                    tuple(
-                        'uses BackedEnum',
-                        BackedEnumNamedRateLimiter::API,
-                        'api',
-                    ),
-                    tuple('uses normal string', 'yolo', 'yolo'),
-                    tuple('uses int', 100, '100'),
-                ],
-                $case ==> tuple(
-                    'testRegisterNamedRateLimiter with '.$case[0],
-                    () ==>
-                        $this->testRegisterNamedRateLimiter($case[1], $case[2]),
-                ),
-            ),
-            vec[
-                tuple(
-                    'testShouldUseOriginKeyAsPrefixWhenMultipleLimiterWithSameKey',
-                    () ==> $this
-                        ->testShouldUseOriginKeyAsPrefixWhenMultipleLimiterWithSameKey(),
-                ),
-            ],
-        );
+    public function registerNamedRateLimiterDataProvider(
+    ): dict<string, vec<arraykey>> {
+        return dict[
+            'uses BackedEnum' => vec[BackedEnumNamedRateLimiter::API, 'api'],
+            'uses normal string' => vec['yolo', 'yolo'],
+            'uses int' => vec[100, '100'],
+        ];
     }
 
+    <<DataProvider('registerNamedRateLimiterDataProvider')>>
     public async function testRegisterNamedRateLimiter(
         arraykey $name,
         string $expected,

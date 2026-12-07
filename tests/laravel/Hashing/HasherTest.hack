@@ -1,7 +1,7 @@
 namespace Hacklar\Test\Laravel\Hashing;
 
 use namespace HH\Lib\Str;
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Hashing\BcryptHasher;
 
 /**
@@ -16,36 +16,6 @@ use type Illuminate\Hashing\BcryptHasher;
  * testIsHashedWithNonHashedValue — there is no HashManager.
  */
 final class HasherTest extends TestCase {
-    <<__Override>>
-    public function tests(): TestCaseList {
-        return vec[
-            tuple(
-                'testEmptyHashedValueReturnsFalse',
-                async () ==> $this->testEmptyHashedValueReturnsFalse(),
-            ),
-            tuple(
-                'testNullHashedValueReturnsFalse',
-                async () ==> $this->testNullHashedValueReturnsFalse(),
-            ),
-            tuple(
-                'testBasicBcryptHashing',
-                async () ==> $this->testBasicBcryptHashing(),
-            ),
-            tuple(
-                'testBcryptValueTooLong',
-                async () ==> $this->testBcryptValueTooLong(),
-            ),
-            tuple(
-                'testBasicBcryptVerification',
-                async () ==> $this->testBasicBcryptVerification(),
-            ),
-            tuple(
-                'testBasicBcryptNotSupported',
-                async () ==> $this->testBasicBcryptNotSupported(),
-            ),
-        ];
-    }
-
     public function testEmptyHashedValueReturnsFalse(): void {
         self::assertFalse((new BcryptHasher())->check('password', ''));
     }

@@ -1,65 +1,12 @@
 namespace Hacklar\Test\Laravel\Pagination;
 
 use namespace HH\Lib\C;
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Pagination\LengthAwarePaginator;
 
 // Port of laravel/framework tests/Pagination/LengthAwarePaginatorTest.php
 // (complete).
 final class LengthAwarePaginatorTest extends TestCase {
-    <<__Override>>
-    public function tests(): TestCaseList {
-        return vec[
-            tuple(
-                'testLengthAwarePaginatorGetAndSetPageName',
-                async () ==> $this->testLengthAwarePaginatorGetAndSetPageName(),
-            ),
-            tuple(
-                'testLengthAwarePaginatorCanGiveMeRelevantPageInformation',
-                async () ==> $this
-                    ->testLengthAwarePaginatorCanGiveMeRelevantPageInformation(),
-            ),
-            tuple(
-                'testLengthAwarePaginatorSetCorrectInformationWithNoItems',
-                async () ==> $this
-                    ->testLengthAwarePaginatorSetCorrectInformationWithNoItems(),
-            ),
-            tuple(
-                'testLengthAwarePaginatorDoesNotDivideByZeroWhenPerPageIsZero',
-                async () ==> $this
-                    ->testLengthAwarePaginatorDoesNotDivideByZeroWhenPerPageIsZero(),
-            ),
-            tuple(
-                'testLengthAwarePaginatorOnFirstAndLastPage',
-                async () ==>
-                    $this->testLengthAwarePaginatorOnFirstAndLastPage(),
-            ),
-            tuple(
-                'testLengthAwarePaginatorCanGenerateUrls',
-                async () ==> $this->testLengthAwarePaginatorCanGenerateUrls(),
-            ),
-            tuple(
-                'testLengthAwarePaginatorCanGenerateUrlsWithQuery',
-                async () ==>
-                    $this->testLengthAwarePaginatorCanGenerateUrlsWithQuery(),
-            ),
-            tuple(
-                'testLengthAwarePaginatorCanGenerateUrlsWithoutTrailingSlashes',
-                async () ==> $this
-                    ->testLengthAwarePaginatorCanGenerateUrlsWithoutTrailingSlashes(),
-            ),
-            tuple(
-                'testLengthAwarePaginatorCorrectlyGenerateUrlsWithQueryAndSpaces',
-                async () ==> $this
-                    ->testLengthAwarePaginatorCorrectlyGenerateUrlsWithQueryAndSpaces(),
-            ),
-            tuple(
-                'testItRetrievesThePaginatorOptions',
-                async () ==> $this->testItRetrievesThePaginatorOptions(),
-            ),
-        ];
-    }
-
     // Laravel's setUp, run fresh for each test.
     private function p(): LengthAwarePaginator<string> {
         return new LengthAwarePaginator(

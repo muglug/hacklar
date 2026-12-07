@@ -1,6 +1,6 @@
 namespace Hacklar\Test\Laravel\Cache;
 
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Cache\RateLimiter;
 
 /**
@@ -12,64 +12,6 @@ use type Illuminate\Cache\RateLimiter;
  * the system clock, which a test can't move.
  */
 final class CacheRateLimiterTest extends TestCase {
-    <<__Override>>
-    public function tests(): TestCaseList {
-        return vec[
-            tuple(
-                'testTooManyAttemptsReturnTrueIfAlreadyLockedOut',
-                () ==> $this->testTooManyAttemptsReturnTrueIfAlreadyLockedOut(),
-            ),
-            tuple(
-                'testHitProperlyIncrementsAttemptCount',
-                () ==> $this->testHitProperlyIncrementsAttemptCount(),
-            ),
-            tuple(
-                'testIncrementProperlyIncrementsAttemptCount',
-                () ==> $this->testIncrementProperlyIncrementsAttemptCount(),
-            ),
-            tuple(
-                'testDecrementProperlyDecrementsAttemptCount',
-                () ==> $this->testDecrementProperlyDecrementsAttemptCount(),
-            ),
-            tuple(
-                'testRemainingIsNotNegative',
-                () ==> $this->testRemainingIsNotNegative(),
-            ),
-            tuple(
-                'testRetriesLeftReturnsCorrectCount',
-                () ==> $this->testRetriesLeftReturnsCorrectCount(),
-            ),
-            tuple(
-                'testClearClearsTheCacheKeys',
-                () ==> $this->testClearClearsTheCacheKeys(),
-            ),
-            tuple(
-                'testAvailableInReturnsPositiveValues',
-                () ==> $this->testAvailableInReturnsPositiveValues(),
-            ),
-            tuple(
-                'testAttemptsCallbackReturnsTrue',
-                () ==> $this->testAttemptsCallbackReturnsTrue(),
-            ),
-            tuple(
-                'testAttemptsCallbackReturnsCallbackReturn',
-                () ==> $this->testAttemptsCallbackReturnsCallbackReturn(),
-            ),
-            tuple(
-                'testAttemptsCallbackReturnsFalse',
-                () ==> $this->testAttemptsCallbackReturnsFalse(),
-            ),
-            tuple(
-                'testKeysAreSanitizedFromUnicodeCharacters',
-                () ==> $this->testKeysAreSanitizedFromUnicodeCharacters(),
-            ),
-            tuple(
-                'testKeyIsSanitizedOnlyOnce',
-                () ==> $this->testKeyIsSanitizedOnlyOnce(),
-            ),
-        ];
-    }
-
     public async function testTooManyAttemptsReturnTrueIfAlreadyLockedOut(
     ): Awaitable<void> {
         $cache = await fresh_cache_repository();

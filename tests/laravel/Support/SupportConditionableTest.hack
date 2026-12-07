@@ -1,7 +1,7 @@
 namespace Hacklar\Test\Laravel\Support;
 
 use namespace HH\Lib\C;
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Support\Traits\Conditionable;
 
 /**
@@ -14,28 +14,6 @@ use type Illuminate\Support\Traits\Conditionable;
  * higher-order proxy relies on __call and __get.
  */
 final class SupportConditionableTest extends TestCase {
-    <<__Override>>
-    public function tests(): TestCaseList {
-        return vec[
-            tuple(
-                'testWhenConditionCallback',
-                async () ==> $this->testWhenConditionCallback(),
-            ),
-            tuple(
-                'testWhenDefaultCallback',
-                async () ==> $this->testWhenDefaultCallback(),
-            ),
-            tuple(
-                'testUnlessConditionCallback',
-                async () ==> $this->testUnlessConditionCallback(),
-            ),
-            tuple(
-                'testUnlessDefaultCallback',
-                async () ==> $this->testUnlessDefaultCallback(),
-            ),
-        ];
-    }
-
     public function testWhenConditionCallback(): void {
         $logger = (new ConditionableLogger())
             ->when(

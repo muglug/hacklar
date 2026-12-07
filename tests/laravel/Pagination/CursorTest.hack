@@ -1,6 +1,6 @@
 namespace Hacklar\Test\Laravel\Pagination;
 
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Pagination\Cursor;
 
 /**
@@ -13,37 +13,6 @@ use type Illuminate\Pagination\Cursor;
  * so the type checker rejects an int.
  */
 final class CursorTest extends TestCase {
-    <<__Override>>
-    public function tests(): TestCaseList {
-        return vec[
-            tuple(
-                'testCanEncodeAndDecodeSuccessfully',
-                async () ==> $this->testCanEncodeAndDecodeSuccessfully(),
-            ),
-            tuple(
-                'testFromEncodedReturnsNullForNonStringInput',
-                async () ==>
-                    $this->testFromEncodedReturnsNullForNonStringInput(),
-            ),
-            tuple(
-                'testFromEncodedReturnsNullForInvalidJson',
-                async () ==> $this->testFromEncodedReturnsNullForInvalidJson(),
-            ),
-            tuple(
-                'testFromEncodedReturnsNullWhenDecodedPayloadIsNotAnArray',
-                async () ==> $this
-                    ->testFromEncodedReturnsNullWhenDecodedPayloadIsNotAnArray(),
-            ),
-            tuple(
-                'testFromEncodedReturnsNullWhenPointsToNextItemsKeyIsMissing',
-                async () ==> $this
-                    ->testFromEncodedReturnsNullWhenPointsToNextItemsKeyIsMissing(),
-            ),
-            tuple('testCanGetParams', async () ==> $this->testCanGetParams()),
-            tuple('testCanGetParam', async () ==> $this->testCanGetParam()),
-        ];
-    }
-
     public function testCanEncodeAndDecodeSuccessfully(): void {
         $cursor = new Cursor(
             dict[

@@ -1,6 +1,6 @@
 namespace Hacklar\Test\Laravel\Support;
 
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Support\Lottery;
 
 /**
@@ -11,59 +11,6 @@ use type Illuminate\Support\Lottery;
  * stand in for Laravel's 1 and 0 where the test passes no "out of".
  */
 final class LotteryTest extends TestCase {
-    <<__Override>>
-    public function tests(): TestCaseList {
-        return vec[
-            tuple('testItCanWin', async () ==> $this->testItCanWin()),
-            tuple('testItCanLose', async () ==> $this->testItCanLose()),
-            tuple(
-                'testItCanReturnValues',
-                async () ==> $this->testItCanReturnValues(),
-            ),
-            tuple(
-                'testItCanChooseSeveralTimes',
-                async () ==> $this->testItCanChooseSeveralTimes(),
-            ),
-            tuple(
-                'testWithoutSpecifiedClosuresBooleansAreReturned',
-                async () ==>
-                    $this->testWithoutSpecifiedClosuresBooleansAreReturned(),
-            ),
-            tuple(
-                'testItCanForceWinningResultInTests',
-                async () ==> $this->testItCanForceWinningResultInTests(),
-            ),
-            tuple(
-                'testItCanForceLosingResultInTests',
-                async () ==> $this->testItCanForceLosingResultInTests(),
-            ),
-            tuple(
-                'testItCanForceTheResultViaSequence',
-                async () ==> $this->testItCanForceTheResultViaSequence(),
-            ),
-            tuple(
-                'testItCanHandleMissingSequenceItems',
-                async () ==> $this->testItCanHandleMissingSequenceItems(),
-            ),
-            tuple(
-                'testItThrowsForFloatsOverOne',
-                async () ==> $this->testItThrowsForFloatsOverOne(),
-            ),
-            tuple(
-                'testItThrowsForOutOfLessThanOne',
-                async () ==> $this->testItThrowsForOutOfLessThanOne(),
-            ),
-            tuple(
-                'testItCanWinWithFloat',
-                async () ==> $this->testItCanWinWithFloat(),
-            ),
-            tuple(
-                'testItCanLoseWithFloat',
-                async () ==> $this->testItCanLoseWithFloat(),
-            ),
-        ];
-    }
-
     <<__Override>>
     protected function tearDown(): void {
         Lottery::determineResultNormally();

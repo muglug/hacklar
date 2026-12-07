@@ -1,7 +1,7 @@
 namespace Hacklar\Test\Laravel\Cookie;
 
 use namespace HH\Lib\C;
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\TestCase;
 use type HackCompat\Http\Cookie;
 use type Illuminate\Cookie\CookieJar;
 
@@ -23,97 +23,6 @@ use type Illuminate\Cookie\CookieJar;
  * - testCookieJarIsMacroable: the jar has no macros.
  */
 final class CookieTest extends TestCase {
-    <<__Override>>
-    public function tests(): TestCaseList {
-        return vec[
-            tuple(
-                'testCookiesAreCreatedWithProperOptions',
-                async () ==> $this->testCookiesAreCreatedWithProperOptions(),
-            ),
-            tuple(
-                'testCookiesAreCreatedWithProperOptionsUsingDefaultPathAndDomain',
-                async () ==> $this
-                    ->testCookiesAreCreatedWithProperOptionsUsingDefaultPathAndDomain(),
-            ),
-            tuple(
-                'testCookiesCanSetSecureOptionUsingDefaultPathAndDomain',
-                async () ==> $this
-                    ->testCookiesCanSetSecureOptionUsingDefaultPathAndDomain(),
-            ),
-            tuple(
-                'testQueuedCookiesWithoutName',
-                async () ==> $this->testQueuedCookiesWithoutName(),
-            ),
-            tuple(
-                'testQueuedCookiesWithHandlingEmptyValues',
-                async () ==> $this->testQueuedCookiesWithHandlingEmptyValues(),
-            ),
-            tuple(
-                'testQueuedCookiesWithRepeatedValue',
-                async () ==> $this->testQueuedCookiesWithRepeatedValue(),
-            ),
-            tuple('testQueuedCookies', async () ==> $this->testQueuedCookies()),
-            tuple(
-                'testQueuedWithPath',
-                async () ==> $this->testQueuedWithPath(),
-            ),
-            tuple(
-                'testQueuedWithoutPath',
-                async () ==> $this->testQueuedWithoutPath(),
-            ),
-            tuple(
-                'testQueuedReturnsTheDefaultWhenTheCookieIsNotQueued',
-                async () ==> $this
-                    ->testQueuedReturnsTheDefaultWhenTheCookieIsNotQueued(),
-            ),
-            tuple(
-                'testQueuedResolvesADefaultClosureOnlyOnce',
-                async () ==> $this->testQueuedResolvesADefaultClosureOnlyOnce(),
-            ),
-            tuple(
-                'testQueuedDoesNotResolveCookieNamesUsingDotNotation',
-                async () ==> $this
-                    ->testQueuedDoesNotResolveCookieNamesUsingDotNotation(),
-            ),
-            tuple(
-                'testQueuedFindsCookieNamesContainingDots',
-                async () ==> $this->testQueuedFindsCookieNamesContainingDots(),
-            ),
-            tuple('testHasQueued', async () ==> $this->testHasQueued()),
-            tuple(
-                'testHasQueuedWithPath',
-                async () ==> $this->testHasQueuedWithPath(),
-            ),
-            tuple('testExpire', async () ==> $this->testExpire()),
-            tuple('testUnqueue', async () ==> $this->testUnqueue()),
-            tuple(
-                'testUnqueueMultipleCookies',
-                async () ==> $this->testUnqueueMultipleCookies(),
-            ),
-            tuple(
-                'testUnqueueWithPath',
-                async () ==> $this->testUnqueueWithPath(),
-            ),
-            tuple('testQueueCookie', async () ==> $this->testQueueCookie()),
-            tuple(
-                'testQueueWithCreatingNewCookie',
-                async () ==> $this->testQueueWithCreatingNewCookie(),
-            ),
-            tuple(
-                'testQueueWithNamedArguments',
-                async () ==> $this->testQueueWithNamedArguments(),
-            ),
-            tuple(
-                'testGetQueuedCookies',
-                async () ==> $this->testGetQueuedCookies(),
-            ),
-            tuple(
-                'testFlushQueuedCookies',
-                async () ==> $this->testFlushQueuedCookies(),
-            ),
-        ];
-    }
-
     public function testCookiesAreCreatedWithProperOptions(): void {
         $cookie = $this->getCreator();
         $cookie->setDefaultPathAndDomain('foo', 'bar');

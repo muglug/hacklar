@@ -1,6 +1,6 @@
 namespace Hacklar\Test\Laravel\Support;
 
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Support\ValidatedInput;
 
 /**
@@ -19,100 +19,6 @@ use type Illuminate\Support\ValidatedInput;
  */
 final class ValidatedInputTest extends TestCase {
     use Concerns\TestsInteractsWithDataContract;
-
-    <<__Override>>
-    public function tests(): TestCaseList {
-        return vec[
-            tuple(
-                'test_can_access_input',
-                async () ==> $this->test_can_access_input(),
-            ),
-            tuple(
-                'test_can_merge_items',
-                async () ==> $this->test_can_merge_items(),
-            ),
-            tuple(
-                'test_exists_method',
-                async () ==> $this->test_exists_method(),
-            ),
-            tuple('test_has_method', async () ==> $this->test_has_method()),
-            tuple(
-                'test_has_any_method',
-                async () ==> $this->test_has_any_method(),
-            ),
-            tuple(
-                'test_when_has_method',
-                async () ==> $this->test_when_has_method(),
-            ),
-            tuple(
-                'test_filled_method',
-                async () ==> $this->test_filled_method(),
-            ),
-            tuple(
-                'test_is_not_filled_method',
-                async () ==> $this->test_is_not_filled_method(),
-            ),
-            tuple(
-                'test_any_filled_method',
-                async () ==> $this->test_any_filled_method(),
-            ),
-            tuple(
-                'test_when_filled_method',
-                async () ==> $this->test_when_filled_method(),
-            ),
-            tuple(
-                'test_when_enum_method',
-                async () ==> $this->test_when_enum_method(),
-            ),
-            tuple(
-                'test_missing_method',
-                async () ==> $this->test_missing_method(),
-            ),
-            tuple(
-                'test_when_missing_method',
-                async () ==> $this->test_when_missing_method(),
-            ),
-            tuple('test_keys_method', async () ==> $this->test_keys_method()),
-            tuple('test_all_method', async () ==> $this->test_all_method()),
-            tuple('test_input_method', async () ==> $this->test_input_method()),
-            tuple('test_str_method', async () ==> $this->test_str_method()),
-            tuple(
-                'test_string_method',
-                async () ==> $this->test_string_method(),
-            ),
-            tuple(
-                'test_boolean_method',
-                async () ==> $this->test_boolean_method(),
-            ),
-            tuple(
-                'test_integer_method',
-                async () ==> $this->test_integer_method(),
-            ),
-            tuple('test_float_method', async () ==> $this->test_float_method()),
-            tuple('test_clamp_method', async () ==> $this->test_clamp_method()),
-            tuple('test_date_method', async () ==> $this->test_date_method()),
-            tuple(
-                'test_interval_method',
-                async () ==> $this->test_interval_method(),
-            ),
-            tuple('test_uuid_method', async () ==> $this->test_uuid_method()),
-            tuple('test_ulid_method', async () ==> $this->test_ulid_method()),
-            tuple('test_enum_method', async () ==> $this->test_enum_method()),
-            tuple('test_enums_method', async () ==> $this->test_enums_method()),
-            tuple('test_array_method', async () ==> $this->test_array_method()),
-            tuple('test_file_method', async () ==> $this->test_file_method()),
-            tuple(
-                'test_collect_method',
-                async () ==> $this->test_collect_method(),
-            ),
-            tuple('test_only_method', async () ==> $this->test_only_method()),
-            tuple(
-                'test_except_method',
-                async () ==> $this->test_except_method(),
-            ),
-            tuple('test_null_values', async () ==> $this->test_null_values()),
-        ];
-    }
 
     public function test_can_access_input(): void {
         $input = new ValidatedInput(dict['name' => 'Taylor', 'votes' => 100]);

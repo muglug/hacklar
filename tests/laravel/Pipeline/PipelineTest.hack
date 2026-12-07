@@ -1,6 +1,6 @@
 namespace Hacklar\Test\Laravel\Pipeline;
 
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Contracts\Pipeline\Destination;
 use type Illuminate\Pipeline\Pipeline;
 
@@ -23,63 +23,6 @@ use type Illuminate\Pipeline\Pipeline;
  */
 final class PipelineTest extends TestCase {
     private dict<string, mixed> $server = dict[];
-
-    <<__Override>>
-    public function tests(): TestCaseList {
-        return vec[
-            tuple(
-                'testPipelineBasicUsage',
-                () ==> $this->testPipelineBasicUsage(),
-            ),
-            tuple(
-                'testPipelineUsageWithObjects',
-                () ==> $this->testPipelineUsageWithObjects(),
-            ),
-            tuple(
-                'testPipelineUsageWithCallable',
-                () ==> $this->testPipelineUsageWithCallable(),
-            ),
-            tuple(
-                'testPipelineUsageWithPipe',
-                () ==> $this->testPipelineUsageWithPipe(),
-            ),
-            tuple(
-                'testPipelineThroughMethodOverwritesPreviouslySetAndAppendedPipes',
-                () ==> $this
-                    ->testPipelineThroughMethodOverwritesPreviouslySetAndAppendedPipes(),
-            ),
-            tuple(
-                'testThenMethodIsNotCalledIfThePipeReturns',
-                () ==> $this->testThenMethodIsNotCalledIfThePipeReturns(),
-            ),
-            tuple(
-                'testThenMethodInputValue',
-                () ==> $this->testThenMethodInputValue(),
-            ),
-            tuple(
-                'testPipelineThenReturnMethodRunsPipelineThenReturnsPassable',
-                () ==> $this
-                    ->testPipelineThenReturnMethodRunsPipelineThenReturnsPassable(),
-            ),
-            tuple(
-                'testPipelineConditionable',
-                () ==> $this->testPipelineConditionable(),
-            ),
-            tuple('testPipelineFinally', () ==> $this->testPipelineFinally()),
-            tuple(
-                'testPipelineFinallyMethodWhenChainIsStopped',
-                () ==> $this->testPipelineFinallyMethodWhenChainIsStopped(),
-            ),
-            tuple(
-                'testPipelineFinallyOrder',
-                () ==> $this->testPipelineFinallyOrder(),
-            ),
-            tuple(
-                'testPipelineFinallyWhenExceptionOccurs',
-                () ==> $this->testPipelineFinallyWhenExceptionOccurs(),
-            ),
-        ];
-    }
 
     <<__Override>>
     protected function tearDown(): void {

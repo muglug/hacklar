@@ -1,7 +1,7 @@
 namespace Hacklar\Test\Laravel\Pagination;
 
 use namespace HH\Lib\{Str, Vec};
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Pagination\{Cursor, CursorPaginator};
 
 /**
@@ -14,58 +14,6 @@ use type Illuminate\Pagination\{Cursor, CursorPaginator};
  * them.
  */
 final class CursorPaginatorTest extends TestCase {
-    <<__Override>>
-    public function tests(): TestCaseList {
-        return vec[
-            tuple(
-                'testReturnsRelevantContextInformation',
-                async () ==> $this->testReturnsRelevantContextInformation(),
-            ),
-            tuple(
-                'testPaginatorRemovesTrailingSlashes',
-                async () ==> $this->testPaginatorRemovesTrailingSlashes(),
-            ),
-            tuple(
-                'testPaginatorGeneratesUrlsWithoutTrailingSlash',
-                async () ==>
-                    $this->testPaginatorGeneratesUrlsWithoutTrailingSlash(),
-            ),
-            tuple(
-                'testPaginatorReturnsPath',
-                async () ==> $this->testPaginatorReturnsPath(),
-            ),
-            tuple(
-                'testCanTransformPaginatorItems',
-                async () ==> $this->testCanTransformPaginatorItems(),
-            ),
-            tuple(
-                'testCursorPaginatorOnFirstAndLastPage',
-                async () ==> $this->testCursorPaginatorOnFirstAndLastPage(),
-            ),
-            tuple(
-                'testItemsAreConsistentlyReindexedForNextAndPreviousPages',
-                async () ==> $this
-                    ->testItemsAreConsistentlyReindexedForNextAndPreviousPages(),
-            ),
-            tuple(
-                'testReturnEmptyCursorWhenItemsAreEmpty',
-                async () ==> $this->testReturnEmptyCursorWhenItemsAreEmpty(),
-            ),
-            tuple(
-                'testCursorPaginatorToJson',
-                async () ==> $this->testCursorPaginatorToJson(),
-            ),
-            tuple(
-                'testCursorPaginatorToPrettyJson',
-                async () ==> $this->testCursorPaginatorToPrettyJson(),
-            ),
-            tuple(
-                'testItRetrievesThePaginatorOptions',
-                async () ==> $this->testItRetrievesThePaginatorOptions(),
-            ),
-        ];
-    }
-
     public function testReturnsRelevantContextInformation(): void {
         $p = new CursorPaginator(
             vec[dict['id' => 1], dict['id' => 2], dict['id' => 3]],

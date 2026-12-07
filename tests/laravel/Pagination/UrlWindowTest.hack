@@ -1,7 +1,7 @@
 namespace Hacklar\Test\Laravel\Pagination;
 
 use namespace HH\Lib\C;
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Pagination\{LengthAwarePaginator, UrlWindow};
 
 /**
@@ -11,31 +11,6 @@ use type Illuminate\Pagination\{LengthAwarePaginator, UrlWindow};
  * here, which the URL window does not look at.
  */
 final class UrlWindowTest extends TestCase {
-    <<__Override>>
-    public function tests(): TestCaseList {
-        return vec[
-            tuple(
-                'testPresenterCanDetermineIfThereAreAnyPagesToShow',
-                async () ==>
-                    $this->testPresenterCanDetermineIfThereAreAnyPagesToShow(),
-            ),
-            tuple(
-                'testPresenterCanGetAUrlRangeForASmallNumberOfUrls',
-                async () ==>
-                    $this->testPresenterCanGetAUrlRangeForASmallNumberOfUrls(),
-            ),
-            tuple(
-                'testPresenterCanGetAUrlRangeForAWindowOfLinks',
-                async () ==>
-                    $this->testPresenterCanGetAUrlRangeForAWindowOfLinks(),
-            ),
-            tuple(
-                'testCustomUrlRangeForAWindowOfLinks',
-                async () ==> $this->testCustomUrlRangeForAWindowOfLinks(),
-            ),
-        ];
-    }
-
     public function testPresenterCanDetermineIfThereAreAnyPagesToShow(): void {
         $p = new LengthAwarePaginator(
             vec['item1', 'item2', 'item3', 'item4'],

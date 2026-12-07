@@ -1,17 +1,10 @@
 namespace Hacklar\Test\Laravel\Cache;
 
-use type Hacklar\Test\Laravel\{TestCase, TestCaseList};
+use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Cache\RateLimiting\{GlobalLimit, Limit};
 
 // Port of laravel/framework tests/Cache/LimitTest.php (complete).
 final class LimitTest extends TestCase {
-    <<__Override>>
-    public function tests(): TestCaseList {
-        return vec[
-            tuple('testConstructors', async () ==> $this->testConstructors()),
-        ];
-    }
-
     public function testConstructors(): void {
         $limit = new Limit('', 3, 1);
         self::assertSame(1, $limit->decaySeconds);
