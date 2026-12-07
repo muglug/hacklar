@@ -234,6 +234,16 @@ final class QueueManager {
         $this->connections[$name] = tuple($connect, $defaultQueue);
     }
 
+    // Whether the connection is registered. Connections open per call
+    // here, so registered is as connected as Laravel's resolved ones get.
+    public function connected(?string $name = null): bool {
+        return C\contains_key($this->connections, $this->getName($name));
+    }
+
+    public function getName(?string $connection = null): string {
+        return $connection ?? $this->getDefaultDriver();
+    }
+
     public function getDefaultDriver(): string {
         return $this->defaultConnection;
     }

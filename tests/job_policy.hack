@@ -221,7 +221,12 @@ async function attempt_middleware_contract(
     $packages->queueConnections($registry);
     $manager = $registry->manager();
     invariant(
-        $manager->getDefaultDriver() === 'reporting',
+        $manager->getDefaultDriver() === 'reporting' &&
+            $manager->getName() === 'reporting' &&
+            $manager->getName('sync') === 'sync' &&
+            $manager->connected() &&
+            $manager->connected('database') &&
+            !$manager->connected('missing'),
         'The default is configured',
     );
     $manager->setDefaultDriver('database');
