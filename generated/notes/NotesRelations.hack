@@ -4,19 +4,21 @@ namespace App\Models;
 use namespace Hacklar;
 
 enum class NotesRelations: Hacklar\NamedRelation<Notes> {
-    Hacklar\CountableMorphToRelationLabel<
+    Hacklar\ConstrainedMorphToRelationLabel<
         Notes,
         ?NotesSubject,
         NotesSubjectCounts,
-    > subject = new Hacklar\CountableMorphToRelationLabel<
+        NotesSubjectConstraints,
+    > subject = new Hacklar\ConstrainedMorphToRelationLabel<
         Notes,
         ?NotesSubject,
         NotesSubjectCounts,
+        NotesSubjectConstraints,
     >(
         'subject',
         ($model)[defaults] ==> $model->subject(),
-        ($db, $models, $counts)[defaults] ==>
-            Notes::loadSubjectValues($db, $models, $counts),
+        ($db, $models, $counts, $constraints)[defaults] ==>
+            Notes::loadSubjectValues($db, $models, $counts, $constraints),
         ($model, $relation, $value)[defaults] ==> {
             $model->setRelation($relation, $value);
         },

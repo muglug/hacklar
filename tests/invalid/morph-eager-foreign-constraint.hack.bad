@@ -1,0 +1,14 @@
+namespace Hacklar\Test;
+
+use namespace App\Models;
+
+async function invalid_morph_eager_foreign_constraint(
+    Hacklar\Executor $db,
+): Awaitable<vec<Models\Notes>> {
+    return await Models\Notes::query($db)->with(
+        Models\NotesRelations::subject->constrain(shape(
+            'member' => (Models\PostsQuery $query) ==> $query->where(#id, 1),
+        )),
+    )
+        ->get();
+}

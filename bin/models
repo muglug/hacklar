@@ -781,13 +781,18 @@ def render(path):
                  f"    $this->setAttribute(#{kind}, $type);",
                  f"    $this->setAttribute(#{key}, $id);",
                  f"    $this->setRelation({cls}Relations::{method}, $target);", "  }")
-        emit("", f"  public static async function load{name}(Hacklar\\Executor $db, vec<{cls}> $models):",
+        emit("", f"  public static async function load{name}(",
+             f"    Hacklar\\Executor $db, vec<{cls}> $models, ?{constraints} $constraints = null,",
+             "  ):",
              f"    Awaitable<dict<{columns[pk[0]]}, ?{family}>> {{",
-             f"    $values = await self::load{name}Values($db, $models);",
+             f"    $values = await self::load{name}Values($db, $models, vec[], $constraints is null ? vec[] : vec[$constraints]);",
              "    $loaded = dict[];",
              f"    foreach ($models as $index => $model) $loaded[$model->getAttribute(#{pk[0]})] = $values[$index];",
              "    return $loaded;", "  }", "",
-             f"  public static async function load{name}Values(Hacklar\\Executor $db, vec<{cls}> $models, vec<{family}Counts> $counts = vec[]):",
+             f"  public static async function load{name}Values(",
+             f"    Hacklar\\Executor $db, vec<{cls}> $models, vec<{family}Counts> $counts = vec[],",
+             f"    vec<{constraints}> $constraints = vec[],",
+             "  ):",
              f"    Awaitable<vec<?{family}>> {{", "    $references = vec[]; $keys = dict[];",
              "    foreach ($models as $model) {",
              f"      list($type, $id) = $model->{method}Reference();",
@@ -804,8 +809,14 @@ def render(path):
                  "            if ($selected is null) continue;",
                  "            $projections = $selected;",
                  "            break;", "          }",
+                 f"          $query = {model}::query($db)->withAggregate(...$projections);",
+                 "          foreach ($constraints as $constraint) {",
+                 f"            $scope = $constraint['{alias}'] ?? null;",
+                 "            if ($scope is null) continue;",
+                 "            $query->callScope($scope);",
+                 "            break;", "          }",
                  "          foreach (\\HH\\Lib\\Vec\\chunk(vec($ids), 250) as $batch)",
-                 f"            foreach (await {model}::query($db)->whereIn(#{target_key}, $batch)->withAggregate(...$projections)->get() as $parent)",
+                 f"            foreach (await (clone $query)->whereIn(#{target_key}, $batch)->get() as $parent)",
                  f"              $matches_{alias}[$parent->getAttribute(#{target_key})] = new {family}{camel(alias)}($parent);",
                  f"          $related[$type] = $matches_{alias};", "          break;")
         emit("        default: invariant_violation('Unknown morph type %s', $type);", "      }", "    }",
@@ -1068,11 +1079,11 @@ def render(path):
         for method, (_, _, targets) in morphs.items():
             family, name = cls + camel(method), camel(method)
             variants = [family + camel(alias) for alias, _, _, _ in targets]
-            label = f"Hacklar\\CountableMorphToRelationLabel<{cls}, ?{family}, {family}Counts>"
+            label = f"Hacklar\\ConstrainedMorphToRelationLabel<{cls}, ?{family}, {family}Counts, {family}Constraints>"
             emit(f"  {label} {method} = new {label}(",
                  f"    '{method}',",
                  f"    ($model)[defaults] ==> $model->{method}(),",
-                 f"    ($db, $models, $counts)[defaults] ==> {cls}::load{name}Values($db, $models, $counts),",
+                 f"    ($db, $models, $counts, $constraints)[defaults] ==> {cls}::load{name}Values($db, $models, $counts, $constraints),",
                  "    ($model, $relation, $value)[defaults] ==> { $model->setRelation($relation, $value); },",
                  "    $value ==> {",
                  "      if ($value is null) return null;",

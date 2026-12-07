@@ -107,9 +107,37 @@
       "git_blob": "bd9a6ab31c1e76c7ce51b4c77fd515691f126e52",
       "sha256": "93b0139168da8817ffd730513ad4ef625b5cb0c3abd1b4cdfe8bd1a5ed0d9f3c"
     },
+    "src/Illuminate/Console/Command.php": {
+      "git_blob": "a84619adf483373f7016f2d1f2ada928dac40b3f",
+      "sha256": "ae08f9779c96b9c8d9bc3c81c14b7fbca440d318841f65d232d934f54eaacc3d"
+    },
     "src/Illuminate/Console/CommandInput.php": {
       "git_blob": "b0930bdca1a885579cc87fe242cac49b63332f35",
       "sha256": "6abd9fc6ad1c87e870c418e59a7b99437734360792ea3f99733a033c385afd88"
+    },
+    "src/Illuminate/Console/Concerns/CallsCommands.php": {
+      "git_blob": "74fe0471d0bdf4d369c232472def9da986a4f0e7",
+      "sha256": "5d183902da1b6e9ac7f07b573c98094f514f0fc9edd96ae7fecf3cc7e4d9fc62"
+    },
+    "src/Illuminate/Console/Concerns/ConfiguresPrompts.php": {
+      "git_blob": "f1b6b43f76026cf79f0506c0875cb7d0e78310d0",
+      "sha256": "9a7d6af9548b86c148a14216ed4251831be448b34f714339c130ba6b1f09155e"
+    },
+    "src/Illuminate/Console/Concerns/HasParameters.php": {
+      "git_blob": "70969d4b0711117f05f7326a59d2e993622b3f02",
+      "sha256": "c742ab61aea375c877316a5570d1d44fb0c27a8d4e53c7795e2dcb6f3ff19bc3"
+    },
+    "src/Illuminate/Console/Concerns/InteractsWithIO.php": {
+      "git_blob": "253b07ca999a1b21ee7bfde4eba678b9b1a0dfc9",
+      "sha256": "a57c56a1c9ceb05ab5fef133438640fc94488c1105021f7874399f2b892fa795"
+    },
+    "src/Illuminate/Console/Concerns/InteractsWithSignals.php": {
+      "git_blob": "c99559e00c49defb5262482fbcb6747b41f5db78",
+      "sha256": "b5cbab30713dd9b48178b8ad13186fb62f9d9fbdf0407a8827b9c84a5773cb28"
+    },
+    "src/Illuminate/Console/Concerns/PromptsForMissingInput.php": {
+      "git_blob": "790f11cbd8e0679a6e5b5d7f1dd0ee3198b529a5",
+      "sha256": "8c0c476b208b3491c202d05f706a12d8c34d63d958bbdc53b5cad287fcf2368e"
     },
     "src/Illuminate/Console/Contracts/NewLineAware.php": {
       "git_blob": "0a21d27d5ff2ddf68b0e235ac0c3089b4a3c52ce",
@@ -715,13 +743,29 @@
       "git_blob": "edf11b5bf4adc5676343575da803665a202e66ef",
       "sha256": "d68e340238f763a58e3087538765a38c72632a3ccf3ec60749f4ec473688640a"
     },
+    "src/Illuminate/Foundation/Console/DownCommand.php": {
+      "git_blob": "b0c0b4732ac69536a06b88d03740eca1e7b6d179",
+      "sha256": "7eea01acc09dfba894e7210b7b69868f15c9912aa263e8c88a23606d3aedeb68"
+    },
     "src/Illuminate/Foundation/Console/Kernel.php": {
       "git_blob": "ba2671110d60b475ba861c3decd6853cb72758f6",
       "sha256": "f375ca95a332af4ab9d503e805d834249c7a1ff66437ef865d4c7caa36d2f84d"
     },
+    "src/Illuminate/Foundation/Console/UpCommand.php": {
+      "git_blob": "6236a858f9ba4e82e28fa23b232730c3d4becc5f",
+      "sha256": "21696410fd928646040d0b3360a72dd9fb8575e49d106d19b7657e28f96ca500"
+    },
     "src/Illuminate/Foundation/Events/DiagnosingHealth.php": {
       "git_blob": "3078bef4fd7cfc60ddb07fb7c7a2e3946d17d678",
       "sha256": "c79d9fb58143c98c83d64e3783b2791bb4c27ce33a5d33b96385d09dd4498cba"
+    },
+    "src/Illuminate/Foundation/Events/MaintenanceModeDisabled.php": {
+      "git_blob": "f8edf47d0042452aceaf576e0bc5eba8595278d7",
+      "sha256": "636dbb451d7eef924c79a11c04684b17e21a8b43efccd614d5f13a8640b8087b"
+    },
+    "src/Illuminate/Foundation/Events/MaintenanceModeEnabled.php": {
+      "git_blob": "4d6cd0761dbda2e6f765580bb01c6b92a2023943",
+      "sha256": "05f5cd2604dbb184fa4f038c5a9e34306f67f498c1ff0e09f85e34fcebe63525"
     },
     "src/Illuminate/Foundation/Events/Terminating.php": {
       "git_blob": "a74a21e012203008765a9aee40a3b129b5644542",
@@ -10074,6 +10118,299 @@
         }
       }
     },
+    "Illuminate\\Console\\Command": {
+      "kind": "class",
+      "path": "src/Illuminate/Console/Command.php",
+      "line": 21,
+      "parents": [
+        "Symfony\\Component\\Console\\Command\\Command"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Console\\Concerns\\CallsCommands",
+        "Illuminate\\Console\\Concerns\\ConfiguresPrompts",
+        "Illuminate\\Console\\Concerns\\HasParameters",
+        "Illuminate\\Console\\Concerns\\InteractsWithIO",
+        "Illuminate\\Console\\Concerns\\InteractsWithSignals",
+        "Illuminate\\Console\\Concerns\\PromptsForMissingInput",
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Console\\Command",
+          "path": "src/Illuminate/Console/Command.php",
+          "line": 97,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct()"
+        },
+        "configureDefaults": {
+          "origin": "Illuminate\\Console\\Command",
+          "path": "src/Illuminate/Console/Command.php",
+          "line": 145,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function configureDefaults(): void"
+        },
+        "configureFromAttributes": {
+          "origin": "Illuminate\\Console\\Command",
+          "path": "src/Illuminate/Console/Command.php",
+          "line": 155,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function configureFromAttributes()"
+        },
+        "configureUsageFromAttribute": {
+          "origin": "Illuminate\\Console\\Command",
+          "path": "src/Illuminate/Console/Command.php",
+          "line": 199,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function configureUsageFromAttribute()"
+        },
+        "configureUsingFluentDefinition": {
+          "origin": "Illuminate\\Console\\Command",
+          "path": "src/Illuminate/Console/Command.php",
+          "line": 213,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function configureUsingFluentDefinition()"
+        },
+        "configureIsolation": {
+          "origin": "Illuminate\\Console\\Command",
+          "path": "src/Illuminate/Console/Command.php",
+          "line": 231,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function configureIsolation()"
+        },
+        "run": {
+          "origin": "Illuminate\\Console\\Command",
+          "path": "src/Illuminate/Console/Command.php",
+          "line": 250,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function run(InputInterface $input, OutputInterface $output): int"
+        },
+        "execute": {
+          "origin": "Illuminate\\Console\\Command",
+          "path": "src/Illuminate/Console/Command.php",
+          "line": 276,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": null,
+          "signature": "function execute(InputInterface $input, OutputInterface $output): int"
+        },
+        "commandIsolationMutex": {
+          "origin": "Illuminate\\Console\\Command",
+          "path": "src/Illuminate/Console/Command.php",
+          "line": 309,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Console\\CommandMutex",
+          "signature": "function commandIsolationMutex()"
+        },
+        "resolveCommand": {
+          "origin": "Illuminate\\Console\\Command",
+          "path": "src/Illuminate/Console/Command.php",
+          "line": 322,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Command\\Command|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Console\\Command\\Command",
+          "signature": "function resolveCommand($command)"
+        },
+        "fail": {
+          "origin": "Illuminate\\Console\\Command",
+          "path": "src/Illuminate/Console/Command.php",
+          "line": 351,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "exception",
+              "type": "Throwable|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Throwable|string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "never",
+          "signature": "function fail(Throwable|string|null $exception = null)"
+        },
+        "isHidden": {
+          "origin": "Illuminate\\Console\\Command",
+          "path": "src/Illuminate/Console/Command.php",
+          "line": 370,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function isHidden(): bool"
+        },
+        "setHidden": {
+          "origin": "Illuminate\\Console\\Command",
+          "path": "src/Illuminate/Console/Command.php",
+          "line": 379,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "hidden",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function setHidden(bool $hidden = true): static"
+        },
+        "getLaravel": {
+          "origin": "Illuminate\\Console\\Command",
+          "path": "src/Illuminate/Console/Command.php",
+          "line": 391,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Foundation\\Application",
+          "signature": "function getLaravel()"
+        },
+        "setLaravel": {
+          "origin": "Illuminate\\Console\\Command",
+          "path": "src/Illuminate/Console/Command.php",
+          "line": 402,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "laravel",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setLaravel($laravel)"
+        }
+      }
+    },
     "Illuminate\\Console\\CommandInput": {
       "kind": "class",
       "path": "src/Illuminate/Console/CommandInput.php",
@@ -10257,6 +10594,1611 @@
           "return_type": "",
           "doc_return": "bool",
           "signature": "function __isset($name)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Concerns\\CallsCommands": {
+      "kind": "trait",
+      "path": "src/Illuminate/Console/Concerns/CallsCommands.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "resolveCommand": {
+          "origin": "Illuminate\\Console\\Concerns\\CallsCommands",
+          "path": "src/Illuminate/Console/Concerns/CallsCommands.php",
+          "line": 18,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Command\\Command|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Console\\Command\\Command",
+          "signature": "function resolveCommand($command)"
+        },
+        "call": {
+          "origin": "Illuminate\\Console\\Concerns\\CallsCommands",
+          "path": "src/Illuminate/Console/Concerns/CallsCommands.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Command\\Command|string"
+            },
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function call($command, array $arguments = [])"
+        },
+        "callSilent": {
+          "origin": "Illuminate\\Console\\Concerns\\CallsCommands",
+          "path": "src/Illuminate/Console/Concerns/CallsCommands.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Command\\Command|string"
+            },
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function callSilent($command, array $arguments = [])"
+        },
+        "callSilently": {
+          "origin": "Illuminate\\Console\\Concerns\\CallsCommands",
+          "path": "src/Illuminate/Console/Concerns/CallsCommands.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Command\\Command|string"
+            },
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function callSilently($command, array $arguments = [])"
+        },
+        "runCommand": {
+          "origin": "Illuminate\\Console\\Concerns\\CallsCommands",
+          "path": "src/Illuminate/Console/Concerns/CallsCommands.php",
+          "line": 64,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Command\\Command|string"
+            },
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function runCommand($command, array $arguments, OutputInterface $output)"
+        },
+        "createInputFromArguments": {
+          "origin": "Illuminate\\Console\\Concerns\\CallsCommands",
+          "path": "src/Illuminate/Console/Concerns/CallsCommands.php",
+          "line": 83,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "arguments",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Console\\Input\\ArrayInput",
+          "signature": "function createInputFromArguments(array $arguments)"
+        },
+        "context": {
+          "origin": "Illuminate\\Console\\Concerns\\CallsCommands",
+          "path": "src/Illuminate/Console/Concerns/CallsCommands.php",
+          "line": 97,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array{'--ansi'?: bool, '--no-ansi'?: bool, '--no-interaction'?: bool, '--quiet'?: bool, '--verbose'?: bool}",
+          "signature": "function context()"
+        }
+      }
+    },
+    "Illuminate\\Console\\Concerns\\ConfiguresPrompts": {
+      "kind": "trait",
+      "path": "src/Illuminate/Console/Concerns/ConfiguresPrompts.php",
+      "line": 22,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "configurePrompts": {
+          "origin": "Illuminate\\Console\\Concerns\\ConfiguresPrompts",
+          "path": "src/Illuminate/Console/Concerns/ConfiguresPrompts.php",
+          "line": 30,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function configurePrompts(InputInterface $input)"
+        },
+        "promptUntilValid": {
+          "origin": "Illuminate\\Console\\Concerns\\ConfiguresPrompts",
+          "path": "src/Illuminate/Console/Concerns/ConfiguresPrompts.php",
+          "line": 145,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "prompt",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure(): PResult"
+            },
+            {
+              "name": "required",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|string"
+            },
+            {
+              "name": "validate",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(\\Closure(PResult): mixed)|null"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "PResult",
+          "signature": "function promptUntilValid($prompt, $required, $validate)"
+        },
+        "validatePrompt": {
+          "origin": "Illuminate\\Console\\Concerns\\ConfiguresPrompts",
+          "path": "src/Illuminate/Console/Concerns/ConfiguresPrompts.php",
+          "line": 183,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "rules",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "?string",
+          "signature": "function validatePrompt($value, $rules)"
+        },
+        "getPromptValidatorInstance": {
+          "origin": "Illuminate\\Console\\Concerns\\ConfiguresPrompts",
+          "path": "src/Illuminate/Console/Concerns/ConfiguresPrompts.php",
+          "line": 216,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "field",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "rules",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "messages",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Validation\\Validator",
+          "signature": "function getPromptValidatorInstance($field, $value, $rules, array $messages = [], array $attributes = [])"
+        },
+        "validationMessages": {
+          "origin": "Illuminate\\Console\\Concerns\\ConfiguresPrompts",
+          "path": "src/Illuminate/Console/Concerns/ConfiguresPrompts.php",
+          "line": 231,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, string>",
+          "signature": "function validationMessages()"
+        },
+        "validationAttributes": {
+          "origin": "Illuminate\\Console\\Concerns\\ConfiguresPrompts",
+          "path": "src/Illuminate/Console/Concerns/ConfiguresPrompts.php",
+          "line": 241,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, string>",
+          "signature": "function validationAttributes()"
+        },
+        "restorePrompts": {
+          "origin": "Illuminate\\Console\\Concerns\\ConfiguresPrompts",
+          "path": "src/Illuminate/Console/Concerns/ConfiguresPrompts.php",
+          "line": 251,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function restorePrompts()"
+        },
+        "selectFallback": {
+          "origin": "Illuminate\\Console\\Concerns\\ConfiguresPrompts",
+          "path": "src/Illuminate/Console/Concerns/ConfiguresPrompts.php",
+          "line": 264,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "label",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<array-key, string>"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|int",
+          "signature": "function selectFallback($label, $options, $default = null)"
+        },
+        "multiselectFallback": {
+          "origin": "Illuminate\\Console\\Concerns\\ConfiguresPrompts",
+          "path": "src/Illuminate/Console/Concerns/ConfiguresPrompts.php",
+          "line": 284,
+          "visibility": "private",
+          "static": false,
+          "parameters": [
+            {
+              "name": "label",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "required",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function multiselectFallback($label, $options, $default = [], $required = false)"
+        }
+      }
+    },
+    "Illuminate\\Console\\Concerns\\HasParameters": {
+      "kind": "trait",
+      "path": "src/Illuminate/Console/Concerns/HasParameters.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "specifyParameters": {
+          "origin": "Illuminate\\Console\\Concerns\\HasParameters",
+          "path": "src/Illuminate/Console/Concerns/HasParameters.php",
+          "line": 18,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function specifyParameters()"
+        },
+        "getArguments": {
+          "origin": "Illuminate\\Console\\Concerns\\HasParameters",
+          "path": "src/Illuminate/Console/Concerns/HasParameters.php",
+          "line": 51,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "(Symfony\\Component\\Console\\Input\\InputArgument|array{",
+          "signature": "function getArguments()"
+        },
+        "getOptions": {
+          "origin": "Illuminate\\Console\\Concerns\\HasParameters",
+          "path": "src/Illuminate/Console/Concerns/HasParameters.php",
+          "line": 68,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "(Symfony\\Component\\Console\\Input\\InputOption|array{",
+          "signature": "function getOptions()"
+        }
+      }
+    },
+    "Illuminate\\Console\\Concerns\\InteractsWithIO": {
+      "kind": "trait",
+      "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+      "line": 17,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "input": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 67,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($key is null ? \\Illuminate\\Console\\CommandInput : mixed)",
+          "signature": "function input($key = null, $default = null)"
+        },
+        "hasArgument": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 80,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasArgument($name)"
+        },
+        "argument": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 91,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($key is null ? array<array|string|float|int|bool|null> : array|string|float|int|bool|null)",
+          "signature": "function argument($key = null)"
+        },
+        "arguments": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 105,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<array|string|float|int|bool|null>",
+          "signature": "function arguments()"
+        },
+        "hasOption": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 116,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasOption($name)"
+        },
+        "option": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 127,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($key is null ? array<array|string|float|int|bool|null> : array|string|float|int|bool|null)",
+          "signature": "function option($key = null)"
+        },
+        "options": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 141,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<array|string|float|int|bool|null>",
+          "signature": "function options()"
+        },
+        "confirm": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 153,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function confirm($question, $default = false)"
+        },
+        "ask": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 165,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function ask($question, $default = null)"
+        },
+        "anticipate": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 178,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "choices",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function anticipate($question, $choices, $default = null)"
+        },
+        "askWithCompletion": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 191,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "choices",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable|(callable(string): list<string>)"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function askWithCompletion($question, $choices, $default = null)"
+        },
+        "secret": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 209,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "fallback",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function secret($question, $fallback = true)"
+        },
+        "choice": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 228,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "question",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "choices",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<\\Stringable|string|float|int|bool>"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int|null"
+            },
+            {
+              "name": "attempts",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "?positive-int"
+            },
+            {
+              "name": "multiple",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|array",
+          "signature": "function choice($question, array $choices, $default = null, $attempts = null, $multiple = false)"
+        },
+        "table": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 246,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "headers",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "rows",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Support\\Arrayable|array"
+            },
+            {
+              "name": "tableStyle",
+              "type": "",
+              "optional": true,
+              "default": "'default'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Helper\\TableStyle|string"
+            },
+            {
+              "name": "columnStyles",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, \\Symfony\\Component\\Console\\Helper\\TableStyle|string>"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function table($headers, $rows, $tableStyle = 'default', array $columnStyles = [])"
+        },
+        "withProgressBar": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 274,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "totalSteps",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TIterable|int"
+            },
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure(\\Symfony\\Component\\Console\\Helper\\ProgressBar): mixed|Closure(TValue, \\Symfony\\Component\\Console\\Helper\\ProgressBar, TKey): mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($totalSteps is iterable ? TIterable : void)",
+          "signature": "function withProgressBar($totalSteps, Closure $callback)"
+        },
+        "info": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 306,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "'v'|'vv'|'vvv'|'quiet'|'normal'|\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_*|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function info($string, $verbosity = null)"
+        },
+        "line": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 319,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "style",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "'info'|'comment'|'question'|'error'|'warn'|'alert'|null"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "'v'|'vv'|'vvv'|'quiet'|'normal'|\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_*|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function line($string, $style = null, $verbosity = null)"
+        },
+        "comment": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 333,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "'v'|'vv'|'vvv'|'quiet'|'normal'|\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_*|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function comment($string, $verbosity = null)"
+        },
+        "question": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 345,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "'v'|'vv'|'vvv'|'quiet'|'normal'|\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_*|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function question($string, $verbosity = null)"
+        },
+        "error": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 357,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "'v'|'vv'|'vvv'|'quiet'|'normal'|\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_*|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function error($string, $verbosity = null)"
+        },
+        "warn": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 369,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "'v'|'vv'|'vvv'|'quiet'|'normal'|\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_*|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function warn($string, $verbosity = null)"
+        },
+        "alert": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 387,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "verbosity",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "'v'|'vv'|'vvv'|'quiet'|'normal'|\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_*|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function alert($string, $verbosity = null)"
+        },
+        "newLine": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 404,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "count",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function newLine($count = 1)"
+        },
+        "setInput": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 417,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setInput(InputInterface $input)"
+        },
+        "setOutput": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 428,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "Illuminate\\Console\\OutputStyle",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Console\\OutputStyle"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setOutput(OutputStyle $output)"
+        },
+        "setVerbosity": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 439,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "level",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "'v'|'vv'|'vvv'|'quiet'|'normal'|\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_*"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setVerbosity($level)"
+        },
+        "parseVerbosity": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 450,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "level",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "'v'|'vv'|'vvv'|'quiet'|'normal'|\\Symfony\\Component\\Console\\Output\\OutputInterface::VERBOSITY_*|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function parseVerbosity($level = null)"
+        },
+        "getOutput": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 468,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Console\\OutputStyle",
+          "signature": "function getOutput()"
+        },
+        "outputComponents": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithIO",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithIO.php",
+          "line": 478,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Console\\View\\Components\\Factory",
+          "signature": "function outputComponents()"
+        }
+      }
+    },
+    "Illuminate\\Console\\Concerns\\InteractsWithSignals": {
+      "kind": "trait",
+      "path": "src/Illuminate/Console/Concerns/InteractsWithSignals.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "trap": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithSignals",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithSignals.php",
+          "line": 26,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "signals",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(\\Closure():(TSignals))|TSignals"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function trap($signals, $callback)"
+        },
+        "untrap": {
+          "origin": "Illuminate\\Console\\Concerns\\InteractsWithSignals",
+          "path": "src/Illuminate/Console/Concerns/InteractsWithSignals.php",
+          "line": 45,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function untrap()"
+        }
+      }
+    },
+    "Illuminate\\Console\\Concerns\\PromptsForMissingInput": {
+      "kind": "trait",
+      "path": "src/Illuminate/Console/Concerns/PromptsForMissingInput.php",
+      "line": 15,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "interact": {
+          "origin": "Illuminate\\Console\\Concerns\\PromptsForMissingInput",
+          "path": "src/Illuminate/Console/Concerns/PromptsForMissingInput.php",
+          "line": 24,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function interact(InputInterface $input, OutputInterface $output): void"
+        },
+        "promptForMissingArguments": {
+          "origin": "Illuminate\\Console\\Concerns\\PromptsForMissingInput",
+          "path": "src/Illuminate/Console/Concerns/PromptsForMissingInput.php",
+          "line": 40,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function promptForMissingArguments(InputInterface $input, OutputInterface $output)"
+        },
+        "promptForMissingArgumentsUsing": {
+          "origin": "Illuminate\\Console\\Concerns\\PromptsForMissingInput",
+          "path": "src/Illuminate/Console/Concerns/PromptsForMissingInput.php",
+          "line": 79,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, string|array{string, string}|Closure(): (array<int|string>|string|int|bool)>",
+          "signature": "function promptForMissingArgumentsUsing()"
+        },
+        "afterPromptingForMissingArguments": {
+          "origin": "Illuminate\\Console\\Concerns\\PromptsForMissingInput",
+          "path": "src/Illuminate/Console/Concerns/PromptsForMissingInput.php",
+          "line": 91,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            },
+            {
+              "name": "output",
+              "type": "Symfony\\Component\\Console\\Output\\OutputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Output\\OutputInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output)"
+        },
+        "didReceiveOptions": {
+          "origin": "Illuminate\\Console\\Concerns\\PromptsForMissingInput",
+          "path": "src/Illuminate/Console/Concerns/PromptsForMissingInput.php",
+          "line": 102,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "Symfony\\Component\\Console\\Input\\InputInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Console\\Input\\InputInterface"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function didReceiveOptions(InputInterface $input)"
         }
       }
     },
@@ -78494,6 +80436,110 @@
         }
       }
     },
+    "Illuminate\\Foundation\\Console\\DownCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/DownCommand.php",
+      "line": 17,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\DownCommand",
+          "path": "src/Illuminate/Foundation/Console/DownCommand.php",
+          "line": 44,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function handle()"
+        },
+        "getDownFilePayload": {
+          "origin": "Illuminate\\Foundation\\Console\\DownCommand",
+          "path": "src/Illuminate/Foundation/Console/DownCommand.php",
+          "line": 85,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getDownFilePayload()"
+        },
+        "excludedPaths": {
+          "origin": "Illuminate\\Foundation\\Console\\DownCommand",
+          "path": "src/Illuminate/Foundation/Console/DownCommand.php",
+          "line": 103,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function excludedPaths()"
+        },
+        "redirectPath": {
+          "origin": "Illuminate\\Foundation\\Console\\DownCommand",
+          "path": "src/Illuminate/Foundation/Console/DownCommand.php",
+          "line": 121,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function redirectPath()"
+        },
+        "prerenderView": {
+          "origin": "Illuminate\\Foundation\\Console\\DownCommand",
+          "path": "src/Illuminate/Foundation/Console/DownCommand.php",
+          "line": 135,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function prerenderView()"
+        },
+        "getRetryTime": {
+          "origin": "Illuminate\\Foundation\\Console\\DownCommand",
+          "path": "src/Illuminate/Foundation/Console/DownCommand.php",
+          "line": 149,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|string|null",
+          "signature": "function getRetryTime()"
+        },
+        "getSecret": {
+          "origin": "Illuminate\\Foundation\\Console\\DownCommand",
+          "path": "src/Illuminate/Foundation/Console/DownCommand.php",
+          "line": 173,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function getSecret()"
+        }
+      }
+    },
     "Illuminate\\Foundation\\Console\\Kernel": {
       "kind": "class",
       "path": "src/Illuminate/Foundation/Console/Kernel.php",
@@ -79231,9 +81277,55 @@
         }
       }
     },
+    "Illuminate\\Foundation\\Console\\UpCommand": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Console/UpCommand.php",
+      "line": 11,
+      "parents": [
+        "Illuminate\\Console\\Command"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Console\\UpCommand",
+          "path": "src/Illuminate/Foundation/Console/UpCommand.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function handle()"
+        }
+      }
+    },
     "Illuminate\\Foundation\\Events\\DiagnosingHealth": {
       "kind": "class",
       "path": "src/Illuminate/Foundation/Events/DiagnosingHealth.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Foundation\\Events\\MaintenanceModeDisabled": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Events/MaintenanceModeDisabled.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Foundation\\Events\\MaintenanceModeEnabled": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Events/MaintenanceModeEnabled.php",
       "line": 5,
       "parents": [],
       "interfaces": [],

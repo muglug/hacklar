@@ -14,7 +14,7 @@ final class EagerLoadState {
         vec<EagerLoad<TModel>> $selections,
     ): Awaitable<void> {
         if (C\is_empty($models)) return;
-        // The latest explicit projection wins, and nested loads use its cached models.
+        // Nested loads reuse the models from the latest configured selection.
         $projections = dict[];
         foreach ($selections as $index => $selection) {
             if (

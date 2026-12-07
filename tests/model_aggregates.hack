@@ -40,6 +40,8 @@ async function model_relation_aggregate_tests(): Awaitable<void> {
         await seed_projection_rows($db);
         await aggregate_projections($db);
         await polymorphic_eager_counts($db);
+        await polymorphic_eager_constraints($db);
+        await polymorphic_constraint_batches($db);
         echo "Eloquent relation aggregate projections passed\n";
     } finally {
         Models\Users::flushEventListeners();
@@ -462,5 +464,136 @@ async function polymorphic_eager_counts(
             $latest->getAggregate($earlier) === 2 &&
             !C\contains_key($latest->toArray(), 'notes_count'),
         'The latest independent projection takes precedence in the same load',
+    );
+}
+
+async function polymorphic_eager_constraints(
+    Hacklar\Executor $connection,
+): Awaitable<void> {
+    await Models\Notes::insert($connection, shape(
+        'id' => 58,
+        'body' => 'Excluded post',
+        'subject_type' => 'post',
+        'subject_id' => 12,
+    ));
+    $db = new EagerQueryCounter($connection);
+    $subject = Models\NotesRelations::subject;
+    $author = Models\PostsRelations::author;
+    $profile = Models\UsersRelations::profileNote;
+    $notes = Models\PostsRelations::notes->count();
+    $postTarget = (?Models\NotesSubject $value) ==>
+        $value is Models\NotesSubjectPost ? $value->model : null;
+    $memberTarget = (?Models\NotesSubject $value) ==>
+        $value is Models\NotesSubjectMember ? $value->model : null;
+    $calls = new \HH\Lib\Ref(vec[]);
+    $initial = $subject->constrain(shape(
+        'post' => (Models\PostsQuery $query) ==> {
+            $calls->value[] = 'earlier post';
+            $query->where(#id, 12);
+        },
+        'member' => (Models\UsersQuery $query) ==> {
+            $calls->value[] = 'member';
+            $query->where(#id, 1);
+        },
+    ));
+    $plan = $initial->morphWithCount(shape('post' => vec[$notes]))
+        ->constrain(shape(
+            'post' => (Models\PostsQuery $query) ==> {
+                $calls->value[] = 'post';
+                $query->where(#title, 'Alpha');
+            },
+        ));
+    $rows = await Models\Notes::query($db)->orderBy(#id)
+        ->with(
+            $subject,
+            $subject->morphWith($postTarget, $author),
+            $plan->morphWith($memberTarget, $profile),
+        )
+        ->get();
+    $post = $postTarget($rows[2]->getRelation($subject)) as nonnull;
+    $duplicate = $postTarget($rows[3]->getRelation($subject)) as nonnull;
+    $member = $memberTarget($rows[0]->getRelation($subject)) as nonnull;
+    invariant(
+        $db->queries === 5 &&
+            $calls->value === vec['member', 'post'] &&
+            $post->id === 10 &&
+            $post->getAggregate($notes) === 2 &&
+            $post->getRelation($author)?->id === 1 &&
+            \spl_object_hash($post) === \spl_object_hash($duplicate) &&
+            $member->id === 1 &&
+            $member->getRelation($profile)?->id === 51,
+        'Per-type constraints compose with projections and shared nested paths in a single query per target type',
+    );
+    foreach (vec[1, 4, 5, 6, 7] as $index) {
+        invariant(
+            $rows[$index]->relationLoaded($subject) &&
+                $rows[$index]->getRelation($subject) is null,
+            'Filtered, scoped and absent targets are cached as null',
+        );
+    }
+
+    await $rows[7]->loadMissing($subject);
+    invariant($db->queries === 5, 'A constrained null stays loaded');
+    await $rows[7]->load($initial);
+    invariant(
+        $calls->value === vec['member', 'post', 'earlier post'] &&
+            $postTarget($rows[7]->getRelation($subject))?->id === 12,
+        'A newer selection leaves the original plan intact',
+    );
+    await $rows[5]->load(
+        $subject->constrain(shape(
+            'post' => (Models\PostsQuery $query) ==>
+                $query->withoutGlobalScope('visible'),
+        )),
+    );
+    invariant(
+        $postTarget($rows[5]->getRelation($subject))?->id === 11,
+        'A typed per-target constraint may change global scope selection',
+    );
+    await $rows[5]->refresh();
+    invariant(
+        $rows[5]->relationLoaded($subject) &&
+            $rows[5]->getRelation($subject) is null,
+        'Refresh uses the canonical polymorphic relation',
+    );
+}
+
+async function polymorphic_constraint_batches(
+    Hacklar\Executor $connection,
+): Awaitable<void> {
+    $db = new EagerQueryCounter($connection);
+    $keys = vec[10];
+    for ($key = 1000; $key < 1249; ++$key)
+        $keys[] = $key;
+    $keys[] = 12;
+    $models = Vec\map(
+        $keys,
+        $key ==> new Models\Notes($db, shape(
+            'id' => $key,
+            'body' => 'Batched owner',
+            'subject_type' => 'post',
+            'subject_id' => $key,
+        )),
+    );
+    $calls = new \HH\Lib\Ref(0);
+    $loaded = await Models\Notes::loadSubject($db, $models, shape(
+        'post' => (Models\PostsQuery $query) ==> {
+            $calls->value++;
+            $query->anyOf($group ==> $group->where(#id, 10)->where(#id, 12));
+        },
+    ));
+    $first = $loaded[10] ?? null;
+    $last = $loaded[12] ?? null;
+    invariant(
+        $calls->value === 1 &&
+            $db->queries === 2 &&
+            C\count($loaded) === 251 &&
+            $first is Models\NotesSubjectPost &&
+            $first->model->id === 10 &&
+            $last is Models\NotesSubjectPost &&
+            $last->model->id === 12 &&
+            C\contains_key($loaded, 1000) &&
+            $loaded[1000] is null,
+        'One configured target query is cloned for each chunk and matches only its requested owners',
     );
 }

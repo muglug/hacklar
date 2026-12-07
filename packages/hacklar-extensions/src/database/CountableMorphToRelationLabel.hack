@@ -2,7 +2,8 @@ namespace Hacklar;
 
 use namespace HH\Lib\Vec;
 
-final class CountableMorphToRelationLabel<TModel, TValue, TCounts>
+<<__Sealed(ConstrainedMorphToRelationLabel::class)>>
+class CountableMorphToRelationLabel<TModel, TValue, TCounts>
     extends MorphToRelationLabel<TModel, TValue>
     implements ProjectedEagerLoad {
     private vec<TCounts> $counts = vec[];
@@ -31,10 +32,19 @@ final class CountableMorphToRelationLabel<TModel, TValue, TCounts>
     }
 
     public function morphWithCount(TCounts $counts): this {
-        $selection = clone $this;
-        $selection->base ??= $this;
+        $selection = $this->newEagerLoadSelection();
         $selection->counts[] = $counts;
         return $selection;
+    }
+
+    protected function newEagerLoadSelection(): this {
+        $selection = clone $this;
+        $selection->base ??= $this;
+        return $selection;
+    }
+
+    protected function eagerLoadCounts(): vec<TCounts> {
+        return Vec\reverse($this->counts);
     }
 
     public function hasEagerLoadProjection(): bool {
@@ -51,8 +61,6 @@ final class CountableMorphToRelationLabel<TModel, TValue, TCounts>
         Executor $db,
         vec<TModel> $models,
     ): Awaitable<vec<TValue>> {
-        return (
-            $this->eagerWithCounts
-        )($db, $models, Vec\reverse($this->counts));
+        return ($this->eagerWithCounts)($db, $models, $this->eagerLoadCounts());
     }
 }

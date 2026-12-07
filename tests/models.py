@@ -392,7 +392,11 @@ class GeneratorTest(unittest.TestCase):
         self.assertIn("case type NotesOwner = NotesOwnerMember;", code["types.hack"])
         self.assertIn("public Profiles $model", code["types.hack"])
         self.assertIn("Awaitable<dict<int, ?NotesOwner>>", code["Notes.hack"])
-        self.assertIn("Profiles::query($db)->whereIn(#id", code["Notes.hack"])
+        self.assertIn("Profiles::query($db)->withAggregate(...$projections)", code["Notes.hack"])
+        self.assertIn("$query->callScope($scope)", code["Notes.hack"])
+        self.assertIn("(clone $query)->whereIn(#id, $batch)", code["Notes.hack"])
+        self.assertIn("?'member' => (function(ProfilesQuery): mixed)", code["types.hack"])
+        self.assertIn("NotesOwnerCounts, NotesOwnerConstraints>", code["NotesRelations.hack"])
         self.snapshot.with_name("profiles.sql").write_text(
             "CREATE TABLE profiles (id INT NOT NULL PRIMARY KEY);"
         )

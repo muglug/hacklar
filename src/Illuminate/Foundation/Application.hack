@@ -9,6 +9,7 @@ use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 use type Illuminate\Foundation\Configuration\ApplicationBuilder;
 use type Illuminate\Foundation\Configuration\Middleware;
 use type Illuminate\Console\CommandRouteLoader;
+use type Illuminate\Foundation\Console\{DownCommand, UpCommand};
 use type Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use type Illuminate\Foundation\Http\Kernel;
 use type Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance;
@@ -22,6 +23,8 @@ use type Hacklar\{
     DeferredEventActivation,
     DeferredProviderEventContext,
     HttpLifecycleEvents,
+    MaintenanceModeEvents,
+    MaintenanceModeView,
     ModelEventDispatcherContext,
     ModelEvents,
     ProviderClassName,
@@ -92,10 +95,21 @@ final class Application {
         $this->services->singleton<ModelEvents>($_ ==> new ModelEvents());
         $this->services
             ->singleton<MaintenanceMode>($_ ==> new ArrayMaintenanceMode());
+        $this->services->singleton<MaintenanceModeEvents>(
+            $_ ==> new MaintenanceModeEvents(),
+        );
         $this->services->singleton<Kernel>($_ ==> new Kernel($this));
         $this->services
             ->bind<HttpKernel>($services ==> $services->get<Kernel>());
-        $this->services->singleton<Artisan>($_ ==> new Artisan());
+        $this->services->singleton<Artisan>($services ==> {
+            $console = new Artisan();
+            $view = $services->bound<MaintenanceModeView>()
+                ? $services->get<MaintenanceModeView>()
+                : null;
+            (new DownCommand($this, $view))->register($console);
+            (new UpCommand($this))->register($console);
+            return $console;
+        });
         $this->services->singleton<ConsoleKernel>(
             $services ==> new ConsoleKernel(
                 () ==> $services->get<Artisan>(),
@@ -703,6 +717,10 @@ final class Application {
 
     public function maintenanceMode(): MaintenanceMode {
         return $this->service<MaintenanceMode>();
+    }
+
+    public function maintenanceExcludedPaths(): vec<string> {
+        return Vec\concat($this->maintenanceExcept, $this->healthPaths);
     }
 
     public async function isDownForMaintenance(): Awaitable<bool> {

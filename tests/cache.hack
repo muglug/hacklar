@@ -4,11 +4,13 @@ use namespace Hacklar;
 use type Illuminate\Cache\RateLimiter;
 use type Illuminate\Cache\RateLimiting\{GlobalLimit, Limit, Unlimited};
 use type Illuminate\Contracts\Cache\Store;
+use type Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use type Illuminate\Foundation\{Application, CacheBasedMaintenanceMode};
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Queue\{Worker, WorkerOptions};
 use type Illuminate\Routing\Exceptions\MissingRateLimiterException;
 use type Illuminate\Routing\Middleware\ThrottleRequests;
+use type Hacklar\Testing\ConsoleCommand;
 
 enum NamedCacheLimiter: string {
     BY_USER = 'by-user';
@@ -51,6 +53,10 @@ async function cache_contract(
 async function cache_maintenance_contract(Store $cache): Awaitable<void> {
     $writer = new CacheBasedMaintenanceMode($cache);
     $reader = new CacheBasedMaintenanceMode($cache);
+    $console = Application::configure()
+        ->withMaintenanceMode($writer)
+        ->create()
+        ->service<ConsoleKernel>();
     $app = Application::configure()
         ->withMaintenanceMode($reader)
         ->withRouting(($router, $_services) ==> {
@@ -107,7 +113,9 @@ async function cache_maintenance_contract(Store $cache): Awaitable<void> {
             $active && $options === shape(),
             'An empty stored configuration still activates maintenance',
         );
-        await $writer->deactivate();
+        $result = await ConsoleCommand::run($console, vec['up']);
+        $result->assertSuccessful()
+            ->assertOutputContains('Application is now live.');
         $live = await $app->handle(new Request('GET', '/'));
         await $worker->runNextJob('cache', $jobs, new WorkerOptions(0));
         invariant(

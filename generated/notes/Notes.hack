@@ -582,8 +582,14 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     public static async function loadSubject(
         Hacklar\Executor $db,
         vec<Notes> $models,
+        ?NotesSubjectConstraints $constraints = null,
     ): Awaitable<dict<int, ?NotesSubject>> {
-        $values = await self::loadSubjectValues($db, $models);
+        $values = await self::loadSubjectValues(
+            $db,
+            $models,
+            vec[],
+            $constraints is null ? vec[] : vec[$constraints],
+        );
         $loaded = dict[];
         foreach ($models as $index => $model)
             $loaded[$model->getAttribute(#id)] = $values[$index];
@@ -594,6 +600,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         Hacklar\Executor $db,
         vec<Notes> $models,
         vec<NotesSubjectCounts> $counts = vec[],
+        vec<NotesSubjectConstraints> $constraints = vec[],
     ): Awaitable<vec<?NotesSubject>> {
         $references = vec[];
         $keys = dict[];
@@ -620,11 +627,17 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
                         $projections = $selected;
                         break;
                     }
+                    $query = Posts::query($db)->withAggregate(...$projections);
+                    foreach ($constraints as $constraint) {
+                        $scope = $constraint['post'] ?? null;
+                        if ($scope is null) continue;
+                        $query->callScope($scope);
+                        break;
+                    }
                     foreach (\HH\Lib\Vec\chunk(vec($ids), 250) as $batch)
                         foreach (
-                            await Posts::query($db)->whereIn(#id, $batch)
-                                ->withAggregate(...$projections)
-                                ->get() as $parent
+                            await (clone $query)->whereIn(#id, $batch)->get() as
+                                $parent
                         )
                             $matches_post[$parent->getAttribute(#id)] =
                                 new NotesSubjectPost($parent);
@@ -639,11 +652,17 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
                         $projections = $selected;
                         break;
                     }
+                    $query = Users::query($db)->withAggregate(...$projections);
+                    foreach ($constraints as $constraint) {
+                        $scope = $constraint['member'] ?? null;
+                        if ($scope is null) continue;
+                        $query->callScope($scope);
+                        break;
+                    }
                     foreach (\HH\Lib\Vec\chunk(vec($ids), 250) as $batch)
                         foreach (
-                            await Users::query($db)->whereIn(#id, $batch)
-                                ->withAggregate(...$projections)
-                                ->get() as $parent
+                            await (clone $query)->whereIn(#id, $batch)->get() as
+                                $parent
                         )
                             $matches_member[$parent->getAttribute(#id)] =
                                 new NotesSubjectMember($parent);

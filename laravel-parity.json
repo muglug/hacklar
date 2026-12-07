@@ -834,6 +834,22 @@
     "Illuminate\\Routing\\RouteAction": {
       "hack": "src/Illuminate/Routing/RouteAction.hack",
       "php": "src/Illuminate/Routing/RouteAction.php"
+    },
+    "Illuminate\\Foundation\\Console\\DownCommand": {
+      "hack": "src/Illuminate/Foundation/Console/DownCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/DownCommand.php"
+    },
+    "Illuminate\\Foundation\\Console\\UpCommand": {
+      "hack": "src/Illuminate/Foundation/Console/UpCommand.hack",
+      "php": "src/Illuminate/Foundation/Console/UpCommand.php"
+    },
+    "Illuminate\\Foundation\\Events\\MaintenanceModeDisabled": {
+      "hack": "src/Illuminate/Foundation/Events/MaintenanceModeDisabled.hack",
+      "php": "src/Illuminate/Foundation/Events/MaintenanceModeDisabled.php"
+    },
+    "Illuminate\\Foundation\\Events\\MaintenanceModeEnabled": {
+      "hack": "src/Illuminate/Foundation/Events/MaintenanceModeEnabled.hack",
+      "php": "src/Illuminate/Foundation/Events/MaintenanceModeEnabled.php"
     }
   },
   "php_dependency_paths": {
@@ -857,6 +873,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "63b5ad6e2f38a7073ee86b0a88c8e1d75cbb2d7438592def77a19e8a9ab23eff",
+  "upstream_snapshot_sha256": "9f21d25fb801ad0717f9b59e4eec424b7dca470c9c782c9ef4ce6001c2c63266",
   "baseline": "laravel-parity-baseline.json"
 }
