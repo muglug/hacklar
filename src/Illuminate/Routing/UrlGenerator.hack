@@ -26,6 +26,8 @@ type UrlRoot = shape(
 );
 
 final class UrlGenerator implements UrlGeneratorContract {
+    use \Illuminate\Support\InteractsWithTime;
+
     private UrlRoot $applicationRoot;
     private ?UrlRoot $forcedRoot = null;
     private ?UrlRoot $assetRoot = null;
@@ -548,24 +550,8 @@ final class UrlGenerator implements UrlGeneratorContract {
         return C\is_empty($pairs) ? $url : $url.'?'.Str\join($pairs, '&');
     }
 
-    private function availableAt(SignedUrlExpiration $expiration): int {
-        if ($expiration is int) {
-            $now = $this->now();
-            invariant(
-                ($expiration <= 0 || $now <= \PHP_INT_MAX - $expiration) &&
-                    ($expiration >= 0 || $now >= \PHP_INT_MIN - $expiration),
-                'Signed URL expiration is out of range',
-            );
-            return $now + $expiration;
-        }
-        if ($expiration is \DateInterval) {
-            $now = $this->clock?->now() ?? new \DateTimeImmutable();
-            return $now->add($expiration)->getTimestamp();
-        }
-        return $expiration->getTimestamp();
-    }
-
-    private function now(): int {
+    // The URL clock, when one is set, drives InteractsWithTime.
+    protected function currentTime(): int {
         return $this->clock?->timestamp() ?? \time();
     }
 
@@ -594,7 +580,7 @@ final class UrlGenerator implements UrlGeneratorContract {
             throw new InvalidSignatureException();
         list($valid, $expires) = self::expiresAt($request);
         if (!$valid) throw new InvalidSignatureException();
-        if ($expires is nonnull && $expires < $this->now())
+        if ($expires is nonnull && $expires < $this->currentTime())
             throw new InvalidSignatureException('This link has expired');
     }
 
@@ -656,7 +642,7 @@ final class UrlGenerator implements UrlGeneratorContract {
 
     public function signatureHasNotExpired(Request $request): bool {
         list($valid, $expires) = self::expiresAt($request);
-        return $valid && ($expires is null || $expires >= $this->now());
+        return $valid && ($expires is null || $expires >= $this->currentTime());
     }
 
     private static function expiresAt(Request $request): (bool, ?int) {

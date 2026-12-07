@@ -7,6 +7,8 @@ use namespace HH\Lib\{C, Regex, Str, Vec};
  * default scope and the cookies queued for AddQueuedCookiesToResponse.
  */
 final class CookieJar {
+    use \Illuminate\Support\InteractsWithTime;
+
     private string $path = '/';
     private ?string $domain = null;
     private ?bool $secure = null;
