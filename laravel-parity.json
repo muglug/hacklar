@@ -139,6 +139,10 @@
       "hack": "src/Illuminate/Collections/Collection.hack",
       "php": "src/Illuminate/Collections/Collection.php"
     },
+    "Illuminate\\Support\\Arr": {
+      "hack": "src/Illuminate/Collections/Arr.hack",
+      "php": "src/Illuminate/Collections/Arr.php"
+    },
     "Illuminate\\Support\\ItemNotFoundException": {
       "hack": "src/Illuminate/Collections/ItemNotFoundException.hack",
       "php": "src/Illuminate/Collections/ItemNotFoundException.php"
@@ -1241,6 +1245,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "0a21eefcafd741e334b149c2a7663eff0337ef01d8d4f59bb9767162066cb091",
+  "upstream_snapshot_sha256": "8e2d92f6c8d2be22ca60c370715c13a780b85ef35809c807fae8f44fb148302f",
   "baseline": "laravel-parity-baseline.json"
 }

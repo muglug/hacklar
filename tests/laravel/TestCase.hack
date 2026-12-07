@@ -261,6 +261,30 @@ abstract class TestCase {
         );
     }
 
+    // PHPUnit's assertContains: an identical value among the haystack's.
+    final protected static function assertContains(
+        mixed $needle,
+        Traversable<mixed> $haystack,
+    ): void {
+        foreach ($haystack as $value) {
+            if ($value === $needle) return;
+        }
+        self::fail(
+            'Failed asserting that '.
+            self::export($haystack).
+            ' contains '.
+            self::export($needle).
+            '.',
+        );
+    }
+
+    final protected static function assertCount(
+        int $expected,
+        Container<mixed> $haystack,
+    ): void {
+        self::assertSame($expected, C\count($haystack));
+    }
+
     final protected static function assertLessThan(
         num $expected,
         num $actual,

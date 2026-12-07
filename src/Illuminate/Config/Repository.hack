@@ -1,13 +1,12 @@
 namespace Illuminate\Config;
 
-use namespace HH\Lib\{C, Str, Vec};
+use namespace HH\Lib\{Str, Vec};
 use type Illuminate\Contracts\Config\ConfigKeys;
+use type Illuminate\Support\Arr;
 
 /**
- * Configuration items addressed by dot notation, as Laravel's Arr::get,
- * has and set read them: a key that exists as written wins, otherwise each
- * dot-separated segment descends one level. Numeric string keys are
- * integer keys, as in PHP arrays. Laravel's Macroable is left out, as it
+ * Configuration items addressed by dot notation through Arr::get, has and
+ * set, as in Laravel. Laravel's Macroable is left out, as it
  * relies on __call.
  */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's repository is extensible. */
@@ -20,16 +19,12 @@ class Repository implements \Illuminate\Contracts\Config\Repository {
         $keys = $key is arraykey
             ? vec[$key]
             : Vec\map(vec($key), $one ==> $one as arraykey);
-        if (C\is_empty($this->items) || C\is_empty($keys)) return false;
-        foreach ($keys as $one)
-            if (!self::lookup($this->items, $one) is nonnull) return false;
-        return true;
+        return Arr::has($this->items, $keys);
     }
 
     public function get(ConfigKeys $key, mixed $default = null): mixed {
         if (!($key is arraykey)) return $this->getMany($key);
-        $found = self::lookup($this->items, $key);
-        return $found is null ? $default : $found['value'];
+        return Arr::get($this->items, $key, $default);
     }
 
     // Keys with defaults; a key listed without one (under a numeric key)
@@ -43,8 +38,7 @@ class Repository implements \Illuminate\Contracts\Config\Repository {
                 $key = $default as arraykey;
                 $default = null;
             }
-            $found = self::lookup($this->items, $key);
-            $config[$key] = $found is null ? $default : $found['value'];
+            $config[$key] = Arr::get($this->items, $key, $default);
         }
         return $config;
     }
@@ -97,10 +91,12 @@ class Repository implements \Illuminate\Contracts\Config\Repository {
 
     public function set(ConfigKeys $key, mixed $value = null): void {
         $keys = $key is arraykey ? dict[$key => $value] : $key;
+        $items = $this->items;
         foreach ($keys as $name => $one) {
-            $this->items =
-                self::assign($this->items, Str\split((string)$name, '.'), $one);
+            /* HAKANA_IGNORE[UnusedReturnValue] set() updates $items. */
+            Arr::set(inout $items, $name, $one);
         }
+        $this->items = $items;
     }
 
     public function prepend(arraykey $key, mixed $value): void {
@@ -158,50 +154,6 @@ class Repository implements \Illuminate\Contracts\Config\Repository {
 
     public function offsetUnset(arraykey $key): void {
         $this->set($key, null);
-    }
-
-    // PHP stores numeric string keys as integers.
-    private static function normalize(arraykey $key): arraykey {
-        if ($key is int) return $key;
-        $int = (int)$key;
-        return (string)$int === $key ? $int : $key;
-    }
-
-    // The value at a dot-notation key, wrapped so a stored null is found.
-    private static function lookup(
-        dict<arraykey, mixed> $items,
-        arraykey $key,
-    ): ?shape('value' => mixed) {
-        $direct = self::normalize($key);
-        if (C\contains_key($items, $direct))
-            return shape('value' => $items[$direct]);
-        if (!($key is string) || !Str\contains($key, '.')) return null;
-        $value = $items;
-        foreach (Str\split($key, '.') as $segment) {
-            if (!($value is KeyedContainer<_, _>)) return null;
-            $segment = self::normalize($segment);
-            if (!C\contains_key($value, $segment)) return null;
-            $value = $value[$segment];
-        }
-        return shape('value' => $value);
-    }
-
-    private static function assign(
-        dict<arraykey, mixed> $items,
-        vec<string> $segments,
-        mixed $value,
-    ): dict<arraykey, mixed> {
-        $key = self::normalize($segments[0]);
-        if (C\count($segments) === 1) {
-            $items[$key] = $value;
-            return $items;
-        }
-        $child = $items[$key] ?? null;
-        $child = $child is dict<_, _>
-            ? dict($child)
-            : ($child is vec<_> ? dict($child) : dict[]);
-        $items[$key] = self::assign($child, Vec\drop($segments, 1), $value);
-        return $items;
     }
 
     private static function typeError(

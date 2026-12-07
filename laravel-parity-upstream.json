@@ -135,6 +135,10 @@
       "git_blob": "27734ce265af5964213f42bbfe75b692f121acb3",
       "sha256": "2cb6ef626de824444b0ff886f54c9ccbada15f1897e5f1770a95a6e9b4ef81c3"
     },
+    "src/Illuminate/Collections/Arr.php": {
+      "git_blob": "7d30c62d33e5b2bbbdc8821b457b37dba99acb46",
+      "sha256": "aeb21c168b22366e0e5204930f141b11b3a0582162f4a299698ec8cbd0bc058a"
+    },
     "src/Illuminate/Collections/Collection.php": {
       "git_blob": "655d97d350178d7774772b1743e7fe22ef3bcd00",
       "sha256": "508332f2b85e553f4b1599a3fa3818b0a5a88e95d8faf070487675f72e08b199"
@@ -134323,6 +134327,1968 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function setRequestOnHandler($request)"
+        }
+      }
+    },
+    "Illuminate\\Support\\Arr": {
+      "kind": "class",
+      "path": "src/Illuminate/Collections/Arr.php",
+      "line": 18,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "accessible": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 28,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function accessible($value)"
+        },
+        "arrayable": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 51,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($value is array",
+          "signature": "function arrayable($value)"
+        },
+        "add": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 68,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int|float"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function add($array, $key, $value)"
+        },
+        "array": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 82,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "ArrayAccess|array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "key",
+              "type": "string|int|null",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "default",
+              "type": "?array",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": null,
+          "signature": "function array(ArrayAccess|array $array, string|int|null $key, ?array $default = null): array"
+        },
+        "boolean": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 100,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "ArrayAccess|array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "key",
+              "type": "string|int|null",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "default",
+              "type": "?bool",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function boolean(ArrayAccess|array $array, string|int|null $key, ?bool $default = null): bool"
+        },
+        "collapse": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 119,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function collapse($array)"
+        },
+        "crossJoin": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 142,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "arrays",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "array<int, array<array-key, TValue>>",
+          "signature": "function crossJoin(...$arrays)"
+        },
+        "divide": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 172,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<TKey, TValue>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array{TKey[], TValue[]}",
+          "signature": "function divide($array)"
+        },
+        "dot": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 185,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable"
+            },
+            {
+              "name": "prepend",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "depth",
+              "type": "",
+              "optional": true,
+              "default": "INF",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function dot($array, $prepend = '', $depth = INF)"
+        },
+        "undot": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 215,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function undot($array)"
+        },
+        "except": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 233,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "keys",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|int|float"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function except($array, $keys)"
+        },
+        "exceptValues": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 248,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "values",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "strict",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function exceptValues($array, $values, $strict = false)"
+        },
+        "exists": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 264,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "ArrayAccess|array"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int|float|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function exists($array, $key)"
+        },
+        "first": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 293,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable<TKey, TValue>"
+            },
+            {
+              "name": "callback",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(TValue, TKey): bool)|null"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TFirstDefault|(Closure(): TFirstDefault)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TValue|TFirstDefault",
+          "signature": "function first($array, ?callable $callback = null, $default = null)"
+        },
+        "last": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 340,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable<TKey, TValue>"
+            },
+            {
+              "name": "callback",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(TValue, TKey): bool)|null"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TLastDefault|(Closure(): TLastDefault)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TValue|TLastDefault",
+          "signature": "function last($array, ?callable $callback = null, $default = null)"
+        },
+        "take": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 362,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "limit",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function take($array, $limit)"
+        },
+        "flatten": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 378,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable"
+            },
+            {
+              "name": "depth",
+              "type": "",
+              "optional": true,
+              "default": "INF",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function flatten($array, $depth = INF)"
+        },
+        "float": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 406,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "ArrayAccess|array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "key",
+              "type": "string|int|null",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "default",
+              "type": "?float",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "float",
+          "doc_return": null,
+          "signature": "function float(ArrayAccess|array $array, string|int|null $key, ?float $default = null): float"
+        },
+        "forget": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 426,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": true,
+              "doc_type": "array"
+            },
+            {
+              "name": "keys",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string|int|float"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function forget(&$array, $keys)"
+        },
+        "from": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 474,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<TKey, TValue>|Enumerable<TKey, TValue>|Illuminate\\Contracts\\Support\\Arrayable<TKey, TValue>|WeakMap<object, TValue>|Traversable<TKey, TValue>|Illuminate\\Contracts\\Support\\Jsonable|JsonSerializable|object"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($items is WeakMap ? list<TValue> : array<TKey, TValue>)",
+          "signature": "function from($items)"
+        },
+        "get": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 497,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "ArrayAccess|array"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int|null"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function get($array, $key, $default = null)"
+        },
+        "has": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 533,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "ArrayAccess|array"
+            },
+            {
+              "name": "keys",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function has($array, $keys)"
+        },
+        "hasAll": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 567,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "ArrayAccess|array"
+            },
+            {
+              "name": "keys",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasAll($array, $keys)"
+        },
+        "hasAny": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 585,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "ArrayAccess|array"
+            },
+            {
+              "name": "keys",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasAny($array, $keys)"
+        },
+        "every": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 611,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(mixed, array-key): bool)"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function every($array, callable $callback)"
+        },
+        "some": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 633,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(mixed, array-key): bool)"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function some($array, callable $callback)"
+        },
+        "integer": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 653,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "ArrayAccess|array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "key",
+              "type": "string|int|null",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "default",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": null,
+          "signature": "function integer(ArrayAccess|array $array, string|int|null $key, ?int $default = null): int"
+        },
+        "isAssoc": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 674,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($array is list ? false : true)",
+          "signature": "function isAssoc(array $array)"
+        },
+        "isList": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 687,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($array is list ? true : false)",
+          "signature": "function isList($array)"
+        },
+        "join": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 700,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "glue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "finalGlue",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function join($array, $glue, $finalGlue = '')"
+        },
+        "keyBy": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 726,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable"
+            },
+            {
+              "name": "keyBy",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|array|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function keyBy($array, $keyBy)"
+        },
+        "prependKeysWith": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 740,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<TValue>"
+            },
+            {
+              "name": "prependWith",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, TValue>",
+          "signature": "function prependKeysWith($array, $prependWith)"
+        },
+        "only": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 752,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "keys",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function only($array, $keys)"
+        },
+        "onlyValues": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 765,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "values",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "strict",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function onlyValues($array, $values, $strict = false)"
+        },
+        "select": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 781,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "keys",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function select($array, $keys)"
+        },
+        "pluck": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 808,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array|int|Closure|null"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array|Closure|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function pluck($array, $value, $key = null)"
+        },
+        "explodePluckParameters": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 847,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|array|string"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array|Closure|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function explodePluckParameters($value, $key)"
+        },
+        "map": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 863,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function map(array $array, callable $callback)"
+        },
+        "mapWithKeys": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 890,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<TKey, TValue>"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable(TValue, TKey): array<TMapWithKeysKey, TMapWithKeysValue>"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function mapWithKeys(array $array, callable $callback)"
+        },
+        "mapSpread": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 915,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<TKey, array>"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable(mixed...): TValue"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function mapSpread(array $array, callable $callback)"
+        },
+        "prepend": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 932,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function prepend($array, $value, $key = null)"
+        },
+        "pull": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 951,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": true,
+              "doc_type": "array"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function pull(&$array, $key, $default = null)"
+        },
+        "query": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 966,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function query($array)"
+        },
+        "random": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 981,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "number",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "preserveKeys",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($number is null ? mixed : array)",
+          "signature": "function random($array, $number = null, $preserveKeys = false)"
+        },
+        "set": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 1028,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": true,
+              "doc_type": "array"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int|null"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function set(&$array, $key, $value)"
+        },
+        "push": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 1068,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "ArrayAccess|array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": true,
+              "doc_type": "ArrayAccess|array"
+            },
+            {
+              "name": "key",
+              "type": "string|int|null",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int|null"
+            },
+            {
+              "name": "values",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": true,
+          "return_type": "ArrayAccess|array",
+          "doc_return": "ArrayAccess|array",
+          "signature": "function push(ArrayAccess|array &$array, string|int|null $key, mixed ...$values): ArrayAccess|array"
+        },
+        "shuffle": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 1083,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function shuffle($array)"
+        },
+        "sole": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 1097,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "callback",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(mixed, array-key): array)|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function sole($array, ?callable $callback = null)"
+        },
+        "sort": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 1126,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable<TKey, TValue>"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|string|null|array<int, (callable(TValue, TValue): -1|0|1)|array{string, SortDirection|'asc'|'desc'}>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function sort($array, $callback = null)"
+        },
+        "sortDesc": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 1141,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable<TKey, TValue>"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|string|null|array<int, (callable(TValue, TValue): -1|0|1)|array{string, 'asc'|'desc'}>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function sortDesc($array, $callback = null)"
+        },
+        "sortRecursive": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 1157,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<TKey, TValue>"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "SORT_REGULAR",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int-mask-of<SORT_REGULAR|SORT_NUMERIC|SORT_STRING|SORT_LOCALE_STRING|SORT_NATURAL|SORT_FLAG_CASE>"
+            },
+            {
+              "name": "descending",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "SortDirection|bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function sortRecursive($array, $options = SORT_REGULAR, $descending = false)"
+        },
+        "sortRecursiveDesc": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 1190,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<TKey, TValue>"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "SORT_REGULAR",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int-mask-of<SORT_REGULAR|SORT_NUMERIC|SORT_STRING|SORT_LOCALE_STRING|SORT_NATURAL|SORT_FLAG_CASE>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function sortRecursiveDesc($array, $options = SORT_REGULAR)"
+        },
+        "string": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 1200,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "ArrayAccess|array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "key",
+              "type": "string|int|null",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "default",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function string(ArrayAccess|array $array, string|int|null $key, ?string $default = null): string"
+        },
+        "toCssClasses": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 1219,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, bool>|array<int, string|int>|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($array is array<string, false> ? '' : ($array is '' ? '' : ($array is array{} ? '' : non-empty-string)))",
+          "signature": "function toCssClasses($array)"
+        },
+        "toCssStyles": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 1242,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, bool>|array<int, string|int>|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($array is array<string, false> ? '' : ($array is '' ? '' : ($array is array{} ? '' : non-empty-string)))",
+          "signature": "function toCssStyles($array)"
+        },
+        "where": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 1269,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<TKey, TValue>"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable(TValue, TKey): bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function where($array, callable $callback)"
+        },
+        "reject": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 1284,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<TKey, TValue>"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable(TValue, TKey): bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function reject($array, callable $callback)"
+        },
+        "partition": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 1299,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable<TKey, TValue>"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable(TValue, TKey): bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<int<0, 1>, array<TKey, TValue>>",
+          "signature": "function partition($array, callable $callback)"
+        },
+        "whereNotNull": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 1324,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "array",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<TKey, TValue|null>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function whereNotNull($array)"
+        },
+        "wrap": {
+          "origin": "Illuminate\\Support\\Arr",
+          "path": "src/Illuminate/Collections/Arr.php",
+          "line": 1338,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<TKey, TValue>|TValue|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($value is null ? array{} : ($value is array ? array<TKey, TValue> : array{TValue}))",
+          "signature": "function wrap($value)"
         }
       }
     },
