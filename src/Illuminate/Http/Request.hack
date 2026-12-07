@@ -141,7 +141,7 @@ final class Request {
     }
 
     private function requestUrl(bool $withQuery): string {
-        $origin = $this->urlOrigin();
+        $origin = $this->schemeAndHttpHost();
         $path = Str\split($this->path, '?', 2)[0];
         // A missing origin must never turn the request target into a network-path reference.
         $path = '/'.Str\trim_right(Str\trim_left($path, "/\\\t\r\n"), '/');
@@ -151,7 +151,7 @@ final class Request {
         return $origin.$path.$query;
     }
 
-    private function urlOrigin(): string {
+    public function schemeAndHttpHost(): string {
         $scheme = $this->scheme;
         if ($scheme !== 'http' && $scheme !== 'https') return '';
         $authority = Regex\first_match(

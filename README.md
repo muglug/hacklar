@@ -328,6 +328,8 @@ Sessions save their request snapshot, so the last concurrent writer wins. Flash 
 
 `StartSession` saves the previous URL and route name after a matched GET. AJAX and prefetch leave the previous navigation alone. Accepted precognitive requests skip session persistence. `Request::fullUrl()` preserves the original query spelling and order and uses a relative path when the request lacks a valid HTTP authority.
 
+Construct `Redirector` with the current request to use `back()`, `guest()`, and `intended()`. Back navigation prefers a same-origin referrer, then session history. Redirects use local paths, with origin checks based on the effective request host and scheme. `guest()` saves an intended destination and `intended()` consumes it on the next redirect.
+
 For in-memory sessions, pass an `Illuminate\Session\ArraySessionHandler` to `StartSession` and reuse that handler across requests. Pass `Illuminate\Session\NullSessionHandler` to keep session data only for the current request.
 
 ## Amazon SQS

@@ -1,6 +1,7 @@
 namespace Hacklar;
 
 use namespace HH\Lib\SecureRandom;
+use type Illuminate\Routing\{Redirector, UrlGenerator};
 type BrowserSessionIdentity = shape('principal' => string, 'csrf' => string);
 
 final class BrowserAuth {
@@ -97,16 +98,7 @@ final class BrowserAuth {
         \Illuminate\Http\Request $request,
         string $fallback,
     ): string {
-        $saved = $request->session?->get('auth.intended');
-        $request->session?->forget('auth.intended');
-        return $saved is string && self::local($saved) ? $saved : $fallback;
-    }
-    private static function local(string $target): bool {
-        $path = \rawurldecode(\HH\Lib\Str\split($target, '?', 2)[0]);
-        return \HH\Lib\Str\starts_with($path, '/') &&
-            !\HH\Lib\Str\starts_with($path, '//') &&
-            !\HH\Lib\Regex\matches($path, re'/[\x00-\x20\x7f\\\\]/') &&
-            !\HH\Lib\Regex\matches($target, re'/[\x00-\x20\x7f\\\\]/');
+        return (new Redirector($request))->pullIntendedUrl($fallback);
     }
     public async function authenticate(
         \Illuminate\Http\Request $request,
@@ -152,20 +144,28 @@ final class BrowserAuth {
         bool $rememberTarget,
     ): \Illuminate\Http\Response {
         invariant(
-            self::local($destination),
+            UrlGenerator::localTarget($request, $destination) === $destination,
             'Authentication redirect must be local',
         );
+        $redirector = new Redirector($request);
+        $headers = dict['Cache-Control' => 'no-store'];
         if ($rememberTarget) {
             $target = $request->path.
                 ($request->rawQuery === '' ? '' : '?'.$request->rawQuery);
-            if (self::local($target))
-                $request->session?->put('auth.intended', $target);
+            if (UrlGenerator::localTarget($request, $target) === $target) {
+                if (
+                    $request->method === 'GET' &&
+                    $request->route() is nonnull &&
+                    !$request->expectsJson() &&
+                    UrlGenerator::localTarget($request, $request->fullUrl()) ===
+                        $target
+                )
+                    return $redirector->guest($destination, 303, $headers);
+
+                $redirector->setIntendedUrl($target);
+            }
         }
-        return new \Illuminate\Http\Response(
-            303,
-            '',
-            dict['Location' => $destination, 'Cache-Control' => 'no-store'],
-        );
+        return $redirector->to($destination, 303, $headers);
     }
 
     private async function session(

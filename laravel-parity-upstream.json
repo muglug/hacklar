@@ -979,6 +979,10 @@
       "git_blob": "c9ff6c7539e8c54a8b233311e42184bd81508add",
       "sha256": "9748679c28a57d520579fdbb8c3755c2e03da5a2360f6c17cf1f9f71e2dab8de"
     },
+    "src/Illuminate/Routing/Redirector.php": {
+      "git_blob": "1b9a62a57aa9b46e7af00144e90d9d69ccc72211",
+      "sha256": "dc7950fc0a2429efb2f47fd5aff765950df41fc01b1c25b379b7977da200d8b3"
+    },
     "src/Illuminate/Routing/ResolvesRouteDependencies.php": {
       "git_blob": "ee0da613c677b8f6096e63566c0386ea4c7f4e1b",
       "sha256": "28ab5a163c46f9adefa241ee716ad12cfbf5a9ef91bdade0d29e9ce66b55799b"
@@ -105878,6 +105882,678 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function __destruct()"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Redirector": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Redirector.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "generator",
+              "type": "UrlGenerator",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\UrlGenerator"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(UrlGenerator $generator)"
+        },
+        "back": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 45,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "fallback",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function back($status = 302, $headers = [], $fallback = false)"
+        },
+        "refresh": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 57,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function refresh($status = 302, $headers = [])"
+        },
+        "guest": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 71,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "secure",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function guest($path, $status = 302, $headers = [], $secure = null)"
+        },
+        "intended": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 95,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "'/'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "secure",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function intended($default = '/', $status = 302, $headers = [], $secure = null)"
+        },
+        "to": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 111,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "secure",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function to($path, $status = 302, $headers = [], $secure = null)"
+        },
+        "away": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 124,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function away($path, $status = 302, $headers = [])"
+        },
+        "secure": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 137,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function secure($path, $status = 302, $headers = [])"
+        },
+        "route": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 151,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\BackedEnum|string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function route($route, $parameters = [], $status = 302, $headers = [])"
+        },
+        "signedRoute": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 166,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\BackedEnum|string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "expiration",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|\\DateInterval|int|null"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function signedRoute($route, $parameters = [], $expiration = null, $status = 302, $headers = [])"
+        },
+        "temporarySignedRoute": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 181,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\BackedEnum|string"
+            },
+            {
+              "name": "expiration",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|\\DateInterval|int|null"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function temporarySignedRoute($route, $expiration, $parameters = [], $status = 302, $headers = [])"
+        },
+        "action": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 195,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "action",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function action($action, $parameters = [], $status = 302, $headers = [])"
+        },
+        "createRedirect": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 208,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\RedirectResponse",
+          "signature": "function createRedirect($path, $status, $headers)"
+        },
+        "getUrlGenerator": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 224,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Routing\\UrlGenerator",
+          "signature": "function getUrlGenerator()"
+        },
+        "setSession": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 235,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "session",
+              "type": "Illuminate\\Session\\Store",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Session\\Store"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setSession(SessionStore $session)"
+        },
+        "getIntendedUrl": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 245,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function getIntendedUrl()"
+        },
+        "setIntendedUrl": {
+          "origin": "Illuminate\\Routing\\Redirector",
+          "path": "src/Illuminate/Routing/Redirector.php",
+          "line": 256,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "url",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setIntendedUrl($url)"
         }
       }
     },

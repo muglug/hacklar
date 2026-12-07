@@ -5,7 +5,7 @@ use namespace HH\Lib\Str;
 use type Hacklar\{Handler, Method};
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Http\Middleware\TrustProxies;
-use type Illuminate\Routing\Router;
+use type Illuminate\Routing\{Redirector, Router, UrlGenerator};
 use type Illuminate\Session\Middleware\StartSession;
 use type Illuminate\Session\Store;
 
@@ -621,6 +621,150 @@ async function session_navigation_contract(
             $saved->exists('_previous.route') &&
             $saved->get('auth.password_confirmed_at') === $stamp,
         'An unnamed route stores its URL and clears the previous name',
+    );
+}
+
+async function navigation_redirect_contract(
+    Hacklar\SessionStore $store,
+): Awaitable<void> {
+    $request = new Request('GET', '/welcome', '', dict[
+        'Host' => 'EXAMPLE.test',
+        'Referer' =>
+            'HTTPS://example.test:443/referral?tag=a+plus&tag=%2f#section',
+    ]);
+    $request->scheme = 'https';
+    $session = await Store::open($store, 60, $request);
+    $request->session = $session;
+    $session->setPreviousUrl('https://example.test/history?raw=%2f');
+    $redirector = new Redirector($request);
+    $back = $redirector->back(
+        307,
+        dict['location' => '//wrong.test', 'X-Context' => 'kept'],
+        '/fallback',
+    );
+    invariant(
+        $back->status === 307 &&
+            $back->headers ===
+                dict[
+                    'X-Context' => 'kept',
+                    'Location' => '/referral?tag=a+plus&tag=%2f#section',
+                ],
+        'A same-origin referrer wins over saved navigation and produces one local Location header',
+    );
+    foreach (
+        vec[
+            'https://wrong.test/redirect',
+            'http://example.test/redirect',
+            'https://example.test:444/redirect',
+            'https://user@example.test/redirect',
+            '//wrong.test/redirect',
+            '/%2fwrong.test/redirect',
+            '/%5cwrong.test/redirect',
+            "/path\r\nLocation: https://wrong.test/",
+        ] as $referer
+    ) {
+        $request->headers['referer'] = $referer;
+        invariant(
+            UrlGenerator::previous($request) === '/history?raw=%2f',
+            'An unsafe referrer falls through to the saved local navigation',
+        );
+    }
+    $session->setPreviousUrl('https://wrong.test/history');
+    invariant(
+        UrlGenerator::previous($request, '/fallback') === '/fallback' &&
+            UrlGenerator::previous($request, '//wrong.test') === '/',
+        'Unsafe history and fallbacks resolve to a local default',
+    );
+
+    $router = new Router();
+    $router->named(
+        vec[Method::GET, Method::POST],
+        'protected',
+        '/private',
+        async $r ==> (new Redirector($r))->guest(
+            '/login',
+            303,
+            dict['Cache-Control' => 'no-store'],
+        ),
+    );
+    $request->path = '/private';
+    $request->rawQuery = 'tab=security&sort=%2f';
+    $guest = await $router->dispatch($request);
+    invariant(
+        $guest->status === 303 &&
+            ($guest->headers['Location'] ?? null) === '/login' &&
+            ($guest->headers['Cache-Control'] ?? null) === 'no-store' &&
+            $session->get('url.intended') === '/private?tab=security&sort=%2f',
+        'A matched ordinary GET stores the current destination for the guest redirect',
+    );
+    await $session->save($guest);
+
+    $signedIn = session_request($guest);
+    $signedIn->scheme = 'https';
+    $signedIn->headers['Host'] = 'example.test';
+    $reopened = await Store::open($store, 60, $signedIn);
+    $signedIn->session = $reopened;
+    $after = new Redirector($signedIn);
+    invariant(
+        $after->getIntendedUrl() === '/private?tab=security&sort=%2f' &&
+            (
+                $after->intended('/home', 303, dict['X-Context' => 'kept'])
+                    ->headers['Location'] ??
+                null
+            ) ===
+                '/private?tab=security&sort=%2f' &&
+            ($after->intended('/home')->headers['Location'] ?? null) ===
+                '/home',
+        'The intended target survives a new request and is consumed once',
+    );
+    $reopened->put('auth.intended', '/legacy');
+    invariant(
+        ($after->intended()->headers['Location'] ?? null) === '/legacy' &&
+            $reopened->missing('auth.intended'),
+        'Sessions written before the canonical intended key can still complete their redirects',
+    );
+    $reopened->put('auth.intended', '/legacy');
+    $reopened->put('url.intended', '//wrong.test/invalid');
+    invariant(
+        $after->getIntendedUrl() is null &&
+            ($after->intended('/home')->headers['Location'] ?? null) ===
+                '/home' &&
+            $reopened->missing(vec['url.intended', 'auth.intended']),
+        'An unsafe stored value is consumed and cannot revive a stale legacy intent',
+    );
+    invariant(
+        $after->setIntendedUrl('https://EXAMPLE.test:443/local')
+            ->getIntendedUrl() ===
+            '/local' &&
+            ($after->intended()->headers['Location'] ?? null) === '/local',
+        'Explicit intent normalizes a validated same-origin absolute URL',
+    );
+    try {
+        $after->setIntendedUrl('https://wrong.test/cross-origin');
+        invariant_violation('Expected a cross-origin intent to throw');
+    } catch (\HH\InvariantException $error) {
+        invariant(
+            $error->getMessage() === 'Intended URL must be local' &&
+                $after->getIntendedUrl() is null,
+            'Explicit intent rejects a cross-origin write',
+        );
+    }
+
+    $request->method = 'POST';
+    $request->headers['referer'] = 'https://example.test/previous';
+    await $router->dispatch($request);
+    invariant(
+        ($redirector->intended()->headers['Location'] ?? null) === '/previous',
+        'A non-GET guest redirect uses previous navigation',
+    );
+    $request->method = 'GET';
+    $request->headers['accept'] = 'application/json';
+    $request->headers['referer'] = 'https://example.test/previous-json';
+    await $router->dispatch($request);
+    invariant(
+        ($redirector->intended()->headers['Location'] ?? null) ===
+            '/previous-json',
+        'A JSON guest redirect uses previous navigation',
     );
 }
 
@@ -1241,6 +1385,7 @@ async function session_tests(): Awaitable<void> {
         await session_flash_contract($store);
         await request_flash_contract($store);
         await session_navigation_contract($store);
+        await navigation_redirect_contract($store);
         await csrf_contract($store);
         await session_manager_application($db);
     } finally {

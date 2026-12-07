@@ -1,6 +1,7 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
+use type Illuminate\Http\Request;
 final class UrlGenerator {
     private string $authority;
     private vec<string> $keys;
@@ -28,6 +29,76 @@ final class UrlGenerator {
     private function mac(string $url, string $key): string {
         return \hash_hmac('sha256', $url, $key) as string;
     }
+
+    public static function previous(
+        Request $request,
+        ?string $fallback = null,
+    ): string {
+        return self::localTarget($request, $request->header('referer')) ??
+            self::localTarget($request, $request->session?->previousUrl()) ??
+            self::localTarget($request, $fallback) ??
+            '/';
+    }
+
+    public static function localTarget(
+        Request $request,
+        ?string $target,
+    ): ?string {
+        if (
+            $target is null || Regex\matches($target, re'/[\x00-\x20\x7f\\\\]/')
+        ) return null;
+        if (!Str\starts_with($target, '/')) {
+            $target = self::sameOriginPath($request, $target);
+            if ($target is null) return null;
+        }
+
+        $path =
+            \rawurldecode(Str\split(Str\split($target, '?', 2)[0], '#', 2)[0]);
+        return Str\starts_with($path, '/') &&
+            !Str\starts_with($path, '//') &&
+            !Regex\matches($path, re'/[\x00-\x20\x7f\\\\]/')
+            ? $target
+            : null;
+    }
+
+    private static function sameOriginPath(
+        Request $request,
+        string $target,
+    ): ?string {
+        $parts = self::urlParts($target);
+        $origin = self::urlParts($request->schemeAndHttpHost());
+        if ($parts is null || $origin is null) return null;
+
+        $scheme = $parts['scheme'] ?? null;
+        $host = $parts['host'] ?? null;
+        $originScheme = $origin['scheme'] ?? null;
+        if (
+            !($scheme is string) ||
+            !($host is string) ||
+            Str\lowercase($scheme) !== $originScheme ||
+            Str\lowercase($host) !== ($origin['host'] ?? null) ||
+            C\contains_key($parts, 'user') ||
+            C\contains_key($parts, 'pass')
+        ) return null;
+
+        $defaultPort = $originScheme === 'https' ? 443 : 80;
+        if (
+            ($parts['port'] ?? $defaultPort) !==
+                ($origin['port'] ?? $defaultPort)
+        ) return null;
+        $path = ($parts['path'] ?? '/') as string;
+        $query = $parts['query'] ?? null;
+        $fragment = $parts['fragment'] ?? null;
+        if ($query is string) $path .= '?'.$query;
+        if ($fragment is string) $path .= '#'.$fragment;
+        return $path;
+    }
+
+    private static function urlParts(string $url): ?dict<arraykey, mixed> {
+        $parsed = \parse_url($url);
+        return $parsed is dict<_, _> ? $parsed : null;
+    }
+
     public function route(
         \Illuminate\Routing\Router $router,
         string $name,
