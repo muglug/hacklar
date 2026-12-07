@@ -1,10 +1,87 @@
 namespace Hacklar\Test;
 
 use namespace Hacklar;
-use namespace HH\Lib\Str;
+use namespace HH\Lib\{C, Str};
+
+async function process_fakes(): Awaitable<void> {
+    $processes = new \Illuminate\Process\Factory();
+    invariant(
+        !$processes->isRecording() && !$processes->preventingStrayProcesses(),
+        'A fresh factory runs real processes',
+    );
+    $processes = $processes->assertNothingRan();
+    $versions = $processes->sequence(vec[
+        $processes->result('1.0'),
+        $processes->result('', 'broken', 2),
+    ]);
+    $processes
+        ->fake(
+            ($command, $_options) ==>
+                $command[0] === 'git' ? $processes->result('main') : null,
+        )
+        ->fake(
+            ($command, $options) ==>
+                $command[0] === 'tool' ? $versions($command, $options) : null,
+        )
+        ->preventStrayProcesses();
+    $branch = await $processes->run(vec['git', 'branch']);
+    $first = await $processes->run(vec['tool', '--version']);
+    $second = await $processes->run(vec['tool', '--version']);
+    invariant(
+        $branch['stdout'] === 'main' &&
+            $first['stdout'] === '1.0' &&
+            $second['code'] === 2 &&
+            $second['stderr'] === 'broken' &&
+            $processes->isRecording() &&
+            $processes->preventingStrayProcesses() &&
+            C\count($processes->recorded()) === 3,
+        'Fakes answer in order and are recorded',
+    );
+    $processes = $processes
+        ->assertRan(($command, $_) ==> $command === vec['git', 'branch'])
+        ->assertRanTimes(($command, $_) ==> $command[0] === 'tool', 2)
+        ->assertRanInOrder(vec[
+            (vec<string> $command, Hacklar\ProcessResult $_) ==>
+                $command[0] === 'git',
+            (vec<string> $_, Hacklar\ProcessResult $result) ==>
+                $result['code'] === 0,
+            (vec<string> $_, Hacklar\ProcessResult $result) ==>
+                $result['code'] === 2,
+        ])
+        ->assertNotRan(($command, $_) ==> $command[0] === 'rm')
+        ->assertDidntRun(($command, $_) ==> $command[0] === 'curl');
+    $stray = null;
+    try {
+        await $processes->run(vec['curl', 'example.test']);
+    } catch (\RuntimeException $error) {
+        $stray = $error->getMessage();
+    }
+    $exhausted = null;
+    try {
+        await $processes->run(vec['tool', 'again']);
+    } catch (\OutOfBoundsException $error) {
+        $exhausted = $error->getMessage();
+    }
+    invariant(
+        $stray ===
+            'Attempted process [curl example.test] without a matching fake.' &&
+            $exhausted is nonnull,
+        'Stray and exhausted processes fail',
+    );
+    $loose = (new \Illuminate\Process\Factory())->fake()
+        ->preventStrayProcesses(false);
+    $quiet = await $loose->run(vec['anything']);
+    $loose = $loose->record(vec['manual'], shape(), $loose->result())
+        ->recordIfRecording(vec['also'], shape(), $quiet);
+    invariant(
+        $quiet === $loose->result() && C\count($loose->recorded()) === 3,
+        'A bare fake succeeds and manual records are kept',
+    );
+}
 
 <<__EntryPoint>>
 async function process_test(): Awaitable<void> {
+    await process_fakes();
     $runner = new \Illuminate\Process\Factory();
     $expected = Str\repeat('test', 40000);
     $arg = "' multi word $;()";
