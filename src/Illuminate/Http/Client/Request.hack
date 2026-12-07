@@ -1,6 +1,6 @@
 namespace Illuminate\Http\Client;
 
-use namespace HH\Lib\{C, Dict, Str, Vec};
+use namespace HH\Lib\{C, Dict, Regex, Str, Vec};
 
 case type RequestHeaderValue = string | vec<string>;
 case type RequestData = dict<arraykey, mixed> | vec<mixed>;
@@ -8,6 +8,7 @@ case type RequestData = dict<arraykey, mixed> | vec<mixed>;
 final class Request {
     private dict<string, vec<string>> $headerValues = dict[];
     private ?RequestData $decoded = null;
+    private dict<arraykey, mixed> $attributes = dict[];
 
     public function __construct(
         private string $method,
@@ -123,19 +124,128 @@ final class Request {
         return $parsed;
     }
 
+    // Replaces the decoded data, as Laravel's fake does for multipart parts.
+    public function withData(RequestData $data): this {
+        $this->decoded = $data;
+        return $this;
+    }
+
+    public function attributes(): dict<arraykey, mixed> {
+        return $this->attributes;
+    }
+
+    public function setRequestAttributes(
+        dict<arraykey, mixed> $attributes,
+    ): this {
+        $this->attributes = $attributes;
+        return $this;
+    }
+
+    // Whether a multipart part has this name, and optionally these contents
+    // and file name.
+    public function hasFile(
+        string $name,
+        ?string $value = null,
+        ?string $filename = null,
+    ): bool {
+        if (!$this->isMultipart()) return false;
+        $data = $this->data();
+        if (!($data is vec<_>)) return false;
+        foreach ($data as $file) {
+            if (!($file is dict<_, _>)) continue;
+            $fields = dict<arraykey, mixed>($file);
+            if (
+                \HH\idx($fields, 'name') === $name &&
+                ($value is null || \HH\idx($fields, 'contents') === $value) &&
+                (
+                    $filename is null ||
+                    \HH\idx($fields, 'filename') === $filename
+                )
+            ) return true;
+        }
+        return false;
+    }
+
+    protected function parameters(): dict<arraykey, mixed> {
+        return self::parseFields($this->body());
+    }
+
+    protected function json(): RequestData {
+        $parsed = \json_decode($this->body(), true, 512, \JSON_FB_HACK_ARRAYS);
+        if ($parsed is dict<_, _>) return $parsed;
+        if ($parsed is vec<_>) return $parsed;
+        return dict[];
+    }
+
+    public function offsetExists(arraykey $offset): bool {
+        $data = $this->data();
+        return $data is vec<_>
+            ? $offset is int && ($data[$offset] ?? null) is nonnull
+            : ($data[$offset] ?? null) is nonnull;
+    }
+
+    public function offsetGet(arraykey $offset): mixed {
+        $data = $this->data();
+        if ($data is vec<_>)
+            return $offset is int ? $data[$offset] ?? null : null;
+        return $data[$offset] ?? null;
+    }
+
+    public function offsetSet(arraykey $_offset, mixed $_value): noreturn {
+        throw new \LogicException(
+            'Request data may not be mutated using array access.',
+        );
+    }
+
+    public function offsetUnset(arraykey $_offset): noreturn {
+        throw new \LogicException(
+            'Request data may not be mutated using array access.',
+        );
+    }
+
     private function parseData(): RequestData {
         if ($this->isForm() && $this->body() !== '')
-            return self::parseFields($this->body());
-        if ($this->isJson()) {
-            $parsed =
-                \json_decode($this->body(), true, 512, \JSON_FB_HACK_ARRAYS);
-            if ($parsed is dict<_, _>) return $parsed;
-            if ($parsed is vec<_>) return $parsed;
-        }
+            return $this->parameters();
+        if ($this->isJson()) return $this->json();
+        if ($this->isMultipart()) return $this->multipartParts();
         $query = Str\split($this->url, '?', 2)[1] ?? null;
         if ($this->method === 'GET' && $query is nonnull)
             return self::parseFields($query);
         return dict[];
+    }
+
+    // Decodes the parts PendingRequest encoded, as name, contents and
+    // filename entries like Laravel's multipart option.
+    private function multipartParts(): vec<mixed> {
+        $type = $this->header('Content-Type')[0] ?? '';
+        $match = Regex\first_match($type, re'/;\s*boundary="?([^";]+)"?/i');
+        if ($match is null) return vec[];
+        $parts = vec[];
+        $sections = Str\split($this->body(), '--'.$match[1]);
+        foreach (Vec\slice($sections, 1) as $section) {
+            if (Str\starts_with($section, '--')) break;
+            $section =
+                Str\strip_suffix(Str\strip_prefix($section, "\r\n"), "\r\n");
+            $split = Str\split($section, "\r\n\r\n", 2);
+            if (C\count($split) < 2) continue;
+            $disposition = '';
+            foreach (Str\split($split[0], "\r\n") as $line) {
+                $header = Str\split($line, ':', 2);
+                if (
+                    Str\lowercase(Str\trim($header[0])) ===
+                        'content-disposition'
+                )
+                    $disposition = Str\trim($header[1] ?? '');
+            }
+            $name = Regex\first_match($disposition, re'/;\s*name="([^"]*)"/');
+            if ($name is null) continue;
+            $part = dict['name' => $name[1], 'contents' => $split[1]];
+            $filename =
+                Regex\first_match($disposition, re'/;\s*filename="([^"]*)"/');
+            if ($filename is nonnull) $part['filename'] = $filename[1];
+            $parts[] = $part;
+        }
+        return $parts;
     }
 
     private static function parseFields(

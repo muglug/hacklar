@@ -151,7 +151,39 @@ async function http_client_factory_tests(): Awaitable<void> {
     );
     $http->assertSent(
         ($request, $_response) ==> $request->isMultipart() &&
-            Str\contains($request->body(), 'notes.txt'),
+            Str\contains($request->body(), 'notes.txt') &&
+            $request->hasFile('file') &&
+            $request->hasFile('file', 'contents', 'notes.txt') &&
+            !$request->hasFile('file', 'other') &&
+            !$request->hasFile('missing'),
+    );
+    $http->assertSent(
+        ($request, $_response) ==> $request->isJson() &&
+            $request->offsetExists('title') &&
+            !$request->offsetExists('missing') &&
+            $request->offsetGet('title') === 'Release notes' &&
+            !$request->hasFile('title'),
+    );
+    $sample = new Request('POST', 'https://api.test/x', dict[], null);
+    $refused = 0;
+    try {
+        $sample->offsetSet('a', 1);
+    } catch (\LogicException $_) {
+        $refused++;
+    }
+    try {
+        $sample->offsetUnset('a');
+    } catch (\LogicException $_) {
+        $refused++;
+    }
+    invariant(
+        $refused === 2 &&
+            $sample->withData(vec['first'])->offsetGet(0) === 'first' &&
+            $sample->offsetExists(0) &&
+            !$sample->offsetExists('0') &&
+            $sample->setRequestAttributes(dict['retry' => 2])->attributes() ===
+                dict['retry' => 2],
+        'Client requests expose their data through array access',
     );
     $http->assertNotSent(
         ($request, $_response) ==> $request->method() === 'GET',
