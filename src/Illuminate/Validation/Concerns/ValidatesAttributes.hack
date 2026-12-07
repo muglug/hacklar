@@ -1,0 +1,1682 @@
+namespace Illuminate\Validation\Concerns;
+
+use namespace HH\Lib\{C, Dict, Math, Regex, Str, Vec};
+
+// Laravel's named rules. Each check returns whether the value passes. Rules
+// that read other fields take their names as parameters, as in "same:other".
+//
+// Differences from PHP Laravel: numbers are compared as floats instead of
+// arbitrary-precision decimals, dates are parsed with DateTimeImmutable
+// instead of Carbon, email uses PHP's filter (unicode with "filter_unicode")
+// instead of the RFC validator, and file, image, dimension, database
+// (exists, unique; see Validator::presence) and current-password rules are
+// not ported because there is no uploaded-file, presence-verifier or auth
+// container integration.
+trait ValidatesAttributes {
+    protected vec<string> $numericRules = vec['Numeric', 'Integer', 'Decimal'];
+    protected dict<string, dict<string, mixed>> $distinctValues = dict[];
+    protected ?(function(int, string, string): bool)
+        $ensureExponentWithinAllowedRangeUsing = null;
+    protected static bool $fakeDnsLookups = false;
+
+    abstract public function getData(): dict<arraykey, mixed>;
+    abstract public function getValue(string $attribute): mixed;
+    abstract protected function hasValue(string $attribute): bool;
+    abstract public function hasRule(
+        string $attribute,
+        \Illuminate\Validation\RuleNames $rules,
+    ): bool;
+    abstract protected function getRule(
+        string $attribute,
+        \Illuminate\Validation\RuleNames $rules,
+    ): ?(string, vec<string>);
+    abstract protected function getPrimaryAttribute(string $attribute): string;
+
+    public function validateAccepted(string $attribute, mixed $value): bool {
+        return $this->validateRequired($attribute, $value) &&
+            self::isAcceptable($value, true);
+    }
+
+    public function validateAcceptedIf(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(2, $parameters, 'accepted_if');
+        list($values, $other) =
+            $this->parseDependentRuleParameters($parameters);
+        if (self::inValues($other, $values, $other is bool || $other is null))
+            return $this->validateAccepted($attribute, $value);
+        return true;
+    }
+
+    public function validateDeclined(string $attribute, mixed $value): bool {
+        return $this->validateRequired($attribute, $value) &&
+            self::isAcceptable($value, false);
+    }
+
+    public function validateDeclinedIf(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(2, $parameters, 'declined_if');
+        list($values, $other) =
+            $this->parseDependentRuleParameters($parameters);
+        if (self::inValues($other, $values, $other is bool || $other is null))
+            return $this->validateDeclined($attribute, $value);
+        return true;
+    }
+
+    private static function isAcceptable(mixed $value, bool $accepted): bool {
+        if ($value is bool) return $value === $accepted;
+        if ($value is int) return $value === ($accepted ? 1 : 0);
+        return $value is string &&
+            C\contains(
+                $accepted
+                    ? keyset['yes', 'on', '1', 'true']
+                    : keyset['no', 'off', '0', 'false'],
+                $value,
+            );
+    }
+
+    public function validateActiveUrl(string $attribute, mixed $value): bool {
+        if (!($value is string)) return false;
+        $host = \parse_url($value, \PHP_URL_HOST);
+        if (!($host is string) || $host === '') return false;
+        try {
+            $records = $this->getDnsRecords($host.'.', \DNS_A | \DNS_AAAA);
+            return $records is Container<_> && !C\is_empty($records);
+        } catch (\Exception $_) {
+            return false;
+        }
+    }
+
+    protected function getDnsRecords(string $hostname, int $type): mixed {
+        if (self::$fakeDnsLookups) {
+            $hostname = Str\trim_right($hostname, '.');
+            if (
+                !Regex\matches(
+                    $hostname,
+                    re"/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/i",
+                ) ||
+                \filter_var($hostname, \FILTER_VALIDATE_IP) !== false
+            ) return false;
+            return vec[dict[
+                'host' => $hostname,
+                'class' => 'IN',
+                'ttl' => 60,
+                'type' => 'A',
+                'ip' => '127.0.0.1',
+            ]];
+        }
+        $_authns = null;
+        $_addtl = null;
+        return \dns_get_record($hostname, $type, inout $_authns, inout $_addtl);
+    }
+
+    public function validateAscii(string $attribute, mixed $value): bool {
+        return
+            $value is string && Regex\matches($value, re"/\A[[:ascii:]]*\z/");
+    }
+
+    public function validateBase64(string $attribute, mixed $value): bool {
+        if (!($value is string) || $value === '') return false;
+        $decoded = \base64_decode($value, true);
+        return $decoded is string && \base64_encode($decoded) === $value;
+    }
+
+    public function validateBail(): bool {
+        return true;
+    }
+
+    public function validateBefore(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'before');
+        return $this->compareDates($attribute, $value, $parameters, '<');
+    }
+
+    public function validateBeforeOrEqual(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'before_or_equal');
+        return $this->compareDates($attribute, $value, $parameters, '<=');
+    }
+
+    public function validateAfter(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'after');
+        return $this->compareDates($attribute, $value, $parameters, '>');
+    }
+
+    public function validateAfterOrEqual(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'after_or_equal');
+        return $this->compareDates($attribute, $value, $parameters, '>=');
+    }
+
+    protected function compareDates(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+        string $operator,
+    ): bool {
+        if (
+            !($value is string) &&
+            !($value is num) &&
+            !($value is \DateTimeInterface)
+        ) return false;
+        $format = $this->getDateFormat($attribute);
+        if ($format is nonnull)
+            return $this->checkDateTimeOrder(
+                $format,
+                $value,
+                $parameters[0],
+                $operator,
+            );
+        $date = $this->getDateTimestamp($parameters[0]) ??
+            $this->getDateTimestamp($this->getValue($parameters[0]));
+        return
+            $this->compare($this->getDateTimestamp($value), $date, $operator);
+    }
+
+    protected function getDateFormat(string $attribute): ?string {
+        $rule = $this->getRule($attribute, 'DateFormat');
+        return $rule is null ? null : ($rule[1][0] ?? null);
+    }
+
+    protected function getDateTimestamp(mixed $value): ?int {
+        return
+            $value is null ? null : self::timestamp($this->getDateTime($value));
+    }
+
+    protected function checkDateTimeOrder(
+        string $format,
+        mixed $first,
+        string $second,
+        string $operator,
+    ): bool {
+        $firstDate = $this->getDateTimeWithOptionalFormat($format, $first);
+        $format = $this->getDateFormat($second) ?? $format;
+        $secondDate = $this->getDateTimeWithOptionalFormat($format, $second);
+        if ($secondDate is null) {
+            $other = $this->getValue($second);
+            if ($other is null) return true;
+            $secondDate = $this->getDateTimeWithOptionalFormat($format, $other);
+        }
+        return $firstDate is nonnull &&
+            $secondDate is nonnull &&
+            $this->compare(
+                self::timestamp($firstDate),
+                self::timestamp($secondDate),
+                $operator,
+            );
+    }
+
+    protected function getDateTimeWithOptionalFormat(
+        string $format,
+        mixed $value,
+    ): ?\DateTimeInterface {
+        if ($value is string || $value is num) {
+            $date = \DateTimeImmutable::createFromFormat(
+                '!'.$format,
+                (string)$value,
+            );
+            if ($date is \DateTimeImmutable) return $date;
+        }
+        return $this->getDateTime($value);
+    }
+
+    protected function getDateTime(mixed $value): ?\DateTimeInterface {
+        if ($value is \DateTimeInterface) return $value;
+        if (!($value is string) && !($value is num)) return null;
+        try {
+            return new \DateTimeImmutable((string)$value);
+        } catch (\Exception $_) {
+            return null;
+        }
+    }
+
+    public function validateAlpha(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters = vec[],
+    ): bool {
+        if (!($value is string)) return false;
+        return ($parameters[0] ?? null) === 'ascii'
+            ? Regex\matches($value, re"/\A[a-zA-Z]+\z/u")
+            : Regex\matches($value, re"/\A[\pL\pM]+\z/u");
+    }
+
+    public function validateAlphaDash(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters = vec[],
+    ): bool {
+        if (!($value is string) && !($value is num)) return false;
+        $text = (string)$value;
+        return ($parameters[0] ?? null) === 'ascii'
+            ? Regex\matches($text, re"/\A[a-zA-Z0-9_-]+\z/u")
+            : Regex\matches($text, re"/\A[\pL\pM\pN_-]+\z/u");
+    }
+
+    public function validateAlphaNum(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters = vec[],
+    ): bool {
+        if (!($value is string) && !($value is num)) return false;
+        $text = (string)$value;
+        return ($parameters[0] ?? null) === 'ascii'
+            ? Regex\matches($text, re"/\A[a-zA-Z0-9]+\z/u")
+            : Regex\matches($text, re"/\A[\pL\pM\pN]+\z/u");
+    }
+
+    public function validateArray(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters = vec[],
+    ): bool {
+        if (!self::isArray($value)) return false;
+        if (C\is_empty($parameters)) return true;
+        return $this->validateArrayKeys($attribute, $value, $parameters);
+    }
+
+    public function validateArrayKeys(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'array_keys');
+        if (!($value is KeyedContainer<_, _>) || !self::isArray($value))
+            return false;
+        $allowed = keyset($parameters);
+        foreach ($value as $key => $_) {
+            if (!C\contains_key($allowed, (string)$key)) return false;
+        }
+        return true;
+    }
+
+    public function validateList(string $attribute, mixed $value): bool {
+        return $value is vec<_> ||
+            ($value is dict<_, _> && \HH\is_list_like($value));
+    }
+
+    public function validateRequiredArrayKeys(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (!($value is KeyedContainer<_, _>) || !self::isArray($value))
+            return false;
+        return C\every(
+            $parameters,
+            $key ==> \Hacklar\DataPath::key($value, $key)
+                |> C\contains_key($value, $$),
+        );
+    }
+
+    public function validateBetween(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(2, $parameters, 'between');
+        $size = $this->getSize($attribute, $value);
+        $min = $this->numberFrom($parameters[0]);
+        $max = $this->numberFrom($parameters[1]);
+        return $size is nonnull &&
+            $min is nonnull &&
+            $max is nonnull &&
+            $size >= $min &&
+            $size <= $max;
+    }
+
+    public function validateBoolean(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters = vec[],
+    ): bool {
+        if ($value is bool) return true;
+        if (($parameters[0] ?? null) === 'strict') return false;
+        return $value === 0 || $value === 1 || $value === '0' || $value === '1';
+    }
+
+    public function validateConfirmed(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters = vec[],
+    ): bool {
+        return $this->validateSame(
+            $attribute,
+            $value,
+            vec[$parameters[0] ?? $attribute.'_confirmation'],
+        );
+    }
+
+    public function validateContains(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (!($value is Container<_>) || !self::isArray($value)) return false;
+        return C\every(
+            $parameters,
+            $parameter ==> C\any(
+                $value,
+                $item ==> \HH\Lib\Legacy_FIXME\eq($parameter, $item),
+            ),
+        );
+    }
+
+    public function validateDoesntContain(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (!($value is Container<_>) || !self::isArray($value)) return false;
+        foreach ($value as $element) {
+            if (!self::isScalar($element) && $element !== null) continue;
+            if (C\contains($parameters, self::stringify($element)))
+                return false;
+        }
+        return true;
+    }
+
+    public function validateDate(string $attribute, mixed $value): bool {
+        if ($value is \DateTimeInterface) return true;
+        if (!($value is string) && !($value is num)) return false;
+        $text = (string)$value;
+        try {
+            if (\strtotime($text) === false) return false;
+        } catch (\Exception $_) {
+            return false;
+        }
+        $date = self::dateParts($text);
+        if (!($date is KeyedContainer<_, _>)) return false;
+        $month = $date['month'] ?? null;
+        $day = $date['day'] ?? null;
+        $year = $date['year'] ?? null;
+        return $month is int &&
+            $day is int &&
+            $year is int &&
+            \checkdate($month, $day, $year);
+    }
+
+    public function validateDateFormat(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'date_format');
+        if (!($value is string) && !($value is num)) return false;
+        $text = (string)$value;
+        foreach ($parameters as $format) {
+            try {
+                $date = \DateTimeImmutable::createFromFormat(
+                    '!'.$format,
+                    $text,
+                    new \DateTimeZone('UTC'),
+                );
+                if (
+                    $date is \DateTimeImmutable &&
+                    $date->format($format) === $text
+                )
+                    return true;
+            } catch (\Exception $_) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    public function validateDateEquals(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'date_equals');
+        return $this->compareDates($attribute, $value, $parameters, '=');
+    }
+
+    public function validateDecimal(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'decimal');
+        if (!$this->validateNumeric($attribute, $value, vec[])) return false;
+        $match = Regex\first_match(
+            self::stringify($value),
+            re"/^[+-]?\d*+\.?+(\d*+)$/",
+        );
+        if ($match is null) return false;
+        $decimals = Str\length($match[1]);
+        if (!C\contains_key($parameters, 1))
+            return $decimals === (int)$parameters[0];
+        return $decimals >= (int)$parameters[0] &&
+            $decimals <= (int)$parameters[1];
+    }
+
+    public function validateDifferent(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'different');
+        foreach ($parameters as $parameter) {
+            if (
+                $this->hasValue($parameter) &&
+                $value === $this->getValue($parameter)
+            ) return false;
+        }
+        return true;
+    }
+
+    public function validateDigits(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'digits');
+        if (!($value is string) && !($value is num)) return false;
+        $text = (string)$value;
+        return !Regex\matches($text, re"/[^0-9]/") &&
+            Str\length($text) === (int)$parameters[0];
+    }
+
+    public function validateDigitsBetween(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(2, $parameters, 'digits_between');
+        if (!($value is string) && !($value is num)) return false;
+        $text = (string)$value;
+        $length = Str\length($text);
+        return !Regex\matches($text, re"/[^0-9]/") &&
+            $length >= (int)$parameters[0] &&
+            $length <= (int)$parameters[1];
+    }
+
+    public function validateDistinct(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters = vec[],
+    ): bool {
+        $strict = C\contains($parameters, 'strict');
+        $folded = null;
+        if (
+            C\contains($parameters, 'ignore_case') &&
+            $value is string &&
+            \mb_check_encoding($value, 'UTF-8')
+        ) $folded = (string)\mb_convert_case($value, \MB_CASE_LOWER, 'UTF-8');
+        foreach ($this->getDistinctValues($attribute) as $key => $other) {
+            if ($key === $attribute) continue;
+            if ($folded is nonnull) {
+                if (
+                    (self::isScalar($other) || $other is null) &&
+                    (string)\mb_convert_case(
+                        self::stringify($other),
+                        \MB_CASE_LOWER,
+                        'UTF-8',
+                    ) ===
+                        $folded
+                ) return false;
+            } else if (
+                $strict
+                    ? $other === $value
+                    : \HH\Lib\Legacy_FIXME\eq($other, $value)
+            ) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    protected function getDistinctValues(
+        string $attribute,
+    ): dict<string, mixed> {
+        $attributeName = $this->getPrimaryAttribute($attribute);
+        $values = $this->distinctValues[$attributeName] ?? null;
+        if ($values is null) {
+            $values = $this->extractDistinctValues($attributeName);
+            $this->distinctValues[$attributeName] = $values;
+        }
+        return $values;
+    }
+
+    protected function extractDistinctValues(
+        string $attribute,
+    ): dict<string, mixed> {
+        $pattern = Str\split($attribute, '.');
+        return Dict\filter_with_key(
+            self::dot($this->getData(), ''),
+            ($key, $_) ==> self::matchesPattern($pattern, Str\split($key, '.')),
+        );
+    }
+
+    public function validateEmail(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters = vec[],
+    ): bool {
+        if (!($value is string)) return false;
+        if (Str\length($value) > 254) return false;
+        if (Regex\matches($value, re"/[\r\n]/")) return false;
+        // HHVM's filter has no unicode email flag, so filter_unicode checks
+        // ASCII addresses only.
+        if (\filter_var($value, \FILTER_VALIDATE_EMAIL) === false) return false;
+        if (C\contains($parameters, 'dns')) {
+            $domain =
+                Str\slice($value, (Str\search_last($value, '@') ?? -1) + 1);
+            $records =
+                $this->getDnsRecords($domain.'.', \DNS_MX | \DNS_A | \DNS_AAAA);
+            return $records is Container<_> && !C\is_empty($records);
+        }
+        return true;
+    }
+
+    public function validateEncoding(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'encoding');
+        $encoding = Str\lowercase($parameters[0]);
+        $known = false;
+        foreach ((\mb_list_encodings() as Traversable<_>) as $name) {
+            if ($name is string && Str\lowercase($name) === $encoding)
+                $known = true;
+        }
+        if (!$known)
+            throw new \InvalidArgumentException(
+                'Validation rule encoding parameter ['.
+                $parameters[0].
+                '] is not a valid encoding.',
+            );
+        return $value is string && \mb_check_encoding($value, $parameters[0]);
+    }
+
+    public function validateFilled(string $attribute, mixed $value): bool {
+        return !$this->hasValue($attribute) ||
+            $this->validateRequired($attribute, $value);
+    }
+
+    public function validateGt(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        return $this->compareSizes($attribute, $value, $parameters, '>', 'Gt');
+    }
+
+    public function validateLt(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        return $this->compareSizes($attribute, $value, $parameters, '<', 'Lt');
+    }
+
+    public function validateGte(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        return
+            $this->compareSizes($attribute, $value, $parameters, '>=', 'Gte');
+    }
+
+    public function validateLte(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        return
+            $this->compareSizes($attribute, $value, $parameters, '<=', 'Lte');
+    }
+
+    private function compareSizes(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+        string $operator,
+        string $rule,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, Str\lowercase($rule));
+        $compared = $this->getValue($parameters[0]);
+        $this->shouldBeNumeric($attribute, $rule);
+        if (
+            $compared is null &&
+            $this->isNumeric($value) &&
+            $this->isNumeric($parameters[0])
+        ) {
+            return $this->compare(
+                $this->getSize($attribute, $value),
+                $this->numberFrom($parameters[0]),
+                $operator,
+            );
+        }
+        if ($this->isNumeric($parameters[0])) return false;
+        if (
+            $this->hasRule($attribute, $this->numericRules) &&
+            $this->isNumeric($value) &&
+            $this->isNumeric($compared)
+        ) {
+            return $this->compare(
+                $this->numberFrom($this->trim($value), $attribute),
+                $this->numberFrom($this->trim($compared), $attribute),
+                $operator,
+            );
+        }
+        if (!$this->isSameType($value, $compared)) return false;
+        return $this->compare(
+            $this->getSize($attribute, $value),
+            $this->getSize($attribute, $compared),
+            $operator,
+        );
+    }
+
+    public function validateLowercase(string $attribute, mixed $value): bool {
+        return $value is string &&
+            (string)\mb_strtolower($value, 'UTF-8') === $value;
+    }
+
+    public function validateUppercase(string $attribute, mixed $value): bool {
+        return $value is string &&
+            (string)\mb_strtoupper($value, 'UTF-8') === $value;
+    }
+
+    public function validateHexColor(string $attribute, mixed $value): bool {
+        return $value is string &&
+            Regex\matches(
+                $value,
+                re"/^#(?:(?:[0-9a-f]{3}){1,2}|(?:[0-9a-f]{4}){1,2})$/i",
+            );
+    }
+
+    public function validateIn(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (
+            $value is Container<_> &&
+            self::isArray($value) &&
+            $this->hasRule($attribute, 'Array')
+        ) {
+            foreach ($value as $element) {
+                if (self::isArray($element)) return false;
+                if (!C\contains($parameters, self::stringify($element)))
+                    return false;
+            }
+            return true;
+        }
+        return !self::isArray($value) &&
+            C\contains($parameters, self::stringify($value));
+    }
+
+    public function validateInArray(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'in_array');
+        $pattern = Str\split($parameters[0], '.');
+        foreach (self::dot($this->getData(), '') as $key => $other) {
+            if (
+                self::matchesPattern($pattern, Str\split($key, '.')) &&
+                $other === $value
+            ) return true;
+        }
+        return false;
+    }
+
+    public function validateInArrayKeys(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (!($value is KeyedContainer<_, _>) || !self::isArray($value))
+            return false;
+        return C\any(
+            $parameters,
+            $key ==>
+                C\contains_key($value, \Hacklar\DataPath::key($value, $key)),
+        );
+    }
+
+    public function validateInteger(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters = vec[],
+    ): bool {
+        if (($parameters[0] ?? null) === 'strict') return $value is int;
+        return \filter_var($value, \FILTER_VALIDATE_INT) !== false;
+    }
+
+    public function validateIp(string $attribute, mixed $value): bool {
+        return \filter_var($value, \FILTER_VALIDATE_IP) !== false;
+    }
+
+    public function validateIpv4(string $attribute, mixed $value): bool {
+        return \filter_var($value, \FILTER_VALIDATE_IP, \FILTER_FLAG_IPV4) !==
+            false;
+    }
+
+    public function validateIpv6(string $attribute, mixed $value): bool {
+        return \filter_var($value, \FILTER_VALIDATE_IP, \FILTER_FLAG_IPV6) !==
+            false;
+    }
+
+    public function validateMacAddress(string $attribute, mixed $value): bool {
+        return \filter_var($value, \FILTER_VALIDATE_MAC) !== false;
+    }
+
+    public function validateJson(string $attribute, mixed $value): bool {
+        if (!self::isScalar($value)) return false;
+        $text = self::stringify($value);
+        $error = null;
+        \json_decode_with_error($text, inout $error);
+        return $error is null;
+    }
+
+    public function validateMax(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'max');
+        return $this->compare(
+            $this->getSize($attribute, $value),
+            $this->numberFrom($parameters[0]),
+            '<=',
+        );
+    }
+
+    public function validateMaxDigits(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'max_digits');
+        if (!($value is string) && !($value is num)) return false;
+        $text = (string)$value;
+        return !Regex\matches($text, re"/[^0-9]/") &&
+            Str\length($text) <= (int)$parameters[0];
+    }
+
+    public function validateMin(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'min');
+        return $this->compare(
+            $this->getSize($attribute, $value),
+            $this->numberFrom($parameters[0]),
+            '>=',
+        );
+    }
+
+    public function validateMinDigits(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'min_digits');
+        if (!($value is string) && !($value is num)) return false;
+        $text = (string)$value;
+        return !Regex\matches($text, re"/[^0-9]/") &&
+            Str\length($text) >= (int)$parameters[0];
+    }
+
+    public function validateMissing(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters = vec[],
+    ): bool {
+        return !$this->hasValue($attribute);
+    }
+
+    public function validateMissingIf(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(2, $parameters, 'missing_if');
+        list($values, $other) =
+            $this->parseDependentRuleParameters($parameters);
+        if (self::inValues($other, $values, $other is bool || $other is null))
+            return $this->validateMissing($attribute, $value, $parameters);
+        return true;
+    }
+
+    public function validateMissingUnless(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(2, $parameters, 'missing_unless');
+        list($values, $other) =
+            $this->parseDependentRuleParameters($parameters);
+        if (!self::inValues($other, $values, $other is bool || $other is null))
+            return $this->validateMissing($attribute, $value, $parameters);
+        return true;
+    }
+
+    public function validateMissingWith(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'missing_with');
+        if (C\any($parameters, $key ==> $this->hasValue($key)))
+            return $this->validateMissing($attribute, $value, $parameters);
+        return true;
+    }
+
+    public function validateMissingWithAll(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'missing_with_all');
+        if (C\every($parameters, $key ==> $this->hasValue($key)))
+            return $this->validateMissing($attribute, $value, $parameters);
+        return true;
+    }
+
+    public function validateMultipleOf(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'multiple_of');
+        if (
+            !$this->validateNumeric($attribute, $value, vec[]) ||
+            !$this->validateNumeric($attribute, $parameters[0], vec[])
+        ) return false;
+        $numerator = $this->numberFrom($this->trim($value), $attribute);
+        $denominator = $this->numberFrom($this->trim($parameters[0]));
+        if ($numerator is null || $denominator is null) return false;
+        if ($numerator == 0 && $denominator == 0) return false;
+        if ($numerator == 0) return true;
+        if ($denominator == 0) return false;
+        $quotient = (float)$numerator / (float)$denominator;
+        return Math\abs($quotient - Math\round($quotient)) < 1e-9;
+    }
+
+    public function validateNullable(): bool {
+        return true;
+    }
+
+    public function validateNotIn(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $elements = $value is Container<_> && self::isArray($value)
+            ? vec($value)
+            : vec[$value];
+        foreach ($elements as $element) {
+            if ($this->valueMatchesAnyParameter($element, $parameters))
+                return false;
+        }
+        return true;
+    }
+
+    protected function valueMatchesAnyParameter(
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (self::isArray($value)) return false;
+        $text = self::stringify($value);
+        foreach ($parameters as $parameter) {
+            if (
+                $text === $parameter ||
+                (
+                    \is_numeric($text) &&
+                    \is_numeric($parameter) &&
+                    (float)$text === (float)$parameter
+                )
+            ) return true;
+        }
+        return false;
+    }
+
+    public function validateNumeric(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters = vec[],
+    ): bool {
+        if (($parameters[0] ?? null) === 'strict' && $value is string)
+            return false;
+        return $this->isNumeric($value);
+    }
+
+    public function validatePresent(string $attribute, mixed $value): bool {
+        return $this->hasValue($attribute);
+    }
+
+    public function validatePresentIf(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(2, $parameters, 'present_if');
+        list($values, $other) =
+            $this->parseDependentRuleParameters($parameters);
+        if (self::inValues($other, $values, $other is bool || $other is null))
+            return $this->validatePresent($attribute, $value);
+        return true;
+    }
+
+    public function validatePresentUnless(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(2, $parameters, 'present_unless');
+        list($values, $other) =
+            $this->parseDependentRuleParameters($parameters);
+        if (!self::inValues($other, $values, $other is bool || $other is null))
+            return $this->validatePresent($attribute, $value);
+        return true;
+    }
+
+    public function validatePresentWith(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'present_with');
+        if (C\any($parameters, $key ==> $this->hasValue($key)))
+            return $this->validatePresent($attribute, $value);
+        return true;
+    }
+
+    public function validatePresentWithAll(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'present_with_all');
+        if (C\every($parameters, $key ==> $this->hasValue($key)))
+            return $this->validatePresent($attribute, $value);
+        return true;
+    }
+
+    public function validateRegex(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (!($value is string) && !($value is num)) return false;
+        $this->requireParameterCount(1, $parameters, 'regex');
+        return \preg_match($parameters[0], (string)$value) > 0;
+    }
+
+    public function validateNotRegex(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (!($value is string) && !($value is num)) return false;
+        $this->requireParameterCount(1, $parameters, 'not_regex');
+        return \preg_match($parameters[0], (string)$value) === 0;
+    }
+
+    public function validateRequired(string $attribute, mixed $value): bool {
+        if ($value is null) return false;
+        if ($value is string) return Str\trim($value) !== '';
+        if ($value is Container<_>) return !C\is_empty($value);
+        return true;
+    }
+
+    public function validateRequiredIf(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(2, $parameters, 'required_if');
+        if (!$this->hasValue($parameters[0])) return true;
+        list($values, $other) =
+            $this->parseDependentRuleParameters($parameters);
+        if (self::inValues($other, $values, $other is bool || $other is null))
+            return $this->validateRequired($attribute, $value);
+        return true;
+    }
+
+    public function validateRequiredIfAccepted(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'required_if_accepted');
+        if (
+            $this->validateAccepted(
+                $parameters[0],
+                $this->getValue($parameters[0]),
+            )
+        ) return $this->validateRequired($attribute, $value);
+        return true;
+    }
+
+    public function validateRequiredIfDeclined(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'required_if_declined');
+        if (
+            $this->validateDeclined(
+                $parameters[0],
+                $this->getValue($parameters[0]),
+            )
+        ) return $this->validateRequired($attribute, $value);
+        return true;
+    }
+
+    public function validateProhibited(string $attribute, mixed $value): bool {
+        return !$this->validateRequired($attribute, $value);
+    }
+
+    public function validateProhibitedIf(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(2, $parameters, 'prohibited_if');
+        list($values, $other) =
+            $this->parseDependentRuleParameters($parameters);
+        if (self::inValues($other, $values, $other is bool || $other is null))
+            return !$this->validateRequired($attribute, $value);
+        return true;
+    }
+
+    public function validateProhibitedIfAccepted(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'prohibited_if_accepted');
+        if (
+            $this->validateAccepted(
+                $parameters[0],
+                $this->getValue($parameters[0]),
+            )
+        ) return $this->validateProhibited($attribute, $value);
+        return true;
+    }
+
+    public function validateProhibitedIfDeclined(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'prohibited_if_declined');
+        if (
+            $this->validateDeclined(
+                $parameters[0],
+                $this->getValue($parameters[0]),
+            )
+        ) return $this->validateProhibited($attribute, $value);
+        return true;
+    }
+
+    public function validateProhibitedUnless(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(2, $parameters, 'prohibited_unless');
+        list($values, $other) =
+            $this->parseDependentRuleParameters($parameters);
+        if (!self::inValues($other, $values, $other is bool || $other is null))
+            return !$this->validateRequired($attribute, $value);
+        return true;
+    }
+
+    public function validateProhibits(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if ($this->validateRequired($attribute, $value)) {
+            foreach ($parameters as $parameter) {
+                if (
+                    $this->validateRequired(
+                        $parameter,
+                        $this->getValue($parameter),
+                    )
+                ) return false;
+            }
+        }
+        return true;
+    }
+
+    public function validateExclude(): bool {
+        return false;
+    }
+
+    public function validateExcludeIf(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(2, $parameters, 'exclude_if');
+        if (!$this->hasValue($parameters[0])) return true;
+        list($values, $other) =
+            $this->parseDependentRuleParameters($parameters);
+        return
+            !self::inValues($other, $values, $other is bool || $other is null);
+    }
+
+    public function validateExcludeUnless(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(2, $parameters, 'exclude_unless');
+        list($values, $other) =
+            $this->parseDependentRuleParameters($parameters);
+        return
+            self::inValues($other, $values, $other is bool || $other is null);
+    }
+
+    public function validateRequiredUnless(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(2, $parameters, 'required_unless');
+        list($values, $other) =
+            $this->parseDependentRuleParameters($parameters);
+        if (!self::inValues($other, $values, $other is bool || $other is null))
+            return $this->validateRequired($attribute, $value);
+        return true;
+    }
+
+    public function validateExcludeWith(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'exclude_with');
+        return !$this->hasValue($parameters[0]);
+    }
+
+    public function validateExcludeWithout(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'exclude_without');
+        return !$this->anyFailingRequired($parameters);
+    }
+
+    // The other field's value, and the listed values converted the way the
+    // other field compares: "true"/"false" become booleans when the field is
+    // boolean, and "null" becomes null when the field is null.
+    public function parseDependentRuleParameters(
+        vec<string> $parameters,
+    ): (vec<mixed>, mixed) {
+        $other = $this->getValue($parameters[0]);
+        $values = Vec\slice($parameters, 1);
+        $converted = vec[];
+        foreach ($values as $value)
+            $converted[] = $value;
+        if ($this->shouldConvertToBoolean($parameters[0]) || $other is bool)
+            $converted = $this->convertValuesToBoolean($converted);
+        if ($other is null) $converted = $this->convertValuesToNull($converted);
+        return tuple($converted, $other);
+    }
+
+    protected function shouldConvertToBoolean(string $parameter): bool {
+        return $this->hasRule($parameter, 'Boolean');
+    }
+
+    protected function convertValuesToBoolean(vec<mixed> $values): vec<mixed> {
+        return Vec\map(
+            $values,
+            $value ==> $value === 'true'
+                ? true
+                : ($value === 'false' ? false : $value),
+        );
+    }
+
+    protected function convertValuesToNull(vec<mixed> $values): vec<mixed> {
+        return Vec\map(
+            $values,
+            $value ==> $value is string && Str\lowercase($value) === 'null'
+                ? null
+                : $value,
+        );
+    }
+
+    public function validateRequiredWith(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (!$this->allFailingRequired($parameters))
+            return $this->validateRequired($attribute, $value);
+        return true;
+    }
+
+    public function validateRequiredWithAll(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (!$this->anyFailingRequired($parameters))
+            return $this->validateRequired($attribute, $value);
+        return true;
+    }
+
+    public function validateRequiredWithout(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if ($this->anyFailingRequired($parameters))
+            return $this->validateRequired($attribute, $value);
+        return true;
+    }
+
+    public function validateRequiredWithoutAll(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if ($this->allFailingRequired($parameters))
+            return $this->validateRequired($attribute, $value);
+        return true;
+    }
+
+    protected function anyFailingRequired(vec<string> $attributes): bool {
+        return C\any(
+            $attributes,
+            $key ==> !$this->validateRequired($key, $this->getValue($key)),
+        );
+    }
+
+    protected function allFailingRequired(vec<string> $attributes): bool {
+        return C\every(
+            $attributes,
+            $key ==> !$this->validateRequired($key, $this->getValue($key)),
+        );
+    }
+
+    public function validateSame(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'same');
+        return $value === $this->getValue($parameters[0]);
+    }
+
+    public function validateSize(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $this->requireParameterCount(1, $parameters, 'size');
+        return $this->compare(
+            $this->getSize($attribute, $value),
+            $this->numberFrom($parameters[0]),
+            '=',
+        );
+    }
+
+    public function validateSometimes(): bool {
+        return true;
+    }
+
+    public function validateStartsWith(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (!($value is string) && !($value is num)) return false;
+        $text = (string)$value;
+        return C\any(
+            $parameters,
+            $prefix ==> $prefix !== '' && Str\starts_with($text, $prefix),
+        );
+    }
+
+    public function validateDoesntStartWith(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (!($value is string) && !($value is num)) return false;
+        return !$this->validateStartsWith($attribute, $value, $parameters);
+    }
+
+    public function validateEndsWith(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (!($value is string) && !($value is num)) return false;
+        $text = (string)$value;
+        return C\any(
+            $parameters,
+            $suffix ==> $suffix !== '' && Str\ends_with($text, $suffix),
+        );
+    }
+
+    public function validateDoesntEndWith(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (!($value is string) && !($value is num)) return false;
+        return !$this->validateEndsWith($attribute, $value, $parameters);
+    }
+
+    public function validateString(string $attribute, mixed $value): bool {
+        return $value is string;
+    }
+
+    public function validateTimezone(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters = vec[],
+    ): bool {
+        if (!($value is string)) return false;
+        $group = Str\uppercase($parameters[0] ?? 'ALL');
+        $what = self::timezoneGroups()[$group] ?? null;
+        if ($what is null)
+            throw new \InvalidArgumentException(
+                'Unknown timezone group ['.$group.'].',
+            );
+        $country = $parameters[1] ?? null;
+        $list = $country is null
+            ? \timezone_identifiers_list($what)
+            : \timezone_identifiers_list($what, Str\uppercase($country));
+        return $list is Traversable<_> && C\contains($list, $value);
+    }
+
+    private static function timezoneGroups(): dict<string, int> {
+        return dict[
+            'AFRICA' => \DateTimeZone::AFRICA,
+            'AMERICA' => \DateTimeZone::AMERICA,
+            'ANTARCTICA' => \DateTimeZone::ANTARCTICA,
+            'ARCTIC' => \DateTimeZone::ARCTIC,
+            'ASIA' => \DateTimeZone::ASIA,
+            'ATLANTIC' => \DateTimeZone::ATLANTIC,
+            'AUSTRALIA' => \DateTimeZone::AUSTRALIA,
+            'EUROPE' => \DateTimeZone::EUROPE,
+            'INDIAN' => \DateTimeZone::INDIAN,
+            'PACIFIC' => \DateTimeZone::PACIFIC,
+            'UTC' => \DateTimeZone::UTC,
+            'ALL' => \DateTimeZone::ALL,
+            'ALL_WITH_BC' => \DateTimeZone::ALL_WITH_BC,
+            'PER_COUNTRY' => \DateTimeZone::PER_COUNTRY,
+        ];
+    }
+
+    // Laravel's Str::isUrl: the default protocols, or the given ones.
+    public function validateUrl(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters = vec[],
+    ): bool {
+        if (!($value is string)) return false;
+        if (\filter_var($value, \FILTER_VALIDATE_URL) === false) return false;
+        $scheme = \parse_url($value, \PHP_URL_SCHEME);
+        if (!($scheme is string)) return false;
+        $scheme = Str\lowercase($scheme);
+        return C\is_empty($parameters)
+            ? Regex\matches($scheme, re"/^[a-z][a-z0-9+.-]*$/")
+            : C\contains(
+                Vec\map($parameters, $p ==> Str\lowercase($p)),
+                $scheme,
+            );
+    }
+
+    public function validateUlid(string $attribute, mixed $value): bool {
+        return $value is string &&
+            Regex\matches(
+                $value,
+                re"/^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$/",
+            );
+    }
+
+    public function validateUuid(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters = vec[],
+    ): bool {
+        if (!($value is string)) return false;
+        $match = Regex\first_match(
+            $value,
+            re"/^[\da-fA-F]{8}-[\da-fA-F]{4}-([\da-fA-F])[\da-fA-F]{3}-[\da-fA-F]{4}-[\da-fA-F]{12}$/D",
+        );
+        if ($match is null) return false;
+        if (C\count($parameters) !== 1) return true;
+        $version = $parameters[0];
+        if ($version === 'max')
+            return Str\lowercase($value) ===
+                'ffffffff-ffff-ffff-ffff-ffffffffffff';
+        if ((int)$version === 0)
+            return $value === '00000000-0000-0000-0000-000000000000';
+        return Str\lowercase($match[1]) === \dechex((int)$version);
+    }
+
+    // The size the size rules compare: the number for numeric attributes,
+    // the item count for lists and maps, otherwise the character count.
+    protected function getSize(string $attribute, mixed $value): ?num {
+        if (
+            $this->isNumeric($value) &&
+            $this->hasRule($attribute, $this->numericRules)
+        ) return $this->numberFrom($this->trim($value), $attribute);
+        if ($value is Container<_>) return C\count($value);
+        if ($value is null) return 0;
+        if (!self::isScalar($value)) return null;
+        return Str\length(self::stringify($value)) === 0
+            ? 0
+            : (int)\mb_strlen(self::stringify($value), 'UTF-8');
+    }
+
+    protected function compare(
+        ?num $first,
+        ?num $second,
+        string $operator,
+    ): bool {
+        if ($first is null || $second is null) return false;
+        switch ($operator) {
+            case '<':
+                return $first < $second;
+            case '>':
+                return $first > $second;
+            case '<=':
+                return $first <= $second;
+            case '>=':
+                return $first >= $second;
+            case '=':
+                return (float)$first === (float)$second;
+            default:
+                throw new \InvalidArgumentException();
+        }
+    }
+
+    public function parseNamedParameters(
+        vec<string> $parameters,
+    ): dict<string, ?string> {
+        $result = dict[];
+        foreach ($parameters as $item) {
+            $parts = Str\split($item, '=', 2);
+            $result[$parts[0]] = $parts[1] ?? null;
+        }
+        return $result;
+    }
+
+    public function requireParameterCount(
+        int $count,
+        vec<string> $parameters,
+        string $rule,
+    ): void {
+        if (C\count($parameters) < $count)
+            throw new \InvalidArgumentException(
+                'Validation rule '.
+                $rule.
+                ' requires at least '.
+                (string)$count.
+                ' parameters.',
+            );
+    }
+
+    protected function isSameType(mixed $first, mixed $second): bool {
+        return self::typeName($first) === self::typeName($second);
+    }
+
+    private static function typeName(mixed $value): string {
+        if ($value is null) return 'NULL';
+        if ($value is bool) return 'boolean';
+        if ($value is int) return 'integer';
+        if ($value is float) return 'double';
+        if ($value is string) return 'string';
+        if ($value is Container<_>) return 'array';
+        return 'object';
+    }
+
+    protected function shouldBeNumeric(string $attribute, string $rule): void {
+        if ($this->isNumeric($this->getValue($attribute)))
+            $this->numericRules[] = $rule;
+    }
+
+    protected function trim(mixed $value): string {
+        return $value is string ? Str\trim($value) : self::stringify($value);
+    }
+
+    protected function isNumeric(mixed $value): bool {
+        if (!($value is string || $value is num)) return false;
+        if (!\is_numeric($value)) return false;
+        return !($value is string) ||
+            (
+                Str\search($value, "\x0B") is null &&
+                Str\search($value, "\x0C") is null
+            );
+    }
+
+    protected function ensureExponentWithinAllowedRange(
+        string $attribute,
+        string $value,
+    ): string {
+        if (!\is_numeric($value) || Str\search_ci($value, 'e') is null)
+            return $value;
+        $position = Str\search_ci($value, 'e') as int;
+        $scale = (int)Str\slice($value, $position + 1);
+        $check = $this->ensureExponentWithinAllowedRangeUsing;
+        $within = $check is null
+            ? $scale <= 1000 && $scale >= -1000
+            : $check($scale, $attribute, $value);
+        if (!$within)
+            throw new \Illuminate\Support\Exceptions\MathException(
+                'Scientific notation exponent outside of allowed range.',
+            );
+        return $value;
+    }
+
+    // A numeric parameter or trimmed value as a number, or null when it is
+    // not numeric.
+    private function numberFrom(
+        string $value,
+        ?string $attribute = null,
+    ): ?num {
+        $value = Str\trim($value);
+        if (!$this->isNumeric($value)) return null;
+        if ($attribute is nonnull)
+            $value =
+                $this->ensureExponentWithinAllowedRange($attribute, $value);
+        $int = Str\to_int($value);
+        return $int ?? (float)$value;
+    }
+
+    private static function dateParts(string $value): mixed {
+        return \date_parse($value);
+    }
+
+    private static function timestamp(?\DateTimeInterface $date): ?int {
+        return $date is null ? null : (int)$date->getTimestamp();
+    }
+
+    private static function inValues(
+        mixed $needle,
+        vec<mixed> $values,
+        bool $strict,
+    ): bool {
+        return C\any(
+            $values,
+            $value ==> $strict
+                ? $value === $needle
+                : \HH\Lib\Legacy_FIXME\eq($value, $needle),
+        );
+    }
+
+    private static function isArray(mixed $value): bool {
+        return $value is vec<_> || $value is dict<_, _> || $value is keyset<_>;
+    }
+
+    private static function isScalar(mixed $value): bool {
+        return $value is string || $value is num || $value is bool;
+    }
+
+    private static function stringify(mixed $value): string {
+        if ($value is string) return $value;
+        if ($value is int) return (string)$value;
+        if ($value is float) return (string)$value;
+        if ($value is bool) return $value ? '1' : '';
+        return '';
+    }
+
+    // The leaves of nested data with dot-joined keys, as Arr::dot.
+    private static function dot(
+        KeyedContainer<arraykey, mixed> $data,
+        string $prefix,
+    ): dict<string, mixed> {
+        $result = dict[];
+        foreach ($data as $key => $value) {
+            $path = $prefix.(string)$key;
+            if (
+                ($value is vec<_> || $value is dict<_, _>) &&
+                !C\is_empty($value)
+            ) {
+                foreach (self::dot($value, $path.'.') as $k => $v)
+                    $result[$k] = $v;
+            } else {
+                $result[$path] = $value;
+            }
+        }
+        return $result;
+    }
+
+    private static function matchesPattern(
+        vec<string> $pattern,
+        vec<string> $segments,
+    ): bool {
+        if (C\count($pattern) !== C\count($segments)) return false;
+        foreach ($pattern as $index => $part) {
+            if ($part !== '*' && $part !== $segments[$index]) return false;
+        }
+        return true;
+    }
+}

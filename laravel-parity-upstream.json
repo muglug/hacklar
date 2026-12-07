@@ -1419,6 +1419,10 @@
       "git_blob": "e55989be8288ce74c272ff00466ee0bec82e6109",
       "sha256": "63c1f7cd74c1133f5ef536a01d8d7ecb4c834a07c7e8f43e55a940a548b2e509"
     },
+    "src/Illuminate/Support/Exceptions/MathException.php": {
+      "git_blob": "6f9158df0528c208a99378ff8043a4c17fe2a581",
+      "sha256": "47356a611e214b2411f75168000a3c74c3afc1ee7a0a50a41199928c65f5012d"
+    },
     "src/Illuminate/Support/Fluent.php": {
       "git_blob": "88d32bbf68bf3a628576e9f2bbde8aeaef0a908c",
       "sha256": "285f8f08a661f94471adbbf247712ea9a587ae6995062ba940117f3e46a40cc3"
@@ -137582,6 +137586,18 @@
           "signature": "function addSlashesExceptFor(string $value, array $except = [])"
         }
       }
+    },
+    "Illuminate\\Support\\Exceptions\\MathException": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/Exceptions/MathException.php",
+      "line": 7,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Support\\Fluent": {
       "kind": "class",

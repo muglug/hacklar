@@ -1,16 +1,121 @@
 namespace Illuminate\Validation;
 
-use namespace HH\Lib\{C, Str, Vec};
+use namespace HH\Lib\{C, Dict, Keyset, Regex, Str, Vec};
 use type HH\Lib\Ref;
 use type Illuminate\Support\ValidatedInput;
 use type Hacklar\{DataPath, PrecognitiveFields, ValidationSelection};
 
 type AfterValidationCallback = (function(Validator): void);
+type ValidatorExtension = (function(
+    string,
+    mixed,
+    vec<string>,
+    Validator,
+): bool);
+type ValidatorReplacer = (function(
+    string,
+    string,
+    string,
+    vec<string>,
+    Validator,
+): string);
+case type RuleNames = string | vec<string>;
 case type AfterValidationCallbacks = AfterValidationCallback
     | vec<AfterValidationCallback>;
 
 final class Validator {
+    use Concerns\FormatsMessages, Concerns\ValidatesAttributes;
+
     private dict<string, vec<string>> $errors = dict[];
+    // Laravel rules by concrete attribute, for hasRule() and getRule().
+    private dict<string, vec<\HackCompat\Validation\Check>> $rules = dict[];
+    private dict<string, vec<\HackCompat\Validation\Check>> $fieldRules =
+        dict[];
+    // Rules from setRules() and addRules(), checked on each run.
+    private vec<(string, vec<\Hacklar\Rule>)> $declaredRules = vec[];
+    private dict<string, dict<string, vec<string>>> $failedRules = dict[];
+    private dict<string, dict<string, vec<string>>> $fieldFailedRules = dict[];
+    private keyset<string> $excludeAttributes = keyset[];
+    private keyset<string> $fieldExcludeAttributes = keyset[];
+    public dict<string, ValidatorExtension> $extensions = dict[];
+
+    private vec<string> $implicitRules = vec[
+        'Accepted',
+        'AcceptedIf',
+        'Declined',
+        'DeclinedIf',
+        'Filled',
+        'Missing',
+        'MissingIf',
+        'MissingUnless',
+        'MissingWith',
+        'MissingWithAll',
+        'Present',
+        'PresentIf',
+        'PresentUnless',
+        'PresentWith',
+        'PresentWithAll',
+        'Required',
+        'RequiredIf',
+        'RequiredIfAccepted',
+        'RequiredIfDeclined',
+        'RequiredUnless',
+        'RequiredWith',
+        'RequiredWithAll',
+        'RequiredWithout',
+        'RequiredWithoutAll',
+    ];
+    private vec<string> $dependentRules = vec[
+        'After',
+        'AfterOrEqual',
+        'Before',
+        'BeforeOrEqual',
+        'Confirmed',
+        'Different',
+        'ExcludeIf',
+        'ExcludeUnless',
+        'ExcludeWith',
+        'ExcludeWithout',
+        'Gt',
+        'Gte',
+        'Lt',
+        'Lte',
+        'AcceptedIf',
+        'DeclinedIf',
+        'RequiredIf',
+        'RequiredIfAccepted',
+        'RequiredIfDeclined',
+        'RequiredUnless',
+        'RequiredWith',
+        'RequiredWithAll',
+        'RequiredWithout',
+        'RequiredWithoutAll',
+        'PresentIf',
+        'PresentUnless',
+        'PresentWith',
+        'PresentWithAll',
+        'Prohibited',
+        'ProhibitedIf',
+        'ProhibitedIfAccepted',
+        'ProhibitedIfDeclined',
+        'ProhibitedUnless',
+        'Prohibits',
+        'MissingIf',
+        'MissingUnless',
+        'MissingWith',
+        'MissingWithAll',
+        'Same',
+        'Unique',
+    ];
+    private vec<string> $excludeRules = vec[
+        'Exclude',
+        'ExcludeIf',
+        'ExcludeUnless',
+        'ExcludeWith',
+        'ExcludeWithout',
+    ];
+    private vec<string> $defaultNumericRules =
+        vec['Numeric', 'Integer', 'Decimal'];
     private vec<AfterValidationCallback> $afterCallbacks = vec[];
     private ?Ref<dict<string, vec<string>>> $activeErrors = null;
     private ?dict<string, vec<string>> $checkedErrors = null;
@@ -98,6 +203,10 @@ final class Validator {
         );
     }
     public static function nullable(\Hacklar\Rule $rule): \Hacklar\Rule {
+        invariant(
+            !($rule is \HackCompat\Validation\Check),
+            'Combine Laravel rules with Rules::nullable() instead',
+        );
         return new \Hacklar\ValidationRule(
             $v ==> $v is null
                 ? null
@@ -215,13 +324,27 @@ final class Validator {
     }
     public function field(string $path, vec<\Hacklar\Rule> $rules): void {
         $this->checkedErrors = null;
+        $segments = self::validationSegments($path);
         $this->walk(
             $this->input,
-            self::validationSegments($path),
+            $segments,
             0,
             vec[],
             $rules,
             true,
+            $path,
+            true,
+        );
+        $this->fieldRules = $this->rules;
+        $this->walk(
+            $this->input,
+            $segments,
+            0,
+            vec[],
+            $rules,
+            true,
+            $path,
+            false,
         );
     }
 
@@ -257,10 +380,17 @@ final class Validator {
         vec<arraykey> $concrete,
         vec<\Hacklar\Rule> $rules,
         bool $present,
+        string $pattern,
+        bool $register,
     ): void {
-        if ($this->shouldStop()) return;
+        if (!$register && $this->shouldStop()) return;
 
         if ($i === C\count($path)) {
+            $name = Str\join(Vec\map($concrete, $key ==> (string)$key), '.');
+            if ($register) {
+                $this->registerRules($name, $pattern, $rules);
+                return;
+            }
             $fields = $this->precognitiveFields;
             if ($fields is nonnull) {
                 $attribute = Str\join(
@@ -278,12 +408,23 @@ final class Validator {
             $nullable = C\any(
                 $rules,
                 $rule ==> $rule is \Hacklar\ValidationRule && $rule->nullable,
-            );
+            ) ||
+                $this->hasRule($name, 'Nullable');
             $bail = C\any(
                 $rules,
                 $rule ==> $rule is \Hacklar\ValidationRule && $rule->bail,
-            );
+            ) ||
+                $this->hasRule($name, 'Bail');
             foreach ($rules as $rule) {
+                if ($this->shouldBeExcluded($name)) break;
+                if ($rule is \HackCompat\Validation\Check) {
+                    $this->validateAttribute($name, $rule, $node);
+                    if (
+                        $this->shouldBeExcluded($name) ||
+                        $this->shouldStopValidating($name)
+                    ) break;
+                    continue;
+                }
                 $implicit = $rule is \Hacklar\ValidationRule && $rule->implicit;
                 if (
                     !$implicit &&
@@ -297,15 +438,11 @@ final class Validator {
                     ? ($rule->validate)($node)
                     : $rule($node);
                 if ($error is nonnull) {
-                    $name = Str\join(
-                        Vec\map($concrete, $key ==> (string)$key),
-                        '.',
-                    );
                     $this->add($name, $error);
                     if ($bail || $implicit) break;
                 }
             }
-            $selection->selected = $present;
+            $selection->selected = $present && !$this->shouldBeExcluded($name);
             return;
         }
 
@@ -321,8 +458,10 @@ final class Validator {
                     Vec\concat($concrete, vec[$index]),
                     $rules,
                     true,
+                    $pattern,
+                    $register,
                 );
-                if ($this->shouldStop()) break;
+                if (!$register && $this->shouldStop()) break;
             }
             return;
         }
@@ -337,6 +476,8 @@ final class Validator {
             Vec\concat($concrete, vec[$key]),
             $rules,
             $exists,
+            $pattern,
+            $register,
         );
     }
 
@@ -434,7 +575,8 @@ final class Validator {
         }
     }
     private function shouldStop(): bool {
-        return $this->stopOnFirstFailure && !C\is_empty($this->errors);
+        return $this->stopOnFirstFailure &&
+            !C\is_empty($this->activeErrors?->value ?? $this->errors);
     }
 
     private function runAfterCallbacks(): dict<string, vec<string>> {
@@ -442,7 +584,23 @@ final class Validator {
         $active = new Ref($this->errors);
         $this->activeErrors = $active;
         $this->checkedErrors = null;
+        $this->failedRules = $this->fieldFailedRules;
+        $this->excludeAttributes = $this->fieldExcludeAttributes;
+        $this->distinctValues = dict[];
         try {
+            foreach ($this->declaredRules as list($path, $rules)) {
+                if ($this->shouldStop()) break;
+                $this->walk(
+                    $this->input,
+                    self::validationSegments($path),
+                    0,
+                    vec[],
+                    $rules,
+                    true,
+                    $path,
+                    false,
+                );
+            }
             foreach ($this->afterCallbacks as $callback)
                 $callback($this);
             $this->checkedErrors = $active->value;
@@ -456,5 +614,1015 @@ final class Validator {
         $errors = $this->errors();
         if (!C\is_empty($errors))
             throw new \Illuminate\Validation\ValidationException($errors);
+    }
+
+    public function makeReplacements(
+        string $message,
+        string $attribute,
+        string $rule,
+        vec<string> $parameters,
+    ): string {
+        $message = $this->replaceAttributePlaceholder(
+            $message,
+            $this->getDisplayableAttribute($attribute),
+        );
+        $message = $this->replaceInputPlaceholder($message, $attribute);
+        $message = $this->replaceIndexPlaceholder($message, $attribute);
+        $message = $this->replacePositionPlaceholder($message, $attribute);
+        $message =
+            $this->replaceOrdinalPositionPlaceholder($message, $attribute);
+        $lowerRule = self::snake($rule);
+        if (C\contains_key($this->replacers, $lowerRule))
+            return $this->callReplacer(
+                $message,
+                $attribute,
+                $lowerRule,
+                $parameters,
+                $this,
+            );
+        return $this->replaceForRule($message, $attribute, $rule, $parameters);
+    }
+
+    // PHP Laravel calls "replace{$rule}" when it exists. Hack has no dynamic
+    // method calls, so the rules with placeholders are listed here.
+    private function replaceForRule(
+        string $message,
+        string $attribute,
+        string $rule,
+        vec<string> $parameters,
+    ): string {
+        switch ($rule) {
+            case 'AcceptedIf':
+                return $this->replaceAcceptedIf(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'DeclinedIf':
+                return $this->replaceDeclinedIf(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'Between':
+                return $this->replaceBetween(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'DateFormat':
+                return $this->replaceDateFormat(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'Decimal':
+                return $this->replaceDecimal(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'Different':
+                return $this->replaceDifferent(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'Digits':
+                return $this->replaceDigits(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'DigitsBetween':
+                return $this->replaceDigitsBetween(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'Encoding':
+                return $this->replaceEncoding(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'Min':
+                return
+                    $this->replaceMin($message, $attribute, $rule, $parameters);
+            case 'MinDigits':
+                return $this->replaceMinDigits(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'Max':
+                return
+                    $this->replaceMax($message, $attribute, $rule, $parameters);
+            case 'MaxDigits':
+                return $this->replaceMaxDigits(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'MissingIf':
+                return $this->replaceMissingIf(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'MissingUnless':
+                return $this->replaceMissingUnless(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'MissingWith':
+                return $this->replaceMissingWith(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'MissingWithAll':
+                return $this->replaceMissingWithAll(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'MultipleOf':
+                return $this->replaceMultipleOf(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'In':
+                return
+                    $this->replaceIn($message, $attribute, $rule, $parameters);
+            case 'NotIn':
+                return $this->replaceNotIn(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'InArray':
+                return $this->replaceInArray(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'InArrayKeys':
+                return $this->replaceInArrayKeys(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'ArrayKeys':
+                return $this->replaceArrayKeys(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'RequiredArrayKeys':
+                return $this->replaceRequiredArrayKeys(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'PresentIf':
+                return $this->replacePresentIf(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'PresentUnless':
+                return $this->replacePresentUnless(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'PresentWith':
+                return $this->replacePresentWith(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'PresentWithAll':
+                return $this->replacePresentWithAll(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'RequiredWith':
+                return $this->replaceRequiredWith(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'RequiredWithAll':
+                return $this->replaceRequiredWithAll(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'RequiredWithout':
+                return $this->replaceRequiredWithout(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'RequiredWithoutAll':
+                return $this->replaceRequiredWithoutAll(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'Size':
+                return $this->replaceSize(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'Gt':
+                return
+                    $this->replaceGt($message, $attribute, $rule, $parameters);
+            case 'Lt':
+                return
+                    $this->replaceLt($message, $attribute, $rule, $parameters);
+            case 'Gte':
+                return
+                    $this->replaceGte($message, $attribute, $rule, $parameters);
+            case 'Lte':
+                return
+                    $this->replaceLte($message, $attribute, $rule, $parameters);
+            case 'RequiredIf':
+                return $this->replaceRequiredIf(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'RequiredIfAccepted':
+                return $this->replaceRequiredIfAccepted(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'RequiredIfDeclined':
+                return $this->replaceRequiredIfDeclined(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'RequiredUnless':
+                return $this->replaceRequiredUnless(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'ProhibitedIf':
+                return $this->replaceProhibitedIf(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'ProhibitedIfAccepted':
+                return $this->replaceProhibitedIfAccepted(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'ProhibitedIfDeclined':
+                return $this->replaceProhibitedIfDeclined(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'ProhibitedUnless':
+                return $this->replaceProhibitedUnless(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'Prohibits':
+                return $this->replaceProhibits(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'Same':
+                return $this->replaceSame(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'Before':
+                return $this->replaceBefore(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'BeforeOrEqual':
+                return $this->replaceBeforeOrEqual(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'After':
+                return $this->replaceAfter(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'AfterOrEqual':
+                return $this->replaceAfterOrEqual(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'DateEquals':
+                return $this->replaceDateEquals(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'EndsWith':
+                return $this->replaceEndsWith(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'DoesntEndWith':
+                return $this->replaceDoesntEndWith(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'StartsWith':
+                return $this->replaceStartsWith(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'DoesntStartWith':
+                return $this->replaceDoesntStartWith(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'DoesntContain':
+                return $this->replaceDoesntContain(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            default:
+                return $message;
+        }
+    }
+
+    protected function callReplacer(
+        string $message,
+        string $attribute,
+        string $rule,
+        vec<string> $parameters,
+        Validator $validator,
+    ): string {
+        return $this->replacers[$rule](
+            $message,
+            $attribute,
+            $rule,
+            $parameters,
+            $validator,
+        );
+    }
+
+    protected function currentNumericRules(): vec<string> {
+        return $this->numericRules;
+    }
+
+    private function registerRules(
+        string $attribute,
+        string $pattern,
+        vec<\Hacklar\Rule> $rules,
+    ): void {
+        $checks = vec[];
+        foreach ($rules as $rule) {
+            if ($rule is \HackCompat\Validation\Check) $checks[] = $rule;
+        }
+        $this->rules[$attribute] =
+            Vec\concat($this->rules[$attribute] ?? vec[], $checks);
+        if (Str\contains($pattern, '*')) {
+            $expanded = $this->implicitAttributes[$pattern] ?? keyset[];
+            $expanded[] = $attribute;
+            $this->implicitAttributes[$pattern] = $expanded;
+        }
+    }
+
+    protected function validateAttribute(
+        string $attribute,
+        \HackCompat\Validation\Check $rule,
+        mixed $value,
+    ): void {
+        $name = $rule->name;
+        $parameters = $rule->parameters;
+        if ($this->dependsOnOtherFields($name)) {
+            $keys = $this->getExplicitKeys($attribute);
+            if (!C\is_empty($keys))
+                $parameters =
+                    $this->replaceAsterisksInParameters($parameters, $keys);
+        }
+        if (!$this->isValidatable($name, $attribute, $value)) return;
+        $this->numericRules = $this->defaultNumericRules;
+        if ($rule->passes($this, $attribute, $value, $parameters)) return;
+        $message = $rule->message;
+        if ($message is null || C\contains($this->excludeRules, $name)) {
+            $this->addFailure($attribute, $name, $parameters);
+            return;
+        }
+        $this->add(
+            $attribute,
+            $this->makeReplacements($message, $attribute, $name, $parameters),
+        );
+        $this->recordFailure($attribute, $name, $parameters);
+    }
+
+    protected function dependsOnOtherFields(string $rule): bool {
+        return C\contains($this->dependentRules, $rule);
+    }
+
+    // The keys a wildcard attribute matched, such as ["1"] for "items.1.id"
+    // under "items.*.id".
+    protected function getExplicitKeys(string $attribute): vec<string> {
+        $pattern = Str\split($this->getPrimaryAttribute($attribute), '.');
+        $segments = Str\split($attribute, '.');
+        $keys = vec[];
+        foreach ($pattern as $index => $part) {
+            if ($part === '*' && C\contains_key($segments, $index))
+                $keys[] = $segments[$index];
+        }
+        return $keys;
+    }
+
+    // The wildcard pattern an attribute was expanded from, or the attribute.
+    protected function getPrimaryAttribute(string $attribute): string {
+        foreach ($this->implicitAttributes as $pattern => $expanded) {
+            if (C\contains_key($expanded, $attribute)) return $pattern;
+        }
+        return $attribute;
+    }
+
+    protected function replaceAsterisksInParameters(
+        vec<string> $parameters,
+        vec<string> $keys,
+    ): vec<string> {
+        return Vec\map($parameters, $field ==> {
+            $result = '';
+            $next = 0;
+            foreach (Str\split($field, '*') as $index => $part) {
+                if ($index > 0) {
+                    $result .= $keys[$next] ?? '';
+                    $next++;
+                }
+                $result .= $part;
+            }
+            return $result;
+        });
+    }
+
+    protected function isValidatable(
+        string $rule,
+        string $attribute,
+        mixed $value,
+    ): bool {
+        if (C\contains($this->excludeRules, $rule)) return true;
+        return $this->presentOrRuleIsImplicit($rule, $attribute, $value) &&
+            $this->passesOptionalCheck($attribute) &&
+            $this->isNotNullIfMarkedAsNullable($rule, $attribute);
+    }
+
+    protected function presentOrRuleIsImplicit(
+        string $rule,
+        string $attribute,
+        mixed $value,
+    ): bool {
+        if ($value is string && Str\trim($value) === '')
+            return $this->isImplicit($rule);
+        return $this->hasValue($attribute) || $this->isImplicit($rule);
+    }
+
+    protected function isImplicit(string $rule): bool {
+        return C\contains($this->implicitRules, $rule);
+    }
+
+    protected function passesOptionalCheck(string $attribute): bool {
+        return !$this->hasRule($attribute, 'Sometimes') ||
+            $this->hasValue($attribute);
+    }
+
+    protected function isNotNullIfMarkedAsNullable(
+        string $rule,
+        string $attribute,
+    ): bool {
+        if ($this->isImplicit($rule) || !$this->hasRule($attribute, 'Nullable'))
+            return true;
+        return !$this->hasValue($attribute) ||
+            $this->getValue($attribute) is nonnull;
+    }
+
+    protected function shouldStopValidating(string $attribute): bool {
+        $messages = $this->activeErrors?->value ?? $this->errors;
+        if ($this->hasRule($attribute, 'Bail'))
+            return C\contains_key($messages, $attribute);
+        $failed = $this->failedRules[$attribute] ?? dict[];
+        return $this->hasRule($attribute, $this->implicitRules) &&
+            C\any(Vec\keys($failed), $rule ==> $this->isImplicit($rule));
+    }
+
+    // Records that $attribute failed $rule with Laravel's message for it.
+    public function addFailure(
+        string $attribute,
+        string $rule,
+        vec<string> $parameters = vec[],
+    ): void {
+        if (C\contains($this->excludeRules, $rule)) {
+            $this->excludeAttribute($attribute);
+            return;
+        }
+        $this->add(
+            $attribute,
+            $this->makeReplacements(
+                $this->getMessage($attribute, $rule),
+                $attribute,
+                $rule,
+                $parameters,
+            ),
+        );
+        $this->recordFailure($attribute, $rule, $parameters);
+    }
+
+    private function recordFailure(
+        string $attribute,
+        string $rule,
+        vec<string> $parameters,
+    ): void {
+        $failed = $this->failedRules[$attribute] ?? dict[];
+        $failed[$rule] = $parameters;
+        $this->failedRules[$attribute] = $failed;
+        if ($this->activeErrors is null) {
+            $this->fieldFailedRules = $this->failedRules;
+            $this->checkedErrors = null;
+        }
+    }
+
+    protected function excludeAttribute(string $attribute): void {
+        $this->excludeAttributes[] = $attribute;
+        if ($this->activeErrors is null) {
+            $this->fieldExcludeAttributes[] = $attribute;
+            $this->checkedErrors = null;
+        }
+    }
+
+    protected function shouldBeExcluded(string $attribute): bool {
+        $prefix = '';
+        foreach (Str\split($attribute, '.') as $segment) {
+            $prefix .= $segment;
+            if (C\contains_key($this->excludeAttributes, $prefix)) return true;
+            $prefix .= '.';
+        }
+        return false;
+    }
+
+    // The top-level input whose attributes have no errors.
+    public function valid(): dict<arraykey, mixed> {
+        $invalid = $this->attributesThatHaveMessages();
+        return Dict\filter_keys(
+            $this->input,
+            $key ==> !C\contains_key($invalid, (string)$key),
+        );
+    }
+
+    // The values of the attributes that failed, nested as in the input.
+    public function invalid(): dict<arraykey, mixed> {
+        $this->errors();
+        $result = dict[];
+        foreach (Vec\keys($this->failedRules) as $attribute) {
+            if (!$this->hasValue($attribute)) continue;
+            $result = self::withPath(
+                $result,
+                self::validationSegments($attribute),
+                $this->getValue($attribute),
+            );
+        }
+        return $result;
+    }
+
+    private function attributesThatHaveMessages(): keyset<string> {
+        return Keyset\map(
+            Vec\keys($this->errors()),
+            $key ==> Str\split($key, '.')[0],
+        );
+    }
+
+    // Each failed attribute's rules and their parameters.
+    public function failed(): dict<string, dict<string, vec<string>>> {
+        $this->errors();
+        return $this->failedRules;
+    }
+
+    public function messages(): dict<string, vec<string>> {
+        return $this->errors();
+    }
+
+    public function getMessageBag(): dict<string, vec<string>> {
+        return $this->errors();
+    }
+
+    public function hasRule(string $attribute, RuleNames $rules): bool {
+        return $this->getRule($attribute, $rules) is nonnull;
+    }
+
+    protected function getRule(
+        string $attribute,
+        RuleNames $rules,
+    ): ?(string, vec<string>) {
+        $names = $rules is string ? vec[$rules] : $rules;
+        foreach ($this->rules[$attribute] ?? vec[] as $rule) {
+            if (C\contains($names, $rule->name))
+                return tuple($rule->name, $rule->parameters);
+        }
+        return null;
+    }
+
+    public function attributes(): dict<arraykey, mixed> {
+        return $this->input;
+    }
+
+    // Replaces the input and checks the rules from setRules() against it.
+    // Rules passed to field() already ran against the old input.
+    public function setData(dict<arraykey, mixed> $data): this {
+        $this->input = $data;
+        $this->rules = $this->fieldRules;
+        $this->implicitAttributes = dict[];
+        foreach ($this->declaredRules as list($path, $rules)) {
+            $this->register($path, $rules);
+        }
+        $this->checkedErrors = null;
+        return $this;
+    }
+
+    // The value at a dot path; "\." escapes a dot inside a key.
+    public function getValue(string $attribute): mixed {
+        $node = $this->input;
+        foreach (self::validationSegments($attribute) as $segment) {
+            if (!($node is KeyedContainer<_, _>)) return null;
+            $key = DataPath::key($node, $segment);
+            if (!C\contains_key($node, $key)) return null;
+            $node = $node[$key];
+        }
+        return $node;
+    }
+
+    protected function hasValue(string $attribute): bool {
+        $node = $this->input;
+        foreach (self::validationSegments($attribute) as $segment) {
+            if (!($node is KeyedContainer<_, _>)) return false;
+            $key = DataPath::key($node, $segment);
+            if (!C\contains_key($node, $key)) return false;
+            $node = $node[$key];
+        }
+        return true;
+    }
+
+    public function setValue(string $attribute, mixed $value): void {
+        $this->input = self::withPath(
+            $this->input,
+            self::validationSegments($attribute),
+            $value,
+        );
+        $this->checkedErrors = null;
+    }
+
+    private static function withPath(
+        dict<arraykey, mixed> $data,
+        vec<string> $segments,
+        mixed $value,
+    ): dict<arraykey, mixed> {
+        $key = DataPath::key($data, $segments[0]);
+        if (C\count($segments) === 1) {
+            $data[$key] = $value;
+            return $data;
+        }
+        $child = $data[$key] ?? null;
+        $data[$key] = self::withPath(
+            $child is KeyedContainer<_, _> ? dict($child) : dict[],
+            Vec\drop($segments, 1),
+            $value,
+        );
+        return $data;
+    }
+
+    public function getRules(
+    ): dict<string, vec<\HackCompat\Validation\Check>> {
+        return $this->rules;
+    }
+
+    public function getRulesWithoutPlaceholders(
+    ): dict<string, vec<\HackCompat\Validation\Check>> {
+        return $this->rules;
+    }
+
+    // Replaces the rules set with setRules() and addRules(). They are
+    // checked whenever the errors are read, after the field() rules.
+    public function setRules(dict<string, vec<\Hacklar\Rule>> $rules): this {
+        $this->declaredRules = vec[];
+        $this->rules = $this->fieldRules;
+        $this->implicitAttributes = dict[];
+        $this->addRules($rules);
+        return $this;
+    }
+
+    public function appendRules(dict<string, vec<\Hacklar\Rule>> $rules): this {
+        $this->addRules($rules);
+        return $this;
+    }
+
+    public function addRules(dict<string, vec<\Hacklar\Rule>> $rules): void {
+        foreach ($rules as $path => $list) {
+            $this->declaredRules[] = tuple($path, $list);
+            $this->register($path, $list);
+        }
+        $this->checkedErrors = null;
+    }
+
+    private function register(string $path, vec<\Hacklar\Rule> $rules): void {
+        $this->walk(
+            $this->input,
+            self::validationSegments($path),
+            0,
+            vec[],
+            $rules,
+            true,
+            $path,
+            true,
+        );
+    }
+
+    public function whenPasses(
+        (function(Validator): void) $callback,
+        ?(function(Validator): void) $default = null,
+    ): this {
+        if ($this->passes()) {
+            $callback($this);
+        } else if ($default is nonnull) {
+            $default($this);
+        }
+        return $this;
+    }
+
+    public function whenFails(
+        (function(Validator): void) $callback,
+        ?(function(Validator): void) $default = null,
+    ): this {
+        if ($this->fails()) {
+            $callback($this);
+        } else if ($default is nonnull) {
+            $default($this);
+        }
+        return $this;
+    }
+
+    // Throws when validation fails, and returns the validated input.
+    public function validate(): dict<arraykey, mixed> {
+        return $this->validated();
+    }
+
+    public function validateWithBag(string $errorBag): dict<arraykey, mixed> {
+        try {
+            return $this->validate();
+        } catch (ValidationException $e) {
+            $e->errorBag = $errorBag;
+            throw $e;
+        }
+    }
+
+    // Messages keyed "attribute.rule", "rule" or "attribute"; * matches
+    // one path segment.
+    public function setCustomMessages(dict<string, string> $messages): this {
+        foreach ($messages as $key => $message)
+            $this->customMessages[$key] = $message;
+        $this->checkedErrors = null;
+        return $this;
+    }
+
+    public function setAttributeNames(dict<string, string> $attributes): this {
+        $this->customAttributes = $attributes;
+        $this->checkedErrors = null;
+        return $this;
+    }
+
+    public function addCustomAttributes(
+        dict<string, string> $attributes,
+    ): this {
+        foreach ($attributes as $key => $name)
+            $this->customAttributes[$key] = $name;
+        $this->checkedErrors = null;
+        return $this;
+    }
+
+    public function setImplicitAttributesFormatter(
+        ?(function(string): string) $formatter = null,
+    ): this {
+        $this->implicitAttributesFormatter = $formatter;
+        $this->checkedErrors = null;
+        return $this;
+    }
+
+    public function setValueNames(
+        dict<string, dict<string, string>> $values,
+    ): this {
+        $this->customValues = $values;
+        $this->checkedErrors = null;
+        return $this;
+    }
+
+    public function addCustomValues(
+        dict<string, dict<string, string>> $customValues,
+    ): this {
+        foreach ($customValues as $key => $values)
+            $this->customValues[$key] = $values;
+        $this->checkedErrors = null;
+        return $this;
+    }
+
+    public function setFallbackMessages(dict<string, string> $messages): void {
+        $this->fallbackMessages = $messages;
+        $this->checkedErrors = null;
+    }
+
+    public function addExtensions(
+        dict<string, ValidatorExtension> $extensions,
+    ): void {
+        foreach ($extensions as $rule => $extension)
+            $this->addExtension($rule, $extension);
+    }
+
+    public function addImplicitExtensions(
+        dict<string, ValidatorExtension> $extensions,
+    ): void {
+        foreach ($extensions as $rule => $extension)
+            $this->addImplicitExtension($rule, $extension);
+    }
+
+    public function addDependentExtensions(
+        dict<string, ValidatorExtension> $extensions,
+    ): void {
+        foreach ($extensions as $rule => $extension)
+            $this->addDependentExtension($rule, $extension);
+    }
+
+    // Registers a custom rule. Use it with Validator::extension().
+    public function addExtension(
+        string $rule,
+        ValidatorExtension $extension,
+    ): void {
+        $this->extensions[self::snake($rule)] = $extension;
+        $this->checkedErrors = null;
+    }
+
+    public function addImplicitExtension(
+        string $rule,
+        ValidatorExtension $extension,
+    ): void {
+        $this->addExtension($rule, $extension);
+        $this->implicitRules[] = self::studly($rule);
+    }
+
+    public function addDependentExtension(
+        string $rule,
+        ValidatorExtension $extension,
+    ): void {
+        $this->addExtension($rule, $extension);
+        $this->dependentRules[] = self::studly($rule);
+    }
+
+    public function addReplacers(
+        dict<string, ValidatorReplacer> $replacers,
+    ): void {
+        foreach ($replacers as $rule => $replacer)
+            $this->addReplacer($rule, $replacer);
+    }
+
+    public function addReplacer(
+        string $rule,
+        ValidatorReplacer $replacer,
+    ): void {
+        $this->replacers[self::snake($rule)] = $replacer;
+        $this->checkedErrors = null;
+    }
+
+    // A rule that runs the extension registered under $rule. PHP Laravel
+    // reaches extensions through __call; here the rule names one explicitly.
+    public static function extension(
+        string $rule,
+        vec<string> $parameters = vec[],
+    ): \HackCompat\Validation\Check {
+        return new \HackCompat\Validation\Check(
+            self::studly($rule),
+            $parameters,
+            ($validator, $attribute, $value, $parameters) ==>
+                $validator->callExtension(
+                    self::snake($rule),
+                    $attribute,
+                    $value,
+                    $parameters,
+                ),
+        );
+    }
+
+    protected function callExtension(
+        string $rule,
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $extension = $this->extensions[$rule] ?? null;
+        if ($extension is null)
+            throw new \BadMethodCallException(
+                'Method Illuminate\\Validation\\Validator::validate'.
+                self::studly($rule).
+                ' does not exist.',
+            );
+        return $extension($attribute, $value, $parameters, $this);
+    }
+
+    public function ensureExponentWithinAllowedRangeUsing(
+        (function(int, string, string): bool) $callback,
+    ): this {
+        $this->ensureExponentWithinAllowedRangeUsing = $callback;
+        return $this;
+    }
+
+    private static function studly(string $value): string {
+        return Str\join(
+            Vec\map(
+                Vec\filter(
+                    Regex\split(
+                        Str\replace_every($value, dict['-' => ' ', '_' => ' ']),
+                        re"/\s+/",
+                    ),
+                    $word ==> $word !== '',
+                ),
+                $word ==> Str\capitalize($word),
+            ),
+            '',
+        );
     }
 }

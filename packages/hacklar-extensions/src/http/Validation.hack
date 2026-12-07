@@ -1,6 +1,8 @@
 namespace Hacklar;
 
-case type Rule = \Hacklar\ValidationRule | (function(mixed): ?string);
+case type Rule = \Hacklar\ValidationRule
+    | \HackCompat\Validation\Check
+    | (function(mixed): ?string);
 
 final class ValidationRule {
     public function __construct(

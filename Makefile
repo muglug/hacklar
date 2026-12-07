@@ -103,6 +103,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/slack.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/conditionable.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/validated_input.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/validation_rules.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/resource_routes.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/route_middleware.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/route_groups.hack

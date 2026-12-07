@@ -1054,6 +1054,22 @@
     "Illuminate\\Support\\Traits\\Conditionable": {
       "hack": "src/Illuminate/Conditionable/Traits/Conditionable.hack",
       "php": "src/Illuminate/Conditionable/Traits/Conditionable.php"
+    },
+    "Illuminate\\Support\\Exceptions\\MathException": {
+      "hack": "src/Illuminate/Support/Exceptions/MathException.hack",
+      "php": "src/Illuminate/Support/Exceptions/MathException.php"
+    },
+    "Illuminate\\Validation\\Concerns\\FormatsMessages": {
+      "hack": "src/Illuminate/Validation/Concerns/FormatsMessages.hack",
+      "php": "src/Illuminate/Validation/Concerns/FormatsMessages.php"
+    },
+    "Illuminate\\Validation\\Concerns\\ReplacesAttributes": {
+      "hack": "src/Illuminate/Validation/Concerns/ReplacesAttributes.hack",
+      "php": "src/Illuminate/Validation/Concerns/ReplacesAttributes.php"
+    },
+    "Illuminate\\Validation\\Concerns\\ValidatesAttributes": {
+      "hack": "src/Illuminate/Validation/Concerns/ValidatesAttributes.hack",
+      "php": "src/Illuminate/Validation/Concerns/ValidatesAttributes.php"
     }
   },
   "php_dependency_paths": {
@@ -1077,6 +1093,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "cdf1fa569f08ec7b359438b49435558ee74f95029a6c49e5cc5d8ba2a2e2ba6d",
+  "upstream_snapshot_sha256": "ee5bd2a6928e4a26569b42778be3387e1ba6283fd0196ee3d61cf9412365e969",
   "baseline": "laravel-parity-baseline.json"
 }
