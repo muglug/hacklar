@@ -1,6 +1,6 @@
 namespace Hacklar;
 
-use type Illuminate\Events\Dispatcher;
+use type Hacklar\Events\Dispatcher;
 
 type ModelEventDispatcherResolver =
     (function(): Dispatcher<ModelLifecycleEvent>);

@@ -2,18 +2,18 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\Str;
 use type HH\Lib\Ref;
-use type Illuminate\Console\Application as ConsoleApplication;
-use type Illuminate\Console\Events\{CommandFinished, CommandStarting};
-use type Illuminate\Container\Container;
-use type Illuminate\Contracts\Console\Kernel as ConsoleKernelContract;
-use type Illuminate\Foundation\Application;
-use type Illuminate\Support\ServiceProvider;
-use type Illuminate\Foundation\Console\Kernel;
+use type Hacklar\Console\Application as ConsoleApplication;
+use type Hacklar\Console\Events\{CommandFinished, CommandStarting};
+use type Hacklar\Container\Container;
+use type Hacklar\Contracts\Console\Kernel as ConsoleKernelContract;
+use type Hacklar\Foundation\Application;
+use type Hacklar\Support\ServiceProvider;
+use type Hacklar\Foundation\Console\Kernel;
 use namespace Hacklar;
 
 <<__EntryPoint>>
 async function console_testing_tests(): Awaitable<void> {
-    $console = new \Illuminate\Console\Application();
+    $console = new \Hacklar\Console\Application();
     $console->interactive('greet [LABEL]', 0, 1, async ($args, $io) ==> {
         $name = await $io->ask(
             'Name?',

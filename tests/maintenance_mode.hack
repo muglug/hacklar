@@ -1,14 +1,14 @@
 namespace Hacklar\Test;
 
 use namespace HH\Lib\{OS, Str};
-use type Illuminate\Contracts\Http\Kernel;
-use type Illuminate\Foundation\{
+use type Hacklar\Contracts\Http\Kernel;
+use type Hacklar\Foundation\{
     Application,
     ArrayMaintenanceMode,
     FileBasedMaintenanceMode,
 };
-use type Illuminate\Foundation\Http\MaintenanceModeBypassCookie;
-use type Illuminate\Http\{Request, Response};
+use type Hacklar\Foundation\Http\MaintenanceModeBypassCookie;
+use type Hacklar\Http\{Request, Response};
 
 function maintenance_cookie_value(string $header): string {
     $pair = Str\split($header, ';', 2)[0];

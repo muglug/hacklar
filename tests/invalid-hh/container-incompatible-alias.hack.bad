@@ -1,7 +1,7 @@
 namespace Hacklar\Test;
 
-use type Illuminate\Container\Container;
-use type Illuminate\Http\Request;
+use type Hacklar\Container\Container;
+use type Hacklar\Http\Request;
 use type Hacklar\Clock;
 
 function unrelated_service_alias(Container $services): void {

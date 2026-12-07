@@ -1,9 +1,9 @@
 namespace Hacklar;
 
-use type Illuminate\Container\Container;
-use type Illuminate\Routing\{ControllerMethod, RouteMiddleware};
+use type Hacklar\Container\Container;
+use type Hacklar\Routing\{ControllerMethod, RouteMiddleware};
 
-use type Illuminate\Routing\Controllers\HasMiddleware;
+use type Hacklar\Routing\Controllers\HasMiddleware;
 
 enum ResourceAction: string as string {
     INDEX = 'index';

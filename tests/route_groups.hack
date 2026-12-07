@@ -2,9 +2,9 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Str};
 use type HH\Lib\Ref;
-use type Illuminate\Foundation\Application;
-use type Illuminate\Http\{Request, Response};
-use type Illuminate\Routing\{
+use type Hacklar\Foundation\Application;
+use type Hacklar\Http\{Request, Response};
+use type Hacklar\Routing\{
     PendingResourceRegistration,
     RouteGroup,
     Router,

@@ -94,16 +94,16 @@ final class Span {
 
 final class Telemetry {
     public function __construct(
-        private \Illuminate\Log\Logger $logger,
+        private \Hacklar\Log\Logger $logger,
         private \Hacklar\HttpClient $http,
         private string $endpoint,
         private string $service,
         private float $sampleRate,
     ) {}
     public async function handle(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         \Hacklar\Handler $next,
-    ): Awaitable<\Illuminate\Http\Response> {
+    ): Awaitable<\Hacklar\Http\Response> {
         $trace = new \Hacklar\Trace(
             $request->headers['traceparent'] ?? '',
             $this->sampleRate,

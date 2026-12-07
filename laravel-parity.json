@@ -8,855 +8,855 @@
   ],
   "classes": {
     "Illuminate\\Database\\Eloquent\\Attributes\\ObservedBy": {
-      "hack": "src/Illuminate/Database/Eloquent/Attributes/ObservedBy.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Attributes/ObservedBy.hack",
       "php": "src/Illuminate/Database/Eloquent/Attributes/ObservedBy.php"
     },
     "Illuminate\\Database\\Eloquent\\Attributes\\ScopedBy": {
-      "hack": "src/Illuminate/Database/Eloquent/Attributes/ScopedBy.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Attributes/ScopedBy.hack",
       "php": "src/Illuminate/Database/Eloquent/Attributes/ScopedBy.php"
     },
     "Illuminate\\Database\\Eloquent\\Attributes\\Scope": {
-      "hack": "src/Illuminate/Database/Eloquent/Attributes/Scope.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Attributes/Scope.hack",
       "php": "src/Illuminate/Database/Eloquent/Attributes/Scope.php"
     },
     "Illuminate\\Database\\Eloquent\\Concerns\\HasAttributes": {
-      "hack": "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Concerns/HasAttributes.hack",
       "php": "src/Illuminate/Database/Eloquent/Concerns/HasAttributes.php"
     },
     "Illuminate\\Database\\Eloquent\\Concerns\\HidesAttributes": {
-      "hack": "src/Illuminate/Database/Eloquent/Concerns/HidesAttributes.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Concerns/HidesAttributes.hack",
       "php": "src/Illuminate/Database/Eloquent/Concerns/HidesAttributes.php"
     },
     "Illuminate\\Database\\Eloquent\\Concerns\\HasEvents": {
-      "hack": "src/Illuminate/Database/Eloquent/Concerns/HasEvents.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Concerns/HasEvents.hack",
       "php": "src/Illuminate/Database/Eloquent/Concerns/HasEvents.php"
     },
     "Illuminate\\Database\\Eloquent\\Concerns\\HasRelationships": {
-      "hack": "src/Illuminate/Database/Eloquent/Concerns/HasRelationships.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Concerns/HasRelationships.hack",
       "php": "src/Illuminate/Database/Eloquent/Concerns/HasRelationships.php"
     },
     "Illuminate\\Hashing\\AbstractHasher": {
-      "hack": "src/Illuminate/Hashing/AbstractHasher.hack",
+      "hack": "src/Hacklar/Hashing/AbstractHasher.hack",
       "php": "src/Illuminate/Hashing/AbstractHasher.php"
     },
     "Illuminate\\Contracts\\Hashing\\Hasher": {
-      "hack": "src/Illuminate/Contracts/Hashing/Hasher.hack",
+      "hack": "src/Hacklar/Contracts/Hashing/Hasher.hack",
       "php": "src/Illuminate/Contracts/Hashing/Hasher.php"
     },
     "Illuminate\\Container\\Container": {
-      "hack": "src/Illuminate/Container/Container.hack",
+      "hack": "src/Hacklar/Container/Container.hack",
       "php": "src/Illuminate/Container/Container.php"
     },
     "Illuminate\\Foundation\\Application": {
-      "hack": "src/Illuminate/Foundation/Application.hack",
+      "hack": "src/Hacklar/Foundation/Application.hack",
       "php": "src/Illuminate/Foundation/Application.php"
     },
     "Illuminate\\Contracts\\Foundation\\MaintenanceMode": {
-      "hack": "src/Illuminate/Contracts/Foundation/MaintenanceMode.hack",
+      "hack": "src/Hacklar/Contracts/Foundation/MaintenanceMode.hack",
       "php": "src/Illuminate/Contracts/Foundation/MaintenanceMode.php"
     },
     "Illuminate\\Foundation\\ArrayMaintenanceMode": {
-      "hack": "src/Illuminate/Foundation/ArrayMaintenanceMode.hack",
+      "hack": "src/Hacklar/Foundation/ArrayMaintenanceMode.hack",
       "php": "src/Illuminate/Foundation/ArrayMaintenanceMode.php"
     },
     "Illuminate\\Foundation\\CacheBasedMaintenanceMode": {
-      "hack": "src/Illuminate/Foundation/CacheBasedMaintenanceMode.hack",
+      "hack": "src/Hacklar/Foundation/CacheBasedMaintenanceMode.hack",
       "php": "src/Illuminate/Foundation/CacheBasedMaintenanceMode.php"
     },
     "Illuminate\\Foundation\\FileBasedMaintenanceMode": {
-      "hack": "src/Illuminate/Foundation/FileBasedMaintenanceMode.hack",
+      "hack": "src/Hacklar/Foundation/FileBasedMaintenanceMode.hack",
       "php": "src/Illuminate/Foundation/FileBasedMaintenanceMode.php"
     },
     "Illuminate\\Foundation\\Http\\MaintenanceModeBypassCookie": {
-      "hack": "src/Illuminate/Foundation/Http/MaintenanceModeBypassCookie.hack",
+      "hack": "src/Hacklar/Foundation/Http/MaintenanceModeBypassCookie.hack",
       "php": "src/Illuminate/Foundation/Http/MaintenanceModeBypassCookie.php"
     },
     "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance": {
-      "hack": "src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.hack",
+      "hack": "src/Hacklar/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.hack",
       "php": "src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php"
     },
     "Illuminate\\Foundation\\Bootstrap\\RegisterProviders": {
-      "hack": "src/Illuminate/Foundation/Bootstrap/RegisterProviders.hack",
+      "hack": "src/Hacklar/Foundation/Bootstrap/RegisterProviders.hack",
       "php": "src/Illuminate/Foundation/Bootstrap/RegisterProviders.php"
     },
     "Illuminate\\Foundation\\Bootstrap\\BootProviders": {
-      "hack": "src/Illuminate/Foundation/Bootstrap/BootProviders.hack",
+      "hack": "src/Hacklar/Foundation/Bootstrap/BootProviders.hack",
       "php": "src/Illuminate/Foundation/Bootstrap/BootProviders.php"
     },
     "Illuminate\\Foundation\\Exceptions\\Handler": {
-      "hack": "src/Illuminate/Foundation/Exceptions/Handler.hack",
+      "hack": "src/Hacklar/Foundation/Exceptions/Handler.hack",
       "php": "src/Illuminate/Foundation/Exceptions/Handler.php"
     },
     "Illuminate\\Foundation\\Http\\Kernel": {
-      "hack": "src/Illuminate/Foundation/Http/Kernel.hack",
+      "hack": "src/Hacklar/Foundation/Http/Kernel.hack",
       "php": "src/Illuminate/Foundation/Http/Kernel.php"
     },
     "Illuminate\\Foundation\\Http\\HealthCheck": {
-      "hack": "src/Illuminate/Foundation/Http/HealthCheck.hack",
+      "hack": "src/Hacklar/Foundation/Http/HealthCheck.hack",
       "php": "src/Illuminate/Foundation/Http/HealthCheck.php"
     },
     "Illuminate\\Foundation\\Http\\Events\\RequestHandled": {
-      "hack": "src/Illuminate/Foundation/Http/Events/RequestHandled.hack",
+      "hack": "src/Hacklar/Foundation/Http/Events/RequestHandled.hack",
       "php": "src/Illuminate/Foundation/Http/Events/RequestHandled.php"
     },
     "Illuminate\\Foundation\\Events\\Terminating": {
-      "hack": "src/Illuminate/Foundation/Events/Terminating.hack",
+      "hack": "src/Hacklar/Foundation/Events/Terminating.hack",
       "php": "src/Illuminate/Foundation/Events/Terminating.php"
     },
     "Illuminate\\Foundation\\Events\\DiagnosingHealth": {
-      "hack": "src/Illuminate/Foundation/Events/DiagnosingHealth.hack",
+      "hack": "src/Hacklar/Foundation/Events/DiagnosingHealth.hack",
       "php": "src/Illuminate/Foundation/Events/DiagnosingHealth.php"
     },
     "Illuminate\\Contracts\\Http\\Kernel": {
-      "hack": "src/Illuminate/Contracts/Http/Kernel.hack",
+      "hack": "src/Hacklar/Contracts/Http/Kernel.hack",
       "php": "src/Illuminate/Contracts/Http/Kernel.php"
     },
     "Illuminate\\Foundation\\Console\\Kernel": {
-      "hack": "src/Illuminate/Foundation/Console/Kernel.hack",
+      "hack": "src/Hacklar/Foundation/Console/Kernel.hack",
       "php": "src/Illuminate/Foundation/Console/Kernel.php"
     },
     "Illuminate\\Contracts\\Console\\Kernel": {
-      "hack": "src/Illuminate/Contracts/Console/Kernel.hack",
+      "hack": "src/Hacklar/Contracts/Console/Kernel.hack",
       "php": "src/Illuminate/Contracts/Console/Kernel.php"
     },
     "Illuminate\\Pipeline\\Pipeline": {
-      "hack": "src/Illuminate/Pipeline/Pipeline.hack",
+      "hack": "src/Hacklar/Pipeline/Pipeline.hack",
       "php": "src/Illuminate/Pipeline/Pipeline.php"
     },
     "Illuminate\\Contracts\\Pipeline\\Pipeline": {
-      "hack": "src/Illuminate/Contracts/Pipeline/Pipeline.hack",
+      "hack": "src/Hacklar/Contracts/Pipeline/Pipeline.hack",
       "php": "src/Illuminate/Contracts/Pipeline/Pipeline.php"
     },
     "Illuminate\\Routing\\Router": {
-      "hack": "src/Illuminate/Routing/Router.hack",
+      "hack": "src/Hacklar/Routing/Router.hack",
       "php": "src/Illuminate/Routing/Router.php"
     },
     "Illuminate\\Routing\\MiddlewareNameResolver": {
-      "hack": "src/Illuminate/Routing/MiddlewareNameResolver.hack",
+      "hack": "src/Hacklar/Routing/MiddlewareNameResolver.hack",
       "php": "src/Illuminate/Routing/MiddlewareNameResolver.php"
     },
     "Illuminate\\Routing\\SortedMiddleware": {
-      "hack": "src/Illuminate/Routing/SortedMiddleware.hack",
+      "hack": "src/Hacklar/Routing/SortedMiddleware.hack",
       "php": "src/Illuminate/Routing/SortedMiddleware.php"
     },
     "Illuminate\\Routing\\RouteFileRegistrar": {
-      "hack": "src/Illuminate/Routing/RouteFileRegistrar.hack",
+      "hack": "src/Hacklar/Routing/RouteFileRegistrar.hack",
       "php": "src/Illuminate/Routing/RouteFileRegistrar.php"
     },
     "Illuminate\\Routing\\ResourceRegistrar": {
-      "hack": "src/Illuminate/Routing/ResourceRegistrar.hack",
+      "hack": "src/Hacklar/Routing/ResourceRegistrar.hack",
       "php": "src/Illuminate/Routing/ResourceRegistrar.php"
     },
     "Illuminate\\Routing\\CreatesRegularExpressionRouteConstraints": {
-      "hack": "src/Illuminate/Routing/CreatesRegularExpressionRouteConstraints.hack",
+      "hack": "src/Hacklar/Routing/CreatesRegularExpressionRouteConstraints.hack",
       "php": "src/Illuminate/Routing/CreatesRegularExpressionRouteConstraints.php"
     },
     "Illuminate\\Routing\\PendingResourceRegistration": {
-      "hack": "src/Illuminate/Routing/PendingResourceRegistration.hack",
+      "hack": "src/Hacklar/Routing/PendingResourceRegistration.hack",
       "php": "src/Illuminate/Routing/PendingResourceRegistration.php"
     },
     "Illuminate\\Routing\\PendingSingletonResourceRegistration": {
-      "hack": "src/Illuminate/Routing/PendingSingletonResourceRegistration.hack",
+      "hack": "src/Hacklar/Routing/PendingSingletonResourceRegistration.hack",
       "php": "src/Illuminate/Routing/PendingSingletonResourceRegistration.php"
     },
     "Illuminate\\Routing\\UrlGenerator": {
-      "hack": "src/Illuminate/Routing/UrlGenerator.hack",
+      "hack": "src/Hacklar/Routing/UrlGenerator.hack",
       "php": "src/Illuminate/Routing/UrlGenerator.php"
     },
     "Illuminate\\Routing\\Redirector": {
-      "hack": "src/Illuminate/Routing/Redirector.hack",
+      "hack": "src/Hacklar/Routing/Redirector.hack",
       "php": "src/Illuminate/Routing/Redirector.php"
     },
     "Illuminate\\Http\\Request": {
-      "hack": "src/Illuminate/Http/Request.hack",
+      "hack": "src/Hacklar/Http/Request.hack",
       "php": "src/Illuminate/Http/Request.php"
     },
     "Illuminate\\Http\\Concerns\\InteractsWithInput": {
-      "hack": "src/Illuminate/Http/Concerns/InteractsWithInput.hack",
+      "hack": "src/Hacklar/Http/Concerns/InteractsWithInput.hack",
       "php": "src/Illuminate/Http/Concerns/InteractsWithInput.php"
     },
     "Illuminate\\Http\\Concerns\\InteractsWithContentTypes": {
-      "hack": "src/Illuminate/Http/Concerns/InteractsWithContentTypes.hack",
+      "hack": "src/Hacklar/Http/Concerns/InteractsWithContentTypes.hack",
       "php": "src/Illuminate/Http/Concerns/InteractsWithContentTypes.php"
     },
     "Illuminate\\Http\\Response": {
-      "hack": "src/Illuminate/Http/Response.hack",
+      "hack": "src/Hacklar/Http/Response.hack",
       "php": "src/Illuminate/Http/Response.php"
     },
     "Illuminate\\Http\\ResponseTrait": {
-      "hack": "src/Illuminate/Http/ResponseTrait.hack",
+      "hack": "src/Hacklar/Http/ResponseTrait.hack",
       "php": "src/Illuminate/Http/ResponseTrait.php"
     },
     "Illuminate\\Http\\UploadedFile": {
-      "hack": "src/Illuminate/Http/UploadedFile.hack",
+      "hack": "src/Hacklar/Http/UploadedFile.hack",
       "php": "src/Illuminate/Http/UploadedFile.php"
     },
     "Illuminate\\Foundation\\Http\\FormRequest": {
-      "hack": "src/Illuminate/Foundation/Http/FormRequest.hack",
+      "hack": "src/Hacklar/Foundation/Http/FormRequest.hack",
       "php": "src/Illuminate/Foundation/Http/FormRequest.php"
     },
     "Illuminate\\Contracts\\Validation\\ValidatesWhenResolved": {
-      "hack": "src/Illuminate/Contracts/Validation/ValidatesWhenResolved.hack",
+      "hack": "src/Hacklar/Contracts/Validation/ValidatesWhenResolved.hack",
       "php": "src/Illuminate/Contracts/Validation/ValidatesWhenResolved.php"
     },
     "Illuminate\\Validation\\ValidatesWhenResolvedTrait": {
-      "hack": "src/Illuminate/Validation/ValidatesWhenResolvedTrait.hack",
+      "hack": "src/Hacklar/Validation/ValidatesWhenResolvedTrait.hack",
       "php": "src/Illuminate/Validation/ValidatesWhenResolvedTrait.php"
     },
     "Illuminate\\Auth\\Access\\AuthorizationException": {
-      "hack": "src/Illuminate/Auth/Access/AuthorizationException.hack",
+      "hack": "src/Hacklar/Auth/Access/AuthorizationException.hack",
       "php": "src/Illuminate/Auth/Access/AuthorizationException.php"
     },
     "Illuminate\\Auth\\Access\\Response": {
-      "hack": "src/Illuminate/Auth/Access/Response.hack",
+      "hack": "src/Hacklar/Auth/Access/Response.hack",
       "php": "src/Illuminate/Auth/Access/Response.php"
     },
     "Illuminate\\Contracts\\Support\\Arrayable": {
-      "hack": "src/Illuminate/Contracts/Support/Arrayable.hack",
+      "hack": "src/Hacklar/Contracts/Support/Arrayable.hack",
       "php": "src/Illuminate/Contracts/Support/Arrayable.php"
     },
     "Illuminate\\Validation\\Validator": {
-      "hack": "src/Illuminate/Validation/Validator.hack",
+      "hack": "src/Hacklar/Validation/Validator.hack",
       "php": "src/Illuminate/Validation/Validator.php"
     },
     "Illuminate\\Validation\\ValidationException": {
-      "hack": "src/Illuminate/Validation/ValidationException.hack",
+      "hack": "src/Hacklar/Validation/ValidationException.hack",
       "php": "src/Illuminate/Validation/ValidationException.php"
     },
     "Illuminate\\Foundation\\Precognition": {
-      "hack": "src/Illuminate/Foundation/Precognition.hack",
+      "hack": "src/Hacklar/Foundation/Precognition.hack",
       "php": "src/Illuminate/Foundation/Precognition.php"
     },
     "Illuminate\\Foundation\\Http\\Middleware\\HandlePrecognitiveRequests": {
-      "hack": "src/Illuminate/Foundation/Http/Middleware/HandlePrecognitiveRequests.hack",
+      "hack": "src/Hacklar/Foundation/Http/Middleware/HandlePrecognitiveRequests.hack",
       "php": "src/Illuminate/Foundation/Http/Middleware/HandlePrecognitiveRequests.php"
     },
     "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery": {
-      "hack": "src/Illuminate/Foundation/Http/Middleware/PreventRequestForgery.hack",
+      "hack": "src/Hacklar/Foundation/Http/Middleware/PreventRequestForgery.hack",
       "php": "src/Illuminate/Foundation/Http/Middleware/PreventRequestForgery.php"
     },
     "Illuminate\\Http\\Middleware\\HandleCors": {
-      "hack": "src/Illuminate/Http/Middleware/HandleCors.hack",
+      "hack": "src/Hacklar/Http/Middleware/HandleCors.hack",
       "php": "src/Illuminate/Http/Middleware/HandleCors.php"
     },
     "Illuminate\\Http\\Middleware\\TrustProxies": {
-      "hack": "src/Illuminate/Http/Middleware/TrustProxies.hack",
+      "hack": "src/Hacklar/Http/Middleware/TrustProxies.hack",
       "php": "src/Illuminate/Http/Middleware/TrustProxies.php"
     },
     "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified": {
-      "hack": "src/Illuminate/Auth/Middleware/EnsureEmailIsVerified.hack",
+      "hack": "src/Hacklar/Auth/Middleware/EnsureEmailIsVerified.hack",
       "php": "src/Illuminate/Auth/Middleware/EnsureEmailIsVerified.php"
     },
     "Illuminate\\Cookie\\Middleware\\EncryptCookies": {
-      "hack": "src/Illuminate/Cookie/Middleware/EncryptCookies.hack",
+      "hack": "src/Hacklar/Cookie/Middleware/EncryptCookies.hack",
       "php": "src/Illuminate/Cookie/Middleware/EncryptCookies.php"
     },
     "Illuminate\\Cookie\\CookieJar": {
-      "hack": "src/Illuminate/Cookie/CookieJar.hack",
+      "hack": "src/Hacklar/Cookie/CookieJar.hack",
       "php": "src/Illuminate/Cookie/CookieJar.php"
     },
     "Illuminate\\Foundation\\Vite": {
-      "hack": "src/Illuminate/Foundation/Vite.hack",
+      "hack": "src/Hacklar/Foundation/Vite.hack",
       "php": "src/Illuminate/Foundation/Vite.php"
     },
     "Illuminate\\Session\\Store": {
-      "hack": "src/Illuminate/Session/Store.hack",
+      "hack": "src/Hacklar/Session/Store.hack",
       "php": "src/Illuminate/Session/Store.php"
     },
     "Illuminate\\Session\\EncryptedStore": {
-      "hack": "src/Illuminate/Session/EncryptedStore.hack",
+      "hack": "src/Hacklar/Session/EncryptedStore.hack",
       "php": "src/Illuminate/Session/EncryptedStore.php"
     },
     "Illuminate\\Session\\SessionManager": {
-      "hack": "src/Illuminate/Session/SessionManager.hack",
+      "hack": "src/Hacklar/Session/SessionManager.hack",
       "php": "src/Illuminate/Session/SessionManager.php"
     },
     "Illuminate\\Session\\ArraySessionHandler": {
-      "hack": "src/Illuminate/Session/ArraySessionHandler.hack",
+      "hack": "src/Hacklar/Session/ArraySessionHandler.hack",
       "php": "src/Illuminate/Session/ArraySessionHandler.php"
     },
     "Illuminate\\Session\\CookieSessionHandler": {
-      "hack": "src/Illuminate/Session/CookieSessionHandler.hack",
+      "hack": "src/Hacklar/Session/CookieSessionHandler.hack",
       "php": "src/Illuminate/Session/CookieSessionHandler.php"
     },
     "Illuminate\\Session\\FileSessionHandler": {
-      "hack": "src/Illuminate/Session/FileSessionHandler.hack",
+      "hack": "src/Hacklar/Session/FileSessionHandler.hack",
       "php": "src/Illuminate/Session/FileSessionHandler.php"
     },
     "Illuminate\\Session\\NullSessionHandler": {
-      "hack": "src/Illuminate/Session/NullSessionHandler.hack",
+      "hack": "src/Hacklar/Session/NullSessionHandler.hack",
       "php": "src/Illuminate/Session/NullSessionHandler.php"
     },
     "Illuminate\\Session\\Middleware\\StartSession": {
-      "hack": "src/Illuminate/Session/Middleware/StartSession.hack",
+      "hack": "src/Hacklar/Session/Middleware/StartSession.hack",
       "php": "src/Illuminate/Session/Middleware/StartSession.php"
     },
     "Illuminate\\Session\\DatabaseSessionHandler": {
-      "hack": "src/Illuminate/Session/DatabaseSessionHandler.hack",
+      "hack": "src/Hacklar/Session/DatabaseSessionHandler.hack",
       "php": "src/Illuminate/Session/DatabaseSessionHandler.php"
     },
     "Illuminate\\Session\\CacheBasedSessionHandler": {
-      "hack": "src/Illuminate/Session/CacheBasedSessionHandler.hack",
+      "hack": "src/Hacklar/Session/CacheBasedSessionHandler.hack",
       "php": "src/Illuminate/Session/CacheBasedSessionHandler.php"
     },
     "Illuminate\\Cache\\Repository": {
-      "hack": "src/Illuminate/Cache/Repository.hack",
+      "hack": "src/Hacklar/Cache/Repository.hack",
       "php": "src/Illuminate/Cache/Repository.php"
     },
     "Illuminate\\Cache\\MemoizedStore": {
-      "hack": "src/Illuminate/Cache/MemoizedStore.hack",
+      "hack": "src/Hacklar/Cache/MemoizedStore.hack",
       "php": "src/Illuminate/Cache/MemoizedStore.php"
     },
     "Illuminate\\Cache\\Lock": {
-      "hack": "src/Illuminate/Cache/Lock.hack",
+      "hack": "src/Hacklar/Cache/Lock.hack",
       "php": "src/Illuminate/Cache/Lock.php"
     },
     "Illuminate\\Cache\\RateLimiter": {
-      "hack": "src/Illuminate/Cache/RateLimiter.hack",
+      "hack": "src/Hacklar/Cache/RateLimiter.hack",
       "php": "src/Illuminate/Cache/RateLimiter.php"
     },
     "Illuminate\\Contracts\\Cache\\Store": {
-      "hack": "src/Illuminate/Contracts/Cache/Store.hack",
+      "hack": "src/Hacklar/Contracts/Cache/Store.hack",
       "php": "src/Illuminate/Contracts/Cache/Store.php"
     },
     "Illuminate\\Contracts\\Cache\\LockTimeoutException": {
-      "hack": "src/Illuminate/Contracts/Cache/LockTimeoutException.hack",
+      "hack": "src/Hacklar/Contracts/Cache/LockTimeoutException.hack",
       "php": "src/Illuminate/Contracts/Cache/LockTimeoutException.php"
     },
     "Illuminate\\Database\\Connection": {
-      "hack": "src/Illuminate/Database/Connection.hack",
+      "hack": "src/Hacklar/Database/Connection.hack",
       "php": "src/Illuminate/Database/Connection.php"
     },
     "Illuminate\\Database\\DatabaseManager": {
-      "hack": "src/Illuminate/Database/DatabaseManager.hack",
+      "hack": "src/Hacklar/Database/DatabaseManager.hack",
       "php": "src/Illuminate/Database/DatabaseManager.php"
     },
     "Illuminate\\Database\\Eloquent\\Builder": {
-      "hack": "src/Illuminate/Database/Eloquent/Builder.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Builder.hack",
       "php": "src/Illuminate/Database/Eloquent/Builder.php"
     },
     "Illuminate\\Database\\Query\\Builder": {
-      "hack": "src/Illuminate/Database/Query/Builder.hack",
+      "hack": "src/Hacklar/Database/Query/Builder.hack",
       "php": "src/Illuminate/Database/Query/Builder.php"
     },
     "Illuminate\\Database\\Eloquent\\Model": {
-      "hack": "src/Illuminate/Database/Eloquent/Model.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Model.hack",
       "php": "src/Illuminate/Database/Eloquent/Model.php"
     },
     "Illuminate\\Database\\Eloquent\\ModelNotFoundException": {
-      "hack": "src/Illuminate/Database/Eloquent/ModelNotFoundException.hack",
+      "hack": "src/Hacklar/Database/Eloquent/ModelNotFoundException.hack",
       "php": "src/Illuminate/Database/Eloquent/ModelNotFoundException.php"
     },
     "Illuminate\\Database\\RecordsNotFoundException": {
-      "hack": "src/Illuminate/Database/RecordsNotFoundException.hack",
+      "hack": "src/Hacklar/Database/RecordsNotFoundException.hack",
       "php": "src/Illuminate/Database/RecordsNotFoundException.php"
     },
     "Illuminate\\Database\\MultipleRecordsFoundException": {
-      "hack": "src/Illuminate/Database/MultipleRecordsFoundException.hack",
+      "hack": "src/Hacklar/Database/MultipleRecordsFoundException.hack",
       "php": "src/Illuminate/Database/MultipleRecordsFoundException.php"
     },
     "Illuminate\\Database\\Eloquent\\SoftDeletes": {
-      "hack": "src/Illuminate/Database/Eloquent/SoftDeletes.hack",
+      "hack": "src/Hacklar/Database/Eloquent/SoftDeletes.hack",
       "php": "src/Illuminate/Database/Eloquent/SoftDeletes.php"
     },
     "Illuminate\\Database\\Eloquent\\SoftDeletingScope": {
-      "hack": "src/Illuminate/Database/Eloquent/SoftDeletingScope.hack",
+      "hack": "src/Hacklar/Database/Eloquent/SoftDeletingScope.hack",
       "php": "src/Illuminate/Database/Eloquent/SoftDeletingScope.php"
     },
     "Illuminate\\Database\\Eloquent\\Factories\\Factory": {
-      "hack": "src/Illuminate/Database/Eloquent/Factories/Factory.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Factories/Factory.hack",
       "php": "src/Illuminate/Database/Eloquent/Factories/Factory.php"
     },
     "Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany": {
-      "hack": "src/Illuminate/Database/Eloquent/Relations/BelongsToMany.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Relations/BelongsToMany.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/BelongsToMany.php"
     },
     "Illuminate\\Database\\Migrations\\Migrator": {
-      "hack": "src/Illuminate/Database/Migrations/Migrator.hack",
+      "hack": "src/Hacklar/Database/Migrations/Migrator.hack",
       "php": "src/Illuminate/Database/Migrations/Migrator.php"
     },
     "Illuminate\\Database\\Connectors\\MySqlConnector": {
-      "hack": "src/Illuminate/Database/Connectors/MySqlConnector.hack",
+      "hack": "src/Hacklar/Database/Connectors/MySqlConnector.hack",
       "php": "src/Illuminate/Database/Connectors/MySqlConnector.php"
     },
     "Illuminate\\Database\\Connectors\\SQLiteConnector": {
-      "hack": "src/Illuminate/Database/Connectors/SQLiteConnector.hack",
+      "hack": "src/Hacklar/Database/Connectors/SQLiteConnector.hack",
       "php": "src/Illuminate/Database/Connectors/SQLiteConnector.php"
     },
     "Illuminate\\Events\\Dispatcher": {
-      "hack": "src/Illuminate/Events/Dispatcher.hack",
+      "hack": "src/Hacklar/Events/Dispatcher.hack",
       "php": "src/Illuminate/Events/Dispatcher.php"
     },
     "Illuminate\\Bus\\Dispatcher": {
-      "hack": "src/Illuminate/Bus/Dispatcher.hack",
+      "hack": "src/Hacklar/Bus/Dispatcher.hack",
       "php": "src/Illuminate/Bus/Dispatcher.php"
     },
     "Illuminate\\Contracts\\Bus\\Dispatcher": {
-      "hack": "src/Illuminate/Contracts/Bus/Dispatcher.hack",
+      "hack": "src/Hacklar/Contracts/Bus/Dispatcher.hack",
       "php": "src/Illuminate/Contracts/Bus/Dispatcher.php"
     },
     "Illuminate\\Contracts\\Bus\\QueueingDispatcher": {
-      "hack": "src/Illuminate/Contracts/Bus/QueueingDispatcher.hack",
+      "hack": "src/Hacklar/Contracts/Bus/QueueingDispatcher.hack",
       "php": "src/Illuminate/Contracts/Bus/QueueingDispatcher.php"
     },
     "Illuminate\\Queue\\RedisQueue": {
-      "hack": "src/Illuminate/Queue/RedisQueue.hack",
+      "hack": "src/Hacklar/Queue/RedisQueue.hack",
       "php": "src/Illuminate/Queue/RedisQueue.php"
     },
     "Illuminate\\Queue\\SqsQueue": {
-      "hack": "src/Illuminate/Queue/SqsQueue.hack",
+      "hack": "src/Hacklar/Queue/SqsQueue.hack",
       "php": "src/Illuminate/Queue/SqsQueue.php"
     },
     "Illuminate\\Queue\\QueueManager": {
-      "hack": "src/Illuminate/Queue/QueueManager.hack",
+      "hack": "src/Hacklar/Queue/QueueManager.hack",
       "php": "src/Illuminate/Queue/QueueManager.php"
     },
     "Illuminate\\Queue\\Worker": {
-      "hack": "src/Illuminate/Queue/Worker.hack",
+      "hack": "src/Hacklar/Queue/Worker.hack",
       "php": "src/Illuminate/Queue/Worker.php"
     },
     "Illuminate\\Queue\\WorkerOptions": {
-      "hack": "src/Illuminate/Queue/WorkerOptions.hack",
+      "hack": "src/Hacklar/Queue/WorkerOptions.hack",
       "php": "src/Illuminate/Queue/WorkerOptions.php"
     },
     "Illuminate\\Queue\\WorkerStopReason": {
-      "hack": "src/Illuminate/Queue/WorkerStopReason.hack",
+      "hack": "src/Hacklar/Queue/WorkerStopReason.hack",
       "php": "src/Illuminate/Queue/WorkerStopReason.php"
     },
     "Illuminate\\Queue\\Events\\Looping": {
-      "hack": "src/Illuminate/Queue/Events/Looping.hack",
+      "hack": "src/Hacklar/Queue/Events/Looping.hack",
       "php": "src/Illuminate/Queue/Events/Looping.php"
     },
     "Illuminate\\Queue\\Events\\QueuePaused": {
-      "hack": "src/Illuminate/Queue/Events/QueuePaused.hack",
+      "hack": "src/Hacklar/Queue/Events/QueuePaused.hack",
       "php": "src/Illuminate/Queue/Events/QueuePaused.php"
     },
     "Illuminate\\Queue\\Events\\QueueResumed": {
-      "hack": "src/Illuminate/Queue/Events/QueueResumed.hack",
+      "hack": "src/Hacklar/Queue/Events/QueueResumed.hack",
       "php": "src/Illuminate/Queue/Events/QueueResumed.php"
     },
     "Illuminate\\Queue\\Events\\QueuesPaused": {
-      "hack": "src/Illuminate/Queue/Events/QueuesPaused.hack",
+      "hack": "src/Hacklar/Queue/Events/QueuesPaused.hack",
       "php": "src/Illuminate/Queue/Events/QueuesPaused.php"
     },
     "Illuminate\\Queue\\Events\\QueuesResumed": {
-      "hack": "src/Illuminate/Queue/Events/QueuesResumed.hack",
+      "hack": "src/Hacklar/Queue/Events/QueuesResumed.hack",
       "php": "src/Illuminate/Queue/Events/QueuesResumed.php"
     },
     "Illuminate\\Queue\\Events\\WorkerIdle": {
-      "hack": "src/Illuminate/Queue/Events/WorkerIdle.hack",
+      "hack": "src/Hacklar/Queue/Events/WorkerIdle.hack",
       "php": "src/Illuminate/Queue/Events/WorkerIdle.php"
     },
     "Illuminate\\Queue\\Events\\WorkerQueuePaused": {
-      "hack": "src/Illuminate/Queue/Events/WorkerQueuePaused.hack",
+      "hack": "src/Hacklar/Queue/Events/WorkerQueuePaused.hack",
       "php": "src/Illuminate/Queue/Events/WorkerQueuePaused.php"
     },
     "Illuminate\\Queue\\Events\\WorkerQueueResumed": {
-      "hack": "src/Illuminate/Queue/Events/WorkerQueueResumed.hack",
+      "hack": "src/Hacklar/Queue/Events/WorkerQueueResumed.hack",
       "php": "src/Illuminate/Queue/Events/WorkerQueueResumed.php"
     },
     "Illuminate\\Queue\\Events\\WorkerStarting": {
-      "hack": "src/Illuminate/Queue/Events/WorkerStarting.hack",
+      "hack": "src/Hacklar/Queue/Events/WorkerStarting.hack",
       "php": "src/Illuminate/Queue/Events/WorkerStarting.php"
     },
     "Illuminate\\Queue\\Events\\WorkerStopping": {
-      "hack": "src/Illuminate/Queue/Events/WorkerStopping.hack",
+      "hack": "src/Hacklar/Queue/Events/WorkerStopping.hack",
       "php": "src/Illuminate/Queue/Events/WorkerStopping.php"
     },
     "Illuminate\\Broadcasting\\Broadcasters\\PusherBroadcaster": {
-      "hack": "src/Illuminate/Broadcasting/Broadcasters/PusherBroadcaster.hack",
+      "hack": "src/Hacklar/Broadcasting/Broadcasters/PusherBroadcaster.hack",
       "php": "src/Illuminate/Broadcasting/Broadcasters/PusherBroadcaster.php"
     },
     "Illuminate\\Hashing\\BcryptHasher": {
-      "hack": "src/Illuminate/Hashing/BcryptHasher.hack",
+      "hack": "src/Hacklar/Hashing/BcryptHasher.hack",
       "php": "src/Illuminate/Hashing/BcryptHasher.php"
     },
     "Illuminate\\Auth\\SessionGuard": {
-      "hack": "src/Illuminate/Auth/SessionGuard.hack",
+      "hack": "src/Hacklar/Auth/SessionGuard.hack",
       "php": "src/Illuminate/Auth/SessionGuard.php"
     },
     "Illuminate\\Auth\\RequestGuard": {
-      "hack": "src/Illuminate/Auth/RequestGuard.hack",
+      "hack": "src/Hacklar/Auth/RequestGuard.hack",
       "php": "src/Illuminate/Auth/RequestGuard.php"
     },
     "Illuminate\\Auth\\TokenGuard": {
-      "hack": "src/Illuminate/Auth/TokenGuard.hack",
+      "hack": "src/Hacklar/Auth/TokenGuard.hack",
       "php": "src/Illuminate/Auth/TokenGuard.php"
     },
     "Illuminate\\Auth\\Access\\Gate": {
-      "hack": "src/Illuminate/Auth/Access/Gate.hack",
+      "hack": "src/Hacklar/Auth/Access/Gate.hack",
       "php": "src/Illuminate/Auth/Access/Gate.php"
     },
     "Illuminate\\Encryption\\Encrypter": {
-      "hack": "src/Illuminate/Encryption/Encrypter.hack",
+      "hack": "src/Hacklar/Encryption/Encrypter.hack",
       "php": "src/Illuminate/Encryption/Encrypter.php"
     },
     "Illuminate\\Encryption\\EncryptionServiceProvider": {
-      "hack": "src/Illuminate/Encryption/EncryptionServiceProvider.hack",
+      "hack": "src/Hacklar/Encryption/EncryptionServiceProvider.hack",
       "php": "src/Illuminate/Encryption/EncryptionServiceProvider.php"
     },
     "Illuminate\\Encryption\\MissingAppKeyException": {
-      "hack": "src/Illuminate/Encryption/MissingAppKeyException.hack",
+      "hack": "src/Hacklar/Encryption/MissingAppKeyException.hack",
       "php": "src/Illuminate/Encryption/MissingAppKeyException.php"
     },
     "Illuminate\\Log\\Logger": {
-      "hack": "src/Illuminate/Log/Logger.hack",
+      "hack": "src/Hacklar/Log/Logger.hack",
       "php": "src/Illuminate/Log/Logger.php"
     },
     "Illuminate\\Support\\Env": {
-      "hack": "src/Illuminate/Support/Env.hack",
+      "hack": "src/Hacklar/Support/Env.hack",
       "php": "src/Illuminate/Support/Env.php"
     },
     "Illuminate\\Support\\Fluent": {
-      "hack": "src/Illuminate/Support/Fluent.hack",
+      "hack": "src/Hacklar/Support/Fluent.hack",
       "php": "src/Illuminate/Support/Fluent.php"
     },
     "Illuminate\\Support\\ValidatedInput": {
-      "hack": "src/Illuminate/Support/ValidatedInput.hack",
+      "hack": "src/Hacklar/Support/ValidatedInput.hack",
       "php": "src/Illuminate/Support/ValidatedInput.php"
     },
     "Illuminate\\Support\\Lottery": {
-      "hack": "src/Illuminate/Support/Lottery.hack",
+      "hack": "src/Hacklar/Support/Lottery.hack",
       "php": "src/Illuminate/Support/Lottery.php"
     },
     "Illuminate\\Support\\Traits\\InteractsWithData": {
-      "hack": "src/Illuminate/Support/Traits/InteractsWithData.hack",
+      "hack": "src/Hacklar/Support/Traits/InteractsWithData.hack",
       "php": "src/Illuminate/Support/Traits/InteractsWithData.php"
     },
     "Illuminate\\Log\\Context\\Repository": {
-      "hack": "src/Illuminate/Log/Context/Repository.hack",
+      "hack": "src/Hacklar/Log/Context/Repository.hack",
       "php": "src/Illuminate/Log/Context/Repository.php"
     },
     "Illuminate\\Support\\Defer\\DeferredCallbackCollection": {
-      "hack": "src/Illuminate/Support/Defer/DeferredCallbackCollection.hack",
+      "hack": "src/Hacklar/Support/Defer/DeferredCallbackCollection.hack",
       "php": "src/Illuminate/Support/Defer/DeferredCallbackCollection.php"
     },
     "Illuminate\\Filesystem\\LocalFilesystemAdapter": {
-      "hack": "src/Illuminate/Filesystem/LocalFilesystemAdapter.hack",
+      "hack": "src/Hacklar/Filesystem/LocalFilesystemAdapter.hack",
       "php": "src/Illuminate/Filesystem/LocalFilesystemAdapter.php"
     },
     "Illuminate\\Filesystem\\AwsS3V3Adapter": {
-      "hack": "src/Illuminate/Filesystem/AwsS3V3Adapter.hack",
+      "hack": "src/Hacklar/Filesystem/AwsS3V3Adapter.hack",
       "php": "src/Illuminate/Filesystem/AwsS3V3Adapter.php"
     },
     "Illuminate\\Filesystem\\ReadThroughFilesystemAdapter": {
-      "hack": "src/Illuminate/Filesystem/ReadThroughFilesystemAdapter.hack",
+      "hack": "src/Hacklar/Filesystem/ReadThroughFilesystemAdapter.hack",
       "php": "src/Illuminate/Filesystem/ReadThroughFilesystemAdapter.php"
     },
     "Illuminate\\Filesystem\\FilesystemManager": {
-      "hack": "src/Illuminate/Filesystem/FilesystemManager.hack",
+      "hack": "src/Hacklar/Filesystem/FilesystemManager.hack",
       "php": "src/Illuminate/Filesystem/FilesystemManager.php"
     },
     "Illuminate\\Console\\Application": {
-      "hack": "src/Illuminate/Console/Application.hack",
+      "hack": "src/Hacklar/Console/Application.hack",
       "php": "src/Illuminate/Console/Application.php"
     },
     "Illuminate\\Console\\Events\\CommandFinished": {
-      "hack": "src/Illuminate/Console/Events/CommandFinished.hack",
+      "hack": "src/Hacklar/Console/Events/CommandFinished.hack",
       "php": "src/Illuminate/Console/Events/CommandFinished.php"
     },
     "Illuminate\\Console\\Events\\CommandStarting": {
-      "hack": "src/Illuminate/Console/Events/CommandStarting.hack",
+      "hack": "src/Hacklar/Console/Events/CommandStarting.hack",
       "php": "src/Illuminate/Console/Events/CommandStarting.php"
     },
     "Illuminate\\Console\\OutputStyle": {
-      "hack": "src/Illuminate/Console/OutputStyle.hack",
+      "hack": "src/Hacklar/Console/OutputStyle.hack",
       "php": "src/Illuminate/Console/OutputStyle.php"
     },
     "Illuminate\\Console\\CommandInput": {
-      "hack": "src/Illuminate/Console/CommandInput.hack",
+      "hack": "src/Hacklar/Console/CommandInput.hack",
       "php": "src/Illuminate/Console/CommandInput.php"
     },
     "Illuminate\\Http\\Client\\PendingRequest": {
-      "hack": "src/Illuminate/Http/Client/PendingRequest.hack",
+      "hack": "src/Hacklar/Http/Client/PendingRequest.hack",
       "php": "src/Illuminate/Http/Client/PendingRequest.php"
     },
     "Illuminate\\Http\\Client\\RequestException": {
-      "hack": "src/Illuminate/Http/Client/RequestException.hack",
+      "hack": "src/Hacklar/Http/Client/RequestException.hack",
       "php": "src/Illuminate/Http/Client/RequestException.php"
     },
     "Illuminate\\Http\\Client\\ConnectionException": {
-      "hack": "src/Illuminate/Http/Client/ConnectionException.hack",
+      "hack": "src/Hacklar/Http/Client/ConnectionException.hack",
       "php": "src/Illuminate/Http/Client/ConnectionException.php"
     },
     "Illuminate\\Process\\Factory": {
-      "hack": "src/Illuminate/Process/Factory.hack",
+      "hack": "src/Hacklar/Process/Factory.hack",
       "php": "src/Illuminate/Process/Factory.php"
     },
     "Illuminate\\Process\\InvokedProcess": {
-      "hack": "src/Illuminate/Process/InvokedProcess.hack",
+      "hack": "src/Hacklar/Process/InvokedProcess.hack",
       "php": "src/Illuminate/Process/InvokedProcess.php"
     },
     "Illuminate\\Redis\\RedisManager": {
-      "hack": "src/Illuminate/Redis/RedisManager.hack",
+      "hack": "src/Hacklar/Redis/RedisManager.hack",
       "php": "src/Illuminate/Redis/RedisManager.php"
     },
     "Illuminate\\Redis\\Limiters\\DurationLimiter": {
-      "hack": "src/Illuminate/Redis/Limiters/DurationLimiter.hack",
+      "hack": "src/Hacklar/Redis/Limiters/DurationLimiter.hack",
       "php": "src/Illuminate/Redis/Limiters/DurationLimiter.php"
     },
     "Illuminate\\Contracts\\Redis\\LimiterTimeoutException": {
-      "hack": "src/Illuminate/Contracts/Redis/LimiterTimeoutException.hack",
+      "hack": "src/Hacklar/Contracts/Redis/LimiterTimeoutException.hack",
       "php": "src/Illuminate/Contracts/Redis/LimiterTimeoutException.php"
     },
     "Illuminate\\Redis\\Connections\\Connection": {
-      "hack": "src/Illuminate/Redis/Connections/Connection.hack",
+      "hack": "src/Hacklar/Redis/Connections/Connection.hack",
       "php": "src/Illuminate/Redis/Connections/Connection.php"
     },
     "Illuminate\\Notifications\\ChannelManager": {
-      "hack": "src/Illuminate/Notifications/ChannelManager.hack",
+      "hack": "src/Hacklar/Notifications/ChannelManager.hack",
       "php": "src/Illuminate/Notifications/ChannelManager.php"
     },
     "Illuminate\\Support\\Testing\\Fakes\\EventFake": {
-      "hack": "src/Illuminate/Support/Testing/Fakes/EventFake.hack",
+      "hack": "src/Hacklar/Support/Testing/Fakes/EventFake.hack",
       "php": "src/Illuminate/Support/Testing/Fakes/EventFake.php"
     },
     "Illuminate\\Support\\Testing\\Fakes\\QueueFake": {
-      "hack": "src/Illuminate/Support/Testing/Fakes/QueueFake.hack",
+      "hack": "src/Hacklar/Support/Testing/Fakes/QueueFake.hack",
       "php": "src/Illuminate/Support/Testing/Fakes/QueueFake.php"
     },
     "Illuminate\\Support\\Testing\\Fakes\\MailFake": {
-      "hack": "src/Illuminate/Support/Testing/Fakes/MailFake.hack",
+      "hack": "src/Hacklar/Support/Testing/Fakes/MailFake.hack",
       "php": "src/Illuminate/Support/Testing/Fakes/MailFake.php"
     },
     "Illuminate\\Contracts\\Encryption\\Encrypter": {
-      "hack": "src/Illuminate/Contracts/Encryption/Encrypter.hack",
+      "hack": "src/Hacklar/Contracts/Encryption/Encrypter.hack",
       "php": "src/Illuminate/Contracts/Encryption/Encrypter.php"
     },
     "Illuminate\\Contracts\\Encryption\\StringEncrypter": {
-      "hack": "src/Illuminate/Contracts/Encryption/StringEncrypter.hack",
+      "hack": "src/Hacklar/Contracts/Encryption/StringEncrypter.hack",
       "php": "src/Illuminate/Contracts/Encryption/StringEncrypter.php"
     },
     "Illuminate\\Contracts\\Encryption\\EncryptException": {
-      "hack": "src/Illuminate/Contracts/Encryption/EncryptException.hack",
+      "hack": "src/Hacklar/Contracts/Encryption/EncryptException.hack",
       "php": "src/Illuminate/Contracts/Encryption/EncryptException.php"
     },
     "Illuminate\\Contracts\\Encryption\\DecryptException": {
-      "hack": "src/Illuminate/Contracts/Encryption/DecryptException.hack",
+      "hack": "src/Hacklar/Contracts/Encryption/DecryptException.hack",
       "php": "src/Illuminate/Contracts/Encryption/DecryptException.php"
     },
     "Illuminate\\Database\\Eloquent\\Concerns\\GuardsAttributes": {
-      "hack": "src/Illuminate/Database/Eloquent/Concerns/GuardsAttributes.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Concerns/GuardsAttributes.hack",
       "php": "src/Illuminate/Database/Eloquent/Concerns/GuardsAttributes.php"
     },
     "Illuminate\\Database\\Eloquent\\Concerns\\HasTimestamps": {
-      "hack": "src/Illuminate/Database/Eloquent/Concerns/HasTimestamps.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Concerns/HasTimestamps.hack",
       "php": "src/Illuminate/Database/Eloquent/Concerns/HasTimestamps.php"
     },
     "Illuminate\\Database\\Eloquent\\MassAssignmentException": {
-      "hack": "src/Illuminate/Database/Eloquent/MassAssignmentException.hack",
+      "hack": "src/Hacklar/Database/Eloquent/MassAssignmentException.hack",
       "php": "src/Illuminate/Database/Eloquent/MassAssignmentException.php"
     },
     "Illuminate\\Database\\Eloquent\\Relations\\BelongsTo": {
-      "hack": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Relations/BelongsTo.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php"
     },
     "Illuminate\\Database\\Eloquent\\Relations\\MorphTo": {
-      "hack": "src/Illuminate/Database/Eloquent/Relations/MorphTo.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Relations/MorphTo.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/MorphTo.php"
     },
     "Illuminate\\Database\\Eloquent\\Relations\\MorphOne": {
-      "hack": "src/Illuminate/Database/Eloquent/Relations/MorphOne.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Relations/MorphOne.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/MorphOne.php"
     },
     "Illuminate\\Database\\Eloquent\\Relations\\MorphMany": {
-      "hack": "src/Illuminate/Database/Eloquent/Relations/MorphMany.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Relations/MorphMany.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/MorphMany.php"
     },
     "Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany": {
-      "hack": "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Relations/MorphOneOrMany.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.php"
     },
     "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany": {
-      "hack": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php"
     },
     "Illuminate\\Database\\Eloquent\\Relations\\HasMany": {
-      "hack": "src/Illuminate/Database/Eloquent/Relations/HasMany.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Relations/HasMany.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/HasMany.php"
     },
     "Illuminate\\Database\\Eloquent\\Relations\\HasOne": {
-      "hack": "src/Illuminate/Database/Eloquent/Relations/HasOne.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Relations/HasOne.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/HasOne.php"
     },
     "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany": {
-      "hack": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Relations/HasOneOrMany.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/HasOneOrMany.php"
     },
     "Illuminate\\Database\\Eloquent\\Relations\\Relation": {
-      "hack": "src/Illuminate/Database/Eloquent/Relations/Relation.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Relations/Relation.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/Relation.php"
     },
     "Illuminate\\Cookie\\CookieValuePrefix": {
-      "hack": "src/Illuminate/Cookie/CookieValuePrefix.hack",
+      "hack": "src/Hacklar/Cookie/CookieValuePrefix.hack",
       "php": "src/Illuminate/Cookie/CookieValuePrefix.php"
     },
     "Illuminate\\Cache\\RateLimiting\\Limit": {
-      "hack": "src/Illuminate/Cache/RateLimiting/Limit.hack",
+      "hack": "src/Hacklar/Cache/RateLimiting/Limit.hack",
       "php": "src/Illuminate/Cache/RateLimiting/Limit.php"
     },
     "Illuminate\\Cache\\RateLimiting\\GlobalLimit": {
-      "hack": "src/Illuminate/Cache/RateLimiting/GlobalLimit.hack",
+      "hack": "src/Hacklar/Cache/RateLimiting/GlobalLimit.hack",
       "php": "src/Illuminate/Cache/RateLimiting/GlobalLimit.php"
     },
     "Illuminate\\Cache\\RateLimiting\\Unlimited": {
-      "hack": "src/Illuminate/Cache/RateLimiting/Unlimited.hack",
+      "hack": "src/Hacklar/Cache/RateLimiting/Unlimited.hack",
       "php": "src/Illuminate/Cache/RateLimiting/Unlimited.php"
     },
     "Illuminate\\Http\\Client\\Response": {
-      "hack": "src/Illuminate/Http/Client/Response.hack",
+      "hack": "src/Hacklar/Http/Client/Response.hack",
       "php": "src/Illuminate/Http/Client/Response.php"
     },
     "Illuminate\\Http\\Client\\Concerns\\DeterminesStatusCode": {
-      "hack": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.hack",
+      "hack": "src/Hacklar/Http/Client/Concerns/DeterminesStatusCode.hack",
       "php": "src/Illuminate/Http/Client/Concerns/DeterminesStatusCode.php"
     },
     "Illuminate\\Http\\Client\\HttpClientException": {
-      "hack": "src/Illuminate/Http/Client/HttpClientException.hack",
+      "hack": "src/Hacklar/Http/Client/HttpClientException.hack",
       "php": "src/Illuminate/Http/Client/HttpClientException.php"
     },
     "Illuminate\\Routing\\Middleware\\ThrottleRequests": {
-      "hack": "src/Illuminate/Routing/Middleware/ThrottleRequests.hack",
+      "hack": "src/Hacklar/Routing/Middleware/ThrottleRequests.hack",
       "php": "src/Illuminate/Routing/Middleware/ThrottleRequests.php"
     },
     "Illuminate\\Routing\\Middleware\\ThrottleRequestsWithRedis": {
-      "hack": "src/Illuminate/Routing/Middleware/ThrottleRequestsWithRedis.hack",
+      "hack": "src/Hacklar/Routing/Middleware/ThrottleRequestsWithRedis.hack",
       "php": "src/Illuminate/Routing/Middleware/ThrottleRequestsWithRedis.php"
     },
     "Illuminate\\Routing\\Exceptions\\MissingRateLimiterException": {
-      "hack": "src/Illuminate/Routing/Exceptions/MissingRateLimiterException.hack",
+      "hack": "src/Hacklar/Routing/Exceptions/MissingRateLimiterException.hack",
       "php": "src/Illuminate/Routing/Exceptions/MissingRateLimiterException.php"
     },
     "Illuminate\\Http\\Exceptions\\HttpResponseException": {
-      "hack": "src/Illuminate/Http/Exceptions/HttpResponseException.hack",
+      "hack": "src/Hacklar/Http/Exceptions/HttpResponseException.hack",
       "php": "src/Illuminate/Http/Exceptions/HttpResponseException.php"
     },
     "Illuminate\\Http\\Exceptions\\ThrottleRequestsException": {
-      "hack": "src/Illuminate/Http/Exceptions/ThrottleRequestsException.hack",
+      "hack": "src/Hacklar/Http/Exceptions/ThrottleRequestsException.hack",
       "php": "src/Illuminate/Http/Exceptions/ThrottleRequestsException.php"
     },
     "Illuminate\\Foundation\\Configuration\\ApplicationBuilder": {
-      "hack": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.hack",
+      "hack": "src/Hacklar/Foundation/Configuration/ApplicationBuilder.hack",
       "php": "src/Illuminate/Foundation/Configuration/ApplicationBuilder.php"
     },
     "Illuminate\\Foundation\\Configuration\\Middleware": {
-      "hack": "src/Illuminate/Foundation/Configuration/Middleware.hack",
+      "hack": "src/Hacklar/Foundation/Configuration/Middleware.hack",
       "php": "src/Illuminate/Foundation/Configuration/Middleware.php"
     },
     "Illuminate\\Foundation\\ProviderRepository": {
-      "hack": "src/Illuminate/Foundation/ProviderRepository.hack",
+      "hack": "src/Hacklar/Foundation/ProviderRepository.hack",
       "php": "src/Illuminate/Foundation/ProviderRepository.php"
     },
     "Illuminate\\Foundation\\PackageManifest": {
-      "hack": "src/Illuminate/Foundation/PackageManifest.hack",
+      "hack": "src/Hacklar/Foundation/PackageManifest.hack",
       "php": "src/Illuminate/Foundation/PackageManifest.php"
     },
     "Illuminate\\Contracts\\Support\\DeferrableProvider": {
-      "hack": "src/Illuminate/Contracts/Support/DeferrableProvider.hack",
+      "hack": "src/Hacklar/Contracts/Support/DeferrableProvider.hack",
       "php": "src/Illuminate/Contracts/Support/DeferrableProvider.php"
     },
     "Illuminate\\Support\\ServiceProvider": {
-      "hack": "src/Illuminate/Support/ServiceProvider.hack",
+      "hack": "src/Hacklar/Support/ServiceProvider.hack",
       "php": "src/Illuminate/Support/ServiceProvider.php"
     },
     "Illuminate\\Routing\\Route": {
-      "hack": "src/Illuminate/Routing/Route.hack",
+      "hack": "src/Hacklar/Routing/Route.hack",
       "php": "src/Illuminate/Routing/Route.php"
     },
     "Illuminate\\Routing\\RouteUri": {
-      "hack": "src/Illuminate/Routing/RouteUri.hack",
+      "hack": "src/Hacklar/Routing/RouteUri.hack",
       "php": "src/Illuminate/Routing/RouteUri.php"
     },
     "Illuminate\\Routing\\ControllerDispatcher": {
-      "hack": "src/Illuminate/Routing/ControllerDispatcher.hack",
+      "hack": "src/Hacklar/Routing/ControllerDispatcher.hack",
       "php": "src/Illuminate/Routing/ControllerDispatcher.php"
     },
     "Illuminate\\Routing\\FiltersControllerMiddleware": {
-      "hack": "src/Illuminate/Routing/FiltersControllerMiddleware.hack",
+      "hack": "src/Hacklar/Routing/FiltersControllerMiddleware.hack",
       "php": "src/Illuminate/Routing/FiltersControllerMiddleware.php"
     },
     "Illuminate\\Routing\\Controllers\\HasMiddleware": {
-      "hack": "src/Illuminate/Routing/Controllers/HasMiddleware.hack",
+      "hack": "src/Hacklar/Routing/Controllers/HasMiddleware.hack",
       "php": "src/Illuminate/Routing/Controllers/HasMiddleware.php"
     },
     "Illuminate\\Routing\\Controllers\\Middleware": {
-      "hack": "src/Illuminate/Routing/Controllers/Middleware.hack",
+      "hack": "src/Hacklar/Routing/Controllers/Middleware.hack",
       "php": "src/Illuminate/Routing/Controllers/Middleware.php"
     },
     "Illuminate\\Routing\\ImplicitRouteBinding": {
-      "hack": "src/Illuminate/Routing/ImplicitRouteBinding.hack",
+      "hack": "src/Hacklar/Routing/ImplicitRouteBinding.hack",
       "php": "src/Illuminate/Routing/ImplicitRouteBinding.php"
     },
     "Illuminate\\Database\\Eloquent\\Scope": {
-      "hack": "src/Illuminate/Database/Eloquent/Scope.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Scope.hack",
       "php": "src/Illuminate/Database/Eloquent/Scope.php"
     },
     "Illuminate\\Database\\Eloquent\\Concerns\\HasGlobalScopes": {
-      "hack": "src/Illuminate/Database/Eloquent/Concerns/HasGlobalScopes.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Concerns/HasGlobalScopes.hack",
       "php": "src/Illuminate/Database/Eloquent/Concerns/HasGlobalScopes.php"
     },
     "Illuminate\\Pagination\\AbstractPaginator": {
-      "hack": "src/Illuminate/Pagination/AbstractPaginator.hack",
+      "hack": "src/Hacklar/Pagination/AbstractPaginator.hack",
       "php": "src/Illuminate/Pagination/AbstractPaginator.php"
     },
     "Illuminate\\Pagination\\PaginationState": {
-      "hack": "src/Illuminate/Pagination/PaginationState.hack",
+      "hack": "src/Hacklar/Pagination/PaginationState.hack",
       "php": "src/Illuminate/Pagination/PaginationState.php"
     },
     "Illuminate\\Pagination\\AbstractCursorPaginator": {
-      "hack": "src/Illuminate/Pagination/AbstractCursorPaginator.hack",
+      "hack": "src/Hacklar/Pagination/AbstractCursorPaginator.hack",
       "php": "src/Illuminate/Pagination/AbstractCursorPaginator.php"
     },
     "Illuminate\\Pagination\\Paginator": {
-      "hack": "src/Illuminate/Pagination/Paginator.hack",
+      "hack": "src/Hacklar/Pagination/Paginator.hack",
       "php": "src/Illuminate/Pagination/Paginator.php"
     },
     "Illuminate\\Pagination\\LengthAwarePaginator": {
-      "hack": "src/Illuminate/Pagination/LengthAwarePaginator.hack",
+      "hack": "src/Hacklar/Pagination/LengthAwarePaginator.hack",
       "php": "src/Illuminate/Pagination/LengthAwarePaginator.php"
     },
     "Illuminate\\Pagination\\UrlWindow": {
-      "hack": "src/Illuminate/Pagination/UrlWindow.hack",
+      "hack": "src/Hacklar/Pagination/UrlWindow.hack",
       "php": "src/Illuminate/Pagination/UrlWindow.php"
     },
     "Illuminate\\Pagination\\Cursor": {
-      "hack": "src/Illuminate/Pagination/Cursor.hack",
+      "hack": "src/Hacklar/Pagination/Cursor.hack",
       "php": "src/Illuminate/Pagination/Cursor.php"
     },
     "Illuminate\\Pagination\\CursorPaginator": {
-      "hack": "src/Illuminate/Pagination/CursorPaginator.hack",
+      "hack": "src/Hacklar/Pagination/CursorPaginator.hack",
       "php": "src/Illuminate/Pagination/CursorPaginator.php"
     },
     "Illuminate\\Database\\Eloquent\\Attributes\\Appends": {
-      "hack": "src/Illuminate/Database/Eloquent/Attributes/Appends.hack",
+      "hack": "src/Hacklar/Database/Eloquent/Attributes/Appends.hack",
       "php": "src/Illuminate/Database/Eloquent/Attributes/Appends.php"
     },
     "Illuminate\\Routing\\RouteAction": {
-      "hack": "src/Illuminate/Routing/RouteAction.hack",
+      "hack": "src/Hacklar/Routing/RouteAction.hack",
       "php": "src/Illuminate/Routing/RouteAction.php"
     },
     "Illuminate\\Foundation\\Console\\DownCommand": {
-      "hack": "src/Illuminate/Foundation/Console/DownCommand.hack",
+      "hack": "src/Hacklar/Foundation/Console/DownCommand.hack",
       "php": "src/Illuminate/Foundation/Console/DownCommand.php"
     },
     "Illuminate\\Foundation\\Console\\UpCommand": {
-      "hack": "src/Illuminate/Foundation/Console/UpCommand.hack",
+      "hack": "src/Hacklar/Foundation/Console/UpCommand.hack",
       "php": "src/Illuminate/Foundation/Console/UpCommand.php"
     },
     "Illuminate\\Foundation\\Events\\MaintenanceModeDisabled": {
-      "hack": "src/Illuminate/Foundation/Events/MaintenanceModeDisabled.hack",
+      "hack": "src/Hacklar/Foundation/Events/MaintenanceModeDisabled.hack",
       "php": "src/Illuminate/Foundation/Events/MaintenanceModeDisabled.php"
     },
     "Illuminate\\Foundation\\Events\\MaintenanceModeEnabled": {
-      "hack": "src/Illuminate/Foundation/Events/MaintenanceModeEnabled.hack",
+      "hack": "src/Hacklar/Foundation/Events/MaintenanceModeEnabled.hack",
       "php": "src/Illuminate/Foundation/Events/MaintenanceModeEnabled.php"
     },
     "Illuminate\\Container\\ContextualBindingBuilder": {
-      "hack": "src/Illuminate/Container/ContextualBindingBuilder.hack",
+      "hack": "src/Hacklar/Container/ContextualBindingBuilder.hack",
       "php": "src/Illuminate/Container/ContextualBindingBuilder.php"
     },
     "Illuminate\\Routing\\RouteGroup": {
-      "hack": "src/Illuminate/Routing/RouteGroup.hack",
+      "hack": "src/Hacklar/Routing/RouteGroup.hack",
       "php": "src/Illuminate/Routing/RouteGroup.php"
     }
   },

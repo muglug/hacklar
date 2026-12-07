@@ -2,13 +2,13 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Vec};
 use type HH\Lib\Ref;
-use type Illuminate\Contracts\Http\Kernel;
-use type Illuminate\Foundation\Application;
-use type Illuminate\Foundation\Events\Terminating;
-use type Illuminate\Foundation\Http\Events\RequestHandled;
-use type Illuminate\Http\{Request, Response};
-use type Illuminate\Pagination\{PaginationState, Paginator};
-use type Illuminate\Routing\Router;
+use type Hacklar\Contracts\Http\Kernel;
+use type Hacklar\Foundation\Application;
+use type Hacklar\Foundation\Events\Terminating;
+use type Hacklar\Foundation\Http\Events\RequestHandled;
+use type Hacklar\Http\{Request, Response};
+use type Hacklar\Pagination\{PaginationState, Paginator};
+use type Hacklar\Routing\Router;
 use type Hacklar\{
     Handler,
     HttpError,

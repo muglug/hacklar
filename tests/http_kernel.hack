@@ -2,11 +2,11 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\C;
 use type HH\Lib\Ref;
-use type Illuminate\Contracts\Http\Kernel as HttpKernel;
-use type Illuminate\Foundation\Application;
-use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
-use type Illuminate\Foundation\Http\Kernel;
-use type Illuminate\Http\{Request, Response};
+use type Hacklar\Contracts\Http\Kernel as HttpKernel;
+use type Hacklar\Foundation\Application;
+use type Hacklar\Foundation\Bootstrap\{BootProviders, RegisterProviders};
+use type Hacklar\Foundation\Http\Kernel;
+use type Hacklar\Http\{Request, Response};
 use type Hacklar\{Handler, HttpError};
 use type Hacklar\Testing\Client;
 

@@ -1,12 +1,12 @@
 # Hacklar
 
-PHP Laravel is the compatibility target. Framework ports use upstream `src/Illuminate` directories, namespaces, class names, and method names for source comparison. Approved adaptations include native asynchronous MySQL, PDO SQLite, XHP views, typed model fields, and whole-row `save()` for existing mutable models. Matching names alone does not establish behavioral compatibility.
+PHP Laravel is the compatibility target. The Hacklar framework lives under `src/Hacklar` and uses the `Hacklar\…` namespace. PHP Laravel uses `Illuminate\…`. The parity audit pairs their source paths and declarations. Approved adaptations include native asynchronous MySQL, PDO SQLite, XHP views, typed model fields, and whole-row `save()` for existing mutable models.
 
 `laravel-parity.json` pins the PHP reference to a commit and records source and method inventories. Run `bin/laravel-parity --check` to verify canonical paths and declarations, or `bin/laravel-parity --report` to inspect source links, unmatched method names, and framework files that still need mappings. The migration is incomplete; unmatched methods and dependencies on extension helpers remain visible in that report.
 
 Hacklar is a Laravel-style HTTP and database framework for Hack. It includes application bootstrapping, typed singleton services, middleware, form requests, route model binding, migrations, and schema-generated models. The example exposes JSON endpoints for creating, listing, and fetching users.
 
-Project-specific APIs use `Hacklar\…`. When upgrading a checkout that used `Lara\…`, update the imports in your app and rebuild the HHVM repo with `make hhbc`. Migrate or invalidate cached or session objects serialized with an old extension class name.
+To upgrade, replace `Illuminate\…` imports and qualified class references with `Hacklar\…`. Older extensions that used `Lara\…` also use `Hacklar\…`. Regenerate models with `make models` and rebuild the HHVM repo with `make hhbc`. Migrate or invalidate cache entries and sessions containing objects serialized with an old class name. Migrate any such objects you encrypted for durable storage.
 
 ## Run the example
 
@@ -29,7 +29,7 @@ The default database is `example/app.sqlite`. Set `DB_DATABASE` to choose anothe
 
 ## Typed queries
 
-The example assumes `$db` is a `\Illuminate\Database\Connection`. Import `App\Models\Users` and `Hacklar\Direction`.
+The example assumes `$db` is a `\Hacklar\Database\Connection`. Import `App\Models\Users` and `Hacklar\Direction`.
 
 ```hack
 $users = Users::query($db);
@@ -73,15 +73,15 @@ Use `Users::query($db)->with(UsersRelations::posts)->get()` to eager load direct
 
 Use `$query->callScope($q ==> $q->where(#score, 10, Hacklar\Comparison::GT))` to apply a typed local scope. Pass several synchronous callbacks to `scopes()` to apply them in order. Each callback receives the current concrete query. It may capture typed arguments and set ordering or limits. Predicates it adds form their own group.
 
-Declare a model instance method with `<<Scope>>` from `Illuminate\Database\Eloquent\Attributes` or use a `scopeMethod()` declaration. To apply it with `callNamedScope<ModelClass>('method', $callback)`, pass a callback that receives the query model and builder and can capture typed arguments for the method. The query checks the model type and scope declaration before calling the callback and groups the predicates it adds.
+Declare a model instance method with `<<Scope>>` from `Hacklar\Database\Eloquent\Attributes` or use a `scopeMethod()` declaration. To apply it with `callNamedScope<ModelClass>('method', $callback)`, pass a callback that receives the query model and builder and can capture typed arguments for the method. The query checks the model type and scope declaration before calling the callback and groups the predicates it adds.
 
 Use `firstOrFail()` to require a matching model or `sole()` to require exactly one. Both work on generated queries and direct relations. Keyed models also expose `findOrFail()` with the same typed arguments as `find()`. HTTP handlers render a missing model as a 404. `sole()` raises `MultipleRecordsFoundException` when at least two rows match.
 
-Generated models extend `Illuminate\Database\Eloquent\Model`. Ordinary reads, including `find`, `get`, `first`, and pagination items, return attached models. `create` returns an attached model for tables that support instance inserts. Scalar columns use mutable, typed public properties named after their SQL columns. Typed `getAttribute(#name)` and `setAttribute(#name, $value)` also work with property-backed columns and provide access to encrypted attributes and schema names reserved by the framework. Use a `readonly Users` parameter when a function only inspects a model. References share in-place edits, and an explicit `clone` gives you a separate model with its own column values.
+Generated models extend `Hacklar\Database\Eloquent\Model`. Ordinary reads, including `find`, `get`, `first`, and pagination items, return attached models. `create` returns an attached model for tables that support instance inserts. Scalar columns use mutable, typed public properties named after their SQL columns. Typed `getAttribute(#name)` and `setAttribute(#name, $value)` also work with property-backed columns and provide access to encrypted attributes and schema names reserved by the framework. Use a `readonly Users` parameter when a function only inspects a model. References share in-place edits, and an explicit `clone` gives you a separate model with its own column values.
 
 Use `attributesToArray()` for a cast-aware projection of model attributes. A subclass can define `HIDDEN` and `VISIBLE` defaults, and `makeHidden()` and `makeVisible()` adjust the individual instance. A hidden field takes precedence over the visible list. The projection filters hidden columns before casting them, including encrypted columns. Use `toArray()` to include loaded relationships or `relationsToArray()` for the relationships alone. Visibility uses the relation’s declared name. Relationship keys in the result use snake case by default. Circular references contribute the repeated model’s attributes.
 
-Override `attributeAccessors()` in a model subclass to bind export names to typed methods. An accessor for a stored column takes precedence over its export cast. Use `<<Appends('display_name')>>` from `Illuminate\Database\Eloquent\Attributes` or call `append('display_name')` on an instance to include a computed field. Use `setAppends()` to replace the list and `withoutAppends()` to clear it. Visibility applies before accessors run. Read computed values directly through the typed methods when working with a model, and use column labels or public properties for persisted fields.
+Override `attributeAccessors()` in a model subclass to bind export names to typed methods. An accessor for a stored column takes precedence over its export cast. Use `<<Appends('display_name')>>` from `Hacklar\Database\Eloquent\Attributes` or call `append('display_name')` on an instance to include a computed field. Use `setAppends()` to replace the list and `withoutAppends()` to clear it. Visibility applies before accessors run. Read computed values directly through the typed methods when working with a model, and use column labels or public properties for persisted fields.
 
 For an existing model, `save()` writes all schema-writable columns except primary keys, `id`, and the creation timestamp. It refreshes the configured update timestamp and reloads the saved row from the primary into the same object. `update(shape(...))` writes the accepted supplied fields and the update timestamp. It refreshes those fields from the primary and keeps other pending property edits dirty. For tables with a primary key, `fresh()` loads a separate model and `refresh()` reloads the same instance. Use `toRow()`, `findRow()`, or `Hacklar\EloquentRows` when a caller needs a shape.
 
@@ -93,7 +93,7 @@ A `belongs_to_many` relation specifies the pivot table and both pivot keys along
 
 MySQL uses `AsyncMysqlClient::connect` and `AsyncMysqlConnection::queryAsync`. Each statement builds a native query tree with typed value and identifier placeholders. SQLite prepares and executes statements on a request-local PDO connection. Its query API is awaitable, and PDO executes each statement synchronously on the request thread. File-backed SQLite and `:memory:` both retain connection state between statements.
 
-Each `Illuminate\Database\Connection` serializes its connection's commands. A transaction holds its queue position through commit or rollback. The supplied `$tx` and ordinary calls on the same connection join the current asynchronous transaction scope. Nested transactions use savepoints. Only an exception escaping the callback causes rollback; caught statement errors may be followed by a commit. The second transaction argument is the number of attempts for concurrency errors. Scoped executors expire when the callback returns. Await `close()` in a `finally` block to release the connection. SQLite yields while waiting for a lock on a standalone statement or transaction boundary (up to 60 seconds). A busy statement inside a managed transaction rolls back through the usual transaction error path.
+Each `Hacklar\Database\Connection` serializes its connection's commands. A transaction holds its queue position through commit or rollback. The supplied `$tx` and ordinary calls on the same connection join the current asynchronous transaction scope. Nested transactions use savepoints. Only an exception escaping the callback causes rollback; caught statement errors may be followed by a commit. The second transaction argument is the number of attempts for concurrency errors. Scoped executors expire when the callback returns. Await `close()` in a `finally` block to release the connection. SQLite yields while waiting for a lock on a standalone statement or transaction boundary (up to 60 seconds). A busy statement inside a managed transaction rolls back through the usual transaction error path.
 
 The query builder renders predicates as checked MySQL format strings and SQLite prepared statements. Use `Sql::raw` for literal SQL syntax, `Sql::identifier` for identifiers and `Sql::value` for data. MySQL's native format parser expects data, including quoted string literals, to come through value placeholders. One localized Hack suppression forwards an already checked literal format string to HHVM's native query constructor. Hakana checks for PHP standard-library calls with HSL equivalents.
 
@@ -190,7 +190,7 @@ For local file storage, point `STORAGE_ROOT` at an existing application-owned di
 
 The session implementation draws on [Ted Huffman's authentication code](https://github.com/muglug/tedhuffman.com/blob/HEAD/src/Auth.hack), the page and mail layout structure draws on [mattbrown.dev's article renderer](https://github.com/muglug/mattbrown.dev/blob/HEAD/build/render.hack), and atomic file publication follows [We Are Multicolored](https://github.com/muglug/flags/blob/HEAD/app/flags.hack).
 
-Register application CLI commands with `Console::command` in `App\commands`. The registry supplies help and checks positional argument counts. Run `schedule:run` from cron once a minute to evaluate the example hourly announcement. Use `Illuminate\Container\Container::bind` to construct a fresh service on each resolution, `singleton` to share one, or `instance` to install a prebuilt implementation. Scheduling runs on each invocation by default. Set `on_one_server` for callback schedules, or the final `oneServer` argument for queued schedules, to opt into a persistent interval claim. That claim advances in the same transaction that enqueues the job. A missed interval is skipped when the scheduler returns. Use `queue:failed` to list exhausted jobs after their lease expires and `queue:retry ID` to requeue one.
+Register application CLI commands with `Console::command` in `App\commands`. The registry supplies help and checks positional argument counts. Run `schedule:run` from cron once a minute to evaluate the example hourly announcement. Use `Hacklar\Container\Container::bind` to construct a fresh service on each resolution, `singleton` to share one, or `instance` to install a prebuilt implementation. Scheduling runs on each invocation by default. Set `on_one_server` for callback schedules, or the final `oneServer` argument for queued schedules, to opt into a persistent interval claim. That claim advances in the same transaction that enqueues the job. A missed interval is skipped when the scheduler returns. Use `queue:failed` to list exhausted jobs after their lease expires and `queue:retry ID` to requeue one.
 
 Pass a compiled command route file to `withCommands()` or the `commands` option in `withRouting()`. The file's callback receives the console registry and the service container after provider boot. The example registers `key:generate` in `example/routes/console.hack`.
 
@@ -202,7 +202,7 @@ The approval example registers a durable workflow. Run `workflow:start MESSAGE`,
 
 Form requests support JSON and URL-encoded or multipart form fields through `Request::input()`. `Validator::field()` accepts reusable rules and dotted paths, including list elements such as `items.*.name`. Call `validated()` to retrieve the values selected by those rules or `safe()` for a `ValidatedInput` with `only()`, `except()`, and typed input accessors. Both throw the accumulated validation errors. Form requests run `prepareForValidation()`, async `authorize()`, and validation before the route action. Override `getValidatedData()` for asynchronous checks such as database existence or uniqueness. Keep database constraints on values that must remain unique under concurrent writes.
 
-Attach the `Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests` handler to opt a route into validation previews. With `Precognition: true`, a preview runs the form's preparation, authorization, and validators and stops before the route action. An optional `Precognition-Validate-Only` header selects comma-separated fields such as `name,items.*.email`. A successful selection returns 204 with `Precognition-Success: true` before the form projects its typed result. Validation rules built through `getValidatorInstance()` use the selection, and configured post-validation callbacks run before success is signaled.
+Attach the `Hacklar\Foundation\Http\Middleware\HandlePrecognitiveRequests` handler to opt a route into validation previews. With `Precognition: true`, a preview runs the form's preparation, authorization, and validators and stops before the route action. An optional `Precognition-Validate-Only` header selects comma-separated fields such as `name,items.*.email`. A successful selection returns 204 with `Precognition-Success: true` before the form projects its typed result. Validation rules built through `getValidatorInstance()` use the selection, and configured post-validation callbacks run before success is signaled.
 
 Add `Validator::bail()` to skip the remaining rules for a field after its first error. Set `stopOnFirstFailure()` before adding field checks to skip subsequent fields after an error. Form requests can override `validationData(Request $request)` and configure the request-local validator in `withValidator(Request $request, Validator $validator)`. Use `getValidatorInstance($request)` to build that validator in typed validation methods.
 
@@ -230,7 +230,7 @@ Use `Request::all()` to combine form or JSON input with uploaded files. Files fi
 
 Use `inputValue($path, $default)` to read a single form, JSON, or query value. It follows dotted paths and supports `*`, `{first}`, `{last}`, and escaped markers. `has()` and `exists()` check exact top-level keys before following dots, including literal dotted keys and keys whose values are null. `only()` and `except()` select from the combined input and files. `filled()` checks the input bag and treats missing values, nulls, and whitespace-only strings as empty.
 
-Gate callbacks and FormRequest authorization can return an `Illuminate\Auth\Access\Response`. Use `deny($message, $code)` to attach a reason or `denyAsNotFound()` to return a 404. A denied form request skips validation and the route action.
+Gate callbacks and FormRequest authorization can return an `Hacklar\Auth\Access\Response`. Use `deny($message, $code)` to attach a reason or `denyAsNotFound()` to return a 404. A denied form request skips validation and the route action.
 
 `Hacklar\Testing\Client::create` builds a fresh application against a migrated, private in-memory SQLite database. Feature tests can call `actingAs`, send JSON requests through the middleware and router, inspect the response, and assert persisted rows with `assertDatabaseHas`. The example in `tests/client.hack` exercises authenticated requests, database writes, and logout. Close the client's database in a finally block.
 
@@ -342,7 +342,7 @@ Set `SESSION_COOKIE` to customize the secure cookie name. `SESSION_SERIALIZATION
 
 The cookie driver keeps the payload in a second cookie encrypted with `APP_KEY`. Reserve the `hacklar_session_` cookie prefix for this driver. The example skips a second encryption layer for those payload cookies when `ENCRYPT_COOKIES` is enabled. Cookie-backed payloads must fit in a 4 KiB cookie and remain valid until their authenticated expiration. Choose a server-side driver for blocking or revocation of stored session data.
 
-The Redis session driver resolves the named `SESSION_REDIS_CONNECTION`, which defaults to `default`. For a custom cache-backed session driver, pass an `Illuminate\Contracts\Cache\Store` to `CacheBasedSessionHandler` and register its factory through `SessionManager::extend()`.
+The Redis session driver resolves the named `SESSION_REDIS_CONNECTION`, which defaults to `default`. For a custom cache-backed session driver, pass an `Hacklar\Contracts\Cache\Store` to `CacheBasedSessionHandler` and register its factory through `SessionManager::extend()`.
 
 For `SESSION_DRIVER=file`, set `SESSION_DIRECTORY` to an existing readable and writable directory outside the public root. Restrict access to the application account or its trusted service group. Separate workers share the files and can reopen existing sessions. Call `FileSessionHandler::gc($lifetime)` from a scheduled task or opt into request-time collection with `SESSION_GC_CHANCES` and `SESSION_GC_OUT_OF`. The lottery applies to file, database and array sessions. The default zero chances leaves scheduled collection and backend TTLs in effect.
 
@@ -350,13 +350,13 @@ Set `SESSION_EXPIRE_ON_CLOSE=false` to keep the browser cookie for `SESSION_TTL`
 
 Sessions save their request snapshot, so the last concurrent writer wins. Flash data ages when saving. `regenerate()` retains the old session by default, `regenerate(true)` destroys it, and `invalidate()` clears data and destroys the old session. The browser receives an opaque secure, HTTP-only cookie. Account authentication and password-reset revocation continue to use the SQL identity store.
 
-Use `->block($lockSeconds, $waitSeconds)` on routes running `StartSession` as route middleware to serialize requests that carry the same session cookie. Set `SESSION_BLOCK=true` to apply blocking throughout the session middleware. The default lease and wait are both ten seconds. Override them with `SESSION_BLOCK_LOCK_SECONDS` and `SESSION_BLOCK_WAIT_SECONDS`. Choose a shared `SESSION_BLOCK_STORE` of `database` or `redis` across workers. When unset, it uses `CACHE_STORE`. Choose an explicit lock store when the cache uses failover. A zero wait makes one acquisition attempt. Exhausting the wait throws `Illuminate\Contracts\Cache\LockTimeoutException`. Set the lease long enough to cover the request, including its session write.
+Use `->block($lockSeconds, $waitSeconds)` on routes running `StartSession` as route middleware to serialize requests that carry the same session cookie. Set `SESSION_BLOCK=true` to apply blocking throughout the session middleware. The default lease and wait are both ten seconds. Override them with `SESSION_BLOCK_LOCK_SECONDS` and `SESSION_BLOCK_WAIT_SECONDS`. Choose a shared `SESSION_BLOCK_STORE` of `database` or `redis` across workers. When unset, it uses `CACHE_STORE`. Choose an explicit lock store when the cache uses failover. A zero wait makes one acquisition attempt. Exhausting the wait throws `Hacklar\Contracts\Cache\LockTimeoutException`. Set the lease long enough to cover the request, including its session write.
 
 `StartSession` saves the previous URL and route name after a matched GET. AJAX and prefetch leave the previous navigation alone. Accepted precognitive requests skip session persistence. `Request::fullUrl()` preserves the original query spelling and order and uses a relative path when the request lacks a valid HTTP authority.
 
 Construct `Redirector` with the current request to use `back()`, `guest()`, and `intended()`. Back navigation prefers a same-origin referrer, then session history. Redirects use local paths, with origin checks based on the effective request host and scheme. `guest()` saves an intended destination and `intended()` consumes it on the next redirect.
 
-For in-memory sessions, pass an `Illuminate\Session\ArraySessionHandler` to `StartSession` and reuse that handler across requests. Pass `Illuminate\Session\NullSessionHandler` to keep session data only for the current request.
+For in-memory sessions, pass an `Hacklar\Session\ArraySessionHandler` to `StartSession` and reuse that handler across requests. Pass `Hacklar\Session\NullSessionHandler` to keep session data only for the current request.
 
 ## Amazon SQS
 
@@ -388,7 +388,7 @@ Start application setup with `Application::configure($basePath)`. Register typed
 
 Pass provider classes to `withProviders(vec[ExampleProvider::class])`. Providers register services in `register()` and can use those services in `boot()`. The first HTTP request runs the `RegisterProviders` and `BootProviders` stages. Attach callbacks to those classes with `beforeBootstrapping()` and `afterBootstrapping()`. Calling `boot()` directly also initializes the configured providers.
 
-Packages can declare a typed `providers` list and can exclude another package from discovery with `dont_discover`. Pass exclusions to `Packages::providerManifest()` or `Packages::web()` to control discovery for one application. Framework providers register first, followed by discovered package providers and then application providers. A provider implementing `Illuminate\Contracts\Support\DeferrableProvider` advertises typed service keys through `provides()` and registers when a listed service is resolved.
+Packages can declare a typed `providers` list and can exclude another package from discovery with `dont_discover`. Pass exclusions to `Packages::providerManifest()` or `Packages::web()` to control discovery for one application. Framework providers register first, followed by discovered package providers and then application providers. A provider implementing `Hacklar\Contracts\Support\DeferrableProvider` advertises typed service keys through `provides()` and registers when a listed service is resolved.
 
 The compiled provider manifest stays in memory by default. Call `withProviderManifestCache('storage/cache/providers.json')` to reuse a JSON manifest across application starts. Use an existing writable directory. Relative paths resolve against the application base path. Changing the configured provider list or its order rebuilds the cache. Delete the file when a deployment changes a provider's deferred services or event triggers.
 
@@ -410,13 +410,13 @@ Use `extend<T>()` to decorate services before resolution callbacks run. A regist
 
 Use `alias<TTarget, TAlias>()` to expose a service through a supertype. Lookups share the target’s resolution, cache, decorators, and rebound listeners. An explicit binding or instance can replace the alias.
 
-To configure encryption through the application, bind `Hacklar\EncryptionConfig` in `withServices()` and register `Illuminate\Encryption\EncryptionServiceProvider`. Use `EncryptionConfig::fromEnvironment()` to read app keys from the environment. The provider resolves the concrete encrypter and both encryption contracts to the same instance.
+To configure encryption through the application, bind `Hacklar\EncryptionConfig` in `withServices()` and register `Hacklar\Encryption\EncryptionServiceProvider`. Use `EncryptionConfig::fromEnvironment()` to read app keys from the environment. The provider resolves the concrete encrypter and both encryption contracts to the same instance.
 
 Use `withMiddlewareConfiguration()` to prepend, append, replace or remove global middleware. Pass the original middleware when replacing or removing an entry. Use `withMiddleware()` to add one middleware directly.
 
 Implement `Hacklar\TerminableMiddleware` when middleware needs to run after the response is sent. The kernel calls `terminate($request, $response)` on the selected route middleware first and then on the global stack. Both phases use the same middleware instances and request context.
 
-The public entry point uses `Application::handleRequest()` to handle the request, send the response, and drain deferred work through the bound HTTP kernel. Application code can bind a typed `Illuminate\Contracts\Http\Kernel` to customize that lifecycle.
+The public entry point uses `Application::handleRequest()` to handle the request, send the response, and drain deferred work through the bound HTTP kernel. Application code can bind a typed `Hacklar\Contracts\Http\Kernel` to customize that lifecycle.
 
 Register route middleware names with `alias()` and `group()` in `withMiddlewareConfiguration()`. Add `Hacklar\MiddlewareReference::alias('name')` or `::group('name')` to a route’s `middleware()` list. Groups can contain callables and other named groups.
 
@@ -448,7 +448,7 @@ Use `Hacklar\ControllerActions::forType<TController>()` to define named adapters
 
 For a single-action controller, implement `Hacklar\InvokableController::invoke(Request)` and pass `RouteAction::makeInvokable<TController>($container)` as the route handler. Hacklar resolves the controller from the container after middleware and route binding. Route listings use Laravel's `Class@__invoke` action name. Use `makeInvokableWithMiddleware<TController>()` for controllers that also implement `HasMiddleware`.
 
-A controller can implement `Illuminate\Routing\Controllers\HasMiddleware` to declare middleware statically. Use `forTypeWithMiddleware<TController>()` on `ControllerActions` or `ResourceController` to check the declaration at registration. Return middleware callables, named references, or `Controllers\Middleware` entries filtered by `only()` and `except()`. Laravel-style action filters apply before alias resolution.
+A controller can implement `Hacklar\Routing\Controllers\HasMiddleware` to declare middleware statically. Use `forTypeWithMiddleware<TController>()` on `ControllerActions` or `ResourceController` to check the declaration at registration. Return middleware callables, named references, or `Controllers\Middleware` entries filtered by `only()` and `except()`. Laravel-style action filters apply before alias resolution.
 
 For an inferred nested collection resource, `shallow()` keeps collection actions beneath the parent and moves show, edit, update, and destroy to the leaf resource path. The enclosing group and slash prefixes still apply. For example, `teams.members` can keep `teams.members.index` and expose `members.show` at `/members/{id}`. Set `shallow` to `true` in the immediate registration options for the same behavior.
 
@@ -556,7 +556,7 @@ Workers support `queue:pause`, `queue:resume`, and `queue:restart` through the s
 
 CLI packages can resolve `Hacklar\WorkerEvents` to listen for worker startup, idle polling, lane pause and resume, and shutdown. `WorkerStopping` includes the reason, exit status, delivery count and last delivery time.
 
-Resolve `Illuminate\Queue\QueueManager` to pause a lane permanently with `pause()` or temporarily with `pauseFor()`. `getPausedQueues()` filters the supplied lanes in order. Use `pauseAll()` and `resumeAll()` to change the global pause, while individual pauses keep their own state. The commands accept a `connection:queue` argument, the existing queue and connection flags, or `--all`. With no arguments they still change the global pause. Listen to changes through `Hacklar\QueuePauseEvents`. Workers running code from before timed pauses need an upgrade to see those pauses.
+Resolve `Hacklar\Queue\QueueManager` to pause a lane permanently with `pause()` or temporarily with `pauseFor()`. `getPausedQueues()` filters the supplied lanes in order. Use `pauseAll()` and `resumeAll()` to change the global pause, while individual pauses keep their own state. The commands accept a `connection:queue` argument, the existing queue and connection flags, or `--all`. With no arguments they still change the global pause. Listen to changes through `Hacklar\QueuePauseEvents`. Workers running code from before timed pauses need an upgrade to see those pauses.
 
 Resolve the bus dispatcher from the application container. Pass an async callable to `dispatchNow()` to keep its result type, or pass a named payload from `TypedJob::command()` to `dispatchToQueue()` for a delivery ID. `dispatchSync()` runs a queued command through the existing job middleware and accepts an optional transaction.
 
@@ -584,7 +584,7 @@ Announcements use event name `Announcement` on `private-announcements` and `pres
 Resolve `EventBroadcasts` to attach broadcasts to typed events with `listen` or dispatch a one-off message with `send`. Messages carry channel names, an event name, and a payload. `send` queues delivery, and `sendNow` publishes directly. Both wait for commit when given a transaction. `toOthers` uses Echo's `X-Socket-ID` to exclude the originating connection on Reverb. Set `BROADCAST_QUEUE_CONNECTION` or `BROADCAST_QUEUE` to route queued broadcasts. `Testing\FakeBroadcasts` records committed broadcasts while ordinary event listeners continue to run.
 
 
-`PendingRequest` wraps an `HttpClient` with a base URL, reusable headers or bearer token, query encoding, JSON, form and multipart requests. Configuration mutates the pending request. Configure `retry(attempts, delayMs)` to retry HTTP errors and transport failures, including for POST and PATCH. Buffered requests return an `Illuminate\Http\Client\Response` with `status()`, `body()`, `headers()`, and JSON access. `RequestException::$response` carries the same response object. Use `Hacklar\HttpResponses::toShape()` when passing a buffered response to code that accepts a transport response shape.
+`PendingRequest` wraps an `HttpClient` with a base URL, reusable headers or bearer token, query encoding, JSON, form and multipart requests. Configuration mutates the pending request. Configure `retry(attempts, delayMs)` to retry HTTP errors and transport failures, including for POST and PATCH. Buffered requests return an `Hacklar\Http\Client\Response` with `status()`, `body()`, `headers()`, and JSON access. `RequestException::$response` carries the same response object. Use `Hacklar\HttpResponses::toShape()` when passing a buffered response to code that accepts a transport response shape.
 
 Use `asJson()` or `asForm()` with `post()`, `put()`, `patch()`, `delete()`, and `query()`. Use `acceptJson()` to request a JSON response and `contentType()` to set an explicit request content type. `withBody()` supplies buffered bytes for one send and reuses those bytes on each retry. Pass a relative path to each request method.
 
@@ -594,7 +594,7 @@ Use `$response->cookies()` to inspect a snapshot of the exchange's cookie jar wi
 
 `collect()` returns decoded JSON as a native `dict<arraykey, mixed>`. It preserves object keys and list indexes, wraps a scalar at index `0`, and returns an empty dict for null or missing values. It accepts the same dotted path and decoding flags as `json()`.
 
-Use `fluent()` for an `Illuminate\Support\Fluent` projection with dotted `get()` and `set()` methods, `has()` for presence, and `scope()` for an independent nested projection. `value()` reads a literal key. Edits affect the projection and leave the buffered response available for further reads.
+Use `fluent()` for an `Hacklar\Support\Fluent` projection with dotted `get()` and `set()` methods, `has()` for presence, and `scope()` for an independent nested projection. `value()` reads a literal key. Edits affect the projection and leave the buffered response available for further reads.
 
 
 When a sub-minute task is due, `schedule:run` continues checking those tasks until the end of the current minute. `schedule:interrupt` asks active schedulers to stop after the current tick. Run `schedule:work` for a foreground scheduler that checks due tasks each second. `schedule:work --once` runs a single tick. Multiple schedulers can share the migrated database. Resolve `Clock` from application services for timezone-aware immutable dates. Set `APP_TIMEZONE` to choose the application timezone. Tests can supply a clock with a frozen Unix timestamp and explicitly advance it.
@@ -624,7 +624,7 @@ Sign-in uses replenishing token buckets on SQL by default. Set `RATE_LIMIT_STORE
 
 `RateLimiter::throttle`, `hit`, and `allow` retain the fixed-window counter API. Run `rate-limit:prune` to remove expired SQL token buckets. Redis expires full buckets automatically.
 
-Use `Illuminate\Routing\Middleware\ThrottleRequestsWithRedis` with the core `Illuminate\Cache\RateLimiter` and a `RedisManager` for atomic fixed-window route throttling. Use `using($name)` for a named limiter or `with($maxAttempts, $decayMinutes, $prefix)` for an inline limit.
+Use `Hacklar\Routing\Middleware\ThrottleRequestsWithRedis` with the core `Hacklar\Cache\RateLimiter` and a `RedisManager` for atomic fixed-window route throttling. Use `using($name)` for a named limiter or `with($maxAttempts, $decayMinutes, $prefix)` for an inline limit.
 
 Use `DurationLimiter::block()` to wait asynchronously for a Redis slot, or `blockWith()` to run an async callback and receive its typed result. Both take the timeout in seconds and the retry delay in milliseconds. An exhausted wait throws `LimiterTimeoutException`.
 

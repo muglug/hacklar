@@ -12,7 +12,7 @@ async function verify_workflow_tokens(): Awaitable<void> {
     $path = $file->getHandle()->getPath();
     $db = await \App\connect(null, $path);
     try {
-        await \Illuminate\Database\Migrations\Migrator::run(
+        await \Hacklar\Database\Migrations\Migrator::run(
             $db,
             \App\migrations($db->dialect()),
         );
@@ -56,7 +56,7 @@ function assert_token_resume(
 }
 
 async function transactional_workflow_token_claims(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     Hacklar\JobQueue $queue,
 ): Awaitable<void> {
     $token = 'rollback approval';
@@ -117,7 +117,7 @@ async function transactional_workflow_token_claims(
 }
 
 async function workflow_token_ownership(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     Hacklar\JobQueue $queue,
 ): Awaitable<void> {
     $token = 'expenses.42.approval';
@@ -237,7 +237,7 @@ async function workflow_token_ownership(
 }
 
 async function ordered_workflow_token_inbox(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     Hacklar\JobQueue $queue,
 ): Awaitable<void> {
     $queue->workflowResult('token.inbox', async ($flow, $token) ==> {
@@ -307,7 +307,7 @@ async function ordered_workflow_token_inbox(
 }
 
 async function workflow_token_deadline(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     Hacklar\JobQueue $queue,
 ): Awaitable<void> {
     $queue->workflowResult('token.deadline', async ($flow, $name) ==> {
@@ -351,7 +351,7 @@ async function workflow_token_deadline(
 }
 
 async function retry_retains_workflow_token_values(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     Hacklar\JobQueue $queue,
 ): Awaitable<void> {
     $fail = new Ref(true);
@@ -427,9 +427,9 @@ async function retry_retains_workflow_token_values(
 }
 
 async function concurrent_workflow_token_deliveries(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     Hacklar\JobQueue $queue,
-    \Illuminate\Database\Connection $peer,
+    \Hacklar\Database\Connection $peer,
 ): Awaitable<void> {
     $other = new Hacklar\JobQueue($peer, null, null, null, 'token-workflows');
     $queue->workflowResult('token.parallel', async ($flow, $token) ==> {
@@ -479,9 +479,9 @@ async function concurrent_workflow_token_deliveries(
 }
 
 async function concurrent_first_token_deliveries(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     Hacklar\JobQueue $queue,
-    \Illuminate\Database\Connection $peer,
+    \Hacklar\Database\Connection $peer,
 ): Awaitable<void> {
     $other = new Hacklar\JobQueue($peer, null, null, null, 'token-workflows');
     for ($round = 0; $round < 24; $round++) {
@@ -554,9 +554,9 @@ async function concurrent_first_token_deliveries(
 }
 
 async function active_workflow_start_keys(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     Hacklar\JobQueue $queue,
-    \Illuminate\Database\Connection $peer,
+    \Hacklar\Database\Connection $peer,
 ): Awaitable<void> {
     $other = new Hacklar\JobQueue($peer, null, null, null, 'token-workflows');
     foreach (vec[$queue, $other] as $worker) {

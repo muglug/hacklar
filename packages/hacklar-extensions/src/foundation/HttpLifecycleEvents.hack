@@ -1,8 +1,8 @@
 namespace Hacklar;
 
-use type Illuminate\Events\Dispatcher;
-use type Illuminate\Foundation\Events\{DiagnosingHealth, Terminating};
-use type Illuminate\Foundation\Http\Events\RequestHandled;
+use type Hacklar\Events\Dispatcher;
+use type Hacklar\Foundation\Events\{DiagnosingHealth, Terminating};
+use type Hacklar\Foundation\Http\Events\RequestHandled;
 
 case type HttpLifecycleEvent = RequestHandled | Terminating;
 

@@ -1,8 +1,8 @@
 namespace Hacklar\Test;
 
-use type Illuminate\Foundation\Application;
-use type Illuminate\Foundation\Configuration\Middleware;
-use type Illuminate\Http\{Request, Response};
+use type Hacklar\Foundation\Application;
+use type Hacklar\Foundation\Configuration\Middleware;
+use type Hacklar\Http\{Request, Response};
 
 <<__EntryPoint>>
 async function middleware_configuration_test(): Awaitable<void> {

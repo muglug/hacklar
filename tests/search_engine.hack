@@ -4,18 +4,17 @@ use namespace Hacklar;
 
 <<__EntryPoint>>
 async function search_engine_test(): Awaitable<void> {
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
     try {
-        await \Illuminate\Database\Migrations\Migrator::run(
+        await \Hacklar\Database\Migrations\Migrator::run(
             $db,
             \App\migrations(),
         );
         $index = \App\directoryIndex($db) as nonnull;
         await $index->configure();
         await $index->configure();
-        $connections = new \Illuminate\Database\DatabaseManager();
+        $connections = new \Hacklar\Database\DatabaseManager();
         $connections->add('default', $db, null);
         $records =
             \App\searchableUsers($db, $connections->connection('default'));

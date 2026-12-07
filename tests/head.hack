@@ -46,7 +46,7 @@ async function head_test(): Awaitable<void> {
         'The XHP document composes a doctype, metadata and content',
     );
     $withAssets = $page->withAssets(
-        new \Illuminate\Foundation\Vite(__DIR__, true),
+        new \Hacklar\Foundation\Vite(__DIR__, true),
         vec['resources/css/site.css', 'resources/js/site.ts'],
         'opaque-nonce',
     );

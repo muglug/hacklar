@@ -3,12 +3,11 @@ namespace App;
 use namespace Hacklar;
 use type App\Views\{home, login};
 
-function broadcaster(
-): \Illuminate\Broadcasting\Broadcasters\PusherBroadcaster {
+function broadcaster(): \Hacklar\Broadcasting\Broadcasters\PusherBroadcaster {
     $scheme = setting('REVERB_SCHEME', 'http');
     $host = setting('REVERB_HOST', '127.0.0.1');
     $port = setting('REVERB_PORT', '6001');
-    return new \Illuminate\Broadcasting\Broadcasters\PusherBroadcaster(
+    return new \Hacklar\Broadcasting\Broadcasters\PusherBroadcaster(
         new Hacklar\CurlClient(),
         setting('REVERB_URL', $scheme.'://'.$host.':'.$port),
         setting('REVERB_APP_ID', ''),
@@ -18,8 +17,8 @@ function broadcaster(
 }
 
 async function publishEventBroadcast(
-    \Illuminate\Database\Connection $db,
-    \Illuminate\Log\Logger $log,
+    \Hacklar\Database\Connection $db,
+    \Hacklar\Log\Logger $log,
     Hacklar\BroadcastMessage $message,
 ): Awaitable<void> {
     switch (setting('BROADCAST_CONNECTION', 'database')) {
@@ -54,45 +53,43 @@ async function publishEventBroadcast(
 }
 
 function runtimeRoutes(
-    \Illuminate\Routing\Router $routes,
-    \Illuminate\Container\Container $services,
+    \Hacklar\Routing\Router $routes,
+    \Hacklar\Container\Container $services,
 ): void {
-    $browser = $services->get<\Illuminate\Auth\SessionGuard<BrowserUser>>();
+    $browser = $services->get<\Hacklar\Auth\SessionGuard<BrowserUser>>();
     frontendRoutes(
         $routes,
-        $services->get<\Illuminate\Database\DatabaseManager>()
+        $services->get<\Hacklar\Database\DatabaseManager>()
             ->connection('default'),
         $services->get<Hacklar\BrowserForm>(),
-        $services->get<\Illuminate\Session\Middleware\StartSession>(),
+        $services->get<\Hacklar\Session\Middleware\StartSession>(),
         $browser,
-        $services->get<\Illuminate\Cache\Repository>(),
+        $services->get<\Hacklar\Cache\Repository>(),
     );
     $auth = $services->get<Hacklar\BrowserAuth>();
-    $sessions = $services->get<\Illuminate\Session\Middleware\StartSession>();
-    $csrf = new \Illuminate\Foundation\Http\Middleware\PreventRequestForgery();
+    $sessions = $services->get<\Hacklar\Session\Middleware\StartSession>();
+    $csrf = new \Hacklar\Foundation\Http\Middleware\PreventRequestForgery();
     $routes->get(
         '/csrf-cookie',
         $r ==> $sessions->handle(
             $r,
             $session ==> $csrf->handle($session, async $request ==> {
                 await $browser->user($request);
-                return new \Illuminate\Http\Response(204, '');
+                return new \Hacklar\Http\Response(204, '');
             }),
         ),
     );
-    $tokens = new Hacklar\ApiTokens(
-        $services->get<\Illuminate\Database\Connection>(),
-    );
-    $guard =
-        new \Illuminate\Auth\TokenGuard($token ==> $tokens->resolve($token));
+    $tokens =
+        new Hacklar\ApiTokens($services->get<\Hacklar\Database\Connection>());
+    $guard = new \Hacklar\Auth\TokenGuard($token ==> $tokens->resolve($token));
     $routes->named(
         Hacklar\Method::GET,
         'api.me',
         '/api/me',
         async $r ==>
-            \Illuminate\Http\Response::json(shape('user' => $r->principal)),
+            \Hacklar\Http\Response::json(shape('user' => $r->principal)),
         vec[
-            (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
+            (\Hacklar\Http\Request $r, Hacklar\Handler $next) ==>
                 $guard->handle($r, $next),
         ],
     );
@@ -101,8 +98,8 @@ function runtimeRoutes(
         'shared.profile',
         '/shared/profiles/{name}',
         async $r ==> {
-            $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
-            return \Illuminate\Http\Response::json(
+            $services->get<\Hacklar\Routing\UrlGenerator>()->verify($r);
+            return \Hacklar\Http\Response::json(
                 shape('name' => $r->route()?->originalParameter('name') ?? ''),
             );
         },
@@ -112,7 +109,7 @@ function runtimeRoutes(
         'workflow.resume',
         '/workflow/{id}/resume/{signal}',
         async $r ==> {
-            $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
+            $services->get<\Hacklar\Routing\UrlGenerator>()->verify($r);
             $value = $r->json()['value'] ?? null;
             if (!($value is string))
                 throw new Hacklar\HttpError(422, 'Expected a string value');
@@ -126,7 +123,7 @@ function runtimeRoutes(
             } catch (Hacklar\WorkflowCancelled $_) {
                 throw new Hacklar\HttpError(409, 'Workflow is cancelled');
             }
-            return new \Illuminate\Http\Response(
+            return new \Hacklar\Http\Response(
                 204,
                 '',
                 dict['Cache-Control' => 'no-store'],
@@ -138,7 +135,7 @@ function runtimeRoutes(
         'workflow.token.resume',
         '/workflow/token/{id}',
         async $r ==> {
-            $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
+            $services->get<\Hacklar\Routing\UrlGenerator>()->verify($r);
             $value = $r->json()['value'] ?? null;
             if (!($value is string))
                 throw new Hacklar\HttpError(422, 'Expected a string value');
@@ -163,7 +160,7 @@ function runtimeRoutes(
                     404,
                     'Workflow token has no matching owner',
                 );
-            return new \Illuminate\Http\Response(
+            return new \Hacklar\Http\Response(
                 204,
                 '',
                 dict['Cache-Control' => 'no-store'],
@@ -177,7 +174,7 @@ function runtimeRoutes(
         async $request ==> {
             $result = await Hacklar\WorkflowWebhook::accept(
                 $request,
-                $services->get<\Illuminate\Routing\UrlGenerator>(),
+                $services->get<\Hacklar\Routing\UrlGenerator>(),
                 $services->get<Hacklar\JobQueue>(),
             );
             if ($result['status'] === Hacklar\WorkflowResumeStatus::NOT_FOUND)
@@ -185,7 +182,7 @@ function runtimeRoutes(
                     404,
                     'Workflow token has no matching owner',
                 );
-            return new \Illuminate\Http\Response(
+            return new \Hacklar\Http\Response(
                 202,
                 '',
                 dict['Cache-Control' => 'no-store'],
@@ -205,19 +202,17 @@ function runtimeRoutes(
             ($method === Hacklar\Method::PUT ? 'upload' : 'download').
             '/{key}',
             async $r ==> {
-                $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
+                $services->get<\Hacklar\Routing\UrlGenerator>()->verify($r);
                 $name = $r->query('disk');
                 $disk = $name === ''
                     ? $services->get<Hacklar\StorageDisk>()
                     : storageDisk(
-                        $services->get<
-                            \Illuminate\Filesystem\FilesystemManager,
-                        >(),
+                        $services->get<\Hacklar\Filesystem\FilesystemManager>(),
                         $name,
                     );
                 $key = $r->route()?->originalParameter('key') ?? '';
                 if ($method === Hacklar\Method::PUT) {
-                    $limit = \Illuminate\Support\Env::integer(
+                    $limit = \Hacklar\Support\Env::integer(
                         'STORAGE_UPLOAD_LIMIT',
                         10485760,
                     );
@@ -225,12 +220,12 @@ function runtimeRoutes(
                     if ($declared is nonnull && (int)$declared > $limit)
                         throw new Hacklar\HttpError(413, 'File is too large');
                     await $disk->writeStream($key, $r->bodyStream(), $limit);
-                    return new \Illuminate\Http\Response(204, '');
+                    return new \Hacklar\Http\Response(204, '');
                 }
                 $source = await $disk->readStream($key);
                 if ($source is null)
                     throw new Hacklar\HttpError(404, 'File not found');
-                return \Illuminate\Http\Response::fromHandle($source, dict[
+                return \Hacklar\Http\Response::fromHandle($source, dict[
                     'Content-Type' => 'application/octet-stream',
                     'Content-Disposition' => 'attachment',
                     'X-Content-Type-Options' => 'nosniff',
@@ -260,7 +255,7 @@ function runtimeRoutes(
                 'text/plain' => 'txt',
             ],
         );
-        return \Illuminate\Http\Response::json(
+        return \Hacklar\Http\Response::json(
             shape(
                 'key' => $key,
                 'name' => $file->name,
@@ -271,7 +266,7 @@ function runtimeRoutes(
     });
     $routes->get('/profile/share', async $r ==> {
         $user = await $browser->requireUser($r);
-        $url = $services->get<\Illuminate\Routing\UrlGenerator>()
+        $url = $services->get<\Hacklar\Routing\UrlGenerator>()
             ->route(
                 $routes,
                 'shared.profile',
@@ -279,7 +274,7 @@ function runtimeRoutes(
                 dict[],
                 \time() + 300,
             );
-        return new \Illuminate\Http\Response(200, $url, dict[
+        return new \Hacklar\Http\Response(200, $url, dict[
             'Cache-Control' => 'private, no-store',
             'Content-Type' => 'text/plain',
         ]);
@@ -287,16 +282,14 @@ function runtimeRoutes(
     $routes->fallback(async $r ==> {
         if (setting('FILESYSTEM_ENCRYPT', '0') !== '1') {
             $mounted = await $services
-                ->get<\Illuminate\Filesystem\FilesystemManager>()
+                ->get<\Hacklar\Filesystem\FilesystemManager>()
                 ->publicResponse($r);
             if ($mounted is nonnull) return $mounted;
         }
         if ($r->path === '/app' || \HH\Lib\Str\starts_with($r->path, '/app/'))
             throw new Hacklar\HttpError(404, 'Not found');
-        return \Illuminate\Http\Response::json(
-            shape('message' => 'Not found'),
-            404,
-        );
+        return
+            \Hacklar\Http\Response::json(shape('message' => 'Not found'), 404);
     });
     $routes->named(
         Hacklar\Method::GET,
@@ -304,13 +297,13 @@ function runtimeRoutes(
         '/profiles/{name}',
         async $r ==> {
             $name = $r->route()?->originalParameter('name') as string;
-            return \Illuminate\Http\Response::json(shape(
+            return \Hacklar\Http\Response::json(shape(
                 'name' => $name,
                 'url' => $routes->url('profile', dict['name' => $name]),
             ));
         },
-        vec[async (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==> {
-            $gate = new \Illuminate\Auth\Access\Gate<string>(
+        vec[async (\Hacklar\Http\Request $r, Hacklar\Handler $next) ==> {
+            $gate = new \Hacklar\Auth\Access\Gate<string>(
                 ($identity, $name) ==> $identity === $name,
             );
             $user = await $browser->requireUser($r);
@@ -340,7 +333,7 @@ function runtimeRoutes(
             );
             $actions->on(
                 'acknowledge',
-                async $interaction ==> \Illuminate\Http\Response::json(shape(
+                async $interaction ==> \Hacklar\Http\Response::json(shape(
                     'response_type' => 'ephemeral',
                     'replace_original' => false,
                     'text' => 'Acknowledged by '.$interaction['user'],
@@ -365,7 +358,7 @@ function runtimeRoutes(
             $channel !== 'private-user-'.$member &&
             $channel !== 'presence-announcements'
         ) throw new Hacklar\HttpError(403, 'Forbidden');
-        $reply = \Illuminate\Http\Response::json(
+        $reply = \Hacklar\Http\Response::json(
             broadcaster()->authorize(
                 $socket,
                 $channel,
@@ -397,10 +390,10 @@ function runtimeRoutes(
                 throw new Hacklar\HttpError(422, 'Invalid event cursor');
             $events = await (
                 new Hacklar\Broadcast(
-                    $services->get<\Illuminate\Database\Connection>(),
+                    $services->get<\Hacklar\Database\Connection>(),
                 )
             )->records($channel, (int)$after);
-            $response = \Illuminate\Http\Response::json($events);
+            $response = \Hacklar\Http\Response::json($events);
             $response->headers['Cache-Control'] = 'private, no-store';
             return $response;
         },
@@ -408,7 +401,7 @@ function runtimeRoutes(
     $routes->get('/events', async $r ==> {
         await $browser->requireUser($r);
         $broadcast = new Hacklar\Broadcast(
-            $services->get<\Illuminate\Database\Connection>(),
+            $services->get<\Hacklar\Database\Connection>(),
         );
         return await $broadcast->stream(
             'announcements',
@@ -471,7 +464,7 @@ function runtimeRoutes(
                 throw new Hacklar\HttpError(401, 'Invalid credentials');
             $response = await (
                 new Hacklar\Accounts(
-                    $services->get<\Illuminate\Database\Connection>(),
+                    $services->get<\Hacklar\Database\Connection>(),
                 )
             )->login(
                 $r,
@@ -505,7 +498,7 @@ function runtimeRoutes(
             $r,
             async $request ==> {
                 $user = $request->user<BrowserUser>() as nonnull;
-                $response = \Illuminate\Http\Response::json(
+                $response = \Hacklar\Http\Response::json(
                     shape('user' => $user->email ?? $user->id),
                 );
                 $csrf = $request->csrfToken as nonnull;
@@ -533,8 +526,8 @@ function queueConnections(): \Hacklar\QueueConnections {
     );
     $connections->add(
         'redis',
-        (\Illuminate\Database\Connection $_db, string $lane, bool $_short) ==>
-            new \Illuminate\Queue\RedisQueue(redis(), $lane),
+        (\Hacklar\Database\Connection $_db, string $lane, bool $_short) ==>
+            new \Hacklar\Queue\RedisQueue(redis(), $lane),
     );
     foreach (
         Hacklar\CloudQueue::object(setting('REDIS_QUEUE_CONNECTIONS', '{}')) as
@@ -548,23 +541,20 @@ function queueConnections(): \Hacklar\QueueConnections {
         ) as string;
         $connections->add(
             $name,
-            (
-                \Illuminate\Database\Connection $_db,
-                string $lane,
-                bool $_short,
-            ) ==> new \Illuminate\Queue\RedisQueue(
-                $url is null
-                    ? redis($prefix)
-                    : Hacklar\Redis::fromUrl($url, 0, $prefix),
-                $lane,
-            ),
+            (\Hacklar\Database\Connection $_db, string $lane, bool $_short) ==>
+                new \Hacklar\Queue\RedisQueue(
+                    $url is null
+                        ? redis($prefix)
+                        : Hacklar\Redis::fromUrl($url, 0, $prefix),
+                    $lane,
+                ),
             ($config['queue'] ?? null) as ?string,
         );
     }
     foreach (vec['sqs', 'cloud'] as $driver)
         $connections->add(
             $driver,
-            (\Illuminate\Database\Connection $db, string $lane, bool $short) ==>
+            (\Hacklar\Database\Connection $db, string $lane, bool $short) ==>
                 sqsTransport($db, $driver, $lane, $short),
         );
     packages()->queueConnections($connections);
@@ -572,11 +562,11 @@ function queueConnections(): \Hacklar\QueueConnections {
 }
 
 function sqsTransport(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     string $driver,
     string $lane,
     bool $shortPoll,
-): \Illuminate\Queue\SqsQueue {
+): \Hacklar\Queue\SqsQueue {
     $config = dict[];
     $agent = dict[];
     if ($driver === 'cloud') {
@@ -654,12 +644,12 @@ function sqsTransport(
             $store === 'redis' || $store === 'database',
             'Invalid SQS overflow store',
         );
-        $overflow = new \Illuminate\Cache\Repository(
+        $overflow = new \Hacklar\Cache\Repository(
             $store === 'redis' ? redis() : $db,
             'lara_sqs_payloads',
         );
     }
-    return new \Illuminate\Queue\SqsQueue(
+    return new \Hacklar\Queue\SqsQueue(
         $db,
         $http,
         $endpoint,
@@ -679,7 +669,7 @@ function sqsTransport(
 
 function workflowEvents(
     Hacklar\Packages $packages,
-    \Illuminate\Log\Logger $log,
+    \Hacklar\Log\Logger $log,
 ): Hacklar\WorkflowEvents {
     $events = new Hacklar\WorkflowEvents($log);
     $packages->workflowEvents($events);
@@ -687,7 +677,7 @@ function workflowEvents(
 }
 
 function jobs(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     ?string $lane = null,
     ?string $connection = null,
     bool $shortPoll = false,
@@ -695,9 +685,9 @@ function jobs(
     ?Hacklar\WorkflowEvents $workflowEvents = null,
     ?Hacklar\MailDelivery $mailDelivery = null,
     ?WorkflowStoreSelection $workflow = null,
-    ?\Illuminate\Notifications\ChannelManager $notificationDelivery = null,
+    ?\Hacklar\Notifications\ChannelManager $notificationDelivery = null,
 ): Hacklar\JobQueue {
-    $events = new \Illuminate\Events\Dispatcher<string>();
+    $events = new \Hacklar\Events\Dispatcher<string>();
     $storeBroadcast =
         setting('BROADCAST_CONNECTION', 'database') === 'database';
     $log = logger();
@@ -770,7 +760,7 @@ function jobs(
 
 async function approvalWorkflow(
     Hacklar\Workflow $flow,
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     string $message,
     ?string $token,
 ): Awaitable<string> {
@@ -796,18 +786,14 @@ async function approvalWorkflow(
 
 function approvalCacheStep(
     Hacklar\Workflow $flow,
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     string $step,
     string $key,
     string $value,
     string $result,
 ): Awaitable<string> {
     $write = async (Hacklar\Executor $scope) ==> {
-        await (new \Illuminate\Cache\Repository($scope))->put(
-            $key,
-            $value,
-            86400,
-        );
+        await (new \Hacklar\Cache\Repository($scope))->put($key, $value, 86400);
         return $result;
     };
     // Reapplying the same write to this run's key is safe after a retry.

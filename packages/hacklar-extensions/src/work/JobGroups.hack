@@ -74,7 +74,7 @@ final class JobGroups {
     use JobGroupGraphCallbacks;
 
     public function __construct(
-        private \Illuminate\Database\Connection $db,
+        private \Hacklar\Database\Connection $db,
         private \Hacklar\JobQueue $jobs,
         private bool $discard,
         private ?string $retryRoute = null,

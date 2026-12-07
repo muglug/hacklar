@@ -6,23 +6,23 @@ function packages(): Hacklar\Packages {
     $packages = new Hacklar\Packages();
     $packages->add('application', shape(
         'commands' => (
-            \Illuminate\Console\Application $registry,
-            \Illuminate\Database\Connection $_db,
+            \Hacklar\Console\Application $registry,
+            \Hacklar\Database\Connection $_db,
         ) ==> registerCommands($registry),
         'jobs' => (
             Hacklar\JobQueue $registry,
-            \Illuminate\Database\Connection $_db,
+            \Hacklar\Database\Connection $_db,
         ) ==> registerJobs($registry),
     ));
     $packages->add('accounts', shape(
         'routes' => (
-            \Illuminate\Routing\Router $router,
-            \Illuminate\Container\Container $services,
+            \Hacklar\Routing\Router $router,
+            \Hacklar\Container\Container $services,
         ) ==> accountRoutes(
             $router,
-            $services->get<\Illuminate\Database\Connection>(),
-            $services->get<\Illuminate\Auth\SessionGuard<BrowserUser>>(),
-            $services->get<\Illuminate\Session\Middleware\StartSession>(),
+            $services->get<\Hacklar\Database\Connection>(),
+            $services->get<\Hacklar\Auth\SessionGuard<BrowserUser>>(),
+            $services->get<\Hacklar\Session\Middleware\StartSession>(),
             () ==> $services->get<Hacklar\JobQueue>(),
             () ==> $services->get<Hacklar\MailDelivery>(),
         ),
@@ -33,7 +33,7 @@ function packages(): Hacklar\Packages {
         'commands' => searchCommands<>,
         'jobs' => (
             Hacklar\JobQueue $queue,
-            \Illuminate\Database\Connection $db,
+            \Hacklar\Database\Connection $db,
         ) ==> $queue->register(
             'search.users',
             async $value ==> {
@@ -51,8 +51,8 @@ function packages(): Hacklar\Packages {
 }
 
 function accountCommands(
-    \Illuminate\Console\Application $console,
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Console\Application $console,
+    \Hacklar\Database\Connection $db,
 ): void {
     $console->interactive('token:issue PRINCIPAL TTL_SECONDS', 2, 2, async (
         $args,

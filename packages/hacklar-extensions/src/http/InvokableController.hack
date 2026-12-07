@@ -1,6 +1,6 @@
 namespace Hacklar;
 
-use type Illuminate\Http\{Request, Response};
+use type Hacklar\Http\{Request, Response};
 
 interface InvokableController {
     public function invoke(Request $request): Awaitable<Response>;

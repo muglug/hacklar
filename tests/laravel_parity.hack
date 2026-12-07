@@ -1,7 +1,7 @@
 namespace Hacklar\Test;
 
 use namespace HH\Lib\C;
-use namespace Illuminate\{
+use namespace Hacklar\{
     Auth,
     Cache,
     Container,

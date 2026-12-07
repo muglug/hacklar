@@ -6,15 +6,14 @@ use type HH\Lib\Ref;
 
 <<__EntryPoint>>
 async function schedule_runner_tests(): Awaitable<void> {
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
     try {
-        await \Illuminate\Database\Migrations\Migrator::run(
+        await \Hacklar\Database\Migrations\Migrator::run(
             $db,
             \App\migrations(),
         );
-        $cache = new \Illuminate\Cache\Repository($db);
+        $cache = new \Hacklar\Cache\Repository($db);
         $jobs = new Hacklar\JobQueue($db);
         $clock = new Hacklar\Clock('UTC', 117);
         $called = new Ref(vec[]);
@@ -86,7 +85,7 @@ async function schedule_runner_tests(): Awaitable<void> {
 async function run_schedule_window(
     Hacklar\ScheduleRunner $runner,
     Hacklar\SchedulePlan $plan,
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     Hacklar\JobQueue $jobs,
 ): Awaitable<void> {
     await $runner->runMinute(

@@ -2,14 +2,14 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Dict, SecureRandom, Vec};
 use type HH\Lib\Ref;
-use type Illuminate\Cache\{RateLimiter, Repository};
-use type Illuminate\Cache\RateLimiting\Limit;
-use type Illuminate\Contracts\Redis\LimiterTimeoutException;
-use type Illuminate\Foundation\Application;
-use type Illuminate\Http\{Request, Response};
-use type Illuminate\Redis\Limiters\DurationLimiter;
-use type Illuminate\Redis\RedisManager;
-use type Illuminate\Routing\Middleware\ThrottleRequestsWithRedis;
+use type Hacklar\Cache\{RateLimiter, Repository};
+use type Hacklar\Cache\RateLimiting\Limit;
+use type Hacklar\Contracts\Redis\LimiterTimeoutException;
+use type Hacklar\Foundation\Application;
+use type Hacklar\Http\{Request, Response};
+use type Hacklar\Redis\Limiters\DurationLimiter;
+use type Hacklar\Redis\RedisManager;
+use type Hacklar\Routing\Middleware\ThrottleRequestsWithRedis;
 
 <<__EntryPoint>>
 async function redis_throttle_test(): Awaitable<void> {

@@ -3,7 +3,7 @@ namespace Hacklar\Test;
 use namespace Hacklar;
 
 async function nested_job_group_growth(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     NestedGroupFixture $queue,
 ): Awaitable<void> {
     await append_nested_group($db, $queue, true);
@@ -24,7 +24,7 @@ function inherited_growth_job(string $value): Hacklar\GroupStep {
 }
 
 async function stored_growth_item(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     string $group,
     string $payload,
 ): Awaitable<(int, ?string)> {
@@ -44,7 +44,7 @@ async function stored_growth_item(
 }
 
 async function append_nested_group(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     NestedGroupFixture $queue,
     bool $flat,
 ): Awaitable<void> {
@@ -147,7 +147,7 @@ async function append_nested_group(
 }
 
 async function extend_managed_chain(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     NestedGroupFixture $queue,
 ): Awaitable<void> {
     $queue->calls = vec[];
@@ -493,7 +493,7 @@ async function grow_and_cancel_batch(
 }
 
 async function settle_prepended_group_tail(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     NestedGroupFixture $queue,
     bool $missing,
 ): Awaitable<void> {

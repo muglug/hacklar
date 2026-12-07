@@ -174,11 +174,11 @@ abstract final class JsonQuery {
                     vec[$document, $path],
                 );
                 $match = self::sqliteEquals(
-                    \Illuminate\Database\Query\Builder::column(
+                    \Hacklar\Database\Query\Builder::column(
                         'lara_member',
                         'type',
                     ),
-                    \Illuminate\Database\Query\Builder::column(
+                    \Hacklar\Database\Query\Builder::column(
                         'lara_member',
                         'value',
                     ),

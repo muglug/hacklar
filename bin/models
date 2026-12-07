@@ -214,7 +214,7 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
              "    parent::__construct($db);",
              "    static::bootSoftDeletes();", "  }", "")
     if deleted_at:
-        scope_type = rf"\Illuminate\Database\Eloquent\SoftDeletingScope<{cls}Fields, {cls}>"
+        scope_type = rf"\Hacklar\Database\Eloquent\SoftDeletingScope<{cls}Fields, {cls}>"
         emit(f"  const string DELETED_AT = '{deleted_at}';", "",
              "  <<__Override>>", f"  protected static function newSoftDeletingScope(): {scope_type} {{",
              f"    return new {scope_type}(#{deleted_at}, $model ==> $model->softDeleteColumns());", "  }", "")
@@ -247,7 +247,7 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
              f"  public function getKey(): ?{columns[key]} {{",
              "    $attributes = $this->getAttributes();",
              f"    return ($attributes['{key}'] ?? null) is null ? null : $this->getAttribute(#{key});", "  }")
-    event_registry = rf"\Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<{cls}>"
+    event_registry = rf"\Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<{cls}>"
     emit("", f"  private static {event_registry} $eventListeners = dict[];",
          "", "  <<__Override>>", f"  protected static function getModelEventListeners(): {event_registry} {{",
          "    return self::$eventListeners;", "  }",
@@ -255,8 +255,8 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
          "    self::$eventListeners = $listeners;", "  }",
          "", "  <<__Override>>", f"  protected function modelForEvent(): {cls} {{",
          "    return $this;", "  }")
-    scope = rf"\Illuminate\Database\Eloquent\GlobalScope<{cls}Fields, {cls}>"
-    scope_key = rf"\Illuminate\Database\Eloquent\GlobalScopeKey<{cls}Fields, {cls}>"
+    scope = rf"\Hacklar\Database\Eloquent\GlobalScope<{cls}Fields, {cls}>"
+    scope_key = rf"\Hacklar\Database\Eloquent\GlobalScopeKey<{cls}Fields, {cls}>"
     registry = f"dict<string, dict<string, {scope}>>"
     emit("", f"  protected static {registry} $globalScopes = dict[];",
          "", "  <<__Override>>", f"  public static function getAllGlobalScopes(): {registry} {{",
@@ -311,7 +311,7 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
     if len(pk) == 1:
         key = pk[0]
         emit("",
-             rf"  public function newQueryForRestoration(\Illuminate\Database\Eloquent\RestorationKeys<{columns[key]}> $ids): {cls}Query {{",
+             rf"  public function newQueryForRestoration(\Hacklar\Database\Eloquent\RestorationKeys<{columns[key]}> $ids): {cls}Query {{",
              "    $query = $this->newQueryWithoutScopes();",
              f"    return $ids is vec<_> ? $query->whereIn(#{key}, $ids) : $query->where(#{key}, $ids);", "  }")
     else:
@@ -537,7 +537,7 @@ def render(path):
     emit("}")
     update_fields = [name for name in names if name not in skip] if update else []
     lines = unit(cls + "Query", "use namespace Hacklar;")
-    emit(f"final class {cls}Query extends \\Illuminate\\Database\\Eloquent\\Builder<{cls}Fields, {cls}> {{",
+    emit(f"final class {cls}Query extends \\Hacklar\\Database\\Eloquent\\Builder<{cls}Fields, {cls}> {{",
          f"  const string TABLE = '{table}';", f"  const vec<string> FIELDS = vec[{', '.join(map(repr, names))}];",
          f"  const vec<string> UPDATE_FIELDS = vec[{', '.join(map(repr, update_fields))}];",
          f"  const vec<string> PRIMARY_KEY = vec[{', '.join(map(repr, pk))}];",
@@ -599,7 +599,7 @@ def render(path):
         emit("", f"  public function upsert({upsert_args}): Awaitable<int> {{",
              "    return $this->model->upsertRowsForQuery($rows, $uniqueBy, $update);", "  }")
     if deleted_at:
-        scope = r"nameof \Illuminate\Database\Eloquent\SoftDeletingScope"
+        scope = r"nameof \Hacklar\Database\Eloquent\SoftDeletingScope"
         emit("", "  public function withTrashed(bool $withTrashed = true): this {",
              f"    return $withTrashed ? $this->withoutGlobalScope({scope}) : $this->withoutTrashed();", "  }",
              "", "  public function withoutTrashed(): this {",
@@ -654,9 +654,9 @@ def render(path):
     update_type = cls + "Update" if update else "nothing"
     emit("<<__ConsistentConstruct>>",
          "/* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */",
-         f"class {cls} extends \\Illuminate\\Database\\Eloquent\\Model<{cls}Fields, {insert_type}, {update_type}, {cls}> {{")
+         f"class {cls} extends \\Hacklar\\Database\\Eloquent\\Model<{cls}Fields, {insert_type}, {update_type}, {cls}> {{")
     if deleted_at:
-        emit(rf"  use \Illuminate\Database\Eloquent\SoftDeletes<{cls}Fields, {insert_type}, {update_type}, {cls}>;", "")
+        emit(rf"  use \Hacklar\Database\Eloquent\SoftDeletes<{cls}Fields, {insert_type}, {update_type}, {cls}>;", "")
     emit(*instance_api(cls, table, fields, columns, pk, automatic, generated_key, encrypted, insert, update, skip,
                        timestamps, timestamp_fields, fillable, guarded, create_type, deleted_at))
     emit("  <<__NeedsConcrete>>",
@@ -705,7 +705,7 @@ def render(path):
              "    );", "  }")
         if encrypted and update:
             key_values = ", ".join(f"'{key}' => ${key}" for key in pk)
-            emit("", rf"  public static function rotateEncryption(\Illuminate\Database\Connection $db, {args}): Awaitable<bool> {{",
+            emit("", rf"  public static function rotateEncryption(\Hacklar\Database\Connection $db, {args}): Awaitable<bool> {{",
                  rf"    return Hacklar\EncryptedColumns::rotate($db, \Hacklar\EncryptionConfig::configured(), {cls}Query::TABLE, dict[{key_values}], \HH\Lib\Vec\keys({cls}Query::ENCRYPTED));", "  }")
     if insert:
         emit("", f"  private static function fields({cls}Insert $row): dict<string, Hacklar\\Scalar> {{",
@@ -740,7 +740,7 @@ def render(path):
         instance_read_only = skip | set(pk) | {"id", "created_at", *timestamp_fields}
         can_update = update and {kind, key}.isdisjoint(instance_read_only)
         can_assign = insert or can_update
-        relation_class = r"\Illuminate\Database\Eloquent\Relations\MorphTo"
+        relation_class = r"\Hacklar\Database\Eloquent\Relations\MorphTo"
         relation_type = f"{relation_class}<{cls}, {family}, {key_type}, {constraints}>"
         emit("", f"  public static function find{name}(Hacklar\\Executor $db, string $type, {key_type} $id): Awaitable<?{family}> {{",
              f"    return self::find{name}WithConstraints($db, $type, $id, vec[]);", "  }",
@@ -927,7 +927,7 @@ def render(path):
                 result_type = f"Awaitable<?{target_cls}>" if one else f"{target_cls}Query"
                 finish = "->first()" if one else ""
                 emit("", f"  public function {method}(): {result_type} {{",
-                     f"    $ids = (new \\Illuminate\\Database\\Query\\Builder('{pivot}', vec[Hacklar\\Sql::identifier('{pivot_foreign}')]))",
+                     f"    $ids = (new \\Hacklar\\Database\\Query\\Builder('{pivot}', vec[Hacklar\\Sql::identifier('{pivot_foreign}')]))",
                      f"      ->where(Hacklar\\Sql::compare('{pivot_local}', Hacklar\\Comparison::EQ, $this->getAttribute(#{local}))){filter_sql};",
                      f"    return {target_cls}::query($this->getConnection())->whereInQuery(#{foreign}, $ids){finish};", "  }")
                 pivot_cls = ident(pivot_options.get("class_name", camel(pivot)))
@@ -957,8 +957,8 @@ def render(path):
                 if (not through and not pivot_options.get("skip_insert") and set(pivot_pk) == pivot_keys
                         and all(n in pivot_pk or nullable or default for n, _, nullable, default in pivot_fields)):
                     decode = "Hacklar\\Value::integer<>" if target_key == "int" else "$v ==> $v as string"
-                    emit("", f"  public function {method}Links(): \\Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany<{target_key}> {{",
-                         f"    return new \\Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany('{table}', '{local}', $this->getAttribute(#{local}), '{pivot}', '{pivot_local}', '{pivot_foreign}', {decode}{discriminator});", "  }")
+                    emit("", f"  public function {method}Links(): \\Hacklar\\Database\\Eloquent\\Relations\\BelongsToMany<{target_key}> {{",
+                         f"    return new \\Hacklar\\Database\\Eloquent\\Relations\\BelongsToMany('{table}', '{local}', $this->getAttribute(#{local}), '{pivot}', '{pivot_local}', '{pivot_foreign}', {decode}{discriminator});", "  }")
                 continue
             nullable_local = columns.get(local, "").startswith("?")
             key_type = columns.get(local, "").lstrip("?")
@@ -978,7 +978,7 @@ def render(path):
                 input_type = family + "CreateAttributes" if writable else "nothing"
                 relation_class = "MorphMany" if many else "MorphOne"
                 related_type = ("?" if nullable_foreign else "") + key_type
-                signature = f"\\Illuminate\\Database\\Eloquent\\Relations\\{relation_class}<{target_cls}Fields, {target_cls}, {cls}, {target_cls}Query, {related_type}, {input_type}>"
+                signature = f"\\Hacklar\\Database\\Eloquent\\Relations\\{relation_class}<{target_cls}Fields, {target_cls}, {cls}, {target_cls}Query, {related_type}, {input_type}>"
                 return_type = f"{target_cls}Query" if many else f"Awaitable<?{target_cls}>"
                 accessor = "getQuery" if many else "getResults"
                 emit("", f"  public function {method}(): {return_type} {{",
@@ -1001,7 +1001,7 @@ def render(path):
                                    if one_of_many else "")
                 relation_labels.append((method, target_cls, local, mode == "has_many", "getResults", foreign, aggregate_query, None))
                 relation_class = "BelongsTo" if belongs_to else "HasMany" if mode == "has_many" else "HasOne"
-                relation_type = f"\\Illuminate\\Database\\Eloquent\\Relations\\{relation_class}"
+                relation_type = f"\\Hacklar\\Database\\Eloquent\\Relations\\{relation_class}"
                 related_type = ("?" if nullable_foreign else "") + key_type
                 signature = f"{relation_type}<{target_cls}Fields, {target_cls}, {cls}, {target_cls}Query, {related_type}>"
                 constrained_keys = (f"'{local}', {target_cls}Fields::{foreign}, '{method}'" if belongs_to
@@ -1050,7 +1050,7 @@ def render(path):
                      "    }",
                      "    if (\\HH\\Lib\\C\\is_empty($counts)) return $counts;",
                      f"    $foreign = Hacklar\\Sql::identifier('{foreign}');",
-                     f"    $query = (new \\Illuminate\\Database\\Query\\Builder('{target}', vec[$foreign->then(Hacklar\\Sql::raw(' AS relation_key')), Hacklar\\Sql::raw('COUNT(*) AS total')]))",
+                     f"    $query = (new \\Hacklar\\Database\\Query\\Builder('{target}', vec[$foreign->then(Hacklar\\Sql::raw(' AS relation_key')), Hacklar\\Sql::raw('COUNT(*) AS total')]))",
                      f"      ->where(Hacklar\\Sql::inList('{foreign}', \\HH\\Lib\\Vec\\keys($counts))){filter_sql}->groupBy($foreign);",
                      "    foreach (await $query->get($db) as $item) {",
                      f"      $counts[{key_value}] = Hacklar\\Value::integer($item['total'] ?? null);",

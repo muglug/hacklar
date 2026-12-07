@@ -11,7 +11,7 @@ type WorkflowTestOptions = shape(
 
 final class WorkflowRun implements \IAsyncDisposable {
     private function __construct(
-        private \Illuminate\Database\Connection $db,
+        private \Hacklar\Database\Connection $db,
         private \Hacklar\JobQueue $queue,
         private \Hacklar\MemoryWorkflowDriver $driver,
         private \Hacklar\Clock $clock,
@@ -28,7 +28,7 @@ final class WorkflowRun implements \IAsyncDisposable {
     ): Awaitable<\Hacklar\Testing\WorkflowRun> {
         $clock = new \Hacklar\Clock('UTC', $options['at'] ?? \time());
         $driver = new \Hacklar\MemoryWorkflowDriver($clock);
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Hacklar\Database\Connectors\SQLiteConnector::connect(
             ':memory:',
         );
         try {

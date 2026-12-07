@@ -11,13 +11,13 @@ type InertiaRoot = shape(
 );
 type InertiaOptions = shape(
     ?'share' => (function(
-        \Illuminate\Http\Request,
+        \Hacklar\Http\Request,
     ): Awaitable<dict<string, mixed>>),
-    ?'version' => (function(\Illuminate\Http\Request): string),
+    ?'version' => (function(\Hacklar\Http\Request): string),
     ?'root' => (function(\Hacklar\InertiaRoot): html),
     ?'asset_entries' => vec<string>,
     ?'asset_origin' => string,
-    ?'asset_nonce' => (function(\Illuminate\Http\Request): ?string),
+    ?'asset_nonce' => (function(\Hacklar\Http\Request): ?string),
     ?'encrypt_history' => bool,
     ?'preserve_big_integers' => bool,
 );
@@ -32,7 +32,7 @@ final class Inertia {
     const string CLEAR_HISTORY = 'inertia.clear_history';
     const string FRAGMENT = 'inertia.preserve_fragment';
 
-    private \Illuminate\Foundation\Vite $vite;
+    private \Hacklar\Foundation\Vite $vite;
 
     public function __construct(
         string $assetRoot,
@@ -42,7 +42,7 @@ final class Inertia {
         private dict<string, mixed> $shared,
         private \Hacklar\InertiaOptions $options = shape(),
     ) {
-        $this->vite = new \Illuminate\Foundation\Vite(
+        $this->vite = new \Hacklar\Foundation\Vite(
             $assetRoot,
             $development,
             $options['asset_origin'] ?? '',
@@ -68,21 +68,21 @@ final class Inertia {
         return $value;
     }
 
-    public function asset(string $name): \Illuminate\Http\Response {
+    public function asset(string $name): \Hacklar\Http\Response {
         return $this->vite->serve($name);
     }
 
     public static function location(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         string $url,
-    ): \Illuminate\Http\Response {
+    ): \Hacklar\Http\Response {
         if (self::visit($request))
-            return new \Illuminate\Http\Response(409, '', dict[
+            return new \Hacklar\Http\Response(409, '', dict[
                 'X-Inertia-Location' => $url,
                 'Vary' => 'X-Inertia',
                 'Cache-Control' => 'private, no-store',
             ]);
-        return new \Illuminate\Http\Response(302, '', dict[
+        return new \Hacklar\Http\Response(302, '', dict[
             'Location' => $url,
             'Vary' => 'X-Inertia',
             'Cache-Control' => 'private, no-store',
@@ -90,9 +90,9 @@ final class Inertia {
     }
 
     public static async function redirects(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         \Hacklar\Handler $next,
-    ): Awaitable<\Illuminate\Http\Response> {
+    ): Awaitable<\Hacklar\Http\Response> {
         $response = await $next($request);
         if (!self::visit($request)) return $response;
         if (
@@ -120,7 +120,7 @@ final class Inertia {
     }
 
     public static function flash(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         string $key,
         mixed $value,
     ): void {
@@ -132,16 +132,14 @@ final class Inertia {
         $session->put(self::FLASH, $values);
     }
 
-    public static function clearHistory(
-        \Illuminate\Http\Request $request,
-    ): void {
+    public static function clearHistory(\Hacklar\Http\Request $request): void {
         $session = $request->session;
         invariant($session is nonnull, 'Clearing history requires a session');
         $session->put(self::CLEAR_HISTORY, true);
     }
 
     public static function preserveFragment(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
     ): void {
         $session = $request->session;
         invariant(
@@ -151,18 +149,18 @@ final class Inertia {
         $session->put(self::FRAGMENT, true);
     }
 
-    private static function visit(\Illuminate\Http\Request $request): bool {
+    private static function visit(\Hacklar\Http\Request $request): bool {
         return ($request->headers['x-inertia'] ?? '') === 'true';
     }
 
     public async function page(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         string $component,
         dict<string, mixed> $props,
         int $status = 200,
         ?\Hacklar\BrowserForm $form = null,
         \Hacklar\InertiaPageOptions $options = shape(),
-    ): Awaitable<\Illuminate\Http\Response> {
+    ): Awaitable<\Hacklar\Http\Response> {
         $nonce = $this->options['asset_nonce'] ?? null;
         $assets = $this->vite->render(
             $this->options['asset_entries'] ?? vec['resources/js/app.tsx'],
@@ -256,7 +254,7 @@ final class Inertia {
         if ($visit) {
             $headers['X-Inertia'] = 'true';
             $headers['Content-Type'] = 'application/json';
-            return new \Illuminate\Http\Response($status, $json, $headers);
+            return new \Hacklar\Http\Response($status, $json, $headers);
         }
         $body =
             <frag>
@@ -302,7 +300,7 @@ final class Inertia {
                 <body>{$body}</body>
             </html>;
         $headers['Content-Type'] = 'text/html; charset=utf-8';
-        return new \Illuminate\Http\Response(
+        return new \Hacklar\Http\Response(
             $status,
             await \Hacklar\View::document($node),
             $headers,

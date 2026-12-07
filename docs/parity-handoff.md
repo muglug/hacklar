@@ -1,10 +1,10 @@
 # Behavioral parity handoff
 
-The user wants continued PHP Laravel behavioral parity, with canonical file, folder, class and method names so comparisons are auditable. Commit and push tested checkpoints. Do not interpret a green regression suite or a clean naming check as completed parity.
+The user wants continued PHP Laravel behavioral parity, with matching file, class and method names where applicable so comparisons are auditable. Commit and push tested checkpoints. A green regression suite and a clean naming check are checkpoint evidence.
 
 Approved adaptations are native asynchronous MySQL, PDO SQLite, no PostgreSQL, XHP views, typed model attributes, and whole-row `save()` for existing models. Respect Hack/HHVM types and asynchronous I/O. Components without a PHP counterpart belong in `packages/hacklar-extensions`.
 
-Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs use `Hacklar`. Database, Redis, storage, cookie, and built-in queue identifiers continue to address existing persisted state.
+Framework and extension APIs use the `Hacklar` namespace. Framework source paths under `src/Hacklar` map to the pinned PHP `Illuminate` counterparts. Database, Redis, storage, cookie, and built-in queue identifiers continue to address existing persisted state. Upgrades need new imports and regeneration of models and HHVM bytecode. Objects serialized under an old class name in cache, sessions, or application-encrypted payloads require migration or invalidation.
 
 ## Completed checkpoints
 
@@ -155,8 +155,9 @@ Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs us
 - `Worker::runNextJob()` runs one delivery in queue order. Artisan uses it for `queue:work --once` and waits for the idle interval when no job is available. Daemons dispatch `Looping` before reserving work and accept an `EventDecision` veto for that cycle.
 - `QueueManager` manages permanent, timed, and global pauses. The worker and Artisan commands read the same state, and typed pause events follow successful writes or transaction commits. Existing permanent pause keys stay valid. Timed pauses use a separate durable deadline and require updated workers.
 - `Dispatcher::bulk()` executes direct commands and groups queued commands by connection and lane. `dispatchAfterResponse()` uses one-shot request or Artisan callbacks. HTTP drains queued bus callbacks after application termination, including commands registered during termination.
+- Framework classes, examples, generated models, and scaffold templates use `Hacklar`. Framework providers still run before discovered packages and application providers. The parity audit resolves Hacklar source declarations against the pinned PHP names and retains the existing findings.
 
-All seven CI jobs passed on `539e3f1` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
+All seven CI jobs passed on `3bc78d3` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after the namespace migration.
 
 ## Source audit
 
@@ -166,14 +167,14 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 - `laravel-parity-upstream.json` records 331 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
 - `laravel-parity-baseline.json` records **13,089 unresolved structural findings**. The baseline covers Laravel's inherited console command and Symfony dependencies, forwarded builder differences, and typed contextual binding, route group, and HTTP client signatures.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
-- `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
+- `--report --class CLASS` accepts the Hacklar or PHP class name and includes both declarations and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - Grouped imports resolve aliases in inheritance, trait origins and signatures. Fully qualified references and quoted shape keys retain their meaning when an import uses the same name.
 - The audit compares enum backing types, case names, and declared values. All nine `WorkerStopReason` cases match the pinned source. The PHP `description()` method remains a finding.
 - PHP's native lexer is used only when refreshing the snapshot. The ordinary audit is offline Python. The development tokenizer is deliberately excluded from Hakana because it is PHP, not application Hack.
 
 ```sh
 bin/laravel-parity --check
-bin/laravel-parity --report --class 'Illuminate\Database\Eloquent\Model'
+bin/laravel-parity --report --class 'Hacklar\Database\Eloquent\Model'
 bin/laravel-parity --strict
 bin/laravel-parity --refresh-upstream /path/to/pinned/framework
 # After reviewing resolved or changed findings:
@@ -199,7 +200,7 @@ make check-format check-hakana test-models
 make check-hh HH_BIN=../hhvm/hphp/hack/src/target/release/hh
 ```
 
-`test-models` includes 18 generator tests and 19 audit regression tests. Native Hack runs the shared negative fixtures plus seven native-only fixtures. Hakana runs the shared fixtures. `hakana.json` ignores `StrictObjectEquality` in tests and `UnusedPublicOrProtectedMethod` in generated models and generated test fixtures. `.github/workflows/verify.yml` pins `24a1030a404722dcd545ba095a05ba758f58d634` for recursive case types and method `where` constraints inside closures.
+`test-models` includes 18 generator tests and 21 audit regression tests. Native Hack runs the shared negative fixtures plus seven native-only fixtures. Hakana runs the shared fixtures. `hakana.json` ignores `StrictObjectEquality` in tests and `UnusedPublicOrProtectedMethod` in generated models and generated test fixtures. `.github/workflows/verify.yml` pins `24a1030a404722dcd545ba095a05ba758f58d634` for recursive case types and method `where` constraints inside closures.
 
 HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven jobs: SQLite/CLI, MySQL, HTTP, Redis, native Hack, Hakana and WebSocket gateways. The local Lima runtime is described in sibling `../hhvm`. Its launcher is `/Users/matthewbrown/.local/share/hhvm-arm-bench/lima/bin/limactl`, VM `hhvm-arm-bench`. The pinned ARM64 image can be tested locally with the prerequisites in `ci/Dockerfile`. The mixed multipart and streaming sequence passed on pinned compiler `4935e538` after it crashed in the older cached runtime.
 

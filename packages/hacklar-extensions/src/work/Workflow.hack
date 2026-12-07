@@ -27,21 +27,21 @@ type StepAttempt =
     shape('key' => string, 'attempt' => int, 'deadline' => ?float);
 
 final class Workflow {
-    public \Illuminate\Log\Context\Repository $context;
+    public \Hacklar\Log\Context\Repository $context;
     private keyset<string> $tokenReads = keyset[];
     private ?\Hacklar\WorkflowDriverScope $driverScope = null;
 
     public function __construct(
-        private \Illuminate\Database\Connection $db,
+        private \Hacklar\Database\Connection $db,
         public string $id,
         private bool $tracked = false,
         private ?int $expectedRetry = null,
-        ?\Illuminate\Log\Context\Repository $context = null,
+        ?\Hacklar\Log\Context\Repository $context = null,
         private ?\Hacklar\WorkflowLease $lease = null,
         ?\Hacklar\WorkflowDriver $driver = null,
         ?string $driverLease = null,
     ) {
-        $this->context = $context ?? new \Illuminate\Log\Context\Repository();
+        $this->context = $context ?? new \Hacklar\Log\Context\Repository();
         if ($driver is nonnull) {
             invariant(
                 $tracked && $lease is null && $driverLease is nonnull,
@@ -257,7 +257,7 @@ final class Workflow {
                 'external',
                 () ==> $action($key),
             );
-        $guard = await \Illuminate\Cache\Lock::acquire(
+        $guard = await \Hacklar\Cache\Lock::acquire(
             $this->db,
             'workflow:step:'.$key,
             60,

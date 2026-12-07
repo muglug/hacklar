@@ -18,12 +18,12 @@ function frontendInertia(): Hacklar\Inertia {
 }
 
 function frontendRoutes(
-    \Illuminate\Routing\Router $routes,
+    \Hacklar\Routing\Router $routes,
     Hacklar\Executor $db,
     Hacklar\BrowserForm $form,
-    \Illuminate\Session\Middleware\StartSession $sessions,
-    \Illuminate\Auth\SessionGuard<BrowserUser> $browser,
-    \Illuminate\Cache\Repository $cache,
+    \Hacklar\Session\Middleware\StartSession $sessions,
+    \Hacklar\Auth\SessionGuard<BrowserUser> $browser,
+    \Hacklar\Cache\Repository $cache,
 ): void {
     $inertia = frontendInertia();
     $routes->addRoute(
@@ -36,7 +36,7 @@ function frontendRoutes(
         '/app',
         'app.',
         vec[
-            (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
+            (\Hacklar\Http\Request $r, Hacklar\Handler $next) ==>
                 $sessions->handle($r, $next),
             Hacklar\Inertia::redirects<>,
         ],
@@ -108,7 +108,7 @@ function frontendRoutes(
 
 function inertiaErrors(
     Hacklar\Inertia $inertia,
-    \Illuminate\Foundation\Exceptions\Handler $errors,
+    \Hacklar\Foundation\Exceptions\Handler $errors,
     bool $debug,
 ): void {
     $errors->renderAsyncUsing(async ($r, $error, $status) ==> {

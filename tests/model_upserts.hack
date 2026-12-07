@@ -19,9 +19,7 @@ async function model_upsert_tests(): Awaitable<void> {
     $db = await (
         \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
             ? \App\connect()
-            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
-                ':memory:',
-            )
+            : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:')
     );
     try {
         await upsert_conflict_targets($db);

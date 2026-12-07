@@ -1,6 +1,6 @@
 namespace Hacklar;
 
-use type \Illuminate\Foundation\Application;
+use type \Hacklar\Foundation\Application;
 
 <<__ConsistentConstruct>>
 abstract class Bootstrapper {

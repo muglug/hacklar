@@ -1,7 +1,7 @@
 namespace Hacklar;
 
 use namespace HH\Lib\SecureRandom;
-use type Illuminate\Routing\{Redirector, UrlGenerator};
+use type Hacklar\Routing\{Redirector, UrlGenerator};
 type BrowserSessionIdentity = shape('principal' => string, 'csrf' => string);
 
 final class BrowserAuth {
@@ -9,12 +9,12 @@ final class BrowserAuth {
 
     // Call after the application verifies credentials. Each login rotates the token.
     public async function login(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         string $identity,
         bool $remember = false,
-    ): Awaitable<\Illuminate\Http\Response> {
+    ): Awaitable<\Hacklar\Http\Response> {
         $db = $this->db;
-        if ($db is \Illuminate\Database\Connection)
+        if ($db is \Hacklar\Database\Connection)
             return await $db->transaction(
                 $tx ==> (new \Hacklar\BrowserAuth($tx))->login(
                     $request,
@@ -43,16 +43,16 @@ final class BrowserAuth {
         $csrf = await self::issue($db, $identity, $token, 7200);
         $request->session?->regenerate(true);
         \Hacklar\FormToken::clear($request);
-        $response = \Illuminate\Http\Response::json(shape('csrf' => $csrf));
+        $response = \Hacklar\Http\Response::json(shape('csrf' => $csrf));
         $response->headers['Cache-Control'] = 'no-store';
-        \Illuminate\Cookie\CookieJar::set(
+        \Hacklar\Cookie\CookieJar::set(
             $response,
             '__Host-lara',
             $token,
             shape('max_age' => 7200, 'same_site' => \Hacklar\SameSite::STRICT),
         );
         if ($secret is nonnull)
-            \Illuminate\Cookie\CookieJar::set(
+            \Hacklar\Cookie\CookieJar::set(
                 $response,
                 \Hacklar\RememberLogin::COOKIE,
                 $secret,
@@ -62,11 +62,11 @@ final class BrowserAuth {
                 ),
             );
         else if (isset($request->cookies[\Hacklar\RememberLogin::COOKIE]))
-            \Illuminate\Cookie\CookieJar::forget(
+            \Hacklar\Cookie\CookieJar::forget(
                 $response,
                 \Hacklar\RememberLogin::COOKIE,
             );
-        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::cookie(
+        \Hacklar\Foundation\Http\Middleware\PreventRequestForgery::cookie(
             $response,
             $csrf,
         );
@@ -95,15 +95,15 @@ final class BrowserAuth {
     }
 
     public function intended(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         string $fallback,
     ): string {
         return (new Redirector($request))->pullIntendedUrl($fallback);
     }
     public async function authenticate(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         \Hacklar\Handler $next,
-    ): Awaitable<\Illuminate\Http\Response> {
+    ): Awaitable<\Hacklar\Http\Response> {
         try {
             $request->principal = await $this->user($request);
         } catch (\Hacklar\HttpError $error) {
@@ -114,9 +114,9 @@ final class BrowserAuth {
     }
 
     public static function unauthenticated(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         ?string $login,
-    ): \Illuminate\Http\Response {
+    ): \Hacklar\Http\Response {
         if (
             $login is nonnull &&
             $request->method === 'GET' &&
@@ -127,11 +127,11 @@ final class BrowserAuth {
     }
 
     public async function guest(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         \Hacklar\Handler $next,
         string $redirect,
         ?bool $authenticated = null,
-    ): Awaitable<\Illuminate\Http\Response> {
+    ): Awaitable<\Hacklar\Http\Response> {
         if ($authenticated is null)
             $authenticated = (await $this->session($request)) is nonnull;
         if (!$authenticated) return await $next($request);
@@ -139,10 +139,10 @@ final class BrowserAuth {
     }
 
     public static function redirect(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         string $destination,
         bool $rememberTarget,
-    ): \Illuminate\Http\Response {
+    ): \Hacklar\Http\Response {
         invariant(
             UrlGenerator::localTarget($request, $destination) === $destination,
             'Authentication redirect must be local',
@@ -169,7 +169,7 @@ final class BrowserAuth {
     }
 
     private async function session(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
     ): Awaitable<?\Hacklar\RawRow> {
         $token = $request->cookies['__Host-lara'] ?? '';
         if (!\HH\Lib\Regex\matches($token, re'/^[a-f0-9]{64}$/D')) return null;
@@ -185,17 +185,17 @@ final class BrowserAuth {
     }
 
     public async function sessionIdentity(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
     ): Awaitable<?\Hacklar\BrowserSessionIdentity> {
         $session = await $this->session($request);
         if ($session is null) return null;
         $csrf = ($session['csrf'] ?? null) as string;
         $identity = ($session['principal'] ?? null) as string;
         if (
-            !\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::safe(
+            !\Hacklar\Foundation\Http\Middleware\PreventRequestForgery::safe(
                 $request,
             ) &&
-            !\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::matches(
+            !\Hacklar\Foundation\Http\Middleware\PreventRequestForgery::matches(
                 $request,
                 $csrf,
             )
@@ -205,7 +205,7 @@ final class BrowserAuth {
     }
 
     public async function user(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
     ): Awaitable<string> {
         $identity = await $this->sessionIdentity($request);
         if ($identity is null)
@@ -215,7 +215,7 @@ final class BrowserAuth {
     }
 
     private async function revoke(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
     ): Awaitable<void> {
         $old = $request->cookies['__Host-lara'] ?? null;
         $remember = $request->cookies[\Hacklar\RememberLogin::COOKIE] ?? null;
@@ -251,10 +251,10 @@ final class BrowserAuth {
     }
 
     public async function logout(
-        \Illuminate\Http\Request $request,
-    ): Awaitable<\Illuminate\Http\Response> {
+        \Hacklar\Http\Request $request,
+    ): Awaitable<\Hacklar\Http\Response> {
         $db = $this->db;
-        if ($db is \Illuminate\Database\Connection)
+        if ($db is \Hacklar\Database\Connection)
             return await $db->transaction(
                 $tx ==> (new \Hacklar\BrowserAuth($tx))->logout($request),
                 1,
@@ -263,17 +263,17 @@ final class BrowserAuth {
         await $this->user($request);
         await $this->revoke($request);
         $request->session?->invalidate();
-        $response = new \Illuminate\Http\Response(204, '', dict[
+        $response = new \Hacklar\Http\Response(204, '', dict[
             'Set-Cookie' =>
                 '__Host-lara=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0',
         ]);
-        \Illuminate\Cookie\CookieJar::forget(
+        \Hacklar\Cookie\CookieJar::forget(
             $response,
-            \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::COOKIE,
+            \Hacklar\Foundation\Http\Middleware\PreventRequestForgery::COOKIE,
             shape('http_only' => false),
         );
         if (isset($request->cookies[\Hacklar\RememberLogin::COOKIE]))
-            \Illuminate\Cookie\CookieJar::forget(
+            \Hacklar\Cookie\CookieJar::forget(
                 $response,
                 \Hacklar\RememberLogin::COOKIE,
             );

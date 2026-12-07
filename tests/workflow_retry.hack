@@ -8,13 +8,13 @@ async function verify_workflow_retry(): Awaitable<void> {
     $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
     if ($mysql) $db = await \App\connect();
     else
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Hacklar\Database\Connectors\SQLiteConnector::connect(
             ':memory:',
         );
     try {
         if ($mysql) await temporary_workflow_tables($db);
         else
-            await \Illuminate\Database\Migrations\Migrator::run(
+            await \Hacklar\Database\Migrations\Migrator::run(
                 $db,
                 \App\migrations(),
             );
@@ -33,7 +33,7 @@ async function verify_workflow_retry(): Awaitable<void> {
 }
 
 async function cancelled_workflow_inbox_contract(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
 ): Awaitable<void> {
     $queue = new Hacklar\JobQueue($db, null, null, null, 'cancelled-inbox');
     $queue->workflowResult('buffered-inbox', async ($_flow, $input) ==> $input);
@@ -69,7 +69,7 @@ async function cancelled_workflow_inbox_contract(
 }
 
 async function workflow_recovery_respects_lease(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
 ): Awaitable<void> {
     $queue =
         new Hacklar\JobQueue($db, null, null, null, 'active-lease-recovery');
@@ -157,7 +157,7 @@ async function workflow_recovery_respects_lease(
 }
 
 async function workflow_redelivery_after_lease_loss(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
 ): Awaitable<void> {
     $queue = new Hacklar\JobQueue($db, null, null, null, 'lease-recovery');
     $runs = new Ref(0);
@@ -205,7 +205,7 @@ async function workflow_redelivery_after_lease_loss(
 }
 
 async function temporary_workflow_tables(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
 ): Awaitable<void> {
     // The MySQL target can run against an existing database.
     $tables = vec[
@@ -260,7 +260,7 @@ async function temporary_workflow_tables(
 }
 
 async function workflow_lifecycle_contract(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
 ): Awaitable<void> {
     $history = new Ref<vec<(string, string, int)>>(vec[]);
     $reentry = new Ref(0);
@@ -345,7 +345,7 @@ async function workflow_lifecycle_contract(
             );
         },
     );
-    $context = new \Illuminate\Log\Context\Repository();
+    $context = new \Hacklar\Log\Context\Repository();
     $context->set('tenant', 'original');
     $context->set('hidden', 7, true);
     $failed = await $queue->startWorkflow(
@@ -411,7 +411,7 @@ async function workflow_lifecycle_contract(
 }
 
 async function workflow_retry_contract(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
 ): Awaitable<void> {
     $run = await Hacklar\WorkflowRuns::create(
         $db,
@@ -707,7 +707,7 @@ async function workflow_retry_contract(
 }
 
 async function workflow_wake_contract(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
 ): Awaitable<void> {
     $route = 'signal-queue';
     $id = await Hacklar\WorkflowRuns::create(
@@ -909,7 +909,7 @@ async function workflow_wake_contract(
 }
 
 async function stale_wake_delivery_contract(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
 ): Awaitable<void> {
     $queue = new Hacklar\JobQueue($db);
     $entries = new Ref(0);

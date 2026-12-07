@@ -1,15 +1,15 @@
 namespace Hacklar\Test;
 
 use type App\Models\{NoteLinks, Posts, Users, UsersFields};
-use type Illuminate\Database\Connectors\SQLiteConnector;
-use type Illuminate\Database\Eloquent\{Builder, ModelNotFoundException};
-use type Illuminate\Database\{
+use type Hacklar\Database\Connectors\SQLiteConnector;
+use type Hacklar\Database\Eloquent\{Builder, ModelNotFoundException};
+use type Hacklar\Database\{
     MultipleRecordsFoundException,
     RecordsNotFoundException,
 };
-use type Illuminate\Foundation\Application;
-use type Illuminate\Foundation\Exceptions\Handler;
-use type Illuminate\Http\{Request, Response};
+use type Hacklar\Foundation\Application;
+use type Hacklar\Foundation\Exceptions\Handler;
+use type Hacklar\Http\{Request, Response};
 use type Hacklar\{Comparison, Executor, Method, RouteModelBinding, Sql};
 
 final class LookupUser extends Users {}

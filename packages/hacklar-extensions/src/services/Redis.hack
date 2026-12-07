@@ -206,7 +206,7 @@ final class Redis {
 
     public async function dedicated(
         ?string $key = null,
-    ): Awaitable<\Illuminate\Redis\Connections\Connection> {
+    ): Awaitable<\Hacklar\Redis\Connections\Connection> {
         $cluster = $this->topology;
         if ($cluster is null)
             return await $this->open(tuple($this->host, $this->port));
@@ -217,7 +217,7 @@ final class Redis {
 
     private async function open(
         \Hacklar\RedisNode $node,
-    ): Awaitable<\Illuminate\Redis\Connections\Connection> {
+    ): Awaitable<\Hacklar\Redis\Connections\Connection> {
         $unix = $this->unix;
         if ($this->tls)
             $socket = await \Hacklar\RedisTlsStream::connect(
@@ -237,7 +237,7 @@ final class Redis {
                 $unix,
                 shape('timeout_ns' => $this->connectTimeout),
             );
-        $connection = new \Illuminate\Redis\Connections\Connection($socket);
+        $connection = new \Hacklar\Redis\Connections\Connection($socket);
         try {
             if ($this->password !== '') {
                 $auth = $this->username === ''

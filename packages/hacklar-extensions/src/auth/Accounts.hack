@@ -7,7 +7,7 @@ enum AccountAction: string {
 }
 
 final class Accounts {
-    public function __construct(private \Illuminate\Database\Connection $db) {}
+    public function __construct(private \Hacklar\Database\Connection $db) {}
     public static function email(mixed $value): string {
         if (!($value is string))
             throw new \Hacklar\HttpError(422, 'Expected an email address');
@@ -194,7 +194,7 @@ final class Accounts {
         );
     }
     public async function requestEmailChange(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         string $email,
         string $password,
         (function(\Hacklar\Transaction, string): Awaitable<void>) $send,
@@ -287,10 +287,10 @@ final class Accounts {
     }
 
     public async function confirmEmailChange(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         string $email,
         mixed $token,
-    ): Awaitable<\Illuminate\Http\Response> {
+    ): Awaitable<\Hacklar\Http\Response> {
         $current = await (new \Hacklar\BrowserAuth($this->db))->user($request);
         $oldId = \hash('sha256', $current) as string;
         $newId = \hash('sha256', $email) as string;
@@ -373,7 +373,7 @@ final class Accounts {
     }
 
     public async function logoutOtherDevices(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         string $password,
     ): Awaitable<void> {
         $identity = await (new \Hacklar\BrowserAuth($this->db))->user($request);
@@ -420,10 +420,10 @@ final class Accounts {
     }
 
     public async function changePassword(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         string $current,
         mixed $new,
-    ): Awaitable<\Illuminate\Http\Response> {
+    ): Awaitable<\Hacklar\Http\Response> {
         $email = await (new \Hacklar\BrowserAuth($this->db))->user($request);
         return await $this->authenticate(
             $request,
@@ -435,11 +435,11 @@ final class Accounts {
     }
 
     public async function login(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         string $email,
         string $password,
         bool $remember = false,
-    ): Awaitable<\Illuminate\Http\Response> {
+    ): Awaitable<\Hacklar\Http\Response> {
         return await $this->authenticate(
             $request,
             $email,
@@ -449,12 +449,12 @@ final class Accounts {
         );
     }
     private async function authenticate(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         string $email,
         string $password,
         bool $remember,
         ?string $new,
-    ): Awaitable<\Illuminate\Http\Response> {
+    ): Awaitable<\Hacklar\Http\Response> {
         $select = self::passwordQuery(\hash('sha256', $email) as string);
         $saved = await self::passwordHash($this->db, $select);
         $hasher = \Hacklar\Hashing::configured();

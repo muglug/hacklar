@@ -1,13 +1,13 @@
 namespace Hacklar\Test;
 
-use type Illuminate\Container\Container;
-use type Illuminate\Contracts\Console\Kernel as ConsoleKernel;
-use type Illuminate\Contracts\Support\DeferrableProvider;
-use type Illuminate\Encryption\EncryptionServiceProvider;
-use type Illuminate\Foundation\Application;
-use type Illuminate\Http\{Request, Response};
-use type Illuminate\Routing\Router;
-use type Illuminate\Support\ServiceProvider;
+use type Hacklar\Container\Container;
+use type Hacklar\Contracts\Console\Kernel as ConsoleKernel;
+use type Hacklar\Contracts\Support\DeferrableProvider;
+use type Hacklar\Encryption\EncryptionServiceProvider;
+use type Hacklar\Foundation\Application;
+use type Hacklar\Http\{Request, Response};
+use type Hacklar\Routing\Router;
+use type Hacklar\Support\ServiceProvider;
 use type Hacklar\Packages;
 
 final class ProviderManifestProbe {

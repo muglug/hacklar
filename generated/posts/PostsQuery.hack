@@ -4,7 +4,7 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class PostsQuery
-    extends \Illuminate\Database\Eloquent\Builder<PostsFields, Posts> {
+    extends \Hacklar\Database\Eloquent\Builder<PostsFields, Posts> {
     const string TABLE = 'posts';
     const vec<string> FIELDS =
         vec['id', 'user_id', 'title', 'rating', 'metadata'];

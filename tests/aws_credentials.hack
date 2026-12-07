@@ -30,7 +30,7 @@ function aws_chain(
 
 <<__EntryPoint>>
 async function aws_credentials_test(): Awaitable<void> {
-    $fixture = \Illuminate\Support\Env::get('TEST_AWS_FIXTURE', '');
+    $fixture = \Hacklar\Support\Env::get('TEST_AWS_FIXTURE', '');
     if ($fixture !== '') {
         await aws_network($fixture);
         return;
@@ -278,7 +278,7 @@ async function aws_network(string $mode): Awaitable<void> {
         'Live role credential response',
     );
     if ($mode === 'proxy') return;
-    $origin = \Illuminate\Support\Env::get('TEST_AWS_ORIGIN', '');
+    $origin = \Hacklar\Support\Env::get('TEST_AWS_ORIGIN', '');
     $signing = shape(
         'origin' => $origin,
         'service' => 's3',
@@ -291,7 +291,7 @@ async function aws_network(string $mode): Awaitable<void> {
         $response['status'] === 200,
         'Live AWS signature with session credentials',
     );
-    $disk = new \Illuminate\Filesystem\AwsS3V3Adapter(
+    $disk = new \Hacklar\Filesystem\AwsS3V3Adapter(
         $client,
         $origin,
         'fixture-bucket',

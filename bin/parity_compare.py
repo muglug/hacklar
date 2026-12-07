@@ -62,7 +62,7 @@ def finding(kind, name, method, expected, actual):
             "method": method, "expected": expected, "actual": actual}
 
 
-def compare(name, php, hack):
+def compare(name, php, hack, canonical_hack=lambda value: value):
     findings = []
     for method, expected in sorted(php.items()):
         if expected["visibility"] == "private":
@@ -82,29 +82,29 @@ def compare(name, php, hack):
         for field in ["name", "default", "by_reference"]:
             length = min(len(ep), len(ap))
             e = [normalize_default(p[field]) if field == "default" else p[field] for p in ep[:length]]
-            a = [normalize_default(p[field]) if field == "default" else p[field] for p in ap[:length]]
+            a = [normalize_default(canonical_hack(p[field])) if field == "default" else p[field] for p in ap[:length]]
             if e != a:
                 findings.append(finding("parameter_" + field, name, method, e, a))
         for index, (e, a) in enumerate(zip(ep, ap)):
             # An omitted PHP type is not evidence that a narrower Hack type is valid.
             # Preserve it in the signatures; explicit and documented types are checked.
             et = normalize_type(e.get("type") or e.get("doc_type"))
-            at = normalize_type(a.get("type"))
+            at = normalize_type(canonical_hack(a.get("type")))
             if et and et != at:
                 findings.append(finding(f"parameter_type_{index}", name, method, et, at))
         et = normalize_type(expected.get("return_type") or expected.get("doc_return"))
-        at = normalize_type(actual.get("return_type"))
+        at = normalize_type(canonical_hack(actual.get("return_type")))
         if et and et != at:
             findings.append(finding("return_type", name, method, et, at))
     for method, actual in sorted(hack.items()):
         if method not in php and actual["visibility"] != "private":
             findings.append(finding("unexpected_method", name, method, None,
-                {"signature": normalize_signature(actual["signature"]), "visibility": actual["visibility"],
-                 "origin": actual["origin"]}))
+                {"signature": normalize_signature(canonical_hack(actual["signature"])),
+                 "visibility": actual["visibility"], "origin": canonical_hack(actual["origin"])}))
     return findings
 
 
-def compare_enum(name, php, hack):
+def compare_enum(name, php, hack, canonical_hack=lambda value: value):
     findings = []
     if php["backing_type"] != hack["backing_type"]:
         findings.append(finding("enum_backing_type", name, "<enum>", php["backing_type"], hack["backing_type"]))
@@ -112,10 +112,10 @@ def compare_enum(name, php, hack):
     for case, value in sorted(expected.items()):
         if case not in actual:
             findings.append(finding("enum_missing_case", name, case, value, None))
-        elif normalize_default(value) != normalize_default(actual[case]):
-            findings.append(finding("enum_case_value", name, case, value, actual[case]))
+        elif normalize_default(value) != normalize_default(canonical_hack(actual[case])):
+            findings.append(finding("enum_case_value", name, case, value, canonical_hack(actual[case])))
     for case in sorted(actual.keys() - expected.keys()):
-        findings.append(finding("enum_unexpected_case", name, case, None, actual[case]))
+        findings.append(finding("enum_unexpected_case", name, case, None, canonical_hack(actual[case])))
     return findings
 
 

@@ -1,8 +1,8 @@
 namespace Hacklar\Test;
 
-use type Illuminate\Auth\TokenGuard;
-use type Illuminate\Foundation\Application;
-use type Illuminate\Http\{Request, Response};
+use type Hacklar\Auth\TokenGuard;
+use type Hacklar\Foundation\Application;
+use type Hacklar\Http\{Request, Response};
 
 function request_headers_and_cookies(): void {
     $request = new Request(

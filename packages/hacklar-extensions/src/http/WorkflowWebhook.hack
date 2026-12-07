@@ -7,7 +7,7 @@ final class WorkflowWebhook {
     const int MAX_BYTES = 1048576;
 
     public static function url(
-        \Illuminate\Foundation\Application $app,
+        \Hacklar\Foundation\Application $app,
         string $run,
         string $token,
         int $expires,
@@ -25,8 +25,8 @@ final class WorkflowWebhook {
     }
 
     public static async function accept(
-        \Illuminate\Http\Request $request,
-        \Illuminate\Routing\UrlGenerator $signed,
+        \Hacklar\Http\Request $request,
+        \Hacklar\Routing\UrlGenerator $signed,
         \Hacklar\JobQueue $jobs,
     ): Awaitable<\Hacklar\WorkflowTokenResume> {
         if ($request->method !== (string)\Hacklar\Method::POST)

@@ -8,14 +8,18 @@ from pathlib import Path
 import re
 
 from parity_compare import NATIVE_PHP, compare, compare_enum, finding, fingerprints
-from parity_source import effective_methods, parse
+from parity_source import TYPE_REFERENCE, effective_methods, parse
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def hack_class(php_class):
+    return "Hacklar\\" + php_class.removeprefix("Illuminate\\")
+
+
 def inspect(root, manifest, snapshot):
     failures, report, findings = [], [], []
-    symbols, mapped = {}, set()
+    symbols = {}
     for folder in [root / "src", root / "packages/hacklar-extensions/src"]:
         for path in sorted(folder.rglob("*.hack")):
             try:
@@ -23,44 +27,67 @@ def inspect(root, manifest, snapshot):
             except (ValueError, IndexError) as error:
                 failures.append(f"{path.relative_to(root)}: cannot audit declarations: {error}")
     php_symbols = snapshot["symbols"]
-    for name, entry in sorted(manifest["classes"].items()):
+    classes = manifest["classes"]
+    mapped = {hack_class(php_class): entry["hack"] for php_class, entry in classes.items()}
+    core_namespaces = {name.split("\\")[1] for name in classes}
+
+    # Compare under the pinned PHP namespace so structural finding IDs and
+    # fingerprints are stable. Keep Hack names in the source report.
+    def canonical_hack(value):
+        def replace(match):
+            name = match.group()
+            qualified = name.lstrip("\\")
+            parts = qualified.split("\\")
+            if len(parts) > 1 and parts[0] == "Hacklar" and parts[1] in core_namespaces:
+                node = symbols.get(qualified)
+                if node is None or node["path"].startswith("src/"):
+                    return ("\\" if name.startswith("\\") else "") + "Illuminate" + qualified[len("Hacklar"):]
+            return name
+        return TYPE_REFERENCE.sub(replace, value) if value is not None else None
+
+    for name, entry in sorted(classes.items()):
         path = root / entry["hack"]
-        mapped.add(entry["hack"])
-        if Path(entry["hack"]) != Path(entry["php"]).with_suffix(".hack"):
-            failures.append(f"{name}: Hack path must match the PHP source path")
-        if name not in symbols or symbols[name]["path"] != entry["hack"]:
-            failures.append(f"{entry['hack']}: missing canonical declaration {name}")
+        hack_name = hack_class(name)
+        php_path = Path(entry["php"])
+        if (not php_path.is_relative_to("src/Illuminate") or
+                Path(entry["hack"]) != Path("src/Hacklar", php_path.relative_to("src/Illuminate")).with_suffix(".hack")):
+            failures.append(f"{name}: Hack path must match the PHP source path under src/Hacklar")
+        if hack_name not in symbols or symbols[hack_name]["path"] != entry["hack"]:
+            failures.append(f"{entry['hack']}: missing canonical declaration {hack_name}")
             continue
         if name not in php_symbols or php_symbols[name]["path"] != entry["php"]:
             failures.append(f"{name}: no matching declaration in the pinned PHP snapshot")
             continue
-        if symbols[name]["kind"] != php_symbols[name]["kind"]:
+        if symbols[hack_name]["kind"] != php_symbols[name]["kind"]:
             failures.append(f"{name}: declaration kind differs from PHP")
         php, unresolved_php = effective_methods(name, php_symbols, manifest.get("php_forwarding"))
-        hack, unresolved_hack = effective_methods(name, symbols)
-        delta = compare(name, php, hack)
+        hack, unresolved_hack = effective_methods(hack_name, symbols)
+        delta = compare(name, php, hack, canonical_hack)
         enum = None
-        if symbols[name]["kind"] == php_symbols[name]["kind"] == "enum":
-            enum = {"php": php_symbols[name]["enum"], "hack": symbols[name]["enum"]}
-            delta.extend(compare_enum(name, enum["php"], enum["hack"]))
+        if symbols[hack_name]["kind"] == php_symbols[name]["kind"] == "enum":
+            enum = {"php": php_symbols[name]["enum"], "hack": symbols[hack_name]["enum"]}
+            delta.extend(compare_enum(name, enum["php"], enum["hack"], canonical_hack))
         for dependency in unresolved_php:
             if dependency not in NATIVE_PHP:
                 delta.append(finding("unresolved_php_dependency", name, dependency, dependency, None))
         for dependency in unresolved_hack:
             if dependency not in NATIVE_PHP and not dependency.startswith("HH\\"):
-                delta.append(finding("unresolved_hack_dependency", name, dependency, None, dependency))
+                canonical = canonical_hack(dependency)
+                delta.append(finding("unresolved_hack_dependency", name, canonical, None, canonical))
         for dependency in [name, *php_symbols[name]["traits"]]:
             for adaptation in php_symbols.get(dependency, {}).get("unresolved_trait_adaptations", []):
                 delta.append(finding("unresolved_trait_adaptation", name, adaptation, adaptation, None))
         source = path.read_text()
         url = f"https://github.com/{manifest['repository']}/blob/{manifest['revision']}/{entry['php']}"
         report.append({
-            "class": name, "hack": entry["hack"], "php": url,
+            "class": name, "hack_class": hack_name, "hack": entry["hack"], "php": url,
             "php_method_count": sum(v["visibility"] != "private" for v in php.values()),
             "hack_method_count": sum(v["visibility"] != "private" for v in hack.values()),
             "missing_methods": [x["method"] for x in delta if x["kind"] == "missing_method"],
             "public_methods_requiring_review": [x["method"] for x in delta if x["kind"] == "unexpected_method"],
-            "extension_dependencies": sorted(set(re.findall(r'\\Hacklar\\[A-Za-z_]\w*(?:\\[A-Za-z_]\w*)*', source))),
+            "extension_dependencies": sorted({ref for ref in
+                re.findall(r'\\Hacklar\\[A-Za-z_]\w*(?:\\[A-Za-z_]\w*)*', source)
+                if canonical_hack(ref) == ref}),
             "unresolved_php_dependencies": unresolved_php,
             "unresolved_hack_dependencies": unresolved_hack,
             "signatures": {method: {"php": php.get(method), "hack": hack.get(method)}
@@ -72,7 +99,7 @@ def inspect(root, manifest, snapshot):
             report[-1]["enum"] = enum
         findings.extend(delta)
     unmapped = [{"hack": node["path"], "declaration": name} for name, node in sorted(symbols.items())
-                if node["path"].startswith("src/") and (name not in manifest["classes"] or node["path"] not in mapped)]
+                if node["path"].startswith("src/") and mapped.get(name) != node["path"]]
     for item in unmapped:
         failures.append(f"{item['hack']}: unmapped core declaration {item['declaration']}")
     return failures, report, findings, unmapped
@@ -83,7 +110,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="fail on source errors and new or changed unresolved findings")
     parser.add_argument("--strict", action="store_true", help="fail on every unresolved finding; behavioral review is still required")
     parser.add_argument("--report", action="store_true", help="emit source origins, signatures and findings as JSON")
-    parser.add_argument("--class", dest="classes", action="append", help="filter report classes; checks always inspect the full core")
+    parser.add_argument("--class", dest="classes", action="append", help="filter by Hacklar or Illuminate class name; checks always inspect the full core")
     parser.add_argument("--write-baseline", action="store_true", help="explicitly record existing structural debt without certifying parity")
     parser.add_argument("--refresh-upstream", type=Path, help="build the snapshot from the pinned PHP checkout")
     parser.add_argument("--source-index", type=Path, help="pinned Git blob index for connector-materialized upstream sources")
@@ -142,7 +169,8 @@ def main():
         "new_or_changed_findings": len(added), "stale_baseline_findings": len(stale),
         "behavioral_parity_certified": False}
     if args.report:
-        selected = [r for r in report if not args.classes or r["class"] in args.classes]
+        selected = [r for r in report if not args.classes or
+                    r["class"] in args.classes or r["hack_class"] in args.classes]
         print(json.dumps({"repository": manifest["repository"], "revision": manifest["revision"],
             "exceptions": manifest["exceptions"], "summary": summary, "mapped": selected,
             "unmapped": unmapped, "errors": failures}, indent=2))

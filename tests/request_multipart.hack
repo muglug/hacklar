@@ -1,9 +1,9 @@
 namespace Hacklar\Test;
 
 use namespace HH\Lib\C;
-use type Illuminate\Http\{Request, Response, UploadedFile};
-use type Illuminate\Session\{ArraySessionHandler, Store};
-use type Illuminate\Validation\Validator;
+use type Hacklar\Http\{Request, Response, UploadedFile};
+use type Hacklar\Session\{ArraySessionHandler, Store};
+use type Hacklar\Validation\Validator;
 
 <<__EntryPoint>>
 async function test_request_multipart(): Awaitable<void> {

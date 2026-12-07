@@ -19,7 +19,7 @@ async function rate_bucket_tests(): Awaitable<void> {
     $path = $file->getHandle()->getPath();
     $db = await \App\connect(null, $path);
     try {
-        await \Illuminate\Database\Migrations\Migrator::run(
+        await \Hacklar\Database\Migrations\Migrator::run(
             $db,
             \App\migrations($db->dialect()),
         );
@@ -134,9 +134,9 @@ async function rate_bucket_contract(
 
     $guard =
         $first->throttleBuckets($request ==> $prefix.$request->path, $limits);
-    $request = new \Illuminate\Http\Request('GET', '/limited');
-    $respond = async (\Illuminate\Http\Request $_request) ==>
-        new \Illuminate\Http\Response(204, '');
+    $request = new \Hacklar\Http\Request('GET', '/limited');
+    $respond = async (\Hacklar\Http\Request $_request) ==>
+        new \Hacklar\Http\Response(204, '');
     $response = await $guard($request, $respond);
     invariant(
         $response->status === 204 &&

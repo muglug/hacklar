@@ -1,0 +1,408 @@
+namespace Hacklar\Queue;
+
+use namespace HH\Lib\{C, Math, Str, Vec};
+use type Hacklar\Events\Dispatcher;
+use type Hacklar\Queue\Events\{
+    Looping,
+    WorkerIdle,
+    WorkerQueuePaused,
+    WorkerQueueResumed,
+    WorkerStarting,
+    WorkerStopping,
+};
+use type Hacklar\EventDecision;
+
+type ProcessQueuedJob = (function(): Awaitable<bool>);
+case type MaintenanceStatus = bool | Awaitable<bool>;
+case type WorkerEvent = WorkerStarting
+    | Looping
+    | WorkerIdle
+    | WorkerQueuePaused
+    | WorkerQueueResumed
+    | WorkerStopping;
+
+final class Worker {
+    const int EXIT_SUCCESS = 0;
+    const int EXIT_ERROR = 1;
+    const int EXIT_MEMORY_LIMIT = 12;
+
+    public function __construct(
+        private (function(): MaintenanceStatus) $isDownForMaintenance,
+        private (function(string, ?string): Awaitable<bool>) $isPaused,
+        private (function(
+            string,
+            ?string,
+        ): Awaitable<mixed>) $restartGeneration,
+        private ?Dispatcher<WorkerEvent> $events = null,
+        private ?(function(
+            string,
+            vec<string>,
+        ): Awaitable<vec<string>>) $getPausedQueues = null,
+    ) {}
+
+    public async function daemon(
+        string $connectionName,
+        dict<string, ProcessQueuedJob> $queues,
+        WorkerOptions $options,
+        (function(): bool) $running,
+        (function(int): Awaitable<void>) $pause,
+        ?float $startedAt = null,
+    ): Awaitable<int> {
+        $options = clone $options;
+        $sleepMillis = self::milliseconds($options->sleep);
+        $restMillis = self::milliseconds($options->rest);
+        invariant(
+            $options->concurrency > 0,
+            'Worker concurrency must be positive',
+        );
+        invariant(
+            $options->maxJobs >= 0 &&
+                $options->maxTime >= 0 &&
+                $options->stopWhenEmptyFor >= 0,
+            'Worker limits must be nonnegative',
+        );
+        $startTime = $startedAt ?? (float)\microtime(true);
+        $deadline = $startTime + $options->maxTime;
+        $names = Vec\keys($queues);
+        $queue = Str\join($names, ',');
+        $scopes = Vec\concat(vec[null], $names);
+        $generations = () ==> Vec\map_async(
+            $scopes,
+            $name ==> ($this->restartGeneration)($connectionName, $name),
+        );
+
+        $started = await $generations();
+        await $this->dispatch(
+            new WorkerStarting($connectionName, $queue, clone $options),
+        );
+        $count = 0;
+        $pausedQueues = keyset[];
+        $lastJobProcessedAt = null;
+        $reason = null;
+        $status = self::EXIT_SUCCESS;
+
+        try {
+            while (true) {
+                if (!$running()) {
+                    $reason = WorkerStopReason::Interrupted;
+                    break;
+                }
+                $ran = 0;
+                if (
+                    await $this->daemonShouldRun(
+                        $options,
+                        $connectionName,
+                        $queue,
+                    )
+                ) {
+                    list($ready, $pausedQueues) = await $this->readyQueues(
+                        $connectionName,
+                        $queues,
+                        $pausedQueues,
+                    );
+                    $slots = $options->once
+                        ? 1
+                        : (
+                            $options->maxJobs > 0
+                                ? Math\minva(
+                                    $options->concurrency,
+                                    $options->maxJobs - $count,
+                                )
+                                : $options->concurrency
+                        );
+                    list($ran, $completedAt) = await $this->runAvailableJobs(
+                        $ready,
+                        $slots,
+                        $running,
+                        $options->once || $options->stopWhenEmpty,
+                    );
+                    if ($completedAt is nonnull) {
+                        $lastJobProcessedAt = $completedAt;
+                    } else if (!C\is_empty($ready)) {
+                        await $this->dispatch(new WorkerIdle(
+                            $connectionName,
+                            $queue,
+                            clone $options,
+                        ));
+                    }
+                }
+                $count += $ran;
+                if ($options->once) break;
+
+                $idleDeadline = $ran === 0 && $options->stopWhenEmptyFor > 0
+                    ? ($lastJobProcessedAt ?? $startTime) +
+                    $options->stopWhenEmptyFor
+                    : null;
+                $now = (float)\microtime(true);
+                $remaining = $options->maxTime === 0
+                    ? $sleepMillis
+                    : (int)(1000 * ($deadline - $now));
+                if ($ran > 0 && $restMillis > 0) {
+                    await $pause($restMillis);
+                } else if (
+                    $ran === 0 &&
+                    !$options->stopWhenEmpty &&
+                    (
+                        $options->maxTime === 0 ||
+                        $remaining > 0 ||
+                        ($idleDeadline is nonnull && $now >= $idleDeadline)
+                    )
+                ) {
+                    await $pause(
+                        Math\minva(Math\maxva($remaining, 0), $sleepMillis),
+                    );
+                }
+
+                $now = (float)\microtime(true);
+                if (!$running()) {
+                    $reason = WorkerStopReason::Interrupted;
+                    break;
+                }
+                if ($this->memoryExceeded($options->memory)) {
+                    $status = self::EXIT_MEMORY_LIMIT;
+                    $reason = WorkerStopReason::MaxMemoryExceeded;
+                    break;
+                }
+                if ((await $generations()) !== $started) {
+                    $reason = WorkerStopReason::ReceivedRestartSignal;
+                    break;
+                }
+                if ($ran === 0 && $options->stopWhenEmpty) {
+                    $reason = WorkerStopReason::QueueEmpty;
+                    break;
+                }
+                if ($idleDeadline is nonnull && $now >= $idleDeadline) {
+                    $reason = WorkerStopReason::QueueEmptyFor;
+                    break;
+                }
+                if ($options->maxTime > 0 && $now >= $deadline) {
+                    $reason = WorkerStopReason::MaxTimeExceeded;
+                    break;
+                }
+                if ($options->maxJobs > 0 && $count >= $options->maxJobs) {
+                    $reason = WorkerStopReason::MaxJobsExceeded;
+                    break;
+                }
+            }
+        } catch (\Hacklar\TaskCancelled $error) {
+            if ($running()) throw $error;
+            $reason = WorkerStopReason::Interrupted;
+        }
+        return await $this->stop(
+            $status,
+            $options,
+            $reason,
+            $connectionName,
+            $queue,
+            $count,
+            $lastJobProcessedAt,
+        );
+    }
+
+    public async function runNextJob(
+        string $connectionName,
+        dict<string, ProcessQueuedJob> $queues,
+        WorkerOptions $options,
+        ?(function(): bool) $running = null,
+        ?(function(int): Awaitable<void>) $pause = null,
+    ): Awaitable<void> {
+        $seconds = $options->sleep;
+        $running ??= () ==> true;
+        if (!$running()) return;
+        if (await $this->allowsPolling($connectionName, $options)) {
+            list($ready, $_paused) =
+                await $this->readyQueues($connectionName, $queues, keyset[]);
+            if (await self::processNext($ready, $running)) return;
+        }
+        if (!$running()) return;
+        if ($pause is nonnull) await $pause(self::milliseconds($seconds));
+        else await $this->sleep($seconds);
+    }
+
+    public async function sleep(num $seconds): Awaitable<void> {
+        await \HH\Asio\usleep(self::interval($seconds, 1000000));
+    }
+
+    protected async function daemonShouldRun(
+        WorkerOptions $options,
+        string $connectionName,
+        string $queue,
+    ): Awaitable<bool> {
+        if (!await $this->allowsPolling($connectionName, $options))
+            return false;
+        $events = $this->events;
+        if ($options->once || $events is null) return true;
+        $decision = await $events->until(
+            new Looping($connectionName, $queue, clone $options),
+        );
+        return !($decision is EventDecision && $decision->isVeto());
+    }
+
+    private async function allowsPolling(
+        string $connectionName,
+        WorkerOptions $options,
+    ): Awaitable<bool> {
+        if (await ($this->isPaused)($connectionName, null)) return false;
+        if ($options->force) return true;
+        $down = ($this->isDownForMaintenance)();
+        if ($down is bool) return !$down;
+        return !await $down;
+    }
+
+    private static function milliseconds(num $seconds): int {
+        return self::interval($seconds, 1000);
+    }
+
+    private static function interval(num $seconds, int $units): int {
+        $duration = $seconds * (float)$units;
+        invariant(
+            $duration >= 0.0 && $duration < (float)\PHP_INT_MAX,
+            'Worker intervals must be nonnegative and fit in timer units',
+        );
+        return (int)$duration;
+    }
+
+    public function memoryExceeded(WorkerMemoryLimit $memoryLimit): bool {
+        $limit = $memoryLimit is string && Str\ends_with($memoryLimit, '%')
+            ? self::configuredMemoryMiB() * ((float)$memoryLimit / 100.0)
+            : (int)$memoryLimit;
+        return $limit > 0 && $this->currentMemoryUsage() >= $limit;
+    }
+
+    private static function configuredMemoryMiB(): float {
+        $configured = \ini_get('memory_limit');
+        if ($configured is int) return (float)$configured / 1048576.0;
+        if (!($configured is string)) return 0.0;
+        $quantity = Str\trim($configured);
+        $bytes = (float)$quantity;
+        if ($bytes <= 0.0) return 0.0;
+        switch (Str\uppercase(Str\slice($quantity, -1))) {
+            case 'G':
+                return $bytes * 1024.0;
+            case 'M':
+                return $bytes;
+            case 'K':
+                return $bytes / 1024.0;
+            default:
+                return $bytes / 1048576.0;
+        }
+    }
+
+    protected function currentMemoryUsage(): float {
+        return (float)\memory_get_usage(true) / 1048576.0;
+    }
+
+    public async function stop(
+        int $status = self::EXIT_SUCCESS,
+        ?WorkerOptions $options = null,
+        ?WorkerStopReason $reason = null,
+        ?string $connectionName = null,
+        ?string $queue = null,
+        ?int $jobsProcessed = null,
+        ?num $lastJobProcessedAt = null,
+    ): Awaitable<int> {
+        await $this->dispatch(new WorkerStopping(
+            $status,
+            $options is null ? null : clone $options,
+            $reason,
+            $jobsProcessed,
+            $lastJobProcessedAt,
+            $this->currentMemoryUsage(),
+            $connectionName,
+            $queue,
+        ));
+        return $status;
+    }
+
+    private async function readyQueues(
+        string $connectionName,
+        dict<string, ProcessQueuedJob> $queues,
+        keyset<string> $previouslyPaused,
+    ): Awaitable<(vec<ProcessQueuedJob>, keyset<string>)> {
+        $batch = $this->getPausedQueues;
+        $pausedNames = null;
+        if ($batch is nonnull)
+            $pausedNames =
+                keyset(await $batch($connectionName, Vec\keys($queues)));
+        $ready = vec[];
+        $paused = keyset[];
+        foreach ($queues as $name => $process) {
+            $wasPaused = C\contains($previouslyPaused, $name);
+            if ($pausedNames is null)
+                $isPaused = await ($this->isPaused)($connectionName, $name);
+            else
+                $isPaused = C\contains($pausedNames, $name);
+            if ($isPaused) {
+                $paused[] = $name;
+                if (!$wasPaused) {
+                    await $this->dispatch(
+                        new WorkerQueuePaused($connectionName, $name),
+                    );
+                }
+                continue;
+            }
+            $ready[] = $process;
+            if ($wasPaused) {
+                await $this->dispatch(
+                    new WorkerQueueResumed($connectionName, $name),
+                );
+            }
+        }
+        return tuple($ready, $paused);
+    }
+
+    private async function dispatch(WorkerEvent $event): Awaitable<void> {
+        $events = $this->events;
+        if ($events is nonnull) {
+            await $events->dispatchSafely($event, $failure ==> {
+                \error_log($failure->getMessage());
+            });
+        }
+    }
+
+    private async function runAvailableJobs(
+        vec<ProcessQueuedJob> $queues,
+        int $slots,
+        (function(): bool) $running,
+        bool $failFast,
+    ): Awaitable<(int, ?float)> {
+        $tasks = dict[];
+        for ($i = 0; $i < $slots; $i++) {
+            $tasks[$i] = async () ==> {
+                try {
+                    return (await self::processNext($queues, $running))
+                        ? (float)\microtime(true)
+                        : null;
+                } catch (\Exception $error) {
+                    if ($failFast) throw $error;
+                    \error_log($error->getMessage());
+                    return null;
+                }
+            };
+        }
+
+        $results = await \Hacklar\Tasks::run($tasks, $slots);
+        $count = 0;
+        $lastJobProcessedAt = null;
+        // The adapter reports a completed delivery as a bool. Sample that
+        // completion before the other lanes finish their concurrent polls.
+        foreach ($results as $completedAt) {
+            if ($completedAt is null) continue;
+            $count++;
+            $lastJobProcessedAt =
+                Math\maxva($lastJobProcessedAt ?? $completedAt, $completedAt);
+        }
+        return tuple($count, $lastJobProcessedAt);
+    }
+
+    private static async function processNext(
+        vec<ProcessQueuedJob> $queues,
+        (function(): bool) $running,
+    ): Awaitable<bool> {
+        foreach ($queues as $process) {
+            if (!$running()) return false;
+            if (await $process()) return true;
+        }
+        return false;
+    }
+}

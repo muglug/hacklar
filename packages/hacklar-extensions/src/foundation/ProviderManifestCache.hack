@@ -1,9 +1,9 @@
 namespace Hacklar;
 
 use namespace HH\Lib\{C, OS, Regex, Str, Vec};
-use type Illuminate\Contracts\Support\DeferrableProvider;
-use type Illuminate\Foundation\ProviderManifest;
-use type Illuminate\Support\ServiceProvider;
+use type Hacklar\Contracts\Support\DeferrableProvider;
+use type Hacklar\Foundation\ProviderManifest;
+use type Hacklar\Support\ServiceProvider;
 
 newtype ProviderClassName as string = string;
 

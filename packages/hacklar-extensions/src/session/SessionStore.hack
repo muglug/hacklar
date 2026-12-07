@@ -1,6 +1,6 @@
 namespace Hacklar;
 
-use type Illuminate\Http\Request;
+use type Hacklar\Http\Request;
 
 type SessionEntry = shape('revision' => string, 'contents' => string);
 case type SessionGcResult = int | Awaitable<int>;

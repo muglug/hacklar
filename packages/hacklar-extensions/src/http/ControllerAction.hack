@@ -1,7 +1,7 @@
 namespace Hacklar;
 
-use type Illuminate\Routing\RouteMiddleware;
-use type Illuminate\Routing\Controllers\ControllerMiddlewareDefinition;
+use type Hacklar\Routing\RouteMiddleware;
+use type Hacklar\Routing\Controllers\ControllerMiddlewareDefinition;
 
 type DeclaredControllerMiddleware =
     (function(): vec<ControllerMiddlewareDefinition>);

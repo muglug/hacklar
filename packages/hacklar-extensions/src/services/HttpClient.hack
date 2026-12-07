@@ -437,7 +437,7 @@ final class CurlClient
     public static function checkTransfer(resource $handle, mixed $info): void {
         $code = $info is dict<_, _> ? ($info['result'] ?? null) : null;
         if ($code === \CURLE_OK) return;
-        throw new \Illuminate\Http\Client\ConnectionException(
+        throw new \Hacklar\Http\Client\ConnectionException(
             'HTTP transfer failed: '.(string)\curl_error($handle),
             $code is int ? $code : \CURLE_FAILED_INIT,
         );

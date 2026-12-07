@@ -4,7 +4,7 @@ use namespace HH\Lib\Str;
 use namespace Hacklar;
 
 async function standalone_job_continuations(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     NestedGroupFixture $queue,
 ): Awaitable<void> {
     await standalone_nested_continuation($queue);
@@ -202,7 +202,7 @@ async function deleted_standalone_continuation(
 }
 
 async function invalid_standalone_continuation(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     NestedGroupFixture $queue,
     bool $fromOrigin,
 ): Awaitable<void> {
@@ -298,7 +298,7 @@ final class ContinuationRedelivery extends Hacklar\QueueTransport {
 
     public function outbox(): Hacklar\QueueOutbox {
         return new Hacklar\QueueOutbox(
-            \Illuminate\Queue\RedisQueue::OUTBOX,
+            \Hacklar\Queue\RedisQueue::OUTBOX,
             null,
             'continuation-replay',
         );
@@ -367,7 +367,7 @@ final class ContinuationRedelivery extends Hacklar\QueueTransport {
 }
 
 async function broker_continuation_replay(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
 ): Awaitable<void> {
     $transport = new ContinuationRedelivery();
     $seen = new \HH\Lib\Ref<vec<string>>(vec[]);

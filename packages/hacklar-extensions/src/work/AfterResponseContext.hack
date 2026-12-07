@@ -1,6 +1,6 @@
 namespace Hacklar;
 
-use type Illuminate\Support\Defer\DeferredCallbackCollection;
+use type Hacklar\Support\Defer\DeferredCallbackCollection;
 
 abstract final class AfterResponseContext
     extends \HH\MemoAgnosticImplicitContext {

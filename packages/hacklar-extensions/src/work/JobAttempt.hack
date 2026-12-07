@@ -205,7 +205,7 @@ abstract final class JobLocks {
             string $payload,
             \Hacklar\ManagedJobHandler $next,
         ) ==> {
-            $lock = await \Illuminate\Cache\Lock::acquire(
+            $lock = await \Hacklar\Cache\Lock::acquire(
                 $backend,
                 'job:'.$key($payload),
                 $expires,

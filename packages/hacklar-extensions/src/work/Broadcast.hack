@@ -2,7 +2,7 @@ namespace Hacklar;
 
 use namespace HH\Lib\Str;
 final class Broadcast {
-    public function __construct(private \Illuminate\Database\Connection $db) {}
+    public function __construct(private \Hacklar\Database\Connection $db) {}
     public async function publish(
         string $channel,
         string $message,
@@ -39,7 +39,7 @@ final class Broadcast {
     public async function stream(
         string $channel,
         int $after,
-    ): Awaitable<\Illuminate\Http\Response> {
+    ): Awaitable<\Hacklar\Http\Response> {
         $body = "retry: 1000\n\n";
         foreach (await $this->records($channel, $after) as $event) {
             $id = $event['id'];
@@ -47,7 +47,7 @@ final class Broadcast {
             invariant($message is string, 'Invalid event');
             $body .= 'id: '.$id."\ndata: ".$message."\n\n";
         }
-        return new \Illuminate\Http\Response(200, $body, dict[
+        return new \Hacklar\Http\Response(200, $body, dict[
             'Content-Type' => 'text/event-stream',
             'Cache-Control' => 'no-store',
         ]);

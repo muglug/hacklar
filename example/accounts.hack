@@ -62,20 +62,20 @@ function mailTransport(string $driver): Hacklar\MessageMailer {
         'Configure a private MAIL_DIRECTORY or the Resend mailer',
     );
     return new Hacklar\FileMailer(
-        new \Illuminate\Filesystem\LocalFilesystemAdapter($root),
+        new \Hacklar\Filesystem\LocalFilesystemAdapter($root),
     );
 }
 
 function accountRoutes(
-    \Illuminate\Routing\Router $routes,
-    \Illuminate\Database\Connection $db,
-    \Illuminate\Auth\SessionGuard<BrowserUser> $browser,
-    \Illuminate\Session\Middleware\StartSession $sessions,
+    \Hacklar\Routing\Router $routes,
+    \Hacklar\Database\Connection $db,
+    \Hacklar\Auth\SessionGuard<BrowserUser> $browser,
+    \Hacklar\Session\Middleware\StartSession $sessions,
     (function(): Hacklar\JobQueue) $resolveQueue,
     (function(): Hacklar\MailDelivery) $resolveMail,
 ): void {
     $accounts = new Hacklar\Accounts($db);
-    $verification = new \Illuminate\Auth\Middleware\EnsureEmailIsVerified(
+    $verification = new \Hacklar\Auth\Middleware\EnsureEmailIsVerified(
         $identity ==> $accounts->verified($identity),
         '/account/verify/request',
     );
@@ -97,7 +97,7 @@ function accountRoutes(
                     />,
                 );
             } else {
-                $response = \Illuminate\Http\Response::json(
+                $response = \Hacklar\Http\Response::json(
                     shape('email' => $email, 'verified' => true),
                 );
             }
@@ -105,11 +105,11 @@ function accountRoutes(
             return $response;
         },
         vec[
-            (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
+            (\Hacklar\Http\Request $r, Hacklar\Handler $next) ==>
                 $sessions->handle($r, $next),
-            (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
+            (\Hacklar\Http\Request $r, Hacklar\Handler $next) ==>
                 $browser->authenticate($r, $next),
-            (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
+            (\Hacklar\Http\Request $r, Hacklar\Handler $next) ==>
                 $verification->handle($r, $next),
         ],
     );
@@ -133,12 +133,12 @@ function accountRoutes(
             await $resolveMail()->enqueue($queue, $tx, $message, \time());
         });
         if ($r->isForm())
-            return new \Illuminate\Http\Response(
+            return new \Hacklar\Http\Response(
                 303,
                 '',
                 dict['Location' => '/account', 'Cache-Control' => 'no-store'],
             );
-        return \Illuminate\Http\Response::json(
+        return \Hacklar\Http\Response::json(
             shape(
                 'message' => 'Check your new address for a confirmation link',
             ),
@@ -195,7 +195,7 @@ function accountRoutes(
                 throw new Hacklar\HttpError(422, 'Current password required');
             await (new Hacklar\Accounts($db))->logoutOtherDevices($r, $current);
             if ($r->isForm())
-                return new \Illuminate\Http\Response(
+                return new \Hacklar\Http\Response(
                     303,
                     '',
                     dict[
@@ -203,7 +203,7 @@ function accountRoutes(
                         'Cache-Control' => 'no-store',
                     ],
                 );
-            return \Illuminate\Http\Response::json(
+            return \Hacklar\Http\Response::json(
                 shape('message' => 'Other sessions revoked'),
             );
         },
@@ -304,7 +304,7 @@ function accountRoutes(
                     );
                 }
                 if ($request->isForm())
-                    return new \Illuminate\Http\Response(
+                    return new \Hacklar\Http\Response(
                         303,
                         '',
                         dict[
@@ -312,7 +312,7 @@ function accountRoutes(
                             'Cache-Control' => 'no-store',
                         ],
                     );
-                return \Illuminate\Http\Response::json(
+                return \Hacklar\Http\Response::json(
                     shape(
                         'message' => 'If eligible, you will receive an email.',
                     ),
@@ -330,12 +330,12 @@ function accountRoutes(
                 $input['password'] ?? null,
             );
             if ($request->isForm())
-                return new \Illuminate\Http\Response(
+                return new \Hacklar\Http\Response(
                     303,
                     '',
                     dict['Location' => '/login', 'Cache-Control' => 'no-store'],
                 );
-            return \Illuminate\Http\Response::json(
+            return \Hacklar\Http\Response::json(
                 shape('message' => 'Password saved. You can now sign in.'),
             );
         });
@@ -344,7 +344,7 @@ function accountRoutes(
 
 function registerAccountMail(
     Hacklar\JobQueue $queue,
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
 ): void {
     $queue->register('account.email-change', async $payload ==> {
         $fields = \HH\Lib\Str\split($payload, "\n", 2);
@@ -424,9 +424,9 @@ async function accountMail(
 
 function notifications(
     ?(function(): Hacklar\MailDelivery) $resolveMail = null,
-    ?(function(): \Illuminate\Encryption\Encrypter) $queueEncryption = null,
-): \Illuminate\Notifications\ChannelManager {
-    $dispatcher = new \Illuminate\Notifications\ChannelManager(
+    ?(function(): \Hacklar\Encryption\Encrypter) $queueEncryption = null,
+): \Hacklar\Notifications\ChannelManager {
+    $dispatcher = new \Hacklar\Notifications\ChannelManager(
         $resolveMail,
         $queueEncryption,
     );
@@ -453,7 +453,7 @@ function notificationChannel(string $name): Hacklar\NotificationChannel {
 }
 
 function socialLogin(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     string $name,
 ): Hacklar\SocialLogin {
     switch ($name) {
@@ -524,7 +524,7 @@ function socialLogin(
         $provider['verified_email_source'] = Hacklar\SocialEmailSource::GITHUB;
     else if ($name === 'google')
         $provider['verified_email_source'] = Hacklar\SocialEmailSource::GOOGLE;
-    else if (\Illuminate\Support\Env::flag('MICROSOFT_VERIFIED_EMAIL', false))
+    else if (\Hacklar\Support\Env::flag('MICROSOFT_VERIFIED_EMAIL', false))
         $provider['verified_email_source'] =
             Hacklar\SocialEmailSource::MICROSOFT;
     return new Hacklar\SocialLogin($db, new Hacklar\CurlClient(), $provider);

@@ -3,7 +3,7 @@ namespace Hacklar\Test;
 use namespace App\Models;
 use namespace HH\Lib\Str;
 use type HH\Lib\Ref;
-use type Illuminate\Database\Eloquent\MassAssignmentException;
+use type Hacklar\Database\Eloquent\MassAssignmentException;
 
 final class GuardedUser extends Models\Users {
     <<__Override>>
@@ -16,11 +16,10 @@ final class GuardCallbackFailed extends \RuntimeException {}
 
 <<__EntryPoint>>
 async function model_guarding_tests(): Awaitable<void> {
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
     try {
-        await \Illuminate\Database\Migrations\Migrator::run(
+        await \Hacklar\Database\Migrations\Migrator::run(
             $db,
             \App\migrations(),
         );

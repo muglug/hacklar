@@ -3,8 +3,8 @@ namespace App;
 use namespace HH\Lib\Str;
 use namespace Hacklar;
 
-function storageDisks(): \Illuminate\Filesystem\FilesystemManager {
-    $disks = new \Illuminate\Filesystem\FilesystemManager(
+function storageDisks(): \Hacklar\Filesystem\FilesystemManager {
+    $disks = new \Hacklar\Filesystem\FilesystemManager(
         setting('FILESYSTEM_DISK', 'local'),
         setting('APP_URL', 'http://localhost:8080'),
     );
@@ -34,7 +34,7 @@ function storageDisks(): \Illuminate\Filesystem\FilesystemManager {
             \spl_object_hash($primary) !== \spl_object_hash($fallback),
             'Select two different storage disks',
         );
-        return new \Illuminate\Filesystem\ReadThroughFilesystemAdapter(
+        return new \Hacklar\Filesystem\ReadThroughFilesystemAdapter(
             $primary,
             $fallback,
             Hacklar\Promotion::assert(
@@ -49,16 +49,16 @@ function storageDisks(): \Illuminate\Filesystem\FilesystemManager {
 
 function storageLocal(
     string $root,
-): \Illuminate\Filesystem\LocalFilesystemAdapter {
+): \Hacklar\Filesystem\LocalFilesystemAdapter {
     if (!\is_dir($root))
         invariant(
             \mkdir($root, 0700, true) || \is_dir($root),
             'Cannot create storage root',
         );
-    return new \Illuminate\Filesystem\LocalFilesystemAdapter($root);
+    return new \Hacklar\Filesystem\LocalFilesystemAdapter($root);
 }
 
-function storageS3(): \Illuminate\Filesystem\AwsS3V3Adapter {
+function storageS3(): \Hacklar\Filesystem\AwsS3V3Adapter {
     $region = awsRegion();
     $bucket = setting('AWS_BUCKET', '');
     $custom = setting('AWS_ENDPOINT', '');
@@ -67,7 +67,7 @@ function storageS3(): \Illuminate\Filesystem\AwsS3V3Adapter {
         : Str\trim_right($custom, '/');
     // Existing custom endpoints default to path-style URLs. Standard AWS
     // endpoints use virtual-hosted buckets unless configured otherwise.
-    $pathStyle = \Illuminate\Support\Env::flag(
+    $pathStyle = \Hacklar\Support\Env::flag(
         'AWS_USE_PATH_STYLE_ENDPOINT',
         $custom !== '' || Str\contains($bucket, '.'),
     );
@@ -76,7 +76,7 @@ function storageS3(): \Illuminate\Filesystem\AwsS3V3Adapter {
         $endpoint = $parts[0].'://'.$bucket.'.'.($parts[1] ?? '');
     }
     $sign = awsCredentials($endpoint, $region, 's3');
-    return new \Illuminate\Filesystem\AwsS3V3Adapter(
+    return new \Hacklar\Filesystem\AwsS3V3Adapter(
         new Hacklar\CurlClient($sign),
         $endpoint,
         $bucket,
@@ -87,7 +87,7 @@ function storageS3(): \Illuminate\Filesystem\AwsS3V3Adapter {
 }
 
 function storageDisk(
-    \Illuminate\Filesystem\FilesystemManager $disks,
+    \Hacklar\Filesystem\FilesystemManager $disks,
     ?string $name = null,
 ): Hacklar\StorageDisk {
     $disk = $disks->get($name);

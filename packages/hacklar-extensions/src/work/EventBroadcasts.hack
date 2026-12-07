@@ -44,7 +44,7 @@ final class EventBroadcasts {
     }
 
     public function listen<T>(
-        \Illuminate\Events\Dispatcher<T> $events,
+        \Hacklar\Events\Dispatcher<T> $events,
         (function(T): ?\Hacklar\BroadcastMessage) $describe,
         bool $immediate = false,
     ): void {
@@ -83,12 +83,12 @@ final class EventBroadcasts {
     }
 
     public static function toOthers(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
         \Hacklar\BroadcastMessage $message,
     ): \Hacklar\BroadcastMessage {
         $socket = $request->headers['x-socket-id'] ?? '';
         if (
-            \Illuminate\Broadcasting\Broadcasters\PusherBroadcaster::validSocket(
+            \Hacklar\Broadcasting\Broadcasters\PusherBroadcaster::validSocket(
                 $socket,
             )
         )
@@ -142,7 +142,7 @@ final class EventBroadcasts {
                 C\count($channels) <= 100 &&
                 C\every(
                     $channels,
-                    \Illuminate\Broadcasting\Broadcasters\PusherBroadcaster::validChannel<>,
+                    \Hacklar\Broadcasting\Broadcasters\PusherBroadcaster::validChannel<>,
                 ),
             'Invalid broadcast channels',
         );
@@ -154,7 +154,7 @@ final class EventBroadcasts {
         $except = $message['except_socket'] ?? null;
         invariant(
             $except is null ||
-                \Illuminate\Broadcasting\Broadcasters\PusherBroadcaster::validSocket(
+                \Hacklar\Broadcasting\Broadcasters\PusherBroadcaster::validSocket(
                     $except,
                 ),
             'Invalid socket id',

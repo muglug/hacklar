@@ -2,7 +2,7 @@
 
 The PHP framework is the behavioral and naming reference. Approved adaptations include native async MySQL, PDO SQLite, XHP views, typed model attributes, and whole-row `save()` for existing models. Components without an upstream counterpart belong in `packages/hacklar-extensions`.
 
-The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 131 current declarations with their PHP source paths. The source-backed snapshot in `laravel-parity-upstream.json` contains 244 PHP declarations, including the required parents, interfaces and traits. It records verified Git blob hashes, signatures, documented contracts, trait aliases and source locations. The manifest pins its checksum.
+The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 213 Hacklar declarations with their PHP source paths. The snapshot in `laravel-parity-upstream.json` covers 331 PHP source files, including required parents, interfaces and traits. It records verified Git blob hashes, signatures, documented contracts, trait aliases and source locations. The manifest pins its checksum.
 
 `bin/laravel-parity --report` compares effective APIs rather than direct method-name lists. It reports missing and unexpected methods, visibility/staticness, required and total parameter counts, parameter names/defaults/types, variadic/reference behavior, return contracts and extension dependencies. Inherited and trait methods retain their declaring source. Explicit forwarding edges cover Eloquent's model/query forwarding; documented macro methods are included. Unresolved external dependencies remain visible. Static comparison still requires behavioral tests and review of dynamic dispatch, type adapters and callback semantics.
 
@@ -10,7 +10,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 ```sh
 bin/laravel-parity --check
-bin/laravel-parity --report --class 'Illuminate\Database\Eloquent\Model'
+bin/laravel-parity --report --class 'Hacklar\Database\Eloquent\Model'
 bin/laravel-parity --strict
 # Refresh only from the exact pinned upstream checkout; requires PHP for tokenization.
 bin/laravel-parity --refresh-upstream /path/to/framework
@@ -22,7 +22,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 
 ## Changes implemented
 
-- Canonical `src/Illuminate` paths, namespaces and class names for the mapped framework classes; generators and callers use those names directly.
+- Framework sources, generators and callers use the `Hacklar` namespace. The audit maps `src/Hacklar` paths and class names to the pinned Laravel sources under `src/Illuminate`.
 - 140 custom feature and runtime helper files moved into the extension package. Build, format and development watch targets include it.
 - Routing respects the requested method and registration order before returning 405. Automatic OPTIONS uses status 200 and registered allowed methods.
 - Requests expose bound typed routes. Each request gets its own parameter values, and the CLI retains the route-list row format through an extension projection.
@@ -70,7 +70,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 - Server responses expose typed status, body, original content, headers, cookies, and exception methods. Repeated header lines preserve their order, and body metadata access leaves streaming sources unread.
 - `Request::all()` includes multipart uploads while retaining nonempty input at the same paths. `allFiles()` returns a recursive case type with typed file leaves and nested lists or dictionaries.
 - Request presence and subset methods include uploaded files. `inputValue()` and `filled()` inspect body and query input, preserving present nulls and supporting wildcard navigation where Laravel uses `data_get`.
-- `queue:work` uses `Illuminate\Queue\Worker` with typed `WorkerOptions`. The worker processes ordered lanes through asynchronous job callbacks and emits typed startup, idle, lane state, and shutdown events. Stop metadata counts deliveries reported by the queue adapter. The callback supplies a boolean, so the event has no individual job outcome. Resource limits and per-job worker events remain open.
+- `queue:work` uses `Hacklar\Queue\Worker` with typed `WorkerOptions`. The worker processes ordered lanes through asynchronous job callbacks and emits typed startup, idle, lane state, and shutdown events. Stop metadata counts deliveries reported by the queue adapter. The callback supplies a boolean, so the event has no individual job outcome. Resource limits and per-job worker events remain open.
 - The typed bus dispatcher resolves through both bus contracts and uses the configured queue for named payloads. Automatic dispatch returns a shape containing the command result or queue delivery ID.
 - Eloquent local scopes run typed callbacks on the current concrete builder and group the filters added by each callback. Callbacks can capture arguments and retain fluent ordering and eager loading.
 - Typed nested eager paths are selected through `with()` and reuse each common prefix's batched results and cached model instances.

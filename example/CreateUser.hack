@@ -4,16 +4,16 @@ use namespace Hacklar;
 use namespace App\Models;
 
 final class CreateUser
-    extends \Illuminate\Foundation\Http\FormRequest<Models\UsersInsert> {
+    extends \Hacklar\Foundation\Http\FormRequest<Models\UsersInsert> {
     public function __construct(private ?Hacklar\Executor $db = null) {}
     <<__Override>>
     protected async function getValidatedData(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
     ): Awaitable<Models\UsersInsert> {
         $value = $this->validate($request);
         $db = $this->db;
         if ($db is nonnull) {
-            $validation = new \Illuminate\Validation\Validator(dict[]);
+            $validation = new \Hacklar\Validation\Validator(dict[]);
             await $validation->presence(
                 $db,
                 'email',
@@ -36,7 +36,7 @@ final class CreateUser
     }
     <<__Override>>
     public function validationData(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
     ): dict<arraykey, mixed> {
         $data = $request->input();
         $id = $data['id'] ?? null;
@@ -47,23 +47,23 @@ final class CreateUser
 
     <<__Override>>
     public function validate(
-        \Illuminate\Http\Request $request,
+        \Hacklar\Http\Request $request,
     ): Models\UsersInsert {
         $validation = $this->getValidatorInstance($request);
         $validation->field('id', vec[
-            \Illuminate\Validation\Validator::required(),
-            \Illuminate\Validation\Validator::positiveInteger(),
+            \Hacklar\Validation\Validator::required(),
+            \Hacklar\Validation\Validator::positiveInteger(),
         ]);
         $validation->field('name', vec[
-            \Illuminate\Validation\Validator::required(),
-            \Illuminate\Validation\Validator::text(120),
+            \Hacklar\Validation\Validator::required(),
+            \Hacklar\Validation\Validator::text(120),
         ]);
         $validation->field(
             'email',
             vec[
-                \Illuminate\Validation\Validator::required(),
-                \Illuminate\Validation\Validator::text(255),
-                \Illuminate\Validation\Validator::email(),
+                \Hacklar\Validation\Validator::required(),
+                \Hacklar\Validation\Validator::text(255),
+                \Hacklar\Validation\Validator::email(),
             ],
         );
         $data = $validation->validated();

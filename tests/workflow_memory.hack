@@ -10,7 +10,7 @@ async function verify_workflow_memory_driver(): Awaitable<void> {
     $path = $file->getHandle()->getPath();
     $app = await \App\connect(null, $path);
     try {
-        await \Illuminate\Database\Migrations\Migrator::run(
+        await \Hacklar\Database\Migrations\Migrator::run(
             $app,
             \App\migrations($app->dialect()),
         );
@@ -91,7 +91,7 @@ function portable_workflow_sql_state_tables(): vec<string> {
 }
 
 async function memory_driver_replays_values(
-    \Illuminate\Database\Connection $app,
+    \Hacklar\Database\Connection $app,
     Hacklar\JobQueue $producer,
     Hacklar\JobQueue $worker,
     string $lane,
@@ -199,8 +199,8 @@ async function memory_driver_replays_values(
 }
 
 async function memory_driver_recovers_timer(
-    \Illuminate\Database\Connection $app,
-    \Illuminate\Database\Connection $appWorker,
+    \Hacklar\Database\Connection $app,
+    \Hacklar\Database\Connection $appWorker,
 ): Awaitable<void> {
     $clock = new Hacklar\Clock('UTC', \time());
     $driver = new Hacklar\MemoryWorkflowDriver($clock);
@@ -382,8 +382,8 @@ async function memory_driver_retires_broker_delivery(
 }
 
 async function memory_driver_fences_expired_lease(
-    \Illuminate\Database\Connection $app,
-    \Illuminate\Database\Connection $appWorker,
+    \Hacklar\Database\Connection $app,
+    \Hacklar\Database\Connection $appWorker,
 ): Awaitable<void> {
     $clock = new Hacklar\Clock('UTC', \time());
     $driver = new Hacklar\MemoryWorkflowDriver($clock);

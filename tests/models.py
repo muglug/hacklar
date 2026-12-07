@@ -370,7 +370,7 @@ class GeneratorTest(unittest.TestCase):
         }))
         model = models["render"](self.snapshot)["Notes.hack"]
         self.assertIn(
-            "public function profile(): \\Illuminate\\Database\\Eloquent\\Relations\\HasOne"
+            "public function profile(): \\Hacklar\\Database\\Eloquent\\Relations\\HasOne"
             "<ProfilesFields, Profiles, Notes, ProfilesQuery, int>",
             model,
         )

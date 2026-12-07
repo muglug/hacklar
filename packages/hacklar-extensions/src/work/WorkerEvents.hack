@@ -1,7 +1,7 @@
 namespace Hacklar;
 
-use type Illuminate\Events\Dispatcher;
-use type Illuminate\Queue\WorkerEvent;
+use type Hacklar\Events\Dispatcher;
+use type Hacklar\Queue\WorkerEvent;
 
 final class WorkerEvents {
     public Dispatcher<WorkerEvent> $dispatcher;

@@ -1,30 +1,30 @@
 namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, Str};
-use type Illuminate\Foundation\{Application, PackageManifest};
-use type Illuminate\Routing\RouteFileLoader;
-use type Illuminate\Support\ServiceProvider;
+use type Hacklar\Foundation\{Application, PackageManifest};
+use type Hacklar\Routing\RouteFileLoader;
+use type Hacklar\Support\ServiceProvider;
 type Seeder = (function(\Hacklar\Transaction): Awaitable<void>);
 type PackageDefinition = shape(
     ?'providers' => vec<class<ServiceProvider>>,
     ?'dont_discover' => vec<string>,
     ?'schedule' => (function(\Hacklar\SchedulePlan): void),
-    ?'errors' => (function(\Illuminate\Foundation\Exceptions\Handler): void),
-    ?'services' => (function(\Illuminate\Container\Container): void),
+    ?'errors' => (function(\Hacklar\Foundation\Exceptions\Handler): void),
+    ?'services' => (function(\Hacklar\Container\Container): void),
     ?'routes' => (function(
-        \Illuminate\Routing\Router,
-        \Illuminate\Container\Container,
+        \Hacklar\Routing\Router,
+        \Hacklar\Container\Container,
     ): void),
     ?'middleware' => vec<\Hacklar\Middleware>,
     ?'commands' => (function(
-        \Illuminate\Console\Application,
-        \Illuminate\Database\Connection,
+        \Hacklar\Console\Application,
+        \Hacklar\Database\Connection,
     ): void),
     ?'ticks' => (function(\Hacklar\Ticks): void),
     ?'queue_connections' => (function(\Hacklar\QueueConnections): void),
     ?'jobs' => (function(
         \Hacklar\JobQueue,
-        \Illuminate\Database\Connection,
+        \Hacklar\Database\Connection,
     ): void),
     ?'workflow_events' => (function(\Hacklar\WorkflowEvents): void),
     ?'migrations' => (function(\Hacklar\Dialect): vec<\Hacklar\Migration>),
@@ -91,7 +91,7 @@ final class Packages {
                     ($router, $_) ==> {
                         $router->get(
                             '/vendor/'.$name.'/'.$path,
-                            async $_request ==> \Illuminate\Http\Response::file(
+                            async $_request ==> \Hacklar\Http\Response::file(
                                 $asset['file'],
                                 $asset['type'],
                             ),
@@ -105,8 +105,8 @@ final class Packages {
         }
     }
     public function commands(
-        \Illuminate\Console\Application $console,
-        \Illuminate\Database\Connection $db,
+        \Hacklar\Console\Application $console,
+        \Hacklar\Database\Connection $db,
     ): void {
         foreach ($this->installed as $package) {
             $register = $package['commands'] ?? null;
@@ -131,7 +131,7 @@ final class Packages {
     }
     public function jobs(
         \Hacklar\JobQueue $jobs,
-        \Illuminate\Database\Connection $db,
+        \Hacklar\Database\Connection $db,
     ): void {
         foreach ($this->installed as $package) {
             $register = $package['jobs'] ?? null;

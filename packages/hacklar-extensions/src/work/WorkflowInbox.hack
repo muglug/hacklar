@@ -5,7 +5,7 @@ final class WorkflowInbox {
     private int $position = 0;
     private ?\Hacklar\SerialQueue $driverReads = null;
     public function __construct(
-        private \Illuminate\Database\Connection $db,
+        private \Hacklar\Database\Connection $db,
         private string $runId,
         private string $name,
         private ?int $expectedRetry = null,

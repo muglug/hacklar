@@ -20,7 +20,7 @@ class ConnectionScope implements \Hacklar\Executor {
                 $driver = $this->driver;
                 if (
                     $this is \Hacklar\Transaction &&
-                    $driver is \Illuminate\Database\Connectors\SQLiteConnector
+                    $driver is \Hacklar\Database\Connectors\SQLiteConnector
                 ) {
                     return await $driver->execute($sql, true);
                 }

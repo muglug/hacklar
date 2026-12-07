@@ -1,6 +1,6 @@
 namespace Hacklar;
 
-use type Illuminate\Http\{Request, Response};
+use type Hacklar\Http\{Request, Response};
 
 /* HAKANA_IGNORE[InterfaceSingleImplementor] Applications supply their own terminable middleware. */
 interface TerminableMiddleware {

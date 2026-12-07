@@ -2,9 +2,9 @@ namespace Hacklar\Test;
 
 use namespace Hacklar;
 use namespace HH\Lib\Str;
-use type \Illuminate\Cookie\{CookieJar, CookieValuePrefix};
-use type \Illuminate\Cookie\Middleware\EncryptCookies;
-use type \Illuminate\Http\{Request, Response};
+use type \Hacklar\Cookie\{CookieJar, CookieValuePrefix};
+use type \Hacklar\Cookie\Middleware\EncryptCookies;
+use type \Hacklar\Http\{Request, Response};
 
 final class SerializedCookies extends EncryptCookies {
     public static function enableSerialization(): void {
@@ -29,14 +29,12 @@ async function cookies_test(): Awaitable<void> {
                 is null,
         'Laravel CookieValuePrefix creates, removes and validates the wire prefix',
     );
-    $key = \Illuminate\Encryption\Encrypter::generateKey(
-        Hacklar\Cipher::AES256CBC,
-    );
-    $old =
-        new \Illuminate\Encryption\Encrypter($key, Hacklar\Cipher::AES256CBC);
+    $key =
+        \Hacklar\Encryption\Encrypter::generateKey(Hacklar\Cipher::AES256CBC);
+    $old = new \Hacklar\Encryption\Encrypter($key, Hacklar\Cipher::AES256CBC);
     $crypt = (
-        new \Illuminate\Encryption\Encrypter(
-            \Illuminate\Encryption\Encrypter::generateKey(
+        new \Hacklar\Encryption\Encrypter(
+            \Hacklar\Encryption\Encrypter::generateKey(
                 Hacklar\Cipher::AES256CBC,
             ),
             Hacklar\Cipher::AES256CBC,

@@ -4,15 +4,15 @@ use namespace App\Models;
 use namespace Hacklar;
 use namespace HH\Lib\C;
 use type HH\Lib\Ref;
-use type Illuminate\Console\Application as Artisan;
-use type Illuminate\Contracts\Console\Kernel as ConsoleKernel;
-use type Illuminate\Contracts\Http\Kernel as HttpKernel;
-use type Illuminate\Database\Connection;
-use type Illuminate\Database\Eloquent\Attributes\ObservedBy;
-use type Illuminate\Events\Dispatcher;
-use type Illuminate\Foundation\Application;
-use type Illuminate\Http\{Request, Response};
-use type Illuminate\Support\Testing\Fakes\EventFake;
+use type Hacklar\Console\Application as Artisan;
+use type Hacklar\Contracts\Console\Kernel as ConsoleKernel;
+use type Hacklar\Contracts\Http\Kernel as HttpKernel;
+use type Hacklar\Database\Connection;
+use type Hacklar\Database\Eloquent\Attributes\ObservedBy;
+use type Hacklar\Events\Dispatcher;
+use type Hacklar\Foundation\Application;
+use type Hacklar\Http\{Request, Response};
+use type Hacklar\Support\Testing\Fakes\EventFake;
 
 final class EventUser extends Models\Users {
     public vec<string> $hooks = vec[];
@@ -152,9 +152,7 @@ async function model_event_tests(): Awaitable<void> {
     $db = await (
         \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
             ? \App\connect()
-            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
-                ':memory:',
-            )
+            : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:')
     );
     try {
         await $db->execute(Hacklar\Sql::raw(

@@ -1,7 +1,7 @@
 namespace Hacklar;
 
 use namespace HH\Lib\Vec;
-use type Illuminate\Contracts\Foundation\{
+use type Hacklar\Contracts\Foundation\{
     MaintenanceModePayload,
     MaintenanceModePayloadFor,
 };

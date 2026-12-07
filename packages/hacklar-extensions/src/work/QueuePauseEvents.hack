@@ -1,7 +1,7 @@
 namespace Hacklar;
 
-use type Illuminate\Events\Dispatcher;
-use type Illuminate\Queue\QueuePauseEvent;
+use type Hacklar\Events\Dispatcher;
+use type Hacklar\Queue\QueuePauseEvent;
 
 final class QueuePauseEvents {
     public Dispatcher<QueuePauseEvent> $dispatcher;

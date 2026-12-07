@@ -4,7 +4,7 @@ namespace App\Models;
 use namespace Hacklar;
 
 final class SoftDeleteRecordQuery
-    extends \Illuminate\Database\Eloquent\Builder<
+    extends \Hacklar\Database\Eloquent\Builder<
         SoftDeleteRecordFields,
         SoftDeleteRecord,
     > {
@@ -84,21 +84,21 @@ final class SoftDeleteRecordQuery
     public function withTrashed(bool $withTrashed = true): this {
         return $withTrashed
             ? $this->withoutGlobalScope(
-                nameof \Illuminate\Database\Eloquent\SoftDeletingScope,
+                nameof \Hacklar\Database\Eloquent\SoftDeletingScope,
             )
             : $this->withoutTrashed();
     }
 
     public function withoutTrashed(): this {
         return $this->withoutGlobalScope(
-            nameof \Illuminate\Database\Eloquent\SoftDeletingScope,
+            nameof \Hacklar\Database\Eloquent\SoftDeletingScope,
         )
             ->where(#archived_at, null);
     }
 
     public function onlyTrashed(): this {
         return $this->withoutGlobalScope(
-            nameof \Illuminate\Database\Eloquent\SoftDeletingScope,
+            nameof \Hacklar\Database\Eloquent\SoftDeletingScope,
         )
             ->where(#archived_at, null, Hacklar\Comparison::NE);
     }

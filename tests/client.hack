@@ -75,7 +75,7 @@ async function feature_client_tests(): Awaitable<void> {
                 ),
             ),
         ];
-        $r = new \Illuminate\Http\Request(
+        $r = new \Hacklar\Http\Request(
             'GET',
             '/app',
             '',
@@ -159,7 +159,7 @@ async function feature_client_tests(): Awaitable<void> {
             '/render',
             dict['site' => 'Hacklar'],
             shape(
-                'share' => async (\Illuminate\Http\Request $request) ==>
+                'share' => async (\Hacklar\Http\Request $request) ==>
                     dict['lang' => $request->query['lang'] ?? 'en'],
                 'version' => $_ ==> '2026-12',
                 'asset_entries' =>
@@ -173,7 +173,7 @@ async function feature_client_tests(): Awaitable<void> {
                 'encrypt_history' => true,
             ),
         );
-        $browser = new \Illuminate\Http\Request(
+        $browser = new \Hacklar\Http\Request(
             'GET',
             '/app',
             '',
@@ -181,8 +181,8 @@ async function feature_client_tests(): Awaitable<void> {
             dict[],
             dict['lang' => 'fr'],
         );
-        $browser->session = await \Illuminate\Session\Store::open(
-            new \Illuminate\Session\DatabaseSessionHandler($client->db),
+        $browser->session = await \Hacklar\Session\Store::open(
+            new \Hacklar\Session\DatabaseSessionHandler($client->db),
             30,
             $browser,
         );
@@ -257,7 +257,7 @@ async function feature_client_tests(): Awaitable<void> {
         );
         $redirect = await Hacklar\Inertia::redirects(
             $browser,
-            async $_ ==> new \Illuminate\Http\Response(
+            async $_ ==> new \Hacklar\Http\Response(
                 302,
                 'unused',
                 dict['Location' => '/app#results'],
@@ -300,7 +300,7 @@ async function feature_client_tests(): Awaitable<void> {
                 $renderedBody === '<main>Server</main>',
             'SSR output is carried as trusted XHP fragments',
         );
-        $negotiate = new \Illuminate\Http\Request(
+        $negotiate = new \Hacklar\Http\Request(
             'GET',
             '/',
             '',
@@ -318,7 +318,7 @@ async function feature_client_tests(): Awaitable<void> {
                 'text/plain',
             'Media range quality',
         );
-        $download = \Illuminate\Http\Response::file(
+        $download = \Hacklar\Http\Response::file(
             __FILE__,
             'text/plain',
             'source code.txt',
@@ -351,7 +351,7 @@ async function feature_client_tests(): Awaitable<void> {
                     );
                 }
                 await $fakeDisk->assertContents('dir/file', 'original');
-                $mounted = new \Illuminate\Filesystem\FilesystemManager(
+                $mounted = new \Hacklar\Filesystem\FilesystemManager(
                     'images',
                     'https://site.example.test',
                 );
@@ -363,7 +363,7 @@ async function feature_client_tests(): Awaitable<void> {
                     'Custom local mount has a named public URL',
                 );
                 $headResponse = await $mounted->publicResponse(
-                    new \Illuminate\Http\Request('HEAD', '/images/dir/file'),
+                    new \Hacklar\Http\Request('HEAD', '/images/dir/file'),
                 );
                 invariant(
                     $headResponse is nonnull &&
@@ -374,7 +374,7 @@ async function feature_client_tests(): Awaitable<void> {
                 await $fakeDisk->assertMissing('dir/absent');
             }
         }
-        $rules = new \Illuminate\Validation\Validator(dict[
+        $rules = new \Hacklar\Validation\Validator(dict[
             'terms' => 'on',
             'status' => 'draft',
             'confirm' => 'draft',
@@ -383,16 +383,13 @@ async function feature_client_tests(): Awaitable<void> {
             'calendar' => '2024-02-29',
             'lookup' => dict['en' => dict['name' => 'One']],
         ]);
-        $rules->field(
-            'terms',
-            vec[\Illuminate\Validation\Validator::accepted()],
-        );
+        $rules->field('terms', vec[\Hacklar\Validation\Validator::accepted()]);
         $rules->sometimes(
             'status',
             $data ==> ($data['terms'] ?? '') === 'on',
             vec[
-                \Illuminate\Validation\Validator::required(),
-                \Illuminate\Validation\Validator::oneOf(
+                \Hacklar\Validation\Validator::required(),
+                \Hacklar\Validation\Validator::oneOf(
                     keyset['draft', 'published'],
                 ),
             ],
@@ -400,62 +397,53 @@ async function feature_client_tests(): Awaitable<void> {
         $rules->same('confirm', 'status');
         $rules->field(
             'score',
-            vec[\Illuminate\Validation\Validator::number(0, 10)],
+            vec[\Hacklar\Validation\Validator::number(0, 10)],
         );
         $rules->field(
             'tags',
             vec[
-                \Illuminate\Validation\Validator::listOf(1, 4),
-                \Illuminate\Validation\Validator::distinct(),
+                \Hacklar\Validation\Validator::listOf(1, 4),
+                \Hacklar\Validation\Validator::distinct(),
             ],
         );
         $rules->field(
             'tags.0',
-            vec[\Illuminate\Validation\Validator::pattern(re'/^[a-z]$/D')],
+            vec[\Hacklar\Validation\Validator::pattern(re'/^[a-z]$/D')],
         );
         $rules->field(
             'optional',
-            vec[\Illuminate\Validation\Validator::nullable(
-                \Illuminate\Validation\Validator::date(),
+            vec[\Hacklar\Validation\Validator::nullable(
+                \Hacklar\Validation\Validator::date(),
             )],
         );
-        $rules->field(
-            'calendar',
-            vec[\Illuminate\Validation\Validator::date()],
-        );
+        $rules->field('calendar', vec[\Hacklar\Validation\Validator::date()]);
         $rules->field(
             'lookup.*.name',
-            vec[\Illuminate\Validation\Validator::required()],
+            vec[\Hacklar\Validation\Validator::required()],
         );
         $rules->check();
-        $invalid = new \Illuminate\Validation\Validator(
+        $invalid = new \Hacklar\Validation\Validator(
             dict['dates' => vec['2025-02-29'], 'tags' => vec['one', 'one']],
         );
-        $invalid->field(
-            'dates.*',
-            vec[\Illuminate\Validation\Validator::date()],
-        );
-        $invalid->field(
-            'tags',
-            vec[\Illuminate\Validation\Validator::distinct()],
-        );
+        $invalid->field('dates.*', vec[\Hacklar\Validation\Validator::date()]);
+        $invalid->field('tags', vec[\Hacklar\Validation\Validator::distinct()]);
         try {
             $invalid->check();
             invariant_violation('Expected invalid date and duplicate values');
-        } catch (\Illuminate\Validation\ValidationException $invalidFields) {
+        } catch (\Hacklar\Validation\ValidationException $invalidFields) {
             invariant(
                 \HH\Lib\C\count($invalidFields->errors) === 2 &&
                     \HH\Lib\C\contains_key($invalidFields->errors, 'dates.0'),
                 'Nested validation errors',
             );
         }
-        $routing = \Illuminate\Foundation\Application::configure()->withRouting(
+        $routing = \Hacklar\Foundation\Application::configure()->withRouting(
             ($router, $_services) ==> {
                 $router->named(
                     Hacklar\Method::PATCH,
                     'items',
                     '/items/{key?}',
-                    async $r ==> new \Illuminate\Http\Response(
+                    async $r ==> new \Hacklar\Http\Response(
                         200,
                         $r->route()?->originalParameter('key') ?? 'all',
                     ),
@@ -469,23 +457,23 @@ async function feature_client_tests(): Awaitable<void> {
         )
             ->create();
         $optional = await $routing->handle(
-            new \Illuminate\Http\Request('PATCH', '/items'),
+            new \Hacklar\Http\Request('PATCH', '/items'),
         );
         $bad = await $routing->handle(
-            new \Illuminate\Http\Request('PATCH', '/items/unlisted'),
+            new \Hacklar\Http\Request('PATCH', '/items/unlisted'),
         );
         $missing = await $routing->handle(
-            new \Illuminate\Http\Request('OPTIONS', '/items/unlisted'),
+            new \Hacklar\Http\Request('OPTIONS', '/items/unlisted'),
         );
         $options = await $routing->handle(
-            new \Illuminate\Http\Request('OPTIONS', '/items/allowed'),
+            new \Hacklar\Http\Request('OPTIONS', '/items/allowed'),
         );
         invariant(
             $missing->status === 404 &&
                 ($options->headers['Allow'] ?? '') === 'PATCH',
             'Allowed methods respect route constraints',
         );
-        $spoof = await $routing->handle(new \Illuminate\Http\Request(
+        $spoof = await $routing->handle(new \Hacklar\Http\Request(
             'POST',
             '/items/allowed',
             '',
@@ -505,9 +493,9 @@ async function feature_client_tests(): Awaitable<void> {
         $time = new Hacklar\Clock('UTC', 120);
         $limit = new \Hacklar\RateLimiter($client->db, $time);
         $guard = $limit->throttle($r ==> 'read:'.$r->path, 1, 60);
-        $request = new \Illuminate\Http\Request('GET', '/rate');
-        $ok = async (\Illuminate\Http\Request $_) ==>
-            new \Illuminate\Http\Response(200, '');
+        $request = new \Hacklar\Http\Request('GET', '/rate');
+        $ok = async (\Hacklar\Http\Request $_) ==>
+            new \Hacklar\Http\Response(200, '');
         $granted = await $guard($request, $ok);
         invariant(
             ($granted->headers['X-RateLimit-Remaining'] ?? '') === '0',
@@ -579,8 +567,8 @@ async function feature_client_tests(): Awaitable<void> {
             'users',
             dict['id' => 10001, 'name' => 'Example 10001'],
         );
-        $cors = \Illuminate\Foundation\Application::configure()->withCors(
-            new \Illuminate\Http\Middleware\HandleCors(
+        $cors = \Hacklar\Foundation\Application::configure()->withCors(
+            new \Hacklar\Http\Middleware\HandleCors(
                 keyset['https://app.example'],
                 keyset['GET'],
                 keyset['X-Test'],
@@ -594,7 +582,7 @@ async function feature_client_tests(): Awaitable<void> {
             'access-control-request-headers' => 'X-TEST',
         ];
         $preflight = await $cors->handle(
-            new \Illuminate\Http\Request('OPTIONS', '/', '', $headers),
+            new \Hacklar\Http\Request('OPTIONS', '/', '', $headers),
         );
         invariant(
             $preflight->status === 204 &&
@@ -607,7 +595,7 @@ async function feature_client_tests(): Awaitable<void> {
         );
         $headers['access-control-request-headers'] = 'Authorization';
         $blocked = await $cors->handle(
-            new \Illuminate\Http\Request('OPTIONS', '/', '', $headers),
+            new \Hacklar\Http\Request('OPTIONS', '/', '', $headers),
         );
         invariant(
             $blocked->status === 403 &&
@@ -618,7 +606,7 @@ async function feature_client_tests(): Awaitable<void> {
             'Denied preflight',
         );
         $missing = await $cors->handle(
-            new \Illuminate\Http\Request('GET', '/', '', $headers),
+            new \Hacklar\Http\Request('GET', '/', '', $headers),
         );
         invariant(
             $missing->status === 404 &&
@@ -626,18 +614,18 @@ async function feature_client_tests(): Awaitable<void> {
                     'https://app.example',
             'Cross-origin error response',
         );
-        $router = new \Illuminate\Routing\Router();
+        $router = new \Hacklar\Routing\Router();
         $router->group(
             '/v1',
             'v1.',
-            vec[async (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==> {
+            vec[async (\Hacklar\Http\Request $r, Hacklar\Handler $next) ==> {
                 $response = await $next($r);
                 $response->headers['X-Group'] = 'v1';
                 return $response;
             }],
             $routes ==> {
-                $action = async (\Illuminate\Http\Request $r) ==>
-                    new \Illuminate\Http\Response(
+                $action = async (\Hacklar\Http\Request $r) ==>
+                    new \Hacklar\Http\Response(
                         200,
                         $r->route()?->originalParameter('id') ?? 'collection',
                     );
@@ -651,9 +639,8 @@ async function feature_client_tests(): Awaitable<void> {
             },
         );
         $url = $router->url('v1.people.update', dict['id' => 'user 2']);
-        $patched = await $router->dispatch(
-            new \Illuminate\Http\Request('PATCH', $url),
-        );
+        $patched =
+            await $router->dispatch(new \Hacklar\Http\Request('PATCH', $url));
         invariant(
             $url === '/v1/people/user%202' &&
                 $patched->body === 'user 2' &&
@@ -694,12 +681,11 @@ async function feature_client_tests(): Awaitable<void> {
             invariant_violation('Task did not time out');
         } catch (Hacklar\TaskTimeout $_) {
         }
-        $replica =
-            await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-                ':memory:',
-            );
+        $replica = await \Hacklar\Database\Connectors\SQLiteConnector::connect(
+            ':memory:',
+        );
         try {
-            $registry = new \Illuminate\Database\DatabaseManager();
+            $registry = new \Hacklar\Database\DatabaseManager();
             $registry->add('sticky', $client->db, $replica);
             $registry->add('replica', $client->db, $replica, false);
             $count = Hacklar\Sql::raw('SELECT COUNT(*) AS n FROM routing_test');
@@ -743,17 +729,17 @@ async function feature_client_tests(): Awaitable<void> {
             await $replica->close();
         }
         $lock =
-            await \Illuminate\Cache\Lock::acquire($client->db, 'exclusive', 30);
+            await \Hacklar\Cache\Lock::acquire($client->db, 'exclusive', 30);
         invariant($lock is nonnull, 'Initial lock acquisition');
         invariant(
-            await \Illuminate\Cache\Lock::acquire($client->db, 'exclusive', 30)
+            await \Hacklar\Cache\Lock::acquire($client->db, 'exclusive', 30)
                 is null,
             'Held lock blocks another owner',
         );
         await $client->db
             ->execute(Hacklar\Sql::raw('UPDATE lara_locks SET expires = 0'));
         $successor =
-            await \Illuminate\Cache\Lock::acquire($client->db, 'exclusive', 30);
+            await \Hacklar\Cache\Lock::acquire($client->db, 'exclusive', 30);
         invariant($successor is nonnull, 'New owner acquires expired lock');
         invariant(!await $lock->release(), 'Stale owner cannot release');
         invariant(await $successor->release(), 'Current owner releases');
@@ -766,7 +752,7 @@ async function feature_client_tests(): Awaitable<void> {
             'Scope inherits default',
         );
         invariant(!await $flags->enabled('search', 'guest'), 'Scope override');
-        $cache = new \Illuminate\Cache\Repository($client->db);
+        $cache = new \Hacklar\Cache\Repository($client->db);
         await $cache->put('answer', '42', 60);
         invariant(await $cache->get('answer') === '42', 'Read cached value');
         await $cache->forget('answer');
@@ -785,8 +771,8 @@ async function feature_client_tests(): Awaitable<void> {
                     'Bearer test-key',
             'Mail transport',
         );
-        $mailbox = new \Illuminate\Support\Testing\Fakes\MailFake();
-        $notifications = new \Illuminate\Notifications\ChannelManager();
+        $mailbox = new \Hacklar\Support\Testing\Fakes\MailFake();
+        $notifications = new \Hacklar\Notifications\ChannelManager();
         $notifications->channel('custom', () ==> $mailbox);
         await $notifications->send(shape(
             'channel' => 'custom',
@@ -852,7 +838,7 @@ async function feature_client_tests(): Awaitable<void> {
             );
         });
         $pending = (
-            new \Illuminate\Http\Client\PendingRequest(
+            new \Hacklar\Http\Client\PendingRequest(
                 $wire,
                 'https://remote.example/v1',
             )
@@ -943,19 +929,19 @@ async function feature_client_tests(): Awaitable<void> {
 }
 
 async function catch_all_route_test(): Awaitable<void> {
-    $app = \Illuminate\Foundation\Application::configure()->withRouting((
+    $app = \Hacklar\Foundation\Application::configure()->withRouting((
         $routes,
         $_services,
     ) ==> {
         $routes->get(
             '/build/chunks/fixed.js',
-            async $_ ==> new \Illuminate\Http\Response(200, 'exact'),
+            async $_ ==> new \Hacklar\Http\Response(200, 'exact'),
         );
         $routes->named(
             Hacklar\Method::GET,
             'asset',
             '/build/{asset...}',
-            async $r ==> new \Illuminate\Http\Response(
+            async $r ==> new \Hacklar\Http\Response(
                 200,
                 $r->route()?->originalParameter('asset') ?? '',
             ),
@@ -992,7 +978,7 @@ async function catch_all_route_test(): Awaitable<void> {
         try {
             $routes->get(
                 '/bad/{asset...}/later',
-                async $_ ==> new \Illuminate\Http\Response(200, ''),
+                async $_ ==> new \Hacklar\Http\Response(200, ''),
             );
         } catch (\HH\InvariantException $_) {
             $rejected = true;
@@ -1001,12 +987,11 @@ async function catch_all_route_test(): Awaitable<void> {
     })
         ->create();
     $path = '/build/chunks/part%20one/view%25.js';
-    $nested = await $app->handle(new \Illuminate\Http\Request('GET', $path));
-    $single = await $app->handle(
-        new \Illuminate\Http\Request('GET', '/build/index.js'),
-    );
+    $nested = await $app->handle(new \Hacklar\Http\Request('GET', $path));
+    $single =
+        await $app->handle(new \Hacklar\Http\Request('GET', '/build/index.js'));
     $exact = await $app->handle(
-        new \Illuminate\Http\Request('GET', '/build/chunks/fixed.js'),
+        new \Hacklar\Http\Request('GET', '/build/chunks/fixed.js'),
     );
     invariant(
         $nested->body === 'chunks/part one/view%.js' &&
@@ -1015,14 +1000,13 @@ async function catch_all_route_test(): Awaitable<void> {
         'Catch-all captures the suffix and earlier exact routes retain priority',
     );
     $blocked = await $app->handle(
-        new \Illuminate\Http\Request('OPTIONS', '/build/chunks/view.css'),
+        new \Hacklar\Http\Request('OPTIONS', '/build/chunks/view.css'),
     );
     invariant(
         $blocked->status === 404,
         'Catch-all constraints see the whole path',
     );
-    $options =
-        await $app->handle(new \Illuminate\Http\Request('OPTIONS', $path));
+    $options = await $app->handle(new \Hacklar\Http\Request('OPTIONS', $path));
     invariant(
         $options->status === 200 &&
             ($options->headers['Allow'] ?? '') === 'GET, HEAD',
@@ -1040,7 +1024,7 @@ async function catch_all_route_test(): Awaitable<void> {
         ] as $invalid
     ) {
         $response =
-            await $app->handle(new \Illuminate\Http\Request('GET', $invalid));
+            await $app->handle(new \Hacklar\Http\Request('GET', $invalid));
         invariant(
             $response->status === 404,
             'Rejected malformed path %s',

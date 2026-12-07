@@ -1,13 +1,13 @@
 namespace Hacklar;
 
-use type Illuminate\Container\Container;
-use type Illuminate\Routing\{
+use type Hacklar\Container\Container;
+use type Hacklar\Routing\{
     ControllerDispatcher,
     ControllerMethod,
     RouteMiddleware,
 };
 
-use type Illuminate\Routing\Controllers\HasMiddleware;
+use type Hacklar\Routing\Controllers\HasMiddleware;
 
 final class ControllerActions {
     private function __construct(

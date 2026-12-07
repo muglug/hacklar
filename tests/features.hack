@@ -43,11 +43,10 @@ async function feature_tests(): Awaitable<void> {
     await flags_contract(
         new Hacklar\FeatureFlags(null, new Hacklar\MemoryFeatureStore()),
     );
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
     try {
-        await \Illuminate\Database\Migrations\Migrator::run(
+        await \Hacklar\Database\Migrations\Migrator::run(
             $db,
             \App\migrations(),
         );
@@ -55,10 +54,9 @@ async function feature_tests(): Awaitable<void> {
     } finally {
         await $db->close();
     }
-    $lottery = new \Illuminate\Support\Lottery($max ==> $max);
+    $lottery = new \Hacklar\Support\Lottery($max ==> $max);
     invariant(
-        !$lottery->wins(1, 10) &&
-            (new \Illuminate\Support\Lottery())->wins(1, 1),
+        !$lottery->wins(1, 10) && (new \Hacklar\Support\Lottery())->wins(1, 1),
         'Lottery odds',
     );
 }

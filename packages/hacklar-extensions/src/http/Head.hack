@@ -73,7 +73,7 @@ final class Head {
     }
 
     public function withAssets(
-        \Illuminate\Foundation\Vite $assets,
+        \Hacklar\Foundation\Vite $assets,
         vec<string> $entries,
         ?string $nonce = null,
     ): \Hacklar\Head {

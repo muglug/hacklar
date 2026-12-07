@@ -1,14 +1,14 @@
 namespace Hacklar;
 final class FlexibleCache {
     public function __construct(
-        private \Illuminate\Contracts\Cache\Store $cache,
+        private \Hacklar\Contracts\Cache\Store $cache,
         private \Hacklar\LockBackend $locks,
     ) {}
     public async function remember(
         string $key,
         int $fresh,
         int $lifetime,
-        \Illuminate\Support\Defer\DeferredCallbackCollection $defer,
+        \Hacklar\Support\Defer\DeferredCallbackCollection $defer,
         (function(): Awaitable<string>) $load,
     ): Awaitable<string> {
         invariant(
@@ -34,11 +34,8 @@ final class FlexibleCache {
         $parts = \HH\Lib\Str\split($entry, ':', 3);
         if (\Hacklar\Value::integer($parts[0]) + $fresh <= \time()) {
             $defer->once($id, async () ==> {
-                $lock = await \Illuminate\Cache\Lock::acquire(
-                    $this->locks,
-                    $id,
-                    60,
-                );
+                $lock =
+                    await \Hacklar\Cache\Lock::acquire($this->locks, $id, 60);
                 if ($lock is null) return;
                 try {
                     if ((await $this->cache->get($id)) === $entry)

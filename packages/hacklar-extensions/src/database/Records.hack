@@ -1,5 +1,5 @@
 namespace Hacklar;
-case type RecordConnection = \Illuminate\Database\Connection
+case type RecordConnection = \Hacklar\Database\Connection
     | \Hacklar\Transaction
     | \Hacklar\ReadWriteConnection;
 

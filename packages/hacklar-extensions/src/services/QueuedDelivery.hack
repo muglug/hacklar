@@ -8,7 +8,7 @@ final class QueuedDelivery {
 
     public function __construct(
         private string $purpose,
-        private ?(function(): \Illuminate\Encryption\Encrypter) $resolve,
+        private ?(function(): \Hacklar\Encryption\Encrypter) $resolve,
     ) {}
 
     public function seal(string $payload): string {
@@ -30,7 +30,7 @@ final class QueuedDelivery {
             $plaintext = $encrypter->decryptString(
                 Str\strip_prefix($payload, self::PREFIX),
             );
-        } catch (\Illuminate\Contracts\Encryption\DecryptException $_) {
+        } catch (\Hacklar\Contracts\Encryption\DecryptException $_) {
             throw new \Hacklar\InvalidJobPayload(
                 'Invalid encrypted queued delivery',
             );
@@ -50,7 +50,7 @@ final class QueuedDelivery {
         return "larahack.queued-delivery\0".$this->purpose."\0";
     }
 
-    private function encrypter(): \Illuminate\Encryption\Encrypter {
+    private function encrypter(): \Hacklar\Encryption\Encrypter {
         $resolve = $this->resolve ?? \Hacklar\EncryptionConfig::configured<>;
         return $resolve();
     }

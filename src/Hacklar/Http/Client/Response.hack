@@ -1,0 +1,236 @@
+namespace Hacklar\Http\Client;
+
+use namespace HH\Lib\{C, Str, Vec};
+use type Hacklar\Support\Fluent;
+use type Hacklar\HttpClientCookieJar;
+
+case type ResponseCondition = bool | (function(Response): bool);
+case type ResponseStatusCondition = int | (function(int, Response): bool);
+type ResponseThrowCallback = (function(Response, RequestException): void);
+
+final class Response {
+    use \Hacklar\Http\Client\Concerns\DeterminesStatusCode;
+
+    public static int $defaultJsonDecodingFlags = 0;
+
+    private dict<string, string> $headerNames = dict[];
+    private dict<string, vec<string>> $headers = dict[];
+    private ?int $decodingFlags = null;
+    private mixed $decoded = null;
+    private ?ExceptionTruncation $truncateExceptionsAt = null;
+    private ?HttpClientCookieJar $cookieJar = null;
+
+    public function __construct(
+        private \Hacklar\ClientResponse $response,
+        private ?string $requestUrl = null,
+        ?HttpClientCookieJar $jar = null,
+    ) {
+        foreach ($response['headers'] ?? dict[] as $name => $values) {
+            $key = Str\lowercase($name);
+            $canonical = $this->headerNames[$key] ?? $name;
+            $this->headerNames[$key] = $canonical;
+            $this->headers[$canonical] =
+                Vec\concat($this->headers[$canonical] ?? vec[], $values);
+        }
+        if ($jar is nonnull) {
+            $this->captureCookies($jar);
+            $this->cookieJar = clone $jar;
+        }
+    }
+
+    public function body(): string {
+        return $this->response['body'];
+    }
+
+    public function status(): int {
+        return $this->response['status'];
+    }
+
+    public function reason(): string {
+        $reason = $this->response['reason'] ?? '';
+        return $reason !== ''
+            ? $reason
+            : \Hacklar\HttpStatusText::clientFallback($this->status());
+    }
+
+    public function getProtocolVersion(): string {
+        return $this->response['protocol_version'] ?? '1.1';
+    }
+
+    public function effectiveUri(): ?string {
+        $url = $this->handlerStats()['url'] ?? null;
+        return $url is string ? $url : null;
+    }
+
+    public function handlerStats(): dict<string, mixed> {
+        return $this->response['handler_stats'] ?? dict[];
+    }
+
+    public function header(string $header): string {
+        $name = $this->headerNames[Str\lowercase($header)] ?? null;
+        return $name is null ? '' : Str\join($this->headers[$name], ', ');
+    }
+
+    public function headers(): dict<string, vec<string>> {
+        return $this->headers;
+    }
+
+    public function cookies(): HttpClientCookieJar {
+        $jar = $this->cookieJar;
+        if ($jar is null) {
+            $jar = new HttpClientCookieJar();
+            $this->captureCookies($jar);
+            $this->cookieJar = $jar;
+        }
+        return $jar;
+    }
+
+    private function captureCookies(HttpClientCookieJar $jar): void {
+        $name = $this->headerNames['set-cookie'] ?? null;
+        if ($name is null) return;
+        $url = $this->effectiveUri() ?? $this->requestUrl;
+        if ($url is nonnull) $jar->capture($url, $this->headers[$name]);
+    }
+
+    public function json(
+        ?string $key = null,
+        mixed $default = null,
+        ?int $flags = null,
+    ): mixed {
+        $flags ??= self::$defaultJsonDecodingFlags;
+        if ($this->decodingFlags !== $flags) {
+            $this->decoded = \json_decode(
+                $this->body(),
+                true,
+                512,
+                $flags | \JSON_FB_HACK_ARRAYS,
+            );
+            $this->decodingFlags = $flags;
+        }
+        return $key is null
+            ? $this->decoded
+            : \Hacklar\DataPath::get($this->decoded, $key, $default);
+    }
+
+    public function object(?int $flags = null): mixed {
+        return \json_decode(
+            $this->body(),
+            false,
+            512,
+            $flags ?? self::$defaultJsonDecodingFlags,
+        );
+    }
+
+    public function collect(
+        ?string $key = null,
+        ?int $flags = null,
+    ): dict<arraykey, mixed> {
+        $value = $this->json($key, null, $flags);
+        if ($value is dict<_, _>) return $value;
+        if ($value is vec<_>) return dict($value);
+        return $value is null ? dict[] : dict[0 => $value];
+    }
+
+    public function fluent(?string $key = null, ?int $flags = null): Fluent {
+        return new Fluent($this->collect($key, $flags));
+    }
+
+    public static function flushState(): void {
+        self::$defaultJsonDecodingFlags = 0;
+    }
+
+    public function successful(): bool {
+        return $this->status() >= 200 && $this->status() < 300;
+    }
+
+    public function redirect(): bool {
+        return $this->status() >= 300 && $this->status() < 400;
+    }
+
+    public function failed(): bool {
+        return $this->clientError() || $this->serverError();
+    }
+
+    public function clientError(): bool {
+        return $this->status() >= 400 && $this->status() < 500;
+    }
+
+    public function serverError(): bool {
+        return $this->status() >= 500;
+    }
+
+    public function onError((function(Response): void) $callback): this {
+        if ($this->failed()) $callback($this);
+        return $this;
+    }
+
+    public function toException(): ?RequestException {
+        return $this->failed() ? $this->requestException() : null;
+    }
+
+    private function requestException(): RequestException {
+        return new RequestException($this, $this->truncateExceptionsAt);
+    }
+
+    public function throw(?ResponseThrowCallback $callback = null): this {
+        $exception = $this->toException();
+        if ($exception is nonnull) {
+            if ($callback is nonnull) $callback($this, $exception);
+            throw $exception;
+        }
+        return $this;
+    }
+
+    public function throwIf(
+        ResponseCondition $condition,
+        ?ResponseThrowCallback $callback = null,
+    ): this {
+        $shouldThrow = $condition is bool ? $condition : $condition($this);
+        return $shouldThrow ? $this->throw($callback) : $this;
+    }
+
+    public function throwUnless(ResponseCondition $condition): this {
+        $allowed = $condition is bool ? $condition : $condition($this);
+        return $this->throwIf(!$allowed);
+    }
+
+    private function matchesStatus(ResponseStatusCondition $statusCode): bool {
+        return $statusCode is int
+            ? $this->status() === $statusCode
+            : $statusCode($this->status(), $this);
+    }
+
+    public function throwIfStatus(ResponseStatusCondition $statusCode): this {
+        if ($this->matchesStatus($statusCode)) throw $this->requestException();
+        return $this;
+    }
+
+    public function throwUnlessStatus(
+        ResponseStatusCondition $statusCode,
+    ): this {
+        if (!$this->matchesStatus($statusCode)) throw $this->requestException();
+        return $this;
+    }
+
+    public function throwIfClientError(): this {
+        return $this->clientError() ? $this->throw() : $this;
+    }
+
+    public function throwIfServerError(): this {
+        return $this->serverError() ? $this->throw() : $this;
+    }
+
+    public function truncateExceptionsAt(int $length): this {
+        $this->truncateExceptionsAt = $length;
+        return $this;
+    }
+
+    public function dontTruncateExceptions(): this {
+        $this->truncateExceptionsAt = false;
+        return $this;
+    }
+
+    public function __toString(): string {
+        return $this->body();
+    }
+}

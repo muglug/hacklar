@@ -10,8 +10,8 @@ final class ReadWriteConnection
         \Hacklar\TransactionAwareExecutor {
     private bool $wrote = false;
     public function __construct(
-        private \Illuminate\Database\Connection $writer,
-        private ?\Illuminate\Database\Connection $reader,
+        private \Hacklar\Database\Connection $writer,
+        private ?\Hacklar\Database\Connection $reader,
         private bool $sticky,
     ) {}
     public function dialect(): \Hacklar\Dialect {

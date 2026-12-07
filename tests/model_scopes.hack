@@ -2,10 +2,10 @@ namespace Hacklar\Test;
 
 use namespace App\Models;
 use namespace HH\Lib\Vec;
-use namespace Illuminate\Database\Eloquent;
+use namespace Hacklar\Database\Eloquent;
 use namespace Hacklar;
 
-use type Illuminate\Database\Eloquent\Attributes\{
+use type Hacklar\Database\Eloquent\Attributes\{
     ObservedBy,
     Scope as LocalScope,
     ScopedBy,
@@ -221,9 +221,7 @@ async function model_scope_tests(): Awaitable<void> {
     $db = await (
         \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
             ? \App\connect()
-            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
-                ':memory:',
-            )
+            : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:')
     );
     $previousScopes = Models\Users::getAllGlobalScopes();
     try {

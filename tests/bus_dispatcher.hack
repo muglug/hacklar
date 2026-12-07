@@ -2,15 +2,15 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\Vec;
 use type HH\Lib\Ref;
-use type Illuminate\Bus\Dispatcher;
-use type Illuminate\Contracts\Bus\{
+use type Hacklar\Bus\Dispatcher;
+use type Hacklar\Contracts\Bus\{
     Dispatcher as DispatcherContract,
     QueueingDispatcher,
 };
-use type Illuminate\Contracts\Http\Kernel;
-use type Illuminate\Database\Connection;
-use type Illuminate\Http\{Request, Response};
-use type Illuminate\Support\Testing\Fakes\QueueFake;
+use type Hacklar\Contracts\Http\Kernel;
+use type Hacklar\Database\Connection;
+use type Hacklar\Http\{Request, Response};
+use type Hacklar\Support\Testing\Fakes\QueueFake;
 use type Hacklar\{
     Executor,
     JobAttempt,
@@ -27,11 +27,10 @@ use type Hacklar\{
 async function bus_dispatcher_test(): Awaitable<void> {
     await direct_bus_contract();
 
-    $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
-        ':memory:',
-    );
+    $db =
+        await \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
     try {
-        await \Illuminate\Database\Migrations\Migrator::run(
+        await \Hacklar\Database\Migrations\Migrator::run(
             $db,
             \App\migrations(),
         );
@@ -235,7 +234,7 @@ async function after_response_bus_dispatch(Connection $db): Awaitable<void> {
 
 async function console_bus_dispatch(): Awaitable<void> {
     $bus = new Dispatcher();
-    $console = new \Illuminate\Console\Application();
+    $console = new \Hacklar\Console\Application();
     $console->interactive('bus-defer', 0, 0, async ($_, $io) ==> {
         await $bus->dispatchAfterResponse(() ==> $io->line('after'));
         await $io->line('during');

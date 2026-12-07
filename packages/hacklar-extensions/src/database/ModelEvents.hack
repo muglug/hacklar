@@ -1,6 +1,6 @@
 namespace Hacklar;
 
-use type Illuminate\Events\Dispatcher;
+use type Hacklar\Events\Dispatcher;
 
 final class ModelEvents {
     public Dispatcher<ModelLifecycleEvent> $dispatcher;

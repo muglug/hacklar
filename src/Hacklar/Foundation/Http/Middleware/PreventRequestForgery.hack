@@ -1,0 +1,70 @@
+namespace Hacklar\Foundation\Http\Middleware;
+
+use namespace HH\Lib\{C, Str};
+final class PreventRequestForgery {
+    const string COOKIE = 'XSRF-TOKEN';
+
+    public function __construct(
+        private vec<string> $except = vec[],
+        private bool $allowSameSite = false,
+    ) {}
+
+    public async function handle(
+        \Hacklar\Http\Request $request,
+        \Hacklar\Handler $next,
+    ): Awaitable<\Hacklar\Http\Response> {
+        foreach ($this->except as $path)
+            if (\fnmatch($path, $request->path)) return await $next($request);
+
+        $site = $request->headers['sec-fetch-site'] ?? '';
+        $trusted = $site === 'same-origin' ||
+            ($this->allowSameSite && $site === 'same-site');
+        if (!self::safe($request) && !$trusted) {
+            $token =
+                $request->csrfToken ?? \Hacklar\FormToken::current($request);
+            if ($token is null || !self::matches($request, $token))
+                throw new \Hacklar\HttpError(419, 'Page expired');
+        }
+        $response = await $next($request);
+        self::cookie(
+            $response,
+            $request->csrfToken ?? \Hacklar\FormToken::issue($request),
+        );
+        $response->headers['Cache-Control'] = 'private, no-store';
+        return $response;
+    }
+
+    public static function safe(\Hacklar\Http\Request $request): bool {
+        return C\contains(keyset['GET', 'HEAD', 'OPTIONS'], $request->method);
+    }
+
+    public static function matches(
+        \Hacklar\Http\Request $request,
+        string $known,
+    ): bool {
+        $form = $request->input()['_token'] ?? null;
+        $given = $form is string && $form !== '' && $form !== '0'
+            ? $form
+            : ($request->headers['x-csrf-token'] ?? '');
+        if ($given === '' || $given === '0')
+            $given = \rawurldecode($request->headers['x-xsrf-token'] ?? '');
+        return \hash_equals($known, $given) === true;
+    }
+
+    public static function cookie(
+        \Hacklar\Http\Response $response,
+        string $token,
+    ): void {
+        $named = (string $line) ==> Str\starts_with($line, self::COOKIE.'=');
+        if (
+            $named($response->headers['Set-Cookie'] ?? '') ||
+            C\any($response->additionalCookies, $named)
+        ) return;
+        \Hacklar\Cookie\CookieJar::set(
+            $response,
+            self::COOKIE,
+            $token,
+            shape('http_only' => false),
+        );
+    }
+}

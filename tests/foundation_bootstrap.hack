@@ -2,12 +2,12 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{Str, Vec};
 
-use type \Illuminate\Container\Container;
-use type \Illuminate\Foundation\Application;
-use type \Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
-use type \Illuminate\Http\{Request, Response};
-use type \Illuminate\Routing\{RouteFileLoader, Router, UrlGenerator};
-use type \Illuminate\Support\ServiceProvider;
+use type \Hacklar\Container\Container;
+use type \Hacklar\Foundation\Application;
+use type \Hacklar\Foundation\Bootstrap\{BootProviders, RegisterProviders};
+use type \Hacklar\Http\{Request, Response};
+use type \Hacklar\Routing\{RouteFileLoader, Router, UrlGenerator};
+use type \Hacklar\Support\ServiceProvider;
 use type \Hacklar\{Handler, Method, Middleware, Packages};
 
 final class BootstrapSteps {

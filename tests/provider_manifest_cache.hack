@@ -1,12 +1,12 @@
 namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, OS, Str};
-use type Illuminate\Contracts\Http\Kernel as HttpKernel;
-use type Illuminate\Contracts\Support\DeferrableProvider;
-use type Illuminate\Foundation\Application;
-use type Illuminate\Foundation\Http\Events\RequestHandled;
-use type Illuminate\Http\{Request, Response};
-use type Illuminate\Support\ServiceProvider;
+use type Hacklar\Contracts\Http\Kernel as HttpKernel;
+use type Hacklar\Contracts\Support\DeferrableProvider;
+use type Hacklar\Foundation\Application;
+use type Hacklar\Foundation\Http\Events\RequestHandled;
+use type Hacklar\Http\{Request, Response};
+use type Hacklar\Support\ServiceProvider;
 
 final class ManifestCacheTrace {
     public int $inspected = 0;

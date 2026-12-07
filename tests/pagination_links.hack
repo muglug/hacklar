@@ -4,7 +4,7 @@ use namespace HH\Lib\{C, Str, Vec};
 use type Facebook\XHP\Core\node;
 use type Facebook\XHP\HTML\span;
 use type Hacklar\{PaginationNavigation, PaginationView};
-use type Illuminate\Pagination\{
+use type Hacklar\Pagination\{
     Cursor,
     CursorPaginator,
     LengthAwarePaginator,

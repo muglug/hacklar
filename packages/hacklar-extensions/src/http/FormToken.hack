@@ -1,6 +1,6 @@
 namespace Hacklar;
 abstract final class FormToken {
-    public static function issue(\Illuminate\Http\Request $request): string {
+    public static function issue(\Hacklar\Http\Request $request): string {
         $session = $request->session as nonnull;
         $token = $session->token();
         if ($token is null) {
@@ -9,17 +9,17 @@ abstract final class FormToken {
         }
         return $token;
     }
-    public static function current(\Illuminate\Http\Request $request): ?string {
+    public static function current(\Hacklar\Http\Request $request): ?string {
         return $request->session?->token();
     }
-    public static function clear(\Illuminate\Http\Request $request): void {
+    public static function clear(\Hacklar\Http\Request $request): void {
         $request->session?->regenerateToken();
     }
-    public static function verify(\Illuminate\Http\Request $request): void {
+    public static function verify(\Hacklar\Http\Request $request): void {
         $known = self::current($request);
         if (
             $known is null ||
-            !\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::matches(
+            !\Hacklar\Foundation\Http\Middleware\PreventRequestForgery::matches(
                 $request,
                 $known,
             )

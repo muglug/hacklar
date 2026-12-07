@@ -1,7 +1,7 @@
 namespace Hacklar\Test;
 
 use namespace App\Models;
-use type Illuminate\Database\Eloquent\Attributes\ScopedBy;
+use type Hacklar\Database\Eloquent\Attributes\ScopedBy;
 
 <<ScopedBy(Models\Posts::class)>>
 final class InvalidScopedByProvider extends Models\Users {}

@@ -1,7 +1,7 @@
 namespace Hacklar;
 
 use namespace HH\Lib\C;
-use type Illuminate\Database\Eloquent\Model;
+use type Hacklar\Database\Eloquent\Model;
 
 final class EagerLoadState {
     private dict<string, keyset<string>> $matched = dict[];

@@ -2,7 +2,7 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\C;
 use type HH\Lib\Ref;
-use type Illuminate\Queue\{Worker, WorkerOptions};
+use type Hacklar\Queue\{Worker, WorkerOptions};
 
 <<__EntryPoint>>
 async function queue_worker_test(): Awaitable<void> {

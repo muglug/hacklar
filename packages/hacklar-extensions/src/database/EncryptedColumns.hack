@@ -1,13 +1,13 @@
 namespace Hacklar;
 
 use namespace HH\Lib\{C, Vec};
-use type Illuminate\Contracts\Encryption\DecryptException;
+use type Hacklar\Contracts\Encryption\DecryptException;
 abstract final class EncryptedColumns {
     public static function fields(
         dict<arraykey, mixed> $values,
         vec<string> $allowed,
         dict<string, string> $encrypted,
-        \Illuminate\Encryption\Encrypter $crypt,
+        \Hacklar\Encryption\Encrypter $crypt,
     ): dict<string, \Hacklar\Scalar> {
         foreach ($encrypted as $column => $kind) {
             $value = $values[$column] ?? null;
@@ -35,8 +35,8 @@ abstract final class EncryptedColumns {
     // Lock the row while examining and replacing old ciphertext. Rotation never
     // rewrites a field already encrypted with the active key.
     public static async function rotate(
-        \Illuminate\Database\Connection $db,
-        \Illuminate\Encryption\Encrypter $crypt,
+        \Hacklar\Database\Connection $db,
+        \Hacklar\Encryption\Encrypter $crypt,
         string $table,
         dict<string, \Hacklar\Scalar> $keys,
         vec<string> $columns,

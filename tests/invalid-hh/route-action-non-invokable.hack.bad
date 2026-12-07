@@ -1,7 +1,7 @@
 namespace Hacklar\Test;
 
-use type Illuminate\Container\Container;
-use type Illuminate\Routing\RouteAction;
+use type Hacklar\Container\Container;
+use type Hacklar\Routing\RouteAction;
 
 function invalid_invokable_route(Container $container): void {
     RouteAction::makeInvokableWithMiddleware<ResourceRoutesController>(

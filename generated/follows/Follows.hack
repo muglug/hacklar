@@ -5,7 +5,7 @@ use namespace Hacklar;
 
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, FollowsInsert, nothing, Follows> {
+class Follows extends \Hacklar\Database\Eloquent\Model<FollowsFields, FollowsInsert, nothing, Follows> {
     const dict<string, Hacklar\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'follower_id' => 0,
         'followed_id' => 0,
@@ -86,19 +86,19 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
         return 'follows';
     }
 
-    private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+    private static \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<
         Follows,
     > $eventListeners = dict[];
 
     <<__Override>>
     protected static function getModelEventListeners(
-    ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Follows> {
+    ): \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<Follows> {
         return self::$eventListeners;
     }
 
     <<__Override>>
     protected static function setModelEventListeners(
-        \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<Follows>
+        \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<Follows>
             $listeners,
     ): void {
         self::$eventListeners = $listeners;
@@ -111,13 +111,13 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
+        \Hacklar\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
+        \Hacklar\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
     >> {
         return static::$globalScopes;
     }
@@ -126,7 +126,7 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
     public static function setAllGlobalScopes(
         dict<string, dict<
             string,
-            \Illuminate\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
+            \Hacklar\Database\Eloquent\GlobalScope<FollowsFields, Follows>,
         >> $scopes,
     ): void {
         static::$globalScopes = $scopes;
@@ -145,7 +145,7 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<FollowsFields, Follows>
+        \Hacklar\Database\Eloquent\GlobalScopeKey<FollowsFields, Follows>
             $scope,
     ): FollowsQuery {
         return $this->newQuery()->withoutGlobalScope($scope);

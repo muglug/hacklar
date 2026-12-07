@@ -1,31 +1,28 @@
 namespace Hacklar\Testing;
 
 use namespace HH\Lib\{C, Dict, Str};
-use type Illuminate\Contracts\Http\Kernel;
+use type Hacklar\Contracts\Http\Kernel;
 use namespace Hacklar;
 // Each instance owns its migrated in-memory database and application container.
 final class Client {
     private dict<string, string> $cookies = dict[];
     private dict<string, string> $headers = dict[];
     private function __construct(
-        public \Illuminate\Database\Connection $db,
-        private \Illuminate\Foundation\Application $app,
+        public \Hacklar\Database\Connection $db,
+        private \Hacklar\Foundation\Application $app,
     ) {}
 
     public static async function create(
         vec<\Hacklar\Migration> $migrations,
         (function(
-            \Illuminate\Database\Connection,
-        ): \Illuminate\Foundation\Application) $build,
+            \Hacklar\Database\Connection,
+        ): \Hacklar\Foundation\Application) $build,
     ): Awaitable<\Hacklar\Testing\Client> {
-        $db = await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+        $db = await \Hacklar\Database\Connectors\SQLiteConnector::connect(
             ':memory:',
         );
         try {
-            await \Illuminate\Database\Migrations\Migrator::run(
-                $db,
-                $migrations,
-            );
+            await \Hacklar\Database\Migrations\Migrator::run($db, $migrations);
             return new \Hacklar\Testing\Client($db, $build($db));
         } catch (\Throwable $error) {
             await $db->close();
@@ -38,13 +35,7 @@ final class Client {
         string $identity,
     ): Awaitable<void> {
         $login = await $auth->login(
-            new \Illuminate\Http\Request(
-                'POST',
-                '/',
-                '',
-                dict[],
-                $this->cookies,
-            ),
+            new \Hacklar\Http\Request('POST', '/', '', dict[], $this->cookies),
             $identity,
         );
         $this->captureCookie($login);
@@ -55,16 +46,16 @@ final class Client {
     public function fakeQueue(
         ?keyset<string> $only = null,
         keyset<string> $except = keyset[],
-    ): \Illuminate\Support\Testing\Fakes\QueueFake {
-        return new \Illuminate\Support\Testing\Fakes\QueueFake(
+    ): \Hacklar\Support\Testing\Fakes\QueueFake {
+        return new \Hacklar\Support\Testing\Fakes\QueueFake(
             $this->app->service<\Hacklar\JobQueue>(),
             $only,
             $except,
         );
     }
 
-    public function fakeMailer(): \Illuminate\Support\Testing\Fakes\MailFake {
-        $mailer = new \Illuminate\Support\Testing\Fakes\MailFake();
+    public function fakeMailer(): \Hacklar\Support\Testing\Fakes\MailFake {
+        $mailer = new \Hacklar\Support\Testing\Fakes\MailFake();
         $this->app
             ->withServices(
                 $services ==> $services->instance<\Hacklar\Mailer>($mailer),
@@ -73,14 +64,14 @@ final class Client {
     }
 
     public static function jsonObject(
-        \Illuminate\Http\Response $response,
+        \Hacklar\Http\Response $response,
     ): dict<arraykey, mixed> {
         $body = \json_decode($response->body, true, 512, \JSON_FB_HACK_ARRAYS);
         invariant($body is dict<_, _>, 'Expected a JSON response object');
         return $body;
     }
 
-    private function captureCookie(\Illuminate\Http\Response $response): void {
+    private function captureCookie(\Hacklar\Http\Response $response): void {
         $cookie = $response->headers['Set-Cookie'] ?? null;
         if ($cookie is nonnull) $this->rememberCookie($cookie);
         foreach ($response->additionalCookies as $value)
@@ -98,7 +89,7 @@ final class Client {
         string $path,
         dict<arraykey, mixed> $json = dict[],
         dict<string, string> $withHeaders = dict[],
-    ): Awaitable<\Illuminate\Http\Response> {
+    ): Awaitable<\Hacklar\Http\Response> {
         $headers = $this->headers;
         $headers['content-type'] = 'application/json';
         $headers['accept'] = 'application/json';
@@ -111,7 +102,7 @@ final class Client {
             $kv = Str\split($item, '=', 2);
             $query[\urldecode($kv[0])] = \urldecode($kv[1] ?? '');
         }
-        $request = new \Illuminate\Http\Request(
+        $request = new \Hacklar\Http\Request(
             $method,
             $parts[0],
             \json_encode($json) as string,

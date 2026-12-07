@@ -5,7 +5,7 @@ use namespace Hacklar;
 
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, NoteLinksInsert, nothing, NoteLinks> {
+class NoteLinks extends \Hacklar\Database\Eloquent\Model<NoteLinksFields, NoteLinksInsert, nothing, NoteLinks> {
     const dict<string, Hacklar\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'note_id' => 0,
         'linked_type' => '',
@@ -100,19 +100,19 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
         return 'note_links';
     }
 
-    private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+    private static \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<
         NoteLinks,
     > $eventListeners = dict[];
 
     <<__Override>>
     protected static function getModelEventListeners(
-    ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<NoteLinks> {
+    ): \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<NoteLinks> {
         return self::$eventListeners;
     }
 
     <<__Override>>
     protected static function setModelEventListeners(
-        \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<NoteLinks>
+        \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<NoteLinks>
             $listeners,
     ): void {
         self::$eventListeners = $listeners;
@@ -125,23 +125,23 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<NoteLinksFields, NoteLinks>,
+        \Hacklar\Database\Eloquent\GlobalScope<NoteLinksFields, NoteLinks>,
     >> $globalScopes = dict[];
 
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<NoteLinksFields, NoteLinks>,
+        \Hacklar\Database\Eloquent\GlobalScope<NoteLinksFields, NoteLinks>,
     >> {
         return static::$globalScopes;
     }
 
     <<__Override>>
     public static function setAllGlobalScopes(
-        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
-            NoteLinksFields,
-            NoteLinks,
-        >>> $scopes,
+        dict<string, dict<
+            string,
+            \Hacklar\Database\Eloquent\GlobalScope<NoteLinksFields, NoteLinks>,
+        >> $scopes,
     ): void {
         static::$globalScopes = $scopes;
     }
@@ -159,7 +159,7 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<NoteLinksFields, NoteLinks>
+        \Hacklar\Database\Eloquent\GlobalScopeKey<NoteLinksFields, NoteLinks>
             $scope,
     ): NoteLinksQuery {
         return $this->newQuery()->withoutGlobalScope($scope);

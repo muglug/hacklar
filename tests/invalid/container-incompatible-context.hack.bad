@@ -1,6 +1,6 @@
 namespace Hacklar\Test;
 
-use type Illuminate\Container\Container;
+use type Hacklar\Container\Container;
 
 function invalid_container_context(Container $services): void {
     $services->when<ContainerTestConsumer>()

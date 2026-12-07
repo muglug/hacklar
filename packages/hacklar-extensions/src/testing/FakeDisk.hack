@@ -3,12 +3,12 @@ namespace Hacklar\Testing;
 use namespace HH\Lib\OS;
 use namespace Hacklar;
 final class FakeDisk implements \IAsyncDisposable {
-    public \Illuminate\Filesystem\LocalFilesystemAdapter $disk;
+    public \Hacklar\Filesystem\LocalFilesystemAdapter $disk;
 
     private function __construct(private string $root) {
         invariant(\mkdir($root.'/files', 0700), 'Cannot create fake disk');
         $this->disk =
-            new \Illuminate\Filesystem\LocalFilesystemAdapter($root.'/files');
+            new \Hacklar\Filesystem\LocalFilesystemAdapter($root.'/files');
     }
 
     <<__ReturnDisposable>>
@@ -37,7 +37,7 @@ final class FakeDisk implements \IAsyncDisposable {
 
     public async function __disposeAsync(): Awaitable<void> {
         await (
-            new \Illuminate\Filesystem\LocalFilesystemAdapter($this->root)
+            new \Hacklar\Filesystem\LocalFilesystemAdapter($this->root)
         )->deleteDirectory('files');
         invariant(\rmdir($this->root), 'Cannot remove temporary disk');
     }

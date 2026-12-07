@@ -1,15 +1,15 @@
 namespace Hacklar;
 final class Maintenance {
     const string MARKER = 'larahack-down.json';
-    private \Illuminate\Filesystem\LocalFilesystemAdapter $disk;
+    private \Hacklar\Filesystem\LocalFilesystemAdapter $disk;
     public function __construct(string $directory) {
         $this->disk =
-            new \Illuminate\Filesystem\LocalFilesystemAdapter($directory);
+            new \Hacklar\Filesystem\LocalFilesystemAdapter($directory);
     }
-    public function response(): ?\Illuminate\Http\Response {
+    public function response(): ?\Hacklar\Http\Response {
         $marker = $this->disk->get(self::MARKER);
         if ($marker is null) return null;
-        $reply = \Illuminate\Http\Response::json(
+        $reply = \Hacklar\Http\Response::json(
             shape('message' => 'Service unavailable'),
             503,
         );
@@ -18,7 +18,7 @@ final class Maintenance {
         if ($retry > 0) $reply->headers['Retry-After'] = (string)$retry;
         return $reply;
     }
-    public function commands(\Illuminate\Console\Application $console): void {
+    public function commands(\Hacklar\Console\Application $console): void {
         $console->command('down [RETRY_SECONDS]', 0, 1, async $args ==> {
             $retry = \Hacklar\Value::integer($args[0] ?? '0');
             invariant($retry >= 0, 'Expected nonnegative retry interval');

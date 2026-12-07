@@ -11,9 +11,8 @@ final class HttpDeadline {
         $this->expiresAt = $now + Math\minva($milliseconds, $limit) * 1000000;
     }
 
-    public static function timeout(
-    ): \Illuminate\Http\Client\ConnectionException {
-        return new \Illuminate\Http\Client\ConnectionException(
+    public static function timeout(): \Hacklar\Http\Client\ConnectionException {
+        return new \Hacklar\Http\Client\ConnectionException(
             'HTTP request deadline exceeded',
             \CURLE_OPERATION_TIMEDOUT,
         );

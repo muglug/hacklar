@@ -1,8 +1,8 @@
 namespace Hacklar\Test;
 
 use type HH\Lib\Ref;
-use type Illuminate\Queue\WorkerStopReason;
-use type Illuminate\Validation\{ValidationException, Validator};
+use type Hacklar\Queue\WorkerStopReason;
+use type Hacklar\Validation\{ValidationException, Validator};
 
 <<__EntryPoint>>
 function validated_input_tests(): void {

@@ -25,9 +25,7 @@ async function job_model_queue_tests(): Awaitable<void> {
     $db = await (
         $mysql
             ? \App\connect()
-            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
-                ':memory:',
-            )
+            : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:')
     );
     try {
         if ($mysql) {
@@ -38,7 +36,7 @@ async function job_model_queue_tests(): Awaitable<void> {
                 'CREATE TEMPORARY TABLE lara_jobs (id CHAR(48) PRIMARY KEY, queue_name VARCHAR(100) NOT NULL, name VARCHAR(160) NOT NULL, payload TEXT NOT NULL, available BIGINT NOT NULL, attempts INTEGER NOT NULL, reserved INTEGER NOT NULL DEFAULT 0, queued_at BIGINT, failed_at BIGINT)',
             ));
         } else {
-            await \Illuminate\Database\Migrations\Migrator::run(
+            await \Hacklar\Database\Migrations\Migrator::run(
                 $db,
                 \App\migrations(),
             );
@@ -58,7 +56,7 @@ async function job_model_queue_tests(): Awaitable<void> {
 }
 
 async function typed_model_worker_contract(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
 ): Awaitable<void> {
     $jobName = 'typed.users.refresh';
     $jobs = new Hacklar\JobQueue($db, null, null, null, 'models');
@@ -238,7 +236,7 @@ async function created_worker_user(
 }
 
 async function typed_job_missing_provider_contract(
-    \Illuminate\Database\Connection $db,
+    \Hacklar\Database\Connection $db,
     Hacklar\JobQueue $jobs,
 ): Awaitable<void> {
     $user = await created_worker_user($db, 85101, 'Provider fixture');

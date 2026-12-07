@@ -1,9 +1,9 @@
 namespace Hacklar\Test;
 
-use type Illuminate\Foundation\Application;
-use type Illuminate\Foundation\Events\DiagnosingHealth;
-use type Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
-use type Illuminate\Http\{Request, Response};
+use type Hacklar\Foundation\Application;
+use type Hacklar\Foundation\Events\DiagnosingHealth;
+use type Hacklar\Foundation\Exceptions\Handler as ExceptionHandler;
+use type Hacklar\Http\{Request, Response};
 use type Hacklar\{Handler, HttpLifecycleEvents};
 
 <<__EntryPoint>>

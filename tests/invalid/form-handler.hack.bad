@@ -1,8 +1,8 @@
-function wrong_form(\Illuminate\Routing\Router $router): void {
+function wrong_form(\Hacklar\Routing\Router $router): void {
     $router->postForm(
         '/users',
         new \App\CreateUser(),
-        async (\Illuminate\Http\Request $_, int $id) ==>
-            \Illuminate\Http\Response::json($id),
+        async (\Hacklar\Http\Request $_, int $id) ==>
+            \Hacklar\Http\Response::json($id),
     );
 }

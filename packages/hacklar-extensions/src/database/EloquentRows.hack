@@ -1,7 +1,7 @@
 namespace Hacklar;
 
 use namespace HH\Lib\Vec;
-use type Illuminate\Database\Eloquent\Builder;
+use type Hacklar\Database\Eloquent\Builder;
 
 final class EloquentRows {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Legacy row reads. */

@@ -1,11 +1,11 @@
 namespace Hacklar\Test;
 
 use namespace HH\Lib\File;
-use type Illuminate\Cookie\Middleware\EncryptCookies;
-use type Illuminate\Encryption\Encrypter;
-use type Illuminate\Foundation\Exceptions\Handler;
-use type Illuminate\Http\Exceptions\HttpResponseException;
-use type Illuminate\Http\{Request, Response};
+use type Hacklar\Cookie\Middleware\EncryptCookies;
+use type Hacklar\Encryption\Encrypter;
+use type Hacklar\Foundation\Exceptions\Handler;
+use type Hacklar\Http\Exceptions\HttpResponseException;
+use type Hacklar\Http\{Request, Response};
 use type Hacklar\Cipher;
 
 async function response_trait_accessors(Request $request): Awaitable<void> {

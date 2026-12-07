@@ -11,7 +11,7 @@ enum Cipher: string as string {
 final class EncryptedDisk implements \Hacklar\StorageDisk {
     public function __construct(
         private \Hacklar\StorageDisk $disk,
-        private \Illuminate\Encryption\Encrypter $crypt,
+        private \Hacklar\Encryption\Encrypter $crypt,
     ) {}
     public async function read(string $key): Awaitable<?string> {
         $value = await $this->disk->read($key);

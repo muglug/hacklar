@@ -7,7 +7,7 @@ use namespace App\Models;
 async function encrypted_models_test(): Awaitable<void> {
     $connection = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
         ? \App\connect()
-        : \Illuminate\Database\Connectors\SQLiteConnector::connect(':memory:');
+        : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:');
     $db = await $connection;
     try {
         await $db->execute(Hacklar\Sql::raw(
@@ -61,7 +61,7 @@ async function encrypted_models_test(): Awaitable<void> {
             (await (clone $query)->pluck(#contents)) === vec['updated'],
             'Encrypted pluck',
         );
-        $old = new \Illuminate\Encryption\Encrypter(
+        $old = new \Hacklar\Encryption\Encrypter(
             'fedcba9876543210fedcba9876543210',
             Hacklar\Cipher::AES256CBC,
         );
@@ -85,7 +85,7 @@ async function encrypted_models_test(): Awaitable<void> {
                 ($rotated['metadata'] ?? null) is null,
             'Rotation preserves current values and NULL',
         );
-        $current = new \Illuminate\Encryption\Encrypter(
+        $current = new \Hacklar\Encryption\Encrypter(
             '0123456789abcdef0123456789abcdef',
             Hacklar\Cipher::AES256CBC,
         );

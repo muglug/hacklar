@@ -21,14 +21,14 @@ final class TickHost {
 }
 
 final class TickContext {
-    public \Illuminate\Log\Context\Repository $work;
+    public \Hacklar\Log\Context\Repository $work;
 
     public function __construct(
         public ?\Hacklar\TickHost $host,
-        public \Illuminate\Container\Container $services,
+        public \Hacklar\Container\Container $services,
         public bool $shuttingDown,
     ) {
-        $this->work = new \Illuminate\Log\Context\Repository();
+        $this->work = new \Hacklar\Log\Context\Repository();
     }
 }
 
@@ -38,7 +38,7 @@ final class TickScope {
 
     public function __construct(
         public \Hacklar\TickHost $host,
-        public \Illuminate\Container\Container $services,
+        public \Hacklar\Container\Container $services,
     ) {
         $this->timers = new \Hacklar\TaskContext();
     }
@@ -76,8 +76,8 @@ final class Ticks {
     private dict<string, \Hacklar\TickDefinition> $ticks = dict[];
 
     public function __construct(
-        public \Illuminate\Container\Container $services,
-        private \Illuminate\Log\Logger $log,
+        public \Hacklar\Container\Container $services,
+        private \Hacklar\Log\Logger $log,
     ) {}
 
     public function register(

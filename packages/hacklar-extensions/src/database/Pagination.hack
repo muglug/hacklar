@@ -1,7 +1,7 @@
 namespace Hacklar;
 
 use namespace HH\Lib\{C, Dict, Str, Vec};
-use type Illuminate\Pagination\Cursor;
+use type Hacklar\Pagination\Cursor;
 type CursorPage<T> = shape(
     'data' => vec<T>,
     'next_cursor' => ?string,
@@ -10,7 +10,7 @@ type CursorPage<T> = shape(
 
 final class Pagination {
     public function __construct(
-        private \Illuminate\Http\Request $request,
+        private \Hacklar\Http\Request $request,
         private string $parameter = 'page',
         private bool $withQueryString = false,
     ) {}

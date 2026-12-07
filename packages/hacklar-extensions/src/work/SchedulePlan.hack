@@ -33,7 +33,7 @@ type ScheduleAction = shape(
 
 type ScheduleAdmission = shape(
     'action' => ?\Hacklar\ScheduleAction,
-    'lock' => ?\Illuminate\Cache\Lock,
+    'lock' => ?\Hacklar\Cache\Lock,
     'dispatch_ns' => int,
 );
 
@@ -94,17 +94,17 @@ final class SchedulePlan {
     private dict<string, \Hacklar\ScheduleAction> $actions = dict[];
     private dict<string, \Hacklar\ScheduledJob> $entries = dict[];
     private dict<string, int> $lastRun = dict[];
-    private \Illuminate\Events\Dispatcher<\Hacklar\ScheduleEvent> $lifecycle;
+    private \Hacklar\Events\Dispatcher<\Hacklar\ScheduleEvent> $lifecycle;
 
     public function __construct(
-        ?\Illuminate\Events\Dispatcher<\Hacklar\ScheduleEvent> $events = null,
+        ?\Hacklar\Events\Dispatcher<\Hacklar\ScheduleEvent> $events = null,
     ) {
-        $this->lifecycle = $events ??
-            new \Illuminate\Events\Dispatcher<\Hacklar\ScheduleEvent>();
+        $this->lifecycle =
+            $events ?? new \Hacklar\Events\Dispatcher<\Hacklar\ScheduleEvent>();
     }
 
     public function events(
-    ): \Illuminate\Events\Dispatcher<\Hacklar\ScheduleEvent> {
+    ): \Hacklar\Events\Dispatcher<\Hacklar\ScheduleEvent> {
         return $this->lifecycle;
     }
 
@@ -162,7 +162,7 @@ final class SchedulePlan {
     public function command(
         string $name,
         arraykey $frequency,
-        \Illuminate\Console\Application $console,
+        \Hacklar\Console\Application $console,
         vec<string> $args,
         \Hacklar\ScheduleOptions $options = shape(),
     ): void {
@@ -255,7 +255,7 @@ final class SchedulePlan {
     }
 
     public async function tick(
-        \Illuminate\Database\Connection $db,
+        \Hacklar\Database\Connection $db,
         \Hacklar\JobQueue $jobs,
         int $now,
         bool $concurrent = false,
@@ -267,7 +267,7 @@ final class SchedulePlan {
     }
 
     public async function tickReport(
-        \Illuminate\Database\Connection $db,
+        \Hacklar\Database\Connection $db,
         \Hacklar\JobQueue $jobs,
         int $now,
         bool $subMinuteOnly = false,
@@ -319,7 +319,7 @@ final class SchedulePlan {
     }
 
     private async function start(
-        \Illuminate\Database\Connection $db,
+        \Hacklar\Database\Connection $db,
         \Hacklar\Schedule $schedule,
         \Hacklar\JobQueue $jobs,
         int $now,
@@ -387,7 +387,7 @@ final class SchedulePlan {
             $ttl = $action['options']['overlap_ttl'] ?? 0;
             if ($ttl > 0) {
                 $stage = 'overlap';
-                $lock = await \Illuminate\Cache\Lock::acquire(
+                $lock = await \Hacklar\Cache\Lock::acquire(
                     $db,
                     'schedule:'.$name,
                     $ttl,
@@ -496,7 +496,7 @@ final class SchedulePlan {
         string $name,
         string $description,
         \Hacklar\ScheduleAction $action,
-        ?\Illuminate\Cache\Lock $lock,
+        ?\Hacklar\Cache\Lock $lock,
     ): Awaitable<\Hacklar\ScheduleResult> {
         $options = $action['options'];
         $error = null;

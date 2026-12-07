@@ -3,11 +3,11 @@ namespace App;
 use namespace Hacklar;
 use namespace App\Models;
 
-function userFactory(): \Illuminate\Database\Eloquent\Factories\Factory<
+function userFactory(): \Hacklar\Database\Eloquent\Factories\Factory<
     Models\UsersInsert,
     Models\UsersRow,
 > {
-    return new \Illuminate\Database\Eloquent\Factories\Factory(
+    return new \Hacklar\Database\Eloquent\Factories\Factory(
         $id ==> shape(
             'id' => $id,
             'name' => 'Example '.$id,

@@ -3,8 +3,8 @@ namespace Hacklar\Test;
 use namespace App\Models;
 use namespace HH\Lib\{C, Str};
 use namespace Hacklar;
-use type Illuminate\Database\Eloquent\Attributes\Appends;
-use type Illuminate\Support\ValidatedInput;
+use type Hacklar\Database\Eloquent\Attributes\Appends;
+use type Hacklar\Support\ValidatedInput;
 
 final class ObservedUser extends Models\Users {
     public vec<string> $events = vec[];
@@ -225,9 +225,7 @@ async function model_instance_tests(): Awaitable<void> {
     $db = await (
         \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
             ? \App\connect()
-            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
-                ':memory:',
-            )
+            : \Hacklar\Database\Connectors\SQLiteConnector::connect(':memory:')
     );
     try {
         model_attribute_visibility($db);
@@ -554,7 +552,7 @@ async function model_instance_tests(): Awaitable<void> {
         );
         if ($db->dialect() === Hacklar\Dialect::SQLITE) {
             $replica =
-                await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+                await \Hacklar\Database\Connectors\SQLiteConnector::connect(
                     ':memory:',
                 );
             try {

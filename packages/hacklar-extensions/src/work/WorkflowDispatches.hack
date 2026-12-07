@@ -52,8 +52,8 @@ abstract final class WorkflowDispatches {
     }
 
     public static async function relay(
-        \Illuminate\Database\Connection $store,
-        \Illuminate\Database\Connection $queue,
+        \Hacklar\Database\Connection $store,
+        \Hacklar\Database\Connection $queue,
         string $route,
         (function(
             \Hacklar\Transaction,
@@ -84,7 +84,7 @@ abstract final class WorkflowDispatches {
     }
 
     public static async function publish(
-        \Illuminate\Database\Connection $queue,
+        \Hacklar\Database\Connection $queue,
         string $route,
         \Hacklar\QueueMessage $message,
         (function(

@@ -5,8 +5,8 @@ use namespace Hacklar;
 
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
-class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRecordFields, SoftDeleteRecordInsert, SoftDeleteRecordUpdate, SoftDeleteRecord> {
-    use \Illuminate\Database\Eloquent\SoftDeletes<
+class SoftDeleteRecord extends \Hacklar\Database\Eloquent\Model<SoftDeleteRecordFields, SoftDeleteRecordInsert, SoftDeleteRecordUpdate, SoftDeleteRecord> {
+    use \Hacklar\Database\Eloquent\SoftDeletes<
         SoftDeleteRecordFields,
         SoftDeleteRecordInsert,
         SoftDeleteRecordUpdate,
@@ -84,11 +84,11 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
 
     <<__Override>>
     protected static function newSoftDeletingScope(
-    ): \Illuminate\Database\Eloquent\SoftDeletingScope<
+    ): \Hacklar\Database\Eloquent\SoftDeletingScope<
         SoftDeleteRecordFields,
         SoftDeleteRecord,
     > {
-        return new \Illuminate\Database\Eloquent\SoftDeletingScope<
+        return new \Hacklar\Database\Eloquent\SoftDeletingScope<
             SoftDeleteRecordFields,
             SoftDeleteRecord,
         >(#archived_at, $model ==> $model->softDeleteColumns());
@@ -146,13 +146,13 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
             : $this->getAttribute(#id);
     }
 
-    private static \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+    private static \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<
         SoftDeleteRecord,
     > $eventListeners = dict[];
 
     <<__Override>>
     protected static function getModelEventListeners(
-    ): \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
+    ): \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<
         SoftDeleteRecord,
     > {
         return self::$eventListeners;
@@ -160,9 +160,8 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
 
     <<__Override>>
     protected static function setModelEventListeners(
-        \Illuminate\Database\Eloquent\Concerns\ModelEventRegistry<
-            SoftDeleteRecord,
-        > $listeners,
+        \Hacklar\Database\Eloquent\Concerns\ModelEventRegistry<SoftDeleteRecord>
+            $listeners,
     ): void {
         self::$eventListeners = $listeners;
     }
@@ -174,7 +173,7 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
 
     protected static dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<
+        \Hacklar\Database\Eloquent\GlobalScope<
             SoftDeleteRecordFields,
             SoftDeleteRecord,
         >,
@@ -183,7 +182,7 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
     <<__Override>>
     public static function getAllGlobalScopes(): dict<string, dict<
         string,
-        \Illuminate\Database\Eloquent\GlobalScope<
+        \Hacklar\Database\Eloquent\GlobalScope<
             SoftDeleteRecordFields,
             SoftDeleteRecord,
         >,
@@ -193,7 +192,7 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
 
     <<__Override>>
     public static function setAllGlobalScopes(
-        dict<string, dict<string, \Illuminate\Database\Eloquent\GlobalScope<
+        dict<string, dict<string, \Hacklar\Database\Eloquent\GlobalScope<
             SoftDeleteRecordFields,
             SoftDeleteRecord,
         >>> $scopes,
@@ -214,7 +213,7 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
     }
 
     public function newQueryWithoutScope(
-        \Illuminate\Database\Eloquent\GlobalScopeKey<
+        \Hacklar\Database\Eloquent\GlobalScopeKey<
             SoftDeleteRecordFields,
             SoftDeleteRecord,
         > $scope,
@@ -313,7 +312,7 @@ class SoftDeleteRecord extends \Illuminate\Database\Eloquent\Model<SoftDeleteRec
     }
 
     public function newQueryForRestoration(
-        \Illuminate\Database\Eloquent\RestorationKeys<int> $ids,
+        \Hacklar\Database\Eloquent\RestorationKeys<int> $ids,
     ): SoftDeleteRecordQuery {
         $query = $this->newQueryWithoutScopes();
         return $ids is vec<_>
