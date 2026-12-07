@@ -411,7 +411,6 @@ final class Uri
     }
 
     // Set the URL generator resolver.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function setUrlGeneratorResolver(
         UriUrlGeneratorResolver $urlGeneratorResolver,
     ): void {

@@ -117,6 +117,14 @@ final class Application {
         $this->services->resolveEnvironmentUsing(
             $patterns ==> $this->environmentMatches($patterns),
         );
+        // As Laravel's FoundationServiceProvider does: Uri::route() and its
+        // siblings resolve the URL generator, and this router, when called.
+        \Illuminate\Support\Uri::setUrlGeneratorResolver(
+            () ==> tuple(
+                $this->services->get<\Illuminate\Routing\UrlGenerator>(),
+                $this->routes,
+            ),
+        );
         $this->services
             ->singleton<HttpLifecycleEvents>($_ ==> new HttpLifecycleEvents());
         $this->services->singleton<ModelEvents>($_ ==> new ModelEvents());
