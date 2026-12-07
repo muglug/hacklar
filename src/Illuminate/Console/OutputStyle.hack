@@ -11,6 +11,9 @@ final class OutputStyle {
     private bool $scripted = false;
     // Shared by the copies settings() makes, which write to the same output.
     private \HH\Lib\Ref<int> $newLinesWritten;
+    // Laravel's deprecated flag behind newLineWritten(): false until
+    // something writes, although newLinesWritten() starts at 1.
+    private \HH\Lib\Ref<bool> $newLineWritten;
     public function __construct(
         IO\ReadHandle $input,
         private IO\WriteHandle $output,
@@ -22,6 +25,7 @@ final class OutputStyle {
     ) {
         $this->input = new IO\BufferedReader($input);
         $this->newLinesWritten = new \HH\Lib\Ref(1);
+        $this->newLineWritten = new \HH\Lib\Ref(false);
         $this->writes = new \Hacklar\SerialQueue();
         $this->deferred =
             new \Illuminate\Support\Defer\DeferredCallbackCollection();
@@ -129,6 +133,7 @@ final class OutputStyle {
     ): Awaitable<void> {
         $this->newLinesWritten->value =
             $this->trailingNewLineCount($messages) + ($newline ? 1 : 0);
+        $this->newLineWritten->value = $this->newLinesWritten->value > 0;
         return $this->out($newline ? $messages."\n" : $messages, $minimum);
     }
 
@@ -136,14 +141,17 @@ final class OutputStyle {
         string $messages,
         int $minimum = 0,
     ): Awaitable<void> {
-        if ($this->verbosity >= $minimum)
+        if ($this->verbosity >= $minimum) {
             $this->newLinesWritten->value =
                 $this->trailingNewLineCount($messages) + 1;
+            $this->newLineWritten->value = true;
+        }
         return $this->out($messages."\n", $minimum);
     }
 
     public function newLine(int $count = 1): Awaitable<void> {
         $this->newLinesWritten->value += $count;
+        $this->newLineWritten->value = $this->newLinesWritten->value > 0;
         return $this->out(Str\repeat("\n", $count));
     }
 
@@ -153,7 +161,7 @@ final class OutputStyle {
     }
 
     public function newLineWritten(): bool {
-        return $this->newLinesWritten->value > 0;
+        return $this->newLineWritten->value;
     }
 
     public function getOutput(): IO\WriteHandle {
