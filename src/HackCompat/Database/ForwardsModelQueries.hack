@@ -1242,9 +1242,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function pluck<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<vec<T>> {
-        return static::forwardedQuery()->pluck<T>($key);
+        return static::forwardedQuery()->pluck<T>($column);
     }
 
     <<__NeedsConcrete>>
@@ -1371,9 +1371,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function soleValue<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<T> {
-        return static::forwardedQuery()->soleValue<T>($key);
+        return static::forwardedQuery()->soleValue<T>($column);
     }
 
     <<__NeedsConcrete>>
@@ -1436,9 +1436,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function value<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?T> {
-        return static::forwardedQuery()->value<T>($key);
+        return static::forwardedQuery()->value<T>($column);
     }
 
     <<__NeedsConcrete>>

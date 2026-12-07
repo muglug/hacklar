@@ -115,16 +115,16 @@ final class QueueFake {
 
     public function assertPushedOn(
         string $queue,
-        string $name,
+        string $job,
         ?(function(\Hacklar\QueueDispatch): bool) $callback = null,
     ): void {
         invariant(
             C\any(
-                $this->pushed($name, $callback),
-                $job ==> $job['queue'] === $queue,
+                $this->pushed($job, $callback),
+                $pushed ==> $pushed['queue'] === $queue,
             ),
             'Expected %s to be dispatched on the %s queue',
-            $name,
+            $job,
             $queue,
         );
     }
@@ -156,14 +156,14 @@ final class QueueFake {
         $this->assertChained($name, $chain);
     }
 
-    public function assertPushedWithoutChain(string $name): void {
+    public function assertPushedWithoutChain(string $job): void {
         invariant(
             C\any(
-                $this->jobs($name),
-                $job ==> C\is_empty($job['chain'] ?? vec[]),
+                $this->jobs($job),
+                $pushed ==> C\is_empty($pushed['chain'] ?? vec[]),
             ),
             'Expected %s to be dispatched without a chain',
-            $name,
+            $job,
         );
     }
 

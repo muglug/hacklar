@@ -1154,9 +1154,9 @@ trait ForwardsRelationQueries<
     }
 
     public function pluck<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<vec<T>> {
-        return $this->getQuery()->pluck<T>($key);
+        return $this->getQuery()->pluck<T>($column);
     }
 
     public function pluckJson<T as ?string>(
@@ -1256,9 +1256,9 @@ trait ForwardsRelationQueries<
     }
 
     public function soleValue<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<T> {
-        return $this->getQuery()->soleValue<T>($key);
+        return $this->getQuery()->soleValue<T>($column);
     }
 
     public function sum<T as ?num>(
@@ -1311,9 +1311,9 @@ trait ForwardsRelationQueries<
     }
 
     public function value<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?T> {
-        return $this->getQuery()->value<T>($key);
+        return $this->getQuery()->value<T>($column);
     }
 
     public function valueOrFail<T>(

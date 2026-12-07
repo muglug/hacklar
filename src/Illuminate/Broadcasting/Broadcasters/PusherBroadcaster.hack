@@ -66,7 +66,7 @@ final class PusherBroadcaster {
     public async function broadcast(
         vec<string> $channels,
         string $event,
-        mixed $data,
+        mixed $payload,
         ?string $except = null,
     ): Awaitable<void> {
         invariant(
@@ -79,16 +79,16 @@ final class PusherBroadcaster {
             $event !== '' && Str\length($event) <= 200,
             'Invalid event name',
         );
-        $payload = dict[
+        $message = dict[
             'name' => $event,
             'channels' => $channels,
-            'data' => \json_encode($data) as string,
+            'data' => \json_encode($payload) as string,
         ];
         if ($except is nonnull) {
             self::socket($except);
-            $payload['socket_id'] = $except;
+            $message['socket_id'] = $except;
         }
-        $body = \json_encode($payload) as string;
+        $body = \json_encode($message) as string;
         $path = '/apps/'.$this->appId.'/events';
         $query = 'auth_key='.
             $this->key.

@@ -112,11 +112,11 @@ final class LocalFilesystemAdapter implements \Hacklar\ConditionalDisk {
     }
 
     public async function readStream(
-        string $key,
+        string $path,
     ): Awaitable<?IO\CloseableReadHandle> {
-        $path = $this->path($key);
-        if (\is_link($path) || !\is_file($path)) return null;
-        return File\open_read_only($path);
+        $location = $this->path($path);
+        if (\is_link($location) || !\is_file($location)) return null;
+        return File\open_read_only($location);
     }
     public function writeStream(
         string $key,
@@ -227,18 +227,18 @@ final class LocalFilesystemAdapter implements \Hacklar\ConditionalDisk {
             $name ==> $name as string,
         );
     }
-    public async function makeDirectory(string $key): Awaitable<void> {
-        $path = $this->path($key, true);
-        invariant(!\is_link($path), 'Invalid storage directory');
-        if (!\is_dir($path))
+    public async function makeDirectory(string $path): Awaitable<void> {
+        $location = $this->path($path, true);
+        invariant(!\is_link($location), 'Invalid storage directory');
+        if (!\is_dir($location))
             invariant(
-                \mkdir($path, 0700) || \is_dir($path),
+                \mkdir($location, 0700) || \is_dir($location),
                 'Cannot create storage directory',
             );
     }
-    public async function directoryExists(string $key): Awaitable<bool> {
-        $path = $this->path($key);
-        return !\is_link($path) && \is_dir($path);
+    public async function directoryExists(string $path): Awaitable<bool> {
+        $location = $this->path($path);
+        return !\is_link($location) && \is_dir($location);
     }
     public async function deleteDirectory(string $directory): Awaitable<void> {
         $path = $this->path($directory);
@@ -257,9 +257,9 @@ final class LocalFilesystemAdapter implements \Hacklar\ConditionalDisk {
         }
         invariant(\rmdir($path), 'Cannot remove storage directory');
     }
-    public function get(string $key): ?string {
-        $path = $this->path($key);
-        if (!\is_file($path) || \is_link($path)) return null;
-        return \file_get_contents($path) as string;
+    public function get(string $path): ?string {
+        $location = $this->path($path);
+        if (!\is_file($location) || \is_link($location)) return null;
+        return \file_get_contents($location) as string;
     }
 }

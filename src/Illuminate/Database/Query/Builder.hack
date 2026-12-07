@@ -765,16 +765,16 @@ abstract class Builder<TFields> {
     }
 
     public async function pluck<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<vec<T>> {
-        $column = $this->column($key);
+        $definition = $this->column($column);
         $builder = $this->applyBeforeQueryCallbacks();
         $result = await $builder->read(
-            $builder->select(\Hacklar\Sql::identifier($column->name())),
+            $builder->select(\Hacklar\Sql::identifier($definition->name())),
         );
         $values = vec[];
         foreach ($result['rows'] as $row)
-            $values[] = $column->read($row);
+            $values[] = $definition->read($row);
         return $values;
     }
 
@@ -1967,16 +1967,16 @@ abstract class Builder<TFields> {
 
     // The column's value on the first matching row.
     public async function value<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?T> {
-        $column = $this->column($key);
+        $definition = $this->column($column);
         $builder = $this->applyBeforeQueryCallbacks();
         $result = await $builder->read(
             (clone $builder)->take(1)
-                ->select(\Hacklar\Sql::identifier($column->name())),
+                ->select(\Hacklar\Sql::identifier($definition->name())),
         );
         $row = C\first($result['rows']);
-        return $row is null ? null : $column->read($row);
+        return $row is null ? null : $definition->read($row);
     }
 
     public function tap((function(this): mixed) $callback): this {
@@ -2112,13 +2112,13 @@ abstract class Builder<TFields> {
 
     // The column's value on the only matching row.
     public async function soleValue<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<T> {
-        $column = $this->column($key);
+        $definition = $this->column($column);
         $builder = $this->applyBeforeQueryCallbacks();
         $result = await $builder->read(
             (clone $builder)->take(2)
-                ->select(\Hacklar\Sql::identifier($column->name())),
+                ->select(\Hacklar\Sql::identifier($definition->name())),
         );
         $count = C\count($result['rows']);
         if ($count === 0)
@@ -2126,7 +2126,7 @@ abstract class Builder<TFields> {
         if ($count > 1)
             throw
                 new \Illuminate\Database\MultipleRecordsFoundException($count);
-        return $column->read($result['rows'][0]);
+        return $definition->read($result['rows'][0]);
     }
 
     // The first row's value of a raw expression.

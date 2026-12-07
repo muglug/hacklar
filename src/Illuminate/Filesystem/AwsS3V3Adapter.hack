@@ -251,16 +251,18 @@ final class AwsS3V3Adapter implements \Hacklar\ConditionalDisk {
         return $objects !== vec[] || $directories !== vec[];
     }
 
-    public async function deleteDirectory(string $key): Awaitable<void> {
-        invariant($key !== '', 'Expected storage directory');
-        $directories = await $this->directories($key, true);
+    public async function deleteDirectory(string $directory): Awaitable<void> {
+        invariant($directory !== '', 'Expected storage directory');
+        $directories = await $this->directories($directory, true);
         list($objects, $_) =
-            await $this->listObjects($this->directoryPrefix($key), true);
+            await $this->listObjects($this->directoryPrefix($directory), true);
         foreach ($objects as $object)
             if (!Str\ends_with($object, '/')) await $this->delete($object);
-        foreach (Vec\reverse(Vec\concat(vec[$key], $directories)) as $directory)
+        foreach (
+            Vec\reverse(Vec\concat(vec[$directory], $directories)) as $child
+        )
             self::check(await $this->http
-                ->request('DELETE', $this->url($directory).'/', dict[], null));
+                ->request('DELETE', $this->url($child).'/', dict[], null));
     }
 
     public async function readStream(
