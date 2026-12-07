@@ -4917,7 +4917,6 @@
     "missing_method:Illuminate\\Routing\\SortedMiddleware::mapInto": "e0b27d44fb427c93597a2ca6d0238d5d71b5dfc45feb548e3eaf92cb69ee962b",
     "missing_method:Illuminate\\Routing\\SortedMiddleware::middlewareNames": "fd974b1f5330c41ba2ef767e25e887ca03ced25a0362c21291a60cca2672fc96",
     "missing_method:Illuminate\\Routing\\SortedMiddleware::mixin": "398c84a21d9ffa73e723de02f557a988a638e817120e4985e4267b8c61addad9",
-    "missing_method:Illuminate\\Routing\\SortedMiddleware::moveMiddleware": "ea1ddcf801a478e3029c7b3b85888ccfa2099738c1a45ccf80e7ee197924000e",
     "missing_method:Illuminate\\Routing\\SortedMiddleware::newInstance": "bba870c96022f29a98345c1cb2ada3bc1d6d6d1d703f832a6c211c75f0d8fd59",
     "missing_method:Illuminate\\Routing\\SortedMiddleware::pipeInto": "bf05a1a186b2afa8a0a43d83e521a6259912c46d4599aed26bb1ce24c5fcadcb",
     "missing_method:Illuminate\\Routing\\SortedMiddleware::proxy": "09b6dd53ac92923823cb58d5ce9784d22d69a8bae9a9fa97735fc394a29aab37",

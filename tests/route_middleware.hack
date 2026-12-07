@@ -102,18 +102,16 @@ async function configured_route_middleware(): Awaitable<void> {
                     'before inline',
                     'before updated',
                     'before named',
-                    'before updated',
                     'before group',
                     'handler',
                     'after group',
-                    'after updated',
                     'after named',
                     'after updated',
                     'after inline',
                     'after outer',
                     'after global',
                 ],
-        'Aliases and nested groups expand in route order and keep callable repetition',
+        'Aliases and nested groups expand in route order and drop repeated middleware, as Laravel does',
     );
     $trace->value = vec[];
     $outside = await $app->handle(new Request('GET', '/outside'));
@@ -216,15 +214,13 @@ async function excluded_route_middleware(): Awaitable<void> {
                     'before shared',
                     'before original',
                     'before tail',
-                    'before tail',
                     'handler',
-                    'after tail',
                     'after tail',
                     'after original',
                     'after shared',
                     'after global',
                 ],
-        'Exclusions match resolved identities and leave unrelated order and repetitions',
+        'Exclusions match resolved identities and leave unrelated order, with repeats dropped',
     );
 
     $trace->value = vec[];
@@ -317,15 +313,13 @@ async function prioritized_route_middleware(): Awaitable<void> {
                         $start,
                         $before,
                         $original,
-                        $original,
-                        $work,
                         $work,
                         $between,
                         $after,
                         $fallback,
                         $unranked,
                     ],
-                'Relative priorities use the nearest list boundaries and preserve repeats',
+                'Relative priorities use the nearest list boundaries and drop repeats',
             );
             $router->aliasMiddleware('auth', $authenticate);
             invariant(
@@ -334,7 +328,6 @@ async function prioritized_route_middleware(): Awaitable<void> {
                         $start,
                         $before,
                         $authenticate,
-                        $work,
                         $work,
                         $between,
                         $after,
@@ -372,7 +365,6 @@ async function prioritized_route_middleware(): Awaitable<void> {
         'start',
         'before',
         'auth',
-        'work',
         'work',
         'between',
         'after',

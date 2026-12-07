@@ -19,36 +19,58 @@ final class SortedMiddleware
         $this->items = dict($this->sortMiddleware($priorityMap, $middlewares));
     }
 
+    // Laravel's algorithm: whenever an entry outranks the last ranked entry
+    // before it, move it in front of that entry and start again; then drop
+    // repeated entries. Entries missing from the priority map stay put.
     protected function sortMiddleware(
         vec<MiddlewareEntry> $priorityMap,
         vec<MiddlewareEntry> $middlewares,
     ): vec<MiddlewareEntry> {
-        $sorted = vec[];
-        foreach ($middlewares as $middleware) {
-            $rank = $this->priorityMapIndex($priorityMap, $middleware);
-            $end = C\count($sorted);
-            $position = $end;
-            if ($rank is nonnull) {
-                // Move just before the first earlier entry that has lower priority.
-                for ($i = $end - 1; $i >= 0; $i--) {
-                    $prior = $sorted[$i][1];
-                    if ($prior is null) continue;
-                    if ($prior <= $rank) break;
-                    $position = $i;
-                }
-            }
-            $entry = tuple($middleware, $rank);
-            if ($position === $end) {
-                $sorted[] = $entry;
-            } else {
-                $sorted = Vec\concat(
-                    Vec\take($sorted, $position),
-                    vec[$entry],
-                    Vec\drop($sorted, $position),
+        $lastIndex = 0;
+        $lastPriorityIndex = null;
+        foreach ($middlewares as $index => $middleware) {
+            $priorityIndex = $this->priorityMapIndex($priorityMap, $middleware);
+            if ($priorityIndex is null) continue;
+            if (
+                $lastPriorityIndex is nonnull &&
+                $priorityIndex < $lastPriorityIndex
+            ) {
+                return $this->sortMiddleware(
+                    $priorityMap,
+                    $this->moveMiddleware($middlewares, $index, $lastIndex),
                 );
             }
+            $lastIndex = $index;
+            $lastPriorityIndex = $priorityIndex;
         }
-        return Vec\map($sorted, $entry ==> $entry[0]);
+        return self::uniqueMiddleware($middlewares);
+    }
+
+    protected function moveMiddleware(
+        vec<MiddlewareEntry> $middlewares,
+        int $from,
+        int $to,
+    ): vec<MiddlewareEntry> {
+        $moving = $middlewares[$from];
+        $without = Vec\concat(
+            Vec\take($middlewares, $from),
+            Vec\drop($middlewares, $from + 1),
+        );
+        return Vec\concat(
+            Vec\take($without, $to),
+            vec[$moving],
+            Vec\drop($without, $to),
+        );
+    }
+
+    // Router::uniqueMiddleware for resolved handlers, compared by identity.
+    private static function uniqueMiddleware(
+        vec<MiddlewareEntry> $middlewares,
+    ): vec<MiddlewareEntry> {
+        $unique = vec[];
+        foreach ($middlewares as $middleware)
+            if (!C\contains($unique, $middleware)) $unique[] = $middleware;
+        return $unique;
     }
 
     protected function priorityMapIndex(

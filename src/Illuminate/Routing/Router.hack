@@ -1120,13 +1120,8 @@ final class Router {
     protected function sortMiddleware(
         vec<\HackCompat\MiddlewareEntry> $middlewares,
     ): vec<\HackCompat\MiddlewareEntry> {
-        if (
-            C\is_empty($middlewares) ||
-            (
-                C\is_empty($this->middlewarePriority) &&
-                C\is_empty($this->middlewarePriorityEdits)
-            )
-        ) return $middlewares;
+        if (C\is_empty($middlewares)) return $middlewares;
+        // As in Laravel, sorting also drops repeated middleware.
         $priority = $this->resolveMiddlewareEntries($this->middlewarePriority);
         foreach ($this->middlewarePriorityEdits as list($edit, $after)) {
             $priority =
