@@ -62,7 +62,7 @@ class ThrottleRequests {
         ]);
     }
 
-    private async function handleRequestUsingNamedLimiter(
+    protected async function handleRequestUsingNamedLimiter(
         Request $request,
         \HackCompat\Handler $next,
         string $limiterName,
@@ -99,7 +99,7 @@ class ThrottleRequests {
             if (
                 await $this->limiter->tooManyAttempts($key, $limit->maxAttempts)
             ) {
-                $retryAfter = await $this->limiter->availableIn($key);
+                $retryAfter = await $this->getTimeUntilNextRetry($key);
                 throw $this->buildException(
                     $request,
                     $limit->maxAttempts,
@@ -123,21 +123,34 @@ class ThrottleRequests {
             if ($after is nonnull && $after($response)) {
                 await $this->limiter->hit($key, $limit->decaySeconds);
             }
-            $remaining = await $this->limiter
-                ->retriesLeft($key, $limit->maxAttempts);
+            $remaining = await $this->calculateRemainingAttempts(
+                $key,
+                $limit->maxAttempts,
+            );
             $this->addHeaders($response, $limit->maxAttempts, $remaining);
         }
         return $response;
     }
 
-    private function resolveMaxAttempts(arraykey $maxAttempts): int {
+    protected function calculateRemainingAttempts(
+        string $key,
+        int $maxAttempts,
+    ): Awaitable<int> {
+        return $this->limiter->retriesLeft($key, $maxAttempts);
+    }
+
+    protected function getTimeUntilNextRetry(string $key): Awaitable<int> {
+        return $this->limiter->availableIn($key);
+    }
+
+    protected function resolveMaxAttempts(arraykey $maxAttempts): int {
         if (!\is_numeric($maxAttempts)) {
             throw MissingRateLimiterException::forLimiter((string)$maxAttempts);
         }
         return (int)$maxAttempts;
     }
 
-    private function resolveRequestSignature(Request $request): string {
+    protected function resolveRequestSignature(Request $request): string {
         $principal = $request->principal;
         if ($principal is nonnull) return $this->formatIdentifier($principal);
         if ($request->route() is nonnull) {
@@ -192,7 +205,7 @@ class ThrottleRequests {
         }
     }
 
-    private function getHeaders(
+    protected function getHeaders(
         int $maxAttempts,
         int $remainingAttempts,
         ?int $retryAfter = null,

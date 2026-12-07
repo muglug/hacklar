@@ -64,8 +64,48 @@ async function response_trait_accessors(Request $request): Awaitable<void> {
     );
 }
 
+final class ArrayableProbe
+    implements \Illuminate\Contracts\Support\Arrayable<string, int> {
+    public function toArray(): dict<string, int> {
+        return dict['n' => 1];
+    }
+}
+
+function response_content_setters(): void {
+    $response = new Response(200, 'start');
+    $text = $response->getContent();
+    $response->setContent(dict['a' => 1]);
+    $json = $response->getContent();
+    $type = $response->headers['Content-Type'] ?? null;
+    $numeric = $response->setContent(42)->getContent();
+    $blank = $response->setContent(null)->getContent();
+    $flag = $response->setContent(true)->getContent();
+    $arrayable = $response->setContent(new ArrayableProbe())->getContent();
+    $rejected = false;
+    try {
+        $response->setContent(new \stdClass());
+    } catch (\UnexpectedValueException $_) {
+        $rejected = true;
+    }
+    $stream = Response::stream('text/plain', () ==> vec['x']);
+    invariant(
+        $text === 'start' &&
+            $json === '{"a":1}' &&
+            $type === 'application/json' &&
+            $numeric === '42' &&
+            $blank === '' &&
+            $flag === '1' &&
+            $arrayable === '{"n":1}' &&
+            $rejected &&
+            $stream->getCallback() is nonnull &&
+            $response->getCallback() is null,
+        'Response content setters encode arrays and stringify scalars',
+    );
+}
+
 <<__EntryPoint>>
 async function test_response_trait(): Awaitable<void> {
+    response_content_setters();
     $request = Request::capture();
     await response_trait_accessors($request);
 

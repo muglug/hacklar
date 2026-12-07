@@ -196,6 +196,8 @@ async function http_client_middleware_tests(): Awaitable<void> {
     } finally {
         $stream['body']->close();
     }
+    $closed = Factory::response('closed')->close();
+    invariant($closed->body() === 'closed', 'Closing a buffered response');
     $proxied = await $live->withResponseMiddleware($response ==> {
         $body = $response->streamHandle();
         invariant($body is nonnull, 'Expected a transport body');

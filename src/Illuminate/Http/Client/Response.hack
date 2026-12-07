@@ -63,6 +63,12 @@ final class Response {
         return $this->stream;
     }
 
+    // Closes the undrained body stream, if any.
+    public function close(): this {
+        $this->stream?->close();
+        return $this;
+    }
+
     public function withStream(IO\CloseableReadHandle $stream): this {
         $copy = clone $this;
         $copy->stream = $stream;
