@@ -71,11 +71,15 @@ final class DatabaseUserProvider implements UserProvider<GenericUser> {
             ->then(Sql::allOf($where))
             ->then(Sql::raw(' LIMIT 2'));
         $rows = (await $this->connection->execute($query))['rows'];
-        if (C\count($rows) !== 1) return null;
-        $row = $rows[0];
-        $id = $row[$this->identifier] ?? null;
+        return $this->getGenericUser(C\count($rows) === 1 ? $rows[0] : null);
+    }
+
+    // Wraps a row in a GenericUser; rows without an identifier are skipped.
+    protected function getGenericUser(?\HackCompat\RawRow $user): ?GenericUser {
+        if ($user is null) return null;
+        $id = $user[$this->identifier] ?? null;
         if (!($id is arraykey) || $id === '') return null;
-        return new GenericUser($row, $this->identifier, $this->password);
+        return new GenericUser($user, $this->identifier, $this->password);
     }
 
     public async function validateCredentials(

@@ -40,6 +40,8 @@ final class BootstrapTestProvider extends ServiceProvider {
     }
 }
 
+final class MergedBootstrapProvider extends ServiceProvider {}
+
 final class PublishingProvider extends ServiceProvider {
     <<__Override>>
     public function boot(): void {
@@ -662,8 +664,16 @@ async function foundation_bootstrap_tests(): Awaitable<void> {
         );
         $steps->events[] = 'after boot';
     });
+    RegisterProviders::merge(vec[MergedBootstrapProvider::class]);
+    RegisterProviders::merge(vec[MergedBootstrapProvider::class]);
     $first = await $app->handle(new Request('GET', '/bootstrapped'));
     $second = await $app->handle(new Request('GET', '/bootstrapped'));
+    $merged = $app->getProviders(MergedBootstrapProvider::class);
+    RegisterProviders::flushState();
+    invariant(
+        \HH\Lib\C\count($merged) === 1,
+        'Merged providers register once after the configured ones',
+    );
     invariant(
         $first->body === 'ready' &&
             $second->body === 'ready' &&
