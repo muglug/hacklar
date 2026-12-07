@@ -141,6 +141,8 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/cookies.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/environment.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/filesystem_adapter.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportConditionableTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportTappableTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/LotteryTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/process.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inline_queue.hack
