@@ -1608,9 +1608,8 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
             $json->status === 401,
         'Unauthenticated browser requests redirect and JSON requests receive 401',
     );
-    \Illuminate\Auth\Middleware\Authenticate::redirectUsing(
-        $request ==> '/login?from='.$request->path(),
-    );
+    $configured = (new \Illuminate\Foundation\Configuration\Middleware())
+        ->redirectGuestsTo($request ==> '/login?from='.$request->path());
     $fallback = new \Illuminate\Auth\Middleware\Authenticate($auth);
     $guarded = await ($fallback->using('api'))(
         new Request('GET', '/private', '', dict['accept' => 'text/html']),
@@ -1620,9 +1619,10 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
         new Request('GET', '/private', '', $headers),
         async $_ ==> new Response(200, 'reached'),
     );
-    \Illuminate\Auth\Middleware\Authenticate::redirectUsing(null);
+    $reset = $configured->redirectGuestsTo(null);
     invariant(
-        $guarded->status === 303 &&
+        $reset === $configured &&
+            $guarded->status === 303 &&
             ($guarded->headers['Location'] ?? null) === '/login?from=private' &&
             $passed->body === 'reached',
         'Guard-specific middleware falls back to the shared redirect callback',

@@ -296,6 +296,29 @@ final class Middleware {
         return $result;
     }
 
+    // Cookies EncryptCookies leaves as plain text in every instance.
+    public function encryptCookies(vec<string> $except = vec[]): this {
+        \Illuminate\Cookie\Middleware\EncryptCookies::except($except);
+        return $this;
+    }
+
+    public function preventRequestsDuringMaintenance(
+        vec<string> $except = vec[],
+    ): this {
+        \Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance::except(
+            $except,
+        );
+        return $this;
+    }
+
+    // Where Authenticate sends guests; null sends none, so they get a 401.
+    public function redirectGuestsTo(
+        ?\Illuminate\Auth\Middleware\AuthRedirect $redirect,
+    ): this {
+        \Illuminate\Auth\Middleware\Authenticate::redirectUsing($redirect);
+        return $this;
+    }
+
     public function getMiddlewareAliases(): dict<string, MiddlewareHandler> {
         return $this->aliases;
     }

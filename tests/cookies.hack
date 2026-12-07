@@ -58,7 +58,13 @@ async function cookies_test(): Awaitable<void> {
     )->previousKeys(vec[$key]);
     $middleware = new EncryptCookies($crypt);
     $middleware->disableFor('clear');
-    EncryptCookies::except(vec['global']);
+    $configured = (new \Illuminate\Foundation\Configuration\Middleware())
+        ->encryptCookies(vec['global']);
+    invariant(
+        $configured->getGlobalMiddleware() === vec[] &&
+            $middleware->isDisabled('global'),
+        'Middleware configuration excludes cookies from encryption',
+    );
     $token =
         $old->encryptString(CookieValuePrefix::create('theme', $key).'blue');
     $xsrf = $old->encryptString(

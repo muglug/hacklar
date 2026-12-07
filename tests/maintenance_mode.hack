@@ -140,14 +140,15 @@ async function maintenance_requests(string $directory): Awaitable<void> {
         $old->status === 503,
         'Changing the secret rejects previous cookies',
     );
-    \Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance::except(
-        vec['/', 'assets/*'],
-    );
+    $configuration = (new \Illuminate\Foundation\Configuration\Middleware())
+        ->preventRequestsDuringMaintenance(vec['/', 'assets/*']);
     $globallyOpen = await $kernel->handle(new Request('GET', '/'));
     \Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance::flushState();
     $closedAgain = await $kernel->handle(new Request('GET', '/'));
     invariant(
-        $globallyOpen->body === 'live' && $closedAgain->status === 503,
+        $globallyOpen->body === 'live' &&
+            $closedAgain->status === 503 &&
+            $configuration->getGlobalMiddleware() === vec[],
         'Static exclusions apply to every instance until flushed',
     );
     await $driver->deactivate();
