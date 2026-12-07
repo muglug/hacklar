@@ -347,4 +347,73 @@ async function http_client_factory_tests(): Awaitable<void> {
             $recorded?->getProtocolVersion() === $reply->getProtocolVersion() &&
             $recorded?->effectiveUri() === $reply->effectiveUri(),
     );
+    await pending_request_options();
+}
+
+async function pending_request_options(): Awaitable<void> {
+    $transport = new FakeHttpClient(
+        $request ==> shape(
+            'status' => Str\contains($request['url'], 'fail') ? 500 : 200,
+            'body' => (string)\json_encode(dict[
+                'url' => $request['url'],
+                'authorization' => $request['headers']['authorization'] ?? null,
+                'agent' => $request['headers']['user-agent'] ?? null,
+                'trace' => $request['headers']['x-trace'] ?? null,
+            ]),
+        ),
+    );
+    $http = new Factory($transport);
+    $reply = await $http->createPendingRequest()
+        ->withHeader('X-Trace', 'one')
+        ->replaceHeaders(dict['x-trace' => 'two'])
+        ->withBasicAuth('ada', 'secret')
+        ->withUserAgent(' agent/1 ')
+        ->withQueryParameters(dict['key' => 'k'])
+        ->withUrlParameters(dict[
+            'endpoint' => 'https://api.test/v1',
+            'page' => 'a b/c',
+        ])
+        ->get('{+endpoint}/{page}', dict['q' => 'x']);
+    invariant(
+        $reply->json() ===
+            dict[
+                'url' => 'https://api.test/v1/a%20b%2Fc?q=x&key=k',
+                'authorization' => 'Basic '.\base64_encode('ada:secret'),
+                'agent' => 'agent/1',
+                'trace' => 'two',
+            ],
+        'Pending requests apply headers, auth, query and URL parameters',
+    );
+    $plain = await $http->createPendingRequest()
+        ->withUserAgent('drop')
+        ->withUserAgent(null)
+        ->throwIf(false)
+        ->get('https://api.test/fail');
+    invariant(
+        $plain->status() === 500 &&
+            (($plain->json() as dict<_, _>)['agent'] ?? null) is null,
+        'throwIf(false) leaves failures as responses',
+    );
+    $seen = new Ref(vec[]);
+    foreach (vec[true, false] as $unless) {
+        try {
+            $pending = $http->createPendingRequest();
+            $pending = $unless
+                ? $pending->throwUnless(false)
+                : $pending->throw(($response, $exception) ==> {
+                    $seen->value[] = tuple(
+                        $response->status(),
+                        $exception->response === $response,
+                    );
+                });
+            await $pending->get('https://api.test/fail');
+            invariant_violation('Expected a request exception');
+        } catch (\Illuminate\Http\Client\RequestException $error) {
+            $seen->value[] = $error->response->status();
+        }
+    }
+    invariant(
+        $seen->value === vec[500, tuple(500, true), 500],
+        'throw calls its callback before throwing',
+    );
 }

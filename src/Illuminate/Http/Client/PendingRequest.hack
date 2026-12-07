@@ -38,6 +38,9 @@ final class PendingRequest {
     use \Illuminate\Support\Traits\Conditionable;
 
     private bool $successOnly = false;
+    private ?(function(Response, RequestException): void) $throwCallback = null;
+    private dict<string, string> $queryParameters = dict[];
+    private dict<string, string> $urlParameters = dict[];
     private int $attempts = 1;
     private vec<int> $backoff = vec[];
     private RetryDelay $retryDelay = 0;
@@ -75,6 +78,101 @@ final class PendingRequest {
         foreach ($headers as $name => $value)
             $this->defaults[Str\lowercase($name)] = $value;
         return $this;
+    }
+
+    public function withHeader(string $name, string $value): this {
+        return $this->withHeaders(dict[$name => $value]);
+    }
+
+    // Header names are case-insensitive, so replacing is setting.
+    public function replaceHeaders(dict<string, string> $headers): this {
+        return $this->withHeaders($headers);
+    }
+
+    public function withBasicAuth(string $username, string $password): this {
+        invariant(!Str\contains($username, ':'), 'Invalid basic auth username');
+        return $this->withHeaders(dict[
+            'Authorization' => 'Basic '.\base64_encode($username.':'.$password),
+        ]);
+    }
+
+    // A null user agent drops the header.
+    public function withUserAgent(?string $userAgent): this {
+        if ($userAgent is null) {
+            unset($this->defaults['user-agent']);
+            return $this;
+        }
+        return $this->withHeaders(dict['User-Agent' => Str\trim($userAgent)]);
+    }
+
+    // Query parameters added to every request this client sends.
+    public function withQueryParameters(
+        dict<string, string> $parameters,
+    ): this {
+        foreach ($parameters as $name => $value)
+            $this->queryParameters[$name] = $value;
+        return $this;
+    }
+
+    // Values for {name} (encoded) and {+name} (reserved characters kept)
+    // placeholders in request URLs.
+    public function withUrlParameters(
+        dict<string, string> $parameters = dict[],
+    ): this {
+        foreach ($parameters as $name => $value)
+            $this->urlParameters[$name] = $value;
+        return $this;
+    }
+
+    protected function expandUrlParameters(string $url): string {
+        if (C\is_empty($this->urlParameters) || !Str\contains($url, '{'))
+            return $url;
+        return Regex\replace_with(
+            $url,
+            re'/\{([^}]*)\}/',
+            $match ==> {
+                $expression = $match[1];
+                $reserved = Str\starts_with($expression, '+');
+                $name = $reserved ? Str\slice($expression, 1) : $expression;
+                invariant(
+                    Regex\matches($name, re'/^[A-Za-z0-9_.]+$/D'),
+                    'Unsupported URL template expression',
+                );
+                $value = $this->urlParameters[$name] ?? '';
+                return $reserved
+                    ? Regex\replace_with(
+                        $value,
+                        re'/[^A-Za-z0-9\-._~:\/?#\[\]@!$&\'()*+,;=%]/',
+                        $char ==> \rawurlencode($char[0]),
+                    )
+                    : \rawurlencode($value);
+            },
+        );
+    }
+
+    // Throws RequestException for client and server errors, after calling
+    // the callback with the response and exception.
+    public function throw(
+        ?(function(Response, RequestException): void) $callback = null,
+    ): this {
+        $this->throwCallback = $callback;
+        return $this->ensureSuccessful();
+    }
+
+    public function throwIf(bool $condition): this {
+        return $condition ? $this->throw() : $this;
+    }
+
+    public function throwUnless(bool $condition): this {
+        return $this->throwIf(!$condition);
+    }
+
+    private function failure(Response $response): RequestException {
+        $exception =
+            new RequestException($response, $this->truncateExceptionsAt);
+        $callback = $this->throwCallback;
+        if ($callback is nonnull) $callback($response, $exception);
+        return $exception;
     }
 
     public function withMiddleware(ClientMiddleware $middleware): this {
@@ -217,6 +315,10 @@ final class PendingRequest {
     }
 
     private function url(string $path): string {
+        $path = self::withQuery(
+            $this->expandUrlParameters($path),
+            $this->queryParameters,
+        );
         $base = $this->base;
         if ($base is null) {
             invariant(self::isHttpUrl($path), 'Expected an absolute HTTP URL');
@@ -256,7 +358,7 @@ final class PendingRequest {
         );
         if ($this->successOnly && !$response->successful()) {
             $reply['body']->close();
-            throw new RequestException($response, $this->truncateExceptionsAt);
+            throw $this->failure($response);
         }
         return $reply;
     }
@@ -327,7 +429,7 @@ final class PendingRequest {
             ($response, $sentUrl) ==> $this->newResponse($response, $sentUrl),
         );
         if ($this->successOnly && !$reply->successful())
-            throw new RequestException($reply, $this->truncateExceptionsAt);
+            throw $this->failure($reply);
         return $reply;
     }
 
