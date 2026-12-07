@@ -815,25 +815,107 @@ trait ValidatesAttributes {
         );
     }
 
+    // Laravel hands the address to egulias/email-validator with one check
+    // per parameter (all must pass), or RFCValidation when no parameter
+    // names a check. The checks are reimplemented here: rfc and strict
+    // accept UTF-8 in both parts, filter is PHP's ASCII filter, and
+    // filter_unicode also allows UTF-8 in the local part, as
+    // FILTER_FLAG_EMAIL_UNICODE does. HHVM has no Spoofchecker, so spoof
+    // checks only that the address is valid UTF-8; class-name parameters
+    // are not resolved.
     public function validateEmail(
         string $attribute,
         mixed $value,
         vec<string> $parameters,
     ): bool {
+        if ($value is \StringishObject) $value = $value->__toString();
         if (!($value is string)) return false;
-        if (Str\length($value) > 254) return false;
-        if (Regex\matches($value, re"/[\r\n]/")) return false;
-        // HHVM's filter has no unicode email flag, so filter_unicode checks
-        // ASCII addresses only.
-        if (\filter_var($value, \FILTER_VALIDATE_EMAIL) === false) return false;
-        if (C\contains($parameters, 'dns')) {
-            $domain =
-                Str\slice($value, (Str\search_last($value, '@') ?? -1) + 1);
-            $records =
-                $this->getDnsRecords($domain.'.', \DNS_MX | \DNS_A | \DNS_AAAA);
-            return $records is Container<_> && !C\is_empty($records);
+        $checks = Vec\filter(
+            Vec\unique($parameters),
+            $check ==> C\contains(
+                keyset[
+                    'rfc',
+                    'strict',
+                    'dns',
+                    'spoof',
+                    'filter',
+                    'filter_unicode',
+                ],
+                $check,
+            ),
+        );
+        if (C\is_empty($checks)) $checks = vec['rfc'];
+        foreach ($checks as $check) {
+            if (!$this->passesEmailCheck($check, $value)) return false;
         }
         return true;
+    }
+
+    private function passesEmailCheck(string $check, string $value): bool {
+        switch ($check) {
+            case 'rfc':
+                return self::isRfcEmail($value, false);
+            case 'strict':
+                return self::isRfcEmail($value, true);
+            case 'filter':
+                return \filter_var($value, \FILTER_VALIDATE_EMAIL) !== false;
+            case 'filter_unicode':
+                $at = Str\search_last($value, '@');
+                if ($at is null || !\mb_check_encoding($value, 'UTF-8'))
+                    return false;
+                $local = Regex\replace(
+                    Str\slice($value, 0, $at),
+                    re"/[^\\x00-\\x7F]/u",
+                    'a',
+                );
+                return \filter_var(
+                    $local.Str\slice($value, $at),
+                    \FILTER_VALIDATE_EMAIL,
+                ) !==
+                    false;
+            case 'dns':
+                $at = Str\search_last($value, '@');
+                if ($at is null) return false;
+                $domain = Str\slice($value, $at + 1);
+                if ($domain === '') return false;
+                $records = $this->getDnsRecords(
+                    $domain.'.',
+                    \DNS_MX | \DNS_A | \DNS_AAAA,
+                );
+                return $records is Container<_> && !C\is_empty($records);
+            default:
+                return \mb_check_encoding($value, 'UTF-8');
+        }
+    }
+
+    // RFC 5322 addr-spec with RFC 6532's UTF-8 extension: a dot-atom or
+    // quoted-string local part and a dot-atom or literal domain. Strict
+    // mode also rejects what egulias reports as warnings: quoted local
+    // parts, domain literals and over-long parts.
+    private static function isRfcEmail(string $value, bool $strict): bool {
+        if (!\mb_check_encoding($value, 'UTF-8')) return false;
+        $at = Str\search_last($value, '@');
+        if ($at is null) return false;
+        $local = Str\slice($value, 0, $at);
+        $domain = Str\slice($value, $at + 1);
+        $atom =
+            re"/^(?:[A-Za-z0-9!#$%&'*+\/=?^_`{|}~-]|[^\\x00-\\x7F])+(?:\.(?:[A-Za-z0-9!#$%&'*+\/=?^_`{|}~-]|[^\\x00-\\x7F])+)*$/u";
+        $quoted = re"/^\"(?:[^\"\\\\\r\n]|\\\\[^\r\n])*\"$/u";
+        $localOk = Regex\matches($local, $atom) ||
+            (!$strict && Regex\matches($local, $quoted));
+        if (!$localOk) return false;
+        $host =
+            re"/^(?:[A-Za-z0-9]|[^\\x00-\\x7F])(?:(?:[A-Za-z0-9-]|[^\\x00-\\x7F])*(?:[A-Za-z0-9]|[^\\x00-\\x7F]))?(?:\.(?:[A-Za-z0-9]|[^\\x00-\\x7F])(?:(?:[A-Za-z0-9-]|[^\\x00-\\x7F])*(?:[A-Za-z0-9]|[^\\x00-\\x7F]))?)*$/u";
+        $literal = re"/^\[(?:IPv6:[0-9A-Fa-f:.]+|[0-9.]+)\]$/";
+        if (Regex\matches($domain, $host)) {
+            foreach (Str\split($domain, '.') as $label) {
+                if (\mb_strlen($label, 'UTF-8') > 63) return false;
+            }
+        } else if ($strict || !Regex\matches($domain, $literal)) {
+            return false;
+        }
+        return !$strict ||
+            (Str\length($local) <= 64 && Str\length($domain) <= 254);
     }
 
     public function validateEncoding(

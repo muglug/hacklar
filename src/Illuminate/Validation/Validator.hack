@@ -1443,27 +1443,41 @@ final class Validator {
         return $this;
     }
 
-    // The value at a dot path; "\." escapes a dot inside a key.
+    // The value at a dot path; "\." escapes a dot inside a key. A path
+    // that does not resolve that way is also read with every dot as a
+    // separator, as Laravel's Arr::get does, so a key ending in a
+    // backslash, such as "matrix.\.0", still resolves.
     public function getValue(string $attribute): mixed {
-        $node = $this->input;
-        foreach (self::validationSegments($attribute) as $segment) {
-            if (!($node is KeyedContainer<_, _>)) return null;
-            $key = DataPath::key($node, $segment);
-            if (!C\contains_key($node, $key)) return null;
-            $node = $node[$key];
-        }
-        return $node;
+        list($found, $value) =
+            self::lookup($this->input, self::validationSegments($attribute));
+        if (!$found && Str\contains($attribute, '\\'))
+            list($_, $value) =
+                self::lookup($this->input, Str\split($attribute, '.'));
+        return $value;
     }
 
     protected function hasValue(string $attribute): bool {
-        $node = $this->input;
-        foreach (self::validationSegments($attribute) as $segment) {
-            if (!($node is KeyedContainer<_, _>)) return false;
+        return self::lookup(
+            $this->input,
+            self::validationSegments($attribute),
+        )[0] ||
+            (
+                Str\contains($attribute, '\\') &&
+                self::lookup($this->input, Str\split($attribute, '.'))[0]
+            );
+    }
+
+    private static function lookup(
+        mixed $node,
+        vec<string> $segments,
+    ): (bool, mixed) {
+        foreach ($segments as $segment) {
+            if (!($node is KeyedContainer<_, _>)) return tuple(false, null);
             $key = DataPath::key($node, $segment);
-            if (!C\contains_key($node, $key)) return false;
+            if (!C\contains_key($node, $key)) return tuple(false, null);
             $node = $node[$key];
         }
-        return true;
+        return tuple(true, $node);
     }
 
     public function setValue(string $attribute, mixed $value): void {
