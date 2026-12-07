@@ -1072,7 +1072,16 @@ def render(path):
                                     else f"{target_cls}Fields::{foreign}, '{local}'")
                 start = "(new" if one_of_many else "new"
                 end = f"))->ofMany(#{order_key}, Hacklar\\Direction::{direction.upper()});" if one_of_many else ");"
-                writes = [] if belongs_to else [
+                owner_writes = [
+                    "      $owner ==> {",
+                    *([f"        $this->setAttribute(#{local}, $owner is null ? null : $owner->getAttribute(#{foreign}));"] if nullable_local else [
+                        "        invariant($owner is nonnull, 'A required foreign key cannot be dissociated');",
+                        f"        $this->setAttribute(#{local}, $owner->getAttribute(#{foreign}));",
+                    ]),
+                    f"        $this->setRelation({cls}Relations::{method}, $owner);",
+                    "      },",
+                ]
+                writes = owner_writes if belongs_to else [
                     (f"      $attributes ==> {target_cls}::makeFor{camel(foreign)}($this->getConnection(), $attributes, $this->getAttribute(#{local}))," if writable else "      null,"),
                     "      $child ==> {",
                     "        /* HAKANA_IGNORE[StrictObjectEquality] A related write must use the same attached executor. */",

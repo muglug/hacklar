@@ -537,6 +537,14 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
             () ==> ($this->getAttributes()['user_id'] ?? null) is null
                 ? null
                 : $this->getAttribute(#user_id),
+            $owner ==> {
+                invariant(
+                    $owner is nonnull,
+                    'A required foreign key cannot be dissociated',
+                );
+                $this->setAttribute(#user_id, $owner->getAttribute(#id));
+                $this->setRelation(PostsRelations::author, $owner);
+            },
         );
     }
 

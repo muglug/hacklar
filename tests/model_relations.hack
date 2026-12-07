@@ -152,6 +152,7 @@ async function model_relationship_tests(): Awaitable<void> {
         await nested_missing_load_preserves_concurrent_cache($db);
         await polymorphic_relationship_loads($db);
         await has_many_relation_writes($db, $owner);
+        belongs_to_relation_writes($db, $owner);
         echo "model relationships ok\n";
     } finally {
         await $db->close();
@@ -205,6 +206,42 @@ async function has_many_relation_writes(
     $none = new Models\Users($db);
     $nothing = await $none->posts()->getResults();
     invariant($nothing === vec[], 'An unsaved parent has no related models');
+}
+
+function belongs_to_relation_writes(
+    Hacklar\Executor $db,
+    Models\Users $owner,
+): void {
+    $post = new Models\Posts($db);
+    $relation = $post->author();
+    invariant(
+        $relation->getQualifiedForeignKeyName() === 'posts.user_id' &&
+            $relation->getQualifiedOwnerKeyName() === 'users.id',
+        'Belongs-to key names are qualified by table',
+    );
+    $returned = $relation->associate($owner);
+    invariant(
+        $returned === $post &&
+            $post->user_id === 1 &&
+            $post->getRelation(Models\PostsRelations::author) === $owner,
+        'Associate sets the foreign key and caches the owner',
+    );
+    $failed = false;
+    try {
+        $relation->dissociate();
+    } catch (\HH\InvariantException $_) {
+        $failed = true;
+    }
+    $alias = false;
+    try {
+        $relation->disassociate();
+    } catch (\HH\InvariantException $_) {
+        $alias = true;
+    }
+    invariant(
+        $failed && $alias,
+        'A required foreign key cannot be dissociated',
+    );
 }
 
 async function one_of_many_relationships(
