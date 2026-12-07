@@ -101,7 +101,7 @@ function console_primary_route(
         1,
         dict['workers' => Hacklar\OptionType::VALUE],
         async $input ==> {
-            $workers = $input->integer('workers', 1, 1, 4);
+            $workers = $input->integerBetween('workers', 1, 1, 4);
             await $input->io
                 ->line((string)$workers.' '.$input->arguments[0], 1);
         },
@@ -286,7 +286,7 @@ async function console_kernel_contract(): Awaitable<void> {
                 1,
                 dict['workers' => Hacklar\OptionType::VALUE],
                 async $input ==> {
-                    $workers = $input->integer('workers', 1, 1, 4);
+                    $workers = $input->integerBetween('workers', 1, 1, 4);
                     $trace->value[] = 'handler';
                     $input->io->deferred()->push(async () ==> {
                         $trace->value[] = 'deferred';
@@ -356,7 +356,7 @@ async function console_command_event_output(): Awaitable<void> {
                 $trace->value[] = 'deferred';
                 await $input->io->line('deferred', 1);
             });
-            $count = $input->integer('count', 1, 1, 3);
+            $count = $input->integerBetween('count', 1, 1, 3);
             $value = $input->arguments[0] ?? '';
             await $input->io->line((string)$count.' '.$value, 1);
         },
@@ -546,6 +546,31 @@ async function console_command_helpers(): Awaitable<void> {
             $command->setHidden()->isHidden() &&
             !$command->setHidden(false)->isHidden(),
         'Commands read their arguments and options',
+    );
+    $data = \Illuminate\Console\CommandInput::parse(
+        vec['12', '--force', '--tag=docs', '--limit', '7'],
+        dict[
+            'force' => \Hacklar\OptionType::FLAG,
+            'tag' => \Hacklar\OptionType::VALUE,
+            'limit' => \Hacklar\OptionType::VALUE,
+        ],
+        $io,
+    );
+    invariant(
+        $data->all() ===
+            dict['force' => '1', 'tag' => 'docs', 'limit' => '7', 0 => '12'] &&
+            $data->has('tag', 'force') &&
+            $data->missing('other') &&
+            $data->filled('limit') &&
+            $data->string('tag') === 'docs' &&
+            $data->boolean('force') &&
+            !$data->boolean('other') &&
+            $data->integer('limit') === 7 &&
+            $data->integer(0) === 12 &&
+            $data->only(vec['tag', 'limit']) ===
+                dict['tag' => 'docs', 'limit' => '7'] &&
+            $data->integerBetween('limit', 1, 1, 10) === 7,
+        'Command input reads options and arguments as data',
     );
     $name = await $command->ask('Name?', 'nobody');
     $secret = await $command->secret('Password?');

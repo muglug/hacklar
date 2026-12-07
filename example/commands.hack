@@ -607,8 +607,8 @@ function commands(
             'grace' => Hacklar\OptionType::VALUE,
         ]),
         async $input ==> {
-            $limit = $input->integer('limit', 100, 1, 1000);
-            $grace = $input->integer('grace', 120, 60, 86400);
+            $limit = $input->integerBetween('limit', 100, 1, 1000);
+            $grace = $input->integerBetween('grace', 120, 60, 86400);
             $count =
                 await $selectedQueue($input)->recoverWorkflows($limit, $grace);
             await $input->io->line((string)$count);
@@ -636,7 +636,7 @@ function commands(
         0,
         dict['hours' => Hacklar\OptionType::VALUE],
         async $input ==> {
-            $age = $input->integer('hours', 24, 0, 2147483647);
+            $age = $input->integerBetween('hours', 24, 0, 2147483647);
             await $input->io->out(
                 (string)(
                     await $defaultJobs()->pruneWorkflows(\time() - $age * 3600)
@@ -799,7 +799,7 @@ function commands(
         0,
         dict['hours' => Hacklar\OptionType::VALUE],
         async $input ==> {
-            $hours = $input->integer('hours', 24, 0, 2147483647);
+            $hours = $input->integerBetween('hours', 24, 0, 2147483647);
             await $input->io->out(
                 (string)(
                     await $defaultJobs()->groups()
@@ -938,14 +938,14 @@ function commands(
             $once = $input->flag('once');
             $drain = $input->flag('stop-when-empty');
             $idleLimit =
-                $input->integer('stop-when-empty-for', 0, 0, 2147483647);
-            $limit = $input->integer('max-jobs', 0, 1, \PHP_INT_MAX);
-            $width = $input->integer('concurrency', 1, 1, 256);
-            $duration = $input->integer('max-time', 0, 1, 2147483647);
-            $sleep = $input->integer('sleep', -1, 0, 86400);
-            $rest = $input->integer('rest', 0, 0, 86400);
-            $timeout = $input->integer('timeout', -1, 0, 2147483647);
-            $tries = $input->integer('tries', -1, 0, 2147483647);
+                $input->integerBetween('stop-when-empty-for', 0, 0, 2147483647);
+            $limit = $input->integerBetween('max-jobs', 0, 1, \PHP_INT_MAX);
+            $width = $input->integerBetween('concurrency', 1, 1, 256);
+            $duration = $input->integerBetween('max-time', 0, 1, 2147483647);
+            $sleep = $input->integerBetween('sleep', -1, 0, 86400);
+            $rest = $input->integerBetween('rest', 0, 0, 86400);
+            $timeout = $input->integerBetween('timeout', -1, 0, 2147483647);
+            $tries = $input->integerBetween('tries', -1, 0, 2147483647);
             $backoff = vec[];
             $delayList = $input->option('backoff');
             if ($delayList is nonnull) {
@@ -1116,7 +1116,7 @@ function commands(
             dict['hours' => Hacklar\OptionType::VALUE],
         ),
         async $input ==> {
-            $age = $input->integer('hours', 0, 0, 2147483647);
+            $age = $input->integerBetween('hours', 0, 0, 2147483647);
             $count = await $selectedFailures($input)->flush($age);
             await $input->io->line((string)$count);
         },
@@ -1130,7 +1130,7 @@ function commands(
             dict['hours' => Hacklar\OptionType::VALUE],
         ),
         async $input ==> {
-            $age = $input->integer('hours', 24, 0, 2147483647);
+            $age = $input->integerBetween('hours', 24, 0, 2147483647);
             $count =
                 await (new \Illuminate\Queue\Console\PruneFailedJobsCommand())
                     ->handle($selectedFailures($input), $age);

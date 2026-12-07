@@ -1,7 +1,10 @@
 namespace Illuminate\Console;
 
-use namespace HH\Lib\{C, Str};
+use namespace HH\Lib\{C, Dict, Str};
+use type Illuminate\Support\Traits\DataKeys;
 final class CommandInput {
+    use \Illuminate\Support\Traits\InteractsWithData;
+
     private function __construct(
         public vec<string> $arguments,
         private dict<string, string> $options,
@@ -17,7 +20,30 @@ final class CommandInput {
     public function options(): dict<string, string> {
         return $this->options;
     }
-    public function integer(
+    // Options and positional arguments, as Laravel merges them; arguments
+    // are keyed by position.
+    public function all(
+        ?DataKeys $keys = null,
+        arraykey ...$more
+    ): dict<arraykey, mixed> {
+        $input = Dict\merge($this->options, dict($this->arguments));
+        return $keys is null || $keys === vec[]
+            ? $input
+            : self::selectInputPaths($input, $keys, $more);
+    }
+
+    <<__Override>>
+    protected function data(
+        ?arraykey $key = null,
+        mixed $default = null,
+    ): mixed {
+        $input = $this->all();
+        return
+            $key is null ? $input : self::readInputPath($input, $key, $default);
+    }
+
+    // An option that must be an integer within the bounds, or a usage error.
+    public function integerBetween(
         string $name,
         int $default,
         int $minimum,

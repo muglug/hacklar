@@ -86,8 +86,8 @@ final class DownCommand extends \Illuminate\Console\Command {
         $retry = self::getRetryTime($input->option('retry'));
         $refresh = $input->option('refresh') is null
             ? null
-            : (string)$input->integer('refresh', 0, 0, \PHP_INT_MAX);
-        $status = $input->integer('status', 503, 100, 599);
+            : (string)$input->integerBetween('refresh', 0, 0, \PHP_INT_MAX);
+        $status = $input->integerBetween('status', 503, 100, 599);
         $secret = self::getSecret($input);
         $view = $input->option('render');
         $template = null;

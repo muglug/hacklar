@@ -222,7 +222,7 @@ Set a form request's `$redirect` and `$errorBag` for browser error feedback. The
 
 Use `Request::old()` on the next request to refill a form after a validation redirect. The exception handler excludes password fields and uploads from old input. Use `dontFlash()` to exclude additional field paths. Application code can also explicitly store raw input with `flash()`, `flashOnly()`, or `flashExcept()`, and clear it with `flush()`.
 
-Requests, `Fluent`, and `ValidatedInput` expose `boolean()`, `integer()`, `float()` and `clamp()` for dotted input paths. The scalar accessors accept typed defaults. Pass `true` as the third argument for strict validation. `clamp()` applies its bounds to the numeric input or fallback. `array()` and `collect()` return native Hack dicts for the input, a dotted path, or a vector of field paths.
+Requests, `Fluent`, `ValidatedInput` and command input expose `boolean()`, `integer()`, `float()` and `clamp()` for dotted input paths. The scalar accessors accept typed defaults. Pass `true` as the third argument for strict validation. `clamp()` applies its bounds to the numeric input or fallback. `array()` and `collect()` return native Hack dicts for the input, a dotted path, or a vector of field paths.
 
 Pass a Hack enum class pointer, such as `Priority::class`, to `enum()` or `enums()`. `enums()` retains the original keys when it skips invalid values. `str()` and `string()` return native Hack strings. Supply a value or a lazy callback as a default for `enum()`, `str()`, or `string()`.
 
