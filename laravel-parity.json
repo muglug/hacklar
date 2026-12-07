@@ -543,6 +543,10 @@
       "hack": "src/Illuminate/Support/Lottery.hack",
       "php": "src/Illuminate/Support/Lottery.php"
     },
+    "Illuminate\\Support\\InteractsWithTime": {
+      "hack": "src/Illuminate/Support/InteractsWithTime.hack",
+      "php": "src/Illuminate/Support/InteractsWithTime.php"
+    },
     "Illuminate\\Support\\Traits\\InteractsWithData": {
       "hack": "src/Illuminate/Support/Traits/InteractsWithData.hack",
       "php": "src/Illuminate/Support/Traits/InteractsWithData.php"

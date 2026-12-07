@@ -2,6 +2,7 @@ namespace Illuminate\Foundation\Http\Middleware;
 
 use namespace HH\Lib\{C, Str};
 final class PreventRequestForgery {
+    use \Illuminate\Support\InteractsWithTime;
     const string COOKIE = 'XSRF-TOKEN';
 
     public function __construct(

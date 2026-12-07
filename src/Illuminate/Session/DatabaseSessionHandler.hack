@@ -15,6 +15,7 @@ use type HackCompat\{Scalar};
 
 final class DatabaseSessionHandler
     implements SessionGarbageCollector, RequestAwareSessionStore {
+    use \Illuminate\Support\InteractsWithTime;
     const string TABLE = 'lara_session_data';
 
     private ?Request $request = null;

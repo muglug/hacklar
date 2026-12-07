@@ -8,6 +8,7 @@ use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 
 final class Kernel implements KernelContract {
+    use \Illuminate\Support\InteractsWithTime;
     private ?Artisan $artisan = null;
     private bool $bootstrapping = false;
     private int $nextCommandRoute = 0;

@@ -27,6 +27,7 @@ case type QueuePauseEvent = QueuePaused
     | QueuesResumed;
 
 final class QueueManager {
+    use \Illuminate\Support\InteractsWithTime;
     private ?QueuePauseState $pauseState = null;
     private ?Dispatcher<QueuePauseEvent> $pauseEvents = null;
     private ?Dispatcher<WorkerEvent> $workerEvents = null;

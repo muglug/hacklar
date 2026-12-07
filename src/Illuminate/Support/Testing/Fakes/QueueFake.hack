@@ -3,6 +3,7 @@ namespace Illuminate\Support\Testing\Fakes;
 use namespace HH\Lib\{C, Dict, Vec};
 use namespace Hacklar;
 final class QueueFake {
+    use \Illuminate\Support\InteractsWithTime;
     private vec<\Hacklar\QueueDispatch> $captured = vec[];
     private vec<\Hacklar\QueueGroupDispatch> $batches = vec[];
     private vec<\Hacklar\QueuePlanDispatch> $plans = vec[];

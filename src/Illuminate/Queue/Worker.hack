@@ -101,7 +101,7 @@ final class Worker {
                 $options->stopWhenEmptyFor >= 0,
             'Worker limits must be nonnegative',
         );
-        $startTime = $startedAt ?? (float)\microtime(true);
+        $startTime = $startedAt ?? $this->currentTime();
         $deadline = $startTime + $options->maxTime;
         $names = Vec\keys($queues);
         $queue = Str\join($names, ',');
@@ -186,7 +186,7 @@ final class Worker {
                 // A paused worker waits at least one second, as in pauseWorker().
                 $interval =
                     !$shouldRun && $sleepMillis === 0 ? 1000 : $sleepMillis;
-                $now = (float)\microtime(true);
+                $now = $this->currentTime();
                 $remaining = $options->maxTime === 0
                     ? $interval
                     : (int)(1000 * ($deadline - $now));
@@ -206,7 +206,7 @@ final class Worker {
                     );
                 }
 
-                $now = (float)\microtime(true);
+                $now = $this->currentTime();
                 $continue = $active();
                 await $this->raiseSignalEvents();
                 if (!$continue) {
@@ -509,7 +509,7 @@ final class Worker {
                     return (
                         await self::processNext($queues, $running, $options)
                     )
-                        ? (float)\microtime(true)
+                        ? $this->currentTime()
                         : null;
                 } catch (\Exception $error) {
                     if ($options->once || $options->stopWhenEmpty) throw $error;
@@ -544,5 +544,11 @@ final class Worker {
                 return true;
         }
         return false;
+    }
+
+    // Wall-clock seconds; Laravel reads hrtime, but job start times passed
+    // in are wall-clock.
+    protected function currentTime(): float {
+        return (float)\microtime(true);
     }
 }

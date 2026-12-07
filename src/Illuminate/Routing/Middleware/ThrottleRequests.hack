@@ -12,6 +12,7 @@ use type Illuminate\Routing\Exceptions\MissingRateLimiterException;
 
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel also provides a Redis throttler. */
 class ThrottleRequests {
+    use \Illuminate\Support\InteractsWithTime;
     private static bool $shouldHashKeys = true;
 
     public function __construct(private RateLimiter $limiter) {}

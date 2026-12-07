@@ -11,6 +11,7 @@ use type HackCompat\MiddlewareEntry;
 use type Hacklar\HttpLifecycleEvents;
 
 final class Kernel implements HttpKernel {
+    use \Illuminate\Support\InteractsWithTime;
     public function __construct(private Application $app) {}
 
     public function bootstrap(): void {

@@ -4,6 +4,7 @@ use namespace HH\Lib\{C, SecureRandom, Vec};
 use type Hacklar\FailedJobData;
 // Each script atomically updates the job data and the time-ordered indexes.
 final class RedisQueue extends \Hacklar\QueueTransport {
+    use \Illuminate\Support\InteractsWithTime;
     const string OUTBOX = 'lara_queue_outbox';
     private string $outboxPartition;
 

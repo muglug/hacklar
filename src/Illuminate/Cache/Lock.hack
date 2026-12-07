@@ -4,6 +4,7 @@ use namespace HH\Lib\{Math, SecureRandom};
 use type Illuminate\Contracts\Cache\LockTimeoutException;
 
 final class Lock {
+    use \Illuminate\Support\InteractsWithTime;
     private function __construct(
         private \Hacklar\LockBackend $db,
         private string $id,

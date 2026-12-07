@@ -3,6 +3,7 @@ namespace Illuminate\Queue;
 use namespace HH\Lib\{C, Math, SecureRandom, Str, Vec};
 use type Hacklar\{FailedJob, FailedJobData, Sql, Value};
 final class SqsQueue extends \Hacklar\QueueTransport {
+    use \Illuminate\Support\InteractsWithTime;
     private string $scope;
     private ?string $resolvedUrl = null;
     public function __construct(

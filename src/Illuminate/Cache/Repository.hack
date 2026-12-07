@@ -1,5 +1,6 @@
 namespace Illuminate\Cache;
 final class Repository implements \Illuminate\Contracts\Cache\Store {
+    use \Illuminate\Support\InteractsWithTime;
     private vec<\Illuminate\Contracts\Cache\Store> $stores;
     public function __construct(
         private \Hacklar\CacheBackend $db,

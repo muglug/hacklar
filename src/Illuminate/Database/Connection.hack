@@ -9,6 +9,7 @@ type RawQueryLogEntry = shape('raw_query' => string, 'time' => float);
 
 final class Connection
     implements \Hacklar\SavepointExecutor, \Hacklar\TransactionAwareExecutor {
+    use \Illuminate\Support\InteractsWithTime;
     private \Hacklar\SerialQueue $queue;
     private ?Awaitable<void> $closing = null;
     private bool $broken = false;

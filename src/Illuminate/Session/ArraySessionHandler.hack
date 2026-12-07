@@ -4,6 +4,7 @@ use namespace HH\Lib\C;
 use type Hacklar\{Clock, SessionEntry, SessionGarbageCollector};
 
 final class ArraySessionHandler implements SessionGarbageCollector {
+    use \Illuminate\Support\InteractsWithTime;
     private dict<string, shape(
         'entry' => SessionEntry,
         'written' => int,

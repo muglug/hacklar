@@ -507,8 +507,68 @@ async function throttle_middleware_contract(
     }
 }
 
+final class TimeProbe {
+    use \Illuminate\Support\InteractsWithTime;
+
+    public function __construct(private int $now) {}
+
+    <<__Override>>
+    protected function currentTime(): int {
+        return $this->now;
+    }
+
+    public function until(mixed $delay): int {
+        return $this->secondsUntil($delay);
+    }
+
+    public function at(mixed $delay): int {
+        return $this->availableAt($delay);
+    }
+
+    public function atNow(): int {
+        return $this->availableAt();
+    }
+
+    public function interval(mixed $delay): mixed {
+        return $this->parseDateInterval($delay);
+    }
+
+    public function humans(float $start, ?float $end = null): string {
+        return $this->runTimeForHumans($start, $end);
+    }
+}
+
+function interacts_with_time_contract(): void {
+    $time = new TimeProbe(1000);
+    $later = new \DateTimeImmutable('@1060');
+    $earlier = new \DateTimeImmutable('@900');
+    $parsed = $time->interval(new \DateInterval('PT30S'));
+    invariant(
+        $time->until(15) === 15 &&
+            $time->until('20') === 20 &&
+            $time->until($later) === 60 &&
+            $time->until($earlier) === 0 &&
+            $time->until(new \DateInterval('PT2M')) === 120 &&
+            $time->at(5) === 1005 &&
+            $time->atNow() === 1000 &&
+            $time->at($later) === 1060 &&
+            $time->at(new \DateInterval('PT1M')) === 1060 &&
+            $parsed is \DateTimeInterface &&
+            $parsed->getTimestamp() === 1030 &&
+            $time->interval(7) === 7,
+        'Delays resolve to seconds and timestamps',
+    );
+    invariant(
+        $time->humans(1.0, 1.25) === '250.00ms' &&
+            $time->humans(0.0, 65.02) === '1m 5s 20ms' &&
+            \HH\Lib\Str\ends_with($time->humans((float)\microtime(true)), 'ms'),
+        'Run times read in short units',
+    );
+}
+
 <<__EntryPoint>>
 async function cache_test(): Awaitable<void> {
+    interacts_with_time_contract();
     $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
     $open = $mysql
         ? \App\connect()
