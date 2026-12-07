@@ -871,7 +871,7 @@ final class Router {
             $priority =
                 $this->insertMiddlewarePriority($priority, $edit, $after);
         }
-        return (new SortedMiddleware($priority, $middlewares))->all();
+        return vec((new SortedMiddleware($priority, $middlewares))->all());
     }
 
     private function insertMiddlewarePriority(

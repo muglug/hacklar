@@ -8,18 +8,15 @@ type MiddlewarePriorityEdit = shape(
     'middleware' => RouteMiddleware,
 );
 
-final class SortedMiddleware {
-    private vec<MiddlewareEntry> $items = vec[];
+final class SortedMiddleware
+    extends \Illuminate\Support\Collection<int, MiddlewareEntry> {
 
     public function __construct(
         vec<MiddlewareEntry> $priorityMap,
         vec<MiddlewareEntry> $middlewares,
     ) {
-        $this->items = $this->sortMiddleware($priorityMap, $middlewares);
-    }
-
-    public function all(): vec<MiddlewareEntry> {
-        return $this->items;
+        parent::__construct();
+        $this->items = dict($this->sortMiddleware($priorityMap, $middlewares));
     }
 
     protected function sortMiddleware(

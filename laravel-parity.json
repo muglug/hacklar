@@ -135,6 +135,18 @@
       "hack": "src/Illuminate/Routing/MiddlewareNameResolver.hack",
       "php": "src/Illuminate/Routing/MiddlewareNameResolver.php"
     },
+    "Illuminate\\Support\\Collection": {
+      "hack": "src/Illuminate/Collections/Collection.hack",
+      "php": "src/Illuminate/Collections/Collection.php"
+    },
+    "Illuminate\\Support\\ItemNotFoundException": {
+      "hack": "src/Illuminate/Collections/ItemNotFoundException.hack",
+      "php": "src/Illuminate/Collections/ItemNotFoundException.php"
+    },
+    "Illuminate\\Support\\MultipleItemsFoundException": {
+      "hack": "src/Illuminate/Collections/MultipleItemsFoundException.hack",
+      "php": "src/Illuminate/Collections/MultipleItemsFoundException.php"
+    },
     "Illuminate\\Routing\\SortedMiddleware": {
       "hack": "src/Illuminate/Routing/SortedMiddleware.hack",
       "php": "src/Illuminate/Routing/SortedMiddleware.php"
@@ -1109,6 +1121,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "0affd91cdcbb104ecf9763e4046cdd5f0b57067ccb67759fec0de983d7d6638e",
+  "upstream_snapshot_sha256": "25861f59f2e04b8a742c73a753ec9cce3d0e6801a704ddb03a41562e889b8750",
   "baseline": "laravel-parity-baseline.json"
 }

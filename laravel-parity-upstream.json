@@ -139,6 +139,14 @@
       "git_blob": "2cbe969c2b3dab17d9d5db46a0a820ae8822892e",
       "sha256": "875b6d098dab32768f988049d2a6992ca510f835bdb68125e1cb743ba00a219a"
     },
+    "src/Illuminate/Collections/ItemNotFoundException.php": {
+      "git_blob": "05a51d95475e749baedcbe40943a4acb22f7b887",
+      "sha256": "d13145020ea5e0022409d856fceae6f5dcead1a1bf5d1043dade8048240c6925"
+    },
+    "src/Illuminate/Collections/MultipleItemsFoundException.php": {
+      "git_blob": "9c5c7c560ccb2674dae4a46c1bd75536e4c1b7ce",
+      "sha256": "43bd4fc5d6f98a9ed4ce9ced6b2432980face99802602672d79e3d8ba0d642ec"
+    },
     "src/Illuminate/Collections/Traits/EnumeratesValues.php": {
       "git_blob": "5681e31c9b292af7750c3b24cfffa17fdfcadbad",
       "sha256": "7a678daf4b3ffa9c33801a7311ff2ccad1ac3b6bcb1e052acba12b0247e19a58"
@@ -138687,6 +138695,18 @@
         }
       }
     },
+    "Illuminate\\Support\\ItemNotFoundException": {
+      "kind": "class",
+      "path": "src/Illuminate/Collections/ItemNotFoundException.php",
+      "line": 7,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
     "Illuminate\\Support\\Lottery": {
       "kind": "class",
       "path": "src/Illuminate/Support/Lottery.php",
@@ -139300,6 +139320,73 @@
           "return_type": "",
           "doc_return": "mixed",
           "signature": "function __call($method, $parameters)"
+        }
+      }
+    },
+    "Illuminate\\Support\\MultipleItemsFoundException": {
+      "kind": "class",
+      "path": "src/Illuminate/Collections/MultipleItemsFoundException.php",
+      "line": 7,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Support\\MultipleItemsFoundException",
+          "path": "src/Illuminate/Collections/MultipleItemsFoundException.php",
+          "line": 23,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "count",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "code",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "previous",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Throwable|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($count, $code = 0, $previous = null)"
+        },
+        "getCount": {
+          "origin": "Illuminate\\Support\\MultipleItemsFoundException",
+          "path": "src/Illuminate/Collections/MultipleItemsFoundException.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function getCount()"
         }
       }
     },
