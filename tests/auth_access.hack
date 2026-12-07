@@ -5,7 +5,6 @@ use type Illuminate\Auth\Access\{AuthorizationException, Gate, Response};
 use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Http\FormRequest;
 use type Illuminate\Http\{Request, Response as HttpResponse};
-use type Hacklar\HttpError;
 
 final class TestAccessResponse extends Response {}
 
@@ -54,43 +53,49 @@ function access_response_metadata(): void {
 }
 
 function typed_gate_responses(): void {
-    $legacy = new Gate<int>(($user, $id) ==> $user === (string)$id);
+    $gate = (new Gate<int>(() ==> '12'))
+        ->define('view', ($user, $id) ==> $user === (string)$id);
     invariant(
-        $legacy->allows('12', 12) &&
-            $legacy->authorize('12', 12)->allowed() &&
-            $legacy->denies('13', 12) &&
-            $legacy->raw('13', 12) === false,
-        'Gate policy evaluation accepts existing boolean policies',
+        $gate->allows('view', 12) &&
+            $gate->authorize('view', 12)->allowed() &&
+            $gate->forUser('13')->denies('view', 12) &&
+            $gate->forUser('13')->raw('view', 12) === false &&
+            $gate->forUser(null)->raw('view', 12) is null,
+        'Gate abilities accept boolean decisions and skip guests',
     );
     try {
-        $legacy->authorize('13', 12);
+        $gate->forUser('13')->authorize('view', 12);
         invariant_violation('A false gate decision must throw');
-    } catch (HttpError $error) {
+    } catch (AuthorizationException $error) {
         invariant(
-            $error->status === 403 && $error->getMessage() === 'Forbidden',
-            'Boolean denial preserves the existing Gate exception',
+            $error->getMessage() === 'This action is unauthorized.',
+            'Boolean denial throws the default denial',
         );
     }
 
     $denied = Response::denyAsNotFound('Document not found', 41);
-    $gate = new Gate<int>(($user, $id) ==> {
-        if ($user === 'suspended')
-            throw (new AuthorizationException('Suspended', 'suspension'))
-                ->withStatus(423);
-        return $user === (string)$id ? Response::allow('Owner') : $denied;
-    });
-    $suspended = $gate->inspect('suspended', 12);
+    $gate = (new Gate<int>(() ==> 'suspended'))->define(
+        'view',
+        ($user, $id) ==> {
+            if ($user === 'suspended')
+                throw (new AuthorizationException('Suspended', 'suspension'))
+                    ->withStatus(423);
+            return $user === (string)$id ? Response::allow('Owner') : $denied;
+        },
+    );
+    $suspended = $gate->inspect('view', 12);
     invariant(
-        /* HAKANA_IGNORE[StrictObjectEquality] Inspection preserves the policy response. */
-        $gate->inspect('13', 12) === $denied &&
-            $gate->authorize('12', 12)->message() === 'Owner' &&
+        /* HAKANA_IGNORE[StrictObjectEquality] Inspection preserves the ability response. */
+        $gate->forUser('13')->inspect('view', 12) === $denied &&
+            $gate->forUser('12')->authorize('view', 12)->message() ===
+                'Owner' &&
             $suspended->denied() &&
             $suspended->status() === 423 &&
             $suspended->code() === 'suspension',
-        'Gate inspection returns typed decisions and normalizes policy exceptions',
+        'Gate inspection returns typed decisions and normalizes exceptions',
     );
     try {
-        $gate->authorize('13', 12);
+        $gate->forUser('13')->authorize('view', 12);
         invariant_violation('A typed gate denial must throw');
     } catch (AuthorizationException $error) {
         invariant(
@@ -103,7 +108,7 @@ function typed_gate_responses(): void {
 }
 
 function gate_abilities(): void {
-    $gate = new Gate<int>(($_user, $_id) ==> false);
+    $gate = new Gate<int>(() ==> '7');
     $gate->define('view', ($user, $id) ==> $user === (string)$id || $id === 0)
         ->define('edit', ($user, $id) ==> $user === (string)$id)
         ->define(
@@ -119,28 +124,27 @@ function gate_abilities(): void {
         )
         ->defaultDenialResponse(Response::denyWithStatus(418, 'Undefined'))
         ->define('noop', ($_user, $_id) ==> true);
+    $admin = $gate->forUser('admin');
     invariant(
-        $gate->has('view', 'edit') &&
-            !$gate->has('view', 'publish') &&
+        $gate->has(vec['view', 'edit']) &&
+            !$gate->has(vec['view', 'publish']) &&
             C\count($gate->abilities()) === 4 &&
-            $gate->check(vec['view', 'edit'], '7', 7) &&
-            !$gate->check(vec['view', 'edit'], '7', 0) &&
-            $gate->any(vec['edit', 'view'], '7', 0) &&
-            $gate->none(vec['edit'], '7', 8) &&
-            $gate->check(vec['edit', 'delete', 'publish'], 'admin', 8) &&
-            $gate->check(vec['archive'], '7', 8) &&
-            $gate->inspectAbility('delete', '7', 7)->message() === 'Locked' &&
-            $gate->inspectAbility('publish', '7', 7)->status() === 418,
+            $gate->check(vec['view', 'edit'], 7) &&
+            !$gate->check(vec['view', 'edit'], 0) &&
+            $gate->any(vec['edit', 'view'], 0) &&
+            $gate->none(vec['edit'], 8) &&
+            $admin->check(vec['edit', 'delete', 'publish'], 8) &&
+            $gate->check('archive', 8) &&
+            $gate->inspect('delete', 7)->message() === 'Locked' &&
+            $gate->inspect('publish', 7)->status() === 418,
         'Named abilities run before callbacks, then the ability, then after callbacks',
     );
     invariant(
-        $gate->authorizeAbility('edit', '7', 7)->allowed() &&
-            Gate::allowIf(true)->allowed() &&
-            Gate::allowIf(() ==> Response::allow('Lazy'))->message() ===
-                'Lazy' &&
-            Gate::denyIf(false, 'Blocked', 'blocked')->allowed() &&
-            $gate->allow('ok', 'fine')->code() === 'fine' &&
-            $gate->deny('no', 'nope')->denied() &&
+        $gate->authorize('edit', 7)->allowed() &&
+            $gate->allowIf(true)->allowed() &&
+            $gate->allowIf($user ==> Response::allow($user))->message() ===
+                '7' &&
+            $gate->denyIf(false, 'Blocked', 'blocked')->allowed() &&
             $gate->denyWithStatus(409, 'Conflict', 'c')->status() === 409 &&
             $gate->denyAsNotFound('Missing', 'm')->status() === 404,
         'On-demand authorization and response helpers',
@@ -148,9 +152,10 @@ function gate_abilities(): void {
     $thrown = 0;
     foreach (
         vec[
-            () ==> Gate::allowIf(false, 'Nope', 'code'),
-            () ==> Gate::denyIf(true),
-            () ==> $gate->authorizeAbility('edit', '7', 8),
+            () ==> $gate->allowIf(false, 'Nope', 'code'),
+            () ==> $gate->denyIf(true),
+            () ==> $gate->forUser(null)->allowIf($_user ==> true),
+            () ==> $gate->authorize('edit', 8),
         ] as $attempt
     ) {
         try {
@@ -159,7 +164,7 @@ function gate_abilities(): void {
             $thrown++;
         }
     }
-    invariant($thrown === 3, 'Denied on-demand checks throw');
+    invariant($thrown === 4, 'Denied on-demand checks throw');
 }
 
 final class AccessFormRequest extends FormRequest<string> {

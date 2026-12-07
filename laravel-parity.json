@@ -235,6 +235,10 @@
       "hack": "src/Illuminate/Auth/Access/Response.hack",
       "php": "src/Illuminate/Auth/Access/Response.php"
     },
+    "Illuminate\\Auth\\Access\\HandlesAuthorization": {
+      "hack": "src/Illuminate/Auth/Access/HandlesAuthorization.hack",
+      "php": "src/Illuminate/Auth/Access/HandlesAuthorization.php"
+    },
     "Illuminate\\Contracts\\Support\\Jsonable": {
       "hack": "src/Illuminate/Contracts/Support/Jsonable.hack",
       "php": "src/Illuminate/Contracts/Support/Jsonable.php"

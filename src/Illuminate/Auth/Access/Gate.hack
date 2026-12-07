@@ -1,12 +1,23 @@
 namespace Illuminate\Auth\Access;
 
-use namespace HH\Lib\C;
-use type Hacklar\HttpError;
+use namespace HH\Lib\{C, Str};
+use type HackCompat\Auth\Policy;
+use namespace Illuminate\Support;
 
+// An ability callback, called only for an authenticated identity, as Laravel
+// calls a callback whose user parameter is not nullable.
 type GateAbility<T> = (function(string, T): AuthorizationDecision);
+// An ability callback that guests reach too, with a null identity: Laravel's
+// callback with a nullable user parameter.
+type GateGuestAbility<T> = (function(?string, T): AuthorizationDecision);
 // Runs before every ability check; a non-null decision ends the check.
 type GateBeforeCallback<T> = (function(
     string,
+    string,
+    T,
+): ?AuthorizationDecision);
+type GateGuestBeforeCallback<T> = (function(
+    ?string,
     string,
     T,
 ): ?AuthorizationDecision);
@@ -18,101 +29,264 @@ type GateAfterCallback<T> = (function(
     ?AuthorizationDecision,
     T,
 ): ?AuthorizationDecision);
-case type GateCondition = bool | Response | (function(): AuthorizationDecision);
+type GateGuestAfterCallback<T> = (function(
+    ?string,
+    string,
+    ?AuthorizationDecision,
+    T,
+): ?AuthorizationDecision);
+// A stored callback: null when it decides nothing, which is also its result
+// for a guest when it does not allow guests.
+type GateCallback<T> = (function(?string, T): ?AuthorizationDecision);
+case type GateAbilities = string | vec<string>;
+// allowIf/denyIf conditions; a callback receives the identity and denies
+// guests without being called, as Laravel does for a non-nullable parameter.
+case type GateCondition = bool
+    | Response
+    | (function(string): AuthorizationDecision);
 
-// The same typed policy can be used in route middleware, jobs, or services.
-// Named abilities, as Laravel's Gate::define registers them, take the same
-// resource type.
+/**
+ * Laravel's gate over arguments of type T. The user is the identity string
+ * the resolver returns, null for a guest; forUser binds another identity.
+ * An ability is decided by the before callbacks, then the policy registered
+ * for the first argument's class when it has the ability's method, then the
+ * defined ability, then the after callbacks.
+ *
+ * Callbacks take the arguments as one T value. When T is a vec or tuple,
+ * its first element picks the policy, as Laravel's first argument does; a
+ * class name picks it too, but is passed to the policy rather than dropped.
+ * Guests reach only the callbacks registered as allowing them (the
+ * *AllowingGuests methods and Policy::guestAbilities), where Laravel
+ * reflects on the user parameter's nullability.
+ */
 final class Gate<T> {
-    private dict<string, GateAbility<T>> $abilities = dict[];
-    private vec<GateBeforeCallback<T>> $beforeCallbacks = vec[];
-    private vec<GateAfterCallback<T>> $afterCallbacks = vec[];
-    private ?Response $defaultDenialResponse = null;
+    use HandlesAuthorization;
 
-    public function __construct(
-        private (function(string, T): AuthorizationDecision) $policy,
-    ) {}
+    private dict<string, GateCallback<T>> $abilities = dict[];
+    private dict<string, Policy<T>> $policies = dict[];
+    private vec<GateGuestBeforeCallback<T>> $beforeCallbacks = vec[];
+    private vec<GateGuestAfterCallback<T>> $afterCallbacks = vec[];
+    private ?Response $defaultDenialResponse = null;
+    private ?(function(string): ?Policy<T>) $guessPolicyNamesUsingCallback =
+        null;
+
+    public function __construct(private (function(): ?string) $userResolver) {}
+
+    public function has(GateAbilities $ability): bool {
+        return C\every(
+            self::abilityList($ability),
+            $name ==> C\contains_key($this->abilities, $name),
+        );
+    }
+
+    // Authorizes on the spot: allowIf throws unless the condition allows,
+    // denyIf throws when it does.
+    public function allowIf(
+        GateCondition $condition,
+        ?string $message = null,
+        mixed $code = null,
+    ): Response {
+        return $this->authorizeOnDemand($condition, $message, $code, true);
+    }
+
+    public function denyIf(
+        GateCondition $condition,
+        ?string $message = null,
+        mixed $code = null,
+    ): Response {
+        return $this->authorizeOnDemand($condition, $message, $code, false);
+    }
+
+    protected function authorizeOnDemand(
+        GateCondition $condition,
+        ?string $message,
+        mixed $code,
+        bool $allowWhenResponseIs,
+    ): Response {
+        if ($condition is Response || $condition is bool) {
+            $response = $condition;
+        } else {
+            $user = $this->resolveUser();
+            $response = $user is nonnull
+                ? $condition($user)
+                : new Response(false, $message, $code);
+        }
+        return (
+            $response is Response
+                ? $response
+                : new Response(
+                    $response === $allowWhenResponseIs,
+                    $message,
+                    $code,
+                )
+        )->authorize();
+    }
 
     public function define(string $ability, GateAbility<T> $callback): this {
+        $this->abilities[$ability] = self::forUsers($callback);
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function defineAllowingGuests(
+        string $ability,
+        GateGuestAbility<T> $callback,
+    ): this {
         $this->abilities[$ability] = $callback;
         return $this;
     }
 
-    public function has(string ...$abilities): bool {
-        return C\every(
-            $abilities,
-            $ability ==> C\contains_key($this->abilities, $ability),
-        );
+    // Defines "$name.$ability" for each ability mapped to a policy method,
+    // Laravel's resource abilities by default.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function resource(
+        string $name,
+        Policy<T> $policy,
+        ?dict<string, string> $abilities = null,
+    ): this {
+        // Laravel's `$abilities ?: [...]`: an empty map takes the defaults.
+        if ($abilities is null || C\is_empty($abilities))
+            $abilities = dict[
+                'viewAny' => 'viewAny',
+                'view' => 'view',
+                'create' => 'create',
+                'update' => 'update',
+                'delete' => 'delete',
+            ];
+        foreach ($abilities as $ability => $method) {
+            $this->abilities[$name.'.'.$ability] =
+                $this->buildAbilityCallback($ability, $policy, $method);
+        }
+        return $this;
     }
 
-    public function abilities(): dict<string, GateAbility<T>> {
-        return $this->abilities;
+    // Laravel resolves the "Class@method" string here; the policy is
+    // already an instance.
+    protected function buildAbilityCallback(
+        string $ability,
+        Policy<T> $policy,
+        string $method,
+    ): GateCallback<T> {
+        return (?string $user, T $arguments) ==>
+            $this->callPolicyBefore($policy, $user, $ability, $arguments) ??
+            $this->callPolicyMethod($policy, $method, $user, $arguments);
+    }
+
+    // Registers the policy for a class, its subclasses and, for an
+    // interface, its implementations.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function policy(classname<mixed> $class, Policy<T> $policy): this {
+        $this->policies[$class] = $policy;
+        return $this;
     }
 
     public function before(GateBeforeCallback<T> $callback): this {
+        $this->beforeCallbacks[] = (
+            ?string $user,
+            string $ability,
+            T $arguments,
+        ) ==> $user is null ? null : $callback($user, $ability, $arguments);
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function beforeAllowingGuests(
+        GateGuestBeforeCallback<T> $callback,
+    ): this {
         $this->beforeCallbacks[] = $callback;
         return $this;
     }
 
     public function after(GateAfterCallback<T> $callback): this {
+        $this->afterCallbacks[] = (
+            ?string $user,
+            string $ability,
+            ?AuthorizationDecision $result,
+            T $arguments,
+        ) ==> $user is null
+            ? null
+            : $callback($user, $ability, $result, $arguments);
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function afterAllowingGuests(
+        GateGuestAfterCallback<T> $callback,
+    ): this {
         $this->afterCallbacks[] = $callback;
         return $this;
     }
 
-    public function defaultDenialResponse(Response $response): this {
-        $this->defaultDenialResponse = $response;
-        return $this;
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function allows(GateAbilities $ability, T $arguments): bool {
+        return $this->check($ability, $arguments);
     }
 
-    // Whether every named ability allows the identity on the resource.
-    public function check(
-        vec<string> $abilities,
-        string $identity,
-        T $resource,
-    ): bool {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function denies(GateAbilities $ability, T $arguments): bool {
+        return !$this->allows($ability, $arguments);
+    }
+
+    // Whether every ability is granted.
+    public function check(GateAbilities $abilities, T $arguments): bool {
         return C\every(
-            $abilities,
-            $ability ==> $this->inspectAbility($ability, $identity, $resource)
-                ->allowed(),
+            self::abilityList($abilities),
+            $ability ==> $this->inspect($ability, $arguments)->allowed(),
         );
     }
 
-    public function any(
-        vec<string> $abilities,
-        string $identity,
-        T $resource,
-    ): bool {
+    public function any(GateAbilities $abilities, T $arguments): bool {
         return C\any(
-            $abilities,
-            $ability ==> $this->inspectAbility($ability, $identity, $resource)
-                ->allowed(),
+            self::abilityList($abilities),
+            $ability ==> $this->check($ability, $arguments),
         );
     }
 
-    public function none(
-        vec<string> $abilities,
-        string $identity,
-        T $resource,
-    ): bool {
-        return !$this->any($abilities, $identity, $resource);
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function none(GateAbilities $abilities, T $arguments): bool {
+        return !$this->any($abilities, $arguments);
     }
 
-    public function inspectAbility(
+    public function authorize(string $ability, T $arguments): Response {
+        return $this->inspect($ability, $arguments)->authorize();
+    }
+
+    public function inspect(string $ability, T $arguments): Response {
+        try {
+            $result = $this->raw($ability, $arguments);
+            if ($result is Response) return $result;
+            return $result === true
+                ? Response::allow()
+                : ($this->defaultDenialResponse ?? Response::deny());
+        } catch (AuthorizationException $error) {
+            return $error->toResponse();
+        }
+    }
+
+    // The decision before it becomes a response: null when nothing decided.
+    public function raw(string $ability, T $arguments): ?AuthorizationDecision {
+        $user = $this->resolveUser();
+        $result = $this->callBeforeCallbacks($user, $ability, $arguments) ??
+            $this->callAuthCallback($user, $ability, $arguments);
+        return $this->callAfterCallbacks($user, $ability, $arguments, $result);
+    }
+
+    protected function callAuthCallback(
+        ?string $user,
         string $ability,
-        string $identity,
-        T $resource,
-    ): Response {
-        $result = $this->callBeforeCallbacks($identity, $ability, $resource) ??
-            $this->callAuthCallback($identity, $ability, $resource);
-        $result =
-            $this->callAfterCallbacks($identity, $ability, $resource, $result);
-        if ($result is null)
-            return $this->defaultDenialResponse ?? Response::deny();
-        return $this->toResponse($result);
+        T $arguments,
+    ): ?AuthorizationDecision {
+        $callback = $this->resolveAuthCallback($user, $ability, $arguments);
+        return $callback($user, $arguments);
     }
 
     protected function callBeforeCallbacks(
-        string $user,
+        ?string $user,
         string $ability,
         T $arguments,
     ): ?AuthorizationDecision {
@@ -123,143 +297,160 @@ final class Gate<T> {
         return null;
     }
 
-    // The defined ability's decision, null when the ability is undefined.
-    protected function callAuthCallback(
-        string $user,
-        string $ability,
-        T $arguments,
-    ): ?AuthorizationDecision {
-        $callback = $this->abilities[$ability] ?? null;
-        if ($callback is null) return null;
-        try {
-            return $callback($user, $arguments);
-        } catch (AuthorizationException $error) {
-            return $error->toResponse();
-        }
-    }
-
     protected function callAfterCallbacks(
-        string $user,
+        ?string $user,
         string $ability,
         T $arguments,
         ?AuthorizationDecision $result,
     ): ?AuthorizationDecision {
         foreach ($this->afterCallbacks as $after) {
-            $answer = $after($user, $ability, $result, $arguments);
-            $result ??= $answer;
+            $afterResult = $after($user, $ability, $result, $arguments);
+            $result ??= $afterResult;
         }
         return $result;
     }
 
-    public function authorizeAbility(
+    protected function resolveAuthCallback(
+        ?string $user,
         string $ability,
-        string $identity,
-        T $resource,
-    ): Response {
-        return $this->inspectAbility($ability, $identity, $resource)
-            ->authorize();
-    }
-
-    // Authorizes on the spot: allowIf throws unless the condition allows,
-    // denyIf throws when it does.
-    public static function allowIf(
-        GateCondition $condition,
-        ?string $message = null,
-        mixed $code = null,
-    ): Response {
-        return self::authorizeOnDemand($condition, $message, $code, true);
-    }
-
-    public static function denyIf(
-        GateCondition $condition,
-        ?string $message = null,
-        mixed $code = null,
-    ): Response {
-        return self::authorizeOnDemand($condition, $message, $code, false);
-    }
-
-    protected static function authorizeOnDemand(
-        GateCondition $condition,
-        ?string $message,
-        mixed $code,
-        bool $allowWhenResponseIs,
-    ): Response {
-        $decision = $condition is Response || $condition is bool
-            ? $condition
-            : $condition();
-        if ($decision is Response) return $decision->authorize();
-        return (
-            $decision === $allowWhenResponseIs
-                ? Response::allow()
-                : Response::deny($message, $code)
-        )->authorize();
-    }
-
-    public function allow(
-        ?string $message = null,
-        mixed $code = null,
-    ): Response {
-        return Response::allow($message, $code);
-    }
-
-    public function deny(
-        ?string $message = null,
-        mixed $code = null,
-    ): Response {
-        return Response::deny($message, $code);
-    }
-
-    public function denyWithStatus(
-        int $status,
-        ?string $message = null,
-        mixed $code = null,
-    ): Response {
-        return Response::denyWithStatus($status, $message, $code);
-    }
-
-    public function denyAsNotFound(
-        ?string $message = null,
-        mixed $code = null,
-    ): Response {
-        return Response::denyAsNotFound($message, $code);
-    }
-
-    public function allows(string $identity, T $resource): bool {
-        return $this->inspect($identity, $resource)->allowed();
-    }
-
-    public function denies(string $identity, T $resource): bool {
-        return $this->inspect($identity, $resource)->denied();
-    }
-
-    public function inspect(string $identity, T $resource): Response {
-        return $this->toResponse($this->evaluate($identity, $resource));
-    }
-
-    public function authorize(string $identity, T $resource): Response {
-        $decision = $this->evaluate($identity, $resource);
-        if ($decision === false) throw new HttpError(403, 'Forbidden');
-        return $this->toResponse($decision)->authorize();
-    }
-
-    public function raw(string $identity, T $resource): AuthorizationDecision {
-        $policy = $this->policy;
-        return $policy($identity, $resource);
-    }
-
-    private function evaluate(
-        string $identity,
-        T $resource,
-    ): AuthorizationDecision {
-        try {
-            return $this->raw($identity, $resource);
-        } catch (AuthorizationException $error) {
-            return $error->toResponse();
+        T $arguments,
+    ): GateCallback<T> {
+        $policy = $this->getPolicyFor(self::firstArgument($arguments));
+        if ($policy is nonnull) {
+            $callback = $this->resolvePolicyCallback(
+                $user,
+                $ability,
+                $arguments,
+                $policy,
+            );
+            if ($callback is nonnull) return $callback;
         }
+        return $this->abilities[$ability] ?? (($_user, $_arguments) ==> null);
     }
 
-    private function toResponse(AuthorizationDecision $decision): Response {
-        if ($decision is Response) return $decision;
-        return $decision ? Response::allow() : Response::deny('Forbidden');
+    // The policy for an object's class or a class name: registered for the
+    // class itself, then from the guess callback, then registered for a
+    // parent class or interface.
+    public function getPolicyFor(mixed $class): ?Policy<T> {
+        if ($class is string) {
+            $name = $class;
+        } else if (\is_object($class)) {
+            $name = \get_class($class);
+        } else {
+            return null;
+        }
+        $policy = $this->policies[$name] ?? $this->guessPolicyName($name);
+        if ($policy is nonnull) return $policy;
+        foreach ($this->policies as $expected => $policy) {
+            if (\is_subclass_of($name, $expected)) return $policy;
+        }
+        return null;
+    }
+
+    // Laravel derives Policies\{Class}Policy names and instantiates the
+    // first class that exists; here only the guess callback can supply one.
+    protected function guessPolicyName(string $class): ?Policy<T> {
+        $guess = $this->guessPolicyNamesUsingCallback;
+        return $guess is null ? null : $guess($class);
+    }
+
+    // The callback returns the policy for a class name, or null.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function guessPolicyNamesUsing(
+        (function(string): ?Policy<T>) $callback,
+    ): this {
+        $this->guessPolicyNamesUsingCallback = $callback;
+        return $this;
+    }
+
+    // Null when the policy has no method for the ability, so the defined
+    // ability decides.
+    protected function resolvePolicyCallback(
+        ?string $user,
+        string $ability,
+        T $arguments,
+        Policy<T> $policy,
+    ): ?GateCallback<T> {
+        $method = $this->formatAbilityToMethod($ability);
+        if (
+            !C\contains_key($policy->abilities(), $method) &&
+            !C\contains_key($policy->guestAbilities(), $method)
+        )
+            return null;
+        return ($_user, $_arguments) ==>
+            $this->callPolicyBefore($policy, $user, $ability, $arguments) ??
+            $this->callPolicyMethod($policy, $method, $user, $arguments);
+    }
+
+    protected function callPolicyBefore(
+        Policy<T> $policy,
+        ?string $user,
+        string $ability,
+        T $arguments,
+    ): ?AuthorizationDecision {
+        return $policy->before($user, $ability, $arguments);
+    }
+
+    protected function callPolicyMethod(
+        Policy<T> $policy,
+        string $method,
+        ?string $user,
+        T $arguments,
+    ): ?AuthorizationDecision {
+        $guest = $policy->guestAbilities()[$method] ?? null;
+        if ($guest is nonnull) return $guest($user, $arguments);
+        $callback = $policy->abilities()[$method] ?? null;
+        if ($callback is null || $user is null) return null;
+        return $callback($user, $arguments);
+    }
+
+    protected function formatAbilityToMethod(string $ability): string {
+        return Str\contains($ability, '-')
+            ? Support\Str::camel($ability)
+            : $ability;
+    }
+
+    // A copy of the gate bound to another identity, null for a guest.
+    public function forUser(?string $user): Gate<T> {
+        $gate = clone $this;
+        $gate->userResolver = () ==> $user;
+        return $gate;
+    }
+
+    protected function resolveUser(): ?string {
+        $resolver = $this->userResolver;
+        return $resolver();
+    }
+
+    public function abilities(): dict<string, GateCallback<T>> {
+        return $this->abilities;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function policies(): dict<string, Policy<T>> {
+        return $this->policies;
+    }
+
+    public function defaultDenialResponse(Response $response): this {
+        $this->defaultDenialResponse = $response;
+        return $this;
+    }
+
+    private static function forUsers(
+        GateAbility<T> $callback,
+    ): GateCallback<T> {
+        return (?string $user, T $arguments) ==>
+            $user is null ? null : $callback($user, $arguments);
+    }
+
+    private static function abilityList(GateAbilities $abilities): vec<string> {
+        return $abilities is string ? vec[$abilities] : $abilities;
+    }
+
+    // Laravel's first argument: a vec's (or tuple's) first element, or the
+    // arguments value itself.
+    private static function firstArgument(mixed $arguments): mixed {
+        return $arguments is vec<_> ? C\first($arguments) : $arguments;
     }
 }

@@ -315,14 +315,17 @@ function runtimeRoutes(
             ));
         },
         vec[async (\Illuminate\Http\Request $r, \HackCompat\Handler $next) ==> {
-            $gate = new \Illuminate\Auth\Access\Gate<string>(
-                ($identity, $name) ==> $identity === $name,
-            );
+            $gate = (new \Illuminate\Auth\Access\Gate<string>(() ==> null))
+                ->define(
+                    'view-profile',
+                    ($identity, $name) ==> $identity === $name,
+                );
             $user = await $browser->requireUser($r);
-            $gate->authorize(
-                $user->id,
-                $r->route()?->originalParameter('name') ?? '',
-            );
+            $gate->forUser($user->id)
+                ->authorize(
+                    'view-profile',
+                    $r->route()?->originalParameter('name') ?? '',
+                );
             return await $next($r);
         }],
     );
