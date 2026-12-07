@@ -2,6 +2,7 @@ namespace Illuminate\Filesystem;
 
 use namespace HH\Lib\{File, IO, OS, Regex, Str, Vec};
 final class AwsS3V3Adapter implements \Hacklar\ConditionalDisk {
+    use \HackCompat\Filesystem\FilesystemAdapterMethods;
     use \Illuminate\Support\Traits\Conditionable;
 
     const int PART_SIZE = 8 * 1024 * 1024;

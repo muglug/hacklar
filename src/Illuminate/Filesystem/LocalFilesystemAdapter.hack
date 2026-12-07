@@ -2,6 +2,7 @@ namespace Illuminate\Filesystem;
 
 use namespace HH\Lib\{C, File, IO, Regex, Str, Vec};
 final class LocalFilesystemAdapter implements \Hacklar\ConditionalDisk {
+    use \HackCompat\Filesystem\FilesystemAdapterMethods;
     use \Illuminate\Support\Traits\Conditionable;
 
     public function __construct(private string $root) {

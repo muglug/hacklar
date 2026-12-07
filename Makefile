@@ -140,6 +140,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/packages.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/cookies.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/environment.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/filesystem_adapter.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/process.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inline_queue.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_events.hack
