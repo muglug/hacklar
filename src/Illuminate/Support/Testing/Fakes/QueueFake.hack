@@ -1,6 +1,6 @@
 namespace Illuminate\Support\Testing\Fakes;
 
-use namespace HH\Lib\{C, Vec};
+use namespace HH\Lib\{C, Dict, Vec};
 use namespace Hacklar;
 final class QueueFake {
     private vec<\Hacklar\QueueDispatch> $captured = vec[];
@@ -73,6 +73,96 @@ final class QueueFake {
             $name,
             $expected,
             $observed,
+        );
+    }
+
+    // The captured jobs with this name that pass the optional filter.
+    public function pushed(
+        string $name,
+        ?(function(\Hacklar\QueueDispatch): bool) $callback = null,
+    ): vec<\Hacklar\QueueDispatch> {
+        $jobs = $this->jobs($name);
+        return $callback is null ? $jobs : Vec\filter($jobs, $callback);
+    }
+
+    public function hasPushed(string $name): bool {
+        return !C\is_empty($this->jobs($name));
+    }
+
+    public function pushedJobs(): dict<string, vec<\Hacklar\QueueDispatch>> {
+        return Dict\group_by($this->captured, $job ==> $job['name']);
+    }
+
+    public function size(?string $queue = null): int {
+        return C\count(
+            $queue is null
+                ? $this->captured
+                : Vec\filter(
+                    $this->captured,
+                    $job ==> $job['queue'] === $queue,
+                ),
+        );
+    }
+
+    public function assertPushedTimes(string $name, int $times = 1): void {
+        $this->assertPushed($name, $times);
+    }
+
+    public function assertPushedOnce(string $name): void {
+        $this->assertPushed($name, 1);
+    }
+
+    public function assertPushedOn(
+        string $queue,
+        string $name,
+        ?(function(\Hacklar\QueueDispatch): bool) $callback = null,
+    ): void {
+        invariant(
+            C\any(
+                $this->pushed($name, $callback),
+                $job ==> $job['queue'] === $queue,
+            ),
+            'Expected %s to be dispatched on the %s queue',
+            $name,
+            $queue,
+        );
+    }
+
+    public function assertNotPushed(
+        string $name,
+        ?(function(\Hacklar\QueueDispatch): bool) $callback = null,
+    ): void {
+        invariant(
+            C\is_empty($this->pushed($name, $callback)),
+            'Unexpected %s job was dispatched',
+            $name,
+        );
+    }
+
+    public function assertCount(int $expected): void {
+        invariant(
+            C\count($this->captured) === $expected,
+            'Expected %d jobs to be dispatched, observed %d',
+            $expected,
+            C\count($this->captured),
+        );
+    }
+
+    public function assertPushedWithChain(
+        string $name,
+        vec<string> $chain,
+    ): void {
+        $this->assertChained($name, $chain);
+    }
+
+    public function assertPushedWithoutChain(string $name): void {
+        invariant(
+            C\any(
+                $this->jobs($name),
+                $job ==> C\is_empty($job['chain'] ?? vec[]),
+            ),
+            'Expected %s to be dispatched without a chain',
+            $name,
         );
     }
 

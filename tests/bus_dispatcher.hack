@@ -1,6 +1,6 @@
 namespace Hacklar\Test;
 
-use namespace HH\Lib\Vec;
+use namespace HH\Lib\{C, Vec};
 use type HH\Lib\Ref;
 use type Illuminate\Bus\Dispatcher;
 use type Illuminate\Contracts\Bus\{
@@ -97,6 +97,22 @@ async function bulk_bus_dispatch(Connection $db): Awaitable<void> {
                 vec[tuple('first', 0), tuple('second', 30)] &&
             $secondStatus['delayed'] === 1,
         'Bulk dispatch runs direct commands eagerly and delivers each route once',
+    );
+    $delayed = (\Hacklar\QueueDispatch $job) ==> $job['delay'] > 0;
+    $fake->assertPushedTimes('bus.bulk', 2);
+    $fake->assertPushedOn('bus-bulk', 'bus.bulk', $delayed);
+    $fake->assertNotPushed('bus.bulk', $job ==> $job['payload'] === 'other');
+    $fake->assertNotPushed('bus.missing');
+    $fake->assertCount(2);
+    $fake->assertPushedWithoutChain('bus.bulk');
+    invariant(
+        $fake->hasPushed('bus.bulk') &&
+            !$fake->hasPushed('bus.missing') &&
+            C\count($fake->pushed('bus.bulk', $delayed)) === 1 &&
+            C\count($fake->pushedJobs()['bus.bulk'] ?? vec[]) === 2 &&
+            $fake->size('bus-bulk') === 2 &&
+            $fake->size() === 2,
+        'Queue fake inspection helpers',
     );
 }
 

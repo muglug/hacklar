@@ -634,6 +634,8 @@ async function fake_queue_groups_contract(
         true,
     );
     $fake->assertChained('captured', vec['live']);
+    $fake->assertPushedWithChain('captured', vec['live']);
+    $fake->assertPushedOnce('captured');
     $record = $fake->jobs('captured')[0];
     invariant(
         $record['id'] === $chain &&
