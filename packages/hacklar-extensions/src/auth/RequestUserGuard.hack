@@ -72,7 +72,7 @@ final class RequestUserGuard<<<__Enforceable>> reify TUser as nonnull>
         return $request->principal is nonnull;
     }
 
-    public async function isGuest(Request $request): Awaitable<bool> {
+    public async function guest(Request $request): Awaitable<bool> {
         return !await $this->check($request);
     }
 

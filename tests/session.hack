@@ -1086,7 +1086,8 @@ async function typed_session_contract(
         $guest,
     );
     $response = await $guard->authenticate($guest, $ok);
-    $guestPage = await $guard->guest($guest, $ok, '/settings');
+    $guestPage =
+        await $guard->redirectIfAuthenticated($guest, $ok, '/settings');
     invariant(
         $response->status === 303 &&
             ($response->headers['Location'] ?? null) === '/sign-in' &&
@@ -1169,7 +1170,7 @@ async function stateful_guard_contract(Connection $db): Awaitable<void> {
     $failed = await $guard->attempt($request, $invalid, true);
     $denied =
         await $guard->attemptWhen($request, $valid, async $_ ==> false, true);
-    $guest = await $guard->isGuest($request);
+    $guest = await $guard->guest($request);
     invariant(
         $validated &&
             !$rejected &&
@@ -1194,7 +1195,7 @@ async function stateful_guard_contract(Connection $db): Awaitable<void> {
     $hadUser = $guard->hasUser($once);
     $authenticated = await $guard->once($once, $valid);
     $onceId = await $guard->id($once);
-    $freshGuest = await $guard->isGuest(new Request('GET', '/'));
+    $freshGuest = await $guard->guest(new Request('GET', '/'));
     invariant(
         $before is null &&
             !$hadUser &&
@@ -1208,7 +1209,7 @@ async function stateful_guard_contract(Connection $db): Awaitable<void> {
         'Once overrides a guest lookup only for the current request',
     );
     await $guard->logout($once);
-    $loggedOut = await $guard->isGuest($once);
+    $loggedOut = await $guard->guest($once);
     $missing = await $guard->onceUsingId($once, 'missing');
     $known = await $guard->onceUsingId($once, $id);
     invariant(
@@ -1311,7 +1312,7 @@ async function stateful_guard_contract(Connection $db): Awaitable<void> {
     $remember = new Hacklar\RememberLogin($db);
     $recall = new Request('GET', '/settings', '', dict[], $cookies);
     invariant(
-        await $guard->isGuest($recall),
+        await $guard->guest($recall),
         'An expired browser session is a guest',
     );
     $recalled = await $remember->handle($recall, async $restored ==> {
@@ -1353,8 +1354,8 @@ async function stateful_guard_contract(Connection $db): Awaitable<void> {
         'The pending logout has a typed user',
     );
     $expired = session_response_cookies(await $guard->logout($logout));
-    $afterLogout = await $guard->isGuest($logout);
-    $oldSession = await $guard->isGuest(
+    $afterLogout = await $guard->guest($logout);
+    $oldSession = await $guard->guest(
         new Request('GET', '/settings', '', dict[], $renewed),
     );
     invariant(
@@ -1495,8 +1496,8 @@ async function stateful_guard_transaction_contract(
         return tuple($first, $last);
     });
     list($first, $last) = $responses;
-    $oldWasRevoked = await $guard->isGuest(session_request($previous));
-    $supersededWasRevoked = await $guard->isGuest(session_request($first));
+    $oldWasRevoked = await $guard->guest(session_request($previous));
+    $supersededWasRevoked = await $guard->guest(session_request($first));
     $latestId = await $guard->id($request);
     invariant(
         $oldWasRevoked &&
@@ -1830,7 +1831,7 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
     $password = await $callback->validate(
         dict['id' => 'guard-next', 'password' => 'test-password'],
     );
-    $guest = await $callback->isGuest(new Request('GET', '/'));
+    $guest = await $callback->guest(new Request('GET', '/'));
     invariant(
         $valid &&
             !$password &&

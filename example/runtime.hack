@@ -417,7 +417,7 @@ function runtimeRoutes(
     });
     $routes->get(
         '/login',
-        $r ==> $browser->guest(
+        $r ==> $browser->redirectIfAuthenticated(
             $r,
             async $r ==> {
                 $token = Hacklar\FormToken::issue($r);

@@ -151,7 +151,7 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         return $request->principal is nonnull;
     }
 
-    public async function isGuest(Request $request): Awaitable<bool> {
+    public async function guest(Request $request): Awaitable<bool> {
         return !await $this->check($request);
     }
 
@@ -159,7 +159,7 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         Request $request,
         Handler $next,
     ): Awaitable<Response> {
-        if (await $this->isGuest($request))
+        if (await $this->guest($request))
             return BrowserAuth::unauthenticated($request, $this->login);
         return await $next($request);
     }
@@ -170,7 +170,9 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         return $user;
     }
 
-    public async function guest(
+    // Laravel's RedirectIfAuthenticated middleware: lets guests through
+    // and sends signed-in users to $destination.
+    public async function redirectIfAuthenticated(
         Request $request,
         Handler $next,
         string $destination,
