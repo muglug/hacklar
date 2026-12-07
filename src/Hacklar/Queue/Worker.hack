@@ -318,13 +318,14 @@ final class Worker {
      * HHVM has no asynchronous signal delivery, so the daemon dispatches
      * pending signals between steps. Termination signals also call the
      * daemon's interrupt hook, which lets a tick scope cancel its sleep.
+     * HHVM reserves SIGQUIT and SIGCONT, so SIGUSR1 resumes a paused worker.
      */
     protected function listenForSignals(
         ?string $connectionName = null,
         ?string $queue = null,
         ?WorkerOptions $options = null,
     ): void {
-        foreach (vec[\SIGQUIT, \SIGTERM, \SIGINT] as $signal) {
+        foreach (vec[\SIGTERM, \SIGINT] as $signal) {
             \pcntl_signal($signal, (int $signal) ==> {
                 $this->shouldQuit = true;
                 $this->signalEvents[] = new WorkerInterrupted(
@@ -345,7 +346,7 @@ final class Worker {
                 $options is null ? null : clone $options,
             );
         });
-        \pcntl_signal(\SIGCONT, (int $_) ==> {
+        \pcntl_signal(\SIGUSR1, (int $_) ==> {
             $this->paused = false;
             $this->signalEvents[] = new WorkerResuming(
                 $connectionName,
@@ -360,9 +361,7 @@ final class Worker {
     }
 
     private static function resetSignalHandlers(): void {
-        foreach (
-            vec[\SIGQUIT, \SIGTERM, \SIGINT, \SIGUSR2, \SIGCONT] as $signal
-        )
+        foreach (vec[\SIGTERM, \SIGINT, \SIGUSR2, \SIGUSR1] as $signal)
             \pcntl_signal($signal, \SIG_DFL);
     }
 

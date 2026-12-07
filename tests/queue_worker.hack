@@ -313,7 +313,7 @@ async function queue_worker_signals_contract(): Awaitable<void> {
                     await queue_worker_signal(\SIGUSR2, () ==> $worker->paused);
                 } else {
                     await queue_worker_signal(
-                        \SIGQUIT,
+                        \SIGINT,
                         () ==> $worker->shouldQuit,
                     );
                 }
@@ -326,7 +326,7 @@ async function queue_worker_signals_contract(): Awaitable<void> {
             invariant($worker->paused, 'Only a paused worker sleeps here');
             $pauses->value[] = $milliseconds;
             if (C\count($pauses->value) === 2)
-                await queue_worker_signal(\SIGCONT, () ==> !$worker->paused);
+                await queue_worker_signal(\SIGUSR1, () ==> !$worker->paused);
         },
     );
     invariant(C\count($stops->value) === 1, 'The worker stops once');
@@ -344,10 +344,10 @@ async function queue_worker_signals_contract(): Awaitable<void> {
                     'interrupted',
                     'stopping',
                 ] &&
-            $interrupted->value[0]->signal === \SIGQUIT &&
+            $interrupted->value[0]->signal === \SIGINT &&
             $stop->reason === WorkerStopReason::Interrupted &&
             $stop->jobsProcessed === 2,
-        'SIGUSR2 pauses polling without Looping, SIGCONT resumes, and SIGQUIT interrupts',
+        'SIGUSR2 pauses polling without Looping, SIGUSR1 resumes, and SIGINT interrupts',
     );
 
     $worker->shouldQuit = false;
@@ -376,7 +376,7 @@ async function queue_worker_signals_contract(): Awaitable<void> {
     );
 
     $worker->paused = true;
-    \posix_kill(\posix_getpid(), \SIGCONT);
+    \posix_kill(\posix_getpid(), \SIGUSR1);
     \pcntl_signal_dispatch();
     invariant(
         $worker->paused,
