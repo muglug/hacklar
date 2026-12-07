@@ -1149,11 +1149,14 @@ async function stateful_guard_contract(Connection $db): Awaitable<void> {
 
     $once = new Request('GET', '/');
     $before = await $guard->user($once);
+    $hadUser = $guard->hasUser($once);
     $authenticated = await $guard->once($once, $valid);
     $onceId = await $guard->id($once);
     $freshGuest = await $guard->isGuest(new Request('GET', '/'));
     invariant(
         $before is null &&
+            !$hadUser &&
+            $guard->hasUser($once) &&
             $authenticated &&
             $onceId === $id &&
             $once->user<SessionTestUser>()?->id === $id &&
@@ -1690,7 +1693,11 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
     );
     $guest = await $callback->isGuest(new Request('GET', '/'));
     invariant(
-        $valid && !$password && $guest && $direct->principal is null,
+        $valid &&
+            !$password &&
+            $guest &&
+            $direct->principal is null &&
+            !$callback->hasUser($direct),
         'Validation never installs an identity',
     );
     await $callback->setUser($direct, new SessionTestUser('assigned'));
@@ -1698,6 +1705,7 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
     $assignedId = await $callback->id($direct);
     invariant(
         $assigned?->id === 'assigned' &&
+            $callback->hasUser($direct) &&
             $direct->principal === 'assigned' &&
             $assignedId === 'assigned',
         'One guard can install a user for just this request',

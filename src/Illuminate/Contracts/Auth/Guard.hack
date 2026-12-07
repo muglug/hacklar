@@ -7,6 +7,8 @@ interface Guard<TUser as nonnull> {
     public function id(Request $request): Awaitable<?string>;
     public function check(Request $request): Awaitable<bool>;
     public function isGuest(Request $request): Awaitable<bool>;
+    // Whether the request already carries a user, without looking one up.
+    public function hasUser(Request $request): bool;
 
     public function validate(
         dict<string, string> $credentials,

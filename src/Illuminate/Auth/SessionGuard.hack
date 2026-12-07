@@ -147,6 +147,10 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         return (await $this->user($request)) is nonnull;
     }
 
+    public function hasUser(Request $request): bool {
+        return $request->principal is nonnull;
+    }
+
     public async function isGuest(Request $request): Awaitable<bool> {
         return !await $this->check($request);
     }
