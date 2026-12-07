@@ -46,6 +46,7 @@ final class Router {
         vec[];
 
     private RouteGroupAttributes $group = shape();
+    private dict<string, (function(string): bool)> $patterns = dict[];
     private ?Route $current = null;
     private ?\Illuminate\Http\Request $currentRequest = null;
     private ?vec<(function(): void)> $pendingResourceRollbacks = null;
@@ -143,6 +144,109 @@ final class Router {
     public function middlewareGroup(string $name, vec<RouteMiddleware> $middleware): this {
         $this->middlewareGroups[$name] = $middleware;
         return $this;
+    }
+
+    // Adds the middleware to the front of the group unless it is there.
+    public function prependMiddlewareToGroup(
+        string $group,
+        RouteMiddleware $middleware,
+    ): this {
+        $entries = $this->middlewareGroups[$group] ?? vec[];
+        if (!self::containsMiddleware($entries, $middleware))
+            $this->middlewareGroups[$group] =
+                Vec\concat(vec[$middleware], $entries);
+        return $this;
+    }
+
+    public function pushMiddlewareToGroup(
+        string $group,
+        RouteMiddleware $middleware,
+    ): this {
+        $entries = $this->middlewareGroups[$group] ?? vec[];
+        if (!self::containsMiddleware($entries, $middleware)) {
+            $entries[] = $middleware;
+            $this->middlewareGroups[$group] = $entries;
+        }
+        return $this;
+    }
+
+    public function removeMiddlewareFromGroup(
+        string $group,
+        RouteMiddleware $middleware,
+    ): this {
+        $entries = $this->middlewareGroups[$group] ?? null;
+        if ($entries is nonnull)
+            $this->middlewareGroups[$group] = Vec\filter(
+                $entries,
+                $entry ==> !self::sameMiddleware($entry, $middleware),
+            );
+        return $this;
+    }
+
+    public function flushMiddlewareGroups(): this {
+        $this->middlewareGroups = dict[];
+        return $this;
+    }
+
+    private static function containsMiddleware(
+        vec<RouteMiddleware> $entries,
+        RouteMiddleware $middleware,
+    ): bool {
+        return C\any(
+            $entries,
+            $entry ==> self::sameMiddleware($entry, $middleware),
+        );
+    }
+
+    private static function sameMiddleware(
+        RouteMiddleware $a,
+        RouteMiddleware $b,
+    ): bool {
+        if ($a is MiddlewareReference && $b is MiddlewareReference)
+            return $a->isGroup() === $b->isGroup() && $a->name() === $b->name();
+        /* HAKANA_IGNORE[StrictObjectEquality] Middleware instances compare by identity. */
+        return $a === $b;
+    }
+
+    // A constraint on every route parameter with this name; route and
+    // named-route constraints take precedence.
+    public function pattern(
+        string $key,
+        (function(string): bool) $allows,
+    ): void {
+        $this->patterns[$key] = $allows;
+    }
+
+    public function patterns(
+        dict<string, (function(string): bool)> $patterns,
+    ): void {
+        foreach ($patterns as $key => $allows)
+            $this->pattern($key, $allows);
+    }
+
+    public function getPatterns(): dict<string, (function(string): bool)> {
+        return $this->patterns;
+    }
+
+    public function hasGroupStack(): bool {
+        return !C\is_empty(Shapes::toDict($this->group));
+    }
+
+    // The merged attributes of the enclosing groups; Laravel keeps a stack
+    // whose last entry holds the same merge.
+    public function getGroupStack(): vec<RouteGroupAttributes> {
+        return $this->hasGroupStack() ? vec[$this->group] : vec[];
+    }
+
+    public function getLastGroupPrefix(): string {
+        return $this->group['prefix'] ?? '';
+    }
+
+    public function prefix(
+        string $prefix,
+        (function(Router): void) $register,
+    ): void {
+        $this->groupWith(shape('prefix' => $prefix), $register);
     }
 
     public function configureMiddlewarePriority(
@@ -817,6 +921,7 @@ final class Router {
         dict<string, string> $parameters,
     ): bool {
         $rules = Dict\merge(
+            $this->patterns,
             $route->wheres,
             $this->constraints[$route->getName() ?? ''] ?? dict[],
         );

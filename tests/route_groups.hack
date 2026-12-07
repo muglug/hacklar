@@ -331,6 +331,66 @@ async function grouped_routes(): Awaitable<void> {
     );
 }
 
+async function router_patterns_and_middleware_groups(): Awaitable<void> {
+    $router = new Router();
+    $ok = async $_ ==> new Response(200, 'ok');
+    $digits = (string $value): bool ==> \ctype_digit($value) === true;
+    $router->patterns(dict['id' => $digits]);
+    $router->get('/items/{id}', $ok);
+    $inside = new Ref(tuple(false, '', 0));
+    $router->prefix('/admin', $routes ==> {
+        $inside->value = tuple(
+            $routes->hasGroupStack(),
+            $routes->getLastGroupPrefix(),
+            \HH\Lib\C\count($routes->getGroupStack()),
+        );
+        $routes->get('/users/{id}', $ok);
+    });
+    $numeric = await $router->dispatch(new Request('GET', '/items/12'));
+    $text = await $router->dispatch(new Request('GET', '/items/abc'));
+    $admin = await $router->dispatch(new Request('GET', '/admin/users/3'));
+    invariant(
+        $numeric->status === 200 &&
+            $text->status === 404 &&
+            $admin->status === 200 &&
+            $inside->value === tuple(true, '/admin', 1) &&
+            !$router->hasGroupStack() &&
+            $router->getGroupStack() === vec[] &&
+            \HH\Lib\C\contains_key($router->getPatterns(), 'id'),
+        'Global patterns constrain every route; prefixes group routes',
+    );
+    $auth = \Hacklar\MiddlewareReference::alias('auth');
+    $throttle = \Hacklar\MiddlewareReference::alias('throttle');
+    $router->middlewareGroup('web', vec[$throttle])
+        ->pushMiddlewareToGroup(
+            'web',
+            \Hacklar\MiddlewareReference::alias('auth'),
+        )
+        ->pushMiddlewareToGroup('web', $auth)
+        ->prependMiddlewareToGroup(
+            'web',
+            \Hacklar\MiddlewareReference::alias('csrf'),
+        )
+        ->prependMiddlewareToGroup('api', $throttle);
+    $names = \HH\Lib\Vec\map(
+        $router->getMiddlewareGroups()['web'] ?? vec[],
+        $entry ==> $entry is \Hacklar\MiddlewareReference ? $entry->name() : '',
+    );
+    $removed = \HH\Lib\C\count(
+        $router->removeMiddlewareFromGroup('web', $throttle)
+            ->getMiddlewareGroups()['web'] ??
+            vec[],
+    );
+    $router->flushMiddlewareGroups()->middlewareGroup('fresh', vec[]);
+    invariant(
+        $names === vec['csrf', 'throttle', 'auth'] &&
+            $removed === 2 &&
+            !$router->hasMiddlewareGroup('web') &&
+            $router->hasMiddlewareGroup('fresh'),
+        'Middleware groups can be edited without duplicates',
+    );
+}
+
 async function router_verbs_and_current_route(): Awaitable<void> {
     $router = new Router();
     $ok = async $_ ==> new Response(200, 'ok');
@@ -453,6 +513,7 @@ async function route_groups_tests(): Awaitable<void> {
     );
     await grouped_routes();
     await router_verbs_and_current_route();
+    await router_patterns_and_middleware_groups();
     route_parameter_helpers();
     echo "Typed route groups passed\n";
 }
