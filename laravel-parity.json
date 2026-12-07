@@ -1134,6 +1134,10 @@
     "Illuminate\\Foundation\\Console\\VendorPublishCommand": {
       "hack": "src/Illuminate/Foundation/Console/VendorPublishCommand.hack",
       "php": "src/Illuminate/Foundation/Console/VendorPublishCommand.php"
+    },
+    "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse": {
+      "hack": "src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.hack",
+      "php": "src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.php"
     }
   },
   "php_dependency_paths": {
@@ -1157,6 +1161,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "05970d55bd09946074f984faf7ee2f0fb349b0e374a1934773894f6c7a846af0",
+  "upstream_snapshot_sha256": "4770a49ee98cdde11f3f7ac4ef28ff71fde5a967f3808ba24a084d5611d45d9a",
   "baseline": "laravel-parity-baseline.json"
 }

@@ -176,4 +176,60 @@ async function cookies_test(): Awaitable<void> {
         !SerializedCookies::serialized('theme'),
         'Flush resets the serialization flag',
     );
+    await queued_cookies();
+}
+
+async function queued_cookies(): Awaitable<void> {
+    $jar = new CookieJar();
+    $jar->queue('theme', 'dark');
+    $jar->queue('theme', 'light', shape('path' => '/admin'));
+    $jar->setDefaultPathAndDomain(
+        '/app',
+        'example.test',
+        true,
+        Hacklar\SameSite::STRICT,
+    )
+        ->queue('lang', 'en');
+    $jar->expire('old', '/app', 'example.test');
+    invariant(
+        $jar->queued('theme') ===
+            'theme=light; Path=/admin; Secure; HttpOnly; SameSite=Lax' &&
+            $jar->queued('theme', null, '/') ===
+                'theme=dark; Path=/; Secure; HttpOnly; SameSite=Lax' &&
+            $jar->queued('missing', 'fallback') === 'fallback' &&
+            $jar->queued('theme', 'none', '/other') === 'none' &&
+            $jar->queued('lang') ===
+                'lang=en; Path=/app; Domain=example.test; Secure; HttpOnly; SameSite=Strict' &&
+            Str\contains($jar->queued('old') ?? '', 'Max-Age=0') &&
+            $jar->hasQueued('theme', '/admin') &&
+            !$jar->hasQueued('theme', '/other'),
+        'Queued cookies are kept by name and path with the jar defaults',
+    );
+    $jar->unqueue('theme', '/admin');
+    $jar->unqueue('old');
+    $jar->unqueue('missing', '/');
+    invariant(
+        $jar->getQueuedCookies() ===
+            vec[
+                'theme=dark; Path=/; Secure; HttpOnly; SameSite=Lax',
+                'lang=en; Path=/app; Domain=example.test; Secure; HttpOnly; SameSite=Strict',
+            ] &&
+            Str\contains(
+                CookieJar::forever('remember', 'yes', shape('path' => '/')),
+                'Max-Age=34560000',
+            ),
+        'Unqueued cookies are dropped',
+    );
+    $middleware =
+        new \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse($jar);
+    $response = await $middleware->handle(
+        new Request('GET', '/'),
+        async $_ ==> new Response(200, 'ok'),
+    );
+    $jar->unqueue('theme');
+    invariant(
+        Str\contains($response->headers['Set-Cookie'] ?? '', 'theme=dark') &&
+            $jar->flushQueuedCookies()->getQueuedCookies() === vec[],
+        'Queued cookies are added to responses',
+    );
 }

@@ -523,6 +523,10 @@
       "git_blob": "4e7206685e8761506f31fe3fff985c511b84f38c",
       "sha256": "f1a581eeb75ed56457959d27f55e763e70a6288c3c53c3079c9deea5a77f54d1"
     },
+    "src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.php": {
+      "git_blob": "40ab67b5dce57782175257187b36b6491b19f18a",
+      "sha256": "0b498de2af7ef8f5aaf5aec7f1d305b5b78060a23591970ef45bd865b5785003"
+    },
     "src/Illuminate/Cookie/Middleware/EncryptCookies.php": {
       "git_blob": "d62b73ef61b704ee14040d12780c1c00b9ad6996",
       "sha256": "c56108455837901c5e9936526dcbfebe22dcc60ff2cb91a2264d70043f658852"
@@ -28737,6 +28741,72 @@
           "return_type": "",
           "doc_return": "string|null",
           "signature": "function validate($cookieName, $cookieValue, array $keys)"
+        }
+      }
+    },
+    "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse": {
+      "kind": "class",
+      "path": "src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+          "path": "src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.php",
+          "line": 22,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cookies",
+              "type": "Illuminate\\Contracts\\Cookie\\QueueingFactory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Cookie\\QueueingFactory"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(CookieJar $cookies)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+          "path": "src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.php",
+          "line": 34,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function handle($request, Closure $next)"
         }
       }
     },
