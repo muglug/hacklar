@@ -19,7 +19,7 @@ final class AwsCredentialChain {
     public function __construct(
         private \Hacklar\HttpClient $metadata,
         private \Hacklar\HttpClient $sts,
-        private \Hacklar\ProcessRunner $processes,
+        private \Illuminate\Process\Factory $processes,
         private \Hacklar\Clock $clock,
         private (function(string, string): string) $setting,
     ) {}
@@ -185,19 +185,12 @@ final class AwsCredentialChain {
     private async function processCredentials(
         vec<string> $arguments,
     ): Awaitable<\Hacklar\AwsCredentials> {
-        $result = await $this->processes->run(
-            $arguments,
-            shape(
-                'timeout_ms' => 30000,
-                'env' =>
-                    dict['AWS_PAGER' => '', 'AWS_CLI_AUTO_PROMPT' => 'off'],
-            ),
-        );
-        invariant(
-            $result['code'] === 0 && !$result['timed_out'],
-            'AWS credential process failed',
-        );
-        $response = self::json($result['stdout']);
+        $result = await $this->processes
+            ->timeout(30)
+            ->env(dict['AWS_PAGER' => '', 'AWS_CLI_AUTO_PROMPT' => 'off'])
+            ->run($arguments);
+        invariant($result->successful(), 'AWS credential process failed');
+        $response = self::json($result->output());
         invariant(
             ($response['Version'] ?? null) === 1,
             'Unsupported AWS credential process version',

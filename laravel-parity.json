@@ -1346,6 +1346,50 @@
     "Illuminate\\Routing\\Events\\RouteMatched": {
       "hack": "src/Illuminate/Routing/Events/RouteMatched.hack",
       "php": "src/Illuminate/Routing/Events/RouteMatched.php"
+    },
+    "Illuminate\\Contracts\\Process\\ProcessResult": {
+      "hack": "src/Illuminate/Contracts/Process/ProcessResult.hack",
+      "php": "src/Illuminate/Contracts/Process/ProcessResult.php"
+    },
+    "Illuminate\\Contracts\\Process\\InvokedProcess": {
+      "hack": "src/Illuminate/Contracts/Process/InvokedProcess.hack",
+      "php": "src/Illuminate/Contracts/Process/InvokedProcess.php"
+    },
+    "Illuminate\\Process\\ProcessResult": {
+      "hack": "src/Illuminate/Process/ProcessResult.hack",
+      "php": "src/Illuminate/Process/ProcessResult.php"
+    },
+    "Illuminate\\Process\\FakeProcessResult": {
+      "hack": "src/Illuminate/Process/FakeProcessResult.hack",
+      "php": "src/Illuminate/Process/FakeProcessResult.php"
+    },
+    "Illuminate\\Process\\FakeProcessDescription": {
+      "hack": "src/Illuminate/Process/FakeProcessDescription.hack",
+      "php": "src/Illuminate/Process/FakeProcessDescription.php"
+    },
+    "Illuminate\\Process\\FakeProcessSequence": {
+      "hack": "src/Illuminate/Process/FakeProcessSequence.hack",
+      "php": "src/Illuminate/Process/FakeProcessSequence.php"
+    },
+    "Illuminate\\Process\\FakeInvokedProcess": {
+      "hack": "src/Illuminate/Process/FakeInvokedProcess.hack",
+      "php": "src/Illuminate/Process/FakeInvokedProcess.php"
+    },
+    "Illuminate\\Process\\Pipe": {
+      "hack": "src/Illuminate/Process/Pipe.hack",
+      "php": "src/Illuminate/Process/Pipe.php"
+    },
+    "Illuminate\\Process\\Exceptions\\ProcessFailedException": {
+      "hack": "src/Illuminate/Process/Exceptions/ProcessFailedException.hack",
+      "php": "src/Illuminate/Process/Exceptions/ProcessFailedException.php"
+    },
+    "Illuminate\\Process\\Exceptions\\ProcessTimedOutException": {
+      "hack": "src/Illuminate/Process/Exceptions/ProcessTimedOutException.hack",
+      "php": "src/Illuminate/Process/Exceptions/ProcessTimedOutException.php"
+    },
+    "Illuminate\\Process\\Exceptions\\ProcessIdleTimedOutException": {
+      "hack": "src/Illuminate/Process/Exceptions/ProcessIdleTimedOutException.hack",
+      "php": "src/Illuminate/Process/Exceptions/ProcessIdleTimedOutException.php"
     }
   },
   "php_dependency_paths": {
@@ -1369,6 +1413,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "a604d1f0df4905e2419fcb351a0d95fcd35dfb85ad2ac7c74b25019405e64900",
+  "upstream_snapshot_sha256": "8d8e096662688a27c7cf47632be2c46b632e65eefa4dfda0da06b1da6b361270",
   "baseline": "laravel-parity-baseline.json"
 }

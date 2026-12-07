@@ -1,50 +1,71 @@
 namespace Illuminate\Process;
 
-use namespace HH\Lib\{C, Dict};
+use namespace HH\Lib\{C, Dict, Vec};
 
-final class InvokedProcessPool {
+final class InvokedProcessPool
+    implements
+        \Countable,
+        \IteratorAggregate<\Illuminate\Contracts\Process\InvokedProcess> {
     public function __construct(
-        private dict<arraykey, InvokedProcess> $invokedProcesses,
+        private dict<arraykey, \Illuminate\Contracts\Process\InvokedProcess>
+            $invokedProcesses,
     ) {}
 
-    // Sends the signal to every running process and returns those it reached.
-    public function signal(int $signal): dict<arraykey, InvokedProcess> {
-        return Dict\filter(
-            $this->running(),
-            $process ==> $process->signal($signal),
+    // Signals each running process and returns those it signalled.
+    public function signal(int $signal): \Illuminate\Support\Collection<
+        int,
+        \Illuminate\Contracts\Process\InvokedProcess,
+    > {
+        $running = $this->running();
+        foreach ($running as $process)
+            $process->signal($signal);
+        return $running;
+    }
+
+    // Stops each running process and returns those it stopped.
+    public async function stop(
+        float $timeout = 10.0,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?int $signal = null,
+    ): Awaitable<\Illuminate\Support\Collection<
+        int,
+        \Illuminate\Contracts\Process\InvokedProcess,
+    >> {
+        $running = $this->running();
+        await Vec\map_async(
+            $running->all(),
+            $process ==> $process->stop($timeout, $signal),
         );
+        return $running;
     }
 
-    // Laravel takes the grace period in seconds; here it is milliseconds.
-    public function stop(int $graceMs = 10000): Awaitable<ProcessPoolResults> {
-        return $this->collectResults($process ==> $process->stop($graceMs));
-    }
-
-    public function running(): dict<arraykey, InvokedProcess> {
-        return Dict\filter(
+    public function running(): \Illuminate\Support\Collection<
+        int,
+        \Illuminate\Contracts\Process\InvokedProcess,
+    > {
+        return new \Illuminate\Support\Collection(Vec\filter(
             $this->invokedProcesses,
             $process ==> $process->running(),
-        );
+        ));
     }
 
-    public function wait(): Awaitable<ProcessPoolResults> {
-        return $this->collectResults($process ==> $process->wait());
+    // Waits for every process; they keep running concurrently.
+    public async function wait(): Awaitable<ProcessPoolResults> {
+        return new ProcessPoolResults(await Dict\map_async(
+            $this->invokedProcesses,
+            $process ==> $process->wait(),
+        ));
     }
 
     public function count(): int {
         return C\count($this->invokedProcesses);
     }
 
-    public function getIterator(): \HH\KeyedIterator<arraykey, InvokedProcess> {
+    public function getIterator(): \HH\KeyedIterator<
+        arraykey,
+        \Illuminate\Contracts\Process\InvokedProcess,
+    > {
         foreach ($this->invokedProcesses as $key => $process)
             yield $key => $process;
-    }
-
-    private async function collectResults(
-        (function(InvokedProcess): Awaitable<\Hacklar\ProcessResult>) $finish,
-    ): Awaitable<ProcessPoolResults> {
-        return new ProcessPoolResults(
-            await Dict\map_async($this->invokedProcesses, $finish),
-        );
     }
 }

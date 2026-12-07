@@ -1,129 +1,149 @@
 namespace Illuminate\Process;
 
-use namespace HH\Lib\{C, Dict, Math, Regex, Str, Vec};
-// A fake answers a command, or returns null to leave it to later fakes.
-type ProcessFake = (function(
-    vec<string>,
-    \Hacklar\ProcessOptions,
-): ?\Hacklar\ProcessResult);
+use namespace HH\Lib\{C, Vec};
 
-// Matches a recorded command and its result in assertions.
-type ProcessMatcher = (function(vec<string>, \Hacklar\ProcessResult): bool);
+// Laravel's array|string command: a string runs through the shell, a list
+// of arguments runs directly.
+case type ProcessCommand = string | vec<string>;
 
-type ProcessRecord = shape(
-    'command' => vec<string>,
-    'options' => \Hacklar\ProcessOptions,
-    'result' => \Hacklar\ProcessResult,
-);
+// What a fake answers with: an exit code, output (a string or lines), a
+// result (either final class, since an interface could overlap Throwable
+// in a case type), a description, a sequence to take the next answer from, or an
+// exception to throw.
+case type FakeProcessResponse = int
+    | string
+    | vec<string>
+    | ProcessResult
+    | FakeProcessResult
+    | FakeProcessDescription
+    | FakeProcessSequence
+    | \Throwable;
+
+// A fake callback, given the pending process (Laravel's Closure handler).
+type FakeProcessCallback = (function(PendingProcess): FakeProcessResponse);
+
+// One handler in fake()'s pattern map: an answer, or a callback for one.
+case type FakeProcessHandler = int
+    | string
+    | vec<string>
+    | ProcessResult
+    | FakeProcessResult
+    | FakeProcessDescription
+    | FakeProcessSequence
+    | \Throwable
+    | FakeProcessCallback;
+
+// fake()'s argument: nothing (every process succeeds), one callback for
+// every command, or handlers by command pattern (an int key means '*').
+case type ProcessFakes = null
+    | FakeProcessCallback
+    | dict<arraykey, FakeProcessHandler>;
+
+// What the assertions match: the command as it was given (a string or
+// argument list), or a callback given the pending process and its result.
+case type ProcessExpectation = string
+    | vec<string>
+    | (function(
+        PendingProcess,
+        \Illuminate\Contracts\Process\ProcessResult,
+    ): bool);
+
+// pipe()'s argument: the commands, or a callback that adds them.
+case type ProcessPipeline = vec<ProcessCommand> | (function(Pipe): mixed);
 
 /**
- * Runs processes, or fakes them in tests. Laravel's fake takes a closure
- * or a pattern map; here fakes are typed callbacks tried in order, and
- * assertions take a matcher over the command and its result. Laravel's
- * pipe() and concurrently() take a callback that builds the commands; here
- * they take the commands themselves.
+ * Runs processes, or fakes them in tests, as Laravel's Factory does.
+ * Laravel forwards the pending process methods through __call; here
+ * command, path, timeout, idleTimeout, forever, env, input, quietly, run
+ * and start are written out. Running is asynchronous (see InvokedProcess).
+ * Assertion failures are invariant violations, as PHPUnit is not here.
+ * Macroable is not ported.
  */
-final class Factory implements \Hacklar\ProcessRunner {
-    private ?vec<ProcessFake> $fakes = null;
+final class Factory {
     private bool $recording = false;
-    private vec<ProcessRecord> $recorded = vec[];
+    private vec<(PendingProcess, \Illuminate\Contracts\Process\ProcessResult)>
+        $recorded = vec[];
+    private dict<string, FakeProcessCallback> $fakeHandlers = dict[];
     private bool $preventStrayProcesses = false;
 
-    public async function run(
-        vec<string> $argv,
-        \Hacklar\ProcessOptions $options = shape(),
-    ): Awaitable<\Hacklar\ProcessResult> {
-        $fakes = $this->fakes;
-        $result = null;
-        if ($fakes is nonnull) {
-            foreach ($fakes as $fake) {
-                $result = $fake($argv, $options);
-                if ($result is nonnull) break;
-            }
-            if ($result is null && $this->preventStrayProcesses)
-                throw new \RuntimeException(
-                    'Attempted process ['.
-                    Str\join($argv, ' ').
-                    '] without a matching fake.',
-                );
-        }
-        if ($result is null)
-            $result = await $this->start($argv, $options)->wait();
-        $this->recordIfRecording($argv, $options, $result);
-        return $result;
-    }
-
+    // A fake result. Output may be a string or a list of lines.
     public function result(
-        string $output = '',
-        string $errorOutput = '',
+        ProcessOutput $output = '',
+        ProcessOutput $errorOutput = '',
         int $exitCode = 0,
-    ): \Hacklar\ProcessResult {
-        return shape(
-            'code' => $exitCode,
-            'stdout' => $output,
-            'stderr' => $errorOutput,
-            'timed_out' => false,
-        );
+    ): FakeProcessResult {
+        return new FakeProcessResult('', $exitCode, $output, $errorOutput);
     }
 
-    // A fake that answers every command with the results in turn, then
-    // throws OutOfBoundsException once they run out.
+    public function describe(): FakeProcessDescription {
+        return new FakeProcessDescription();
+    }
+
     public function sequence(
-        vec<\Hacklar\ProcessResult> $processes = vec[],
-    ): ProcessFake {
-        $next = new \HH\Lib\Ref(0);
-        return ($_command, $_options) ==> {
-            $result = $processes[$next->value] ?? null;
-            if ($result is null)
-                throw new \OutOfBoundsException(
-                    'A process was invoked, but the process result sequence is empty.',
-                );
-            $next->value++;
-            return $result;
-        };
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        vec<FakeProcessSequenceItem> $processes = vec[],
+    ): FakeProcessSequence {
+        return new FakeProcessSequence($processes);
     }
 
-    // Starts faking and recording. With no callback every command
-    // succeeds with no output.
-    public function fake(?ProcessFake $callback = null): this {
+    // Starts faking and recording. With no argument every process succeeds
+    // with no output; a callback answers every process (replacing earlier
+    // fakes); a map adds handlers by command pattern.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function fake(ProcessFakes $callback = null): this {
         $this->recording = true;
-        $fakes = $this->fakes ?? vec[];
-        $fakes[] = $callback ?? (($_command, $_options) ==> $this->result());
-        $this->fakes = $fakes;
+        if ($callback is null) {
+            $this->fakeHandlers = dict['*' => $_ ==> new FakeProcessResult()];
+            return $this;
+        }
+        if ($callback is dict<_, _>) {
+            foreach ($callback as $command => $handler)
+                $this->fakeHandlers[$command is int ? '*' : $command] =
+                    self::handler($handler);
+            return $this;
+        }
+        $this->fakeHandlers = dict['*' => $callback];
         return $this;
+    }
+
+    private static function handler(
+        FakeProcessHandler $handler,
+    ): FakeProcessCallback {
+        if ($handler is int) return $_ ==> $handler;
+        if ($handler is string) return $_ ==> $handler;
+        if ($handler is vec<_>) return $_ ==> $handler;
+        if ($handler is ProcessResult) return $_ ==> $handler;
+        if ($handler is FakeProcessResult) return $_ ==> $handler;
+        if ($handler is FakeProcessDescription) return $_ ==> $handler;
+        if ($handler is FakeProcessSequence) return $_ ==> $handler;
+        if ($handler is \Throwable) return $_ ==> $handler;
+        return $handler;
     }
 
     public function isRecording(): bool {
         return $this->recording;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
     public function recordIfRecording(
-        vec<string> $process,
-        \Hacklar\ProcessOptions $options,
-        \Hacklar\ProcessResult $result,
+        PendingProcess $process,
+        \Illuminate\Contracts\Process\ProcessResult $result,
     ): this {
-        return $this->recording
-            ? $this->record($process, $options, $result)
-            : $this;
-    }
-
-    public function record(
-        vec<string> $process,
-        \Hacklar\ProcessOptions $options,
-        \Hacklar\ProcessResult $result,
-    ): this {
-        $this->recorded[] = shape(
-            'command' => $process,
-            'options' => $options,
-            'result' => $result,
-        );
+        if ($this->isRecording()) $this->record($process, $result);
         return $this;
     }
 
-    public function recorded(): vec<ProcessRecord> {
-        return $this->recorded;
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function record(
+        PendingProcess $process,
+        \Illuminate\Contracts\Process\ProcessResult $result,
+    ): this {
+        $this->recorded[] = tuple($process, $result);
+        return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function preventStrayProcesses(bool $prevent = true): this {
         $this->preventStrayProcesses = $prevent;
         return $this;
@@ -133,14 +153,25 @@ final class Factory implements \Hacklar\ProcessRunner {
         return $this->preventStrayProcesses;
     }
 
-    private function ranCount(ProcessMatcher $callback): int {
+    private static function matches(
+        ProcessExpectation $callback,
+        PendingProcess $process,
+        \Illuminate\Contracts\Process\ProcessResult $result,
+    ): bool {
+        if ($callback is string) return $process->command === $callback;
+        if ($callback is vec<_>) return $process->command === $callback;
+        return $callback($process, $result);
+    }
+
+    private function ranCount(ProcessExpectation $callback): int {
         return C\count(Vec\filter(
             $this->recorded,
-            $record ==> $callback($record['command'], $record['result']),
+            $pair ==> self::matches($callback, $pair[0], $pair[1]),
         ));
     }
 
-    public function assertRan(ProcessMatcher $callback): this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function assertRan(ProcessExpectation $callback): this {
         invariant(
             $this->ranCount($callback) > 0,
             'An expected process was not invoked.',
@@ -148,8 +179,9 @@ final class Factory implements \Hacklar\ProcessRunner {
         return $this;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
     public function assertRanTimes(
-        ProcessMatcher $callback,
+        ProcessExpectation $callback,
         int $times = 1,
     ): this {
         $count = $this->ranCount($callback);
@@ -162,30 +194,32 @@ final class Factory implements \Hacklar\ProcessRunner {
         return $this;
     }
 
-    // Each matcher must match the recorded process at its position.
-    public function assertRanInOrder(vec<ProcessMatcher> $callbacks): this {
+    // Each expectation must match the process recorded at its position.
+    public function assertRanInOrder(vec<ProcessExpectation> $callbacks): this {
         $this->assertRanCount(C\count($callbacks));
         foreach ($callbacks as $index => $callback) {
-            $record = $this->recorded[$index];
+            list($process, $result) = $this->recorded[$index];
             invariant(
-                $callback($record['command'], $record['result']),
-                'The process at position %d was not the expected one.',
-                $index,
+                self::matches($callback, $process, $result),
+                'An expected process (#%d) was not invoked.',
+                $index + 1,
             );
         }
         return $this;
     }
 
-    protected function assertRanCount(int $count): void {
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    protected function assertRanCount(int $count): this {
         invariant(
             C\count($this->recorded) === $count,
-            'Expected %d processes to run, %d ran.',
-            $count,
+            'Failed asserting that actual size %d matches expected size %d.',
             C\count($this->recorded),
+            $count,
         );
+        return $this;
     }
 
-    public function assertNotRan(ProcessMatcher $callback): this {
+    public function assertNotRan(ProcessExpectation $callback): this {
         invariant(
             $this->ranCount($callback) === 0,
             'An unexpected process was invoked.',
@@ -193,114 +227,102 @@ final class Factory implements \Hacklar\ProcessRunner {
         return $this;
     }
 
-    public function assertDidntRun(ProcessMatcher $callback): this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function assertDidntRun(ProcessExpectation $callback): this {
         return $this->assertNotRan($callback);
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
     public function assertNothingRan(): this {
-        $this->assertRanCount(0);
+        invariant(
+            C\is_empty($this->recorded),
+            'An unexpected process was invoked.',
+        );
         return $this;
     }
 
-    // Runs the commands in order, each reading the previous one's output,
-    // and returns the last result.
-    public async function pipe(
-        vec<vec<string>> $callback,
-        ?(function(bool, string): void) $output = null,
-    ): Awaitable<\Hacklar\ProcessResult> {
-        invariant(!C\is_empty($callback), 'Expected a command to pipe');
-        $result = null;
-        foreach ($callback as $command) {
-            $options = shape();
-            if ($result is nonnull) $options['input'] = $result['stdout'];
-            if ($output is nonnull) $options['output'] = $output;
-            $result = await $this->run($command, $options);
-        }
-        invariant($result is nonnull, 'Expected a piped result');
-        return $result;
-    }
-
-    public function newPendingProcess(): PendingProcess {
-        return new PendingProcess($this);
-    }
-
-    public function pool((function(Pool): void) $callback): Pool {
+    public function pool((function(Pool): mixed) $callback): Pool {
         return new Pool($this, $callback);
     }
 
-    // Runs the commands at the same time and returns their results by key.
-    public function concurrently<Tk as arraykey>(
-        dict<Tk, vec<string>> $callback,
-        ?(function(Tk, bool, string): void) $output = null,
-    ): Awaitable<dict<Tk, \Hacklar\ProcessResult>> {
-        return Dict\map_with_key_async(
-            $callback,
-            ($key, $command) ==> $this->run(
-                $command,
-                $output is null
-                    ? shape()
-                    : shape(
-                        'output' => (bool $error, string $chunk) ==>
-                            $output($key, $error, $chunk),
-                    ),
-            ),
-        );
+    // Runs the commands in turn, each reading the previous one's output,
+    // and returns the last result (or the first that failed).
+    public function pipe(
+        ProcessPipeline $callback,
+        ?(function(string, string, arraykey): void) $output = null,
+    ): Awaitable<\Illuminate\Contracts\Process\ProcessResult> {
+        if ($callback is vec<_>) {
+            $commands = $callback;
+            $callback = (Pipe $pipe) ==> {
+                foreach ($commands as $command)
+                    $pipe->command($command);
+            };
+        }
+        return (new Pipe($this, $callback))->run($output);
+    }
+
+    // Starts the pool's processes and waits for all of them.
+    public function concurrently(
+        (function(Pool): mixed) $callback,
+        ?(function(string, string, arraykey): void) $output = null,
+    ): Awaitable<ProcessPoolResults> {
+        return (new Pool($this, $callback))->start($output)->wait();
+    }
+
+    public function newPendingProcess(): PendingProcess {
+        return
+            (new PendingProcess($this))->withFakeHandlers($this->fakeHandlers);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function command(ProcessCommand $command): PendingProcess {
+        return $this->newPendingProcess()->command($command);
+    }
+
+    public function path(string $path): PendingProcess {
+        return $this->newPendingProcess()->path($path);
+    }
+
+    public function timeout(num $timeout): PendingProcess {
+        return $this->newPendingProcess()->timeout($timeout);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function idleTimeout(num $timeout): PendingProcess {
+        return $this->newPendingProcess()->idleTimeout($timeout);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function forever(): PendingProcess {
+        return $this->newPendingProcess()->forever();
+    }
+
+    public function env(dict<string, ?string> $environment): PendingProcess {
+        return $this->newPendingProcess()->env($environment);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function input(?string $input): PendingProcess {
+        return $this->newPendingProcess()->input($input);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function quietly(): PendingProcess {
+        return $this->newPendingProcess()->quietly();
+    }
+
+    public function run(
+        ?ProcessCommand $command = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?(function(string, string): void) $output = null,
+    ): Awaitable<\Illuminate\Contracts\Process\ProcessResult> {
+        return $this->newPendingProcess()->run($command, $output);
     }
 
     public function start(
-        vec<string> $argv,
-        \Hacklar\ProcessOptions $options = shape(),
-    ): \Illuminate\Process\InvokedProcess {
-        invariant(
-            !C\is_empty($argv) &&
-                $argv[0] !== '' &&
-                !Str\starts_with($argv[0], '-'),
-            'Expected an executable',
-        );
-        $parts = vec[];
-        foreach ($options['env'] ?? dict[] as $name => $value) {
-            invariant(
-                Regex\matches($name, re'/^[A-Za-z_][A-Za-z0-9_]*$/D'),
-                'Invalid environment name',
-            );
-            $parts[] = $value is null
-                ? 'unset '.$name
-                : 'export '.$name.'='.self::quote($value);
-        }
-        $parts[] =
-            'exec '.Str\join(Vec\map($argv, $arg ==> self::quote($arg)), ' ');
-        $timeout = $options['timeout_ms'] ?? 60000;
-        invariant($timeout >= 0, 'Invalid process timeout');
-        $pipes = null;
-        $process = \proc_open(
-            Str\join($parts, '; '),
-            dict[
-                0 => vec['pipe', 'r'],
-                1 => vec['pipe', 'w'],
-                2 => vec['pipe', 'w'],
-            ],
-            inout $pipes,
-            $options['cwd'] ?? null,
-        );
-        invariant(
-            $process is resource && $pipes is nonnull,
-            'Cannot start process',
-        );
-        return new \Illuminate\Process\InvokedProcess(
-            $process,
-            ($pipes[0] ?? null) as resource,
-            ($pipes[1] ?? null) as resource,
-            ($pipes[2] ?? null) as resource,
-            $options,
-            $timeout,
-            Str\join(Vec\map($argv, $arg ==> self::quote($arg)), ' '),
-        );
-    }
-    private static function quote(string $arg): string {
-        invariant(
-            !Str\contains($arg, "\0"),
-            'Process argument contains a null byte',
-        );
-        return \escapeshellarg($arg);
+        ?ProcessCommand $command = null,
+        ?(function(string, string): void) $output = null,
+    ): \Illuminate\Contracts\Process\InvokedProcess {
+        return $this->newPendingProcess()->start($command, $output);
     }
 }

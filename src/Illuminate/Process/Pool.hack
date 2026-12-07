@@ -1,62 +1,99 @@
 namespace Illuminate\Process;
 
-type PoolOutput = (function(arraykey, bool, string): void);
-
 /**
- * Laravel's pool callback calls `$pool->as('key')->command(...)` through a
- * pending process; here the callback adds each command with `command()` or
- * `as()`, which take the argv and options directly. Pooled processes
- * always run for real, as the factory's fakes answer `run()` only.
+ * Processes to start together. As in Laravel, the callback runs when the
+ * pool starts and adds pending processes with as(), or with the pending
+ * process methods (command, path, env and so on), which Laravel forwards
+ * through __call and are written out here. Each returns the new pending
+ * process, added under the next integer key.
  */
 final class Pool {
-    private dict<arraykey, (vec<string>, \Hacklar\ProcessOptions)> $pending =
-        dict[];
+    private dict<arraykey, PendingProcess> $pendingProcesses = dict[];
 
     public function __construct(
         private Factory $factory,
-        (function(Pool): void) $callback,
-    ) {
-        $callback($this);
+        private (function(Pool): mixed) $callback,
+    ) {}
+
+    public function as(string $key): PendingProcess {
+        $process = $this->factory->newPendingProcess();
+        $this->pendingProcesses[$key] = $process;
+        return $process;
     }
 
-    // Adds a command under the next integer key, as PHP's $pool[] would.
-    public function command(
-        vec<string> $argv,
-        \Hacklar\ProcessOptions $options = shape(),
-    ): this {
+    // Adds a pending process under the next integer key, as PHP's $a[] =.
+    private function add(): PendingProcess {
         $next = 0;
-        foreach ($this->pending as $key => $_) {
+        foreach ($this->pendingProcesses as $key => $_) {
             if ($key is int && $key >= $next) $next = $key + 1;
         }
-        $this->pending[$next] = tuple($argv, $options);
-        return $this;
+        $process = $this->factory->newPendingProcess();
+        $this->pendingProcesses[$next] = $process;
+        return $process;
     }
 
-    public function as(
-        string $key,
-        vec<string> $argv,
-        \Hacklar\ProcessOptions $options = shape(),
-    ): this {
-        $this->pending[$key] = tuple($argv, $options);
-        return $this;
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Laravel. */
+    public function command(ProcessCommand $command): PendingProcess {
+        return $this->add()->command($command);
     }
 
-    public function start(?PoolOutput $output = null): InvokedProcessPool {
+    public function path(string $path): PendingProcess {
+        return $this->add()->path($path);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function timeout(num $timeout): PendingProcess {
+        return $this->add()->timeout($timeout);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function idleTimeout(num $timeout): PendingProcess {
+        return $this->add()->idleTimeout($timeout);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function forever(): PendingProcess {
+        return $this->add()->forever();
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function env(dict<string, ?string> $environment): PendingProcess {
+        return $this->add()->env($environment);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function input(?string $input): PendingProcess {
+        return $this->add()->input($input);
+    }
+
+    public function quietly(): PendingProcess {
+        return $this->add()->quietly();
+    }
+
+    // Starts every process; the output callback also receives the key.
+    public function start(
+        ?(function(string, string, arraykey): void) $output = null,
+    ): InvokedProcessPool {
+        ($this->callback)($this);
         $invoked = dict[];
-        foreach ($this->pending as $key => list($argv, $options)) {
-            if ($output is nonnull)
-                $options['output'] = (bool $error, string $chunk) ==>
-                    $output($key, $error, $chunk);
-            $invoked[$key] = $this->factory->start($argv, $options);
+        foreach ($this->pendingProcesses as $key => $pending) {
+            $invoked[$key] = $pending->start(
+                null,
+                $output is null
+                    ? null
+                    : (string $type, string $buffer) ==>
+                        $output($type, $buffer, $key),
+            );
         }
         return new InvokedProcessPool($invoked);
     }
 
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function run(): Awaitable<ProcessPoolResults> {
-        return $this->start()->wait();
+        return $this->wait();
     }
 
     public function wait(): Awaitable<ProcessPoolResults> {
-        return $this->run();
+        return $this->start()->wait();
     }
 }

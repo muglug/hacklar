@@ -166,8 +166,8 @@ function commands(
                 $result = await (new \Illuminate\Process\Factory())->run(
                     vec[__DIR__.'/../bin/scaffold', $kind, $class],
                 );
-                invariant($result['code'] === 0, '%s', $result['stderr']);
-                await $io->out($result['stdout']);
+                invariant($result->successful(), '%s', $result->errorOutput());
+                await $io->out($result->output());
             },
         );
     $console->options(

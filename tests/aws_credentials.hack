@@ -15,7 +15,7 @@ function aws_document(string $key, int $expires): string {
 
 function aws_chain(
     Hacklar\HttpClient $http,
-    Hacklar\ProcessRunner $processes,
+    \Illuminate\Process\Factory $processes,
     Hacklar\Clock $clock,
     dict<string, string> $env,
 ): Hacklar\AwsCredentialChain {
@@ -38,9 +38,10 @@ async function aws_credentials_test(): Awaitable<void> {
     $never = new Hacklar\Testing\FakeHttpClient($_ ==> {
         invariant_violation('Unexpected metadata request');
     });
-    $process = new Hacklar\Testing\FakeProcesses(($args, $options) ==> {
+    $process = new \Illuminate\Process\Factory();
+    $process->fake($pending ==> {
         invariant(
-            $args ===
+            $pending->command ===
                 vec[
                     'aws',
                     'configure',
@@ -49,15 +50,10 @@ async function aws_credentials_test(): Awaitable<void> {
                     'process',
                     '--profile=reports',
                 ] &&
-                ($options['env']['AWS_CLI_AUTO_PROMPT'] ?? '') === 'off',
+                ($pending->environment['AWS_CLI_AUTO_PROMPT'] ?? '') === 'off',
             'Credential export delegates profile and disables prompts',
         );
-        return shape(
-            'code' => 0,
-            'stderr' => '',
-            'timed_out' => false,
-            'stdout' => aws_document('CLIKEY', 1750000900),
-        );
+        return $process->result(aws_document('CLIKEY', 1750000900));
     });
     $clock = new Hacklar\Clock('UTC', 1750000000);
     using $shared = File\temporary_file('lara-aws-credentials-');
@@ -109,7 +105,7 @@ async function aws_credentials_test(): Awaitable<void> {
             'CLIKEY',
         'Delegated SSO profile uses CLI credentials',
     );
-    invariant(C\count($process->calls()) === 1, 'One CLI call');
+    $process->assertRanTimes(($_, $_) ==> true, 1);
 
     $calls = new \HH\Lib\Ref(0);
     $ecs = new Hacklar\Testing\FakeHttpClient($req ==> {

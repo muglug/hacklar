@@ -203,15 +203,14 @@ async function lifecycle_contract(
     $lock = new \Illuminate\Cache\Lock($db, 'schedule:lifecycle-overlap', 60);
     if (!await $lock->acquire()) $lock = null;
     invariant($lock is nonnull, 'Fixture has an active overlap lock');
-    $program = new Hacklar\Testing\FakeProcesses(
-        ($_, $_options) ==> shape(
-            'code' => 7,
-            'stdout' => 'stdout',
-            'stderr' => 'stderr',
-            'timed_out' => false,
-        ),
+    $program = new \Illuminate\Process\Factory();
+    $program->fake(dict['*' => $program->result('stdout', 'stderr', 7)]);
+    $plan->program(
+        'lifecycle-program',
+        60,
+        $program->newPendingProcess(),
+        vec['fixture'],
     );
-    $plan->program('lifecycle-program', 60, $program, vec['fixture']);
     $console = new \Illuminate\Console\Application(
         null,
         new \Illuminate\Console\OutputStyle(
@@ -289,8 +288,8 @@ async function lifecycle_contract(
                 $command->exitCode === 2 &&
                 !$process->succeeded() &&
                 $process->exitCode === 7 &&
-                $details['stdout'] === 'stdout' &&
-                $details['stderr'] === 'stderr',
+                $details->output() === "stdout\n" &&
+                $details->errorOutput() === "stderr\n",
             'Results preserve primary error, exit status and program output',
         );
         invariant(

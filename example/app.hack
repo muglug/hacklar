@@ -533,7 +533,7 @@ function application(
                 $s->get<Hacklar\Clock>(),
             ),
         );
-        $services->singleton<Hacklar\ProcessRunner>($_ ==> new \Illuminate\Process\Factory());
+        $services->singleton<\Illuminate\Process\Factory>($_ ==> new \Illuminate\Process\Factory());
         $services->singleton<\Illuminate\Http\Client\Factory>($_ ==> new \Illuminate\Http\Client\Factory());
         $services->singleton<\Illuminate\Log\Logger>($_ ==> $logger);
         $services->singleton<\Illuminate\Routing\UrlGenerator>($s ==> {

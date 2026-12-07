@@ -87,13 +87,11 @@ async function scheduled_jobs_test(): Awaitable<void> {
         $plan->program(
             'exec',
             '* * * * *',
-            new \Illuminate\Process\Factory(),
+            (new \Illuminate\Process\Factory())->newPendingProcess(),
             vec['printf', '%s', 'd'],
-            shape(
-                'output' => ($_, $out) ==> {
-                    $calls->value .= $out;
-                },
-            ),
+            ($_, $out) ==> {
+                $calls->value .= $out;
+            },
             shape('timezone' => 'UTC'),
         );
         $plan->call('call', 10, async () ==> {

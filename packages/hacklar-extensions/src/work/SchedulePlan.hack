@@ -27,7 +27,9 @@ type ScheduleOptions = shape(
 );
 
 type ScheduleAction = shape(
-    'run' => (function(): Awaitable<(int, ?\Hacklar\ProcessResult)>),
+    'run' => (function(): Awaitable<
+        (int, ?\Illuminate\Contracts\Process\ProcessResult),
+    >),
     'options' => \Hacklar\ScheduleOptions,
 );
 
@@ -57,7 +59,7 @@ final class ScheduleResult {
         public ?\Throwable $error,
         public ?int $exitCode,
         public int $durationNs,
-        public ?\Hacklar\ProcessResult $process = null,
+        public ?\Illuminate\Contracts\Process\ProcessResult $process = null,
     ) {}
 
     public function succeeded(): bool {
@@ -128,7 +130,9 @@ final class SchedulePlan {
     private function action(
         string $name,
         arraykey $frequency,
-        (function(): Awaitable<(int, ?\Hacklar\ProcessResult)>) $run,
+        (function(): Awaitable<
+            (int, ?\Illuminate\Contracts\Process\ProcessResult),
+        >) $run,
         \Hacklar\ScheduleOptions $options,
     ): void {
         $ttl = $options['overlap_ttl'] ?? 0;
@@ -180,17 +184,17 @@ final class SchedulePlan {
     public function program(
         string $name,
         arraykey $frequency,
-        \Hacklar\ProcessRunner $runner,
-        vec<string> $args,
-        \Hacklar\ProcessOptions $process = shape(),
+        \Illuminate\Process\PendingProcess $process,
+        \Illuminate\Process\ProcessCommand $command,
+        ?(function(string, string): void) $output = null,
         \Hacklar\ScheduleOptions $options = shape(),
     ): void {
         $this->action(
             $name,
             $frequency,
             async () ==> {
-                $result = await $runner->run($args, $process);
-                return tuple($result['code'], $result);
+                $result = await $process->run($command, $output);
+                return tuple($result->exitCode() ?? -1, $result);
             },
             $options,
         );
@@ -512,10 +516,10 @@ final class SchedulePlan {
                 if ($code >= 0) $exitCode = $code;
                 if ($process is nonnull) {
                     invariant(
-                        !$process['timed_out'] && $code === 0,
+                        $code === 0,
                         'Scheduled program failed (%d): %s',
                         $code,
-                        $process['stderr'],
+                        $process->errorOutput(),
                     );
                 } else {
                     invariant(

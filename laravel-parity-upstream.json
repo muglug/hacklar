@@ -459,6 +459,10 @@
       "git_blob": "327a9d4f64da41ddd02cd6a6b8d9ac0a57b910e4",
       "sha256": "e9c2e05a4fce54515c4024bbcee9f1656a4be09845bfedf70a5fa08196424849"
     },
+    "src/Illuminate/Contracts/Process/ProcessResult.php": {
+      "git_blob": "5f0d651543eff5e475c84005d10631c79eb3e0e5",
+      "sha256": "cc58ec2b62c694190395b3ef636e05420f093294df3853a3b5f6f0fec12419b6"
+    },
     "src/Illuminate/Contracts/Queue/ClearableQueue.php": {
       "git_blob": "427f61bf5ff7e19cd11dafda51dbe77afaf00762",
       "sha256": "529dadb5e1b9ae8054f0e6e636158926ee84c7882fecd71b199b16ecc548396b"
@@ -1199,9 +1203,37 @@
       "git_blob": "dd29236a96d6a0dd7469a83bef92489c017000f6",
       "sha256": "c9a4835e189aba69d39ca93f8616db96905aeb0d19d4f263974f0082c77ed974"
     },
+    "src/Illuminate/Process/Exceptions/ProcessFailedException.php": {
+      "git_blob": "c4a311864976974d377ff5077217c1b8285b7ebd",
+      "sha256": "4d43b2ab4cdce7a8593d17cb4c56de39ce6778fde2aae6ad85e1569f775055ea"
+    },
+    "src/Illuminate/Process/Exceptions/ProcessIdleTimedOutException.php": {
+      "git_blob": "4e82a155f40736ebed5957cde43d375771bd8a1b",
+      "sha256": "78ecf4c718ba1520147820e45775934b8e3ab06e323deffd8b8400d3f6bb4fbd"
+    },
+    "src/Illuminate/Process/Exceptions/ProcessTimedOutException.php": {
+      "git_blob": "924daa51366a4a1336799ad2fbb0cea62e41c108",
+      "sha256": "c3ebefce0a1af25daab5515ae1646734259bdee67ac4216d8bb8012c1b96de47"
+    },
     "src/Illuminate/Process/Factory.php": {
       "git_blob": "b5f5928c0438451700d7f02fb4fda20ce42ec2f6",
       "sha256": "590d99ceee5155706a9cbbf2386313d488c572cd66500db68aecca1cd4fa8c77"
+    },
+    "src/Illuminate/Process/FakeInvokedProcess.php": {
+      "git_blob": "5095e4402b227ef55587428240ef93388ffc6fc5",
+      "sha256": "8bf2008500deb5292609b687602260d22d1b3d2277e9a592ca324d82373f1b54"
+    },
+    "src/Illuminate/Process/FakeProcessDescription.php": {
+      "git_blob": "fc2f8c3a462a89dec11d2b2bd549ee84f1468300",
+      "sha256": "88ed235a898e00847e7809535a207896cbad81f5b5f3d4d6694328a9c3588d55"
+    },
+    "src/Illuminate/Process/FakeProcessResult.php": {
+      "git_blob": "abb6a34755fadbf54a50c576e7d0980e6a9b5c67",
+      "sha256": "664fa0af39d6a1f81341a96c40d3cfcd183970fc424b4330d6747de17bc30089"
+    },
+    "src/Illuminate/Process/FakeProcessSequence.php": {
+      "git_blob": "7ff8891c7d7c509e750a6af891c705d50800ceae",
+      "sha256": "f39b6ff4ce58237f129c4688146c655faf98b4729e052435e468cdd576f3294b"
     },
     "src/Illuminate/Process/InvokedProcess.php": {
       "git_blob": "a85c079857179824057a6b4470ed21bc6b37e2b8",
@@ -1215,6 +1247,10 @@
       "git_blob": "7865ae26db4ee2a25ccba39055699104447769f2",
       "sha256": "c0b9ef9f264a6b7c692476077632e778339b6be50865cb8eb82a490f4c7a0e86"
     },
+    "src/Illuminate/Process/Pipe.php": {
+      "git_blob": "f6314515dfa2b91de2b2705cddb3bbbcca428cd1",
+      "sha256": "8ef0d41a45f8091897fe34a46e65e6c4ecefb70fa69afdb0f84e5ad9b825b620"
+    },
     "src/Illuminate/Process/Pool.php": {
       "git_blob": "739bd1097965f2834677d26331c8cfc2d083b5ca",
       "sha256": "a6e33c51e6c14f709c0724f6e1f8fbab4f11f22b11bf9af637a302f2cef2afb5"
@@ -1222,6 +1258,10 @@
     "src/Illuminate/Process/ProcessPoolResults.php": {
       "git_blob": "403c848ac4289712e95bfa2f99609c91ed066af4",
       "sha256": "e4821fc019a8b67b1bdb1a07dc8642114c83c3a10641723b6383d5f924dc275f"
+    },
+    "src/Illuminate/Process/ProcessResult.php": {
+      "git_blob": "aee49e6f8a4166ac977d58411f039b66ae4dfbfa",
+      "sha256": "49ba9ce7345a972dda4841702f60af509948ee755ad1cc438ac4c3c80ec3c0d5"
     },
     "src/Illuminate/Queue/Attributes/ReadsQueueAttributes.php": {
       "git_blob": "093c25fea59654ca068c836d5c4bee1a0f276f53",
@@ -26586,6 +26626,196 @@
           "return_type": "",
           "doc_return": "\\Illuminate\\Process\\ProcessResult",
           "signature": "function waitUntil(?callable $output = null)"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Process\\ProcessResult": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Process/ProcessResult.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "command": {
+          "origin": "Illuminate\\Contracts\\Process\\ProcessResult",
+          "path": "src/Illuminate/Contracts/Process/ProcessResult.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function command()"
+        },
+        "successful": {
+          "origin": "Illuminate\\Contracts\\Process\\ProcessResult",
+          "path": "src/Illuminate/Contracts/Process/ProcessResult.php",
+          "line": 19,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function successful()"
+        },
+        "failed": {
+          "origin": "Illuminate\\Contracts\\Process\\ProcessResult",
+          "path": "src/Illuminate/Contracts/Process/ProcessResult.php",
+          "line": 26,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function failed()"
+        },
+        "exitCode": {
+          "origin": "Illuminate\\Contracts\\Process\\ProcessResult",
+          "path": "src/Illuminate/Contracts/Process/ProcessResult.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|null",
+          "signature": "function exitCode()"
+        },
+        "output": {
+          "origin": "Illuminate\\Contracts\\Process\\ProcessResult",
+          "path": "src/Illuminate/Contracts/Process/ProcessResult.php",
+          "line": 40,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function output()"
+        },
+        "seeInOutput": {
+          "origin": "Illuminate\\Contracts\\Process\\ProcessResult",
+          "path": "src/Illuminate/Contracts/Process/ProcessResult.php",
+          "line": 48,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function seeInOutput(string $output)"
+        },
+        "errorOutput": {
+          "origin": "Illuminate\\Contracts\\Process\\ProcessResult",
+          "path": "src/Illuminate/Contracts/Process/ProcessResult.php",
+          "line": 55,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function errorOutput()"
+        },
+        "seeInErrorOutput": {
+          "origin": "Illuminate\\Contracts\\Process\\ProcessResult",
+          "path": "src/Illuminate/Contracts/Process/ProcessResult.php",
+          "line": 63,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function seeInErrorOutput(string $output)"
+        },
+        "throw": {
+          "origin": "Illuminate\\Contracts\\Process\\ProcessResult",
+          "path": "src/Illuminate/Contracts/Process/ProcessResult.php",
+          "line": 71,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function throw(?callable $callback = null)"
+        },
+        "throwIf": {
+          "origin": "Illuminate\\Contracts\\Process\\ProcessResult",
+          "path": "src/Illuminate/Contracts/Process/ProcessResult.php",
+          "line": 80,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "condition",
+              "type": "bool",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "callback",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function throwIf(bool $condition, ?callable $callback = null)"
         }
       }
     },
@@ -110939,6 +111169,144 @@
         }
       }
     },
+    "Illuminate\\Process\\Exceptions\\ProcessFailedException": {
+      "kind": "class",
+      "path": "src/Illuminate/Process/Exceptions/ProcessFailedException.php",
+      "line": 8,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Process\\Exceptions\\ProcessFailedException",
+          "path": "src/Illuminate/Process/Exceptions/ProcessFailedException.php",
+          "line": 22,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "result",
+              "type": "Illuminate\\Contracts\\Process\\ProcessResult",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Process\\ProcessResult"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(ProcessResult $result)"
+        }
+      }
+    },
+    "Illuminate\\Process\\Exceptions\\ProcessIdleTimedOutException": {
+      "kind": "class",
+      "path": "src/Illuminate/Process/Exceptions/ProcessIdleTimedOutException.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\Process\\Exceptions\\ProcessTimedOutException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Process\\Exceptions\\ProcessTimedOutException": {
+      "kind": "class",
+      "path": "src/Illuminate/Process/Exceptions/ProcessTimedOutException.php",
+      "line": 9,
+      "parents": [
+        "Symfony\\Component\\Process\\Exception\\RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Process\\Exceptions\\ProcessTimedOutException",
+          "path": "src/Illuminate/Process/Exceptions/ProcessTimedOutException.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "original",
+              "type": "Symfony\\Component\\Process\\Exception\\ProcessTimedOutException",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Process\\Exception\\ProcessTimedOutException"
+            },
+            {
+              "name": "result",
+              "type": "Illuminate\\Contracts\\Process\\ProcessResult",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Process\\ProcessResult"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(SymfonyTimeoutException $original, ProcessResult $result)"
+        },
+        "make": {
+          "origin": "Illuminate\\Process\\Exceptions\\ProcessTimedOutException",
+          "path": "src/Illuminate/Process/Exceptions/ProcessTimedOutException.php",
+          "line": 46,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "original",
+              "type": "Symfony\\Component\\Process\\Exception\\ProcessTimedOutException",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Process\\Exception\\ProcessTimedOutException"
+            },
+            {
+              "name": "result",
+              "type": "Illuminate\\Contracts\\Process\\ProcessResult",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Process\\ProcessResult"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Process\\Exceptions\\ProcessTimedOutException",
+          "signature": "function make(SymfonyTimeoutException $original, ProcessResult $result)"
+        },
+        "exceededTimeout": {
+          "origin": "Illuminate\\Process\\Exceptions\\ProcessTimedOutException",
+          "path": "src/Illuminate/Process/Exceptions/ProcessTimedOutException.php",
+          "line": 58,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "float|null",
+          "signature": "function exceededTimeout()"
+        }
+      }
+    },
     "Illuminate\\Process\\Factory": {
       "kind": "class",
       "path": "src/Illuminate/Process/Factory.php",
@@ -111460,6 +111828,1025 @@
           "return_type": "",
           "doc_return": "mixed",
           "signature": "function __call($method, $parameters)"
+        }
+      }
+    },
+    "Illuminate\\Process\\FakeInvokedProcess": {
+      "kind": "class",
+      "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Process\\InvokedProcess"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 71,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "process",
+              "type": "FakeProcessDescription",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Process\\FakeProcessDescription"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(string $command, FakeProcessDescription $process)"
+        },
+        "id": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|null",
+          "signature": "function id()"
+        },
+        "command": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 94,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function command()"
+        },
+        "signal": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 105,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "signal",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function signal(int $signal)"
+        },
+        "hasReceivedSignal": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 120,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "signal",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasReceivedSignal(int $signal)"
+        },
+        "running": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 130,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function running()"
+        },
+        "invokeOutputHandlerWithNextLineOfOutput": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 159,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|false",
+          "signature": "function invokeOutputHandlerWithNextLineOfOutput()"
+        },
+        "output": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 194,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function output()"
+        },
+        "errorOutput": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 214,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function errorOutput()"
+        },
+        "latestOutput": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 234,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function latestOutput()"
+        },
+        "latestErrorOutput": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 257,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function latestErrorOutput()"
+        },
+        "ensureNotTimedOut": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 280,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function ensureNotTimedOut()"
+        },
+        "wait": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 291,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Process\\ProcessResult",
+          "signature": "function wait(?callable $output = null)"
+        },
+        "waitUntil": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 316,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Process\\ProcessResult",
+          "signature": "function waitUntil(?callable $output = null)"
+        },
+        "stop": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 348,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "timeout",
+              "type": "float",
+              "optional": true,
+              "default": "10",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "float"
+            },
+            {
+              "name": "signal",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|null",
+          "signature": "function stop(float $timeout = 10, ?int $signal = null)"
+        },
+        "predictProcessResult": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 361,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Process\\ProcessResult",
+          "signature": "function predictProcessResult()"
+        },
+        "withOutputHandler": {
+          "origin": "Illuminate\\Process\\FakeInvokedProcess",
+          "path": "src/Illuminate/Process/FakeInvokedProcess.php",
+          "line": 372,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "outputHandler",
+              "type": "?callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withOutputHandler(?callable $outputHandler)"
+        }
+      }
+    },
+    "Illuminate\\Process\\FakeProcessDescription": {
+      "kind": "class",
+      "path": "src/Illuminate/Process/FakeProcessDescription.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "id": {
+          "origin": "Illuminate\\Process\\FakeProcessDescription",
+          "path": "src/Illuminate/Process/FakeProcessDescription.php",
+          "line": 44,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "processId",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function id(int $processId)"
+        },
+        "output": {
+          "origin": "Illuminate\\Process\\FakeProcessDescription",
+          "path": "src/Illuminate/Process/FakeProcessDescription.php",
+          "line": 57,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function output(array|string $output)"
+        },
+        "errorOutput": {
+          "origin": "Illuminate\\Process\\FakeProcessDescription",
+          "path": "src/Illuminate/Process/FakeProcessDescription.php",
+          "line": 76,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function errorOutput(array|string $output)"
+        },
+        "replaceOutput": {
+          "origin": "Illuminate\\Process\\FakeProcessDescription",
+          "path": "src/Illuminate/Process/FakeProcessDescription.php",
+          "line": 95,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function replaceOutput(string $output)"
+        },
+        "replaceErrorOutput": {
+          "origin": "Illuminate\\Process\\FakeProcessDescription",
+          "path": "src/Illuminate/Process/FakeProcessDescription.php",
+          "line": 118,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function replaceErrorOutput(string $output)"
+        },
+        "exitCode": {
+          "origin": "Illuminate\\Process\\FakeProcessDescription",
+          "path": "src/Illuminate/Process/FakeProcessDescription.php",
+          "line": 141,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "exitCode",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function exitCode(int $exitCode)"
+        },
+        "iterations": {
+          "origin": "Illuminate\\Process\\FakeProcessDescription",
+          "path": "src/Illuminate/Process/FakeProcessDescription.php",
+          "line": 154,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "iterations",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function iterations(int $iterations)"
+        },
+        "runsFor": {
+          "origin": "Illuminate\\Process\\FakeProcessDescription",
+          "path": "src/Illuminate/Process/FakeProcessDescription.php",
+          "line": 165,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "iterations",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function runsFor(int $iterations)"
+        },
+        "toSymfonyProcess": {
+          "origin": "Illuminate\\Process\\FakeProcessDescription",
+          "path": "src/Illuminate/Process/FakeProcessDescription.php",
+          "line": 178,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Process\\Process",
+          "signature": "function toSymfonyProcess(string $command)"
+        },
+        "toProcessResult": {
+          "origin": "Illuminate\\Process\\FakeProcessDescription",
+          "path": "src/Illuminate/Process/FakeProcessDescription.php",
+          "line": 189,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Process\\ProcessResult",
+          "signature": "function toProcessResult(string $command)"
+        },
+        "resolveOutput": {
+          "origin": "Illuminate\\Process\\FakeProcessDescription",
+          "path": "src/Illuminate/Process/FakeProcessDescription.php",
+          "line": 204,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveOutput()"
+        },
+        "resolveErrorOutput": {
+          "origin": "Illuminate\\Process\\FakeProcessDescription",
+          "path": "src/Illuminate/Process/FakeProcessDescription.php",
+          "line": 219,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function resolveErrorOutput()"
+        }
+      }
+    },
+    "Illuminate\\Process\\FakeProcessResult": {
+      "kind": "class",
+      "path": "src/Illuminate/Process/FakeProcessResult.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Process\\ProcessResult"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Process\\FakeProcessResult",
+          "path": "src/Illuminate/Process/FakeProcessResult.php",
+          "line": 47,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "string",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "exitCode",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "output",
+              "type": "array|string",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "errorOutput",
+              "type": "array|string",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(string $command = '', int $exitCode = 0, array|string $output = '', array|string $errorOutput = '')"
+        },
+        "normalizeOutput": {
+          "origin": "Illuminate\\Process\\FakeProcessResult",
+          "path": "src/Illuminate/Process/FakeProcessResult.php",
+          "line": 61,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function normalizeOutput(array|string $output)"
+        },
+        "command": {
+          "origin": "Illuminate\\Process\\FakeProcessResult",
+          "path": "src/Illuminate/Process/FakeProcessResult.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function command()"
+        },
+        "withCommand": {
+          "origin": "Illuminate\\Process\\FakeProcessResult",
+          "path": "src/Illuminate/Process/FakeProcessResult.php",
+          "line": 93,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "self",
+          "signature": "function withCommand(string $command)"
+        },
+        "successful": {
+          "origin": "Illuminate\\Process\\FakeProcessResult",
+          "path": "src/Illuminate/Process/FakeProcessResult.php",
+          "line": 103,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function successful()"
+        },
+        "failed": {
+          "origin": "Illuminate\\Process\\FakeProcessResult",
+          "path": "src/Illuminate/Process/FakeProcessResult.php",
+          "line": 113,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function failed()"
+        },
+        "exitCode": {
+          "origin": "Illuminate\\Process\\FakeProcessResult",
+          "path": "src/Illuminate/Process/FakeProcessResult.php",
+          "line": 123,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function exitCode()"
+        },
+        "output": {
+          "origin": "Illuminate\\Process\\FakeProcessResult",
+          "path": "src/Illuminate/Process/FakeProcessResult.php",
+          "line": 133,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function output()"
+        },
+        "seeInOutput": {
+          "origin": "Illuminate\\Process\\FakeProcessResult",
+          "path": "src/Illuminate/Process/FakeProcessResult.php",
+          "line": 144,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function seeInOutput(string $output)"
+        },
+        "errorOutput": {
+          "origin": "Illuminate\\Process\\FakeProcessResult",
+          "path": "src/Illuminate/Process/FakeProcessResult.php",
+          "line": 154,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function errorOutput()"
+        },
+        "seeInErrorOutput": {
+          "origin": "Illuminate\\Process\\FakeProcessResult",
+          "path": "src/Illuminate/Process/FakeProcessResult.php",
+          "line": 165,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function seeInErrorOutput(string $output)"
+        },
+        "throw": {
+          "origin": "Illuminate\\Process\\FakeProcessResult",
+          "path": "src/Illuminate/Process/FakeProcessResult.php",
+          "line": 178,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function throw(?callable $callback = null)"
+        },
+        "throwIf": {
+          "origin": "Illuminate\\Process\\FakeProcessResult",
+          "path": "src/Illuminate/Process/FakeProcessResult.php",
+          "line": 202,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "condition",
+              "type": "bool",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "callback",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function throwIf(bool $condition, ?callable $callback = null)"
+        }
+      }
+    },
+    "Illuminate\\Process\\FakeProcessSequence": {
+      "kind": "class",
+      "path": "src/Illuminate/Process/FakeProcessSequence.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Process\\FakeProcessSequence",
+          "path": "src/Illuminate/Process/FakeProcessSequence.php",
+          "line": 36,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "processes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array $processes = [])"
+        },
+        "push": {
+          "origin": "Illuminate\\Process\\FakeProcessSequence",
+          "path": "src/Illuminate/Process/FakeProcessSequence.php",
+          "line": 47,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "process",
+              "type": "Illuminate\\Contracts\\Process\\ProcessResult|FakeProcessDescription|array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Process\\ProcessResult|\\Illuminate\\Process\\FakeProcessDescription|array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function push(ProcessResultContract|FakeProcessDescription|array|string $process)"
+        },
+        "whenEmpty": {
+          "origin": "Illuminate\\Process\\FakeProcessSequence",
+          "path": "src/Illuminate/Process/FakeProcessSequence.php",
+          "line": 60,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "process",
+              "type": "Illuminate\\Contracts\\Process\\ProcessResult|FakeProcessDescription|array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Process\\ProcessResult|\\Illuminate\\Process\\FakeProcessDescription|array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function whenEmpty(ProcessResultContract|FakeProcessDescription|array|string $process)"
+        },
+        "toProcessResult": {
+          "origin": "Illuminate\\Process\\FakeProcessSequence",
+          "path": "src/Illuminate/Process/FakeProcessSequence.php",
+          "line": 74,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "process",
+              "type": "Illuminate\\Contracts\\Process\\ProcessResult|FakeProcessDescription|array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Process\\ProcessResult|\\Illuminate\\Process\\FakeProcessDescription|array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Process\\ProcessResult|\\Illuminate\\Process\\FakeProcessDescription",
+          "signature": "function toProcessResult(ProcessResultContract|FakeProcessDescription|array|string $process)"
+        },
+        "dontFailWhenEmpty": {
+          "origin": "Illuminate\\Process\\FakeProcessSequence",
+          "path": "src/Illuminate/Process/FakeProcessSequence.php",
+          "line": 86,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function dontFailWhenEmpty()"
+        },
+        "isEmpty": {
+          "origin": "Illuminate\\Process\\FakeProcessSequence",
+          "path": "src/Illuminate/Process/FakeProcessSequence.php",
+          "line": 96,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isEmpty()"
+        },
+        "__invoke": {
+          "origin": "Illuminate\\Process\\FakeProcessSequence",
+          "path": "src/Illuminate/Process/FakeProcessSequence.php",
+          "line": 108,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Process\\ProcessResult|\\Illuminate\\Process\\FakeProcessDescription",
+          "signature": "function __invoke()"
         }
       }
     },
@@ -112316,6 +113703,132 @@
         }
       }
     },
+    "Illuminate\\Process\\Pipe": {
+      "kind": "class",
+      "path": "src/Illuminate/Process/Pipe.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Process\\Pipe",
+          "path": "src/Illuminate/Process/Pipe.php",
+          "line": 41,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "factory",
+              "type": "Factory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Process\\Factory"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Factory $factory, callable $callback)"
+        },
+        "as": {
+          "origin": "Illuminate\\Process\\Pipe",
+          "path": "src/Illuminate/Process/Pipe.php",
+          "line": 53,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Process\\PendingProcess",
+          "signature": "function as(string $key)"
+        },
+        "run": {
+          "origin": "Illuminate\\Process\\Pipe",
+          "path": "src/Illuminate/Process/Pipe.php",
+          "line": 68,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Process\\ProcessResult",
+          "signature": "function run(?callable $output = null)"
+        },
+        "__call": {
+          "origin": "Illuminate\\Process\\Pipe",
+          "path": "src/Illuminate/Process/Pipe.php",
+          "line": 98,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Process\\PendingProcess",
+          "signature": "function __call($method, $parameters)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": [
+        "Illuminate\\Process\\Factory",
+        "Illuminate\\Process\\PendingProcess"
+      ]
+    },
     "Illuminate\\Process\\Pool": {
       "kind": "class",
       "path": "src/Illuminate/Process/Pool.php",
@@ -112655,6 +114168,221 @@
           "return_type": "Traversable",
           "doc_return": "ArrayIterator",
           "signature": "function getIterator(): Traversable"
+        }
+      }
+    },
+    "Illuminate\\Process\\ProcessResult": {
+      "kind": "class",
+      "path": "src/Illuminate/Process/ProcessResult.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Process\\ProcessResult"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Process\\ProcessResult",
+          "path": "src/Illuminate/Process/ProcessResult.php",
+          "line": 23,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "process",
+              "type": "Symfony\\Component\\Process\\Process",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Process\\Process"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Process $process)"
+        },
+        "command": {
+          "origin": "Illuminate\\Process\\ProcessResult",
+          "path": "src/Illuminate/Process/ProcessResult.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function command()"
+        },
+        "successful": {
+          "origin": "Illuminate\\Process\\ProcessResult",
+          "path": "src/Illuminate/Process/ProcessResult.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function successful()"
+        },
+        "failed": {
+          "origin": "Illuminate\\Process\\ProcessResult",
+          "path": "src/Illuminate/Process/ProcessResult.php",
+          "line": 53,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function failed()"
+        },
+        "exitCode": {
+          "origin": "Illuminate\\Process\\ProcessResult",
+          "path": "src/Illuminate/Process/ProcessResult.php",
+          "line": 63,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|null",
+          "signature": "function exitCode()"
+        },
+        "output": {
+          "origin": "Illuminate\\Process\\ProcessResult",
+          "path": "src/Illuminate/Process/ProcessResult.php",
+          "line": 73,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function output()"
+        },
+        "seeInOutput": {
+          "origin": "Illuminate\\Process\\ProcessResult",
+          "path": "src/Illuminate/Process/ProcessResult.php",
+          "line": 88,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function seeInOutput(string $output)"
+        },
+        "errorOutput": {
+          "origin": "Illuminate\\Process\\ProcessResult",
+          "path": "src/Illuminate/Process/ProcessResult.php",
+          "line": 98,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function errorOutput()"
+        },
+        "seeInErrorOutput": {
+          "origin": "Illuminate\\Process\\ProcessResult",
+          "path": "src/Illuminate/Process/ProcessResult.php",
+          "line": 113,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "output",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function seeInErrorOutput(string $output)"
+        },
+        "throw": {
+          "origin": "Illuminate\\Process\\ProcessResult",
+          "path": "src/Illuminate/Process/ProcessResult.php",
+          "line": 126,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function throw(?callable $callback = null)"
+        },
+        "throwIf": {
+          "origin": "Illuminate\\Process\\ProcessResult",
+          "path": "src/Illuminate/Process/ProcessResult.php",
+          "line": 150,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "condition",
+              "type": "bool",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "callback",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function throwIf(bool $condition, ?callable $callback = null)"
         }
       }
     },
