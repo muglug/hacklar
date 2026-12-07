@@ -16,6 +16,17 @@ final class Transaction
         return \spl_object_hash($this->driver) === \spl_object_hash($driver);
     }
 
+    // 1 for the outer transaction, plus one per enclosing savepoint.
+    public function level(): int {
+        $level = 1;
+        $parent = $this->parentSavepoint;
+        while ($parent is nonnull) {
+            $level++;
+            $parent = $parent->parentSavepoint;
+        }
+        return $level;
+    }
+
     public function currentTransaction(): ?Transaction {
         return $this->active ? ($this->activeDescendant() ?? $this) : null;
     }

@@ -1,9 +1,26 @@
 namespace Illuminate\Database;
+
+type QueryLogEntry = shape(
+    'query' => string,
+    'bindings' => vec<\HackCompat\Scalar>,
+    'time' => float,
+);
+
 final class Connection
     implements \Hacklar\SavepointExecutor, \Hacklar\TransactionAwareExecutor {
     private \Hacklar\SerialQueue $queue;
     private ?Awaitable<void> $closing = null;
     private bool $broken = false;
+    private bool $loggingQueries = false;
+    private vec<QueryLogEntry> $queryLog = vec[];
+    private vec<(function(QueryLogEntry): void)> $listeners = vec[];
+    private ?vec<QueryLogEntry> $pretended = null;
+    private float $totalQueryDuration = 0.0;
+    private vec<shape(
+        'threshold' => float,
+        'handler' => (function(Connection, QueryLogEntry): void),
+        'fired' => bool,
+    )> $durationHandlers = vec[];
     public function __construct(private \Hacklar\Driver $driver) {
         $this->queue = new \Hacklar\SerialQueue();
     }
@@ -33,12 +50,210 @@ final class Connection
         });
     }
 
-    public function execute(
+    // Runs a statement on the connection, or in the transaction or scope
+    // the current async context holds. While pretending, nothing runs.
+    public async function execute(
         \Hacklar\Sql $sql,
     ): Awaitable<\HackCompat\QueryResult> {
+        $pretended = $this->pretended;
+        if ($pretended is nonnull) {
+            $pretended[] = self::entry($sql, 0.0);
+            $this->pretended = $pretended;
+            return shape('rows' => vec[], 'affected' => 0);
+        }
+        $started = (float)\microtime(true);
         $scope = \Hacklar\ConnectionContext::current($this->driver);
-        if ($scope is nonnull) return $scope->execute($sql);
-        return $this->schedule(() ==> $this->driver->execute($sql));
+        if ($scope is nonnull) {
+            $result = await $scope->execute($sql);
+        } else {
+            $result =
+                await $this->schedule(() ==> $this->driver->execute($sql));
+        }
+        $this->logQuery($sql, ((float)\microtime(true) - $started) * 1000.0);
+        return $result;
+    }
+
+    private static function entry(
+        \Hacklar\Sql $sql,
+        float $time,
+    ): QueryLogEntry {
+        return shape(
+            'query' => $sql->text(),
+            'bindings' => $sql->bindings(),
+            'time' => $time,
+        );
+    }
+
+    // Records a query that ran for $time milliseconds.
+    public function logQuery(\Hacklar\Sql $sql, float $time): void {
+        $entry = self::entry($sql, $time);
+        $this->totalQueryDuration += $time;
+        if ($this->loggingQueries) $this->queryLog[] = $entry;
+        foreach ($this->listeners as $listener)
+            $listener($entry);
+        foreach ($this->durationHandlers as $index => $handler) {
+            if (
+                $handler['fired'] ||
+                $this->totalQueryDuration <= $handler['threshold']
+            ) continue;
+            $this->durationHandlers[$index]['fired'] = true;
+            $handler['handler']($this, $entry);
+        }
+    }
+
+    public function listen((function(QueryLogEntry): void) $callback): void {
+        $this->listeners[] = $callback;
+    }
+
+    public function enableQueryLog(): void {
+        $this->loggingQueries = true;
+    }
+
+    public function disableQueryLog(): void {
+        $this->loggingQueries = false;
+    }
+
+    public function logging(): bool {
+        return $this->loggingQueries;
+    }
+
+    public function getQueryLog(): vec<QueryLogEntry> {
+        return $this->queryLog;
+    }
+
+    public function flushQueryLog(): void {
+        $this->queryLog = vec[];
+    }
+
+    // Milliseconds spent in queries since the last reset.
+    public function totalQueryDuration(): float {
+        return $this->totalQueryDuration;
+    }
+
+    public function resetTotalQueryDuration(): void {
+        $this->totalQueryDuration = 0.0;
+    }
+
+    public function allowQueryDurationHandlersToRunAgain(): void {
+        $this->durationHandlers = \HH\Lib\Vec\map(
+            $this->durationHandlers,
+            $handler ==> {
+                $handler['fired'] = false;
+                return $handler;
+            },
+        );
+    }
+
+    // Calls $handler once total query time passes $threshold milliseconds.
+    public function whenQueryingForLongerThan(
+        float $threshold,
+        (function(Connection, QueryLogEntry): void) $handler,
+    ): void {
+        $this->durationHandlers[] = shape(
+            'threshold' => $threshold,
+            'handler' => $handler,
+            'fired' => false,
+        );
+    }
+
+    // The statements $callback would run, without running them.
+    public async function pretend(
+        (function(Connection): Awaitable<void>) $callback,
+    ): Awaitable<vec<QueryLogEntry>> {
+        $previous = $this->pretended;
+        $this->pretended = vec[];
+        try {
+            await $callback($this);
+            return $this->pretendedQueries();
+        } finally {
+            $this->pretended = $previous;
+        }
+    }
+
+    private function pretendedQueries(): vec<QueryLogEntry> {
+        return $this->pretended ?? vec[];
+    }
+
+    public function pretending(): bool {
+        return $this->pretended is nonnull;
+    }
+
+    public async function select(
+        \Hacklar\Sql $query,
+    ): Awaitable<vec<\HackCompat\RawRow>> {
+        $result = await $this->execute($query);
+        return $result['rows'];
+    }
+
+    public function selectFromWriteConnection(
+        \Hacklar\Sql $query,
+    ): Awaitable<vec<\HackCompat\RawRow>> {
+        return $this->select($query);
+    }
+
+    public async function selectOne(
+        \Hacklar\Sql $query,
+    ): Awaitable<?\HackCompat\RawRow> {
+        $rows = await $this->select($query);
+        return $rows[0] ?? null;
+    }
+
+    // The first column of the first row.
+    public async function scalar(\Hacklar\Sql $query): Awaitable<mixed> {
+        $row = await $this->selectOne($query);
+        if ($row is null) return null;
+        if (\HH\Lib\C\count($row) > 1)
+            throw new MultipleColumnsSelectedException();
+        return \HH\Lib\C\first($row);
+    }
+
+    public async function statement(\Hacklar\Sql $query): Awaitable<bool> {
+        await $this->execute($query);
+        return true;
+    }
+
+    public async function affectingStatement(
+        \Hacklar\Sql $query,
+    ): Awaitable<int> {
+        $result = await $this->execute($query);
+        return $result['affected'];
+    }
+
+    public function insert(\Hacklar\Sql $query): Awaitable<bool> {
+        return $this->statement($query);
+    }
+
+    public function update(\Hacklar\Sql $query): Awaitable<int> {
+        return $this->affectingStatement($query);
+    }
+
+    public function delete(\Hacklar\Sql $query): Awaitable<int> {
+        return $this->affectingStatement($query);
+    }
+
+    public function unprepared(\Hacklar\Sql $query): Awaitable<bool> {
+        return $this->statement($query);
+    }
+
+    public function getDriverName(): string {
+        return
+            $this->dialect() === \Hacklar\Dialect::MYSQL ? 'mysql' : 'sqlite';
+    }
+
+    public function transactionLevel(): int {
+        return $this->currentTransaction()?->level() ?? 0;
+    }
+
+    // Runs $callback after the current transaction commits, or now.
+    public async function afterCommit(
+        (function(): Awaitable<void>) $callback,
+    ): Awaitable<void> {
+        $current = $this->currentTransaction();
+        if ($current is nonnull) {
+            $current->afterCommit($callback);
+            return;
+        }
+        await $callback();
     }
 
     private static async function scoped<TScope as \Hacklar\ConnectionScope, T>(

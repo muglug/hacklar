@@ -367,6 +367,10 @@
       "hack": "src/Illuminate/Database/Eloquent/ModelNotFoundException.hack",
       "php": "src/Illuminate/Database/Eloquent/ModelNotFoundException.php"
     },
+    "Illuminate\\Database\\MultipleColumnsSelectedException": {
+      "hack": "src/Illuminate/Database/MultipleColumnsSelectedException.hack",
+      "php": "src/Illuminate/Database/MultipleColumnsSelectedException.php"
+    },
     "Illuminate\\Database\\RecordsNotFoundException": {
       "hack": "src/Illuminate/Database/RecordsNotFoundException.hack",
       "php": "src/Illuminate/Database/RecordsNotFoundException.php"
@@ -1129,6 +1133,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "4027a812c3fe9bc58335ce845a37b596ffc1674752dee5343708cf528b6a185c",
+  "upstream_snapshot_sha256": "94c5415f87c6a6e02212b9d64968ac5bc63c7fb116eac491ddb1898ffe8d469b",
   "baseline": "laravel-parity-baseline.json"
 }

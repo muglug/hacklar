@@ -771,6 +771,10 @@
       "git_blob": "99b64c07261e103e8355800ee9d5717b4aba0b16",
       "sha256": "890b4a679ca17c39e943bc37c0a26cc97a49c79f9df4ac029823ae34a88954b6"
     },
+    "src/Illuminate/Database/MultipleColumnsSelectedException.php": {
+      "git_blob": "07c86fdf4658e2deab8976ca0ddf9a5edc2b0861",
+      "sha256": "cdc9c2ebc8fc0ceb06f19881267b8e40780c25eb986ca1f63f7cc187bf137992"
+    },
     "src/Illuminate/Database/MultipleRecordsFoundException.php": {
       "git_blob": "baeee221194c2b0b70c2d2437d29c49693a59703",
       "sha256": "71f66900039be7241ccf461194d2e66560df5d5ec6ad397af2c1362e989804e1"
@@ -65739,6 +65743,18 @@
           "signature": "function fireMigrationEvent($event)"
         }
       }
+    },
+    "Illuminate\\Database\\MultipleColumnsSelectedException": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/MultipleColumnsSelectedException.php",
+      "line": 7,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Database\\MultipleRecordsFoundException": {
       "kind": "class",
