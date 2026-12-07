@@ -171,4 +171,49 @@ final class Lock {
         );
         return $result['affected'] === 1;
     }
+
+    // The owner token currently holding the lock, if it is held.
+    public async function getCurrentOwner(): Awaitable<?string> {
+        $db = $this->db;
+        if ($db is \Hacklar\Redis) {
+            $owner = await $db->command(vec['GET', $this->id]);
+            return $owner is string ? $owner : null;
+        }
+        $row = (
+            await $db->execute(
+                \Hacklar\Sql::raw('SELECT owner FROM lara_locks WHERE id = ')
+                    ->then(\Hacklar\Sql::value($this->id))
+                    ->then(\Hacklar\Sql::raw(' AND expires > '))
+                    ->then(\Hacklar\Sql::value(\time())),
+            )
+        )['rows'][0] ??
+            null;
+        $owner = $row['owner'] ?? null;
+        return $owner is string ? $owner : null;
+    }
+
+    public async function isLocked(): Awaitable<bool> {
+        return (await $this->getCurrentOwner()) is nonnull;
+    }
+
+    public async function isOwnedBy(?string $owner): Awaitable<bool> {
+        return (await $this->getCurrentOwner()) === $owner;
+    }
+
+    public function isOwnedByCurrentProcess(): Awaitable<bool> {
+        return $this->isOwnedBy($this->owner);
+    }
+
+    // Releases the lock whoever holds it.
+    public async function forceRelease(): Awaitable<void> {
+        $db = $this->db;
+        if ($db is \Hacklar\Redis) {
+            await $db->command(vec['DEL', $this->id]);
+            return;
+        }
+        await $db->execute(
+            \Hacklar\Sql::raw('DELETE FROM lara_locks WHERE id = ')
+                ->then(\Hacklar\Sql::value($this->id)),
+        );
+    }
 }

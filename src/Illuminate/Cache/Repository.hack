@@ -2,7 +2,7 @@ namespace Illuminate\Cache;
 final class Repository implements \Illuminate\Contracts\Cache\Store {
     private vec<\Illuminate\Contracts\Cache\Store> $stores;
     public function __construct(
-        \Hacklar\CacheBackend $db,
+        private \Hacklar\CacheBackend $db,
         string $table = 'lara_cache',
         vec<\Illuminate\Contracts\Cache\Store> $fallback = vec[],
     ) {
@@ -304,6 +304,77 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
         throw new \InvalidArgumentException(
             'Cache value for key ['.$key.'] must be an array.',
         );
+    }
+
+    private function lockBackend(): \Hacklar\LockBackend {
+        $db = $this->db;
+        if ($db is \Illuminate\Database\Connection || $db is \Hacklar\Redis)
+            return $db;
+        throw new \LogicException('This cache store does not support locks');
+    }
+
+    public function supportsFlushingLocks(): bool {
+        return true;
+    }
+
+    // Removes every lock, held or expired.
+    public async function flushLocks(): Awaitable<bool> {
+        $db = $this->lockBackend();
+        if ($db is \Hacklar\Redis) {
+            $pattern = \HH\Lib\Regex\replace(
+                $db->key('lock', ''),
+                re'/([*?\[\]\\\\])/',
+                '\\\\\\1',
+            ).
+                '*';
+            $cursor = '0';
+            do {
+                $reply = await $db->request(
+                    vec['SCAN', $cursor, 'MATCH', $pattern, 'COUNT', '1000'],
+                );
+                invariant(
+                    $reply is vec<_> && \HH\Lib\C\count($reply) === 2,
+                    'Unexpected SCAN reply',
+                );
+                $cursor = (string)$reply[0];
+                $keys = $reply[1];
+                invariant($keys is vec<_>, 'Unexpected SCAN keys');
+                $names = \HH\Lib\Vec\map($keys, $key ==> (string)$key);
+                if (!\HH\Lib\C\is_empty($names))
+                    await $db->command(\HH\Lib\Vec\concat(vec['DEL'], $names));
+            } while ($cursor !== '0');
+            return true;
+        }
+        await $db->execute(\Hacklar\Sql::raw('DELETE FROM lara_locks'));
+        return true;
+    }
+
+    public function supportsTags(): bool {
+        return false;
+    }
+
+    /**
+     * Runs $callback while holding the $key lock, waiting up to $waitFor
+     * seconds for it. Laravel's $lockFor of 0 never expires; locks here
+     * always expire, so 0 holds the lock for a day.
+     */
+    public async function withoutOverlapping<T>(
+        string $key,
+        (function(): Awaitable<T>) $callback,
+        int $lockFor = 0,
+        int $waitFor = 10,
+    ): Awaitable<T> {
+        $lock = await Lock::block(
+            $this->lockBackend(),
+            $key,
+            $lockFor > 0 ? $lockFor : 86400,
+            $waitFor,
+        );
+        try {
+            return await $callback();
+        } finally {
+            await $lock->release();
+        }
     }
 
     public function memo(): \Illuminate\Cache\MemoizedStore {

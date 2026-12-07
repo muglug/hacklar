@@ -599,6 +599,46 @@ async function cache_test(): Awaitable<void> {
             \Illuminate\Cache\Lock::restore($db, 'held', $lock->owner());
         invariant(await $restored->refresh(30), 'Owning worker renews');
         invariant(await $restored->release(), 'Owning worker releases');
+        $held = (await \Illuminate\Cache\Lock::acquire($db, 'owned', 15))
+            as nonnull;
+        $foreign = \Illuminate\Cache\Lock::restore($db, 'owned', 'someone');
+        $heldOwner = await $held->getCurrentOwner();
+        $locked = await $foreign->isLocked();
+        $mine = await $held->isOwnedByCurrentProcess();
+        $theirs = await $foreign->isOwnedByCurrentProcess();
+        await $foreign->forceRelease();
+        $released = await $held->isOwnedBy(null);
+        $stillLocked = await $held->isLocked();
+        invariant(
+            $heldOwner === $held->owner() &&
+                $locked &&
+                $mine &&
+                !$theirs &&
+                $released &&
+                !$stillLocked,
+            'Lock owners can be inspected and locks force-released',
+        );
+        $cache = new \Illuminate\Cache\Repository($db);
+        $ran = await $cache->withoutOverlapping('exclusive', async () ==> {
+            $inner = await \Illuminate\Cache\Lock::acquire($db, 'exclusive', 5);
+            return $inner is null ? 'guarded' : 'open';
+        });
+        $timed =
+            await $cache->withoutOverlapping('timed', async () ==> 'ok', 30, 0);
+        $free = await \Illuminate\Cache\Lock::acquire($db, 'exclusive', 5);
+        await \Illuminate\Cache\Lock::acquire($db, 'stale', 60);
+        $flushedLocks = await $cache->flushLocks();
+        $reacquired = await \Illuminate\Cache\Lock::acquire($db, 'stale', 60);
+        invariant(
+            $ran === 'guarded' &&
+                $timed === 'ok' &&
+                $free is nonnull &&
+                $flushedLocks &&
+                $reacquired is nonnull &&
+                $cache->supportsFlushingLocks() &&
+                !$cache->supportsTags(),
+            'withoutOverlapping holds the lock for the callback; flushLocks clears locks',
+        );
     } finally {
         await $db->close();
     }
