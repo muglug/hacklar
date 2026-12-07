@@ -54,6 +54,38 @@ async function cache_contract(
 async function cache_repository_helpers(
     \Illuminate\Cache\Repository $cache,
 ): Awaitable<void> {
+    $loads = new \HH\Lib\Ref(0);
+    $load = async () ==> {
+        $loads->value++;
+        return 'value '.$loads->value;
+    };
+    $first = await $cache->flexible('flex', tuple(60, 600), $load);
+    $fresh = await $cache->flexible('flex', tuple(60, 600), $load);
+    await $cache->put('illuminate:cache:flexible:created:flex', \time() - 120);
+    $defer = new \Illuminate\Support\Defer\DeferredCallbackCollection();
+    $stale = await $cache->flexible('flex', tuple(60, 600), $load, $defer);
+    $queued = $loads->value;
+    await $defer->run();
+    await $cache->put('illuminate:cache:flexible:created:flex', \time() - 120);
+    $inline = await $cache->flexible('flex', tuple(60, 600), $load);
+    $refreshed = await $cache->get('flex');
+    invariant(
+        $first === 'value 1' &&
+            $fresh === 'value 1' &&
+            $stale === 'value 1' &&
+            $queued === 1 &&
+            $inline === 'value 2' &&
+            $loads->value === 3 &&
+            $refreshed === 'value 3',
+        'flexible serves stale values while refreshing',
+    );
+    $store = $cache->getStore();
+    invariant(
+        $cache->setStore($store)->getStore() === $store &&
+            $cache->getDefaultCacheTime() === 3600 &&
+            $cache->setDefaultCacheTime(null)->getDefaultCacheTime() is null,
+        'Store and default cache time accessors',
+    );
     $stored = await $cache->putMany(dict['many-a' => 'A', 'many-b' => 'B'], 60);
     $many = await $cache->many(vec['many-a', 'many-c'], 'none');
     $multiple = await $cache->getMultiple(vec['many-b'], 'none');

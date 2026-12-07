@@ -70,6 +70,61 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
         return $this->stores[0];
     }
 
+    // Replaces the primary store; the fallback stores stay.
+    public function setStore(\Illuminate\Contracts\Cache\Store $store): this {
+        $this->stores[0] = $store;
+        return $this;
+    }
+
+    private ?int $defaultCacheTime = 3600;
+
+    public function getDefaultCacheTime(): ?int {
+        return $this->defaultCacheTime;
+    }
+
+    public function setDefaultCacheTime(?int $seconds): this {
+        $this->defaultCacheTime = $seconds;
+        return $this;
+    }
+
+    // Stale-while-revalidate: values younger than $ttl[0] seconds are
+    // fresh; until $ttl[1] the stale value is returned and one refresh is
+    // queued on $defer, or run before returning when there is none.
+    public async function flexible(
+        string $key,
+        (int, int) $ttl,
+        (function(): Awaitable<mixed>) $callback,
+        ?\Illuminate\Support\Defer\DeferredCallbackCollection $defer = null,
+    ): Awaitable<mixed> {
+        $createdKey = 'illuminate:cache:flexible:created:'.$key;
+        $values = await $this->many(vec[$key, $createdKey]);
+        $value = $values[$key] ?? null;
+        $created = $values[$createdKey] ?? null;
+        $store = async (): Awaitable<mixed> ==> {
+            $fresh = await $callback();
+            await $this->putMany(
+                dict[$key => $fresh, $createdKey => \time()],
+                $ttl[1],
+            );
+            return $fresh;
+        };
+        // Redis returns numbers as strings.
+        $createdAt = $created is string && \ctype_digit($created)
+            ? (int)$created
+            : $created;
+        if ($value is null || !($createdAt is int)) return await $store();
+        if ($createdAt + $ttl[0] > \time()) return $value;
+        $refresh = async (): Awaitable<void> ==> {
+            await $store();
+        };
+        if ($defer is null) {
+            await $refresh();
+        } else {
+            $defer->once('illuminate:cache:flexible:'.$key, $refresh);
+        }
+        return $value;
+    }
+
     public async function has(string $key): Awaitable<bool> {
         return (await $this->get($key)) is nonnull;
     }
