@@ -1,6 +1,6 @@
 namespace Hacklar\Test;
 
-use namespace HH\Lib\{Str, Vec};
+use namespace HH\Lib\{C, Str, Vec};
 
 use type Illuminate\Container\Container;
 use type Illuminate\Foundation\Application;
@@ -37,6 +37,25 @@ final class BootstrapTestProvider extends ServiceProvider {
     <<__Override>>
     public function boot(): void {
         $this->app->service<BootstrapSteps>()->events[] = 'boot';
+    }
+}
+
+final class PublishingProvider extends ServiceProvider {
+    <<__Override>>
+    public function boot(): void {
+        $this->publishes(
+            dict['/pkg/config.php' => '/app/config/pkg.php'],
+            vec[
+                'pkg-config',
+            ],
+        );
+        $this->publishesMigrations(
+            dict['/pkg/migrations' => '/app/database/migrations'],
+            vec['pkg-migrations'],
+        );
+        $this->callAfterResolving<BootstrapSteps>(($steps, $_container) ==> {
+            $steps->events[] = 'after resolving';
+        });
     }
 }
 
@@ -386,6 +405,36 @@ function application_container_forwarding(): void {
             $app->isLocale('fr') &&
             $app->getFallbackLocale() === 'de',
         'Application locale',
+    );
+    $publishing = new PublishingProvider($app);
+    $publishing->boot();
+    $all = ServiceProvider::pathsToPublish();
+    invariant(
+        $publishing->provides() === vec[] &&
+            $steps->events === vec['after resolving'] &&
+            ServiceProvider::pathsToPublish(nameof PublishingProvider) ===
+                $all &&
+            C\count($all) === 2 &&
+            ServiceProvider::pathsToPublish(null, 'pkg-config') ===
+                dict['/pkg/config.php' => '/app/config/pkg.php'] &&
+            ServiceProvider::pathsToPublish(
+                nameof PublishingProvider,
+                'pkg-migrations',
+            ) ===
+                dict['/pkg/migrations' => '/app/database/migrations'] &&
+            ServiceProvider::pathsToPublish(
+                nameof PublishingProvider,
+                'none',
+            ) ===
+                dict[] &&
+            ServiceProvider::pathsToPublish('Missing') === dict[] &&
+            ServiceProvider::publishableProviders() ===
+                vec[nameof PublishingProvider] &&
+            ServiceProvider::publishableGroups() ===
+                vec['pkg-config', 'pkg-migrations'] &&
+            ServiceProvider::publishableMigrationPaths() ===
+                vec['/pkg/migrations'],
+        'Providers record publishable paths by provider and tag',
     );
     invariant(
         $app->getLoadedProviders() === dict[] &&
