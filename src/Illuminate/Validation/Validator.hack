@@ -542,6 +542,83 @@ final class Validator {
         $this->errors[$field] = $messages;
         $this->checkedErrors = null;
     }
+    /**
+     * Laravel's exists rule. Rules here are synchronous, so the database
+     * checks are async methods the caller awaits; table and column names
+     * come from the application and values are parameterized. A list value
+     * passes when every distinct item exists.
+     */
+    public async function validateExists(
+        \Hacklar\Executor $db,
+        string $table,
+        string $column,
+        mixed $value,
+    ): Awaitable<bool> {
+        if ($value is vec<_>) {
+            $values = vec[];
+            foreach ($value as $item) {
+                if (!($item is null || $item is arraykey || $item is float))
+                    return false;
+                $values[] = $item;
+            }
+            $distinct = \HH\Lib\Vec\unique_by($values, $v ==> (string)$v);
+            if (C\is_empty($distinct)) return true;
+            return
+                await $this->getExistCount($db, $table, $column, $distinct) >=
+                    C\count($distinct);
+        }
+        if (!($value is null || $value is arraykey || $value is float))
+            return false;
+        return
+            await $this->getExistCount($db, $table, $column, vec[$value]) > 0;
+    }
+
+    protected async function getExistCount(
+        \Hacklar\Executor $db,
+        string $table,
+        string $column,
+        vec<\HackCompat\Scalar> $values,
+    ): Awaitable<int> {
+        $result = await $db->execute(
+            \Hacklar\Sql::raw('SELECT COUNT(DISTINCT ')
+                ->then(\Hacklar\Sql::identifier($column))
+                ->then(\Hacklar\Sql::raw(') AS aggregate FROM '))
+                ->then(\Hacklar\Sql::identifier($table))
+                ->then(\Hacklar\Sql::raw(' WHERE '))
+                ->then(\Hacklar\Sql::inList($column, $values)),
+        );
+        return (int)($result['rows'][0]['aggregate'] ?? 0);
+    }
+
+    // Laravel's unique rule, optionally ignoring the row whose $idColumn
+    // is $ignore.
+    public async function validateUnique(
+        \Hacklar\Executor $db,
+        string $table,
+        string $column,
+        \HackCompat\Scalar $value,
+        ?\HackCompat\Scalar $ignore = null,
+        string $idColumn = 'id',
+    ): Awaitable<bool> {
+        $query = \Hacklar\Sql::raw('SELECT COUNT(*) AS aggregate FROM ')
+            ->then(\Hacklar\Sql::identifier($table))
+            ->then(\Hacklar\Sql::raw(' WHERE '))
+            ->then(
+                \Hacklar\Sql::compare($column, \Hacklar\Comparison::EQ, $value),
+            );
+        if ($ignore is nonnull)
+            $query = $query->then(\Hacklar\Sql::raw(' AND '))
+                ->then(
+                    \Hacklar\Sql::compare(
+                        $idColumn,
+                        \Hacklar\Comparison::NE,
+                        $ignore,
+                    ),
+                );
+        $result = await $db->execute($query);
+        return (int)($result['rows'][0]['aggregate'] ?? 0) === 0;
+    }
+
     // Pass application-defined table and column names. Values are parameterized.
     public async function presence(
         \Hacklar\Executor $db,

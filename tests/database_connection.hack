@@ -13,6 +13,7 @@ async function database_connection_tests(): Awaitable<void> {
         await connection_queries($db);
         await connection_logging($db);
         await connection_state($db);
+        await validator_presence_checks($db);
         await connection_transactions($db);
     } finally {
         await $db->close();
@@ -210,6 +211,54 @@ async function connection_state(Connection $db): Awaitable<void> {
         );
     });
     invariant(C\count($sub) === 1 && !$db->logging(), 'Logging is restored');
+}
+
+async function validator_presence_checks(Connection $db): Awaitable<void> {
+    await $db->statement(
+        Sql::raw('CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT)'),
+    );
+    await $db->statement(Sql::raw(
+        "INSERT INTO accounts (id, email) VALUES (1, 'a@x.test'), (2, 'b@x.test')",
+    ));
+    $validator = new \Illuminate\Validation\Validator(dict[]);
+    $exists =
+        await $validator->validateExists($db, 'accounts', 'email', 'a@x.test');
+    $missing =
+        await $validator->validateExists($db, 'accounts', 'email', 'z@x.test');
+    $all =
+        await $validator->validateExists($db, 'accounts', 'id', vec[1, 2, 2]);
+    $partial =
+        await $validator->validateExists($db, 'accounts', 'id', vec[1, 3]);
+    $nested =
+        await $validator->validateExists($db, 'accounts', 'id', vec[vec[1]]);
+    $taken =
+        await $validator->validateUnique($db, 'accounts', 'email', 'a@x.test');
+    $ignored = await $validator->validateUnique(
+        $db,
+        'accounts',
+        'email',
+        'a@x.test',
+        1,
+    );
+    $free = await $validator->validateUnique(
+        $db,
+        'accounts',
+        'email',
+        'c@x.test',
+        null,
+        'id',
+    );
+    invariant(
+        $exists &&
+            !$missing &&
+            $all &&
+            !$partial &&
+            !$nested &&
+            !$taken &&
+            $ignored &&
+            $free,
+        'Exists and unique checks query the table',
+    );
 }
 
 async function connection_transactions(Connection $db): Awaitable<void> {
