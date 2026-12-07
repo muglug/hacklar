@@ -171,4 +171,86 @@ final class SoftDeleteRecordQuery
     public async function findOrFail(int $id): Awaitable<SoftDeleteRecord> {
         return $this->requireModel(await $this->find($id), vec[$id]);
     }
+
+    public async function findOr(
+        int $id,
+        (function(): Awaitable<SoftDeleteRecord>) $callback,
+    ): Awaitable<SoftDeleteRecord> {
+        $model = await $this->find($id);
+        if ($model is nonnull) return $model;
+        return await $callback();
+    }
+
+    public function findMany(vec<int> $ids): Awaitable<vec<SoftDeleteRecord>> {
+        return $this->whereIn(#id, $ids)->get();
+    }
+
+    public function newModelInstance(
+        ?SoftDeleteRecordInsert $attributes = null,
+    ): SoftDeleteRecord {
+        return new SoftDeleteRecord($this->db, $attributes);
+    }
+
+    public function make(SoftDeleteRecordInsert $attributes): SoftDeleteRecord {
+        return $this->newModelInstance($attributes);
+    }
+
+    public async function create(
+        SoftDeleteRecordInsert $attributes,
+    ): Awaitable<SoftDeleteRecord> {
+        $model = $this->newModelInstance($attributes);
+        await $model->save();
+        return $model;
+    }
+
+    public async function findOrNew(int $id): Awaitable<SoftDeleteRecord> {
+        $model = await $this->find($id);
+        return $model ?? $this->newModelInstance();
+    }
+
+    private function whereAttributes(SoftDeleteRecordInsert $attributes): this {
+        $query = clone $this;
+        foreach (
+            Hacklar\Writes::fields(Shapes::toDict($attributes), self::FIELDS) as
+                $name => $value
+        )
+            $query->whereRaw(
+                Hacklar\Sql::compare($name, Hacklar\Comparison::EQ, $value),
+            );
+        return $query;
+    }
+
+    public async function firstOrNew(
+        SoftDeleteRecordInsert $attributes,
+        ?SoftDeleteRecordUpdate $values = null,
+    ): Awaitable<SoftDeleteRecord> {
+        $found = await $this->whereAttributes($attributes)->first();
+        if ($found is nonnull) return $found;
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
+    public async function firstOrCreate(
+        SoftDeleteRecordInsert $attributes,
+        ?SoftDeleteRecordUpdate $values = null,
+    ): Awaitable<SoftDeleteRecord> {
+        $found = await $this->whereAttributes($attributes)->first();
+        if ($found is nonnull) return $found;
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        await $model->save();
+        return $model;
+    }
+
+    public async function updateOrCreate(
+        SoftDeleteRecordInsert $attributes,
+        SoftDeleteRecordUpdate $values,
+    ): Awaitable<SoftDeleteRecord> {
+        $model = await $this->whereAttributes($attributes)->first() ??
+            $this->newModelInstance($attributes);
+        $model->fill($values);
+        await $model->save();
+        return $model;
+    }
 }

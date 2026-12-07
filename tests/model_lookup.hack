@@ -660,6 +660,72 @@ async function model_identity(Executor $db): Awaitable<void> {
     );
 }
 
+async function model_query_creation(Executor $db): Awaitable<void> {
+    $made = Posts::query($db)->make(
+        shape('id' => 500, 'user_id' => 1, 'title' => 'Made'),
+    );
+    $created = await Posts::query($db)->create(
+        shape('id' => 501, 'user_id' => 1, 'title' => 'Created'),
+    );
+    invariant(
+        !$made->exists && $created->exists && $made->title === 'Made',
+        'make builds and create saves a model',
+    );
+    $found = await Posts::query($db)->findOrNew(501);
+    $fresh = await Posts::query($db)->findOrNew(502);
+    $fallback = await Posts::query($db)->findOr(502, async () ==> $made);
+    $hit = await Posts::query($db)->findOr(501, async () ==> $made);
+    $many = await Posts::query($db)->findMany(vec[501, 999]);
+    invariant(
+        $found->exists &&
+            !$fresh->exists &&
+            $fallback === $made &&
+            $hit->id === 501 &&
+            C\count($many) === 1,
+        'findOrNew, findOr and findMany',
+    );
+    $existing = await Posts::query($db)->firstOrNew(
+        shape('id' => 501, 'user_id' => 1, 'title' => 'Created'),
+        shape('title' => 'Ignored'),
+    );
+    $new = await Posts::query($db)->firstOrNew(
+        shape('id' => 503, 'user_id' => 1, 'title' => 'New'),
+        shape('rating' => 2.5),
+    );
+    invariant(
+        $existing->exists &&
+            $existing->title === 'Created' &&
+            !$new->exists &&
+            $new->rating === 2.5,
+        'firstOrNew finds a match or fills a new model',
+    );
+    $first = await Posts::query($db)->firstOrCreate(
+        shape('id' => 504, 'user_id' => 1, 'title' => 'Once'),
+        shape('rating' => 1.0),
+    );
+    $again = await Posts::query($db)->firstOrCreate(
+        shape('id' => 504, 'user_id' => 1, 'title' => 'Once'),
+    );
+    $updated = await Posts::query($db)->updateOrCreate(
+        shape('id' => 504, 'user_id' => 1, 'title' => 'Once'),
+        shape('rating' => 4.0),
+    );
+    $inserted = await Posts::query($db)->updateOrCreate(
+        shape('id' => 505, 'user_id' => 1, 'title' => 'Upserted'),
+        shape('rating' => 3.0),
+    );
+    $stored = await Posts::query($db)->findOrFail(504);
+    invariant(
+        $first->exists &&
+            $again->id === 504 &&
+            $updated->rating === 4.0 &&
+            $stored->rating === 4.0 &&
+            $inserted->exists &&
+            $inserted->rating === 3.0,
+        'firstOrCreate and updateOrCreate write once',
+    );
+}
+
 <<__EntryPoint>>
 async function test_model_lookup(): Awaitable<void> {
     $db = await (
@@ -701,6 +767,7 @@ async function test_model_lookup(): Awaitable<void> {
         await model_lookup_route_bindings($db);
         await model_static_queries($db);
         await model_identity($db);
+        await model_query_creation($db);
         echo "Model lookup exceptions passed\n";
     } finally {
         await $db->close();

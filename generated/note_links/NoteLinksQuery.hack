@@ -80,4 +80,73 @@ final class NoteLinksQuery
             vec[$note_id, $linked_type, $linked_id],
         );
     }
+
+    public async function findOr(
+        int $note_id,
+        string $linked_type,
+        int $linked_id,
+        (function(): Awaitable<NoteLinks>) $callback,
+    ): Awaitable<NoteLinks> {
+        $model = await $this->find($note_id, $linked_type, $linked_id);
+        if ($model is nonnull) return $model;
+        return await $callback();
+    }
+
+    public function newModelInstance(
+        ?NoteLinksInsert $attributes = null,
+    ): NoteLinks {
+        return new NoteLinks($this->db, $attributes);
+    }
+
+    public function make(NoteLinksInsert $attributes): NoteLinks {
+        return $this->newModelInstance($attributes);
+    }
+
+    public async function create(
+        NoteLinksInsert $attributes,
+    ): Awaitable<NoteLinks> {
+        $model = $this->newModelInstance($attributes);
+        await $model->save();
+        return $model;
+    }
+
+    public async function findOrNew(
+        int $note_id,
+        string $linked_type,
+        int $linked_id,
+    ): Awaitable<NoteLinks> {
+        $model = await $this->find($note_id, $linked_type, $linked_id);
+        return $model ?? $this->newModelInstance();
+    }
+
+    private function whereAttributes(NoteLinksInsert $attributes): this {
+        $query = clone $this;
+        foreach (
+            Hacklar\Writes::fields(Shapes::toDict($attributes), self::FIELDS) as
+                $name => $value
+        )
+            $query->whereRaw(
+                Hacklar\Sql::compare($name, Hacklar\Comparison::EQ, $value),
+            );
+        return $query;
+    }
+
+    public async function firstOrNew(
+        NoteLinksInsert $attributes,
+    ): Awaitable<NoteLinks> {
+        $found = await $this->whereAttributes($attributes)->first();
+        if ($found is nonnull) return $found;
+        $model = $this->newModelInstance($attributes);
+        return $model;
+    }
+
+    public async function firstOrCreate(
+        NoteLinksInsert $attributes,
+    ): Awaitable<NoteLinks> {
+        $found = await $this->whereAttributes($attributes)->first();
+        if ($found is nonnull) return $found;
+        $model = $this->newModelInstance($attributes);
+        await $model->save();
+        return $model;
+    }
 }

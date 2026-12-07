@@ -687,7 +687,49 @@ def render(path):
         emit("", f"  public function find({args}): Awaitable<?{cls}> {{",
              f"    return $this{filters}->first();", "  }", "",
              f"  public async function findOrFail({args}): Awaitable<{cls}> {{",
-             f"    return $this->requireModel(await $this->find({values}), vec[{values}]);", "  }")
+             f"    return $this->requireModel(await $this->find({values}), vec[{values}]);", "  }",
+             "", f"  public async function findOr({args}, (function(): Awaitable<{cls}>) $callback): Awaitable<{cls}> {{",
+             f"    $model = await $this->find({values});",
+             "    if ($model is nonnull) return $model;",
+             "    return await $callback();", "  }")
+        if len(pk) == 1:
+            emit("", f"  public function findMany(vec<{columns[pk[0]]}> $ids): Awaitable<vec<{cls}>> {{",
+                 f"    return $this->whereIn(#{pk[0]}, $ids)->get();", "  }")
+    if insert:
+        emit("", f"  public function newModelInstance(?{cls}Insert $attributes = null): {cls} {{",
+             f"    return new {cls}($this->db, $attributes);", "  }",
+             "", f"  public function make({cls}Insert $attributes): {cls} {{",
+             "    return $this->newModelInstance($attributes);", "  }",
+             "", f"  public async function create({cls}Insert $attributes): Awaitable<{cls}> {{",
+             "    $model = $this->newModelInstance($attributes);",
+             "    await $model->save();", "    return $model;", "  }")
+        if pk:
+            emit("", f"  public async function findOrNew({args}): Awaitable<{cls}> {{",
+                 f"    $model = await $this->find({values});",
+                 "    return $model ?? $this->newModelInstance();", "  }")
+        if not encrypted:
+            values_param = f", ?{cls}Update $values = null" if update else ""
+            fill = ["    if ($values is nonnull) $model->fill($values);"] if update else []
+            emit("", f"  private function whereAttributes({cls}Insert $attributes): this {{",
+                 "    $query = clone $this;",
+                 "    foreach (Hacklar\\Writes::fields(Shapes::toDict($attributes), self::FIELDS) as $name => $value)",
+                 "      $query->whereRaw(Hacklar\\Sql::compare($name, Hacklar\\Comparison::EQ, $value));",
+                 "    return $query;", "  }",
+                 "", f"  public async function firstOrNew({cls}Insert $attributes{values_param}): Awaitable<{cls}> {{",
+                 "    $found = await $this->whereAttributes($attributes)->first();",
+                 "    if ($found is nonnull) return $found;",
+                 "    $model = $this->newModelInstance($attributes);", *fill,
+                 "    return $model;", "  }",
+                 "", f"  public async function firstOrCreate({cls}Insert $attributes{values_param}): Awaitable<{cls}> {{",
+                 "    $found = await $this->whereAttributes($attributes)->first();",
+                 "    if ($found is nonnull) return $found;",
+                 "    $model = $this->newModelInstance($attributes);", *fill,
+                 "    await $model->save();", "    return $model;", "  }")
+            if update:
+                emit("", f"  public async function updateOrCreate({cls}Insert $attributes, {cls}Update $values): Awaitable<{cls}> {{",
+                     "    $model = await $this->whereAttributes($attributes)->first() ?? $this->newModelInstance($attributes);",
+                     "    $model->fill($values);",
+                     "    await $model->save();", "    return $model;", "  }")
     emit("}")
     lines = unit(cls, "use namespace Hacklar;")
     insert_type = cls + "Insert" if insert else "nothing"

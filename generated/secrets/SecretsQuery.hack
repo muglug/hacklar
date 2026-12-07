@@ -119,4 +119,40 @@ final class SecretsQuery
             vec[$secret_key],
         );
     }
+
+    public async function findOr(
+        string $secret_key,
+        (function(): Awaitable<Secrets>) $callback,
+    ): Awaitable<Secrets> {
+        $model = await $this->find($secret_key);
+        if ($model is nonnull) return $model;
+        return await $callback();
+    }
+
+    public function findMany(vec<string> $ids): Awaitable<vec<Secrets>> {
+        return $this->whereIn(#secret_key, $ids)->get();
+    }
+
+    public function newModelInstance(
+        ?SecretsInsert $attributes = null,
+    ): Secrets {
+        return new Secrets($this->db, $attributes);
+    }
+
+    public function make(SecretsInsert $attributes): Secrets {
+        return $this->newModelInstance($attributes);
+    }
+
+    public async function create(
+        SecretsInsert $attributes,
+    ): Awaitable<Secrets> {
+        $model = $this->newModelInstance($attributes);
+        await $model->save();
+        return $model;
+    }
+
+    public async function findOrNew(string $secret_key): Awaitable<Secrets> {
+        $model = await $this->find($secret_key);
+        return $model ?? $this->newModelInstance();
+    }
 }

@@ -113,4 +113,82 @@ final class UsersQuery
     public async function findOrFail(int $id): Awaitable<Users> {
         return $this->requireModel(await $this->find($id), vec[$id]);
     }
+
+    public async function findOr(
+        int $id,
+        (function(): Awaitable<Users>) $callback,
+    ): Awaitable<Users> {
+        $model = await $this->find($id);
+        if ($model is nonnull) return $model;
+        return await $callback();
+    }
+
+    public function findMany(vec<int> $ids): Awaitable<vec<Users>> {
+        return $this->whereIn(#id, $ids)->get();
+    }
+
+    public function newModelInstance(?UsersInsert $attributes = null): Users {
+        return new Users($this->db, $attributes);
+    }
+
+    public function make(UsersInsert $attributes): Users {
+        return $this->newModelInstance($attributes);
+    }
+
+    public async function create(UsersInsert $attributes): Awaitable<Users> {
+        $model = $this->newModelInstance($attributes);
+        await $model->save();
+        return $model;
+    }
+
+    public async function findOrNew(int $id): Awaitable<Users> {
+        $model = await $this->find($id);
+        return $model ?? $this->newModelInstance();
+    }
+
+    private function whereAttributes(UsersInsert $attributes): this {
+        $query = clone $this;
+        foreach (
+            Hacklar\Writes::fields(Shapes::toDict($attributes), self::FIELDS) as
+                $name => $value
+        )
+            $query->whereRaw(
+                Hacklar\Sql::compare($name, Hacklar\Comparison::EQ, $value),
+            );
+        return $query;
+    }
+
+    public async function firstOrNew(
+        UsersInsert $attributes,
+        ?UsersUpdate $values = null,
+    ): Awaitable<Users> {
+        $found = await $this->whereAttributes($attributes)->first();
+        if ($found is nonnull) return $found;
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        return $model;
+    }
+
+    public async function firstOrCreate(
+        UsersInsert $attributes,
+        ?UsersUpdate $values = null,
+    ): Awaitable<Users> {
+        $found = await $this->whereAttributes($attributes)->first();
+        if ($found is nonnull) return $found;
+        $model = $this->newModelInstance($attributes);
+        if ($values is nonnull) $model->fill($values);
+        await $model->save();
+        return $model;
+    }
+
+    public async function updateOrCreate(
+        UsersInsert $attributes,
+        UsersUpdate $values,
+    ): Awaitable<Users> {
+        $model = await $this->whereAttributes($attributes)->first() ??
+            $this->newModelInstance($attributes);
+        $model->fill($values);
+        await $model->save();
+        return $model;
+    }
 }

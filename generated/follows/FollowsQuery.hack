@@ -72,4 +72,71 @@ final class FollowsQuery
             vec[$follower_id, $followed_id],
         );
     }
+
+    public async function findOr(
+        int $follower_id,
+        int $followed_id,
+        (function(): Awaitable<Follows>) $callback,
+    ): Awaitable<Follows> {
+        $model = await $this->find($follower_id, $followed_id);
+        if ($model is nonnull) return $model;
+        return await $callback();
+    }
+
+    public function newModelInstance(
+        ?FollowsInsert $attributes = null,
+    ): Follows {
+        return new Follows($this->db, $attributes);
+    }
+
+    public function make(FollowsInsert $attributes): Follows {
+        return $this->newModelInstance($attributes);
+    }
+
+    public async function create(
+        FollowsInsert $attributes,
+    ): Awaitable<Follows> {
+        $model = $this->newModelInstance($attributes);
+        await $model->save();
+        return $model;
+    }
+
+    public async function findOrNew(
+        int $follower_id,
+        int $followed_id,
+    ): Awaitable<Follows> {
+        $model = await $this->find($follower_id, $followed_id);
+        return $model ?? $this->newModelInstance();
+    }
+
+    private function whereAttributes(FollowsInsert $attributes): this {
+        $query = clone $this;
+        foreach (
+            Hacklar\Writes::fields(Shapes::toDict($attributes), self::FIELDS) as
+                $name => $value
+        )
+            $query->whereRaw(
+                Hacklar\Sql::compare($name, Hacklar\Comparison::EQ, $value),
+            );
+        return $query;
+    }
+
+    public async function firstOrNew(
+        FollowsInsert $attributes,
+    ): Awaitable<Follows> {
+        $found = await $this->whereAttributes($attributes)->first();
+        if ($found is nonnull) return $found;
+        $model = $this->newModelInstance($attributes);
+        return $model;
+    }
+
+    public async function firstOrCreate(
+        FollowsInsert $attributes,
+    ): Awaitable<Follows> {
+        $found = await $this->whereAttributes($attributes)->first();
+        if ($found is nonnull) return $found;
+        $model = $this->newModelInstance($attributes);
+        await $model->save();
+        return $model;
+    }
 }
