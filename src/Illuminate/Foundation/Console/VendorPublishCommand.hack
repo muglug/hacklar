@@ -12,7 +12,7 @@ use type Hacklar\{CommandUsageError, OptionType};
  * here --provider, --tag or --all is required, and --tag takes one tag or
  * a comma-separated list.
  */
-final class VendorPublishCommand {
+final class VendorPublishCommand extends \Illuminate\Console\Command {
     private static bool $updateMigrationDates = true;
     private ?string $provider = null;
     private vec<string> $tags = vec[];
@@ -39,6 +39,7 @@ final class VendorPublishCommand {
     }
 
     public async function handle(CommandInput $input): Awaitable<void> {
+        $this->setInput($input);
         $this->publishedAt = \time();
         $this->existing = $input->flag('existing');
         $this->force = $input->flag('force');

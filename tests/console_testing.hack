@@ -67,6 +67,7 @@ async function console_testing_tests(): Awaitable<void> {
     $pending->assertSuccessful()->assertOutputContains("first\nsecond\n");
     await console_kernel_contract();
     await console_kernel_calls();
+    await console_command_helpers();
     await configured_console_routes_contract();
     await console_command_event_output();
     await console_command_event_statuses();
@@ -474,4 +475,98 @@ async function console_command_event_statuses(): Awaitable<void> {
             ],
         'Every registered command reports its final status through one event pair',
     );
+}
+
+final class HelperCommand extends \Illuminate\Console\Command {}
+
+async function console_command_helpers(): Awaitable<void> {
+    $in = new \HH\Lib\IO\MemoryHandle("Ada\nhunter2\nblue\nyes\n");
+    $out = new \HH\Lib\IO\MemoryHandle();
+    $err = new \HH\Lib\IO\MemoryHandle();
+    $io = \Illuminate\Console\OutputStyle::scripted($in, $out, $err, true);
+    $command = new HelperCommand();
+    invariant(
+        $command->arguments() === vec[] && $command->options() === dict[],
+        'A fresh command has no input',
+    );
+    $command->setInput(\Illuminate\Console\CommandInput::parse(
+        vec['first', '--force', '--tag=docs'],
+        dict[
+            'force' => \Hacklar\OptionType::FLAG,
+            'tag' => \Hacklar\OptionType::VALUE,
+        ],
+        $io,
+    ));
+    $command->setOutput($io);
+    invariant(
+        $command->argument(0) === 'first' &&
+            $command->argument(1) is null &&
+            $command->hasArgument(0) &&
+            !$command->hasArgument(1) &&
+            $command->option('tag') === 'docs' &&
+            $command->hasOption('force') &&
+            !$command->hasOption('missing') &&
+            !$command->isHidden() &&
+            $command->setHidden()->isHidden() &&
+            !$command->setHidden(false)->isHidden(),
+        'Commands read their arguments and options',
+    );
+    $name = await $command->ask('Name?', 'nobody');
+    $secret = await $command->secret('Password?');
+    $colour = await $command->choice('Colour?', vec['red', 'blue'], 'red');
+    $sure = await $command->confirm('Sure?', true);
+    invariant(
+        $name === 'Ada' && $secret === 'hunter2' && $colour === 'blue' && $sure,
+        'Commands prompt through their output style',
+    );
+    await $command->info('info');
+    await $command->comment('comment');
+    await $command->question('question');
+    await $command->line('line');
+    await $command->line('styled', 'warning', 0);
+    await $command->info('quiet', 1);
+    await $command->comment('quiet', 1);
+    await $command->question('quiet', 1);
+    await $command->warn('quiet', 1);
+    await $command->error('quiet', 1);
+    await $command->alert('quiet', 1);
+    await $command->warn('warned');
+    await $command->error('failed');
+    await $command->alert('Careful');
+    await $command->newLine(2);
+    await $command->table(vec['Name', 'Age'], vec[vec['Ada', '36']]);
+    $seen = new \HH\Lib\Ref(vec[]);
+    await $command->withProgressBar(
+        vec[1, 2],
+        async $item ==> {
+            $seen->value[] = $item;
+        },
+    );
+    $text = $out->getBuffer();
+    invariant(
+        $seen->value === vec[1, 2] &&
+            $command->getOutput() === $io &&
+            \HH\Lib\Str\contains($text, "info\ncomment\nquestion\nline\n") &&
+            \HH\Lib\Str\contains($text, "*     Careful     *\n") &&
+            \HH\Lib\Str\contains($text, "| Name | Age |\n| Ada  | 36  |\n") &&
+            $err->getBuffer() === "styled\nwarned\nfailed\n" &&
+            !\HH\Lib\Str\contains($text, 'quiet'),
+        'Commands write lines, alerts and tables',
+    );
+    try {
+        $command->fail('Stopped');
+    } catch (\Hacklar\CommandFailed $failure) {
+        invariant(
+            $failure->getMessage() === 'Stopped',
+            'fail throws CommandFailed',
+        );
+    }
+    try {
+        $command->fail();
+    } catch (\Hacklar\CommandFailed $failure) {
+        invariant(
+            $failure->getMessage() === 'Command failed manually.',
+            'fail has a default message',
+        );
+    }
 }

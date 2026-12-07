@@ -1111,6 +1111,10 @@
       "hack": "src/Illuminate/Validation/Concerns/ValidatesAttributes.hack",
       "php": "src/Illuminate/Validation/Concerns/ValidatesAttributes.php"
     },
+    "Illuminate\\Console\\Command": {
+      "hack": "src/Illuminate/Console/Command.hack",
+      "php": "src/Illuminate/Console/Command.php"
+    },
     "Illuminate\\Foundation\\Console\\VendorPublishCommand": {
       "hack": "src/Illuminate/Foundation/Console/VendorPublishCommand.hack",
       "php": "src/Illuminate/Foundation/Console/VendorPublishCommand.php"

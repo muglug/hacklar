@@ -2,7 +2,7 @@ namespace Illuminate\Queue\Console;
 
 use type Illuminate\Queue\Failed\PrunableFailedJobProvider;
 
-final class PruneFailedJobsCommand {
+final class PruneFailedJobsCommand extends \Illuminate\Console\Command {
     public function handle(
         PrunableFailedJobProvider $provider,
         int $hours = 24,

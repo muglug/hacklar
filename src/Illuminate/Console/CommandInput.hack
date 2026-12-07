@@ -13,6 +13,10 @@ final class CommandInput {
     public function option(string $name): ?string {
         return $this->options[$name] ?? null;
     }
+    // Every option given, with flags as '1'.
+    public function options(): dict<string, string> {
+        return $this->options;
+    }
     public function integer(
         string $name,
         int $default,

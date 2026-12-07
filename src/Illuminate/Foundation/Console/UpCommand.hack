@@ -6,7 +6,7 @@ use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Events\MaintenanceModeDisabled;
 use type Hacklar\{CommandFailed, MaintenanceModeEvents};
 
-final class UpCommand {
+final class UpCommand extends \Illuminate\Console\Command {
     public function __construct(private Application $app) {}
 
     public function register(Artisan $artisan): void {
@@ -14,6 +14,7 @@ final class UpCommand {
     }
 
     public async function handle(OutputStyle $io): Awaitable<void> {
+        $this->setOutput($io);
         try {
             $mode = $this->app->maintenanceMode();
             $active = await $mode->active();

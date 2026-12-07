@@ -14,7 +14,7 @@ use type Hacklar\{
     OptionType,
 };
 
-final class DownCommand {
+final class DownCommand extends \Illuminate\Console\Command {
     public function __construct(
         private Application $app,
         private ?MaintenanceModeView $view = null,
@@ -39,6 +39,7 @@ final class DownCommand {
     }
 
     public async function handle(CommandInput $input): Awaitable<void> {
+        $this->setInput($input);
         try {
             $mode = $this->app->maintenanceMode();
             $wasAlreadyDown = await $mode->active();
