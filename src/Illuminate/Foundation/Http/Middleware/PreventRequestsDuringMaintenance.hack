@@ -19,11 +19,18 @@ final class PreventRequestsDuringMaintenance {
         Handler $next,
     ): Awaitable<Response> {
         $path = self::requestPath($request);
-        if ($this->shouldPassThrough($request, $path))
+        if (self::shouldPassThrough($request, $path, $this->getExcludedPaths()))
             return await $next($request);
 
         $payload = $this->app->maintenanceMode()->data();
-        if ($payload is null) return await $next($request);
+        if (
+            $payload is null ||
+            self::shouldPassThrough(
+                $request,
+                $path,
+                $payload['except'] ?? vec[],
+            )
+        ) return await $next($request);
 
         $secret = $payload['secret'] ?? null;
         if ($secret is nonnull && $secret !== '') {
@@ -86,8 +93,12 @@ final class PreventRequestsDuringMaintenance {
         return $this->except;
     }
 
-    private function shouldPassThrough(Request $request, string $path): bool {
-        foreach ($this->getExcludedPaths() as $except) {
+    private static function shouldPassThrough(
+        Request $request,
+        string $path,
+        vec<string> $excluded,
+    ): bool {
+        foreach ($excluded as $except) {
             $pattern = '~\\A'.
                 Str\join(
                     Vec\map(

@@ -1,8 +1,10 @@
 namespace Illuminate\Foundation;
 
+use namespace HH\Lib\Vec;
 use type Illuminate\Contracts\Foundation\{
     MaintenanceMode,
     MaintenanceModePayload,
+    MaintenanceModePayloadFor,
 };
 use type Illuminate\Filesystem\LocalFilesystemAdapter;
 
@@ -39,12 +41,22 @@ final class FileBasedMaintenanceMode implements MaintenanceMode {
             throw $error;
         }
         if ($json is null) return null;
-        $payload = \json_decode($json, true, 16, \JSON_FB_HACK_ARRAYS);
+        return
+            self::decode(\json_decode($json, true, 16, \JSON_FB_HACK_ARRAYS));
+    }
+
+    private static function decode(mixed $payload): MaintenanceModePayload {
         if ($payload === vec[]) return shape();
         invariant(
-            $payload is MaintenanceModePayload,
+            $payload is MaintenanceModePayloadFor<_>,
             'Invalid maintenance mode payload',
         );
+        $hasExclusions = Shapes::keyExists($payload, 'except');
+        $excluded = $payload['except'] ?? null;
+        $payload['except'] = $excluded is null
+            ? null
+            : Vec\map($excluded, $path ==> $path as string);
+        if (!$hasExclusions) Shapes::removeKey(inout $payload, 'except');
         return $payload;
     }
 

@@ -1,6 +1,7 @@
 namespace Illuminate\Contracts\Foundation;
 
-type MaintenanceModePayload = shape(
+type MaintenanceModePayloadFor<TPath> = shape(
+    ?'except' => ?vec<TPath>,
     ?'redirect' => ?string,
     ?'retry' => ?arraykey,
     ?'refresh' => ?arraykey,
@@ -8,6 +9,7 @@ type MaintenanceModePayload = shape(
     ?'status' => ?int,
     ?'template' => ?string,
 );
+type MaintenanceModePayload = MaintenanceModePayloadFor<string>;
 
 interface MaintenanceMode {
     public function activate(MaintenanceModePayload $payload): void;

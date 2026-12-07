@@ -57,7 +57,10 @@ async function maintenance_requests(string $directory): Awaitable<void> {
         ->withMaintenanceMode($driver, vec['assets/*'])
         ->withRouting(
             ($router, $_services) ==> {
-                foreach (vec['/', '/assets/ping', '/offline'] as $route)
+                foreach (
+                    vec['/', '/assets/ping', '/status/ping', '/offline'] as
+                        $route
+                )
                     $router->get(
                         $route,
                         async $_ ==> new Response(200, 'live'),
@@ -68,14 +71,13 @@ async function maintenance_requests(string $directory): Awaitable<void> {
         ->create();
     $other = Application::configure($directory)->create();
     $kernel = $app->service<Kernel>();
-    $driver->activate(shape(
-        'redirect' => '/offline',
-        'retry' => 'Sun, 06 Dec 2026 23:00:00 GMT',
-        'refresh' => 10,
-        'secret' => 'staff-only',
-        'status' => 429,
-        'template' => '<h1>Maintenance</h1>',
-    ));
+    // The pinned Laravel down command stores all seven options in this JSON file.
+    \file_put_contents(
+        $directory.'/down',
+        '{"except":["status/*"],"redirect":"/offline",'.
+        '"retry":"Sun, 06 Dec 2026 23:00:00 GMT","refresh":"10",'.
+        '"secret":"staff-only","status":429,"template":"<h1>Maintenance</h1>"}',
+    );
     invariant(
         $app->isDownForMaintenance() && !$other->isDownForMaintenance(),
         'Maintenance state belongs to the application',
@@ -99,10 +101,13 @@ async function maintenance_requests(string $directory): Awaitable<void> {
     );
 
     $asset = await $kernel->handle(new Request('GET', '/assets/ping'));
+    $status = await $kernel->handle(new Request('GET', '/status/ping'));
     $health = await $kernel->handle(new Request('GET', '/health'));
     invariant(
-        $asset->body === 'live' && $health->status === 200,
-        'Wildcard exclusions and the health route stay open',
+        $asset->body === 'live' &&
+            $status->body === 'live' &&
+            $health->status === 200,
+        'Configured and stored wildcard exclusions and the health route stay open',
     );
 
     $issue = await $kernel->handle(new Request('GET', '/staff-only'));
