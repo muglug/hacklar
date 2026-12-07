@@ -1,6 +1,8 @@
 namespace Illuminate\Http\Client;
 
 use namespace HH\Lib\{C, Math, Regex, Str, Vec};
+use type Illuminate\Contracts\Support\Arrayable;
+
 case type RetryTimes = int | vec<int>;
 case type RetryDelay = int | (function(int, \Exception): int);
 type RetryWhen = (function(?\Exception, PendingRequest, string): bool);
@@ -15,6 +17,8 @@ final class PendingRequest {
     private ?RetryWhen $retryCondition = null;
     private ?ExceptionTruncation $truncateExceptionsAt = null;
     private dict<string, string> $defaults = dict[];
+    private string $bodyFormat = 'json';
+    private ?string $pendingBody = null;
     public function __construct(
         private \Hacklar\HttpClient $client,
         private string $base,
@@ -31,6 +35,43 @@ final class PendingRequest {
     }
     public function withToken(string $token): this {
         return $this->withHeaders(dict['Authorization' => 'Bearer '.$token]);
+    }
+
+    public function withBody(
+        ?string $content,
+        string $contentType = 'application/json',
+    ): this {
+        $this->pendingBody = $content;
+        return $this->bodyFormat('body')->contentType($contentType);
+    }
+
+    public function asJson(): this {
+        return $this->bodyFormat('json')->contentType('application/json');
+    }
+
+    public function asForm(): this {
+        return $this->bodyFormat('form_params')
+            ->contentType('application/x-www-form-urlencoded');
+    }
+
+    public function bodyFormat(string $format): this {
+        if (!C\contains(keyset['body', 'json', 'form_params'], $format)) {
+            throw new \InvalidArgumentException('Unsupported HTTP body format');
+        }
+        $this->bodyFormat = $format;
+        return $this;
+    }
+
+    public function contentType(string $contentType): this {
+        return $this->withHeaders(dict['Content-Type' => $contentType]);
+    }
+
+    public function acceptJson(): this {
+        return $this->accept('application/json');
+    }
+
+    public function accept(string $contentType): this {
+        return $this->withHeaders(dict['Accept' => $contentType]);
     }
     public function retry(
         RetryTimes $times,
@@ -80,6 +121,7 @@ final class PendingRequest {
         ?string $body = null,
     ): Awaitable<\Hacklar\StreamResponse> {
         $url = $this->url($path);
+        list($body, $_type) = $this->prepareBody($body, null);
         $reply = await $this->attempt(
             $method,
             $client ==> \Hacklar\HttpStreams::open(
@@ -115,22 +157,70 @@ final class PendingRequest {
         ));
     }
 
-    public async function send(
+    public function send(
         string $method,
         string $path,
         ?string $body = null,
     ): Awaitable<Response> {
+        return $this->sendRequest($method, $path, $body, null);
+    }
+
+    private async function sendRequest(
+        string $method,
+        string $path,
+        ?string $body,
+        mixed $data,
+    ): Awaitable<Response> {
         $url = $this->url($path);
+        list($body, $contentType) = $this->prepareBody($body, $data);
         $reply = await $this->attempt(
             $method,
-            async $client ==> $this->newResponse(
-                await $client->request($method, $url, $this->defaults, $body),
-            ),
+            async $client ==> {
+                $headers = $this->defaults;
+                if ($contentType is nonnull)
+                    $headers['content-type'] ??= $contentType;
+                return $this->newResponse(
+                    await $client->request($method, $url, $headers, $body),
+                );
+            },
             (Response $response) ==> $response,
         );
         if ($this->successOnly && !$reply->successful())
             throw new RequestException($reply, $this->truncateExceptionsAt);
         return $reply;
+    }
+
+    private function prepareBody(
+        ?string $body,
+        mixed $data,
+    ): (?string, ?string) {
+        $pending = $this->pendingBody;
+        $this->pendingBody = null;
+        if ($body is nonnull) return tuple($body, null);
+        if ($this->bodyFormat === 'body' || $data is null)
+            return tuple($pending, null);
+        if ($this->bodyFormat === 'form_params') {
+            $values = $data is Arrayable<_, _> ? $data->toArray() : $data;
+            if (!($values is dict<_, _> || $values is vec<_>)) {
+                throw new \InvalidArgumentException(
+                    'HTTP form data must be a dictionary or vector',
+                );
+            }
+            return tuple(
+                \http_build_query($values, '', '&', \PHP_QUERY_RFC1738),
+                'application/x-www-form-urlencoded',
+            );
+        }
+        $values = !($data is \JsonSerializable) && $data is Arrayable<_, _>
+            ? $data->toArray()
+            : $data;
+        return tuple(self::encodeJson($values), 'application/json');
+    }
+
+    private static function encodeJson(mixed $value): string {
+        $encoded = \json_encode($value);
+        invariant($encoded is string, 'Invalid JSON request body');
+        return $encoded;
     }
 
     protected function newResponse(
@@ -229,20 +319,66 @@ final class PendingRequest {
         string $path,
         dict<string, string> $query = dict[],
     ): Awaitable<Response> {
+        return $this->send('GET', self::withQuery($path, $query));
+    }
+
+    public function head(
+        string $url,
+        ?dict<string, string> $query = null,
+    ): Awaitable<Response> {
+        return $this->send('HEAD', self::withQuery($url, $query ?? dict[]));
+    }
+
+    private static function withQuery(
+        string $path,
+        dict<string, string> $query,
+    ): string {
         if (!C\is_empty($query))
             $path .=
                 (Str\contains($path, '?') ? '&' : '?').self::encode($query);
-        return $this->send('GET', $path);
+        return $path;
     }
+
+    public function post(
+        string $url,
+        mixed $data = vec[],
+    ): Awaitable<Response> {
+        return $this->sendRequest('POST', $url, null, $data);
+    }
+
+    public function put(string $url, mixed $data = vec[]): Awaitable<Response> {
+        return $this->sendRequest('PUT', $url, null, $data);
+    }
+
+    public function patch(
+        string $url,
+        mixed $data = vec[],
+    ): Awaitable<Response> {
+        return $this->sendRequest('PATCH', $url, null, $data);
+    }
+
+    public function query(
+        string $url,
+        mixed $data = vec[],
+    ): Awaitable<Response> {
+        return $this->sendRequest('QUERY', $url, null, $data);
+    }
+
+    public function delete(
+        string $url,
+        mixed $data = vec[],
+    ): Awaitable<Response> {
+        $empty = ($data is vec<_> || $data is dict<_, _>) && C\is_empty($data);
+        return $this->sendRequest('DELETE', $url, null, $empty ? null : $data);
+    }
+
     public function json(
         string $method,
         string $path,
         mixed $value,
     ): Awaitable<Response> {
-        $encoded = \json_encode($value);
-        invariant($encoded is string, 'Invalid JSON request body');
         return $this->withHeaders(dict['Content-Type' => 'application/json'])
-            ->send($method, $path, $encoded);
+            ->send($method, $path, self::encodeJson($value));
     }
     public function form(
         string $path,

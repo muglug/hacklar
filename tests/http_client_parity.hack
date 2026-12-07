@@ -116,10 +116,94 @@ async function http_client_parity_tests(): Awaitable<void> {
     }
     fluent_data_projections();
     await http_client_response_contract();
+    await http_client_fluent_requests();
     verify_fluent_response();
     fluent_date_data();
     fluent_string_data();
     echo "HTTP client Laravel parity passed\n";
+}
+
+async function http_client_fluent_requests(): Awaitable<void> {
+    $rawAttempts = new \HH\Lib\Ref(0);
+    $wire = new \Hacklar\Testing\FakeHttpClient($request ==> {
+        $retry = false;
+        if (Str\ends_with($request['url'], '/bytes')) {
+            $rawAttempts->value++;
+            $retry = $rawAttempts->value === 1;
+        }
+        return shape('status' => $retry ? 503 : 200, 'body' => 'ok');
+    });
+    $request = new Client\PendingRequest($wire, 'https://client.test/v1');
+    $data = new DataProjectionArrayable();
+    $created = await $request->acceptJson()->post('/create', $data);
+    $replaced = await $request->asForm()
+        ->put('/form', dict['text' => 'a b', 'items' => vec[1, 2]]);
+    $updated = await $request->patch('/typed', $data);
+    $filtered = await $request->asJson()->query('/filter', dict['limit' => 2]);
+    $cleared = await $request->delete('/empty');
+    $deleted = await $request->delete('/selected', dict['id' => 7]);
+    $head = await $request->head('/resource?single=1', dict['search' => 'a b']);
+    invariant(
+        C\every(
+            vec[
+                $created,
+                $replaced,
+                $updated,
+                $filtered,
+                $cleared,
+                $deleted,
+                $head,
+            ],
+            $response ==> $response->successful(),
+        ),
+        'All fluent verbs return the transport response',
+    );
+    $sent = $wire->sent();
+    invariant(
+        $sent[0]['method'] === 'POST' &&
+            $sent[0]['body'] === '{"json-only":17}' &&
+            ($sent[0]['headers']['accept'] ?? null) === 'application/json' &&
+            ($sent[0]['headers']['content-type'] ?? null) ===
+                'application/json' &&
+            $sent[1]['method'] === 'PUT' &&
+            $sent[1]['body'] === 'text=a+b&items%5B0%5D=1&items%5B1%5D=2' &&
+            ($sent[1]['headers']['content-type'] ?? null) ===
+                'application/x-www-form-urlencoded' &&
+            $sent[2]['method'] === 'PATCH' &&
+            $sent[2]['body'] === 'typed=9' &&
+            $sent[3]['method'] === 'QUERY' &&
+            $sent[3]['body'] === '{"limit":2}' &&
+            $sent[4]['method'] === 'DELETE' &&
+            $sent[4]['body'] is null &&
+            $sent[5]['method'] === 'DELETE' &&
+            $sent[5]['body'] === '{"id":7}' &&
+            $sent[6]['method'] === 'HEAD' &&
+            $sent[6]['url'] ===
+                'https://client.test/v1/resource?single=1&search=a%20b',
+        'Fluent verbs send the selected encoding, request headers and query',
+    );
+
+    $bytes = "before\0after";
+    await $request->retry(2)
+        ->withBody($bytes, 'application/octet-stream')
+        ->post('/bytes');
+    $reply = await $request->retry(1)
+        ->withBody('chunk', 'text/plain')
+        ->open('PATCH', '/stream');
+    $reply['body']->close();
+    await $request->get('/next');
+    $sent = $wire->sent();
+    invariant(
+        $rawAttempts->value === 2 &&
+            $sent[7]['body'] === $bytes &&
+            $sent[8]['body'] === $bytes &&
+            ($sent[8]['headers']['content-type'] ?? null) ===
+                'application/octet-stream' &&
+            $sent[9]['body'] === 'chunk' &&
+            ($sent[9]['headers']['content-type'] ?? null) === 'text/plain' &&
+            $sent[10]['body'] is null,
+        'A pending raw body survives its retries and is consumed once by each send',
+    );
 }
 
 function fluent_string_data(): void {

@@ -522,6 +522,8 @@ Resolve `EventBroadcasts` to attach broadcasts to typed events with `listen` or 
 
 `PendingRequest` wraps an `HttpClient` with a base URL, reusable headers or bearer token, query encoding, JSON, form and multipart requests. Configuration mutates the pending request. Configure `retry(attempts, delayMs)` to retry HTTP errors and transport failures, including for POST and PATCH. Buffered requests return an `Illuminate\Http\Client\Response` with `status()`, `body()`, `headers()`, and JSON access. `RequestException::$response` carries the same response object. Use `Hacklar\HttpResponses::toShape()` when passing a buffered response to code that accepts a transport response shape.
 
+Use `asJson()` or `asForm()` with `post()`, `put()`, `patch()`, `delete()`, and `query()`. Use `acceptJson()` to request a JSON response and `contentType()` to set an explicit request content type. `withBody()` supplies buffered bytes for one send and reuses those bytes on each retry. Pass a relative path to each request method.
+
 `collect()` returns decoded JSON as a native `dict<arraykey, mixed>`. It preserves object keys and list indexes, wraps a scalar at index `0`, and returns an empty dict for null or missing values. It accepts the same dotted path and decoding flags as `json()`.
 
 Use `fluent()` for an `Illuminate\Support\Fluent` projection with dotted `get()` and `set()` methods, `has()` for presence, and `scope()` for an independent nested projection. `value()` reads a literal key. Edits affect the projection and leave the buffered response available for further reads.
@@ -568,7 +570,7 @@ Use `Transaction::savepoint` for an isolated nested unit of work. Pass its inner
 
 Use `PendingRequest::open` or `CurlClient::open` to receive the status and headers before consuming the caller-owned HSL response body. Close the body when finished. Use `ServerEvents::read($body)->next()` to consume complete server-sent events, including multiline data and the last event ID. Use `CurlClient::stream` for callback-based consumption. A truncated transfer raises a transport exception.
 
-Configure outbound attempts and delays with `retry($attempts, $delayMs, ...$laterDelaysMs)`. The last delay repeats when the schedule is shorter than the attempt budget. Use `retryWhen` to choose which transport or HTTP errors qualify. Retried non-idempotent requests require an idempotency key. HTTP 429 and 503 can supply a `Retry-After`. When only a transport timeout is configured, that timeout limits the wait. Streaming retries happen before the body handle is returned.
+Configure outbound attempts and delays with `retry($attempts, $delayMs, $when)`. A vector of delays specifies one retry per entry. The optional callback can select eligible failures and change the pending request's headers for the next attempt. Use `totalTimeout()` to cap the whole operation. Streaming retries happen before the response body handle is returned.
 
 Set `totalTimeout($milliseconds)` to share one deadline across retries and backoff. With cURL this covers buffered responses through body completion and streamed responses through the final headers. After handoff, the stream uses its read timeouts. Pass zero to clear the total timeout. Custom adapters can enforce the deadline during I/O by implementing `DeadlineHttpClient`. The client checks other adapters between attempts and when they return.
 
