@@ -116,7 +116,7 @@ function inertia_testing_application(
         new \Illuminate\Session\DatabaseSessionHandler($db),
         60,
     );
-    $inertia = new Hacklar\Inertia(
+    $inertia = new \Laravel\Inertia\Inertia(
         __DIR__,
         true,
         null,
@@ -134,16 +134,16 @@ function inertia_testing_application(
                 $visits->value[] = $r->headers;
                 $viewer = await $auth->user($r);
                 if (($r->headers['x-inertia'] ?? '') !== 'true') {
-                    Hacklar\Inertia::flash(
+                    \Laravel\Inertia\Inertia::flash(
                         $r,
                         'notice',
                         dict['text' => 'Report saved'],
                     );
                 }
                 return await $inertia->page($r, 'Reports/Index', dict[
-                    'viewer' => new Hacklar\InertiaProp(
+                    'viewer' => new \Laravel\Inertia\InertiaProp(
                         async () ==> $viewer,
-                        shape('load' => Hacklar\PropLoad::ALWAYS),
+                        shape('load' => \Laravel\Inertia\PropLoad::ALWAYS),
                     ),
                     'posts' =>
                         vec[dict['id' => 42, 'title' => '</script> & "']],
@@ -152,14 +152,14 @@ function inertia_testing_application(
                         'team' => $r->headers['x-team'] ?? '',
                         'date' => null,
                     ],
-                    'totals' => new Hacklar\InertiaProp(
+                    'totals' => new \Laravel\Inertia\InertiaProp(
                         async () ==> dict['visits' => 120],
-                        shape('load' => Hacklar\PropLoad::DEFERRED),
+                        shape('load' => \Laravel\Inertia\PropLoad::DEFERRED),
                     ),
-                    'teams' => new Hacklar\InertiaProp(
+                    'teams' => new \Laravel\Inertia\InertiaProp(
                         async () ==> vec[dict['name' => 'Editorial']],
                         shape(
-                            'load' => Hacklar\PropLoad::DEFERRED,
+                            'load' => \Laravel\Inertia\PropLoad::DEFERRED,
                             'group' => 'sidebar',
                         ),
                     ),

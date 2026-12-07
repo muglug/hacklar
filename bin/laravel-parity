@@ -76,7 +76,7 @@ def inspect(root, manifest, snapshot):
             "missing_methods": [x["method"] for x in delta if x["kind"] == "missing_method"],
             "public_methods_requiring_review": [x["method"] for x in delta if x["kind"] == "unexpected_method"],
             "extension_dependencies": sorted({ref for ref in
-                re.findall(r'\\Hacklar\\[A-Za-z_]\w*(?:\\[A-Za-z_]\w*)*', source)
+                re.findall(r'\\(?:Hacklar|Laravel)\\[A-Za-z_]\w*(?:\\[A-Za-z_]\w*)*', source)
                 if canonical_hack(ref) == ref}),
             "unresolved_php_dependencies": unresolved_php,
             "unresolved_hack_dependencies": unresolved_hack,
@@ -89,7 +89,7 @@ def inspect(root, manifest, snapshot):
             report[-1]["enum"] = enum
         findings.extend(delta)
     unmapped = [{"hack": node["path"], "declaration": name} for name, node in sorted(symbols.items())
-                if node["path"].startswith("src/") and mapped.get(name) != node["path"]]
+                if node["path"].startswith("src/Illuminate/") and mapped.get(name) != node["path"]]
     for item in unmapped:
         failures.append(f"{item['hack']}: unmapped core declaration {item['declaration']}")
     return failures, report, findings, unmapped

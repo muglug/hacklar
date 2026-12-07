@@ -27,7 +27,7 @@ async function verify_workflow_memory_driver(): Awaitable<void> {
         }
         $appWorker = await \App\connect(null, $path);
         try {
-            $driver = new Hacklar\MemoryWorkflowDriver();
+            $driver = new \Laravel\Workflow\MemoryWorkflowDriver();
             $lane = 'portable-workflows';
             $connections = new \Hacklar\QueueConnections('database', $lane);
             $connections->addWorkflowDriver('portable', $driver);
@@ -108,7 +108,9 @@ async function memory_driver_replays_values(
             $first = await $inbox->next();
             $second = await $inbox->next();
             if ($fail->value)
-                throw new Hacklar\PermanentStepFailure('Retry the memory run');
+                throw new \Laravel\Workflow\PermanentStepFailure(
+                    'Retry the memory run',
+                );
             return Str\join(vec[$saved, $first, $second], '|');
         });
     }
@@ -137,7 +139,7 @@ async function memory_driver_replays_values(
     );
     assert_token_resume(
         await $producer->resumeWorkflow($token, 'first', 'receipt-1'),
-        Hacklar\WorkflowResumeStatus::QUEUED,
+        \Laravel\Workflow\WorkflowResumeStatus::QUEUED,
         $run,
     );
     $duplicate = await $producer->resumeWorkflow($token, 'first', 'receipt-1');
@@ -166,7 +168,7 @@ async function memory_driver_replays_values(
     );
     assert_token_resume(
         await $producer->resumeWorkflow($token, 'second', 'receipt-2'),
-        Hacklar\WorkflowResumeStatus::DUE,
+        \Laravel\Workflow\WorkflowResumeStatus::DUE,
         $run,
     );
     invariant(
@@ -180,7 +182,7 @@ async function memory_driver_replays_values(
     );
     assert_token_resume(
         await $producer->resumeWorkflow($token, 'after failure'),
-        Hacklar\WorkflowResumeStatus::NOT_FOUND,
+        \Laravel\Workflow\WorkflowResumeStatus::NOT_FOUND,
         null,
     );
     $fail->value = false;
@@ -203,7 +205,7 @@ async function memory_driver_recovers_timer(
     \Illuminate\Database\Connection $appWorker,
 ): Awaitable<void> {
     $clock = new Hacklar\Clock('UTC', \time());
-    $driver = new Hacklar\MemoryWorkflowDriver($clock);
+    $driver = new \Laravel\Workflow\MemoryWorkflowDriver($clock);
     $lane = 'portable-timers';
     $producer = (new Hacklar\JobQueue($app, null, null, null, $lane))
         ->withWorkflowDriver($driver, 'timer-test');
@@ -215,7 +217,7 @@ async function memory_driver_recovers_timer(
             await $flow->sleep('portable timer', 2);
             return await $flow->retryValueStep(
                 'retry after timer',
-                async (Hacklar\StepAttempt $attempt) ==> {
+                async (\Laravel\Workflow\StepAttempt $attempt) ==> {
                     $attempts->value[] = $attempt['attempt'];
                     if ($attempt['attempt'] === 1)
                         throw new \DomainException('Retry portable value');
@@ -386,7 +388,7 @@ async function memory_driver_fences_expired_lease(
     \Illuminate\Database\Connection $appWorker,
 ): Awaitable<void> {
     $clock = new Hacklar\Clock('UTC', \time());
-    $driver = new Hacklar\MemoryWorkflowDriver($clock);
+    $driver = new \Laravel\Workflow\MemoryWorkflowDriver($clock);
     $producer = (new Hacklar\JobQueue($app, null, null, null, 'portable-lease'))
         ->withWorkflowDriver($driver, 'lease-test');
     $worker =
@@ -411,7 +413,7 @@ async function memory_driver_fences_expired_lease(
                     );
                     invariant(
                         $successor['status'] ===
-                            Hacklar\DriverClaimStatus::CLAIMED,
+                            \Laravel\Workflow\DriverClaimStatus::CLAIMED,
                         'A successor takes the expired advance lease',
                     );
                     $replacement = await $driver->finish(

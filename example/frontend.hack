@@ -3,8 +3,8 @@ namespace App;
 use namespace Hacklar;
 use namespace App\Models;
 
-function frontendInertia(): Hacklar\Inertia {
-    return new Hacklar\Inertia(
+function frontendInertia(): \Laravel\Inertia\Inertia {
+    return new \Laravel\Inertia\Inertia(
         setting('ASSET_DIRECTORY', __DIR__.'/public/build'),
         setting('INERTIA_DEV', '0') === '1',
         setting('INERTIA_SSR', '0') === '1' ? new Hacklar\CurlClient() : null,
@@ -38,7 +38,7 @@ function frontendRoutes(
         vec[
             (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
                 $sessions->handle($r, $next),
-            Hacklar\Inertia::redirects<>,
+            \Laravel\Inertia\Inertia::redirects<>,
         ],
         $routes ==> {
             $routes->get('/', async $r ==> {
@@ -48,9 +48,9 @@ function frontendRoutes(
                         422,
                         'Search is limited to 256 bytes',
                     );
-                $people = new Hacklar\InertiaProp(async () ==> {
+                $people = new \Laravel\Inertia\InertiaProp(async () ==> {
                     $rows = await directorySearch(
-                        Hacklar\TracedExecutor::wrap($db, $r->span),
+                        \Laravel\Tracing\TracedExecutor::wrap($db, $r->span),
                         $terms,
                     );
                     $list = vec[];
@@ -64,21 +64,22 @@ function frontendRoutes(
                 $props = dict['people' => $people, 'query' => $terms];
                 if (setting('BROADCAST_CONNECTION', 'database') === 'reverb') {
                     if ((await $browser->user($r)) is nonnull)
-                        $props['announcement'] = new Hacklar\InertiaProp(
-                            () ==> $cache->get('last-announcement'),
-                            shape(
-                                'live' => shape(
-                                    'listeners' => vec[shape(
-                                        'channel' => shape(
-                                            'type' =>
-                                                Hacklar\LiveChannelType::PRIVATE,
-                                            'name' => 'announcements',
-                                        ),
-                                        'events' => vec['Announcement'],
-                                    )],
+                        $props['announcement'] =
+                            new \Laravel\Inertia\InertiaProp(
+                                () ==> $cache->get('last-announcement'),
+                                shape(
+                                    'live' => shape(
+                                        'listeners' => vec[shape(
+                                            'channel' => shape(
+                                                'type' =>
+                                                    \Laravel\Inertia\LiveChannelType::PRIVATE,
+                                                'name' => 'announcements',
+                                            ),
+                                            'events' => vec['Announcement'],
+                                        )],
+                                    ),
                                 ),
-                            ),
-                        );
+                            );
                 }
                 return
                     await $inertia->page($r, 'Directory', $props, 200, $form);
@@ -88,7 +89,7 @@ function frontendRoutes(
                 $user = null;
                 if ((string)(int)$id === $id)
                     $user = await Models\Users::find(
-                        Hacklar\TracedExecutor::wrap($db, $r->span),
+                        \Laravel\Tracing\TracedExecutor::wrap($db, $r->span),
                         (int)$id,
                     );
                 if ($user is null)
@@ -107,7 +108,7 @@ function frontendRoutes(
 }
 
 function inertiaErrors(
-    Hacklar\Inertia $inertia,
+    \Laravel\Inertia\Inertia $inertia,
     \Illuminate\Foundation\Exceptions\Handler $errors,
     bool $debug,
 ): void {

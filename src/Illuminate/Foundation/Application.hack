@@ -40,7 +40,7 @@ final class Application {
     private string $basePath;
     private \Illuminate\Container\Container $services;
     private \Illuminate\Routing\Router $routes;
-    private ?\Hacklar\Telemetry $telemetry = null;
+    private ?\Laravel\Tracing\Telemetry $telemetry = null;
     private ?\Illuminate\Http\Middleware\HandleCors $cors = null;
     private ?(function(): ?\Illuminate\Http\Response) $maintenance = null;
     private vec<string> $maintenanceExcept = vec[];
@@ -786,7 +786,7 @@ final class Application {
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
-    public function withTelemetry(\Hacklar\Telemetry $telemetry): this {
+    public function withTelemetry(\Laravel\Tracing\Telemetry $telemetry): this {
         $this->telemetry = $telemetry;
         return $this;
     }

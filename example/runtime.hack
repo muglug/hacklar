@@ -123,7 +123,7 @@ function runtimeRoutes(
                         $r->route()?->originalParameter('signal') ?? '',
                         $value,
                     );
-            } catch (Hacklar\WorkflowCancelled $_) {
+            } catch (\Laravel\Workflow\WorkflowCancelled $_) {
                 throw new Hacklar\HttpError(409, 'Workflow is cancelled');
             }
             return new \Illuminate\Http\Response(
@@ -158,7 +158,10 @@ function runtimeRoutes(
                     $request,
                     $r->route()?->originalParameter('id') ?? '',
                 );
-            if ($result['status'] === Hacklar\WorkflowResumeStatus::NOT_FOUND)
+            if (
+                $result['status'] ===
+                    \Laravel\Workflow\WorkflowResumeStatus::NOT_FOUND
+            )
                 throw new Hacklar\HttpError(
                     404,
                     'Workflow token has no matching owner',
@@ -172,15 +175,18 @@ function runtimeRoutes(
     );
     $routes->named(
         Hacklar\Method::POST,
-        Hacklar\WorkflowWebhook::ROUTE,
-        Hacklar\WorkflowWebhook::PATH,
+        \Laravel\Workflow\WorkflowWebhook::ROUTE,
+        \Laravel\Workflow\WorkflowWebhook::PATH,
         async $request ==> {
-            $result = await Hacklar\WorkflowWebhook::accept(
+            $result = await \Laravel\Workflow\WorkflowWebhook::accept(
                 $request,
                 $services->get<\Illuminate\Routing\UrlGenerator>(),
                 $services->get<Hacklar\JobQueue>(),
             );
-            if ($result['status'] === Hacklar\WorkflowResumeStatus::NOT_FOUND)
+            if (
+                $result['status'] ===
+                    \Laravel\Workflow\WorkflowResumeStatus::NOT_FOUND
+            )
                 throw new Hacklar\HttpError(
                     404,
                     'Workflow token has no matching owner',
@@ -323,7 +329,11 @@ function runtimeRoutes(
     $routes->get(
         '/',
         $r ==> Hacklar\View::page(
-            (new Hacklar\Head('Hacklar'))->meta('og:title', 'Hacklar', true),
+            (new \Laravel\Head\Head('Hacklar'))->meta(
+                'og:title',
+                'Hacklar',
+                true,
+            ),
             <home title={$r->query('title', 'Hacklar')} directory-url="/app" />,
         ),
     );
@@ -333,7 +343,7 @@ function runtimeRoutes(
         async $r ==> {
             $secret = setting('SLACK_SIGNING_SECRET', '');
             if ($secret === '') throw new Hacklar\HttpError(404, 'Not found');
-            $actions = new Hacklar\SlackActions(
+            $actions = new \Laravel\Slack\SlackActions(
                 $secret,
                 $services->get<Hacklar\Clock>(),
             );
@@ -436,7 +446,7 @@ function runtimeRoutes(
                         $providers[$key] = $label;
                 }
                 $page = await Hacklar\View::page(
-                    new Hacklar\Head('Sign in'),
+                    new \Laravel\Head\Head('Sign in'),
                     <login token={$token} providers={$providers} />,
                 );
                 $page->headers['Cache-Control'] = 'no-store';
@@ -517,7 +527,7 @@ function runtimeRoutes(
     $routes->addRoute(Hacklar\Method::POST, '/logout', async $r ==> {
         $response = await $auth->logout($r);
         if (($r->headers['x-inertia'] ?? '') === 'true') {
-            Hacklar\Inertia::clearHistory($r);
+            \Laravel\Inertia\Inertia::clearHistory($r);
             $response->status = 303;
             $response->headers['Location'] = '/app';
         }
@@ -679,8 +689,8 @@ function sqsTransport(
 function workflowEvents(
     Hacklar\Packages $packages,
     \Illuminate\Log\Logger $log,
-): Hacklar\WorkflowEvents {
-    $events = new Hacklar\WorkflowEvents($log);
+): \Laravel\Workflow\WorkflowEvents {
+    $events = new \Laravel\Workflow\WorkflowEvents($log);
     $packages->workflowEvents($events);
     return $events;
 }
@@ -691,7 +701,7 @@ function jobs(
     ?string $connection = null,
     bool $shortPoll = false,
     ?\Hacklar\QueueConnections $connections = null,
-    ?Hacklar\WorkflowEvents $workflowEvents = null,
+    ?\Laravel\Workflow\WorkflowEvents $workflowEvents = null,
     ?Hacklar\MailDelivery $mailDelivery = null,
     ?WorkflowStoreSelection $workflow = null,
     ?\Illuminate\Notifications\ChannelManager $notificationDelivery = null,
@@ -768,7 +778,7 @@ function jobs(
 }
 
 async function approvalWorkflow(
-    Hacklar\Workflow $flow,
+    \Laravel\Workflow\Workflow $flow,
     \Illuminate\Database\Connection $db,
     string $message,
     ?string $token,
@@ -794,7 +804,7 @@ async function approvalWorkflow(
 }
 
 function approvalCacheStep(
-    Hacklar\Workflow $flow,
+    \Laravel\Workflow\Workflow $flow,
     \Illuminate\Database\Connection $db,
     string $step,
     string $key,

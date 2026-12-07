@@ -370,11 +370,11 @@ final class CurlClient
         if ($deadline is null)
             return await \Hacklar\AwsCredentialChain::forSigning($signing);
         try {
-            return await \Hacklar\Tasks::timeout(
+            return await \Laravel\Task\Tasks::timeout(
                 $deadline->remainingMilliseconds(),
                 $_ ==> \Hacklar\AwsCredentialChain::forSigning($signing),
             );
-        } catch (\Hacklar\TaskTimeout $_) {
+        } catch (\Laravel\Task\TaskTimeout $_) {
             throw \Hacklar\HttpDeadline::timeout();
         }
     }

@@ -74,7 +74,7 @@ type JobLifecycle = shape(
     ?'exception' => string,
 );
 type WorkflowFailureHandler = (function(
-    \Hacklar\WorkflowFailed,
+    \Laravel\Workflow\WorkflowFailed,
     string,
 ): Awaitable<void>);
 final class ReleaseJob extends \Exception {
@@ -122,10 +122,10 @@ final class JobQueue {
     private dict<string, \Hacklar\JobFailedHandler> $onFailed = dict[];
     private dict<string, \Hacklar\WorkflowFailureHandler> $onWorkflowFailed =
         dict[];
-    private \Hacklar\WorkflowEvents $workflowEvents;
+    private \Laravel\Workflow\WorkflowEvents $workflowEvents;
     private \Illuminate\Database\Connection $workflowDb;
     private ?string $workflowStoreJob = null;
-    private ?\Hacklar\WorkflowDriver $workflowDriver = null;
+    private ?\Laravel\Workflow\WorkflowDriver $workflowDriver = null;
     private ?\Hacklar\WorkflowStartInterceptor $workflowStartInterceptor = null;
     private ?\Hacklar\QueueInterceptor $interceptor = null;
     private ?\Hacklar\QueueGroupInterceptor $groupInterceptor = null;
@@ -134,7 +134,7 @@ final class JobQueue {
     private string $sqlPartition;
     private string $connection;
     private dict<string, (function(
-        \Hacklar\Workflow,
+        \Laravel\Workflow\Workflow,
         string,
     ): Awaitable<?string>)> $flows = dict[];
     public function __construct(
@@ -148,7 +148,7 @@ final class JobQueue {
         private bool $shortPoll = false,
     ) {
         self::validateQueue($queue);
-        $this->workflowEvents = new \Hacklar\WorkflowEvents($logger);
+        $this->workflowEvents = new \Laravel\Workflow\WorkflowEvents($logger);
         $this->workflowDb = $db;
         $this->connection = $connection ??
             (
@@ -649,7 +649,10 @@ final class JobQueue {
     }
     public function workflow(
         string $name,
-        (function(\Hacklar\Workflow, string): Awaitable<void>) $handler,
+        (function(
+            \Laravel\Workflow\Workflow,
+            string,
+        ): Awaitable<void>) $handler,
     ): void {
         $this->workflowResult($name, async ($flow, $payload) ==> {
             await $handler($flow, $payload);
@@ -658,7 +661,10 @@ final class JobQueue {
     }
     public function workflowResult(
         string $name,
-        (function(\Hacklar\Workflow, string): Awaitable<?string>) $handler,
+        (function(
+            \Laravel\Workflow\Workflow,
+            string,
+        ): Awaitable<?string>) $handler,
         ?\Hacklar\WorkflowFailureHandler $failed = null,
     ): void {
         invariant(!$this->registered($name), 'Duplicate workflow');
@@ -679,7 +685,9 @@ final class JobQueue {
         $this->onWorkflowFailed[$name] = $failed;
     }
 
-    public function withWorkflowEvents(\Hacklar\WorkflowEvents $events): this {
+    public function withWorkflowEvents(
+        \Laravel\Workflow\WorkflowEvents $events,
+    ): this {
         $this->workflowEvents = $events;
         return $this;
     }
@@ -703,7 +711,7 @@ final class JobQueue {
     }
 
     public function withWorkflowDriver(
-        \Hacklar\WorkflowDriver $driver,
+        \Laravel\Workflow\WorkflowDriver $driver,
         string $name,
     ): this {
         \Illuminate\Queue\QueueManager::validateName($name);
@@ -749,14 +757,14 @@ final class JobQueue {
     public function pruneWorkflows(int $before): Awaitable<int> {
         $driver = $this->workflowDriver;
         if ($driver is nonnull) return $driver->prune($before);
-        return \Hacklar\WorkflowRuns::prune(
+        return \Laravel\Workflow\WorkflowRuns::prune(
             $this->workflowDb,
             $before,
             $this->workflowStoreJob is nonnull,
         );
     }
 
-    public function workflowEvents(): \Hacklar\WorkflowEvents {
+    public function workflowEvents(): \Laravel\Workflow\WorkflowEvents {
         return $this->workflowEvents;
     }
 
@@ -765,7 +773,10 @@ final class JobQueue {
     ): Awaitable<?\Hacklar\RawRow> {
         $driver = $this->workflowDriver;
         if ($driver is null)
-            return await \Hacklar\WorkflowRuns::show($this->workflowDb, $id);
+            return await \Laravel\Workflow\WorkflowRuns::show(
+                $this->workflowDb,
+                $id,
+            );
         $run = await $driver->find($id);
         return $run is null ? null : self::driverRunRow($run);
     }
@@ -783,9 +794,9 @@ final class JobQueue {
             $id,
             $run['physical'],
             $run['generation'],
-            \Hacklar\WorkflowLease::DEFAULT_SECONDS,
+            \Laravel\Workflow\WorkflowLease::DEFAULT_SECONDS,
         );
-        if ($claim['status'] !== \Hacklar\DriverClaimStatus::CLAIMED)
+        if ($claim['status'] !== \Laravel\Workflow\DriverClaimStatus::CLAIMED)
             return false;
         await $this->runClaimedDriverWorkflow(
             $driver,
@@ -800,7 +811,10 @@ final class JobQueue {
         $driver = $this->workflowDriver;
         $run = await (
             $driver is null
-                ? \Hacklar\WorkflowRuns::find($this->workflowDatabase(), $id)
+                ? \Laravel\Workflow\WorkflowRuns::find(
+                    $this->workflowDatabase(),
+                    $id,
+                )
                 : $driver->find($id)
         );
         return $run is nonnull;
@@ -814,7 +828,7 @@ final class JobQueue {
     ): Awaitable<vec<\Hacklar\RawRow>> {
         $driver = $this->workflowDriver;
         if ($driver is null)
-            return await \Hacklar\WorkflowRuns::recent(
+            return await \Laravel\Workflow\WorkflowRuns::recent(
                 $this->workflowDb,
                 $limit,
                 $matching,
@@ -830,7 +844,7 @@ final class JobQueue {
     public function workflowTokenOwner(string $token): Awaitable<?string> {
         $driver = $this->workflowDriver;
         return $driver is null
-            ? \Hacklar\WorkflowTokens::owner($this->workflowDb, $token)
+            ? \Laravel\Workflow\WorkflowTokens::owner($this->workflowDb, $token)
             : $driver->owner($token);
     }
 
@@ -841,10 +855,9 @@ final class JobQueue {
     ): Awaitable<void> {
         $driver = $this->workflowDriver;
         if ($driver is null) {
-            await (new \Hacklar\Workflow($this->workflowDb, $id, true))->signal(
-                $name,
-                $value,
-            );
+            await (
+                new \Laravel\Workflow\Workflow($this->workflowDb, $id, true)
+            )->signal($name, $value);
             return;
         }
         await $this->deliverDriverWorkflow(
@@ -865,7 +878,8 @@ final class JobQueue {
     ): Awaitable<void> {
         $driver = $this->workflowDriver;
         if ($driver is null) {
-            await (new \Hacklar\Workflow($this->workflowDb, $id))->inbox($inbox)
+            await (new \Laravel\Workflow\Workflow($this->workflowDb, $id))
+                ->inbox($inbox)
                 ->deliver($requestKey, $value);
             return;
         }
@@ -880,7 +894,7 @@ final class JobQueue {
     }
 
     private async function deliverDriverWorkflow(
-        \Hacklar\WorkflowDriver $driver,
+        \Laravel\Workflow\WorkflowDriver $driver,
         string $kind,
         string $id,
         string $name,
@@ -888,18 +902,21 @@ final class JobQueue {
         ?string $key,
     ): Awaitable<void> {
         $result = await $driver->deliver($kind, $name, $value, $id, $key);
-        if ($result['status'] !== \Hacklar\WorkflowResumeStatus::NOT_FOUND)
+        if (
+            $result['status'] !==
+                \Laravel\Workflow\WorkflowResumeStatus::NOT_FOUND
+        )
             return;
         $run = await $driver->find($id);
         if ($run is null)
             throw new \Hacklar\HttpError(404, 'Workflow not found');
         if ($run['state'] === 'cancelled')
-            throw new \Hacklar\WorkflowCancelled();
+            throw new \Laravel\Workflow\WorkflowCancelled();
         throw new \Hacklar\HttpError(409, 'Workflow is closed');
     }
 
     private static function driverRunRow(
-        \Hacklar\DriverRun $run,
+        \Laravel\Workflow\DriverRun $run,
         bool $details = true,
     ): \Hacklar\RawRow {
         $row = dict[
@@ -946,7 +963,7 @@ final class JobQueue {
         $driver = $this->workflowDriver;
         if ($driver is nonnull)
             return $this->cancelDriverWorkflow($driver, $id, $reason);
-        return \Hacklar\WorkflowRuns::cancel(
+        return \Laravel\Workflow\WorkflowRuns::cancel(
             $this->workflowDb,
             $this->workflowEvents,
             $id,
@@ -956,7 +973,7 @@ final class JobQueue {
     }
 
     private async function cancelDriverWorkflow(
-        \Hacklar\WorkflowDriver $driver,
+        \Laravel\Workflow\WorkflowDriver $driver,
         string $id,
         ?string $reason,
     ): Awaitable<bool> {
@@ -968,10 +985,10 @@ final class JobQueue {
     }
 
     private static function driverRunInfo(
-        \Hacklar\DriverRun $run,
-    ): \Hacklar\WorkflowRunInfo {
+        \Laravel\Workflow\DriverRun $run,
+    ): \Laravel\Workflow\WorkflowRunInfo {
         $context = $run['context'];
-        return new \Hacklar\WorkflowRunInfo(
+        return new \Laravel\Workflow\WorkflowRunInfo(
             $run['id'],
             $run['name'],
             $run['generation'],
@@ -987,7 +1004,7 @@ final class JobQueue {
         ?string $requestKey = null,
         ?string $expectedOwner = null,
         ?\Hacklar\Transaction $tx = null,
-    ): Awaitable<\Hacklar\WorkflowTokenResume> {
+    ): Awaitable<\Laravel\Workflow\WorkflowTokenResume> {
         $driver = $this->workflowDriver;
         if ($driver is nonnull) {
             invariant(
@@ -1004,7 +1021,7 @@ final class JobQueue {
             );
         }
         if ($tx is nonnull) $this->requireWorkflowTransaction($tx);
-        return \Hacklar\WorkflowTokens::resume(
+        return \Laravel\Workflow\WorkflowTokens::resume(
             $this->workflowDb,
             $token,
             $value,
@@ -1017,7 +1034,10 @@ final class JobQueue {
     public function waitingWorkflow(string $token): Awaitable<?string> {
         $driver = $this->workflowDriver;
         if ($driver is nonnull) return $driver->waiting($token);
-        return \Hacklar\WorkflowTokens::waiting($this->workflowDb, $token);
+        return \Laravel\Workflow\WorkflowTokens::waiting(
+            $this->workflowDb,
+            $token,
+        );
     }
 
     public async function push(
@@ -1772,7 +1792,7 @@ final class JobQueue {
     }
 
     private async function startDriverWorkflow(
-        \Hacklar\WorkflowDriver $driver,
+        \Laravel\Workflow\WorkflowDriver $driver,
         string $id,
         string $name,
         string $payload,
@@ -1851,14 +1871,14 @@ final class JobQueue {
                 $tx is nonnull,
                 'Unique workflow starts require a transaction',
             );
-            $existing = await \Hacklar\WorkflowStarts::reserve(
+            $existing = await \Laravel\Workflow\WorkflowStarts::reserve(
                 $tx,
                 $unique,
                 $candidate,
             );
             if ($existing !== $candidate) return $existing;
         }
-        $id = await \Hacklar\WorkflowRuns::create(
+        $id = await \Laravel\Workflow\WorkflowRuns::create(
             $db,
             $candidate,
             $name,
@@ -1867,7 +1887,7 @@ final class JobQueue {
         );
         if ($id !== $candidate) return $id;
         if ($this->immediate !== \Hacklar\ImmediateQueue::DISCARD) {
-            await \Hacklar\WorkflowRuns::keepInput(
+            await \Laravel\Workflow\WorkflowRuns::keepInput(
                 $db,
                 $id,
                 $payload,
@@ -1877,7 +1897,7 @@ final class JobQueue {
                 $context,
             );
             if ($this->workflowStoreJob is nonnull)
-                await \Hacklar\WorkflowRuns::setWakeDelivery(
+                await \Laravel\Workflow\WorkflowRuns::setWakeDelivery(
                     $db as \Hacklar\Transaction,
                     $id,
                     $id,
@@ -1888,10 +1908,14 @@ final class JobQueue {
                     'Workflow token claims require a transaction',
                 );
                 foreach (Vec\sort(Vec\unique($tokens)) as $token)
-                    await \Hacklar\WorkflowTokens::claim($db, $id, $token);
+                    await \Laravel\Workflow\WorkflowTokens::claim(
+                        $db,
+                        $id,
+                        $token,
+                    );
             }
         }
-        await \Hacklar\WorkflowRuns::attributes($db, $id, $attributes);
+        await \Laravel\Workflow\WorkflowRuns::attributes($db, $id, $attributes);
         return await $this->stageWorkflowDelivery(
             $db,
             $id,
@@ -1928,7 +1952,7 @@ final class JobQueue {
         $payload = self::workflowEnvelope($run, $name, $generation);
         if ($this->immediate is nonnull)
             return await $this->store($scope, $delivery, $kind, $payload, $at);
-        await \Hacklar\WorkflowDispatches::put(
+        await \Laravel\Workflow\WorkflowDispatches::put(
             $scope as \Hacklar\Transaction,
             $this->workflowRoute(),
             $run,
@@ -1968,7 +1992,7 @@ final class JobQueue {
                     'Workflow delivery route changed',
                 );
                 $physical = $delivery['physical'];
-                await \Hacklar\WorkflowDispatches::publish(
+                await \Laravel\Workflow\WorkflowDispatches::publish(
                     $this->db,
                     $route,
                     shape(
@@ -1987,7 +2011,7 @@ final class JobQueue {
             }
             return C\count($pending);
         }
-        return await \Hacklar\WorkflowDispatches::relay(
+        return await \Laravel\Workflow\WorkflowDispatches::relay(
             $this->workflowDb,
             $this->db,
             $route,
@@ -2078,7 +2102,7 @@ final class JobQueue {
         $legacy = !$split && $this->legacyDefaultLane();
         $db = $this->workflowDb;
         $route = $this->workflowRoute();
-        $ids = await \Hacklar\WorkflowRuns::wakeCandidates(
+        $ids = await \Laravel\Workflow\WorkflowRuns::wakeCandidates(
             $db,
             $route,
             $legacy,
@@ -2087,7 +2111,7 @@ final class JobQueue {
         foreach ($ids as $id) {
             $staged = await $db->transaction(
                 async $tx ==> {
-                    $claim = await \Hacklar\WorkflowRuns::takeWake(
+                    $claim = await \Laravel\Workflow\WorkflowRuns::takeWake(
                         $tx,
                         $id,
                         $route,
@@ -2099,10 +2123,13 @@ final class JobQueue {
                         'Workflow handler is unavailable',
                     );
                     $previous =
-                        await \Hacklar\WorkflowRuns::activeWake($tx, $id);
+                        await \Laravel\Workflow\WorkflowRuns::activeWake(
+                            $tx,
+                            $id,
+                        );
                     $generation = $claim['generation'];
                     $delivery = SecureRandom\string(48, '0123456789abcdef');
-                    await \Hacklar\WorkflowRuns::setWakeDelivery(
+                    await \Laravel\Workflow\WorkflowRuns::setWakeDelivery(
                         $tx,
                         $id,
                         $delivery,
@@ -2147,11 +2174,14 @@ final class JobQueue {
         $split = $this->workflowStoreJob is nonnull;
         return await $db->transaction(
             async $tx ==> {
-                if ((await \Hacklar\WorkflowRuns::find($tx, $id, true)) is null)
+                if (
+                    (await \Laravel\Workflow\WorkflowRuns::find($tx, $id, true))
+                        is null
+                )
                     return false;
                 $previousWake =
-                    await \Hacklar\WorkflowRuns::activeWake($tx, $id);
-                $name = await \Hacklar\WorkflowRuns::prepareRetry(
+                    await \Laravel\Workflow\WorkflowRuns::activeWake($tx, $id);
+                $name = await \Laravel\Workflow\WorkflowRuns::prepareRetry(
                     $tx,
                     $id,
                     $this->workflowRoute(),
@@ -2162,12 +2192,12 @@ final class JobQueue {
                     C\contains_key($this->flows, $name),
                     'Workflow handler is unavailable',
                 );
-                $run = await \Hacklar\WorkflowRuns::find($tx, $id);
+                $run = await \Laravel\Workflow\WorkflowRuns::find($tx, $id);
                 $generation =
                     \Hacklar\Value::integer($run['retry_count'] ?? null);
                 $delivery = self::retryDelivery($id, $generation);
                 if ($split)
-                    await \Hacklar\WorkflowRuns::setWakeDelivery(
+                    await \Laravel\Workflow\WorkflowRuns::setWakeDelivery(
                         $tx,
                         $id,
                         $delivery,
@@ -2352,7 +2382,7 @@ final class JobQueue {
     }
 
     private async function recoverDriverWorkflows(
-        \Hacklar\WorkflowDriver $driver,
+        \Laravel\Workflow\WorkflowDriver $driver,
         int $now,
         int $limit,
         int $grace,
@@ -2405,16 +2435,20 @@ final class JobQueue {
     ): Awaitable<bool> {
         $db = $this->workflowDb;
         $split = $this->workflowStoreJob is nonnull;
-        $lease = await \Hacklar\WorkflowLease::acquire(
+        $lease = await \Laravel\Workflow\WorkflowLease::acquire(
             $db,
             $id,
-            \Hacklar\WorkflowLease::DEFAULT_SECONDS,
+            \Laravel\Workflow\WorkflowLease::DEFAULT_SECONDS,
         );
         if ($lease is null) return false;
         try {
             return await $db->transaction(
                 async $tx ==> {
-                    $run = await \Hacklar\WorkflowRuns::find($tx, $id, true);
+                    $run = await \Laravel\Workflow\WorkflowRuns::find(
+                        $tx,
+                        $id,
+                        true,
+                    );
                     if ($run is null) return false;
                     $name = ($run['name'] ?? null) as string;
                     if (!C\contains_key($this->flows, $name)) return false;
@@ -2460,11 +2494,12 @@ final class JobQueue {
                                 : self::retryDelivery($id, $generation)
                         );
                     if ($split) {
-                        $pending = await \Hacklar\WorkflowDispatches::pending(
-                            $tx,
-                            $this->workflowRoute(),
-                            $delivery,
-                        );
+                        $pending =
+                            await \Laravel\Workflow\WorkflowDispatches::pending(
+                                $tx,
+                                $this->workflowRoute(),
+                                $delivery,
+                            );
                         if ($pending) return false;
                     }
                     $queue = $split ? $this->db : $tx;
@@ -2481,7 +2516,7 @@ final class JobQueue {
                     if ($split) {
                         // A prior handoff receipt still names the lost physical job.
                         $delivery = SecureRandom\string(48, '0123456789abcdef');
-                        await \Hacklar\WorkflowRuns::setWakeDelivery(
+                        await \Laravel\Workflow\WorkflowRuns::setWakeDelivery(
                             $tx,
                             $id,
                             $delivery,
@@ -2509,7 +2544,7 @@ final class JobQueue {
                 1,
                 $db->dialect() === \Hacklar\Dialect::SQLITE,
             );
-        } catch (\Hacklar\WorkflowLeaseLost $_) {
+        } catch (\Laravel\Workflow\WorkflowLeaseLost $_) {
             return false;
         } finally {
             await $lease->release();
@@ -2865,7 +2900,10 @@ final class JobQueue {
             $run = await $driver->find($id);
             if ($run is nonnull) return await $this->retryWorkflow($id);
         } else {
-            $run = await \Hacklar\WorkflowRuns::find($this->workflowDb, $id);
+            $run = await \Laravel\Workflow\WorkflowRuns::find(
+                $this->workflowDb,
+                $id,
+            );
             if ($run is nonnull) return await $this->retryWorkflow($id);
             $row = (
                 await $this->workflowDb->execute(
@@ -2987,21 +3025,23 @@ final class JobQueue {
         try {
             $flow = $this->flows[$name] ?? null;
             if ($flow is nonnull) {
-                $record =
-                    await \Hacklar\WorkflowRuns::find($this->workflowDb, $id);
+                $record = await \Laravel\Workflow\WorkflowRuns::find(
+                    $this->workflowDb,
+                    $id,
+                );
                 if ($record is nonnull) {
                     // A recovered wakeup can overlap a provider delivery for the same run.
-                    $lease = await \Hacklar\WorkflowLease::acquire(
+                    $lease = await \Laravel\Workflow\WorkflowLease::acquire(
                         $this->workflowDb,
                         $id,
-                        \Hacklar\WorkflowLease::DEFAULT_SECONDS,
+                        \Laravel\Workflow\WorkflowLease::DEFAULT_SECONDS,
                     );
                     if ($lease is null)
                         return shape(
                             'at' => \time() + ($wake ? 1 : 60),
                             'suspended' => true,
                         );
-                    $record = await \Hacklar\WorkflowRuns::find(
+                    $record = await \Laravel\Workflow\WorkflowRuns::find(
                         $this->workflowDb,
                         $id,
                     );
@@ -3009,7 +3049,7 @@ final class JobQueue {
                 if ($record is null) {
                     if ($expectedRetry > 0 || $wake) return null;
                     if (
-                        await \Hacklar\WorkflowRuns::retired(
+                        await \Laravel\Workflow\WorkflowRuns::retired(
                             $this->workflowDb,
                             $id,
                         )
@@ -3029,7 +3069,7 @@ final class JobQueue {
                 $tracked = $record is nonnull;
                 $workflowContext = null;
                 if ($tracked) {
-                    $input = await \Hacklar\WorkflowRuns::advanceInput(
+                    $input = await \Laravel\Workflow\WorkflowRuns::advanceInput(
                         $this->workflowDb,
                         $id,
                         $payload,
@@ -3043,7 +3083,7 @@ final class JobQueue {
                     $log = $log?->forContext($workflowContext);
                 }
                 $output = await $flow(
-                    new \Hacklar\Workflow(
+                    new \Laravel\Workflow\Workflow(
                         $this->workflowDb,
                         $id,
                         $tracked,
@@ -3055,7 +3095,7 @@ final class JobQueue {
                 );
                 $execution?->check();
                 if ($tracked) {
-                    $done = await \Hacklar\WorkflowRuns::transition(
+                    $done = await \Laravel\Workflow\WorkflowRuns::transition(
                         $this->workflowDb,
                         $id,
                         'completed',
@@ -3097,7 +3137,7 @@ final class JobQueue {
             if ($tracked)
                 return await $this->suspendWorkflow(
                     $id,
-                    new \Hacklar\WorkflowSuspended($at),
+                    new \Laravel\Workflow\WorkflowSuspended($at),
                     $expectedRetry,
                     $lease,
                 );
@@ -3113,13 +3153,13 @@ final class JobQueue {
         } catch (\Hacklar\JobModelMissing $missing) {
             // The queue policy decides whether this delivery is skipped or fails.
             throw $missing;
-        } catch (\Hacklar\WorkflowCancelled $_) {
+        } catch (\Laravel\Workflow\WorkflowCancelled $_) {
             $this->emit('cancelled', $id, $name, $connection, $number);
             return null;
-        } catch (\Hacklar\WorkflowLeaseLost $lost) {
+        } catch (\Laravel\Workflow\WorkflowLeaseLost $lost) {
             if (!$tracked && $lease is null) throw $lost;
             return self::lostLease();
-        } catch (\Hacklar\WorkflowSuspended $wait) {
+        } catch (\Laravel\Workflow\WorkflowSuspended $wait) {
             $this->emit('released', $id, $name, $connection, $number);
             if (!$this->isWorkflow($name)) throw $wait;
             $resume = shape('at' => $wait->resumeAt, 'suspended' => true);
@@ -3142,7 +3182,7 @@ final class JobQueue {
                 try {
                     if (
                         $lastAttempt ||
-                        $failure is \Hacklar\PermanentStepFailure ||
+                        $failure is \Laravel\Workflow\PermanentStepFailure ||
                         $failure is \Hacklar\FailJob
                     )
                         await $this->failWorkflow(
@@ -3154,14 +3194,14 @@ final class JobQueue {
                             $payload,
                         );
                     else
-                        await \Hacklar\WorkflowRuns::recordRetry(
+                        await \Laravel\Workflow\WorkflowRuns::recordRetry(
                             $this->workflowDb,
                             $id,
                             $expectedRetry,
                             \get_class($failure),
                             $lease,
                         );
-                } catch (\Hacklar\WorkflowLeaseLost $_) {
+                } catch (\Laravel\Workflow\WorkflowLeaseLost $_) {
                     return self::lostLease();
                 }
             }
@@ -3178,17 +3218,18 @@ final class JobQueue {
     }
 
     private async function runDriverWorkflow(
-        \Hacklar\WorkflowDriver $driver,
+        \Laravel\Workflow\WorkflowDriver $driver,
         string $id,
         string $delivery,
         string $name,
         int $generation,
         ?\Hacklar\JobAttempt $attempt,
     ): Awaitable<?\Hacklar\JobResume> {
-        $ttl = \Hacklar\WorkflowLease::DEFAULT_SECONDS;
+        $ttl = \Laravel\Workflow\WorkflowLease::DEFAULT_SECONDS;
         $claim = await $driver->claim($id, $delivery, $generation, $ttl);
-        if ($claim['status'] === \Hacklar\DriverClaimStatus::STALE) return null;
-        if ($claim['status'] === \Hacklar\DriverClaimStatus::BUSY) {
+        if ($claim['status'] === \Laravel\Workflow\DriverClaimStatus::STALE)
+            return null;
+        if ($claim['status'] === \Laravel\Workflow\DriverClaimStatus::BUSY) {
             $due = $claim['run']['at'] ?? $driver->timestamp();
             return shape(
                 'at' => \HH\Lib\Math\maxva(
@@ -3217,8 +3258,8 @@ final class JobQueue {
     }
 
     private async function runClaimedDriverWorkflow(
-        \Hacklar\WorkflowDriver $driver,
-        \Hacklar\DriverRun $run,
+        \Laravel\Workflow\WorkflowDriver $driver,
+        \Laravel\Workflow\DriverRun $run,
         string $lease,
         ?\Hacklar\JobAttempt $attempt,
     ): Awaitable<?\Hacklar\JobResume> {
@@ -3226,8 +3267,8 @@ final class JobQueue {
         $delivery = $run['physical'];
         $name = $run['name'];
         $generation = $run['generation'];
-        $ttl = \Hacklar\WorkflowLease::DEFAULT_SECONDS;
-        $timer = new \Hacklar\TaskContext();
+        $ttl = \Laravel\Workflow\WorkflowLease::DEFAULT_SECONDS;
+        $timer = new \Laravel\Task\TaskContext();
         $renewal = $this->renewDriverLease($driver, $id, $lease, $ttl, $timer);
         try {
             invariant(
@@ -3246,7 +3287,7 @@ final class JobQueue {
             $waits = vec[];
             try {
                 $output = await $flow(
-                    new \Hacklar\Workflow(
+                    new \Laravel\Workflow\Workflow(
                         $this->db,
                         $id,
                         true,
@@ -3259,7 +3300,7 @@ final class JobQueue {
                     $input,
                 );
                 $attempt?->check();
-            } catch (\Hacklar\WorkflowSuspended $waiting) {
+            } catch (\Laravel\Workflow\WorkflowSuspended $waiting) {
                 $state = 'waiting';
                 $at = $waiting->resumeAt;
                 $waits = $waiting->waits;
@@ -3267,15 +3308,15 @@ final class JobQueue {
                 $state = 'waiting';
                 $at = $driver->timestamp() + $released->delay;
             } catch (\Hacklar\DeleteJob $_) {
-            } catch (\Hacklar\WorkflowCancelled $_) {
+            } catch (\Laravel\Workflow\WorkflowCancelled $_) {
                 return null;
-            } catch (\Hacklar\WorkflowLeaseLost $_) {
+            } catch (\Laravel\Workflow\WorkflowLeaseLost $_) {
                 return await $this->lostDriverLease($driver, $id, $delivery);
             } catch (\Throwable $error) {
                 $failure = $error;
                 $output = null;
                 if (
-                    $error is \Hacklar\PermanentStepFailure ||
+                    $error is \Laravel\Workflow\PermanentStepFailure ||
                     $error is \Hacklar\InvalidJobPayload ||
                     $error is \Hacklar\FailJob ||
                     $run['errors'] + 1 >= 3
@@ -3335,11 +3376,11 @@ final class JobQueue {
     }
 
     private async function renewDriverLease(
-        \Hacklar\WorkflowDriver $driver,
+        \Laravel\Workflow\WorkflowDriver $driver,
         string $id,
         string $lease,
         int $ttl,
-        \Hacklar\TaskContext $timer,
+        \Laravel\Task\TaskContext $timer,
     ): Awaitable<void> {
         $interval = \HH\Lib\Math\int_div($ttl * 1000, 4);
         try {
@@ -3347,7 +3388,7 @@ final class JobQueue {
                 await $timer->pause($interval);
                 if (!await $driver->renew($id, $lease, $ttl)) return;
             }
-        } catch (\Hacklar\TaskCancelled $_) {
+        } catch (\Laravel\Task\TaskCancelled $_) {
         } catch (\Throwable $failure) {
             $this->logger?->log(
                 \Hacklar\LogLevel::WARNING,
@@ -3358,7 +3399,7 @@ final class JobQueue {
     }
 
     private async function lostDriverLease(
-        \Hacklar\WorkflowDriver $driver,
+        \Laravel\Workflow\WorkflowDriver $driver,
         string $id,
         string $delivery,
     ): Awaitable<?\Hacklar\JobResume> {
@@ -3375,7 +3416,7 @@ final class JobQueue {
     }
 
     private static function driverQueueTime(
-        \Hacklar\WorkflowDriver $driver,
+        \Laravel\Workflow\WorkflowDriver $driver,
         int $at,
     ): int {
         return \time() + \HH\Lib\Math\maxva(0, $at - $driver->timestamp());
@@ -3383,12 +3424,12 @@ final class JobQueue {
 
     private async function suspendWorkflow(
         string $id,
-        \Hacklar\WorkflowSuspended $wait,
+        \Laravel\Workflow\WorkflowSuspended $wait,
         int $generation,
-        ?\Hacklar\WorkflowLease $lease,
+        ?\Laravel\Workflow\WorkflowLease $lease,
     ): Awaitable<?\Hacklar\JobResume> {
         try {
-            $resume = await \Hacklar\WorkflowRuns::suspend(
+            $resume = await \Laravel\Workflow\WorkflowRuns::suspend(
                 $this->workflowDb,
                 $id,
                 $wait,
@@ -3398,7 +3439,7 @@ final class JobQueue {
             return $resume is null
                 ? null
                 : shape('at' => $resume, 'suspended' => true);
-        } catch (\Hacklar\WorkflowLeaseLost $_) {
+        } catch (\Laravel\Workflow\WorkflowLeaseLost $_) {
             return self::lostLease();
         }
     }
@@ -3412,10 +3453,10 @@ final class JobQueue {
         \Throwable $failure,
         int $expectedRetry,
         string $delivery,
-        \Hacklar\WorkflowLease $lease,
+        \Laravel\Workflow\WorkflowLease $lease,
         string $legacyInput = '',
     ): Awaitable<void> {
-        $terminal = await \Hacklar\WorkflowRuns::transition(
+        $terminal = await \Laravel\Workflow\WorkflowRuns::transition(
             $this->workflowDb,
             $id,
             'failed',
@@ -3435,7 +3476,7 @@ final class JobQueue {
     }
 
     private async function publishWorkflowFailure(
-        \Hacklar\WorkflowRunInfo $run,
+        \Laravel\Workflow\WorkflowRunInfo $run,
         \Throwable $failure,
         string $input,
     ): Awaitable<void> {
@@ -3443,7 +3484,7 @@ final class JobQueue {
         if ($hook is nonnull) {
             try {
                 await $hook(
-                    new \Hacklar\WorkflowFailed($run, $failure),
+                    new \Laravel\Workflow\WorkflowFailed($run, $failure),
                     $input,
                 );
             } catch (\Throwable $hookError) {
@@ -3471,7 +3512,8 @@ final class JobQueue {
         \Throwable $failure,
     ): Awaitable<void> {
         list($id, $_name, $generation) = self::workflowTarget($job);
-        $run = await \Hacklar\WorkflowRuns::find($this->workflowDb, $id);
+        $run =
+            await \Laravel\Workflow\WorkflowRuns::find($this->workflowDb, $id);
         if (
             $run is null ||
             C\contains(
@@ -3479,10 +3521,10 @@ final class JobQueue {
                 ($run['state'] ?? null) as string,
             )
         ) return;
-        $lease = await \Hacklar\WorkflowLease::acquire(
+        $lease = await \Laravel\Workflow\WorkflowLease::acquire(
             $this->workflowDb,
             $id,
-            \Hacklar\WorkflowLease::DEFAULT_SECONDS,
+            \Laravel\Workflow\WorkflowLease::DEFAULT_SECONDS,
         );
         if ($lease is null) return;
         try {
@@ -3493,7 +3535,7 @@ final class JobQueue {
                 $job['id'],
                 $lease,
             );
-        } catch (\Hacklar\WorkflowLeaseLost $_) {
+        } catch (\Laravel\Workflow\WorkflowLeaseLost $_) {
             // Another worker may still finish the run. Recovery can requeue it if needed.
         } finally {
             await $lease->release();
@@ -3565,7 +3607,7 @@ final class JobQueue {
         if (!$driverJob && !$policy->allows($number, $queuedAt, $now)) {
             if ($this->isWorkflow($job['name'])) {
                 list($id, $_name, $_generation) = self::workflowTarget($job);
-                $active = await \Hacklar\WorkflowRuns::activeWake(
+                $active = await \Laravel\Workflow\WorkflowRuns::activeWake(
                     $this->workflowDb,
                     $id,
                 );
@@ -3632,7 +3674,7 @@ final class JobQueue {
         $terminal = (!$driverJob && !$policy->allows($next, $queuedAt, $at)) ||
             $failure is \Hacklar\FailJob ||
             $failure is \Hacklar\InvalidJobPayload ||
-            $failure is \Hacklar\PermanentStepFailure ||
+            $failure is \Laravel\Workflow\PermanentStepFailure ||
             ($failure is JobTimeout && $policy->failOnTimeout);
         $limit = $policy->maxErrors;
         if (!$terminal && $limit is nonnull && $failure is nonnull) {

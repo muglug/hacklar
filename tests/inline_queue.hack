@@ -190,7 +190,7 @@ async function inline_queue_test(): Awaitable<void> {
         await fake_queue_plans_contract($db);
         await inline_group_growth($db);
         await sync_job_continuation($db);
-        $run = await Hacklar\WorkflowRuns::create(
+        $run = await \Laravel\Workflow\WorkflowRuns::create(
             $db,
             'run',
             'approval',
@@ -243,10 +243,10 @@ async function inline_queue_test(): Awaitable<void> {
             $ran = await $debounced->workOne();
         } while ($ran);
         invariant($seen->value === vec['new'], 'Latest dispatch wins');
-        $workflow = new Hacklar\Workflow($db, $run, true);
+        $workflow = new \Laravel\Workflow\Workflow($db, $run, true);
         await $workflow->attribute('phase', 'received');
         await $workflow->attribute('phase', 'running');
-        $tagged = await Hacklar\WorkflowRuns::recent(
+        $tagged = await \Laravel\Workflow\WorkflowRuns::recent(
             $db,
             10,
             dict['phase' => 'running'],
@@ -268,7 +268,7 @@ async function inline_queue_test(): Awaitable<void> {
         $commits = new \HH\Lib\Ref(0);
         $action = async (
             Hacklar\Transaction $inner,
-            Hacklar\StepAttempt $attempt,
+            \Laravel\Workflow\StepAttempt $attempt,
         ) ==> {
             $tries->value++;
             $inner->afterCommit(async () ==> {
@@ -280,7 +280,7 @@ async function inline_queue_test(): Awaitable<void> {
                 vec[dict['id' => 'retry-write']],
             );
             if ($attempt['attempt'] === 1)
-                throw new Hacklar\RetryAfter(0, 'busy');
+                throw new \Laravel\Workflow\RetryAfter(0, 'busy');
             return $attempt['key'];
         };
         $completed =
@@ -357,7 +357,7 @@ async function inline_queue_test(): Awaitable<void> {
         try {
             await $inbox->next();
             invariant_violation('Expected inbox to suspend');
-        } catch (Hacklar\WorkflowSuspended $_) {
+        } catch (\Laravel\Workflow\WorkflowSuspended $_) {
         }
         invariant(
             (await $workflow->inbox('votes')->next()) === 'yes',

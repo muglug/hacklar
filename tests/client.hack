@@ -30,7 +30,7 @@ async function feature_client_tests(): Awaitable<void> {
         $live = shape(
             'listeners' => vec[shape(
                 'channel' => shape(
-                    'type' => Hacklar\LiveChannelType::PRIVATE,
+                    'type' => \Laravel\Inertia\LiveChannelType::PRIVATE,
                     'name' => 'orders.42',
                 ),
                 'events' => vec['OrderUpdated'],
@@ -38,32 +38,35 @@ async function feature_client_tests(): Awaitable<void> {
             'throttle' => 750,
         );
         $props = dict[
-            'lazy' => new Hacklar\InertiaProp(async () ==> 'loaded'),
-            'order' => new Hacklar\InertiaProp(
+            'lazy' => new \Laravel\Inertia\InertiaProp(async () ==> 'loaded'),
+            'order' => new \Laravel\Inertia\InertiaProp(
                 async () ==> 42,
-                shape('load' => Hacklar\PropLoad::DEFERRED, 'live' => $live),
-            ),
-            'report' => new Hacklar\InertiaProp(
-                async () ==> vec[1],
                 shape(
-                    'load' => Hacklar\PropLoad::DEFERRED,
-                    'group' => 'reports',
-                    'merge' => Hacklar\PropMerge::APPEND,
+                    'load' => \Laravel\Inertia\PropLoad::DEFERRED,
+                    'live' => $live,
                 ),
             ),
-            'more' => new Hacklar\InertiaProp(
-                async () ==> 'optional',
-                shape('load' => Hacklar\PropLoad::OPTIONAL),
+            'report' => new \Laravel\Inertia\InertiaProp(
+                async () ==> vec[1],
+                shape(
+                    'load' => \Laravel\Inertia\PropLoad::DEFERRED,
+                    'group' => 'reports',
+                    'merge' => \Laravel\Inertia\PropMerge::APPEND,
+                ),
             ),
-            'version' => new Hacklar\InertiaProp(
+            'more' => new \Laravel\Inertia\InertiaProp(
+                async () ==> 'optional',
+                shape('load' => \Laravel\Inertia\PropLoad::OPTIONAL),
+            ),
+            'version' => new \Laravel\Inertia\InertiaProp(
                 async () ==> 1,
                 shape('once' => 'version'),
             ),
-            'required' => new Hacklar\InertiaProp(
+            'required' => new \Laravel\Inertia\InertiaProp(
                 async () ==> 42,
-                shape('load' => Hacklar\PropLoad::ALWAYS),
+                shape('load' => \Laravel\Inertia\PropLoad::ALWAYS),
             ),
-            'items' => new Hacklar\InertiaProp(
+            'items' => new \Laravel\Inertia\InertiaProp(
                 async () ==> shape('data' => vec[]),
                 shape(
                     'scroll' => $_ ==> shape(
@@ -85,7 +88,7 @@ async function feature_client_tests(): Awaitable<void> {
             ],
         );
         list($initial, $meta) =
-            await Hacklar\InertiaProps::resolve($r, 'List', $props);
+            await \Laravel\Inertia\InertiaProps::resolve($r, 'List', $props);
         invariant(
             !\HH\Lib\C\contains_key($initial, 'version') &&
                 !\HH\Lib\C\contains_key($initial, 'more') &&
@@ -101,7 +104,7 @@ async function feature_client_tests(): Awaitable<void> {
         $r->headers['x-inertia-partial-component'] = 'List';
         $r->headers['x-inertia-partial-data'] = 'report, more';
         list($partial, $partialMeta) =
-            await Hacklar\InertiaProps::resolve($r, 'List', $props);
+            await \Laravel\Inertia\InertiaProps::resolve($r, 'List', $props);
         invariant(
             $partial ===
                 dict[
@@ -113,13 +116,16 @@ async function feature_client_tests(): Awaitable<void> {
             'Deferred group loaded on partial visit',
         );
         $r->headers['x-inertia-partial-data'] = 'auth.user';
-        list($nested, $_nestedMetadata) = await Hacklar\InertiaProps::resolve(
+        list(
+            $nested,
+            $_nestedMetadata,
+        ) = await \Laravel\Inertia\InertiaProps::resolve(
             $r,
             'List',
             dict[
                 'auth' => dict[
                     'user' => 'Ada',
-                    'private' => new Hacklar\InertiaProp(async () ==> {
+                    'private' => new \Laravel\Inertia\InertiaProp(async () ==> {
                         invariant_violation('Unselected nested prop is lazy');
                     }),
                 ],
@@ -133,11 +139,11 @@ async function feature_client_tests(): Awaitable<void> {
         $r->headers['x-inertia-partial-data'] = 'auth';
         $r->headers['x-inertia-partial-except'] = 'auth.private';
         list($extended, $_extendedMetadata) =
-            await Hacklar\InertiaProps::resolve(
+            await \Laravel\Inertia\InertiaProps::resolve(
                 $r,
                 'List',
                 dict[
-                    'auth' => new Hacklar\InertiaProp(
+                    'auth' => new \Laravel\Inertia\InertiaProp(
                         async () ==> dict['user' => 'Ada'],
                     ),
                     'auth.abilities' => vec['read'],
@@ -150,7 +156,7 @@ async function feature_client_tests(): Awaitable<void> {
                 ],
             'Dotted keys extend a lazy parent',
         );
-        $inertia = new Hacklar\Inertia(
+        $inertia = new \Laravel\Inertia\Inertia(
             __DIR__,
             true,
             new Hacklar\Testing\FakeHttpClient(
@@ -165,7 +171,7 @@ async function feature_client_tests(): Awaitable<void> {
                 'asset_entries' =>
                     vec['resources/js/app.tsx', 'resources/css/site.css'],
                 'asset_nonce' => $_ ==> 'inertia-fixture-nonce',
-                'root' => (Hacklar\InertiaRoot $parts) ==>
+                'root' => (\Laravel\Inertia\InertiaRoot $parts) ==>
                     <html>
                         <head>{$parts['head']}{$parts['assets']}</head>
                         <body class="custom">{$parts['body']}</body>
@@ -186,9 +192,9 @@ async function feature_client_tests(): Awaitable<void> {
             30,
             $browser,
         );
-        Hacklar\Inertia::flash($browser, 'notice', 'Queued');
-        Hacklar\Inertia::preserveFragment($browser);
-        Hacklar\Inertia::clearHistory($browser);
+        \Laravel\Inertia\Inertia::flash($browser, 'notice', 'Queued');
+        \Laravel\Inertia\Inertia::preserveFragment($browser);
+        \Laravel\Inertia\Inertia::clearHistory($browser);
         $browser->rawQuery =
             'lang=fr&item%5B%5D=one&item%5B%5D=two&space=a%20b';
         $browser->headers['x-inertia'] = 'true';
@@ -255,7 +261,7 @@ async function feature_client_tests(): Awaitable<void> {
                     ],
             'Big integers use the Inertia lossless encoding',
         );
-        $redirect = await Hacklar\Inertia::redirects(
+        $redirect = await \Laravel\Inertia\Inertia::redirects(
             $browser,
             async $_ ==> new \Illuminate\Http\Response(
                 302,
@@ -288,7 +294,10 @@ async function feature_client_tests(): Awaitable<void> {
                 \HH\Lib\Str\contains($fallback->body, '\u003C\/script\u003E'),
             'SSR failure renders client shell in custom root',
         );
-        list($ssrHead, $ssrBody) = Hacklar\InertiaSsrMarkup::fromResponse(shape(
+        list(
+            $ssrHead,
+            $ssrBody,
+        ) = \Laravel\Inertia\InertiaSsrMarkup::fromResponse(shape(
             'status' => 200,
             'body' =>
                 '{"head":["<title>Server</title>"],"body":"<main>Server</main>"}',
@@ -669,7 +678,7 @@ async function feature_client_tests(): Awaitable<void> {
             $running->value--;
             return 'done';
         };
-        $results = await Hacklar\Tasks::run(
+        $results = await \Laravel\Task\Tasks::run(
             dict['a' => $task, 'b' => $task, 'c' => $task],
             2,
         );
@@ -678,21 +687,22 @@ async function feature_client_tests(): Awaitable<void> {
                 $peak->value === 2,
             'Bounded concurrent tasks',
         );
-        $slow = async (Hacklar\TaskContext $ctx) ==> {
+        $slow = async (\Laravel\Task\TaskContext $ctx) ==> {
             await $ctx->pause(30000);
             return 'late';
         };
-        $first = await Hacklar\Tasks::first(vec[$slow, async $_ ==> 'ready']);
+        $first =
+            await \Laravel\Task\Tasks::first(vec[$slow, async $_ ==> 'ready']);
         invariant($first === 'ready', 'First task returns early');
         invariant(
-            await Hacklar\Tasks::timeout(30000, async $_ ==> 'ready') ===
+            await \Laravel\Task\Tasks::timeout(30000, async $_ ==> 'ready') ===
                 'ready',
             'Early completion cancels the deadline',
         );
         try {
-            await Hacklar\Tasks::timeout(1, $slow);
+            await \Laravel\Task\Tasks::timeout(1, $slow);
             invariant_violation('Task did not time out');
-        } catch (Hacklar\TaskTimeout $_) {
+        } catch (\Laravel\Task\TaskTimeout $_) {
         }
         $replica =
             await \Illuminate\Database\Connectors\SQLiteConnector::connect(
@@ -757,7 +767,7 @@ async function feature_client_tests(): Awaitable<void> {
         invariant($successor is nonnull, 'New owner acquires expired lock');
         invariant(!await $lock->release(), 'Stale owner cannot release');
         invariant(await $successor->release(), 'Current owner releases');
-        $flags = new Hacklar\FeatureFlags($client->db);
+        $flags = new \Laravel\Feature\FeatureFlags($client->db);
         await $flags->set('search', true);
         await $flags->set('search', false, 'guest');
         invariant(await $flags->enabled('search'), 'Default enabled');

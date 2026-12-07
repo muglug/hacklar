@@ -22,7 +22,7 @@ async function social_test(): Awaitable<void> {
                     : '{"sub":"fixture-subject"}',
             ),
         );
-        $login = new Hacklar\SocialLogin($db, $http, shape(
+        $login = new \Laravel\Auth\Social\SocialLogin($db, $http, shape(
             'name' => 'fixture',
             'client_id' => 'app',
             'secret' => 'test-secret',
@@ -32,7 +32,9 @@ async function social_test(): Awaitable<void> {
             'profile' => 'https://provider.example/me',
             'scope' => 'profile',
             'subject' => 'sub',
-            'principal' => async (Hacklar\SocialProfile $profile) ==> {
+            'principal' => async (
+                \Laravel\Auth\Social\SocialProfile $profile,
+            ) ==> {
                 invariant(
                     ($profile['attributes']['sub'] ?? '') ===
                         'fixture-subject' &&
@@ -121,7 +123,7 @@ async function social_test(): Awaitable<void> {
 function social_email_fixture(
     string $name,
     (string, string, string, string, string) $endpoints,
-): Hacklar\OAuthProvider {
+): \Laravel\Auth\Social\OAuthProvider {
     return shape(
         'name' => $name,
         'client_id' => 'app',
@@ -136,7 +138,7 @@ function social_email_fixture(
 }
 
 function select_fixture_principal(
-    Hacklar\SocialProfile $profile,
+    \Laravel\Auth\Social\SocialProfile $profile,
     ?string $verified,
 ): string {
     invariant(
@@ -144,7 +146,7 @@ function select_fixture_principal(
         'Only the provider-confirmed, normalized email reaches the mapper',
     );
     return $verified is null
-        ? Hacklar\SocialLogin::providerPrincipal(
+        ? \Laravel\Auth\Social\SocialLogin::providerPrincipal(
             $profile['provider'],
             $profile['id'],
         )
@@ -153,7 +155,7 @@ function select_fixture_principal(
 
 async function assert_social_principal(
     \Illuminate\Database\Connection $db,
-    Hacklar\SocialLogin $login,
+    \Laravel\Auth\Social\SocialLogin $login,
     string $expected,
 ): Awaitable<void> {
     $request = await social_callback_request($login);
@@ -161,7 +163,7 @@ async function assert_social_principal(
 }
 
 async function social_callback_request(
-    Hacklar\SocialLogin $login,
+    \Laravel\Auth\Social\SocialLogin $login,
 ): Awaitable<\Illuminate\Http\Request> {
     $start = await $login->redirect();
     $location = $start->headers['Location'] ?? '';
@@ -189,7 +191,7 @@ async function social_callback_request(
 
 async function assert_social_callback(
     \Illuminate\Database\Connection $db,
-    Hacklar\SocialLogin $login,
+    \Laravel\Auth\Social\SocialLogin $login,
     \Illuminate\Http\Request $request,
     string $expected,
 ): Awaitable<void> {
@@ -220,9 +222,12 @@ async function google_verified_email_tests(
         'openid profile',
         'sub',
     ));
-    $provider['verified_email_source'] = Hacklar\SocialEmailSource::GOOGLE;
-    $fallback =
-        Hacklar\SocialLogin::providerPrincipal('google', 'google-subject');
+    $provider['verified_email_source'] =
+        \Laravel\Auth\Social\SocialEmailSource::GOOGLE;
+    $fallback = \Laravel\Auth\Social\SocialLogin::providerPrincipal(
+        'google',
+        'google-subject',
+    );
     foreach (
         vec[
             tuple(' Gmail@GMAIL.COM ', true, null, 'gmail@gmail.com'),
@@ -251,11 +256,12 @@ async function google_verified_email_tests(
             ),
         );
         $mapped = $provider;
-        $mapped['principal'] = async (Hacklar\SocialProfile $profile) ==>
-            select_fixture_principal($profile, $expected);
+        $mapped['principal'] = async (
+            \Laravel\Auth\Social\SocialProfile $profile,
+        ) ==> select_fixture_principal($profile, $expected);
         await assert_social_principal(
             $db,
-            new Hacklar\SocialLogin($db, $http, $mapped),
+            new \Laravel\Auth\Social\SocialLogin($db, $http, $mapped),
             $expected is null ? $fallback : 'linked:'.$expected,
         );
         invariant(
@@ -275,8 +281,10 @@ async function github_verified_email_tests(
         'read:user',
         'id',
     ));
-    $provider['verified_email_source'] = Hacklar\SocialEmailSource::GITHUB;
-    $fallback = Hacklar\SocialLogin::providerPrincipal('github', '42');
+    $provider['verified_email_source'] =
+        \Laravel\Auth\Social\SocialEmailSource::GITHUB;
+    $fallback =
+        \Laravel\Auth\Social\SocialLogin::providerPrincipal('github', '42');
     $primary =
         '[{"primary":false,"verified":true,"email":"secondary@example.org"},'.
         '{"primary":true,"verified":true,"email":" VERIFIED@EXAMPLE.ORG "}]';
@@ -351,11 +359,12 @@ async function github_verified_email_tests(
             return shape('status' => $status, 'body' => $addresses);
         });
         $mapped = $provider;
-        $mapped['principal'] = async (Hacklar\SocialProfile $profile) ==>
-            select_fixture_principal($profile, $expected);
+        $mapped['principal'] = async (
+            \Laravel\Auth\Social\SocialProfile $profile,
+        ) ==> select_fixture_principal($profile, $expected);
         await assert_social_principal(
             $db,
-            new Hacklar\SocialLogin($db, $http, $mapped),
+            new \Laravel\Auth\Social\SocialLogin($db, $http, $mapped),
             $expected is null ? $fallback : 'linked:'.$expected,
         );
         invariant(
@@ -373,7 +382,7 @@ async function github_verified_email_tests(
     );
     await assert_social_principal(
         $db,
-        new Hacklar\SocialLogin($db, $default, $provider),
+        new \Laravel\Auth\Social\SocialLogin($db, $default, $provider),
         'oauth:github:'.(\hash('sha256', '42') as string),
     );
     invariant(
@@ -402,7 +411,10 @@ async function microsoft_verified_email_tests(
 ): Awaitable<void> {
     $personal = '9188040d-6c67-4c5b-b112-36a304b66dad';
     $organization = '50123060-e802-462a-8879-3d93dbec975c';
-    $fallback = Hacklar\SocialLogin::providerPrincipal('microsoft', 'subject');
+    $fallback = \Laravel\Auth\Social\SocialLogin::providerPrincipal(
+        'microsoft',
+        'subject',
+    );
     $now = \time();
     $cases = vec[
         tuple(
@@ -556,9 +568,10 @@ async function microsoft_verified_email_tests(
             'sub',
         ));
         $provider['verified_email_source'] =
-            Hacklar\SocialEmailSource::MICROSOFT;
-        $provider['principal'] = async (Hacklar\SocialProfile $profile) ==>
-            select_fixture_principal($profile, $email);
+            \Laravel\Auth\Social\SocialEmailSource::MICROSOFT;
+        $provider['principal'] = async (
+            \Laravel\Auth\Social\SocialProfile $profile,
+        ) ==> select_fixture_principal($profile, $email);
         $nonce = new Ref('');
         $http = new Hacklar\Testing\FakeHttpClient($request ==> {
             if ($request['method'] === 'POST') {
@@ -610,7 +623,7 @@ async function microsoft_verified_email_tests(
                 ]) as string,
             );
         });
-        $login = new Hacklar\SocialLogin($db, $http, $provider);
+        $login = new \Laravel\Auth\Social\SocialLogin($db, $http, $provider);
         $request = await social_callback_request($login);
         $nonce->value = $request->query('nonce');
         $scopes = Str\split($request->query('scope'), ' ');
@@ -664,8 +677,9 @@ async function custom_verified_email_tests(
         'openid profile',
         'sub',
     ));
-    $microsoft['principal'] = async (Hacklar\SocialProfile $profile) ==>
-        select_fixture_principal($profile, null);
+    $microsoft['principal'] = async (
+        \Laravel\Auth\Social\SocialProfile $profile,
+    ) ==> select_fixture_principal($profile, null);
     $http = new Hacklar\Testing\FakeHttpClient(
         $request ==> shape(
             'status' => 200,
@@ -676,8 +690,11 @@ async function custom_verified_email_tests(
     );
     await assert_social_principal(
         $db,
-        new Hacklar\SocialLogin($db, $http, $microsoft),
-        Hacklar\SocialLogin::providerPrincipal('microsoft', 'subject'),
+        new \Laravel\Auth\Social\SocialLogin($db, $http, $microsoft),
+        \Laravel\Auth\Social\SocialLogin::providerPrincipal(
+            'microsoft',
+            'subject',
+        ),
     );
     $custom = social_email_fixture('custom', tuple(
         'https://provider.example/authorize',
@@ -686,15 +703,18 @@ async function custom_verified_email_tests(
         'profile',
         'sub',
     ));
-    $custom['verified_email'] = (Hacklar\SocialProfile $profile) ==> {
+    $custom['verified_email'] = (
+        \Laravel\Auth\Social\SocialProfile $profile,
+    ) ==> {
         $contact = $profile['attributes']['contact'] ?? null;
         return ($profile['attributes']['contact_confirmed'] ?? null) === true &&
             $contact is string
             ? $contact
             : null;
     };
-    $custom['principal'] = async (Hacklar\SocialProfile $profile) ==>
-        select_fixture_principal($profile, 'custom@example.org');
+    $custom['principal'] = async (
+        \Laravel\Auth\Social\SocialProfile $profile,
+    ) ==> select_fixture_principal($profile, 'custom@example.org');
     $custom_http = new Hacklar\Testing\FakeHttpClient(
         $request ==> shape(
             'status' => 200,
@@ -705,15 +725,16 @@ async function custom_verified_email_tests(
     );
     await assert_social_principal(
         $db,
-        new Hacklar\SocialLogin($db, $custom_http, $custom),
+        new \Laravel\Auth\Social\SocialLogin($db, $custom_http, $custom),
         'linked:custom@example.org',
     );
 
     $wrong = $custom;
     \HH\Shapes::removeKey(inout $wrong, 'verified_email');
-    $wrong['verified_email_source'] = Hacklar\SocialEmailSource::GITHUB;
+    $wrong['verified_email_source'] =
+        \Laravel\Auth\Social\SocialEmailSource::GITHUB;
     try {
-        new Hacklar\SocialLogin($db, $custom_http, $wrong);
+        new \Laravel\Auth\Social\SocialLogin($db, $custom_http, $wrong);
         invariant_violation(
             'Untrusted endpoint used a built-in verified email source',
         );

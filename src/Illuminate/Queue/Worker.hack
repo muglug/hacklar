@@ -251,7 +251,7 @@ final class Worker {
                 $lastJobProcessedAt,
             );
             throw $failure;
-        } catch (\Hacklar\TaskCancelled $error) {
+        } catch (\Laravel\Task\TaskCancelled $error) {
             if ($running()) throw $error;
             $reason = WorkerStopReason::Interrupted;
         } finally {
@@ -519,7 +519,7 @@ final class Worker {
             };
         }
 
-        $results = await \Hacklar\Tasks::run($tasks, $slots);
+        $results = await \Laravel\Task\Tasks::run($tasks, $slots);
         $count = 0;
         $lastJobProcessedAt = null;
         // The adapter reports a completed delivery as a bool. Sample that

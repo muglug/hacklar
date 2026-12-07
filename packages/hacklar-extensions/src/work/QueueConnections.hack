@@ -11,7 +11,8 @@ type QueueTransportFactory = (function(
 
 final class QueueConnections {
     private QueueManager $manager;
-    private dict<string, WorkflowDriver> $workflowDrivers = dict[];
+    private dict<string, \Laravel\Workflow\WorkflowDriver> $workflowDrivers =
+        dict[];
 
     public function __construct(
         string $defaultConnection = 'database',
@@ -61,7 +62,7 @@ final class QueueConnections {
 
     public function addWorkflowDriver(
         string $name,
-        WorkflowDriver $driver,
+        \Laravel\Workflow\WorkflowDriver $driver,
     ): void {
         QueueManager::validateName($name);
         invariant(
@@ -77,7 +78,9 @@ final class QueueConnections {
         $this->workflowDrivers[$name] = $driver;
     }
 
-    public function workflowDriver(string $name): WorkflowDriver {
+    public function workflowDriver(
+        string $name,
+    ): \Laravel\Workflow\WorkflowDriver {
         $driver = $this->workflowDrivers[$name] ?? null;
         invariant($driver is nonnull, 'Unknown workflow store %s', $name);
         return $driver;

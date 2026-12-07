@@ -540,7 +540,7 @@ function commands(
                 throw new Hacklar\CommandUsageError(
                     'No active workflow owns the token',
                 );
-            await $io->line(Hacklar\WorkflowWebhook::url(
+            await $io->line(\Laravel\Workflow\WorkflowWebhook::url(
                 application($db, null, $workflow),
                 $owner,
                 $args[0],
@@ -845,7 +845,7 @@ function commands(
             await $input->io->line((string)$count);
         },
     );
-    $controls = new Hacklar\FeatureFlags($db);
+    $controls = new \Laravel\Feature\FeatureFlags($db);
     $scope = (string $connection, string $name) ==> $connection.':'.$name;
     $operatingScope = (\Illuminate\Console\CommandInput $input) ==> {
         $name = $input->option('queue');
@@ -1199,7 +1199,7 @@ function commands(
             $args[1] === 'on' || $args[1] === 'off',
             'Expected on or off',
         );
-        await (new Hacklar\FeatureFlags($db))->set(
+        await (new \Laravel\Feature\FeatureFlags($db))->set(
             $args[0],
             $args[1] === 'on',
             $args[2] ?? null,
@@ -1212,7 +1212,7 @@ function commands(
         await $io->out(
             (
                 \json_encode(
-                    await (new Hacklar\FeatureFlags($db))->value(
+                    await (new \Laravel\Feature\FeatureFlags($db))->value(
                         $args[0],
                         $args[1] ?? null,
                     ),
@@ -1222,7 +1222,7 @@ function commands(
         );
     });
     $console->command('feature:forget NAME [SCOPE]', 1, 2, async $args ==> {
-        await (new Hacklar\FeatureFlags($db))->forget(
+        await (new \Laravel\Feature\FeatureFlags($db))->forget(
             $args[0],
             $args[1] ?? null,
         );
@@ -1232,7 +1232,7 @@ function commands(
         $io,
     ) ==> {
         await $io->out(
-            await (new Hacklar\FeatureFlags($db))->enabled(
+            await (new \Laravel\Feature\FeatureFlags($db))->enabled(
                 $args[0],
                 $args[1] ?? null,
             )

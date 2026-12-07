@@ -178,7 +178,7 @@ final class Handler {
             $json['exception'] = \get_class($error);
         if ($html) {
             $response = await \Hacklar\View::page(
-                new \Hacklar\Head((string)$status),
+                new \Laravel\Head\Head((string)$status),
                 <main><h1>{$status}</h1><p>{$message}</p></main>,
             );
             $response->status = $status;

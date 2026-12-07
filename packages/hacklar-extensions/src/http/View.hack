@@ -4,7 +4,7 @@ use namespace Facebook\XHP\{Core, HTML};
 use type Facebook\XHP\HTML\{body, doctype, html};
 final class View {
     public static function page(
-        \Hacklar\Head $head,
+        \Laravel\Head\Head $head,
         Core\node $content,
     ): Awaitable<\Illuminate\Http\Response> {
         return self::render(

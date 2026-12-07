@@ -17,7 +17,8 @@ async function head_test(): Awaitable<void> {
             ($response->headers['Content-Security-Policy'] ?? '') !== '',
         'XHP escapes attributes and content and uses regular view headers',
     );
-    $defaults = (new Hacklar\Head('Website'))->meta('description', 'Default');
+    $defaults =
+        (new \Laravel\Head\Head('Website'))->meta('description', 'Default');
     $page = $defaults->titled('A < B')
         ->meta('description', '"one"')
         ->meta('og:title', 'A < B', true)

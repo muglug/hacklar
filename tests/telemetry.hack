@@ -18,7 +18,7 @@ async function telemetry_tests(): Awaitable<void> {
         );
         $endpoint = \App\setting('TEST_TRACE_ENDPOINT', '');
         $export = $endpoint === '' ? $capture : new Hacklar\CurlClient();
-        $telemetry = new Hacklar\Telemetry(
+        $telemetry = new \Laravel\Tracing\Telemetry(
             $logger,
             $export,
             $endpoint === '' ? 'http://collector.test/v1/traces' : $endpoint,
@@ -34,12 +34,16 @@ async function telemetry_tests(): Awaitable<void> {
                     $logger->log(Hacklar\LogLevel::INFO, 'Item viewed');
                     $span = ($r->span as nonnull)->child('render item');
                     try {
-                        $sql = Hacklar\TracedExecutor::wrap($db, $span);
+                        $sql =
+                            \Laravel\Tracing\TracedExecutor::wrap($db, $span);
                         await $sql->execute(
                             Hacklar\Sql::raw('SELECT 1 AS test_value'),
                         );
                         $response = await (
-                            new Hacklar\TracedHttpClient($capture, $span)
+                            new \Laravel\Tracing\TracedHttpClient(
+                                $capture,
+                                $span,
+                            )
                         )->request('GET', 'https://example.org', dict[], null);
                         return new \Illuminate\Http\Response(
                             $response['status'],

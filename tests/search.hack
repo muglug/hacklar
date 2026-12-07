@@ -24,8 +24,8 @@ async function search_test(): Awaitable<void> {
         );
         return shape('status' => 200, 'body' => '{}');
     });
-    $index = new Hacklar\RemoteSearchIndex(
-        Hacklar\SearchDriver::TURBOPUFFER,
+    $index = new \Laravel\Search\RemoteSearchIndex(
+        \Laravel\Search\SearchDriver::TURBOPUFFER,
         $client,
         'https://host.invalid',
         'test',
@@ -52,7 +52,7 @@ async function search_test(): Awaitable<void> {
         \HH\Lib\C\count($client->sent()) === 3,
         'Write, query and delete',
     );
-    $discard = new Hacklar\DiscardSearchIndex();
+    $discard = new \Laravel\Search\DiscardSearchIndex();
     invariant(
         (await $discard->search('ignored', 1, dict[])) === vec[],
         'Discard finds nothing',
@@ -60,7 +60,7 @@ async function search_test(): Awaitable<void> {
     await remote_embedding_protocol_test();
     await typed_filter_protocol_test();
     invariant(
-        await Hacklar\SearchResults::hydrate(
+        await \Laravel\Search\SearchResults::hydrate(
             vec['3', 'missing', '1', '3'],
             async (vec<string> $ids) ==> {
                 invariant(
@@ -85,7 +85,7 @@ async function search_test(): Awaitable<void> {
             $db,
             \App\migrations(),
         );
-        $semantic = new Hacklar\VectorSearchIndex(
+        $semantic = new \Laravel\Search\VectorSearchIndex(
             $db,
             'places',
             vec['label'],
@@ -104,7 +104,7 @@ async function search_test(): Awaitable<void> {
                 vec['water'],
             'Cosine ranking and threshold',
         );
-        $hybrid = new Hacklar\VectorSearchIndex(
+        $hybrid = new \Laravel\Search\VectorSearchIndex(
             $db,
             'places',
             vec['label'],
@@ -205,17 +205,17 @@ async function remote_embedding_protocol_test(): Awaitable<void> {
         }
         return shape('status' => 200, 'body' => '{}');
     });
-    $puffer = new Hacklar\RemoteSearchIndex(
-        Hacklar\SearchDriver::TURBOPUFFER,
+    $puffer = new \Laravel\Search\RemoteSearchIndex(
+        \Laravel\Search\SearchDriver::TURBOPUFFER,
         $client,
         'https://host.invalid',
         '',
         'places',
         vec['name'],
-        Hacklar\RemoteSearchVectors::engine(
+        \Laravel\Search\RemoteSearchVectors::engine(
             shape('model' => 'openai/text-embedding-3-small'),
         ),
-        Hacklar\SearchRanking::HYBRID,
+        \Laravel\Search\SearchRanking::HYBRID,
     );
     await $puffer->configure();
     await $puffer->put(
@@ -261,44 +261,46 @@ async function remote_embedding_protocol_test(): Awaitable<void> {
             vec['near'],
         'Zero lexical weight uses vector search',
     );
-    $manual = Hacklar\RemoteSearchVectors::application(shape(
+    $manual = \Laravel\Search\RemoteSearchVectors::application(shape(
         'dimensions' => 2,
         'embed' => async (string $_) ==> vec[1.0, 0.0],
     ));
     invariant(
         await $manual->record(
-            Hacklar\SearchDriver::TURBOPUFFER,
+            \Laravel\Search\SearchDriver::TURBOPUFFER,
             dict['name' => ''],
         ) ===
             dict['embedding' => vec[0.0, 0.0]],
         'Turbopuffer still needs a vector for blank document input',
     );
-    $type = new Hacklar\RemoteSearchIndex(
-        Hacklar\SearchDriver::TYPESENSE,
+    $type = new \Laravel\Search\RemoteSearchIndex(
+        \Laravel\Search\SearchDriver::TYPESENSE,
         $client,
         'https://host.invalid',
         '',
         'places',
         vec['name'],
-        Hacklar\RemoteSearchVectors::engine(
+        \Laravel\Search\RemoteSearchVectors::engine(
             shape('model' => 'ts/all-MiniLM-L12-v2'),
         ),
-        Hacklar\SearchRanking::HYBRID,
+        \Laravel\Search\SearchRanking::HYBRID,
     );
     invariant(
         await $type->search('sea', 10, dict['query_by_weights' => vec['2']]) ===
             vec['near'],
         'Typesense native hybrid result',
     );
-    $meili = new Hacklar\RemoteSearchIndex(
-        Hacklar\SearchDriver::MEILI,
+    $meili = new \Laravel\Search\RemoteSearchIndex(
+        \Laravel\Search\SearchDriver::MEILI,
         $client,
         'https://host.invalid',
         '',
         'places',
         vec['name'],
-        Hacklar\RemoteSearchVectors::engine(shape('name' => 'external')),
-        Hacklar\SearchRanking::TEXT,
+        \Laravel\Search\RemoteSearchVectors::engine(
+            shape('name' => 'external'),
+        ),
+        \Laravel\Search\SearchRanking::TEXT,
     );
     invariant(
         await $meili->search('sea', 10, dict['ranking' => 'semantic']) ===
@@ -330,26 +332,26 @@ async function typed_filter_protocol_test(): Awaitable<void> {
         );
         return shape('status' => 200, 'body' => '{}');
     });
-    $index = new Hacklar\RemoteSearchIndex(
-        Hacklar\SearchDriver::TURBOPUFFER,
+    $index = new \Laravel\Search\RemoteSearchIndex(
+        \Laravel\Search\SearchDriver::TURBOPUFFER,
         $client,
         'https://host.invalid',
         '',
         'typed_fields',
         vec['name'],
         null,
-        Hacklar\SearchRanking::TEXT,
+        \Laravel\Search\SearchRanking::TEXT,
         dict[
             'id' => shape(
-                'type' => Hacklar\SearchAttributeType::TEXT,
+                'type' => \Laravel\Search\SearchAttributeType::TEXT,
                 'sortable' => true,
             ),
             'public' => shape(
-                'type' => Hacklar\SearchAttributeType::BOOLEAN,
+                'type' => \Laravel\Search\SearchAttributeType::BOOLEAN,
                 'filterable' => true,
             ),
             'score' => shape(
-                'type' => Hacklar\SearchAttributeType::INTEGER,
+                'type' => \Laravel\Search\SearchAttributeType::INTEGER,
                 'filterable' => true,
                 'sortable' => true,
             ),
@@ -367,12 +369,12 @@ async function typed_filter_protocol_test(): Awaitable<void> {
             'filters' => vec[
                 shape(
                     'field' => 'public',
-                    'operator' => Hacklar\SearchOperator::EQ,
+                    'operator' => \Laravel\Search\SearchOperator::EQ,
                     'value' => true,
                 ),
                 shape(
                     'field' => 'score',
-                    'operator' => Hacklar\SearchOperator::GE,
+                    'operator' => \Laravel\Search\SearchOperator::GE,
                     'value' => 2,
                 ),
             ],
@@ -392,7 +394,7 @@ async function typed_filter_protocol_test(): Awaitable<void> {
             'filters' => vec[
                 shape(
                     'field' => 'score',
-                    'operator' => Hacklar\SearchOperator::IN,
+                    'operator' => \Laravel\Search\SearchOperator::IN,
                     'value' => vec[],
                 ),
             ],
@@ -406,7 +408,7 @@ async function typed_filter_protocol_test(): Awaitable<void> {
             'filters' => vec[
                 shape(
                     'field' => 'score',
-                    'operator' => Hacklar\SearchOperator::EQ,
+                    'operator' => \Laravel\Search\SearchOperator::EQ,
                     'value' => '5',
                 ),
             ],

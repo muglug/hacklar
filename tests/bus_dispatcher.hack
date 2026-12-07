@@ -16,12 +16,12 @@ use type Hacklar\{
     JobAttempt,
     JobPayload,
     JobQueue,
-    MemoryWorkflowDriver,
     QueueConnections,
     QueuedCommand,
     TypedJob,
     TypedJobHandler,
 };
+use type Laravel\Workflow\MemoryWorkflowDriver;
 
 <<__EntryPoint>>
 async function bus_dispatcher_test(): Awaitable<void> {
@@ -112,7 +112,7 @@ async function bulk_bus_dispatch_with_workflows(
     );
     $queue->register('bus.normal', async $_ ==> {});
     $fake = new QueueFake($queue);
-    $workflows = new \Hacklar\Testing\FakeWorkflows($queue);
+    $workflows = new \Laravel\Workflow\Testing\FakeWorkflows($queue);
     $bus = new Dispatcher(($_connection, $_queue) ==> $queue);
     await $bus->bulk(vec[
         new QueuedCommand(shape('name' => 'bus.normal', 'payload' => 'first')),

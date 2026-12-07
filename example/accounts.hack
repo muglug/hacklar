@@ -90,7 +90,7 @@ function accountRoutes(
                     'text/html'
             ) {
                 $response = await Hacklar\View::page(
-                    new Hacklar\Head('Account settings'),
+                    new \Laravel\Head\Head('Account settings'),
                     <account_settings
                         email={$email}
                         csrf={$r->csrfToken as nonnull}
@@ -156,7 +156,7 @@ function accountRoutes(
                 $code,
             );
             $page = await Hacklar\View::page(
-                new Hacklar\Head('Confirm email change'),
+                new \Laravel\Head\Head('Confirm email change'),
                 <confirm_email
                     email={$email}
                     code={$code}
@@ -259,7 +259,7 @@ function accountRoutes(
                     );
                 }
                 $page = await Hacklar\View::page(
-                    new Hacklar\Head($title),
+                    new \Laravel\Head\Head($title),
                     <recovery
                         title={$title}
                         token={Hacklar\FormToken::issue($r)}
@@ -455,7 +455,7 @@ function notificationChannel(string $name): Hacklar\NotificationChannel {
 function socialLogin(
     \Illuminate\Database\Connection $db,
     string $name,
-): Hacklar\SocialLogin {
+): \Laravel\Auth\Social\SocialLogin {
     switch ($name) {
         case 'github':
             $urls = tuple(
@@ -521,11 +521,17 @@ function socialLogin(
         'subject' => $urls[4],
     );
     if ($name === 'github')
-        $provider['verified_email_source'] = Hacklar\SocialEmailSource::GITHUB;
+        $provider['verified_email_source'] =
+            \Laravel\Auth\Social\SocialEmailSource::GITHUB;
     else if ($name === 'google')
-        $provider['verified_email_source'] = Hacklar\SocialEmailSource::GOOGLE;
+        $provider['verified_email_source'] =
+            \Laravel\Auth\Social\SocialEmailSource::GOOGLE;
     else if (\Illuminate\Support\Env::flag('MICROSOFT_VERIFIED_EMAIL', false))
         $provider['verified_email_source'] =
-            Hacklar\SocialEmailSource::MICROSOFT;
-    return new Hacklar\SocialLogin($db, new Hacklar\CurlClient(), $provider);
+            \Laravel\Auth\Social\SocialEmailSource::MICROSOFT;
+    return new \Laravel\Auth\Social\SocialLogin(
+        $db,
+        new Hacklar\CurlClient(),
+        $provider,
+    );
 }

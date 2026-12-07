@@ -17,7 +17,7 @@ final class Request {
     public ?string $csrfToken = null;
     public ?\Illuminate\Session\Store $session = null;
     public ?\Illuminate\Log\Logger $logger = null;
-    public ?\Hacklar\Span $span = null;
+    public ?\Laravel\Tracing\Span $span = null;
     private ?(function(): ?Route) $routeResolver = null;
     private ?nonnull $authenticatedUser = null;
     private int $sessionAuthVersion = 0;

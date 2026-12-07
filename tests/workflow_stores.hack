@@ -80,17 +80,17 @@ async function in_process_memory_workflow_store(
         );
         assert_token_resume(
             await $worker->resumeWorkflow($token, 'in-memory value'),
-            Hacklar\WorkflowResumeStatus::DUE,
+            \Laravel\Workflow\WorkflowResumeStatus::DUE,
             $id,
         );
         await drain_split_workflow_queue($worker);
-        $run = await Hacklar\WorkflowRuns::show($memory, $id);
+        $run = await \Laravel\Workflow\WorkflowRuns::show($memory, $id);
         invariant(
             ($run['output'] ?? null) === 'in-memory value',
             'The same in-process store retains the completed output',
         );
         invariant(
-            await Hacklar\WorkflowRuns::find($app, $id) is null,
+            await \Laravel\Workflow\WorkflowRuns::find($app, $id) is null,
             'The app database held only the queue delivery',
         );
     } finally {
@@ -145,7 +145,7 @@ async function alternate_workflow_store_contract(
         $queue->workflowResult('alternate.approval', async ($flow, $token) ==> {
             $result = await $flow->step('prepare', async $tx ==> {
                 $stepCalls->value++;
-                await Hacklar\WorkflowRuns::attributes(
+                await \Laravel\Workflow\WorkflowRuns::attributes(
                     $tx,
                     $flow->id,
                     dict['database' => 'alternate'],
@@ -154,7 +154,7 @@ async function alternate_workflow_store_contract(
             });
             $answer = await $flow->waitForToken($token);
             if ($fail->value)
-                throw new Hacklar\PermanentStepFailure(
+                throw new \Laravel\Workflow\PermanentStepFailure(
                     'Intentional split-store failure',
                 );
             return $result.'|'.$answer;
@@ -167,13 +167,13 @@ async function alternate_workflow_store_contract(
     await alternate_store_rollback($app, $state, $producer, $worker);
     $token = 'alternate approval token';
     $runId = await $producer->startWorkflow('alternate.approval', $token, null);
-    $run = await Hacklar\WorkflowRuns::find($state, $runId);
+    $run = await \Laravel\Workflow\WorkflowRuns::find($state, $runId);
     invariant(
         ($run['state'] ?? null) === 'queued',
         'Starting commits the run to its named store',
     );
     invariant(
-        await Hacklar\WorkflowRuns::find($app, $runId) is null,
+        await \Laravel\Workflow\WorkflowRuns::find($app, $runId) is null,
         'Queue DB has no workflow state',
     );
     invariant(
@@ -217,7 +217,7 @@ async function alternate_workflow_store_contract(
         'The producer finds the wait using a separate store connection',
     );
 
-    $waiting = await Hacklar\WorkflowRuns::show($state, $runId);
+    $waiting = await \Laravel\Workflow\WorkflowRuns::show($state, $runId);
     invariant(
         ($waiting['state'] ?? null) === 'waiting' &&
             ($waiting['attributes'] ?? null) ===
@@ -238,11 +238,11 @@ async function alternate_workflow_store_contract(
 
     assert_token_resume(
         await $producer->resumeWorkflow($token, 'approved'),
-        Hacklar\WorkflowResumeStatus::DUE,
+        \Laravel\Workflow\WorkflowResumeStatus::DUE,
         $runId,
     );
-    await expect_job_failure<Hacklar\PermanentStepFailure>($worker);
-    $failed = await Hacklar\WorkflowRuns::find($state, $runId);
+    await expect_job_failure<\Laravel\Workflow\PermanentStepFailure>($worker);
+    $failed = await \Laravel\Workflow\WorkflowRuns::find($state, $runId);
     invariant(
         ($failed['state'] ?? null) === 'failed',
         'The failure settles the alternate-store run',
@@ -253,14 +253,14 @@ async function alternate_workflow_store_contract(
         'Operator retry finds the failed run in its configured store',
     );
     await drain_split_workflow_queue($worker);
-    $done = await Hacklar\WorkflowRuns::show($state, $runId);
+    $done = await \Laravel\Workflow\WorkflowRuns::show($state, $runId);
     invariant(
         ($done['output'] ?? null) === 'prepared|approved' &&
             $stepCalls->value === 1,
         'Retry reads the same stored value and keeps the committed step checkpoint',
     );
     invariant(
-        await Hacklar\WorkflowRuns::find($app, $runId) is null,
+        await \Laravel\Workflow\WorkflowRuns::find($app, $runId) is null,
         'Retry never moves the workflow to the queue database',
     );
 
@@ -327,12 +327,12 @@ async function alternate_store_rollback(
     }
     $id = $run->value as nonnull;
     invariant(
-        await Hacklar\WorkflowRuns::find($state, $id) is null,
+        await \Laravel\Workflow\WorkflowRuns::find($state, $id) is null,
         'Rollback removes state in the alternate store',
     );
     assert_token_resume(
         await $producer->resumeWorkflow($token, 'rollback value'),
-        Hacklar\WorkflowResumeStatus::NOT_FOUND,
+        \Laravel\Workflow\WorkflowResumeStatus::NOT_FOUND,
         null,
     );
     invariant(
@@ -396,11 +396,11 @@ async function alternate_store_recovery(
     );
     assert_token_resume(
         await $producer->resumeWorkflow($token, 'recovered'),
-        Hacklar\WorkflowResumeStatus::DUE,
+        \Laravel\Workflow\WorkflowResumeStatus::DUE,
         $run,
     );
     await drain_split_workflow_queue($worker);
-    $complete = await Hacklar\WorkflowRuns::show($state, $run);
+    $complete = await \Laravel\Workflow\WorkflowRuns::show($state, $run);
     invariant(
         ($complete['output'] ?? null) === 'recovered',
         'The recovered delivery completes on the original state store',
@@ -432,10 +432,10 @@ async function alternate_store_cancel_and_prune(
     );
     assert_token_resume(
         await $producer->resumeWorkflow($token, 'too late'),
-        Hacklar\WorkflowResumeStatus::NOT_FOUND,
+        \Laravel\Workflow\WorkflowResumeStatus::NOT_FOUND,
         null,
     );
-    $run = await Hacklar\WorkflowRuns::find($state, $id);
+    $run = await \Laravel\Workflow\WorkflowRuns::find($state, $id);
     invariant(
         ($run['state'] ?? null) === 'cancelled',
         'The stored run is cancelled',
@@ -445,7 +445,7 @@ async function alternate_store_cancel_and_prune(
         'Pruning removes all completed and cancelled runs from the chosen store',
     );
     invariant(
-        await Hacklar\WorkflowRuns::find($state, $id) is null,
+        await \Laravel\Workflow\WorkflowRuns::find($state, $id) is null,
         'Prune removed the cancelled run',
     );
     await drain_split_workflow_queue($worker);
@@ -515,7 +515,7 @@ async function alternate_store_relay_after_ack_failure(
         'The existing physical delivery advances normally',
     );
     invariant(!await $worker->workOne(), 'No second delivery survives repair');
-    $done = await Hacklar\WorkflowRuns::show($state, $id);
+    $done = await \Laravel\Workflow\WorkflowRuns::show($state, $id);
     invariant(
         ($done['output'] ?? null) === 'one delivery' && $calls->value === 1,
         'Replay does not run the workflow twice',

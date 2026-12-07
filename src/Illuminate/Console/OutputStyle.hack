@@ -190,7 +190,7 @@ final class OutputStyle {
         (function(): Awaitable<T>) $work,
     ): Awaitable<T> {
         $display = await $this->spinner($label);
-        $timer = new \Hacklar\TaskContext();
+        $timer = new \Laravel\Task\TaskContext();
         $animation = async {
             if (!$this->terminalOutput || $this->verbosity < 0) return;
             try {
@@ -198,7 +198,7 @@ final class OutputStyle {
                     await $timer->pause(90);
                     await $display->advance(0);
                 }
-            } catch (\Hacklar\TaskCancelled $_) {
+            } catch (\Laravel\Task\TaskCancelled $_) {
             }
         };
         $invocation = async {

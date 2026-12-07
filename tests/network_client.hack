@@ -46,9 +46,9 @@ async function network_client_test(): Awaitable<void> {
             (($reply['headers'] ?? dict[])['server'] ?? vec[]) !== vec[],
         'HTTP request headers, body and status',
     );
-    $trace = new Hacklar\Trace('', 1.0);
-    $parent = new Hacklar\Span($trace, null, 'request', 1);
-    $traced = new Hacklar\TracedHttpClient($client, $parent);
+    $trace = new \Laravel\Tracing\Trace('', 1.0);
+    $parent = new \Laravel\Tracing\Span($trace, null, 'request', 1);
+    $traced = new \Laravel\Tracing\TracedHttpClient($client, $parent);
     $posted = await (new \Illuminate\Http\Client\PendingRequest($traced, $url))
         ->withHeaders(dict['X-Test' => 'posted'])
         ->open('POST', '/echo', 'stream response');
@@ -303,10 +303,10 @@ async function test_retry_deadline(
         $pending->totalTimeout(150)->get('/deadline/body'),
         650,
     );
-    $trace = new Hacklar\Trace('', 1.0);
-    $traced = new Hacklar\TracedHttpClient(
+    $trace = new \Laravel\Tracing\Trace('', 1.0);
+    $traced = new \Laravel\Tracing\TracedHttpClient(
         $client,
-        new Hacklar\Span($trace, null, 'request', 1),
+        new \Laravel\Tracing\Span($trace, null, 'request', 1),
     );
     await expect_deadline(
         (new \Illuminate\Http\Client\PendingRequest($traced, $url))->retry(2, 0)

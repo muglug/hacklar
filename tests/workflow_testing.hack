@@ -2,7 +2,7 @@ namespace Hacklar\Test;
 
 use namespace Hacklar;
 use type HH\Lib\Ref;
-use type Hacklar\Testing\WorkflowRun;
+use type Laravel\Workflow\Testing\WorkflowRun;
 
 <<__EntryPoint>>
 async function verify_workflow_testing(): Awaitable<void> {
@@ -51,7 +51,8 @@ async function test_workflow_travel_and_receipts(): Awaitable<void> {
         );
         $early = await $run->resume($token, 'first', 'receipt-1');
         invariant(
-            $early['status'] === Hacklar\WorkflowResumeStatus::QUEUED &&
+            $early['status'] ===
+                \Laravel\Workflow\WorkflowResumeStatus::QUEUED &&
                 $early['run_id'] === $run->id,
             'The start token buffers an early receipt during the sleep',
         );
@@ -70,13 +71,14 @@ async function test_workflow_travel_and_receipts(): Awaitable<void> {
         );
         $duplicate = await $run->resume($token, 'first', 'receipt-1');
         invariant(
-            $duplicate['status'] === Hacklar\WorkflowResumeStatus::QUEUED,
+            $duplicate['status'] ===
+                \Laravel\Workflow\WorkflowResumeStatus::QUEUED,
             'A duplicate request key does not fill the second inbox position',
         );
         await $run->assertWaitingFor($token);
         $due = await $run->resume($token, 'second', 'receipt-2');
         invariant(
-            $due['status'] === Hacklar\WorkflowResumeStatus::DUE,
+            $due['status'] === \Laravel\Workflow\WorkflowResumeStatus::DUE,
             'The second receipt makes the wait ready',
         );
         await $run->assertStatus('completed');
@@ -88,7 +90,8 @@ async function test_workflow_travel_and_receipts(): Awaitable<void> {
         );
         $closed = await $run->resume($token, 'obsolete');
         invariant(
-            $closed['status'] === Hacklar\WorkflowResumeStatus::NOT_FOUND,
+            $closed['status'] ===
+                \Laravel\Workflow\WorkflowResumeStatus::NOT_FOUND,
             'A terminal run releases its token',
         );
     }
@@ -138,7 +141,9 @@ async function test_workflow_failure_inspection(): Awaitable<void> {
                 $_,
                 $_payload,
             ) ==> {
-                throw new Hacklar\PermanentStepFailure('invalid fixture input');
+                throw new \Laravel\Workflow\PermanentStepFailure(
+                    'invalid fixture input',
+                );
             }),
         )
     ) {
@@ -147,7 +152,8 @@ async function test_workflow_failure_inspection(): Awaitable<void> {
         $failed = await $run->snapshot();
         $terminalAdvance = await $run->advance();
         invariant(
-            $failed['error'] === nameof Hacklar\PermanentStepFailure &&
+            $failed['error'] ===
+                nameof \Laravel\Workflow\PermanentStepFailure &&
                 !$terminalAdvance,
             'The terminal error is visible after the real handler fails',
         );

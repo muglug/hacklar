@@ -38,11 +38,13 @@ async function cancelled_workflow_inbox_contract(
     $queue = new Hacklar\JobQueue($db, null, null, null, 'cancelled-inbox');
     $queue->workflowResult('buffered-inbox', async ($_flow, $input) ==> $input);
     $id = await $queue->startWorkflow('buffered-inbox', '', null);
-    await (new Hacklar\Workflow($db, $id, true))->inbox('messages')
+    await (new \Laravel\Workflow\Workflow($db, $id, true))->inbox('messages')
         ->deliver('message', 'already buffered');
-    $lease = (await Hacklar\WorkflowLease::acquire($db, $id, 60)) as nonnull;
+    $lease = (await \Laravel\Workflow\WorkflowLease::acquire($db, $id, 60))
+        as nonnull;
     try {
-        $handler = new Hacklar\Workflow($db, $id, true, 0, null, $lease);
+        $handler =
+            new \Laravel\Workflow\Workflow($db, $id, true, 0, null, $lease);
         invariant(
             await $queue->cancelWorkflow($id, 'operator stop'),
             'Cancel the run',
@@ -61,7 +63,7 @@ async function cancelled_workflow_inbox_contract(
         try {
             await $handler->inbox('messages')->next();
             invariant_violation('A cancelled run returned a buffered message');
-        } catch (Hacklar\WorkflowCancelled $_) {
+        } catch (\Laravel\Workflow\WorkflowCancelled $_) {
         }
     } finally {
         await $lease->release();
@@ -79,9 +81,10 @@ async function workflow_recovery_respects_lease(
     );
     $id =
         await $queue->startWorkflow('leased-recovery', 'retained input', null);
-    $lease = (await Hacklar\WorkflowLease::acquire($db, $id, 60)) as nonnull;
+    $lease = (await \Laravel\Workflow\WorkflowLease::acquire($db, $id, 60))
+        as nonnull;
     try {
-        $input = await Hacklar\WorkflowRuns::advanceInput(
+        $input = await \Laravel\Workflow\WorkflowRuns::advanceInput(
             $db,
             $id,
             '',
@@ -136,7 +139,7 @@ async function workflow_recovery_respects_lease(
             await $queue->workOne(),
             'Recovery delivers the unleased run',
         );
-        $restaged = await Hacklar\WorkflowRuns::find($db, $abandoned);
+        $restaged = await \Laravel\Workflow\WorkflowRuns::find($db, $abandoned);
         invariant(
             ($restaged['state'] ?? null) === 'completed',
             'The later candidate finishes before the leased candidate becomes eligible',
@@ -149,7 +152,7 @@ async function workflow_recovery_respects_lease(
         'Releasing the lease makes the stale run recoverable',
     );
     invariant(await $queue->workOne(), 'Recovery delivers the run');
-    $run = await Hacklar\WorkflowRuns::find($db, $id);
+    $run = await \Laravel\Workflow\WorkflowRuns::find($db, $id);
     invariant(
         ($run['state'] ?? null) === 'completed',
         'The recovered run completes',
@@ -185,7 +188,7 @@ async function workflow_redelivery_after_lease_loss(
         await $queue->workOne(),
         'Worker receives the first physical delivery',
     );
-    $state = await Hacklar\WorkflowRuns::find($db, $id);
+    $state = await \Laravel\Workflow\WorkflowRuns::find($db, $id);
     invariant(
         ($state['state'] ?? null) === 'running' && $outputs->value === vec[],
         'An advance that lost ownership cannot publish completion',
@@ -268,7 +271,7 @@ async function workflow_lifecycle_contract(
     $queue = new Hacklar\JobQueue($db, null, null, null, 'lifecycle');
     $events = $queue->workflowEvents();
     $events->completed()->listen(async $event ==> {
-        $run = await Hacklar\WorkflowRuns::find($db, $event->run->id);
+        $run = await \Laravel\Workflow\WorkflowRuns::find($db, $event->run->id);
         invariant(
             ($run['state'] ?? null) === 'completed' &&
                 $event->output === "output\0bytes" &&
@@ -279,7 +282,7 @@ async function workflow_lifecycle_contract(
             tuple('completed', $event->run->id, $event->run->generation);
     });
     $events->failed()->listen(async $event ==> {
-        $run = await Hacklar\WorkflowRuns::find($db, $event->run->id);
+        $run = await \Laravel\Workflow\WorkflowRuns::find($db, $event->run->id);
         invariant(
             ($run['state'] ?? null) === 'failed' &&
                 $event->run->context->get('hidden') === 7 &&
@@ -293,7 +296,7 @@ async function workflow_lifecycle_contract(
             tuple('failed', $event->run->id, $event->run->generation);
     });
     $events->cancelled()->listen(async $event ==> {
-        $run = await Hacklar\WorkflowRuns::show($db, $event->run->id);
+        $run = await \Laravel\Workflow\WorkflowRuns::show($db, $event->run->id);
         $purged = (
             await $db->execute(
                 Hacklar\Sql::raw(
@@ -332,7 +335,7 @@ async function workflow_lifecycle_contract(
             }
             return "output\0bytes";
         },
-        async (Hacklar\WorkflowFailed $event, string $input) ==> {
+        async (\Laravel\Workflow\WorkflowFailed $event, string $input) ==> {
             invariant(
                 $input === "input\0bytes" &&
                     $event->run->context->get('tenant') === 'original',
@@ -413,14 +416,14 @@ async function workflow_lifecycle_contract(
 async function workflow_retry_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $run = await Hacklar\WorkflowRuns::create(
+    $run = await \Laravel\Workflow\WorkflowRuns::create(
         $db,
         Hacklar\Identifiers::uuid4(),
         'refund',
         null,
         false,
     );
-    await Hacklar\WorkflowRuns::keepInput(
+    await \Laravel\Workflow\WorkflowRuns::keepInput(
         $db,
         $run,
         "stored\0input",
@@ -428,7 +431,7 @@ async function workflow_retry_contract(
         false,
         'isolated-route',
     );
-    $workflow = new Hacklar\Workflow($db, $run, true, 0);
+    $workflow = new \Laravel\Workflow\Workflow($db, $run, true, 0);
     $calls = new Ref(0);
     $once = async (Hacklar\Transaction $_) ==> {
         $calls->value++;
@@ -440,7 +443,10 @@ async function workflow_retry_contract(
     );
     $observed = new Ref<vec<(string, int)>>(vec[]);
     $broken = new Ref(true);
-    $charge = async (Hacklar\Transaction $_, Hacklar\StepAttempt $attempt) ==> {
+    $charge = async (
+        Hacklar\Transaction $_,
+        \Laravel\Workflow\StepAttempt $attempt,
+    ) ==> {
         $observed->value[] = tuple($attempt['key'], $attempt['attempt']);
         if ($broken->value || $attempt['attempt'] === 1)
             throw new \DomainException('Refund provider rejected the request');
@@ -449,10 +455,10 @@ async function workflow_retry_contract(
     try {
         await $workflow->retryStep('refund', $charge, 2, vec[0]);
         invariant_violation('Expected failure after attempts run out');
-    } catch (Hacklar\PermanentStepFailure $_) {
+    } catch (\Laravel\Workflow\PermanentStepFailure $_) {
     }
     invariant(
-        await Hacklar\WorkflowRuns::finish(
+        await \Laravel\Workflow\WorkflowRuns::finish(
             $db,
             $run,
             'failed',
@@ -463,15 +469,15 @@ async function workflow_retry_contract(
         'Finish failed run',
     );
     invariant(
-        await Hacklar\WorkflowRuns::advance($db, $run, '', 0) is null,
+        await \Laravel\Workflow\WorkflowRuns::advance($db, $run, '', 0) is null,
         'Ignore stale delivery until operator retries',
     );
     invariant(
-        !await Hacklar\WorkflowRuns::update($db, $run, 'cancelled'),
+        !await \Laravel\Workflow\WorkflowRuns::update($db, $run, 'cancelled'),
         'An ordinary state update cannot reopen a terminal failure',
     );
 
-    $show = await Hacklar\WorkflowRuns::show($db, $run);
+    $show = await \Laravel\Workflow\WorkflowRuns::show($db, $run);
     $steps = ($show['steps'] ?? null) as vec<_>;
     $indexed = dict[];
     foreach ($steps as $step) {
@@ -490,7 +496,7 @@ async function workflow_retry_contract(
     try {
         await $db->transaction(
             async $tx ==> {
-                $wrong = await Hacklar\WorkflowRuns::prepareRetry(
+                $wrong = await \Laravel\Workflow\WorkflowRuns::prepareRetry(
                     $tx,
                     $run,
                     'other-route',
@@ -501,7 +507,7 @@ async function workflow_retry_contract(
                     'Retry belongs to its original queue',
                 );
                 invariant(
-                    await Hacklar\WorkflowRuns::prepareRetry(
+                    await \Laravel\Workflow\WorkflowRuns::prepareRetry(
                         $tx,
                         $run,
                         'isolated-route',
@@ -517,14 +523,14 @@ async function workflow_retry_contract(
         );
     } catch (\DomainException $_) {
     }
-    $rolled_back = await Hacklar\WorkflowRuns::find($db, $run);
+    $rolled_back = await \Laravel\Workflow\WorkflowRuns::find($db, $run);
     invariant(
         ($rolled_back['state'] ?? null) === 'failed',
         'Rollback preserves failed state',
     );
 
     $retry = () ==> $db->transaction(
-        $tx ==> Hacklar\WorkflowRuns::prepareRetry(
+        $tx ==> \Laravel\Workflow\WorkflowRuns::prepareRetry(
             $tx,
             $run,
             'isolated-route',
@@ -543,16 +549,21 @@ async function workflow_retry_contract(
         'Only one operator can prepare the retry',
     );
     invariant(
-        await Hacklar\WorkflowRuns::advance($db, $run, 'wrong input', 1) ===
+        await \Laravel\Workflow\WorkflowRuns::advance(
+            $db,
+            $run,
+            'wrong input',
+            1,
+        ) ===
             "stored\0input",
         'Retry uses the retained input',
     );
     invariant(
-        await Hacklar\WorkflowRuns::advance($db, $run, '', 0) is null,
+        await \Laravel\Workflow\WorkflowRuns::advance($db, $run, '', 0) is null,
         'The old delivery cannot start the newer generation',
     );
     invariant(
-        !await Hacklar\WorkflowRuns::finish(
+        !await \Laravel\Workflow\WorkflowRuns::finish(
             $db,
             $run,
             'completed',
@@ -563,20 +574,27 @@ async function workflow_retry_contract(
         'The old delivery cannot finish the newer generation',
     );
     invariant(
-        !await Hacklar\WorkflowRuns::update($db, $run, 'waiting', 0, null, 0),
+        !await \Laravel\Workflow\WorkflowRuns::update(
+            $db,
+            $run,
+            'waiting',
+            0,
+            null,
+            0,
+        ),
         'The old delivery cannot change the newer generation state',
     );
     try {
         await $workflow->step('stale', $once);
         invariant_violation('The old delivery cannot write checkpoints');
-    } catch (Hacklar\WorkflowCancelled $_) {
+    } catch (\Laravel\Workflow\WorkflowCancelled $_) {
     }
     try {
         await $workflow->inbox('pending')->nextWithin(0);
         invariant_violation('The old delivery cannot write inbox checkpoints');
-    } catch (Hacklar\WorkflowCancelled $_) {
+    } catch (\Laravel\Workflow\WorkflowCancelled $_) {
     }
-    $workflow = new Hacklar\Workflow($db, $run, true, 1);
+    $workflow = new \Laravel\Workflow\Workflow($db, $run, true, 1);
     invariant(
         await $workflow->step('receipt', $once) === 'receipt' &&
             $calls->value === 1,
@@ -594,19 +612,24 @@ async function workflow_retry_contract(
         'Reuse external idempotency key and reset attempt numbers',
     );
     invariant(
-        await Hacklar\WorkflowRuns::finish($db, $run, 'completed', 'done'),
+        await \Laravel\Workflow\WorkflowRuns::finish(
+            $db,
+            $run,
+            'completed',
+            'done',
+        ),
         'Complete recovered run',
     );
     invariant(await $retry() is null, 'Completed run is terminal');
 
-    $legacy = await Hacklar\WorkflowRuns::create(
+    $legacy = await \Laravel\Workflow\WorkflowRuns::create(
         $db,
         Hacklar\Identifiers::uuid4(),
         'legacy',
         null,
         false,
     );
-    await Hacklar\WorkflowRuns::keepInput(
+    await \Laravel\Workflow\WorkflowRuns::keepInput(
         $db,
         $legacy,
         'legacy input',
@@ -625,14 +648,19 @@ async function workflow_retry_contract(
             'lara_checkpoints',
             vec[dict['id' => $data, 'result' => $outcome]],
         );
-        await Hacklar\WorkflowRuns::owns($db, $legacy, 'checkpoint', $data);
+        await \Laravel\Workflow\WorkflowRuns::owns(
+            $db,
+            $legacy,
+            'checkpoint',
+            $data,
+        );
     }
     invariant(
-        await Hacklar\WorkflowRuns::finish($db, $legacy, 'failed'),
+        await \Laravel\Workflow\WorkflowRuns::finish($db, $legacy, 'failed'),
         'Legacy run failed',
     );
     $prepared = await $db->transaction(
-        $tx ==> Hacklar\WorkflowRuns::prepareRetry(
+        $tx ==> \Laravel\Workflow\WorkflowRuns::prepareRetry(
             $tx,
             $legacy,
             'isolated-route',
@@ -642,13 +670,13 @@ async function workflow_retry_contract(
         $db->dialect() === Hacklar\Dialect::SQLITE,
     );
     invariant($prepared === 'legacy', 'Retry legacy run with retained input');
-    $legacy_inbox = new Hacklar\WorkflowInbox($db, $legacy, 'legacy');
+    $legacy_inbox = new \Laravel\Workflow\WorkflowInbox($db, $legacy, 'legacy');
     try {
         await $legacy_inbox->next();
         invariant_violation('Expected an empty legacy inbox to suspend');
-    } catch (Hacklar\WorkflowSuspended $_) {
+    } catch (\Laravel\Workflow\WorkflowSuspended $_) {
     }
-    $legacy_workflow = new Hacklar\Workflow($db, $legacy, true);
+    $legacy_workflow = new \Laravel\Workflow\Workflow($db, $legacy, true);
     $old = await $legacy_workflow->retryStep(
         'success',
         async ($_tx, $_attempt) ==> 'unexpected',
@@ -664,14 +692,14 @@ async function workflow_retry_contract(
         'Import legacy success while replacing legacy failure after explicit retry',
     );
 
-    $purged = await Hacklar\WorkflowRuns::create(
+    $purged = await \Laravel\Workflow\WorkflowRuns::create(
         $db,
         Hacklar\Identifiers::uuid4(),
         'purged',
         null,
         false,
     );
-    await Hacklar\WorkflowRuns::keepInput(
+    await \Laravel\Workflow\WorkflowRuns::keepInput(
         $db,
         $purged,
         'sensitive input',
@@ -679,22 +707,22 @@ async function workflow_retry_contract(
         true,
         'isolated-route',
     );
-    await (new Hacklar\Workflow($db, $purged, true))->step(
+    await (new \Laravel\Workflow\Workflow($db, $purged, true))->step(
         'private action',
         async $_ ==> 'sensitive checkpoint',
     );
     invariant(
-        await Hacklar\WorkflowRuns::finish($db, $purged, 'failed'),
+        await \Laravel\Workflow\WorkflowRuns::finish($db, $purged, 'failed'),
         'Finish purged run',
     );
-    $record = await Hacklar\WorkflowRuns::show($db, $purged);
+    $record = await \Laravel\Workflow\WorkflowRuns::show($db, $purged);
     invariant(
         ($record['steps'] ?? null) === vec[] &&
             ($record['purged'] ?? null) === true,
         'Purge removes step inspection data',
     );
     $unavailable = await $db->transaction(
-        $tx ==> Hacklar\WorkflowRuns::prepareRetry(
+        $tx ==> \Laravel\Workflow\WorkflowRuns::prepareRetry(
             $tx,
             $purged,
             'isolated-route',
@@ -710,15 +738,22 @@ async function workflow_wake_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $route = 'signal-queue';
-    $id = await Hacklar\WorkflowRuns::create(
+    $id = await \Laravel\Workflow\WorkflowRuns::create(
         $db,
         Hacklar\Identifiers::uuid4(),
         'review',
         null,
         false,
     );
-    await Hacklar\WorkflowRuns::keepInput($db, $id, 'case', 0, false, $route);
-    $workflow = new Hacklar\Workflow($db, $id, true);
+    await \Laravel\Workflow\WorkflowRuns::keepInput(
+        $db,
+        $id,
+        'case',
+        0,
+        false,
+        $route,
+    );
+    $workflow = new \Laravel\Workflow\Workflow($db, $id, true);
     $inbox = $workflow->inbox('reviewers');
     // Each replay begins with the first item, and this run has consumed one.
     await $inbox->deliver('reviewer-1', 'seen');
@@ -739,23 +774,23 @@ async function workflow_wake_contract(
             2,
         );
         invariant_violation('Expected both parallel reads to suspend');
-    } catch (Hacklar\WorkflowSuspended $wait) {
+    } catch (\Laravel\Workflow\WorkflowSuspended $wait) {
         invariant(
             \HH\Lib\C\count($wait->waits) === 2,
             'Parallel suspension keeps every wait target',
         );
         invariant(
-            await Hacklar\WorkflowRuns::suspend(
+            await \Laravel\Workflow\WorkflowRuns::suspend(
                 $db,
                 $id,
-                new Hacklar\WorkflowSuspended($later, $wait->waits),
+                new \Laravel\Workflow\WorkflowSuspended($later, $wait->waits),
                 0,
             ) ===
                 $later,
             'Arm a future wake with no early delivery',
         );
     }
-    $details = await Hacklar\WorkflowRuns::show($db, $id);
+    $details = await \Laravel\Workflow\WorkflowRuns::show($db, $id);
     $waits = ($details['waits'] ?? null) as vec<_>;
     invariant(
         \HH\Lib\C\count($waits) === 2,
@@ -764,14 +799,19 @@ async function workflow_wake_contract(
     await $workflow->signal('unrelated', 'early');
     await $inbox->deliver('reviewer-1', 'seen');
     invariant(
-        await Hacklar\WorkflowRuns::wakeCandidates($db, $route, false, 10) ===
+        await \Laravel\Workflow\WorkflowRuns::wakeCandidates(
+            $db,
+            $route,
+            false,
+            10,
+        ) ===
             vec[],
         'Other signals and duplicate inbox messages do not wake the run',
     );
     await $inbox->deliver('reviewer-2', 'arrived');
     await $workflow->signal('decision', 'approved');
     invariant(
-        await Hacklar\WorkflowRuns::wakeCandidates(
+        await \Laravel\Workflow\WorkflowRuns::wakeCandidates(
             $db,
             'another-queue',
             false,
@@ -781,17 +821,26 @@ async function workflow_wake_contract(
         'Only the matching queue sees the wait',
     );
     invariant(
-        await Hacklar\WorkflowRuns::wakeCandidates($db, $route, false, 10) ===
+        await \Laravel\Workflow\WorkflowRuns::wakeCandidates(
+            $db,
+            $route,
+            false,
+            10,
+        ) ===
             vec[$id],
         'Multiple eligible waits share one run wake',
     );
     $delivery = 'wake-delivery';
     $take = () ==> $db->transaction(
         async $tx ==> {
-            $wake =
-                await Hacklar\WorkflowRuns::takeWake($tx, $id, $route, false);
+            $wake = await \Laravel\Workflow\WorkflowRuns::takeWake(
+                $tx,
+                $id,
+                $route,
+                false,
+            );
             if ($wake is nonnull)
-                await Hacklar\WorkflowRuns::setWakeDelivery(
+                await \Laravel\Workflow\WorkflowRuns::setWakeDelivery(
                     $tx,
                     $id,
                     $delivery,
@@ -805,7 +854,7 @@ async function workflow_wake_contract(
         await $db->transaction(
             async $tx ==> {
                 invariant(
-                    await Hacklar\WorkflowRuns::takeWake(
+                    await \Laravel\Workflow\WorkflowRuns::takeWake(
                         $tx,
                         $id,
                         $route,
@@ -829,21 +878,23 @@ async function workflow_wake_contract(
         await $take() is null,
         'Same notifications cannot schedule multiple wakes',
     );
-    $updated = await Hacklar\WorkflowRuns::find($db, $id);
+    $updated = await \Laravel\Workflow\WorkflowRuns::find($db, $id);
     invariant(
         Hacklar\Value::integer($updated['resume_at'] ?? null) < $later,
         'Claiming a notification advances the run immediately',
     );
     invariant(
-        await Hacklar\WorkflowRuns::activeWake($db, $id) === $delivery,
+        await \Laravel\Workflow\WorkflowRuns::activeWake($db, $id) ===
+            $delivery,
         'Wake staging records the active physical delivery',
     );
     invariant(
-        await Hacklar\WorkflowRuns::advance($db, $id, '', 0, $id) is null,
+        await \Laravel\Workflow\WorkflowRuns::advance($db, $id, '', 0, $id)
+            is null,
         'The older physical delivery cannot advance the run',
     );
     invariant(
-        !await Hacklar\WorkflowRuns::finish(
+        !await \Laravel\Workflow\WorkflowRuns::finish(
             $db,
             $id,
             'failed',
@@ -855,7 +906,13 @@ async function workflow_wake_contract(
         'An exhausted older delivery cannot terminate the run',
     );
     invariant(
-        await Hacklar\WorkflowRuns::advance($db, $id, '', 0, $delivery) ===
+        await \Laravel\Workflow\WorkflowRuns::advance(
+            $db,
+            $id,
+            '',
+            0,
+            $delivery,
+        ) ===
             'case',
         'Wake delivery advances with the retained input',
     );
@@ -871,12 +928,12 @@ async function workflow_wake_contract(
     try {
         await $workflow->waitFor('between-read-and-suspend');
         invariant_violation('Expected unregistered signal to wait');
-    } catch (Hacklar\WorkflowSuspended $wait) {
+    } catch (\Laravel\Workflow\WorkflowSuspended $wait) {
         await $workflow->signal('between-read-and-suspend', 'received');
-        $armed = await Hacklar\WorkflowRuns::suspend(
+        $armed = await \Laravel\Workflow\WorkflowRuns::suspend(
             $db,
             $id,
-            new Hacklar\WorkflowSuspended($later, $wait->waits),
+            new \Laravel\Workflow\WorkflowSuspended($later, $wait->waits),
             0,
         );
         invariant(
@@ -885,12 +942,17 @@ async function workflow_wake_contract(
         );
     }
     invariant(
-        await Hacklar\WorkflowRuns::wakeCandidates($db, $route, false, 10) ===
+        await \Laravel\Workflow\WorkflowRuns::wakeCandidates(
+            $db,
+            $route,
+            false,
+            10,
+        ) ===
             vec[],
         'Registering an already received signal asks for no duplicate wake',
     );
     invariant(
-        await Hacklar\WorkflowRuns::finish(
+        await \Laravel\Workflow\WorkflowRuns::finish(
             $db,
             $id,
             'completed',
@@ -901,7 +963,7 @@ async function workflow_wake_contract(
         ),
         'Finish notified run',
     );
-    $details = await Hacklar\WorkflowRuns::show($db, $id);
+    $details = await \Laravel\Workflow\WorkflowRuns::show($db, $id);
     invariant(
         ($details['waits'] ?? null) === vec[],
         'Terminal run has no pending waits',
@@ -920,14 +982,14 @@ async function stale_wake_delivery_contract(
         await $flow->waitFor('third');
     });
     $id = await $queue->startWorkflow('multiple-reads', '', null);
-    $flow = new Hacklar\Workflow($db, $id, true);
+    $flow = new \Laravel\Workflow\Workflow($db, $id, true);
     invariant(await $queue->workOne(), 'First signal wait');
     await $flow->signal('first', 'one');
     invariant(
         await $queue->workOne(),
         'First fresh wake enters the second wait',
     );
-    $first = await Hacklar\WorkflowRuns::activeWake($db, $id);
+    $first = await \Laravel\Workflow\WorkflowRuns::activeWake($db, $id);
     invariant($first is nonnull, 'First wake delivery');
     $rows = await $db->execute(
         Hacklar\Sql::raw('SELECT name, payload FROM lara_jobs WHERE id = ')
@@ -940,7 +1002,7 @@ async function stale_wake_delivery_contract(
         await $queue->workOne(),
         'Second fresh wake enters the third wait',
     );
-    $second = await Hacklar\WorkflowRuns::activeWake($db, $id);
+    $second = await \Laravel\Workflow\WorkflowRuns::activeWake($db, $id);
     invariant(
         $second is nonnull && $first !== $second && $entries->value === 3,
         'New wake replaced the prior delivery',
@@ -961,7 +1023,7 @@ async function stale_wake_delivery_contract(
         $entries->value === 3,
         'The obsolete wake never re-enters the workflow',
     );
-    $run = await Hacklar\WorkflowRuns::show($db, $id);
+    $run = await \Laravel\Workflow\WorkflowRuns::show($db, $id);
     $waits = ($run['waits'] ?? null) as vec<_>;
     $wait = ($waits[0] ?? null) as dict<_, _>;
     invariant(
@@ -971,7 +1033,7 @@ async function stale_wake_delivery_contract(
     );
     await $flow->signal('third', 'three');
     invariant(await $queue->workOne(), 'The third signal wakes the workflow');
-    $run = await Hacklar\WorkflowRuns::show($db, $id);
+    $run = await \Laravel\Workflow\WorkflowRuns::show($db, $id);
     invariant(
         ($run['state'] ?? null) === 'completed' && $entries->value === 4,
         'The active delivery completes the workflow once',

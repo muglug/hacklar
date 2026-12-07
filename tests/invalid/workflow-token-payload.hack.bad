@@ -5,6 +5,6 @@ use namespace Hacklar;
 async function typed_workflow_token_rejects_mismatched_resume(
     Hacklar\JobQueue $queue,
 ): Awaitable<void> {
-    $token = new Hacklar\TypedWorkflowToken<int>('approval.count');
+    $token = new \Laravel\Workflow\TypedWorkflowToken<int>('approval.count');
     await $token->resume($queue, 'three');
 }

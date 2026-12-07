@@ -2,7 +2,8 @@ namespace Illuminate\Http\Client;
 
 use namespace HH\Lib\{C, Dict};
 use type HH\Lib\Ref;
-use type Hacklar\{PooledHttpRequest, Tasks};
+use type Hacklar\{PooledHttpRequest};
+use type Laravel\Task\Tasks;
 
 case type PoolResult = Response | \Throwable;
 type PoolResults = dict<arraykey, PoolResult>;

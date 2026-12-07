@@ -1,6 +1,6 @@
 # Hacklar
 
-PHP Laravel is the compatibility target. Ported framework classes keep Laravel's names: they live under `src/Illuminate` in the `Illuminate\…` namespace, mirroring the PHP source paths, and the parity audit pairs each one with its PHP declaration. The `Hacklar\…` namespace is reserved for APIs that only exist in the Hack version, in `packages/hacklar-extensions`. Approved adaptations include native asynchronous MySQL, PDO SQLite, XHP views, typed model fields, and whole-row `save()` for existing mutable models.
+PHP Laravel is the compatibility target. Ported framework classes keep Laravel's names: they live under `src/Illuminate` in the `Illuminate\…` namespace, mirroring the PHP source paths, and the parity audit pairs each one with its PHP declaration. The `Laravel\…` namespace under `src/Laravel` holds features taken from Laravel's other first-party code that `laravel/framework` lacks, named after the Laravel Go and Rust packages they follow, such as `Laravel\Search` and `Laravel\Workflow`. The `Hacklar\…` namespace is reserved for APIs that only exist in the Hack version, in `packages/hacklar-extensions`. Approved adaptations include native asynchronous MySQL, PDO SQLite, XHP views, typed model fields, and whole-row `save()` for existing mutable models.
 
 `laravel-parity.json` pins the PHP reference to a commit and records source and method inventories. Run `bin/laravel-parity --check` to verify canonical paths and declarations, or `bin/laravel-parity --report` to inspect source links, unmatched method names, and framework files that still need mappings. The migration is incomplete; unmatched methods and dependencies on extension helpers remain visible in that report.
 
@@ -176,7 +176,7 @@ Each runtime job assumes the repository's dedicated ECR pull role using GitHub O
 
 The PHP source pinned in `laravel-parity.json` is authoritative for framework behavior and naming. The Go and Rust comparisons below describe feature coverage and do not define compatibility.
 
-The feature comparison covers Laravel Go and Rust v0.2.0 and their application skeletons. Hacklar exposes the features through Hack types, HHVM entry points, and explicit SQL migrations. [Laravel Go](https://github.com/laravel/go) · [Laravel Rust](https://github.com/laravel/rust)
+The feature comparison covers Laravel Go and Rust v0.2.0 and their application skeletons. Features from those projects with no `laravel/framework` counterpart live under `src/Laravel`: `Search`, `Feature` (feature flags), `Workflow` (with `Workflow\Testing`), `Inertia` (with `Inertia\Testing`), `Head`, `Slack`, `Tracing`, `Task`, and `Auth\Social`. Each folder takes its name from the Go package it follows. Hacklar exposes the features through Hack types, HHVM entry points, and explicit SQL migrations. [Laravel Go](https://github.com/laravel/go) · [Laravel Rust](https://github.com/laravel/rust)
 
 | Area | Available in Hacklar | Where to exercise it |
 | --- | --- | --- |

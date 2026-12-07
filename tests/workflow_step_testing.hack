@@ -3,7 +3,7 @@ namespace Hacklar\Test;
 use namespace HH\Lib\C;
 use namespace Hacklar;
 use type HH\Lib\Ref;
-use type Hacklar\Testing\WorkflowRun;
+use type Laravel\Workflow\Testing\WorkflowRun;
 
 <<__EntryPoint>>
 async function verify_workflow_step_testing(): Awaitable<void> {
@@ -101,7 +101,7 @@ async function workflow_step_retry_contract(): Awaitable<void> {
         async ($flow, $mode) ==> {
             $result = await $flow->retryValueStep(
                 'fetch order',
-                async (Hacklar\StepAttempt $attempt) ==> {
+                async (\Laravel\Workflow\StepAttempt $attempt) ==> {
                     $actual->value[] = $attempt['attempt'];
                     if ($attempt['attempt'] === 1)
                         throw new \DomainException('temporary failure');

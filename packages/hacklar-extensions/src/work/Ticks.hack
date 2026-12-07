@@ -33,14 +33,14 @@ final class TickContext {
 }
 
 final class TickScope {
-    private \Hacklar\TaskContext $timers;
+    private \Laravel\Task\TaskContext $timers;
     private bool $active = true;
 
     public function __construct(
         public \Hacklar\TickHost $host,
         public \Illuminate\Container\Container $services,
     ) {
-        $this->timers = new \Hacklar\TaskContext();
+        $this->timers = new \Laravel\Task\TaskContext();
     }
 
     public function running(): bool {
@@ -167,7 +167,7 @@ final class Ticks {
     ): Awaitable<void> {
         try {
             await $work($scope);
-        } catch (\Hacklar\TaskCancelled $error) {
+        } catch (\Laravel\Task\TaskCancelled $error) {
             if ($scope->running()) throw $error;
         } finally {
             $scope->stop();
@@ -183,7 +183,7 @@ final class Ticks {
                 await $scope->pause(250);
                 \pcntl_signal_dispatch();
             }
-        } catch (\Hacklar\TaskCancelled $_) {
+        } catch (\Laravel\Task\TaskCancelled $_) {
         }
     }
 
@@ -213,7 +213,7 @@ final class Ticks {
                         $tick,
                     );
             }
-        } catch (\Hacklar\TaskCancelled $_) {
+        } catch (\Laravel\Task\TaskCancelled $_) {
         }
     }
 

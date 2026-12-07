@@ -34,7 +34,8 @@ async function workflow_lease_renewal_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $id = 'lease-renewal';
-    $lease = (await Hacklar\WorkflowLease::acquire($db, $id, 2)) as nonnull;
+    $lease = (await \Laravel\Workflow\WorkflowLease::acquire($db, $id, 2))
+        as nonnull;
     try {
         await \HH\Asio\usleep(2300000);
         $owned = await $db->transaction(
@@ -47,13 +48,14 @@ async function workflow_lease_renewal_contract(
             'Renewal keeps ownership past the initial two seconds',
         );
         invariant(
-            await Hacklar\WorkflowLease::acquire($db, $id, 2) is null,
+            await \Laravel\Workflow\WorkflowLease::acquire($db, $id, 2) is null,
             'A contender cannot take a renewed lease',
         );
     } finally {
         await $lease->release();
     }
-    $new = (await Hacklar\WorkflowLease::acquire($db, $id, 2)) as nonnull;
+    $new = (await \Laravel\Workflow\WorkflowLease::acquire($db, $id, 2))
+        as nonnull;
     await $new->release();
 }
 
@@ -68,7 +70,7 @@ async function with_stale_lease(
 ): Awaitable<void> {
     try {
         await $work();
-    } catch (Hacklar\WorkflowLeaseLost $_) {
+    } catch (\Laravel\Workflow\WorkflowLeaseLost $_) {
         return;
     }
     invariant_violation('Expected the obsolete workflow lease to be rejected');
@@ -78,16 +80,24 @@ async function workflow_lease_handoff_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $id = SecureRandom\string(48, '0123456789abcdef');
-    await Hacklar\WorkflowRuns::create($db, $id, 'lease-handoff', null, false);
-    $lease = (await Hacklar\WorkflowLease::acquire($db, $id, 8)) as nonnull;
-    $successor = new Ref<?Hacklar\WorkflowLease>(null);
+    await \Laravel\Workflow\WorkflowRuns::create(
+        $db,
+        $id,
+        'lease-handoff',
+        null,
+        false,
+    );
+    $lease = (await \Laravel\Workflow\WorkflowLease::acquire($db, $id, 8))
+        as nonnull;
+    $successor = new Ref<?\Laravel\Workflow\WorkflowLease>(null);
     try {
-        $original = new Hacklar\Workflow($db, $id, true, 0, null, $lease);
+        $original =
+            new \Laravel\Workflow\Workflow($db, $id, true, 0, null, $lease);
         await with_stale_lease(async () ==> {
             await $original->externalStep('external write', async $_ ==> {
                 await $db->execute(lease_expiry($id));
                 $successor->value =
-                    await Hacklar\WorkflowLease::acquire($db, $id, 8);
+                    await \Laravel\Workflow\WorkflowLease::acquire($db, $id, 8);
                 invariant(
                     $successor->value is nonnull,
                     'A new owner took the lease',
@@ -111,7 +121,8 @@ async function workflow_lease_handoff_contract(
             await $current->owns($db),
             'Old release preserves the new owner',
         );
-        $replacement = new Hacklar\Workflow($db, $id, true, 0, null, $current);
+        $replacement =
+            new \Laravel\Workflow\Workflow($db, $id, true, 0, null, $current);
         $result = await $replacement->externalStep(
             'external write',
             async $_ ==> 'current result',
@@ -120,7 +131,7 @@ async function workflow_lease_handoff_contract(
             $result === 'current result',
             'Obsolete result was never saved',
         );
-        $operator = new Hacklar\Workflow($db, $id, true);
+        $operator = new \Laravel\Workflow\Workflow($db, $id, true);
         await $operator->inbox('messages')
             ->deliver('operator', 'current message');
         invariant(
@@ -138,13 +149,20 @@ async function workflow_lease_rollback_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $id = SecureRandom\string(48, '0123456789abcdef');
-    await Hacklar\WorkflowRuns::create($db, $id, 'lease-rollback', null, false);
-    $lease = (await Hacklar\WorkflowLease::acquire($db, $id, 8)) as nonnull;
+    await \Laravel\Workflow\WorkflowRuns::create(
+        $db,
+        $id,
+        'lease-rollback',
+        null,
+        false,
+    );
+    $lease = (await \Laravel\Workflow\WorkflowLease::acquire($db, $id, 8))
+        as nonnull;
     try {
-        $flow = new Hacklar\Workflow($db, $id, true, 0, null, $lease);
+        $flow = new \Laravel\Workflow\Workflow($db, $id, true, 0, null, $lease);
         await with_stale_lease(async () ==> {
             await $flow->step('transactional write', async $tx ==> {
-                await Hacklar\WorkflowRuns::attributes(
+                await \Laravel\Workflow\WorkflowRuns::attributes(
                     $tx,
                     $id,
                     dict['provisional' => 'should roll back'],

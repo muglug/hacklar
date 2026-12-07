@@ -169,7 +169,7 @@ final class ApplicationBuilder {
         return $this;
     }
 
-    public function withTelemetry(Telemetry $telemetry): this {
+    public function withTelemetry(\Laravel\Tracing\Telemetry $telemetry): this {
         $this->app->withTelemetry($telemetry);
         return $this;
     }

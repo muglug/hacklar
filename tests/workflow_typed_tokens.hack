@@ -35,28 +35,35 @@ async function typed_token_contract(
         $failures->value[$event->run->id] = $event->error;
     });
     if ($memory)
-        $queue->withWorkflowDriver(new Hacklar\MemoryWorkflowDriver(), $prefix);
+        $queue->withWorkflowDriver(
+            new \Laravel\Workflow\MemoryWorkflowDriver(),
+            $prefix,
+        );
 
-    $decision =
-        new Hacklar\TypedWorkflowToken<TypedApproval>($prefix.'.decision');
-    $nullable = new Hacklar\TypedWorkflowToken<?int>($prefix.'.nullable');
-    $expiry = new Hacklar\TypedWorkflowToken<?int>($prefix.'.expiry');
-    $ordered = new Hacklar\TypedWorkflowToken<?int>($prefix.'.ordered');
+    $decision = new \Laravel\Workflow\TypedWorkflowToken<TypedApproval>(
+        $prefix.'.decision',
+    );
+    $nullable =
+        new \Laravel\Workflow\TypedWorkflowToken<?int>($prefix.'.nullable');
+    $expiry = new \Laravel\Workflow\TypedWorkflowToken<?int>($prefix.'.expiry');
+    $ordered =
+        new \Laravel\Workflow\TypedWorkflowToken<?int>($prefix.'.ordered');
     invariant(
         \json_encode($decision) === \json_encode($decision->name()),
         'A typed token serializes as its canonical string name',
     );
-    $decimal = new Hacklar\TypedWorkflowToken<float>($prefix.'.decimal');
+    $decimal =
+        new \Laravel\Workflow\TypedWorkflowToken<float>($prefix.'.decimal');
     invariant(
         $decimal->decode($decimal->encode(1.0)) === 1.0,
         'JSON encoding preserves intentionally floating point values',
     );
-    $text = new Hacklar\TypedWorkflowToken<string>($prefix.'.text');
+    $text = new \Laravel\Workflow\TypedWorkflowToken<string>($prefix.'.text');
     foreach (vec['', ' ', 'NULL', '+1', 'null,true'] as $bad) {
         try {
             $nullable->decode($bad);
             throw new \LogicException('Accepted invalid top-level JSON');
-        } catch (Hacklar\PermanentStepFailure $error) {
+        } catch (\Laravel\Workflow\PermanentStepFailure $error) {
             invariant(
                 $error->getMessage() === 'Malformed workflow token JSON',
                 'Nullable JSON never mistakes invalid syntax for null',
@@ -108,12 +115,12 @@ async function typed_token_contract(
     $queue->workflowResult(
         'typed.bad',
         ($flow, $name) ==> $flow->waitForTypedToken(
-            new Hacklar\TypedWorkflowToken<string>($name),
+            new \Laravel\Workflow\TypedWorkflowToken<string>($name),
         ),
     );
     $queue->workflowResult('typed.wrong', async ($flow, $name) ==> {
         await $flow->waitForTypedToken(
-            new Hacklar\TypedWorkflowToken<TypedApproval>($name),
+            new \Laravel\Workflow\TypedWorkflowToken<TypedApproval>($name),
         );
         return 'decoded';
     });
@@ -158,7 +165,7 @@ async function typed_token_contract(
                 invariant(
                     $resume['run_id'] === $id &&
                         $resume['status'] ===
-                            Hacklar\WorkflowResumeStatus::QUEUED,
+                            \Laravel\Workflow\WorkflowResumeStatus::QUEUED,
                     'Typed resume can buffer within the SQL start transaction',
                 );
                 return $id;
@@ -170,12 +177,13 @@ async function typed_token_contract(
     $sent = await $decision->resume($queue, $value, 'decision', $id);
     invariant(
         $sent['run_id'] === $id &&
-            $sent['status'] === Hacklar\WorkflowResumeStatus::QUEUED,
+            $sent['status'] === \Laravel\Workflow\WorkflowResumeStatus::QUEUED,
         'An early typed resume is accepted or replayed without a duplicate receipt',
     );
     $wrong_owner = await $nullable->resume($queue, null, null, 'old-owner');
     invariant(
-        $wrong_owner['status'] === Hacklar\WorkflowResumeStatus::NOT_FOUND,
+        $wrong_owner['status'] ===
+            \Laravel\Workflow\WorkflowResumeStatus::NOT_FOUND,
         'Typed resume preserves owner-bound delivery',
     );
     $sent = await $nullable->resume($queue, null);
@@ -191,7 +199,7 @@ async function typed_token_contract(
     );
     if (!$memory) {
         invariant(
-            await Hacklar\WorkflowTokens::read(
+            await \Laravel\Workflow\WorkflowTokens::read(
                 $db,
                 $id,
                 $decision->name(),
@@ -201,12 +209,16 @@ async function typed_token_contract(
             'Typed producers store their original encoded bytes',
         );
         invariant(
-            await Hacklar\WorkflowTokens::read($db, $id, $decision->name(), 2)
-                is null,
+            await \Laravel\Workflow\WorkflowTokens::read(
+                $db,
+                $id,
+                $decision->name(),
+                2,
+            ) is null,
             'Duplicate typed sends do not append',
         );
         invariant(
-            await Hacklar\WorkflowTokens::read(
+            await \Laravel\Workflow\WorkflowTokens::read(
                 $db,
                 $id,
                 $ordered->name(),
@@ -223,7 +235,7 @@ async function typed_token_contract(
     );
     $late = await $ordered->resume($queue, null, 'last');
     invariant(
-        $late['status'] === Hacklar\WorkflowResumeStatus::DUE,
+        $late['status'] === \Laravel\Workflow\WorkflowResumeStatus::DUE,
         'Typed inbox delivery wakes the suspended run',
     );
     invariant(await $queue->workOne(), 'The queued run replays typed reads');
@@ -259,7 +271,7 @@ async function typed_token_contract(
                 await $queue->workOne(),
                 'Run attempts to decode invalid JSON',
             );
-        } catch (Hacklar\PermanentStepFailure $error) {
+        } catch (\Laravel\Workflow\PermanentStepFailure $error) {
             // The SQL worker reports its failure to the caller after settlement.
             invariant(
                 !$memory && $error->getMessage() === $message,
@@ -271,7 +283,7 @@ async function typed_token_contract(
         invariant(
             ($failed['state'] ?? null) === 'failed' &&
                 ($failed['last_error'] ?? null) ===
-                    nameof Hacklar\PermanentStepFailure &&
+                    nameof \Laravel\Workflow\PermanentStepFailure &&
                 $error?->getMessage() === $message,
             'Invalid stored JSON makes the workflow fail permanently',
         );

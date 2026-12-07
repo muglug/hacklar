@@ -132,11 +132,15 @@ final class Client {
     public async function inertia(
         string $path,
         dict<string, string> $headers = dict[],
-    ): Awaitable<\Hacklar\Testing\InertiaPage> {
+    ): Awaitable<\Laravel\Inertia\Testing\InertiaPage> {
         $headers = Dict\merge(dict['accept' => 'text/html'], $headers);
         $response = await $this->request('GET', $path, dict[], $headers);
-        return
-            new \Hacklar\Testing\InertiaPage($this, $path, $response, $headers);
+        return new \Laravel\Inertia\Testing\InertiaPage(
+            $this,
+            $path,
+            $response,
+            $headers,
+        );
     }
 
     public async function assertDatabaseHas(

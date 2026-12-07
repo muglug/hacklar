@@ -22,7 +22,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 
 ## Changes implemented
 
-- Ported framework classes use Laravel's `Illuminate` names at the mirrored `src/Illuminate` paths, and the audit compares them with the pinned sources by identical name. `Hacklar` is reserved for Hack-only APIs in the extension package.
+- Ported framework classes use Laravel's `Illuminate` names at the mirrored `src/Illuminate` paths, and the audit compares them with the pinned sources by identical name. Features from Laravel Go/Rust with no framework counterpart use `Laravel\<Package>` under `src/Laravel`. `Hacklar` is reserved for Hack-only APIs in the extension package.
 - 140 custom feature and runtime helper files moved into the extension package. Build, format and development watch targets include it.
 - Routing respects the requested method and registration order before returning 405. Automatic OPTIONS uses status 200 and registered allowed methods.
 - Requests expose bound typed routes. Each request gets its own parameter values, and the CLI retains the route-list row format through an extension projection.

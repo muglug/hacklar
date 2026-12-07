@@ -8,11 +8,11 @@ final class QueuePauseState {
     const string PERMANENT = 'system.queue.paused';
     const string TIMED = 'system.queue.paused_until';
     private Clock $clock;
-    private SqlFeatureStore $store;
+    private \Laravel\Feature\SqlFeatureStore $store;
 
     public function __construct(private Connection $db, ?Clock $clock = null) {
         $this->clock = $clock ?? new Clock();
-        $this->store = new SqlFeatureStore($db);
+        $this->store = new \Laravel\Feature\SqlFeatureStore($db);
     }
 
     public function currentTransaction(): ?Transaction {
@@ -36,13 +36,19 @@ final class QueuePauseState {
         // Earlier workers can only read the permanent boolean. Update both
         // lane rows together so new workers never see a partial replacement.
         $rows = vec[dict[
-            'id' => FeatureFlags::storageKey(self::PERMANENT, $scope),
+            'id' => \Laravel\Feature\FeatureFlags::storageKey(
+                self::PERMANENT,
+                $scope,
+            ),
             'enabled' => $deadline is null ? 1 : 0,
             'contents' => $deadline is null ? 'true' : 'false',
         ]];
         if ($scope is nonnull) {
             $rows[] = dict[
-                'id' => FeatureFlags::storageKey(self::TIMED, $scope),
+                'id' => \Laravel\Feature\FeatureFlags::storageKey(
+                    self::TIMED,
+                    $scope,
+                ),
                 'enabled' => $deadline is null ? 0 : 1,
                 'contents' => $deadline is null ? 'false' : (string)$deadline,
             ];
@@ -70,9 +76,12 @@ final class QueuePauseState {
     }
 
     public async function resume(?string $scope): Awaitable<void> {
-        $keys = vec[FeatureFlags::storageKey(self::PERMANENT, $scope)];
+        $keys = vec[
+            \Laravel\Feature\FeatureFlags::storageKey(self::PERMANENT, $scope),
+        ];
         if ($scope is nonnull)
-            $keys[] = FeatureFlags::storageKey(self::TIMED, $scope);
+            $keys[] =
+                \Laravel\Feature\FeatureFlags::storageKey(self::TIMED, $scope);
         await $this->db->execute(
             Sql::raw('DELETE FROM lara_features WHERE ')
                 ->then(Sql::inList('id', $keys)),
@@ -80,7 +89,8 @@ final class QueuePauseState {
     }
 
     public async function globallyPaused(): Awaitable<bool> {
-        $global = FeatureFlags::storageKey(self::PERMANENT, null);
+        $global =
+            \Laravel\Feature\FeatureFlags::storageKey(self::PERMANENT, null);
         return (await $this->store->read($global, $global)) === 'true';
     }
 
@@ -88,7 +98,8 @@ final class QueuePauseState {
         string $connection,
         vec<string> $queues,
     ): Awaitable<vec<string>> {
-        $global = FeatureFlags::storageKey(self::PERMANENT, null);
+        $global =
+            \Laravel\Feature\FeatureFlags::storageKey(self::PERMANENT, null);
         $now = $this->clock->timestamp();
         $paused = vec[];
         foreach (Vec\chunk($queues, 250) as $batch) {
@@ -96,8 +107,14 @@ final class QueuePauseState {
             $keys = dict[];
             foreach ($batch as $queue) {
                 $scope = $connection.':'.$queue;
-                $permanent = FeatureFlags::storageKey(self::PERMANENT, $scope);
-                $timed = FeatureFlags::storageKey(self::TIMED, $scope);
+                $permanent = \Laravel\Feature\FeatureFlags::storageKey(
+                    self::PERMANENT,
+                    $scope,
+                );
+                $timed = \Laravel\Feature\FeatureFlags::storageKey(
+                    self::TIMED,
+                    $scope,
+                );
                 $ids[] = $permanent;
                 $ids[] = $timed;
                 $keys[$queue] = tuple($permanent, $timed);

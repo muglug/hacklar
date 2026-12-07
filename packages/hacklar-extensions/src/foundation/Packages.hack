@@ -26,7 +26,7 @@ type PackageDefinition = shape(
         \Hacklar\JobQueue,
         \Illuminate\Database\Connection,
     ): void),
-    ?'workflow_events' => (function(\Hacklar\WorkflowEvents): void),
+    ?'workflow_events' => (function(\Laravel\Workflow\WorkflowEvents): void),
     ?'migrations' => (function(\Hacklar\Dialect): vec<\Hacklar\Migration>),
     ?'seeders' => dict<string, \Hacklar\Seeder>,
     ?'check' => (function(): void),
@@ -146,7 +146,9 @@ final class Packages {
             if ($register is nonnull) $register($connections);
         }
     }
-    public function workflowEvents(\Hacklar\WorkflowEvents $events): void {
+    public function workflowEvents(
+        \Laravel\Workflow\WorkflowEvents $events,
+    ): void {
         foreach ($this->installed as $package) {
             $register = $package['workflow_events'] ?? null;
             if ($register is nonnull) $register($events);

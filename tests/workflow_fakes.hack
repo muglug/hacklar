@@ -52,7 +52,7 @@ async function fake_workflow_http_and_transactions(
             );
         })
         ->create();
-    $fake = new Hacklar\Testing\FakeWorkflows(
+    $fake = new \Laravel\Workflow\Testing\FakeWorkflows(
         $app->service<Hacklar\JobQueue>(),
         keyset['fake.notice', 'live.notice'],
         keyset['live.notice'],
@@ -293,15 +293,18 @@ async function fake_workflow_driver_starts(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $clock = new Hacklar\Clock('UTC', 100);
-    $driver = new Hacklar\MemoryWorkflowDriver($clock);
+    $driver = new \Laravel\Workflow\MemoryWorkflowDriver($clock);
     $queue = (new Hacklar\JobQueue($db, null, null, null, 'memory-fakes'))
         ->withWorkflowDriver($driver, 'memory-fakes');
     $queue->workflowResult('fake.memory', async ($_run, $_input) ==> {
         invariant_violation('A captured driver workflow executed');
     });
     $queue->workflowResult('live.memory', async ($_run, $input) ==> $input);
-    $fake =
-        new Hacklar\Testing\FakeWorkflows($queue, null, keyset['live.memory']);
+    $fake = new \Laravel\Workflow\Testing\FakeWorkflows(
+        $queue,
+        null,
+        keyset['live.memory'],
+    );
     $ids = await $queue->pushMany(vec[
         shape('name' => 'fake.memory', 'payload' => 'a', 'delay' => 7),
         shape('name' => 'fake.memory', 'payload' => 'b'),

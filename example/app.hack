@@ -6,7 +6,7 @@ use namespace App\Models;
 type WorkflowStoreSelection = shape(
     'name' => string,
     ?'database' => \Illuminate\Database\Connection,
-    ?'driver' => Hacklar\WorkflowDriver,
+    ?'driver' => \Laravel\Workflow\WorkflowDriver,
     ?'connections' => \Hacklar\QueueConnections,
 );
 
@@ -397,7 +397,7 @@ function application(
     if (
         $endpoint !== '' || \Illuminate\Support\Env::flag('LOG_REQUESTS', false)
     )
-        $builder->withTelemetry(new Hacklar\Telemetry(
+        $builder->withTelemetry(new \Laravel\Tracing\Telemetry(
             $logger,
             new Hacklar\CurlClient(),
             $endpoint,
@@ -577,7 +577,7 @@ function application(
                     $s->get<Hacklar\QueuePauseEvents>()->dispatcher,
                 ),
         );
-        $services->singleton<Hacklar\WorkflowEvents>(
+        $services->singleton<\Laravel\Workflow\WorkflowEvents>(
             $_ ==> workflowEvents($packages, $logger),
         );
         $openJobs = (
@@ -590,7 +590,7 @@ function application(
             $connection,
             false,
             $s->get<\Hacklar\QueueConnections>(),
-            $s->get<\Hacklar\WorkflowEvents>(),
+            $s->get<\Laravel\Workflow\WorkflowEvents>(),
             $s->get<\Hacklar\MailDelivery>(),
             $workflow,
             $s->get<\Illuminate\Notifications\ChannelManager>(),
@@ -661,7 +661,7 @@ function application(
             $models = $connections->connection('default');
             $routes->get('/users', async $r ==> {
                 $rows = await Models\Users::query(
-                    Hacklar\TracedExecutor::wrap($models, $r->span),
+                    \Laravel\Tracing\TracedExecutor::wrap($models, $r->span),
                 )->orderBy(#id)
                     ->limit(100)
                     ->getSummary();
@@ -695,7 +695,7 @@ function application(
                                     'text/html',
                                 )
                             )
-                                Hacklar\Inertia::flash($request, 'notice', 'Person added.');
+                                \Laravel\Inertia\Inertia::flash($request, 'notice', 'Person added.');
                             return \Illuminate\Http\Response::json($row, 201);
                         },
                     );

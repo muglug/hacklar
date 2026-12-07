@@ -25,14 +25,14 @@ use type Illuminate\Queue\Events\{
 use type Hacklar\{
     Clock,
     EventDecision,
-    FeatureFlags,
     QueueConnections,
     QueuePauseEvents,
     QueuePauseState,
     Sql,
-    TaskCancelled,
     WorkerEvents,
 };
+use type Laravel\Feature\FeatureFlags;
+use type Laravel\Task\TaskCancelled;
 
 <<__EntryPoint>>
 async function queue_worker_events_test(): Awaitable<void> {

@@ -69,8 +69,9 @@ async function search_engine_test(): Awaitable<void> {
 }
 
 async function filtered_search_integration(): Awaitable<void> {
-    $driver = Hacklar\SearchDriver::assert(\App\setting('SEARCH_ENGINE', ''));
-    if ($driver === Hacklar\SearchDriver::MEILI) {
+    $driver =
+        \Laravel\Search\SearchDriver::assert(\App\setting('SEARCH_ENGINE', ''));
+    if ($driver === \Laravel\Search\SearchDriver::MEILI) {
         $endpoint = \App\setting('MEILISEARCH_HOST', 'http://127.0.0.1:7700');
         $key = \App\setting('MEILISEARCH_KEY', '');
     } else {
@@ -81,7 +82,7 @@ async function filtered_search_integration(): Awaitable<void> {
             \App\setting('TYPESENSE_PORT', '8108');
         $key = \App\setting('TYPESENSE_API_KEY', '');
     }
-    $index = new Hacklar\RemoteSearchIndex(
+    $index = new \Laravel\Search\RemoteSearchIndex(
         $driver,
         new Hacklar\CurlClient(),
         $endpoint,
@@ -89,23 +90,23 @@ async function filtered_search_integration(): Awaitable<void> {
         \App\setting('SEARCH_PREFIX', '').'filters',
         vec['name'],
         null,
-        Hacklar\SearchRanking::TEXT,
+        \Laravel\Search\SearchRanking::TEXT,
         dict[
             'category' => shape(
-                'type' => Hacklar\SearchAttributeType::TEXT,
+                'type' => \Laravel\Search\SearchAttributeType::TEXT,
                 'filterable' => true,
             ),
             'visibility' => shape(
-                'type' => Hacklar\SearchAttributeType::BOOLEAN,
+                'type' => \Laravel\Search\SearchAttributeType::BOOLEAN,
                 'filterable' => true,
             ),
             'score' => shape(
-                'type' => Hacklar\SearchAttributeType::INTEGER,
+                'type' => \Laravel\Search\SearchAttributeType::INTEGER,
                 'filterable' => true,
                 'sortable' => true,
             ),
             'distance' => shape(
-                'type' => Hacklar\SearchAttributeType::DECIMAL,
+                'type' => \Laravel\Search\SearchAttributeType::DECIMAL,
                 'filterable' => true,
             ),
         ],
@@ -146,22 +147,22 @@ async function filtered_search_integration(): Awaitable<void> {
         $visible = vec[
             shape(
                 'field' => 'category',
-                'operator' => Hacklar\SearchOperator::IN,
+                'operator' => \Laravel\Search\SearchOperator::IN,
                 'value' => vec[$coast, 'Island'],
             ),
             shape(
                 'field' => 'visibility',
-                'operator' => Hacklar\SearchOperator::EQ,
+                'operator' => \Laravel\Search\SearchOperator::EQ,
                 'value' => true,
             ),
             shape(
                 'field' => 'score',
-                'operator' => Hacklar\SearchOperator::GE,
+                'operator' => \Laravel\Search\SearchOperator::GE,
                 'value' => 8,
             ),
             shape(
                 'field' => 'distance',
-                'operator' => Hacklar\SearchOperator::LT,
+                'operator' => \Laravel\Search\SearchOperator::LT,
                 'value' => 5.0,
             ),
         ];
@@ -201,8 +202,9 @@ async function filtered_search_integration(): Awaitable<void> {
 }
 
 async function remote_vectors_integration(): Awaitable<void> {
-    $driver = Hacklar\SearchDriver::assert(\App\setting('SEARCH_ENGINE', ''));
-    if ($driver === Hacklar\SearchDriver::MEILI) {
+    $driver =
+        \Laravel\Search\SearchDriver::assert(\App\setting('SEARCH_ENGINE', ''));
+    if ($driver === \Laravel\Search\SearchDriver::MEILI) {
         $endpoint = \App\setting('MEILISEARCH_HOST', 'http://127.0.0.1:7700');
         $key = \App\setting('MEILISEARCH_KEY', '');
     } else {
@@ -213,7 +215,7 @@ async function remote_vectors_integration(): Awaitable<void> {
             \App\setting('TYPESENSE_PORT', '8108');
         $key = \App\setting('TYPESENSE_API_KEY', '');
     }
-    $vectors = Hacklar\RemoteSearchVectors::application(shape(
+    $vectors = \Laravel\Search\RemoteSearchVectors::application(shape(
         'dimensions' => 2,
         'embed' => async (string $terms) ==>
             $terms === 'ocean' || $terms === 'coast'
@@ -222,7 +224,7 @@ async function remote_vectors_integration(): Awaitable<void> {
         'document' => (dict<string, string> $fields) ==>
             $fields['category'] ?? '',
     ));
-    $index = new Hacklar\RemoteSearchIndex(
+    $index = new \Laravel\Search\RemoteSearchIndex(
         $driver,
         new Hacklar\CurlClient(),
         $endpoint,
@@ -230,7 +232,7 @@ async function remote_vectors_integration(): Awaitable<void> {
         \App\setting('SEARCH_PREFIX', '').'vectors',
         vec['name', 'category'],
         $vectors,
-        Hacklar\SearchRanking::SEMANTIC,
+        \Laravel\Search\SearchRanking::SEMANTIC,
     );
     await $index->deleteIndex();
     try {
@@ -250,7 +252,7 @@ async function remote_vectors_integration(): Awaitable<void> {
             'Native vector search finds a concept without a matching term',
         );
         $reply = await $index->raw('ocean', 5, dict['min_similarity' => 0.75]);
-        if ($driver === Hacklar\SearchDriver::MEILI) {
+        if ($driver === \Laravel\Search\SearchDriver::MEILI) {
             invariant(
                 ($reply['semanticHitCount'] ?? null) === 1,
                 'Meilisearch response',

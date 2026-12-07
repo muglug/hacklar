@@ -431,21 +431,21 @@ async function wake_delivery_contract(
     });
     $id = await $queue->startWorkflow('wake-delivery', 'start', null);
     invariant(await $queue->workOne(), 'Suspend for an external signal');
-    $waiting = await Hacklar\WorkflowRuns::find($db, $id);
+    $waiting = await \Laravel\Workflow\WorkflowRuns::find($db, $id);
     invariant(
         ($waiting['state'] ?? null) === 'waiting',
         'Signal wait is armed',
     );
-    $incoming = new Hacklar\Workflow($db, $id, true);
+    $incoming = new \Laravel\Workflow\Workflow($db, $id, true);
     await $incoming->signal('first', 'signalled');
     for ($i = 0; $i < 3 && $runs->value < 2; $i++)
         await $queue->workOne();
-    $first = await Hacklar\WorkflowRuns::activeWake($db, $id);
+    $first = await \Laravel\Workflow\WorkflowRuns::activeWake($db, $id);
     invariant(
         $first is nonnull && $first !== $id,
         'Signal staged a fresh delivery',
     );
-    $waiting = await Hacklar\WorkflowRuns::show($db, $id);
+    $waiting = await \Laravel\Workflow\WorkflowRuns::show($db, $id);
     $wait = (($waiting['waits'] ?? null) as vec<_>)[0] as dict<_, _>;
     invariant(
         $runs->value === 2 && ($wait['kind'] ?? null) === 'inbox',
@@ -454,8 +454,8 @@ async function wake_delivery_contract(
     await $incoming->inbox('messages')->deliver('message-id', 'delivered');
     for ($i = 0; $i < 3 && $runs->value < 3; $i++)
         await $queue->workOne();
-    $second = await Hacklar\WorkflowRuns::activeWake($db, $id);
-    $finished = await Hacklar\WorkflowRuns::show($db, $id);
+    $second = await \Laravel\Workflow\WorkflowRuns::activeWake($db, $id);
+    $finished = await \Laravel\Workflow\WorkflowRuns::show($db, $id);
     invariant(
         $second is nonnull &&
             $second !== $first &&
@@ -685,12 +685,12 @@ async function retry_delivery_contract(
         return $checkpoint.' '.$work;
     });
     $id = await $queue->startWorkflow('retry-delivery', 'retained input', null);
-    await expect_job_failure<Hacklar\PermanentStepFailure>($queue);
+    await expect_job_failure<\Laravel\Workflow\PermanentStepFailure>($queue);
     invariant(
         ($runs->value === 1 && $effects->value === 1),
         'Initial delivery failed after checkpoint',
     );
-    $failed = await Hacklar\WorkflowRuns::show($db, $id);
+    $failed = await \Laravel\Workflow\WorkflowRuns::show($db, $id);
     invariant(
         ($failed['state'] ?? null) === 'failed',
         'Workflow failure is immediately terminal',
@@ -705,7 +705,7 @@ async function retry_delivery_contract(
         await $queue->workOne(),
         'The fresh delivery continues the failed workflow',
     );
-    $done = await Hacklar\WorkflowRuns::show($db, $id);
+    $done = await \Laravel\Workflow\WorkflowRuns::show($db, $id);
     invariant(
         ($done['state'] ?? null) === 'completed' &&
             ($done['output'] ?? null) === 'saved resumed' &&

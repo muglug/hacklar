@@ -168,7 +168,7 @@ async function routed_workflow_token(
     NestedGroupFixture $queue,
 ): Awaitable<void> {
     $receive = (
-        Hacklar\Workflow $workflow,
+        \Laravel\Workflow\Workflow $workflow,
         string $token,
     ): Awaitable<?string> ==> $workflow->waitForToken($token);
     $queue->origin->workflowResult('nested.token', $receive);
@@ -188,7 +188,7 @@ async function routed_workflow_token(
     } finally {
         await $state->close();
     }
-    $driver = new Hacklar\MemoryWorkflowDriver();
+    $driver = new \Laravel\Workflow\MemoryWorkflowDriver();
     $queue->origin->withWorkflowDriver($driver, 'matrix-memory');
     $queue->members->withWorkflowDriver($driver, 'matrix-memory');
     await complete_routed_workflow($queue, 'nested.token.memory');
@@ -210,7 +210,7 @@ async function complete_routed_workflow(
     $message = await $queue->origin
         ->resumeWorkflow($token, 'member route resume');
     invariant(
-        $message['status'] === Hacklar\WorkflowResumeStatus::DUE,
+        $message['status'] === \Laravel\Workflow\WorkflowResumeStatus::DUE,
         'A global resume matches the existing wait',
     );
     invariant(
