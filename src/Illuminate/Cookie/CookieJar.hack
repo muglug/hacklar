@@ -8,6 +8,14 @@ abstract final class CookieJar {
         string $value,
         \Hacklar\CookieOptions $options = shape(),
     ): void {
+        $response->cookie(self::make($name, $value, $options));
+    }
+
+    public static function make(
+        string $name,
+        string $value,
+        \Hacklar\CookieOptions $options = shape(),
+    ): string {
         $secure = $options['secure'] ?? true;
         $partitioned = $options['partitioned'] ?? false;
         $site = Shapes::keyExists($options, 'same_site')
@@ -54,7 +62,7 @@ abstract final class CookieJar {
         if ($expires is nonnull)
             $line .= '; Expires='.\gmdate('D, d M Y H:i:s', $expires).' GMT';
         if ($partitioned) $line .= '; Partitioned';
-        $response->cookie($line);
+        return $line;
     }
     public static function forget(
         \Illuminate\Http\Response $response,

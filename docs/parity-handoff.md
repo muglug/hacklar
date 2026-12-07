@@ -115,6 +115,7 @@ Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs us
 - Session stores expose their lifecycle, handler, cookie name, ID and CSRF token. The manager configures the cookie and PHP or JSON serialization. `EncryptedStore` authenticates stored data and reads previous application keys. Both serialization modes read existing plaintext formats. A JSON encoding error leaves the previous stored session intact.
 - Sessions can block through a shared database or Redis lock. Route durations override the manager defaults. The lock covers both loading and saving, and a zero wait fails immediately on a held lock.
 - Session middleware honors cookie scope, SameSite, partitioning, and optional persistent expiration. The configured collection lottery can clean expired database, file and array entries. Without a configured driver, the middleware passes through.
+- The cookie session driver delivers an authenticated and encrypted payload alongside the session ID. It binds a fresh handler to each request, reads previous encryption keys, and expires the previous payload when regeneration destroys the old session.
 - Request-scoped `Redirector` supports back, guest, and intended redirects. Back navigation uses a same-origin referrer or session history. Intended URLs are consumed once, and browser sign-in can read existing `auth.intended` sessions while writing Laravel's `url.intended` key for new requests.
 - Requests, `Fluent`, and `ValidatedInput` expose `date()` with a typed optional format and timezone. It uses native immutable dates, returns null for blank or missing data, and reports parse failures with `InvalidArgumentException`.
 - Requests, `Fluent`, and `ValidatedInput` accept Hack enum pointers in `enum()` and `enums()`. Coercion applies to integers and strings. Enum collections preserve sparse keys, and `str()` and `string()` return native strings. Scalar enum and string defaults may be lazy.
@@ -133,15 +134,15 @@ Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs us
 - `Worker::runNextJob()` runs one delivery in queue order. Artisan uses it for `queue:work --once` and waits for the idle interval when no job is available. Daemons dispatch `Looping` before reserving work and accept an `EventDecision` veto for that cycle.
 - `QueueManager` manages permanent, timed, and global pauses. The worker and Artisan commands read the same state, and typed pause events follow successful writes or transaction commits. Existing permanent pause keys stay valid. Timed pauses use a separate durable deadline and require updated workers.
 
-All seven CI jobs passed on `9fe0cff` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
+All seven CI jobs passed on `827b93b` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 191 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 301 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **11,335 unresolved structural findings**. This includes the inherited and forwarded PHP builder surface of `MorphTo`, PHP traits used by `Fluent` and `ValidatedInput`, and the remaining one-of-many helpers.
+- `laravel-parity.json` maps 192 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 302 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **11,365 unresolved structural findings**. This includes the inherited and forwarded PHP builder surface of `MorphTo`, PHP traits used by `Fluent` and `ValidatedInput`, and the remaining one-of-many helpers.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - Grouped imports resolve aliases in inheritance, trait origins and signatures. Fully qualified references and quoted shape keys retain their meaning when an import uses the same name.
@@ -164,7 +165,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 ## Next work
 
 1. Implement global scope extensions and remaining casts and accessors. Port direct reverse polymorphic relation objects, batch per-type constraint options, one-of-many subquery callbacks and related helpers, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
-2. Continue HTTP client construction, stream and PSR access, cookie metadata and remaining `Fluent` accessors. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration and remaining trait APIs. Sessions still need more handler adapters and request-aware handler support.
+2. Continue HTTP client construction, stream and PSR access, cookie metadata and remaining `Fluent` accessors. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration and remaining trait APIs. Sessions still need more cache-backed handler adapters and database metadata.
 3. Extend console class discovery, command input and event controls. Port durable provider manifest caching, event-triggered deferred providers, remaining maintenance behavior, the remaining container API, validation and FormRequest, and guard and provider contracts. Continue resource routing with controller inference.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
 5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.

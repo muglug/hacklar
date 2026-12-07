@@ -1071,6 +1071,10 @@
       "git_blob": "4c1977f66c3681eb1a75d0466d8dd27dfe7b82a0",
       "sha256": "f60a7447aeab6857526516514d096aadce05c2ea960c9f082c0802d0337f6308"
     },
+    "src/Illuminate/Session/CookieSessionHandler.php": {
+      "git_blob": "34cd3ad91303cbce0b13378a2debc3cf5845c70d",
+      "sha256": "fb4c6fe371bda398abcf62f30128021382357fb8ee7f16c88469c571c1ec4102"
+    },
     "src/Illuminate/Session/DatabaseSessionHandler.php": {
       "git_blob": "b48f24cbb89a25a11f952cab194078dded9636d8",
       "sha256": "d8a2edbac91c7ab70e705c5d2ace67b5833fb58336d42c47d85a4d59e2116079"
@@ -115875,6 +115879,259 @@
           "return_type": "",
           "doc_return": "\\Illuminate\\Contracts\\Cache\\Repository",
           "signature": "function getCache()"
+        }
+      }
+    },
+    "Illuminate\\Session\\CookieSessionHandler": {
+      "kind": "class",
+      "path": "src/Illuminate/Session/CookieSessionHandler.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [
+        "SessionHandlerInterface"
+      ],
+      "traits": [
+        "Illuminate\\Support\\InteractsWithTime"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Session\\CookieSessionHandler",
+          "path": "src/Illuminate/Session/CookieSessionHandler.php",
+          "line": 50,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cookie",
+              "type": "Illuminate\\Contracts\\Cookie\\QueueingFactory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Cookie\\QueueingFactory"
+            },
+            {
+              "name": "minutes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "expireOnClose",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(CookieJar $cookie, $minutes, $expireOnClose = false)"
+        },
+        "open": {
+          "origin": "Illuminate\\Session\\CookieSessionHandler",
+          "path": "src/Illuminate/Session/CookieSessionHandler.php",
+          "line": 62,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "savePath",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "sessionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function open($savePath, $sessionName): bool"
+        },
+        "close": {
+          "origin": "Illuminate\\Session\\CookieSessionHandler",
+          "path": "src/Illuminate/Session/CookieSessionHandler.php",
+          "line": 72,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function close(): bool"
+        },
+        "create_sid": {
+          "origin": "Illuminate\\Session\\CookieSessionHandler",
+          "path": "src/Illuminate/Session/CookieSessionHandler.php",
+          "line": 82,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": "string",
+          "signature": "function create_sid(): string"
+        },
+        "validateId": {
+          "origin": "Illuminate\\Session\\CookieSessionHandler",
+          "path": "src/Illuminate/Session/CookieSessionHandler.php",
+          "line": 92,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function validateId($id): bool"
+        },
+        "read": {
+          "origin": "Illuminate\\Session\\CookieSessionHandler",
+          "path": "src/Illuminate/Session/CookieSessionHandler.php",
+          "line": 102,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "sessionId",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string|false",
+          "doc_return": "string|false",
+          "signature": "function read($sessionId): string|false"
+        },
+        "write": {
+          "origin": "Illuminate\\Session\\CookieSessionHandler",
+          "path": "src/Illuminate/Session/CookieSessionHandler.php",
+          "line": 119,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "sessionId",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function write($sessionId, $data): bool"
+        },
+        "destroy": {
+          "origin": "Illuminate\\Session\\CookieSessionHandler",
+          "path": "src/Illuminate/Session/CookieSessionHandler.php",
+          "line": 134,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "sessionId",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function destroy($sessionId): bool"
+        },
+        "gc": {
+          "origin": "Illuminate\\Session\\CookieSessionHandler",
+          "path": "src/Illuminate/Session/CookieSessionHandler.php",
+          "line": 146,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "lifetime",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function gc($lifetime): int"
+        },
+        "setRequest": {
+          "origin": "Illuminate\\Session\\CookieSessionHandler",
+          "path": "src/Illuminate/Session/CookieSessionHandler.php",
+          "line": 157,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Symfony\\Component\\HttpFoundation\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\HttpFoundation\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setRequest(Request $request)"
         }
       }
     },

@@ -6,6 +6,7 @@ use type Illuminate\Cookie\CookieJar;
 use type Illuminate\Http\{Request, Response};
 use type Hacklar\{
     CookieOptions,
+    RequestAwareSessionStore,
     SessionEntry,
     SessionSerialization,
     SessionStore,
@@ -56,6 +57,7 @@ class Store {
                 $serialization,
                 $ttl,
             );
+        $session->setRequestOnHandler($request);
         if ($session->isValidId($id)) await $session->start(true);
         else $session->finishStarting();
         return $session;
@@ -530,6 +532,22 @@ class Store {
         return $this->handler;
     }
 
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel's setter returns the installed handler. */
+    public function setHandler(SessionStore $handler): SessionStore {
+        $this->handler = $handler;
+        return $handler;
+    }
+
+    public function handlerNeedsRequest(): bool {
+        return $this->handler is RequestAwareSessionStore;
+    }
+
+    public function setRequestOnHandler(Request $request): void {
+        $handler = $this->handler;
+        if ($handler is RequestAwareSessionStore)
+            $this->setHandler($handler->forRequest($request));
+    }
+
     public function getName(): string {
         return $this->name;
     }
@@ -607,7 +625,12 @@ class Store {
         $id = $this->sessionId;
         if ($persist) await $this->saveAttributes($response);
         if ($response is null) return;
-        CookieJar::set($response, $name, $id, $options);
+        $cookie = CookieJar::make($name, $id, $options);
+        $handler = $this->handler;
+        $payloads = $persist && $handler is CookieSessionHandler
+            ? $handler->takeCookies($options)
+            : vec[];
+        $response->withCookies(Vec\concat(vec[$cookie], $payloads));
         $response->headers['Cache-Control'] = 'private, no-store';
     }
 

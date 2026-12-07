@@ -4,7 +4,7 @@ use namespace HH\Lib\Str;
 use type Illuminate\Cache\Lock;
 use type Illuminate\Contracts\Encryption\Encrypter;
 use type Illuminate\Http\{Request, Response};
-use type Illuminate\Session\{SessionManager, Store};
+use type Illuminate\Session\{CookieSessionHandler, SessionManager, Store};
 use type Illuminate\Support\Lottery;
 use type Hacklar\{
     CookieOptions,
@@ -38,6 +38,13 @@ final class StartSession {
         if ($duration is null && !($manager?->shouldBlock() ?? false))
             return await $this->handleStatefulRequest($request, $next);
 
+        if (
+            $source is CookieSessionHandler ||
+            $manager?->driver() is CookieSessionHandler
+        )
+            throw new \LogicException(
+                'Session blocking requires server-side session storage',
+            );
         $config = $manager?->getSessionConfig() ?? shape();
         $id = $request->cookies[$config['cookie'] ?? Store::COOKIE] ?? null;
         if ($id is null || !Store::acceptsCookieId($id))
@@ -84,7 +91,9 @@ final class StartSession {
         $handler = $source is SessionManager ? $source->driver() : $source;
         $config =
             $source is SessionManager ? $source->getSessionConfig() : shape();
-        $encrypter = $source is SessionManager && ($config['encrypt'] ?? false)
+        $encrypter = $source is SessionManager &&
+            !($handler is CookieSessionHandler) &&
+            ($config['encrypt'] ?? false)
             ? $source->getContainer()->get<Encrypter>()
             : null;
         $session = await Store::open(

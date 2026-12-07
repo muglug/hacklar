@@ -5,11 +5,14 @@ use namespace HH\Lib\{Str, Vec};
 use type Hacklar\{Handler, LockBackend, Method, SessionStore};
 use type Illuminate\Cache\Lock;
 use type Illuminate\Contracts\Cache\LockTimeoutException;
+use type Illuminate\Contracts\Encryption\Encrypter as EncrypterContract;
+use type Illuminate\Cookie\Middleware\EncryptCookies;
+use type Illuminate\Encryption\Encrypter;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Http\Middleware\TrustProxies;
 use type Illuminate\Routing\{Redirector, Router, UrlGenerator};
 use type Illuminate\Session\Middleware\StartSession;
-use type Illuminate\Session\Store;
+use type Illuminate\Session\{CookieSessionHandler, SessionManager, Store};
 
 function session_request(
     \Illuminate\Http\Response $response,
@@ -23,6 +26,16 @@ function session_request(
         dict[],
         dict[$pair[0] => $pair[1]],
     );
+}
+
+function session_response_cookies(Response $response): dict<string, string> {
+    $primary = ($response->headers['Set-Cookie'] ?? null) as nonnull;
+    $cookies = dict[];
+    foreach (Vec\concat(vec[$primary], $response->additionalCookies) as $line) {
+        $pair = Str\split(Str\split($line, ';', 2)[0], '=', 2);
+        $cookies[$pair[0]] = $pair[1];
+    }
+    return $cookies;
 }
 async function sessions_contract(Hacklar\SessionStore $store): Awaitable<void> {
     $guest = await \Illuminate\Session\Store::open(
@@ -1544,6 +1557,153 @@ async function session_blocking_contract(
     }
 }
 
+async function cookie_session_driver_contract(): Awaitable<void> {
+    $clock = new Hacklar\Clock('UTC', 100);
+    $previous = Str\repeat('p', 32);
+    $former = new Encrypter($previous, 'aes-256-cbc');
+    $current = (new Encrypter(Str\repeat('c', 32), 'aes-256-cbc'))
+        ->previousKeys(vec[$previous]);
+    $make = (Encrypter $crypt) ==> {
+        $services = new \Illuminate\Container\Container();
+        $services->instance<EncrypterContract>($crypt);
+        $manager = new SessionManager(
+            $services,
+            'cookie',
+            $clock,
+            shape('encrypt' => true),
+        );
+        $cookies = new EncryptCookies(
+            $crypt,
+            keyset[],
+            CookieSessionHandler::isPayloadCookieName<>,
+        );
+        $sessions = new StartSession($manager, 60);
+        return (Request $request, Handler $next): Awaitable<Response> ==>
+            $cookies->handle($request, $r ==> $sessions->handle($r, $next));
+    };
+    $old = $make($former);
+    $handle = $make($current);
+    $secret = "\x00\xffprivate value";
+    $issue = async (Request $request): Awaitable<Response> ==> {
+        $session = $request->session as nonnull;
+        invariant(
+            $session->handlerNeedsRequest(),
+            'The cookie store binds to its request',
+        );
+        $session->put('secret', $secret);
+        return new Response(200, '');
+    };
+    $read = async (Request $request): Awaitable<Response> ==> {
+        $session = $request->session as nonnull;
+        await \HH\Asio\later();
+        return new Response(200, $session->get('secret', 'empty') as string);
+    };
+    $respond = (dict<string, string> $cookies) ==>
+        new Request('GET', '/', '', dict[], $cookies);
+    $seed = await $old($respond(dict[]), $issue);
+    $issued = session_response_cookies($seed);
+    $payloadName = (\HH\Lib\Vec\keys($issued)[1] ?? null) as nonnull;
+    $sealed = ($issued[$payloadName] ?? null) as nonnull;
+    $cookieStore = (new CookieSessionHandler($former, $clock))
+        ->forRequest($respond($issued));
+    invariant(
+        CookieSessionHandler::isPayloadCookieName($payloadName) &&
+            $cookieStore->validateId(
+                Str\strip_prefix($payloadName, CookieSessionHandler::PREFIX),
+            ) &&
+            !Str\contains($sealed, 'private') &&
+            Str\contains($seed->additionalCookies[0], '; Secure; HttpOnly;'),
+        'The payload is an authenticated second cookie with the same scope as the session ID',
+    );
+
+    $forged = $issued;
+    $forged[$payloadName] =
+        ($sealed[0] === 'A' ? 'B' : 'A').Str\slice($sealed, 1);
+    concurrent {
+        $restored = await $handle($respond($issued), $read);
+        $rejected = await $handle($respond($forged), $read);
+    }
+    $updated = session_response_cookies($restored);
+    invariant(
+        $restored->body === $secret &&
+            $rejected->body === 'empty' &&
+            ($updated[$payloadName] ?? null) !== $sealed,
+        'Concurrent requests isolate cookie state and read previous encryption keys',
+    );
+
+    $rotated = await $handle(
+        $respond($updated),
+        async $request ==> {
+            ($request->session as nonnull)->regenerate(true);
+            return new Response(200, '');
+        },
+    );
+    $rotatedCookies = session_response_cookies($rotated);
+    invariant(
+        ($rotatedCookies[$payloadName] ?? null) === '' &&
+            Str\contains($rotated->additionalCookies[0], 'Max-Age=0'),
+        'Regeneration expires the original payload cookie',
+    );
+    $nextName = (Vec\keys($rotatedCookies)[2] ?? null) as nonnull;
+    $swapped = $rotatedCookies;
+    $swapped[$nextName] = $sealed;
+    $invalid = await $handle($respond($swapped), $read);
+    invariant(
+        $invalid->body === 'empty',
+        'A payload cannot be moved to a different session ID',
+    );
+
+    $preview = new Request(
+        'GET',
+        '/',
+        '',
+        dict['Precognition' => 'true'],
+        $rotatedCookies,
+    );
+    $previewResult = await $handle($preview, async $request ==> {
+        $request->acceptPrecognition();
+        ($request->session as nonnull)->put('secret', 'preview');
+        return new Response(204, '');
+    });
+    invariant(
+        $previewResult->additionalCookies === vec[],
+        'Precognition emits no replacement payload',
+    );
+    $persisted = await $handle($respond($rotatedCookies), $read);
+    invariant(
+        $persisted->body === $secret,
+        'The rotated payload keeps the previous attributes',
+    );
+
+    $response = new Response(200, '');
+    try {
+        await $handle(
+            $respond(dict[]),
+            async $request ==> {
+                ($request->session as nonnull)->put(
+                    'huge',
+                    Str\repeat('x', 4096),
+                );
+                return $response;
+            },
+        );
+        invariant_violation('An oversized session cookie was emitted');
+    } catch (\LengthException $_) {
+        invariant(
+            ($response->headers['Set-Cookie'] ?? null) is null &&
+                $response->additionalCookies === vec[],
+            'An oversized payload leaves the response cookie set intact',
+        );
+    }
+
+    $clock->advance(61);
+    $expired = await $handle($respond($rotatedCookies), $read);
+    invariant(
+        $expired->body === 'empty',
+        'The server enforces cookie payload expiration',
+    );
+}
+
 async function session_middleware_controls(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
@@ -1744,6 +1904,7 @@ async function session_tests(): Awaitable<void> {
     await in_memory_session_handlers();
     await session_serialization_and_lifecycle();
     await encrypted_session_middleware();
+    await cookie_session_driver_contract();
     await file_session_handler_contract();
     $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
     $connection = $mysql

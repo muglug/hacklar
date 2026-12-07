@@ -1,5 +1,7 @@
 namespace Hacklar;
 
+use type Illuminate\Http\Request;
+
 type SessionEntry = shape('revision' => string, 'contents' => string);
 case type SessionGcResult = int | Awaitable<int>;
 
@@ -15,4 +17,9 @@ interface SessionStore {
 
 interface SessionGarbageCollector extends SessionStore {
     public function gc(int $lifetime): SessionGcResult;
+}
+
+/* HAKANA_IGNORE[InterfaceSingleImplementor] Custom session handlers can bind request-local state. */
+interface RequestAwareSessionStore extends SessionStore {
+    public function forRequest(Request $request): this;
 }

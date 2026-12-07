@@ -411,10 +411,15 @@ function application(
         );
         $builder->withMiddleware(($r, $next) ==> $proxies->handle($r, $next));
     }
+    $sessionDriver = setting('SESSION_DRIVER', 'database');
     if (\Illuminate\Support\Env::flag('ENCRYPT_COOKIES', false)) {
         $except = setting('COOKIE_ENCRYPT_EXCEPT', '');
         $cookies = new \Illuminate\Cookie\Middleware\EncryptCookies(
             \Hacklar\EncryptionConfig::configured(),
+            keyset[],
+            $sessionDriver === 'cookie'
+                ? \Illuminate\Session\CookieSessionHandler::isPayloadCookieName<>
+                : null,
         );
         if ($except !== '')
             $cookies->disableFor(\HH\Lib\Vec\map(
@@ -465,7 +470,7 @@ function application(
             $s ==> (
                 new \Illuminate\Session\SessionManager(
                     $s,
-                    setting('SESSION_DRIVER', 'database'),
+                    $sessionDriver,
                     $s->get<Hacklar\Clock>(),
                     shape(
                         'cookie' => setting('SESSION_COOKIE', \Illuminate\Session\Store::COOKIE),

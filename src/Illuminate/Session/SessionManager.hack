@@ -2,6 +2,7 @@ namespace Illuminate\Session;
 
 use namespace HH\Lib\C;
 use type Illuminate\Container\Container;
+use type Illuminate\Contracts\Encryption\Encrypter;
 use type Hacklar\{Clock, SessionConfig, SessionStore};
 
 final class SessionManager {
@@ -58,6 +59,8 @@ final class SessionManager {
                 return $this->createArrayDriver();
             case 'file':
                 return $this->createFileDriver();
+            case 'cookie':
+                return $this->createCookieDriver();
             case 'null':
                 return $this->createNullDriver();
             default:
@@ -77,6 +80,13 @@ final class SessionManager {
                 'File sessions require a FileSessionHandler binding.',
             );
         return $this->container->get<FileSessionHandler>();
+    }
+
+    protected function createCookieDriver(): CookieSessionHandler {
+        return new CookieSessionHandler(
+            $this->container->get<Encrypter>(),
+            $this->clock,
+        );
     }
 
     protected function createNullDriver(): NullSessionHandler {

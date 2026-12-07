@@ -16,6 +16,7 @@ class EncryptCookies {
     public function __construct(
         protected Encrypter $encrypter,
         protected keyset<string> $except = keyset[],
+        private ?(function(string): bool) $exceptWhen = null,
     ) {}
 
     public function disableFor(CookieNames $name): void {
@@ -97,8 +98,10 @@ class EncryptCookies {
     }
 
     public function isDisabled(string $name): bool {
+        $condition = $this->exceptWhen;
         return C\contains($this->except, $name) ||
-            C\contains(static::$neverEncrypt, $name);
+            C\contains(static::$neverEncrypt, $name) ||
+            ($condition is nonnull && $condition($name));
     }
 
     public static function except(CookieNames $cookies): void {
