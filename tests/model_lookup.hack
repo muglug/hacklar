@@ -1,8 +1,14 @@
 namespace Hacklar\Test;
 
+use namespace HH\Lib\{C, Str};
+
 use type App\Models\{NoteLinks, Posts, Users, UsersFields};
 use type Illuminate\Database\Connectors\SQLiteConnector;
-use type Illuminate\Database\Eloquent\{Builder, ModelNotFoundException};
+use type Illuminate\Database\Eloquent\{
+    Builder,
+    JsonEncodingException,
+    ModelNotFoundException,
+};
 use type Illuminate\Database\{
     MultipleRecordsFoundException,
     RecordsNotFoundException,
@@ -507,6 +513,92 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
     );
 }
 
+async function model_identity(Executor $db): Awaitable<void> {
+    $user = await Users::findOrFail($db, 1);
+    $again = await Users::findOrFail($db, 1);
+    $other = await Users::findOrFail($db, 2);
+    invariant(
+        $user->getKeyName() === 'id' &&
+            $user->getKey() === 1 &&
+            $user->getQualifiedKeyName() === 'users.id' &&
+            $user->getRouteKeyName() === 'id' &&
+            $user->getRouteKey() === 1 &&
+            $user->getForeignKey() === 'users_id',
+        'Models report their key names and values',
+    );
+    invariant(
+        $user->getKeyType() === 'int' &&
+            $user->setKeyType('string')->getKeyType() === 'string' &&
+            $user->getIncrementing() &&
+            !$user->setIncrementing(false)->getIncrementing(),
+        'Key type and incrementing are configurable',
+    );
+    invariant(
+        $user->is($again) &&
+            $user->isNot($other) &&
+            $user->isNot(null) &&
+            !(new Users($db))->is(new Users($db)),
+        'is() compares stored rows by key, table and connection',
+    );
+    $decoded = \json_decode($user->toJson(), true) as dict<_, _>;
+    invariant(
+        idx($decoded, 'id') === 1 &&
+            idx($decoded, 'name') === 'User 1' &&
+            Str\contains($user->toPrettyJson(\JSON_UNESCAPED_SLASHES), "\n") &&
+            $user->jsonSerialize() === $user->toArray(),
+        'Models serialize to JSON',
+    );
+    $composite = false;
+    try {
+        (new NoteLinks($db))->getKeyName();
+    } catch (\LogicException $_) {
+        $composite = true;
+    }
+    invariant($composite, 'Composite-key models have no single key name');
+    $attribute =
+        JsonEncodingException::forAttribute(nameof Users, 'bio', 'bad');
+    invariant(
+        $attribute->getMessage() ===
+            'Unable to encode attribute [bio] for model ['.
+            nameof Users.
+            '] to JSON: bad.',
+        'JSON attribute encoding errors name the attribute and model',
+    );
+
+    $copy = await $user->replicate(vec['bio']);
+    invariant(
+        $copy->getKey() === null &&
+            !$copy->exists &&
+            $copy->getAttribute(#name) === 'User 1',
+        'replicate() copies attributes without the key',
+    );
+    $partial = $user->replicateQuietly(vec['email']);
+    invariant(
+        !C\contains_key($partial->getAttributes(), 'email') &&
+            C\contains_key($partial->getAttributes(), 'bio'),
+        'replicateQuietly() skips the excepted attributes',
+    );
+
+    invariant(await $other->updateOrFail(shape('score' => 15)), 'updateOrFail');
+    $reloaded = await Users::findOrFail($db, 2);
+    invariant($reloaded->getAttribute(#score) === 15, 'updateOrFail writes');
+    $created = new Users($db, shape(
+        'id' => 9,
+        'name' => 'Nine',
+        'email' => 'nine@example.org',
+    ));
+    invariant(
+        await $created->deleteOrFail() === false,
+        'deleteOrFail skips unsaved models',
+    );
+    invariant(await $created->saveOrFail(), 'saveOrFail');
+    invariant(await $created->deleteOrFail() === true, 'deleteOrFail');
+    invariant(
+        await Users::find($db, 9) is null,
+        'deleteOrFail removes the row',
+    );
+}
+
 <<__EntryPoint>>
 async function test_model_lookup(): Awaitable<void> {
     $db = await (
@@ -546,6 +638,7 @@ async function test_model_lookup(): Awaitable<void> {
         await model_lookup_relations($db);
         await model_lookup_http($db);
         await model_lookup_route_bindings($db);
+        await model_identity($db);
         echo "Model lookup exceptions passed\n";
     } finally {
         await $db->close();

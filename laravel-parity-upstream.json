@@ -651,6 +651,10 @@
       "git_blob": "e0aeb104abe5c94fd234f0c9be4565af8fcd4560",
       "sha256": "56e0808b8703227cecfb2146926aabd717fe8f2f09bbe5b6fc28dcccb9c14532"
     },
+    "src/Illuminate/Database/Eloquent/JsonEncodingException.php": {
+      "git_blob": "f62abd469555399eb152872e820fa701913c18a1",
+      "sha256": "8ab2ea4b5dcd7c4fa5bca4a82d313aa17b39fc1198f13d9ba992b4671e523178"
+    },
     "src/Illuminate/Database/Eloquent/MassAssignmentException.php": {
       "git_blob": "7c81aae50c24e360cbf1f0dd923fddd565826a12",
       "sha256": "d38ac081dd1749e91e6755aa4782fcb5cc0678e651186cafe587bcf6f06b1e7a"
@@ -49866,6 +49870,124 @@
       },
       "documented_methods": {},
       "mixins": []
+    },
+    "Illuminate\\Database\\Eloquent\\JsonEncodingException": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/JsonEncodingException.php",
+      "line": 7,
+      "parents": [
+        "RuntimeException"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "forModel": {
+          "origin": "Illuminate\\Database\\Eloquent\\JsonEncodingException",
+          "path": "src/Illuminate/Database/Eloquent/JsonEncodingException.php",
+          "line": 16,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function forModel($model, $message)"
+        },
+        "forResource": {
+          "origin": "Illuminate\\Database\\Eloquent\\JsonEncodingException",
+          "path": "src/Illuminate/Database/Eloquent/JsonEncodingException.php",
+          "line": 28,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "resource",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Resources\\Json\\JsonResource"
+            },
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function forResource($resource, $message)"
+        },
+        "forAttribute": {
+          "origin": "Illuminate\\Database\\Eloquent\\JsonEncodingException",
+          "path": "src/Illuminate/Database/Eloquent/JsonEncodingException.php",
+          "line": 43,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "message",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function forAttribute($model, $key, $message)"
+        }
+      }
     },
     "Illuminate\\Database\\Eloquent\\MassAssignmentException": {
       "kind": "class",

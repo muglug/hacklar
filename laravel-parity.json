@@ -1059,6 +1059,10 @@
       "hack": "src/Illuminate/Database/Query/IndexHint.hack",
       "php": "src/Illuminate/Database/Query/IndexHint.php"
     },
+    "Illuminate\\Database\\Eloquent\\JsonEncodingException": {
+      "hack": "src/Illuminate/Database/Eloquent/JsonEncodingException.hack",
+      "php": "src/Illuminate/Database/Eloquent/JsonEncodingException.php"
+    },
     "Illuminate\\Support\\Exceptions\\MathException": {
       "hack": "src/Illuminate/Support/Exceptions/MathException.hack",
       "php": "src/Illuminate/Support/Exceptions/MathException.php"
@@ -1097,6 +1101,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "cc9f22fce1508ceb72bf7c424af5be7806478b7812c49bccf35a9ef014944d61",
+  "upstream_snapshot_sha256": "6c88fc638325f70a7658a9abe619b19c6c5d829eaba7ae7040410aeb33440527",
   "baseline": "laravel-parity-baseline.json"
 }

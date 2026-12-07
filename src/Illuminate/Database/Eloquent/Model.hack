@@ -6,7 +6,7 @@ use type Illuminate\Database\Eloquent\Attributes\Scope as LocalScope;
 
 <<__ConsistentConstruct>>
 abstract class Model<TFields, TInsert, TUpdate, TModel>
-    implements Arrayable<string, mixed> {
+    implements Arrayable<string, mixed>, \JsonSerializable {
     use \Illuminate\Database\Eloquent\Concerns\GuardsAttributes;
     use \Illuminate\Database\Eloquent\Concerns\HasAttributes<TFields>;
     use \Illuminate\Database\Eloquent\Concerns\HasEvents<TModel>;
@@ -24,6 +24,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     ): void) $discardedAttributeViolationCallback = null;
 
     public bool $wasRecentlyCreated = false;
+    protected bool $incrementing = true;
+    protected string $keyType = 'int';
     protected int $perPage = 15;
     const vec<string> INSTANCE_UPDATE_FIELDS = vec[];
     const vec<string> INSTANCE_PRIMARY_KEY = vec[];
@@ -208,6 +210,168 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
 
     public function toArray(): dict<string, mixed> {
         return $this->arrayWithAncestors(keyset[]);
+    }
+
+    public function jsonSerialize(): mixed {
+        return $this->toArray();
+    }
+
+    public function toJson(int $options = 0): string {
+        $error = null;
+        $json = \json_encode_with_error(
+            $this->jsonSerialize(),
+            inout $error,
+            $options,
+        );
+        if ($error is nonnull)
+            throw JsonEncodingException::forModel(
+                nameof static,
+                $this->getKey(),
+                $error[1],
+            );
+        return (string)$json;
+    }
+
+    public function toPrettyJson(int $options = 0): string {
+        return $this->toJson(\JSON_PRETTY_PRINT | $options);
+    }
+
+    // Generated per model: the query builders with and without global scopes.
+    abstract public function newQuery(): Builder<TFields, TModel>;
+    abstract public function newModelQuery(): Builder<TFields, TModel>;
+    abstract public function newQueryWithoutScopes(): Builder<TFields, TModel>;
+    abstract public function newQueryWithoutScope(
+        GlobalScopeKey<TFields, TModel> $scope,
+    ): Builder<TFields, TModel>;
+    abstract public function newQueryWithoutRelationships(
+    ): Builder<TFields, TModel>;
+    abstract protected function setKeysForSaveQuery(): \Hacklar\Sql;
+
+    // The single primary key column. Generated models with one key override
+    // this; Laravel has no composite keys, so those models throw.
+    public function getKeyName(): string {
+        $keys = static::INSTANCE_PRIMARY_KEY;
+        if (C\count($keys) !== 1)
+            throw new \LogicException(
+                (nameof static).' does not have a single primary key',
+            );
+        return $keys[0];
+    }
+
+    public function getKey(): mixed {
+        return $this->getAttributes()[$this->getKeyName()] ?? null;
+    }
+
+    public function getQualifiedKeyName(): string {
+        return $this->getTable().'.'.$this->getKeyName();
+    }
+
+    public function getKeyType(): string {
+        return $this->keyType;
+    }
+
+    public function setKeyType(string $type): this {
+        $this->keyType = $type;
+        return $this;
+    }
+
+    public function getIncrementing(): bool {
+        return $this->incrementing;
+    }
+
+    public function setIncrementing(bool $value): this {
+        $this->incrementing = $value;
+        return $this;
+    }
+
+    // The default foreign key name for this model, such as "posts_id".
+    public function getForeignKey(): string {
+        $class = nameof static;
+        $base = Str\contains($class, '\\')
+            ? Str\slice($class, (int)Str\search_last($class, '\\') + 1)
+            : $class;
+        $snake =
+            Str\lowercase(Regex\replace($base, re"/(.)(?=[A-Z])/", '\\1_'));
+        return $snake.'_'.$this->getKeyName();
+    }
+
+    public function getRouteKeyName(): string {
+        return $this->getKeyName();
+    }
+
+    public function getRouteKey(): mixed {
+        return $this->getAttributes()[$this->getRouteKeyName()] ?? null;
+    }
+
+    // Whether $model is the same stored row: same key, table and connection.
+    public function is(mixed $model): bool {
+        return $model is Model<_, _, _, _> &&
+            $this->getKey() !== null &&
+            $this->getKey() === $model->getKey() &&
+            $this->getTable() === $model->getTable() &&
+            /* HAKANA_IGNORE[StrictObjectEquality] Laravel compares connections; executors have identity. */
+            $this->connection === $model->getConnection();
+    }
+
+    public function isNot(mixed $model): bool {
+        return !$this->is($model);
+    }
+
+    // An unsaved copy without the primary key and timestamps, carrying the
+    // loaded relations, after the "replicating" event.
+    public async function replicate(
+        ?vec<string> $except = null,
+    ): Awaitable<this> {
+        $instance = $this->replicateQuietly($except);
+        await $instance->dispatchModelEvent('replicating', false);
+        return $instance;
+    }
+
+    public function replicateQuietly(?vec<string> $except = null): this {
+        $skip = keyset(static::INSTANCE_PRIMARY_KEY);
+        foreach (
+            vec[$this->getCreatedAtColumn(), $this->getUpdatedAtColumn()] as
+                $column
+        )
+            if ($column is nonnull) $skip[] = $column;
+        foreach ($except ?? vec[] as $column)
+            $skip[] = $column;
+        $instance = new static($this->connection);
+        $instance->setRawAttributes(
+            Dict\filter_keys(
+                $this->getAttributes(),
+                $key ==> !C\contains_key($skip, $key),
+            ),
+        );
+        $instance->relations = $this->relations;
+        return $instance;
+    }
+
+    // save() inside a transaction on the model's connection.
+    public function saveOrFail(): Awaitable<bool> {
+        return $this->transaction(() ==> $this->save());
+    }
+
+    public function updateOrFail(TUpdate $attributes): Awaitable<bool> {
+        return $this->transaction(() ==> $this->update($attributes));
+    }
+
+    public async function deleteOrFail(): Awaitable<?bool> {
+        if (!$this->exists) return false;
+        return await $this->transaction(() ==> $this->delete());
+    }
+
+    private function transaction<T>(
+        (function(): Awaitable<T>) $work,
+    ): Awaitable<T> {
+        $db = $this->connection;
+        if ($db is \Illuminate\Database\Connection)
+            return $db->transaction($_ ==> $work());
+        if ($db is \Hacklar\ReadWriteConnection)
+            return $db->transaction($_ ==> $work());
+        if ($db is \Hacklar\SavepointExecutor)
+            return $db->withSavepointIfNeeded($work);
+        return $work();
     }
 
     public function relationsToArray(): dict<string, mixed> {
