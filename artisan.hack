@@ -34,6 +34,7 @@ async function artisan(): Awaitable<void> {
     try {
         $workflow = await \App\openWorkflowStore($db);
         $app = Application::configure(__DIR__)
+            ->withPackageManifest(\App\packages()->providerManifest())
             ->withServices($services ==> {
                 $services->singleton<ConsoleApplication>($_ ==> {
                     $console = \App\commands($db, $workflow, false);

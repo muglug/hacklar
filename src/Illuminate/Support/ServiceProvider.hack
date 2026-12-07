@@ -1,6 +1,7 @@
 namespace Illuminate\Support;
 
 use namespace HH\Lib\C;
+use type Illuminate\Contracts\Support\DeferrableProvider;
 use type Illuminate\Foundation\Application;
 
 <<__ConsistentConstruct>>
@@ -9,6 +10,10 @@ abstract class ServiceProvider {
     private vec<(function(): void)> $bootedCallbacks = vec[];
 
     public function __construct(protected Application $app) {}
+
+    public function isDeferred(): bool {
+        return $this is DeferrableProvider;
+    }
 
     public function register(): void {}
 

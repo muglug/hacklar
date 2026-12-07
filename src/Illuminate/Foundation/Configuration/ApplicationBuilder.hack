@@ -3,7 +3,7 @@ namespace Illuminate\Foundation\Configuration;
 use namespace HH\Lib\{Regex, Str, Vec};
 
 use type \Illuminate\Container\Container;
-use type \Illuminate\Foundation\Application;
+use type \Illuminate\Foundation\{Application, PackageManifest};
 use type \Illuminate\Console\CommandRouteLoaders;
 use type \Illuminate\Foundation\Http\HealthCheck;
 use type \Illuminate\Http\{Request, Response};
@@ -33,6 +33,11 @@ final class ApplicationBuilder {
         vec<class<ServiceProvider>> $providers = vec[],
     ): this {
         $this->app->configureProviders($providers);
+        return $this;
+    }
+
+    public function withPackageManifest(PackageManifest $manifest): this {
+        $this->app->configurePackageProviders($manifest->providers());
         return $this;
     }
 

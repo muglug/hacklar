@@ -493,6 +493,8 @@ final class Container {
             )
         ) {
             $loadDeferred($key);
+            $target = $this->aliasTarget($key);
+            if ($target is nonnull) return ($target['resolve'])($this) as T;
         }
 
         $this->fireBeforeResolutionCallbacks($type, $key);

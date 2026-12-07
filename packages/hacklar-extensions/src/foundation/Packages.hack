@@ -1,8 +1,13 @@
 namespace Hacklar;
 
 use namespace HH\Lib\{C, Regex, Str};
+use type Illuminate\Foundation\{Application, PackageManifest};
+use type Illuminate\Routing\RouteFileLoader;
+use type Illuminate\Support\ServiceProvider;
 type Seeder = (function(\Hacklar\Transaction): Awaitable<void>);
 type PackageDefinition = shape(
+    ?'providers' => vec<class<ServiceProvider>>,
+    ?'dont_discover' => vec<string>,
     ?'schedule' => (function(\Hacklar\SchedulePlan): void),
     ?'errors' => (function(\Illuminate\Foundation\Exceptions\Handler): void),
     ?'services' => (function(\Illuminate\Container\Container): void),
@@ -57,16 +62,32 @@ final class Packages {
         if ($check is nonnull) $check();
         $this->installed[$name] = $package;
     }
-    public function web(\Illuminate\Foundation\Application $app): void {
+    public function providerManifest(
+        keyset<string> $dontDiscover = keyset[],
+    ): PackageManifest {
+        return new PackageManifest($this->installed, $dontDiscover);
+    }
+
+    public function web(
+        Application $app,
+        keyset<string> $dontDiscover = keyset[],
+    ): void {
+        $providers = $this->providerManifest($dontDiscover)->providers();
+        $app->configurePackageProviders($providers);
         foreach ($this->installed as $package) {
             $errors = $package['errors'] ?? null;
             if ($errors is nonnull) $errors($app->errors);
             $bind = $package['services'] ?? null;
             if ($bind is nonnull) $app->withServices($bind);
         }
+        if ($app->isBooted()) $app->registerConfiguredProviders();
+        $registerRoute = (RouteFileLoader $loader): void ==> {
+            if (C\is_empty($providers)) $app->withRouting($loader);
+            else $app->withRouteFiles(vec[$loader]);
+        };
         foreach ($this->installed as $name => $package) {
             foreach ($package['assets'] ?? dict[] as $path => $asset)
-                $app->withRouting(
+                $registerRoute(
                     ($router, $_) ==> {
                         $router->get(
                             '/vendor/'.$name.'/'.$path,
@@ -80,7 +101,7 @@ final class Packages {
             foreach ($package['middleware'] ?? vec[] as $middleware)
                 $app->withMiddleware($middleware);
             $routes = $package['routes'] ?? null;
-            if ($routes is nonnull) $app->withRouting($routes);
+            if ($routes is nonnull) $registerRoute($routes);
         }
     }
     public function commands(

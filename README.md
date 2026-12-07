@@ -374,6 +374,8 @@ Start application setup with `Application::configure($basePath)`. Register typed
 
 Pass provider classes to `withProviders(vec[ExampleProvider::class])`. Providers register services in `register()` and can use those services in `boot()`. The first HTTP request runs the `RegisterProviders` and `BootProviders` stages. Attach callbacks to those classes with `beforeBootstrapping()` and `afterBootstrapping()`. Calling `boot()` directly also initializes the configured providers.
 
+Packages can declare a typed `providers` list and can exclude another package from discovery with `dont_discover`. Pass exclusions to `Packages::providerManifest()` or `Packages::web()` to control discovery for one application. Framework providers register first, followed by discovered package providers and then application providers. A provider implementing `Illuminate\Contracts\Support\DeferrableProvider` advertises typed service keys through `provides()` and registers when a listed service is resolved. The application keeps its compiled provider manifest in memory.
+
 Register a lazy provider with `withDeferredProvider(ExampleProvider::class, vec[ExampleService::class])`. The application or its container activates the provider on first resolution of an advertised service without an existing instance. When the application has already booted, the provider boots during that resolution. `loadDeferredProviders()` activates the providers explicitly.
 
 Register a service factory with `scoped<T>()` to share its resolved value until `forgetScopedInstances()` is called. `scopedIf<T>()` leaves an existing binding in place. A long-running application can call the reset at a lifecycle boundary to rebuild scoped services while retaining ordinary singletons.

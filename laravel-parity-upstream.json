@@ -371,6 +371,10 @@
       "git_blob": "e1be6fefac16fe45670e99c0c023746d961af106",
       "sha256": "5258583536b1ed008cbb2779c6780816fe1c5b64faae786e0887608531870463"
     },
+    "src/Illuminate/Contracts/Support/DeferrableProvider.php": {
+      "git_blob": "cfecf8bf7c3fc160614dd650d1b1ac8f39b366c2",
+      "sha256": "75a318f56724f12c750d3539b5d69f53871fd4ca02c5296cf8ef9c1e35835acb"
+    },
     "src/Illuminate/Contracts/Support/Htmlable.php": {
       "git_blob": "32f643a14f18f64cc669534cb095b2979a9cde5c",
       "sha256": "d0244b192e7b34b2f6c0aab01fe1eaa30f4cce8fd67edbdda5ecda0202330826"
@@ -731,9 +735,17 @@
       "git_blob": "dc24742679436ae5f2fc5f33344385ef64fba0c4",
       "sha256": "d636885af0f2c06d244a2dfb9ae754af89694c8e9f099ca94946cf5e37bbf04d"
     },
+    "src/Illuminate/Foundation/PackageManifest.php": {
+      "git_blob": "c899e9a2f15cf5ec9c782ef58ef422629f890110",
+      "sha256": "dc58e807ea3265b2622a677d93aa791fe59575a44d49833f33e550da7b5f8f16"
+    },
     "src/Illuminate/Foundation/Precognition.php": {
       "git_blob": "679b35edb1a367a6b389b4df147f67cc766f8c82",
       "sha256": "68705331d03218efed3fd3a07d92e0c4c7025ebc86b282f55288e0cb78deea2f"
+    },
+    "src/Illuminate/Foundation/ProviderRepository.php": {
+      "git_blob": "49fc6f2c17fb9a9022efd6d76be007a7505eb610",
+      "sha256": "8c8ee7885f5ddb5a4c20605aac55fc6606a5a0aad3f8466e63b1796e510d2236"
     },
     "src/Illuminate/Foundation/Vite.php": {
       "git_blob": "9fce25e720e09efcfb6967b518ae1276790f0c86",
@@ -22747,6 +22759,30 @@
           "return_type": "",
           "doc_return": "$this",
           "signature": "function escapeWhenCastingToString($escape = true)"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Support\\DeferrableProvider": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Support/DeferrableProvider.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "provides": {
+          "origin": "Illuminate\\Contracts\\Support\\DeferrableProvider",
+          "path": "src/Illuminate/Contracts/Support/DeferrableProvider.php",
+          "line": 12,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function provides()"
         }
       }
     },
@@ -81758,6 +81794,192 @@
         }
       }
     },
+    "Illuminate\\Foundation\\PackageManifest": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/PackageManifest.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\PackageManifest",
+          "path": "src/Illuminate/Foundation/PackageManifest.php",
+          "line": 54,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "files",
+              "type": "Illuminate\\Filesystem\\Filesystem",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Filesystem\\Filesystem"
+            },
+            {
+              "name": "basePath",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "manifestPath",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Filesystem $files, $basePath, $manifestPath)"
+        },
+        "providers": {
+          "origin": "Illuminate\\Foundation\\PackageManifest",
+          "path": "src/Illuminate/Foundation/PackageManifest.php",
+          "line": 67,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function providers()"
+        },
+        "aliases": {
+          "origin": "Illuminate\\Foundation\\PackageManifest",
+          "path": "src/Illuminate/Foundation/PackageManifest.php",
+          "line": 77,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function aliases()"
+        },
+        "config": {
+          "origin": "Illuminate\\Foundation\\PackageManifest",
+          "path": "src/Illuminate/Foundation/PackageManifest.php",
+          "line": 88,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function config($key)"
+        },
+        "getManifest": {
+          "origin": "Illuminate\\Foundation\\PackageManifest",
+          "path": "src/Illuminate/Foundation/PackageManifest.php",
+          "line": 101,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getManifest()"
+        },
+        "build": {
+          "origin": "Illuminate\\Foundation\\PackageManifest",
+          "path": "src/Illuminate/Foundation/PackageManifest.php",
+          "line": 120,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function build()"
+        },
+        "format": {
+          "origin": "Illuminate\\Foundation\\PackageManifest",
+          "path": "src/Illuminate/Foundation/PackageManifest.php",
+          "line": 147,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "package",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function format($package)"
+        },
+        "packagesToIgnore": {
+          "origin": "Illuminate\\Foundation\\PackageManifest",
+          "path": "src/Illuminate/Foundation/PackageManifest.php",
+          "line": 157,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function packagesToIgnore()"
+        },
+        "write": {
+          "origin": "Illuminate\\Foundation\\PackageManifest",
+          "path": "src/Illuminate/Foundation/PackageManifest.php",
+          "line": 176,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "manifest",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function write(array $manifest)"
+        }
+      }
+    },
     "Illuminate\\Foundation\\Precognition": {
       "kind": "class",
       "path": "src/Illuminate/Foundation/Precognition.php",
@@ -81789,6 +82011,250 @@
           "return_type": "",
           "doc_return": "\\Closure",
           "signature": "function afterValidationHook($request)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\ProviderRepository": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/ProviderRepository.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Foundation\\ProviderRepository",
+          "path": "src/Illuminate/Foundation/ProviderRepository.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "Illuminate\\Contracts\\Foundation\\Application",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            },
+            {
+              "name": "files",
+              "type": "Illuminate\\Filesystem\\Filesystem",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Filesystem\\Filesystem"
+            },
+            {
+              "name": "manifestPath",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(ApplicationContract $app, Filesystem $files, $manifestPath)"
+        },
+        "load": {
+          "origin": "Illuminate\\Foundation\\ProviderRepository",
+          "path": "src/Illuminate/Foundation/ProviderRepository.php",
+          "line": 52,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "providers",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function load(array $providers)"
+        },
+        "loadManifest": {
+          "origin": "Illuminate\\Foundation\\ProviderRepository",
+          "path": "src/Illuminate/Foundation/ProviderRepository.php",
+          "line": 85,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|null",
+          "signature": "function loadManifest()"
+        },
+        "shouldRecompile": {
+          "origin": "Illuminate\\Foundation\\ProviderRepository",
+          "path": "src/Illuminate/Foundation/ProviderRepository.php",
+          "line": 106,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "manifest",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|null"
+            },
+            {
+              "name": "providers",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function shouldRecompile($manifest, $providers)"
+        },
+        "registerLoadEvents": {
+          "origin": "Illuminate\\Foundation\\ProviderRepository",
+          "path": "src/Illuminate/Foundation/ProviderRepository.php",
+          "line": 118,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "provider",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "events",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function registerLoadEvents($provider, array $events)"
+        },
+        "compileManifest": {
+          "origin": "Illuminate\\Foundation\\ProviderRepository",
+          "path": "src/Illuminate/Foundation/ProviderRepository.php",
+          "line": 133,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "providers",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function compileManifest($providers)"
+        },
+        "freshManifest": {
+          "origin": "Illuminate\\Foundation\\ProviderRepository",
+          "path": "src/Illuminate/Foundation/ProviderRepository.php",
+          "line": 171,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "providers",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function freshManifest(array $providers)"
+        },
+        "writeManifest": {
+          "origin": "Illuminate\\Foundation\\ProviderRepository",
+          "path": "src/Illuminate/Foundation/ProviderRepository.php",
+          "line": 184,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "manifest",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function writeManifest($manifest)"
+        },
+        "createProvider": {
+          "origin": "Illuminate\\Foundation\\ProviderRepository",
+          "path": "src/Illuminate/Foundation/ProviderRepository.php",
+          "line": 203,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "provider",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\ServiceProvider",
+          "signature": "function createProvider($provider)"
         }
       }
     },

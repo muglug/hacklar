@@ -36,8 +36,11 @@ final class Application {
     private vec<\Hacklar\MiddlewareEntry> $middleware = vec[];
     private dict<string, ServiceProvider> $serviceProviders = dict[];
     private vec<string> $providerOrder = vec[];
+    private ?ProviderRepository $providerRepository = null;
     private vec<class<ServiceProvider>> $configuredProviders = vec[];
+    private vec<class<ServiceProvider>> $packageProviders = vec[];
     private int $nextConfiguredProvider = 0;
+    private int $nextPackageProvider = 0;
     private bool $registeringConfiguredProviders = false;
     private dict<string, class<ServiceProvider>> $deferredServices = dict[];
     private keyset<string> $loadingDeferredProviders = keyset[];
@@ -181,6 +184,13 @@ final class Application {
             Vec\concat($this->configuredProviders, $providers);
     }
 
+    public function configurePackageProviders(
+        vec<class<ServiceProvider>> $providers,
+    ): void {
+        $this->packageProviders =
+            Vec\concat($this->packageProviders, $providers);
+    }
+
     public function addDeferredServices(
         class<ServiceProvider> $provider,
         vec<class<nonnull>> $services,
@@ -189,6 +199,11 @@ final class Application {
             $key = (string)\HH\class_to_classname($service);
             $this->deferredServices[$key] = $provider;
         }
+    }
+
+    public function getDeferredServices(
+    ): dict<string, class<ServiceProvider>> {
+        return $this->deferredServices;
     }
 
     public function isDeferredService(class<nonnull> $service): bool {
@@ -248,6 +263,8 @@ final class Application {
         $bootedCallbacks = $this->bootedCallbacks;
         $configuredProviders = $this->configuredProviders;
         $nextConfiguredProvider = $this->nextConfiguredProvider;
+        $packageProviders = $this->packageProviders;
+        $nextPackageProvider = $this->nextPackageProvider;
         $this->loadingDeferredProviders[] = $name;
         try {
             $this->services->registerBindings(() ==> {
@@ -272,6 +289,8 @@ final class Application {
             $this->bootedCallbacks = $bootedCallbacks;
             $this->configuredProviders = $configuredProviders;
             $this->nextConfiguredProvider = $nextConfiguredProvider;
+            $this->packageProviders = $packageProviders;
+            $this->nextPackageProvider = $nextPackageProvider;
             throw $failure;
         } finally {
             unset($this->loadingDeferredProviders[$name]);
@@ -293,12 +312,31 @@ final class Application {
         try {
             while (
                 $this->nextConfiguredProvider <
-                    C\count($this->configuredProviders)
+                    C\count($this->configuredProviders) ||
+                $this->nextPackageProvider < C\count($this->packageProviders)
             ) {
-                $this->register(
-                    $this->configuredProviders[$this->nextConfiguredProvider],
+                $configured = Vec\drop(
+                    $this->configuredProviders,
+                    $this->nextConfiguredProvider,
                 );
-                $this->nextConfiguredProvider++;
+                $packages = Vec\drop(
+                    $this->packageProviders,
+                    $this->nextPackageProvider,
+                );
+                list($framework, $application) = Vec\partition(
+                    $configured,
+                    $provider ==> Str\starts_with(
+                        \HH\class_to_classname($provider),
+                        'Illuminate\\',
+                    ),
+                );
+                $this->providerRepository ??= new ProviderRepository($this);
+                $repository = $this->providerRepository;
+                $repository->load(
+                    Vec\concat($framework, $packages, $application),
+                );
+                $this->nextConfiguredProvider += C\count($configured);
+                $this->nextPackageProvider += C\count($packages);
             }
         } finally {
             $this->registeringConfiguredProviders = false;

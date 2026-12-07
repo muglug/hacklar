@@ -703,6 +703,18 @@
       "hack": "src/Illuminate/Foundation/Configuration/Middleware.hack",
       "php": "src/Illuminate/Foundation/Configuration/Middleware.php"
     },
+    "Illuminate\\Foundation\\ProviderRepository": {
+      "hack": "src/Illuminate/Foundation/ProviderRepository.hack",
+      "php": "src/Illuminate/Foundation/ProviderRepository.php"
+    },
+    "Illuminate\\Foundation\\PackageManifest": {
+      "hack": "src/Illuminate/Foundation/PackageManifest.hack",
+      "php": "src/Illuminate/Foundation/PackageManifest.php"
+    },
+    "Illuminate\\Contracts\\Support\\DeferrableProvider": {
+      "hack": "src/Illuminate/Contracts/Support/DeferrableProvider.hack",
+      "php": "src/Illuminate/Contracts/Support/DeferrableProvider.php"
+    },
     "Illuminate\\Support\\ServiceProvider": {
       "hack": "src/Illuminate/Support/ServiceProvider.hack",
       "php": "src/Illuminate/Support/ServiceProvider.php"
@@ -781,6 +793,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "88a7577d179bc855fc56d3badd44e52c3657f145da2844850cad9989fc324f41",
+  "upstream_snapshot_sha256": "19e88ff191739cab1618fe159761197ec251e90a4dcb83a0d6f876217b753318",
   "baseline": "laravel-parity-baseline.json"
 }
