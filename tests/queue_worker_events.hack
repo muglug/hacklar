@@ -11,6 +11,10 @@ use type Illuminate\Queue\{
     WorkerStopReason,
 };
 use type Illuminate\Queue\Events\{
+    JobExceptionOccurred,
+    JobFailed,
+    JobProcessed,
+    JobProcessing,
     Looping,
     QueuePaused,
     QueueResumed,
@@ -46,7 +50,73 @@ async function queue_worker_events_test(): Awaitable<void> {
     await worker_operating_limits_contract();
     await worker_memory_cli_contract();
     await queue_pause_manager_contract();
+    await queue_manager_worker_hooks();
     echo "Queue worker lifecycle events OK\n";
+}
+
+async function queue_manager_worker_hooks(): Awaitable<void> {
+    $manager = new QueueManager();
+    $unconfigured = false;
+    try {
+        $manager->before(async $_ ==> {});
+    } catch (\LogicException $_) {
+        $unconfigured = true;
+    }
+    $events = (new WorkerEvents())->dispatcher;
+    $seen = new Ref(vec[]);
+    $manager->useWorkerEvents($events)
+        ->before(async $event ==> {
+            $seen->value[] = 'before '.$event->job['name'];
+        });
+    $manager->after(async $event ==> {
+        $seen->value[] = 'after '.$event->job['name'];
+    });
+    $manager->exceptionOccurred(async $event ==> {
+        $seen->value[] = 'exception '.$event->exception->getMessage();
+    });
+    $manager->failing(async $event ==> {
+        $seen->value[] = 'failing '.$event->exception->getMessage();
+    });
+    $manager->looping(async $event ==> {
+        $seen->value[] = 'looping '.$event->queue;
+    });
+    $manager->starting(async $event ==> {
+        $seen->value[] = 'starting '.$event->connectionName;
+    });
+    $manager->stopping(async $event ==> {
+        $seen->value[] = 'stopping '.$event->status;
+    });
+    $job = shape(
+        'id' => '1',
+        'name' => 'Ping',
+        'queue' => 'default',
+        'attempts' => 1,
+    );
+    $error = new \RuntimeException('boom');
+    $options = new WorkerOptions(0, false, 1);
+    await $events->dispatch(
+        new WorkerStarting('database', 'default', $options),
+    );
+    await $events->dispatch(new Looping('database', 'default'));
+    await $events->dispatch(new JobProcessing('database', $job));
+    await $events->dispatch(new JobProcessed('database', $job));
+    await $events->dispatch(new JobExceptionOccurred('database', $job, $error));
+    await $events->dispatch(new JobFailed('database', $job, $error));
+    await $events->dispatch(new WorkerStopping(0));
+    invariant(
+        $unconfigured &&
+            $seen->value ===
+                vec[
+                    'starting database',
+                    'looping default',
+                    'before Ping',
+                    'after Ping',
+                    'exception boom',
+                    'failing boom',
+                    'stopping 0',
+                ],
+        'Queue manager hooks listen for their worker event only',
+    );
 }
 
 async function queue_pause_manager_contract(): Awaitable<void> {

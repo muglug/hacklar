@@ -577,7 +577,8 @@ function application(
                 ->usePauseState(
                     new Hacklar\QueuePauseState($db, $s->get<Hacklar\Clock>()),
                     $s->get<Hacklar\QueuePauseEvents>()->dispatcher,
-                ),
+                )
+                ->useWorkerEvents($s->get<Hacklar\WorkerEvents>()->dispatcher),
         );
         $services->singleton<\Laravel\Workflow\WorkflowEvents>(
             $_ ==> workflowEvents($packages, $logger),

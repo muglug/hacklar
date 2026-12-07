@@ -3,10 +3,17 @@ namespace Illuminate\Queue;
 use namespace HH\Lib\{C, Regex};
 use type Illuminate\Events\Dispatcher;
 use type Illuminate\Queue\Events\{
+    JobExceptionOccurred,
+    JobFailed,
+    JobProcessed,
+    JobProcessing,
+    Looping,
     QueuePaused,
     QueueResumed,
     QueuesPaused,
     QueuesResumed,
+    WorkerStarting,
+    WorkerStopping,
 };
 use type Hacklar\QueuePauseState;
 
@@ -22,6 +29,7 @@ case type QueuePauseEvent = QueuePaused
 final class QueueManager {
     private ?QueuePauseState $pauseState = null;
     private ?Dispatcher<QueuePauseEvent> $pauseEvents = null;
+    private ?Dispatcher<WorkerEvent> $workerEvents = null;
     private dict<string, (?\Hacklar\QueueTransportFactory, ?string)>
         $connections = dict[
             'database' => tuple(null, null),
@@ -40,6 +48,79 @@ final class QueueManager {
         $this->pauseState = $state;
         $this->pauseEvents = $events;
         return $this;
+    }
+
+    /**
+     * Laravel's before/after/looping hooks listen on the application's
+     * event dispatcher for the worker event class. Worker events have their
+     * own typed dispatcher here, which the hooks below listen on.
+     */
+    public function useWorkerEvents(Dispatcher<WorkerEvent> $events): this {
+        $this->workerEvents = $events;
+        return $this;
+    }
+
+    private function requireWorkerEvents(): Dispatcher<WorkerEvent> {
+        $events = $this->workerEvents;
+        if ($events is null)
+            throw new \LogicException('Queue worker events are not configured');
+        return $events;
+    }
+
+    public function before(
+        (function(JobProcessing): Awaitable<void>) $callback,
+    ): void {
+        $this->requireWorkerEvents()->listen(async $event ==> {
+            if ($event is JobProcessing) await $callback($event);
+        });
+    }
+
+    public function after(
+        (function(JobProcessed): Awaitable<void>) $callback,
+    ): void {
+        $this->requireWorkerEvents()->listen(async $event ==> {
+            if ($event is JobProcessed) await $callback($event);
+        });
+    }
+
+    public function exceptionOccurred(
+        (function(JobExceptionOccurred): Awaitable<void>) $callback,
+    ): void {
+        $this->requireWorkerEvents()->listen(async $event ==> {
+            if ($event is JobExceptionOccurred) await $callback($event);
+        });
+    }
+
+    public function looping(
+        (function(Looping): Awaitable<void>) $callback,
+    ): void {
+        $this->requireWorkerEvents()->listen(async $event ==> {
+            if ($event is Looping) await $callback($event);
+        });
+    }
+
+    public function failing(
+        (function(JobFailed): Awaitable<void>) $callback,
+    ): void {
+        $this->requireWorkerEvents()->listen(async $event ==> {
+            if ($event is JobFailed) await $callback($event);
+        });
+    }
+
+    public function starting(
+        (function(WorkerStarting): Awaitable<void>) $callback,
+    ): void {
+        $this->requireWorkerEvents()->listen(async $event ==> {
+            if ($event is WorkerStarting) await $callback($event);
+        });
+    }
+
+    public function stopping(
+        (function(WorkerStopping): Awaitable<void>) $callback,
+    ): void {
+        $this->requireWorkerEvents()->listen(async $event ==> {
+            if ($event is WorkerStopping) await $callback($event);
+        });
     }
 
     public async function pause(
