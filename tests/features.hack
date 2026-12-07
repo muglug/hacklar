@@ -60,10 +60,53 @@ async function feature_tests(): Awaitable<void> {
     } finally {
         await $db->close();
     }
-    $lottery = new \Illuminate\Support\Lottery($max ==> $max);
+    lottery_odds();
+}
+
+function lottery_odds(): void {
+    $certain = \Illuminate\Support\Lottery::odds(1, 1)->wins();
+    $never = \Illuminate\Support\Lottery::odds(0.0)->wins();
+    $chosen = \Illuminate\Support\Lottery::odds(1, 2)
+        ->winner(() ==> 'won')
+        ->loser(() ==> 'lost');
+    \Illuminate\Support\Lottery::fix(vec[true, false], ($_, $_) ==> false);
+    $fixed = vec[$chosen->choose(), $chosen->choose()];
+    $fallback = \Illuminate\Support\Lottery::odds(0, 1)->choose();
+    \Illuminate\Support\Lottery::forceResultWithSequence(
+        vec[false],
+        ($_, $_) ==> true,
+    );
+    $sequenced = \Illuminate\Support\Lottery::odds(1, 2)->choose(2);
+    \Illuminate\Support\Lottery::determineResultsNormally();
+    $won = new \HH\Lib\Ref(false);
+    \Illuminate\Support\Lottery::alwaysWin(() ==> {
+        $won->value = \Illuminate\Support\Lottery::odds(0, 5)->wins();
+    });
+    \Illuminate\Support\Lottery::alwaysLose();
+    $lost = \Illuminate\Support\Lottery::odds(5, 5)->wins();
+    \Illuminate\Support\Lottery::alwaysLose(() ==> {});
+    \Illuminate\Support\Lottery::setResultFactory(
+        ($chances, $outOf) ==> $chances === 3 && $outOf === 4,
+    );
+    $factory = \Illuminate\Support\Lottery::odds(3, 4)->wins();
+    \Illuminate\Support\Lottery::determineResultNormally();
+    $invalid = false;
+    try {
+        \Illuminate\Support\Lottery::odds(2.0);
+    } catch (\HH\InvariantException $_) {
+        $invalid = true;
+    }
     invariant(
-        !$lottery->wins(1, 10) &&
-            (new \Illuminate\Support\Lottery())->wins(1, 1),
-        'Lottery odds',
+        $certain &&
+            !$never &&
+            $fixed === vec['won', 'lost'] &&
+            $fallback === false &&
+            $sequenced === vec[false, true] &&
+            $won->value &&
+            !$lost &&
+            $factory &&
+            $invalid &&
+            \Illuminate\Support\Lottery::odds(1, 1)->wins(),
+        'Lottery odds, callbacks and forced results',
     );
 }

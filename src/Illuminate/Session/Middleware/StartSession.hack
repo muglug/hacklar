@@ -133,7 +133,7 @@ final class StartSession {
         $lottery = $config['lottery'] ?? null;
         if ($lottery is null) return false;
         list($wins, $outcomes) = $lottery;
-        return (new Lottery())->wins($wins, $outcomes);
+        return Lottery::odds($wins, $outcomes)->wins();
     }
 
     private function cookieOptions(SessionConfig $config): CookieOptions {
