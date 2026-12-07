@@ -541,6 +541,42 @@ async function model_static_queries(Executor $db): Awaitable<void> {
         $manager->getDefaultConnection() === 'mysql',
         'setDefaultConnection',
     );
+    $managed = new DatabaseManager();
+    $managed->add(
+        'main',
+        await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+            ':memory:',
+        ),
+        null,
+    );
+    $managed->add(
+        'side',
+        await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+            ':memory:',
+        ),
+        await \Illuminate\Database\Connectors\SQLiteConnector::connect(
+            ':memory:',
+        ),
+    );
+    $inside = await $managed->usingConnection(
+        'side',
+        async () ==> $managed->getDefaultConnection(),
+    );
+    invariant(
+        $inside === 'side' &&
+            $managed->getDefaultConnection() === 'main' &&
+            C\count($managed->getConnections()) === 2 &&
+            $managed->supportedDrivers() === vec['sqlite', 'mysql'] &&
+            $managed->availableDrivers() === $managed->supportedDrivers(),
+        'usingConnection swaps the default for the callback',
+    );
+    await $managed->disconnect('side');
+    await $managed->purge('side');
+    await $managed->purge();
+    invariant(
+        C\count($managed->getConnections()) === 0,
+        'Purged connections are forgotten',
+    );
 
     Users::setConnectionResolver($resolver);
     try {
