@@ -338,12 +338,18 @@ final class Router {
     }
 
     public function getRouteByName(string $name): Route {
+        $route = $this->findRouteByName($name);
+        if ($route is nonnull) return $route;
+        throw new \OutOfBoundsException('Unknown route '.$name);
+    }
+
+    public function findRouteByName(string $name): ?Route {
         $named = $this->names[$name] ?? null;
         if ($named is nonnull) return $named;
         foreach (Vec\reverse($this->getRoutes()) as $route) {
             if ($route->getName() === $name) return $route;
         }
-        throw new \OutOfBoundsException('Unknown route '.$name);
+        return null;
     }
 
     public function getRouteByAction(string $action): Route {

@@ -1,12 +1,14 @@
 namespace Hacklar\Test;
 
 use namespace HH\Lib\Str;
+use type HH\Lib\Ref;
 use type Hacklar\Container\Container;
 use type Hacklar\Contracts\Routing\UrlGenerator as UrlGeneratorContract;
 use type Hacklar\Foundation\Application;
 use type Hacklar\Http\{Request, Response};
-use type Hacklar\Routing\{Router, UrlGenerator};
-use type Hacklar\{ControllerAction, Method};
+use type Hacklar\Routing\Middleware\ValidateSignature;
+use type Hacklar\Routing\{Route, Router, UrlGenerator};
+use type Hacklar\{Clock, ControllerAction, Method};
 
 final class UrlFixtureController {}
 
@@ -240,6 +242,232 @@ function signing_with_configured_root(UrlGenerator $urls): void {
     );
 }
 
+async function formatted_urls(): Awaitable<void> {
+    $urls = new UrlGenerator('http://base.example', 'format-key');
+    $urls->formatHostUsing((string $root, ?Route $route) ==> {
+        $canonical = $route?->getMetadata('canonical_root');
+        return $canonical is string ? $canonical : $root;
+    })
+        ->formatPathUsing(
+            (string $path, ?Route $route) ==>
+                $route?->getName() === 'private.link'
+                    ? '/public'.$path
+                    : '/v2'.$path,
+        );
+    $formatPath = $urls->pathFormatter();
+    $manual = (
+        new Route(
+            vec[Method::GET],
+            '/manual',
+            async $_ ==> new Response(200, ''),
+        )
+    )->setMetadata(dict['canonical_root' => 'https://manual.example']);
+    invariant(
+        $urls->format('http://custom.example', 'manual') ===
+            'http://custom.example/v2/manual' &&
+            $urls->format('http://custom.example', '/manual', $manual) ===
+                'https://manual.example/v2/manual' &&
+            $urls->to('/search?q=a%20b#top') ===
+                'http://base.example/v2/search?q=a%20b#top' &&
+            $urls->asset('/app.css') === 'http://base.example/app.css' &&
+            $formatPath('/manual', null) === '/v2/manual',
+        'Formatting applies to the URL path, before query and fragment, while asset roots stay separate',
+    );
+
+    $validate = new ValidateSignature($urls);
+    $app = Application::configure()
+        ->withServices($services ==> $services->instance<UrlGenerator>($urls))
+        ->withRouting((Router $router, Container $_services) ==> {
+            $canonical = dict['canonical_root' => 'https://canonical.example'];
+            $router->named(
+                Method::GET,
+                'private.link',
+                '/pages/{page}',
+                async $_ ==> new Response(200, 'internal'),
+            )
+                ->setMetadata($canonical);
+            $router->named(
+                Method::GET,
+                'public.link',
+                '/public/pages/{page}',
+                async $_ ==> new Response(200, 'public'),
+                vec[$validate->absolute()],
+            )
+                ->setMetadata($canonical);
+        })
+        ->create();
+    $parameters = dict['page' => 'July 2026'];
+    $link = $app->signedRoute('private.link', $parameters, 2000000000);
+    list($target, $query) = Str\split($link, '?', 2);
+    invariant(
+        $target === 'https://canonical.example/public/pages/July%202026' &&
+            $app->route('private.link', $parameters, false) ===
+                '/public/pages/July%202026',
+        'Named formatters receive route metadata and relative links use the formatted path',
+    );
+    $request = new Request(
+        'GET',
+        '/public/pages/July%202026',
+        '',
+        dict['host' => 'canonical.example'],
+    );
+    $request->scheme = 'https';
+    $request->rawQuery = $query;
+    $matched = await $app->handle($request);
+    $forged = clone $request;
+    $forged->headers['host'] = 'base.example';
+    $rejected = await $app->handle($forged);
+    invariant(
+        $matched->body === 'public' && $rejected->status === 403,
+        'The signature accepts the formatted request URL and rejects a different authority',
+    );
+
+    $urls->formatPathUsing(
+        (string $path, ?Route $_route) ==> $path.'?unexpected=1',
+    );
+    try {
+        $urls->to('/invalid');
+        invariant_violation('A path formatter must not inject query arguments');
+    } catch (\HH\InvariantException $error) {
+        invariant(
+            Str\contains($error->getMessage(), 'without a query or fragment'),
+            'Invalid formatter output fails before a URL can be returned',
+        );
+    }
+    invariant(
+        $urls->formatHostUsing(null)->formatPathUsing(null)->to('/search') ===
+            'http://base.example/search',
+        'Clearing formatters restores normal generation',
+    );
+}
+
+function route_name_fallback(): void {
+    $clock = new Clock('UTC', 1000);
+    $urls =
+        new UrlGenerator('https://main.example', 'fallback-key', vec[], $clock);
+    $router = new Router();
+    $router->named(
+        Method::GET,
+        'known',
+        '/registered/{item}',
+        async $_ ==> new Response(200, ''),
+    );
+    $calls = new Ref<vec<dict<string, string>>>(vec[]);
+    $urls = $urls->resolveMissingNamedRoutesUsing(
+        (string $name, dict<string, string> $parameters, bool $absolute) ==> {
+            $calls->value[] = $parameters;
+            if ($name !== 'legacy') return null;
+            $target = ($absolute ? 'https://main.example' : '').'/archive';
+            $query =
+                \http_build_query($parameters, '', '&', \PHP_QUERY_RFC3986);
+            return $query === '' ? $target : $target.'?'.$query;
+        },
+    );
+    invariant(
+        $urls->route($router, 'known', dict['item' => '1']) ===
+            'https://main.example/registered/1' &&
+            $calls->value === vec[],
+        'A registered route bypasses the missing route resolver',
+    );
+    try {
+        $urls->route($router, 'known');
+        invariant_violation('Missing path parameters must fail');
+    } catch (\HH\InvariantException $error) {
+        invariant(
+            $calls->value === vec[] &&
+                Str\contains($error->getMessage(), 'URL parameter item'),
+            'Malformed parameters do not fall back',
+        );
+    }
+    invariant(
+        $urls->route($router, 'legacy', dict['item' => '2020'], false) ===
+            '/archive?item=2020',
+        'A missing name can return a relative URL from the resolver',
+    );
+    $link = $urls->temporarySignedRoute(
+        $router,
+        'legacy',
+        30,
+        dict['item' => '2020'],
+    );
+    $request =
+        new Request('GET', '/archive', '', dict['host' => 'main.example']);
+    $request->scheme = 'https';
+    $request->rawQuery = Str\split($link, '?', 2)[1];
+    $signature = \hash_hmac(
+        'sha256',
+        'https://main.example/archive?expires=1030&item=2020',
+        'fallback-key',
+    ) as string;
+    invariant(
+        $calls->value ===
+            vec[
+                dict['item' => '2020'],
+                dict['expires' => '1030', 'item' => '2020'],
+                dict[
+                    'expires' => '1030',
+                    'item' => '2020',
+                    'signature' => $signature,
+                ],
+            ] &&
+            $urls->hasValidSignature($request),
+        'A signed fallback receives the expiry first and then the signature',
+    );
+    try {
+        $urls->route($router, 'unknown');
+        invariant_violation('A declined fallback must fail');
+    } catch (\OutOfBoundsException $error) {
+        invariant(
+            $error->getMessage() === 'Unknown route unknown',
+            'A declined fallback preserves the lookup error',
+        );
+    }
+}
+
+function signing_key_resolvers(): void {
+    $original = new UrlGenerator('http://main.example', 'configured');
+    $router = new Router();
+    $router->named(
+        Method::GET,
+        'archive',
+        '/archive',
+        async $_ ==> new Response(200, ''),
+    );
+    $old = $original->signedRoute($router, 'archive');
+    $keys = new Ref<vec<string>>(vec['first']);
+    $clone = $original->withKeyResolver(() ==> $keys->value);
+    $first = $clone->signedRoute($router, 'archive');
+    $keys->value = vec['second', 'first'];
+    $request =
+        new Request('GET', '/archive', '', dict['host' => 'main.example']);
+    $request->rawQuery = Str\split($first, '?', 2)[1];
+    invariant(
+        $clone->hasValidSignature($request) &&
+            !$original->hasValidSignature($request) &&
+            $original->signedRoute($router, 'archive') === $old,
+        'A cloned generator resolves current and previous keys without changing the original',
+    );
+    $next = $clone->signedRoute($router, 'archive');
+    $request->rawQuery = Str\split($next, '?', 2)[1];
+    invariant(
+        $next !== $first &&
+            $clone->setKeyResolver(() ==> 'second')
+                ->hasValidSignature($request) &&
+            !$clone->setKeyResolver(null)->hasValidSignature($request),
+        'A string key can replace the ring and clearing the resolver restores configured keys',
+    );
+    $clone->setKeyResolver(() ==> vec[]);
+    try {
+        $clone->signedRoute($router, 'archive');
+        invariant_violation('An empty signing key ring must fail');
+    } catch (\HH\InvariantException $error) {
+        invariant(
+            $error->getMessage() === 'A signing key is required',
+            'The resolved ring must contain a key',
+        );
+    }
+}
+
 <<__EntryPoint>>
 async function url_generation_tests(): Awaitable<void> {
     $urls = new UrlGenerator('http://configured.example:8080', 'url-test');
@@ -247,5 +475,8 @@ async function url_generation_tests(): Awaitable<void> {
     root_and_asset_urls($urls);
     await action_urls($urls);
     signing_with_configured_root($urls);
-    echo "Generic, asset, and action URLs passed\n";
+    await formatted_urls();
+    route_name_fallback();
+    signing_key_resolvers();
+    echo "Generic, asset, action, and customized URLs passed\n";
 }

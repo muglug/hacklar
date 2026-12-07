@@ -635,6 +635,8 @@ Use `Application::route()` or `UrlGenerator::route()` to generate an unsigned na
 
 Use `UrlGenerator::signedRoute()` for a signed link and `temporarySignedRoute()` for a deadline. The generator accepts a duration in seconds, a `DateInterval`, or a deadline as `DateTimeImmutable` or `DateTime`. `Application::signedRoute()` takes a Unix timestamp. Attach `ValidateSignature::absolute()` or `relative()` on a middleware instance configured with the same generator. Relative signatures validate the path and query across hosts. The middleware can ignore explicitly named query parameters, while expiry remains signed.
 
+Use `formatHostUsing()` and `formatPathUsing()` to customize generated URLs. Each callback receives the root or path and the route when available. An absolute signed URL must reach the host selected by the formatter for the matching route. Use `resolveMissingNamedRoutesUsing()` for legacy names absent from the route table. To support signed links, the resolver must preserve the supplied expiry and signature query parameters. Use `withKeyResolver()` for a separate generator with dynamic keys. The first key signs new URLs, and all returned keys verify existing links.
+
 When upgrading code that called `UrlGenerator::route()` to sign links, switch those calls to `signedRoute()` or `temporarySignedRoute()`. Convert existing Unix timestamp arguments to `new \DateTimeImmutable('@'.(string)$expires)` when calling the generator directly.
 
 

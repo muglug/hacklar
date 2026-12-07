@@ -11,6 +11,14 @@ case type SignedUrlExpiration = int
     | \DateTimeImmutable
     | \DateInterval;
 case type SignatureQueryIgnore = keyset<string> | (function(string): bool);
+case type UrlSigningKeys = string | vec<string>;
+type UrlSigningKeyResolver = (function(): UrlSigningKeys);
+type UrlFormatter = (function(string, ?Route): string);
+type MissingNamedRouteResolver = (function(
+    string,
+    dict<string, string>,
+    bool,
+): ?string);
 type UrlRoot = shape(
     'scheme' => string,
     'authority' => string,
@@ -24,6 +32,10 @@ final class UrlGenerator implements UrlGeneratorContract {
     private ?string $forcedScheme = null;
     private string $rootControllerNamespace = '';
     private vec<string> $keys;
+    private ?UrlSigningKeyResolver $keyResolver = null;
+    private ?UrlFormatter $hostFormatter = null;
+    private ?UrlFormatter $pathFormatter = null;
+    private ?MissingNamedRouteResolver $missingNamedRouteResolver = null;
     private dict<string, string> $defaultParameters = dict[];
     public function __construct(
         string $origin,
@@ -32,9 +44,30 @@ final class UrlGenerator implements UrlGeneratorContract {
         private ?\Hacklar\Clock $clock = null,
     ) {
         $this->applicationRoot = self::parseRoot($origin);
-        $this->keys = Vec\concat(vec[$key], $previous);
-        foreach ($this->keys as $secret)
-            invariant($secret !== '', 'A signing key is required');
+        $this->keys = self::validateKeys(Vec\concat(vec[$key], $previous));
+    }
+
+    private static function validateKeys(vec<string> $keys): vec<string> {
+        invariant(!C\is_empty($keys), 'A signing key is required');
+        foreach ($keys as $key)
+            invariant($key !== '', 'A signing key is required');
+        return $keys;
+    }
+
+    public function setKeyResolver(?UrlSigningKeyResolver $keyResolver): this {
+        $this->keyResolver = $keyResolver;
+        return $this;
+    }
+
+    public function withKeyResolver(UrlSigningKeyResolver $keyResolver): this {
+        return (clone $this)->setKeyResolver($keyResolver);
+    }
+
+    private function signingKeys(): vec<string> {
+        $resolve = $this->keyResolver;
+        if ($resolve is null) return $this->keys;
+        $keys = $resolve();
+        return self::validateKeys($keys is string ? vec[$keys] : $keys);
     }
     private function mac(string $url, string $key): string {
         return \hash_hmac('sha256', $url, $key) as string;
@@ -72,9 +105,7 @@ final class UrlGenerator implements UrlGeneratorContract {
 
     public function current(Request $request): string {
         $path = Str\split($request->path, '?', 2)[0];
-        $path = Str\trim($path, '/');
-        return $this->formatRoot($this->formatScheme()).
-            ($path === '' ? '' : '/'.$path);
+        return $this->format($this->formatRoot($this->formatScheme()), $path);
     }
 
     public function to(
@@ -85,9 +116,10 @@ final class UrlGenerator implements UrlGeneratorContract {
         if ($this->isValidUrl($path)) return $path;
         list($target, $query, $fragment) = self::splitTarget($path);
         $segments = Vec\map($extra, \rawurlencode<>);
-        $tail = Str\trim($target.'/'.Str\join($segments, '/'), '/');
-        return $this->formatRoot($this->formatScheme($secure)).
-            ($tail === '' ? '' : '/'.$tail).
+        return $this->format(
+            $this->formatRoot($this->formatScheme($secure)),
+            $target.'/'.Str\join($segments, '/'),
+        ).
             ($query is null ? '' : '?'.$query).
             $fragment;
     }
@@ -217,6 +249,53 @@ final class UrlGenerator implements UrlGeneratorContract {
         return $scheme.$parts['authority'].$parts['path'];
     }
 
+    public function format(
+        string $root,
+        string $path,
+        ?Route $route = null,
+    ): string {
+        return Str\trim_right(
+            $this->formattedRoot($root, $route).
+            $this->formattedPath('/'.Str\trim($path, '/'), $route),
+            '/',
+        );
+    }
+
+    public function formatHostUsing(?UrlFormatter $callback): this {
+        $this->hostFormatter = $callback;
+        return $this;
+    }
+
+    public function formatPathUsing(?UrlFormatter $callback): this {
+        $this->pathFormatter = $callback;
+        return $this;
+    }
+
+    public function pathFormatter(): UrlFormatter {
+        return
+            $this->pathFormatter ?? ((string $path, ?Route $_route) ==> $path);
+    }
+
+    private function formattedRoot(string $root, ?Route $route): string {
+        $format = $this->hostFormatter;
+        if ($format is null) return $root;
+        $parts = self::parseRoot($format($root, $route));
+        return $parts['scheme'].'://'.$parts['authority'].$parts['path'];
+    }
+
+    private function formattedPath(string $path, ?Route $route): string {
+        $format = $this->pathFormatter;
+        if ($format is null) return $path;
+        $formatted = $format($path, $route);
+        invariant(
+            Str\starts_with($formatted, '/') &&
+                !Str\starts_with($formatted, '//') &&
+                !Regex\matches($formatted, re'~[\x00-\x20\x7f?#\\\\]~'),
+            'A URL path formatter must return a rooted path without a query or fragment',
+        );
+        return $formatted;
+    }
+
     public static function previous(
         Request $request,
         ?string $fallback = null,
@@ -302,11 +381,29 @@ final class UrlGenerator implements UrlGeneratorContract {
         dict<string, string> $parameters = dict[],
         bool $absolute = true,
     ): string {
-        return $this->toRoute(
-            $router->getRouteByName($name),
-            $parameters,
-            $absolute,
-        );
+        $route = $router->findRouteByName($name);
+        return $route is nonnull
+            ? $this->toRoute($route, $parameters, $absolute)
+            : $this->resolveMissingRoute($name, $parameters, $absolute);
+    }
+
+    public function resolveMissingNamedRoutesUsing(
+        ?MissingNamedRouteResolver $resolver,
+    ): this {
+        $this->missingNamedRouteResolver = $resolver;
+        return $this;
+    }
+
+    private function resolveMissingRoute(
+        string $name,
+        dict<string, string> $parameters,
+        bool $absolute,
+    ): string {
+        $resolve = $this->missingNamedRouteResolver;
+        $url =
+            $resolve is null ? null : $resolve($name, $parameters, $absolute);
+        if ($url is nonnull) return $url;
+        throw new \OutOfBoundsException('Unknown route '.$name);
     }
 
     public function toRoute(
@@ -372,17 +469,20 @@ final class UrlGenerator implements UrlGeneratorContract {
         }
         if ($expiration is nonnull && $expiration !== 0)
             $query['expires'] = (string)$this->availableAt($expiration);
-        $url = $this->routeUrl(
-            $router->getRouteByName($name),
-            $parameters,
-            $absolute,
-            $query,
-            true,
-        );
+        $route = $router->findRouteByName($name);
+        if ($route is null) {
+            $parameters = Dict\sort_by_key(Dict\merge($parameters, $query));
+            $unsigned =
+                $this->resolveMissingRoute($name, $parameters, $absolute);
+            $parameters['signature'] =
+                $this->mac($unsigned, $this->signingKeys()[0]);
+            return $this->resolveMissingRoute($name, $parameters, $absolute);
+        }
+        $url = $this->routeUrl($route, $parameters, $absolute, $query, true);
         return $url.
             (Str\contains($url, '?') ? '&' : '?').
             'signature='.
-            $this->mac($url, $this->keys[0]);
+            $this->mac($url, $this->signingKeys()[0]);
     }
 
     public function temporarySignedRoute(
@@ -426,10 +526,15 @@ final class UrlGenerator implements UrlGeneratorContract {
         }
 
         $root = $this->rootForRoute($route, $routeParameters);
-        $origin = $absolute
-            ? $this->formatScheme().$root['authority'].$root['path']
-            : '';
-        $url = $origin.Router::pathForRoute($route, $routeParameters);
+        $origin = $this->formattedRoot(
+            $this->formatScheme().$root['authority'].$root['path'],
+            $route,
+        );
+        $path = $this->formattedPath(
+            Router::pathForRoute($route, $routeParameters),
+            $route,
+        );
+        $url = $absolute ? $origin.$path : $path;
         $keys = Vec\keys($query);
         if ($signed) $keys = Vec\sort($keys);
         $pairs = vec[];
@@ -525,7 +630,7 @@ final class UrlGenerator implements UrlGeneratorContract {
         if ($signature is null) return false;
         $url = $origin.$request->path;
         if (!C\is_empty($kept)) $url .= '?'.Str\join($kept, '&');
-        foreach ($this->keys as $key)
+        foreach ($this->signingKeys() as $key)
             if (\hash_equals($this->mac($url, $key), $signature)) return true;
         return false;
     }
@@ -535,13 +640,18 @@ final class UrlGenerator implements UrlGeneratorContract {
         $root = $route is nonnull && $route->getDomain() is nonnull
             ? $this->rootForRoute($route, $route->originalParameters())
             : ($this->forcedRoot ?? $this->applicationRoot);
-        $scheme = $this->formatScheme();
+        $origin = self::parseRoot(
+            $this->formattedRoot(
+                $this->formatScheme().$root['authority'].$root['path'],
+                $route,
+            ),
+        );
         if (
             Str\lowercase($request->header('host') ?? '') !==
-                Str\lowercase($root['authority']) ||
-            $scheme !== $request->scheme.'://'
+                Str\lowercase($origin['authority']) ||
+            $origin['scheme'] !== $request->scheme
         ) return null;
-        return $scheme.$root['authority'];
+        return $origin['scheme'].'://'.$origin['authority'];
     }
 
     public function signatureHasNotExpired(Request $request): bool {
