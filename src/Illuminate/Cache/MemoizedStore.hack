@@ -65,6 +65,46 @@ final class MemoizedStore implements \Illuminate\Contracts\Cache\Store {
             unset($this->reads[$key]);
         }
     }
+    public function decrement(
+        string $key,
+        int $value = 1,
+    ): Awaitable<\Hacklar\CacheCounter> {
+        return $this->increment($key, -$value);
+    }
+
+    public async function many(
+        vec<string> $keys,
+    ): Awaitable<dict<string, mixed>> {
+        $values = dict[];
+        foreach ($keys as $key)
+            $values[$key] = await $this->get($key);
+        return $values;
+    }
+
+    public async function putMany(
+        dict<string, mixed> $values,
+        int $seconds,
+    ): Awaitable<bool> {
+        $stored = true;
+        foreach ($values as $key => $value)
+            $stored = await $this->put($key, $value, $seconds) && $stored;
+        return $stored;
+    }
+
+    public function forever(string $key, mixed $value): Awaitable<bool> {
+        return $this->put($key, $value);
+    }
+
+    public async function touch(string $key, int $seconds): Awaitable<bool> {
+        $value = await $this->get($key);
+        if ($value is null) return false;
+        return await $this->put($key, $value, $seconds);
+    }
+
+    public function getPrefix(): string {
+        return $this->store->getPrefix();
+    }
+
     public async function forget(string $key): Awaitable<bool> {
         try {
             return await $this->store->forget($key);

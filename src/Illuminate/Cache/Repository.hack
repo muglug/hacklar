@@ -67,6 +67,10 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
         await $this->put($key, $value, $ttl);
         return $value;
     }
+    public function getPrefix(): string {
+        return $this->stores[0]->getPrefix();
+    }
+
     public function getStore(): \Illuminate\Contracts\Cache\Store {
         return $this->stores[0];
     }

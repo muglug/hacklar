@@ -663,6 +663,64 @@ async function cache_test(): Awaitable<void> {
         );
         await $memo->forget('memo');
         invariant((await $memo->get('memo')) is null, 'Forgot memoized value');
+        foreach (
+            vec<\Illuminate\Contracts\Cache\Store>[
+                $memo,
+                new \Hacklar\DriverCache($db),
+            ] as $store
+        ) {
+            $results = vec[
+                await $store->putMany(dict['s1' => 1, 's2' => 'b'], 60),
+                await $store->forever('s3', 'c'),
+            ];
+            $many = await $store->many(vec['s1', 's2', 's3', 's4']);
+            $counter = await $store->decrement('s1', 1);
+            $results[] = await $store->touch('s2', 30);
+            $results[] = !await $store->touch('s4', 30);
+            invariant(
+                $results === vec[true, true, true, true] &&
+                    $many ===
+                        dict[
+                            's1' => 1,
+                            's2' => 'b',
+                            's3' => 'c',
+                            's4' => null,
+                        ] &&
+                    $counter === 0 &&
+                    $store->getPrefix() === '',
+                'Stores share the contract helpers',
+            );
+            await $store->forget('s1');
+            await $store->forget('s2');
+            await $store->forget('s3');
+        }
+        $memoStore = $fallback->memo();
+        $driver = new \Hacklar\DriverCache($db);
+        await $memoStore->putMany(dict['m1' => 5], 60);
+        await $driver->putMany(dict['d1' => 5], 60);
+        $concrete = vec[];
+        $concrete[] = await $memoStore->decrement('m1');
+        $concrete[] = await $driver->decrement('d1');
+        $concrete[] = await $memoStore->forever('m2', 'x');
+        $concrete[] = await $driver->forever('d2', 'x');
+        $concrete[] = await $memoStore->many(vec['m2']);
+        $concrete[] = await $driver->many(vec['d2']);
+        $concrete[] = await $memoStore->touch('m2', 30);
+        $concrete[] = await $driver->touch('d2', 30);
+        invariant(
+            $concrete ===
+                vec[
+                    4,
+                    4,
+                    true,
+                    true,
+                    dict['m2' => 'x'],
+                    dict['d2' => 'x'],
+                    true,
+                    true,
+                ],
+            'Concrete stores implement the helpers',
+        );
         await $memo->put('flushed', 'kept', 60);
         $before = await $memo->get('flushed');
         $flushed = await $memo->flush();
