@@ -2024,7 +2024,8 @@ trait ValidatesAttributes {
             $this->hasRule($attribute, $this->numericRules)
         ) return $this->numberFrom($this->trim($value), $attribute);
         if ($value is Container<_>) return C\count($value);
-        if ($value is \Illuminate\Http\UploadedFile) return $value->size / 1024;
+        if ($value is \Illuminate\Http\UploadedFile)
+            return $value->getSize() / 1024;
         if ($value is null) return 0;
         if (!self::isScalar($value)) return null;
         return Str\length(self::stringify($value)) === 0

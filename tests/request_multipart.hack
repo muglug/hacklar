@@ -13,9 +13,9 @@ async function test_request_multipart(): Awaitable<void> {
     $kept = $request->file('rows.kept') as nonnull;
     $list = $request->file('list.0') as nonnull;
     invariant(
-        $blank->name === 'blank.txt' &&
-            $kept->name === 'kept.txt' &&
-            $list->name === 'list.txt' &&
+        $blank->getClientOriginalName() === 'blank.txt' &&
+            $kept->getClientOriginalName() === 'kept.txt' &&
+            $list->getClientOriginalName() === 'list.txt' &&
             $request->hasFile('rows') &&
             $request->hasFile('rows.blank') &&
             !$request->hasFile('rows.missing') &&
@@ -39,8 +39,14 @@ async function test_request_multipart(): Awaitable<void> {
     $selected = $request->all(vec['rows.kept', 'list.0', 'missing']);
     $selectedList = ($selected['list'] ?? null) as dict<_, _>;
     invariant(
-        (($fileRows['kept'] ?? null) as UploadedFile)->name === 'kept.txt' &&
-            (($selectedList[0] ?? null) as UploadedFile)->name === 'list.txt' &&
+        (
+            ($fileRows['kept'] ?? null) as UploadedFile
+        )->getClientOriginalName() ===
+            'kept.txt' &&
+            (
+                ($selectedList[0] ?? null) as UploadedFile
+            )->getClientOriginalName() ===
+                'list.txt' &&
             !C\contains_key($request->array(), 'list') &&
             ($selected['rows'] ?? null) === dict['kept' => 'typed value'] &&
             C\contains_key($selected, 'missing') &&
@@ -57,7 +63,10 @@ async function test_request_multipart(): Awaitable<void> {
             $request->isNotFilled('list.0', 'rows.blank') &&
             $request->filled('rows.kept') &&
             $request->input('list.0', 'fallback') === 'fallback' &&
-            (($pickedList[0] ?? null) as UploadedFile)->name === 'list.txt' &&
+            (
+                ($pickedList[0] ?? null) as UploadedFile
+            )->getClientOriginalName() ===
+                'list.txt' &&
             ($withoutBlank['rows'] ?? null) === dict['kept' => 'typed value'],
         'Combined selection sees uploaded files while keyed input and filled use form data',
     );

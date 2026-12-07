@@ -251,7 +251,7 @@ function runtimeRoutes(
         if ($file is null)
             throw new Hacklar\HttpError(422, 'A document is required');
         $limit = 2 * 1024 * 1024;
-        if ($file->size > $limit)
+        if ($file->getSize() > $limit)
             throw new Hacklar\HttpError(413, 'Uploaded file is too large');
         $dimensions = \HH\Lib\Str\starts_with($file->getMimeType(), 'image/')
             ? $file->image(4096, 4096, 12000000)
@@ -269,7 +269,7 @@ function runtimeRoutes(
         return \Illuminate\Http\Response::json(
             shape(
                 'key' => $key,
-                'name' => $file->name,
+                'name' => $file->getClientOriginalName(),
                 'dimensions' => $dimensions,
             ),
             201,

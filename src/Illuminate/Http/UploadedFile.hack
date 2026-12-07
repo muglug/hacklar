@@ -8,12 +8,32 @@ case type UploadedFileTree = UploadedFile
     | dict<arraykey, UploadedFileTree>
     | vec<UploadedFileTree>;
 
+// Laravel's UploadedFile extends Symfony's; this takes Symfony's
+// constructor. The client's name keeps any path it sent, with backslashes
+// read as slashes, and getClientOriginalName() is its last segment. A
+// file made in test mode skips the is_uploaded_file() check.
 final class UploadedFile {
-    private function __construct(
+    private string $originalName;
+    private string $originalPath;
+    private int $error;
+    private ?string $hashName = null;
+
+    // Symfony keeps the client's MIME type for getClientMimeType(), which
+    // is not ported.
+    public function __construct(
         private string $path,
-        public string $name,
-        public int $size,
-    ) {}
+        string $originalName,
+        ?string $_mimeType = null,
+        ?int $error = null,
+        private bool $test = false,
+    ) {
+        $this->originalPath = Str\replace($originalName, '\\', '/');
+        $slash = Str\search_last($this->originalPath, '/');
+        $this->originalName = $slash is null
+            ? $this->originalPath
+            : Str\slice($this->originalPath, $slash + 1);
+        $this->error = $error ?? \UPLOAD_ERR_OK;
+    }
 
     // HHVM represents nested multipart fields as parallel name, path, and
     // error trees. Preserve the indexes in the same dot paths as validation.
@@ -86,10 +106,7 @@ final class UploadedFile {
             !($names is string) ||
             !\is_uploaded_file($paths)
         ) throw new \Hacklar\HttpError(422, 'Incomplete upload');
-        $size = \filesize($paths);
-        invariant($size is int && $size >= 0, 'Cannot read file size');
-        $name = C\lastx(Str\split(Str\replace($names, "\\", '/'), '/'));
-        return new UploadedFile($paths, $name, $size);
+        return new UploadedFile($paths, $names);
     }
 
     const dict<string, string> MIME_EXTENSIONS = dict[
@@ -117,13 +134,45 @@ final class UploadedFile {
     ];
 
     public function getClientOriginalName(): string {
-        return $this->name;
+        return $this->originalName;
+    }
+
+    public function getClientOriginalPath(): string {
+        return $this->originalPath;
+    }
+
+    public function isValid(): bool {
+        return $this->error === \UPLOAD_ERR_OK &&
+            ($this->test || \is_uploaded_file($this->path));
+    }
+
+    public function path(): string {
+        return $this->path;
+    }
+
+    // A random file name with the extension for the file's type, under
+    // the given directory; the same name each time for one file.
+    public function hashName(?string $path = null): string {
+        $directory =
+            $path is null || $path === '' ? '' : Str\trim_right($path, '/').'/';
+        $hash = $this->hashName ??
+            Str\slice(
+                Str\replace_every(
+                    \base64_encode(SecureRandom\string(60)),
+                    dict['/' => '', '+' => '', '=' => ''],
+                ),
+                0,
+                40,
+            );
+        $this->hashName = $hash;
+        $extension = $this->guessExtension();
+        return $directory.$hash.($extension is null ? '' : '.'.$extension);
     }
 
     // The extension of the name the client sent, lowercased.
     public function getClientOriginalExtension(): string {
-        $dot = Str\search_last($this->name, '.');
-        return $dot is null ? '' : Str\slice($this->name, $dot + 1);
+        $dot = Str\search_last($this->originalName, '.');
+        return $dot is null ? '' : Str\slice($this->originalName, $dot + 1);
     }
 
     public function clientExtension(): string {
@@ -140,7 +189,9 @@ final class UploadedFile {
     }
 
     public function getSize(): int {
-        return $this->size;
+        $size = \filesize($this->path);
+        invariant($size is int && $size >= 0, 'Cannot read file size');
+        return $size;
     }
 
     // The width and height of an image, or null for other files.
@@ -160,13 +211,22 @@ final class UploadedFile {
             \finfo_close($info);
         }
     }
-    public function get(int $maxBytes): string {
-        invariant($maxBytes > 0, 'Expected a positive upload byte limit');
-        if ($this->size > $maxBytes)
-            throw new \Hacklar\HttpError(413, 'Uploaded file is too large');
-        $bytes = \file_get_contents($this->path, false, null, 0, $maxBytes + 1);
+    // The file's contents. Laravel reads the whole file; a byte limit
+    // also rejects larger files with a 413.
+    public function get(?int $maxBytes = null): string {
+        if (!$this->isValid())
+            throw new \RuntimeException(
+                'File does not exist at path '.$this->path.'.',
+            );
+        $size = $this->getSize();
+        if ($maxBytes is nonnull) {
+            invariant($maxBytes > 0, 'Expected a positive upload byte limit');
+            if ($size > $maxBytes)
+                throw new \Hacklar\HttpError(413, 'Uploaded file is too large');
+        }
+        $bytes = \file_get_contents($this->path);
         invariant(
-            $bytes is string && Str\length($bytes) === $this->size,
+            $bytes is string && Str\length($bytes) === $size,
             'Incomplete upload',
         );
         return $bytes;
@@ -205,7 +265,7 @@ final class UploadedFile {
         int $limit,
         dict<string, string> $extensions,
     ): Awaitable<string> {
-        if ($this->size > $limit)
+        if ($this->getSize() > $limit)
             throw new \Hacklar\HttpError(413, 'Uploaded file is too large');
         $ext = $extensions[$this->getMimeType()] ?? null;
         if ($ext is null)
