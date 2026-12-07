@@ -41,6 +41,38 @@ ENV
             !(\getenv('LARA_TEST_PARTIAL') is string),
             'Invalid file applied no settings',
         );
+        invariant(
+            \Illuminate\Support\Env::getOrFail('LARA_TEST_N') === '42',
+            'Required variable',
+        );
+        try {
+            \Illuminate\Support\Env::getOrFail('LARA_TEST_MISSING');
+            throw new \LogicException('Missing variable accepted');
+        } catch (\RuntimeException $e) {
+            invariant(
+                $e->getMessage() ===
+                    'Environment variable [LARA_TEST_MISSING] has no value.',
+                'Missing variable message',
+            );
+        }
+        \file_put_contents($path, "APP_NAME=Demo\nAPP_ENV=local\n\nDB_HOST=x");
+        \Illuminate\Support\Env::writeVariable('APP_KEY', 'a b"c', $path);
+        \Illuminate\Support\Env::writeVariables(
+            dict['APP_ENV' => 'prod', 'MAIL_HOST' => '', 'DB_HOST' => 'y'],
+            $path,
+            true,
+        );
+        \Illuminate\Support\Env::writeVariable(
+            'APP_NAME',
+            'Other',
+            $path,
+            false,
+        );
+        invariant(
+            \file_get_contents($path) ===
+                "APP_NAME=Demo\nAPP_ENV=prod\nAPP_KEY='a b\"c'\n\nDB_HOST=y\n\nMAIL_HOST=",
+            'Written environment file',
+        );
     } finally {
         \unlink($path);
     }

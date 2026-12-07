@@ -1,10 +1,107 @@
 namespace Illuminate\Support;
 
-use namespace HH\Lib\{C, Regex, Str};
+use namespace HH\Lib\{C, Regex, Str, Vec};
 abstract final class Env {
     public static function get(string $name, string $fallback): string {
         $value = \getenv($name);
         return $value is string ? $value : $fallback;
+    }
+
+    public static function getOrFail(string $name): string {
+        $value = \getenv($name);
+        if (!($value is string))
+            throw new \RuntimeException(
+                'Environment variable ['.$name.'] has no value.',
+            );
+        return $value;
+    }
+
+    // Adds or replaces variables in an environment file, keeping each next to
+    // others that share its prefix.
+    public static function writeVariables(
+        dict<string, string> $variables,
+        string $pathToFile,
+        bool $overwrite = false,
+    ): void {
+        $lines = self::readLines($pathToFile);
+        foreach ($variables as $key => $value)
+            $lines = self::addVariableToEnvContents(
+                $key,
+                $value,
+                $lines,
+                $overwrite,
+            );
+        \file_put_contents($pathToFile, Str\join($lines, \PHP_EOL));
+    }
+
+    public static function writeVariable(
+        string $key,
+        string $value,
+        string $pathToFile,
+        bool $overwrite = false,
+    ): void {
+        self::writeVariables(dict[$key => $value], $pathToFile, $overwrite);
+    }
+
+    private static function readLines(string $pathToFile): vec<string> {
+        if (!\file_exists($pathToFile))
+            throw new \RuntimeException(
+                'The file ['.$pathToFile.'] does not exist.',
+            );
+        $text = \file_get_contents($pathToFile);
+        invariant($text is string, 'Cannot read environment file');
+        return Str\split($text, \PHP_EOL);
+    }
+
+    protected static function addVariableToEnvContents(
+        string $key,
+        string $value,
+        vec<string> $envLines,
+        bool $overwrite,
+    ): vec<string> {
+        $prefix = Str\split($key, '_')[0].'_';
+        $lastPrefixIndex = -1;
+        $quoted = $key.'='.self::prepareQuotedValue($value);
+        $plain = $key.'='.$value;
+        $lineToAdd = $value === ''
+            ? $key.'='
+            : (Regex\matches($value, re'/^[a-zA-Z0-9]+$/') ? $plain : $quoted);
+        foreach ($envLines as $index => $line) {
+            if (Str\starts_with($line, $prefix)) $lastPrefixIndex = $index;
+            if ($line === $quoted || $line === $plain) return $envLines;
+            if ($line === $key.'=' || Str\starts_with($line, $key.'=')) {
+                if ($line !== $key.'=' && !$overwrite) return $envLines;
+                $envLines[$index] = $lineToAdd;
+                return $envLines;
+            }
+        }
+        if ($lastPrefixIndex === -1) {
+            if (!C\is_empty($envLines) && C\lastx($envLines) !== '')
+                $envLines[] = '';
+            $envLines[] = $lineToAdd;
+            return $envLines;
+        }
+        return Vec\concat(
+            Vec\take($envLines, $lastPrefixIndex + 1),
+            vec[$lineToAdd],
+            Vec\drop($envLines, $lastPrefixIndex + 1),
+        );
+    }
+
+    protected static function prepareQuotedValue(string $input): string {
+        return Str\contains($input, '"')
+            ? "'".self::addSlashesExceptFor($input, vec['"'])."'"
+            : '"'.self::addSlashesExceptFor($input, vec["'"]).'"';
+    }
+
+    protected static function addSlashesExceptFor(
+        string $value,
+        vec<string> $except = vec[],
+    ): string {
+        $escaped = (string)\addslashes($value);
+        foreach ($except as $character)
+            $escaped = Str\replace($escaped, "\\".$character, $character);
+        return $escaped;
     }
 
     public static function integer(string $name, int $fallback): int {
