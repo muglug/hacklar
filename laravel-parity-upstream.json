@@ -1563,6 +1563,10 @@
       "git_blob": "2320ef189993ccc89a3b37b048522a98ea3b8cbd",
       "sha256": "b7cd6aff28470694df2f3ec2ccc55a88a8c7f509fc651349bd2768d8f21a2643"
     },
+    "src/Illuminate/Support/Str.php": {
+      "git_blob": "dab65aaafbae4357d34b21c0711d14067f77a17f",
+      "sha256": "4b66dbc1fa0f7dbf44a452e31c0433e10ac731df3a190d45c5dd28fa8b827c79"
+    },
     "src/Illuminate/Support/Testing/Fakes/EventFake.php": {
       "git_blob": "30f24b2a3f1a6eb7718d2f6f49e0077930ed085b",
       "sha256": "db59bf9d0edb164ed1f2422264fe41360d31ff2ad247fa153d66dbe4943401b1"
@@ -144955,6 +144959,3709 @@
       },
       "documented_methods": {},
       "mixins": []
+    },
+    "Illuminate\\Support\\Str": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/Str.php",
+      "line": 24,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "of": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 83,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Stringable",
+          "signature": "function of($string)"
+        },
+        "trans": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 96,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "locale",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Stringable",
+          "signature": "function trans($key, $replace = [], $locale = null)"
+        },
+        "after": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 108,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function after($subject, $search)"
+        },
+        "afterLast": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 120,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function afterLast($subject, $search)"
+        },
+        "ascii": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 142,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "language",
+              "type": "",
+              "optional": true,
+              "default": "'en'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function ascii($value, $language = 'en')"
+        },
+        "transliterate": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 155,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "unknown",
+              "type": "",
+              "optional": true,
+              "default": "'?'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "strict",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function transliterate($string, $unknown = '?', $strict = false)"
+        },
+        "before": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 167,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function before($subject, $search)"
+        },
+        "beforeLast": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 185,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function beforeLast($subject, $search)"
+        },
+        "between": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 208,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "from",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "to",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function between($subject, $from, $to)"
+        },
+        "betweenFirst": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 225,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "from",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "to",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function betweenFirst($subject, $from, $to)"
+        },
+        "camel": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 240,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($value is '' ? '' : string)",
+          "signature": "function camel($value)"
+        },
+        "charAt": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 252,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "index",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|false",
+          "signature": "function charAt($subject, $index)"
+        },
+        "chopStart": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 270,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "needle",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|string[]"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function chopStart($subject, $needle)"
+        },
+        "chopEnd": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 288,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "needle",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|string[]"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function chopEnd($subject, $needle)"
+        },
+        "contains": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 307,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "haystack",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "ignoreCase",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($needles is array{} ? false : ($haystack is non-empty-string ? bool : false))",
+          "signature": "function contains($haystack, $needles, $ignoreCase = false)"
+        },
+        "containsAll": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 342,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "haystack",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable<string>"
+            },
+            {
+              "name": "ignoreCase",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($needles is array{} ? false : ($haystack is non-empty-string ? bool : false))",
+          "signature": "function containsAll($haystack, $needles, $ignoreCase = false)"
+        },
+        "doesntContain": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 365,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "haystack",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "ignoreCase",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($needles is array{} ? true : ($haystack is non-empty-string ? bool : true))",
+          "signature": "function doesntContain($haystack, $needles, $ignoreCase = false)"
+        },
+        "convertCase": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 378,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "mode",
+              "type": "int",
+              "optional": true,
+              "default": "MB_CASE_FOLD",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "MB_CASE_UPPER|MB_CASE_LOWER|MB_CASE_TITLE|MB_CASE_FOLD|MB_CASE_UPPER_SIMPLE|MB_CASE_LOWER_SIMPLE|MB_CASE_TITLE_SIMPLE|MB_CASE_FOLD_SIMPLE"
+            },
+            {
+              "name": "encoding",
+              "type": "?string",
+              "optional": true,
+              "default": "'UTF-8'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($string is '' ? '' : string)",
+          "signature": "function convertCase(string $string, int $mode = MB_CASE_FOLD, ?string $encoding = 'UTF-8')"
+        },
+        "counted": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 390,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "count",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|array|\\Countable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function counted($value, $count)"
+        },
+        "deduplicate": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 402,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "characters",
+              "type": "array|string",
+              "optional": true,
+              "default": "' '",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string>|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($string is '' ? '' : string)",
+          "signature": "function deduplicate(string $string, array|string $characters = ' ')"
+        },
+        "endsWith": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 422,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "haystack",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($needles is array{} ? false : ($haystack is non-empty-string ? bool : false))",
+          "signature": "function endsWith($haystack, $needles)"
+        },
+        "doesntEndWith": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 448,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "haystack",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($needles is array{} ? true : ($haystack is non-empty-string ? bool : true))",
+          "signature": "function doesntEndWith($haystack, $needles)"
+        },
+        "excerpt": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 461,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "text",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "phrase",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array{radius?: int|float, omission?: string}"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function excerpt($text, $phrase = '', $options = [])"
+        },
+        "finish": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 496,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "cap",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($value is '' ? ($cap is '' ? '' : non-empty-string) : non-empty-string)",
+          "signature": "function finish($value, $cap)"
+        },
+        "wrap": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 523,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "before",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "after",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($value is '' ? ($before is '' ? ($after is '' ? '' : ($after is null ? '' : non-empty-string)) : non-empty-string) : non-empty-string)",
+          "signature": "function wrap($value, $before, $after = null)"
+        },
+        "unwrap": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 536,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "before",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "after",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function unwrap($value, $before, $after = null)"
+        },
+        "is": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 557,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "pattern",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "ignoreCase",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function is($pattern, $value, $ignoreCase = false)"
+        },
+        "isAscii": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 600,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isAscii($value)"
+        },
+        "isJson": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 613,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isJson($value)"
+        },
+        "isUrl": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 631,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "protocols",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string[]"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isUrl($value, array $protocols = [])"
+        },
+        "isUuid": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 687,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "version",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<0, 8>|'nil'|'max'|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isUuid($value, $version = null)"
+        },
+        "isUlid": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 730,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isUlid($value)"
+        },
+        "kebab": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 745,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($value is '' ? '' : string)",
+          "signature": "function kebab($value)"
+        },
+        "length": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 757,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "encoding",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "non-negative-int",
+          "signature": "function length($value, $encoding = null)"
+        },
+        "limit": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 771,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "limit",
+              "type": "",
+              "optional": true,
+              "default": "100",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "end",
+              "type": "",
+              "optional": true,
+              "default": "'...'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "preserveWords",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function limit($value, $limit = 100, $end = '...', $preserveWords = false)"
+        },
+        "lower": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 798,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($value is '' ? '' : non-empty-string&lowercase-string)",
+          "signature": "function lower($value)"
+        },
+        "words": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 811,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "words",
+              "type": "",
+              "optional": true,
+              "default": "100",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "end",
+              "type": "",
+              "optional": true,
+              "default": "'...'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function words($value, $words = 100, $end = '...')"
+        },
+        "markdown": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 830,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "extensions",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\League\\CommonMark\\Extension\\ExtensionInterface[]"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($string is '' ? '' : string)",
+          "signature": "function markdown($string, array $options = [], array $extensions = [])"
+        },
+        "inlineMarkdown": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 853,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "extensions",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\League\\CommonMark\\Extension\\ExtensionInterface[]"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($string is '' ? '' : string)",
+          "signature": "function inlineMarkdown($string, array $options = [], array $extensions = [])"
+        },
+        "mask": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 881,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "character",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "index",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "length",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "encoding",
+              "type": "",
+              "optional": true,
+              "default": "'UTF-8'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function mask($string, $character, $index, $length = null, $encoding = 'UTF-8')"
+        },
+        "match": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 914,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "pattern",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function match($pattern, $subject)"
+        },
+        "isMatch": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 932,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "pattern",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($pattern is array{} ? false : bool)",
+          "signature": "function isMatch($pattern, $value)"
+        },
+        "matchAll": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 958,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "pattern",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function matchAll($pattern, $subject)"
+        },
+        "numbers": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 975,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|string[]"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($value is string ? string : string[])",
+          "signature": "function numbers($value)"
+        },
+        "padBoth": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 988,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "length",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "pad",
+              "type": "",
+              "optional": true,
+              "default": "' '",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function padBoth($value, $length, $pad = ' ')"
+        },
+        "padLeft": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1001,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "length",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "pad",
+              "type": "",
+              "optional": true,
+              "default": "' '",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function padLeft($value, $length, $pad = ' ')"
+        },
+        "padRight": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1014,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "length",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "pad",
+              "type": "",
+              "optional": true,
+              "default": "' '",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function padRight($value, $length, $pad = ' ')"
+        },
+        "parseCallback": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1026,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<int, string|null>",
+          "signature": "function parseCallback($callback, $default = null)"
+        },
+        "plural": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1050,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "count",
+              "type": "",
+              "optional": true,
+              "default": "2",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|array|\\Countable"
+            },
+            {
+              "name": "prependCount",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function plural($value, $count = 2, $prependCount = false)"
+        },
+        "pluralStudly": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1066,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "count",
+              "type": "",
+              "optional": true,
+              "default": "2",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|array|\\Countable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function pluralStudly($value, $count = 2)"
+        },
+        "pluralPascal": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1082,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "count",
+              "type": "",
+              "optional": true,
+              "default": "2",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|array|\\Countable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function pluralPascal($value, $count = 2)"
+        },
+        "password": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1097,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "length",
+              "type": "",
+              "optional": true,
+              "default": "32",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "letters",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "numbers",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "symbols",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "spaces",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($letters is false ? ($numbers is true ? ($symbols is false ? ($spaces is false ? numeric-string : string) : string) : string) : string)",
+          "signature": "function password($length = 32, $letters = true, $numbers = true, $symbols = true, $spaces = false)"
+        },
+        "position": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1147,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "haystack",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "needle",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "offset",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "encoding",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($haystack is '' ? false : ($needle is '' ? false : int|false))",
+          "signature": "function position($haystack, $needle, $offset = 0, $encoding = null)"
+        },
+        "random": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1158,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "length",
+              "type": "",
+              "optional": true,
+              "default": "16",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function random($length = 16)"
+        },
+        "createRandomStringsUsing": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1183,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "factory",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(int): string)|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createRandomStringsUsing(?callable $factory = null)"
+        },
+        "createRandomStringsUsingSequence": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1195,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "sequence",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string[]"
+            },
+            {
+              "name": "whenMissing",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(int): string)|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createRandomStringsUsingSequence(array $sequence, $whenMissing = null)"
+        },
+        "createRandomStringsNormally": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1227,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createRandomStringsNormally()"
+        },
+        "repeat": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1239,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "times",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function repeat(string $string, int $times)"
+        },
+        "replaceArray": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1252,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable<string>"
+            },
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function replaceArray($search, $replace, $subject)"
+        },
+        "toStringOr": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1276,
+          "visibility": "private",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "fallback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toStringOr($value, $fallback)"
+        },
+        "replace": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1294,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "caseSensitive",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($subject is string ? string : string[])",
+          "signature": "function replace($search, $replace, $subject, $caseSensitive = true)"
+        },
+        "replaceWhileIgnoringCase": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1321,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|string[]"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|string[]"
+            },
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|string[]"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|string[]",
+          "signature": "function replaceWhileIgnoringCase($search, $replace, $subject)"
+        },
+        "replaceFirst": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1368,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function replaceFirst($search, $replace, $subject)"
+        },
+        "replaceStart": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1393,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function replaceStart($search, $replace, $subject)"
+        },
+        "replaceLast": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1416,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function replaceLast($search, $replace, $subject)"
+        },
+        "replaceEnd": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1441,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function replaceEnd($search, $replace, $subject)"
+        },
+        "replaceMatches": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1465,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "pattern",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|string[]"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(array): string)|string[]|string"
+            },
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string[]|string"
+            },
+            {
+              "name": "limit",
+              "type": "",
+              "optional": true,
+              "default": "-1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($subject is array ? string[]|null : string|null)",
+          "signature": "function replaceMatches($pattern, $replace, $subject, $limit = -1)"
+        },
+        "remove": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1482,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "caseSensitive",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($subject is string ? string : string[])",
+          "signature": "function remove($search, $subject, $caseSensitive = true)"
+        },
+        "reverse": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1503,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function reverse(string $value)"
+        },
+        "start": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1515,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "prefix",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($value is '' ? ($prefix is '' ? '' : non-empty-string): non-empty-string)",
+          "signature": "function start($value, $prefix)"
+        },
+        "upper": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1540,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($value is '' ? '' : non-empty-string&uppercase-string)",
+          "signature": "function upper($value)"
+        },
+        "title": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1551,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function title($value)"
+        },
+        "headline": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1562,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function headline($value)"
+        },
+        "initials": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1582,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "capitalize",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function initials($value, $capitalize = false)"
+        },
+        "apa": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1601,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function apa($value)"
+        },
+        "singular": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1651,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function singular($value)"
+        },
+        "slug": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1665,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "title",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "separator",
+              "type": "",
+              "optional": true,
+              "default": "'-'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "language",
+              "type": "",
+              "optional": true,
+              "default": "'en'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "dictionary",
+              "type": "",
+              "optional": true,
+              "default": "['@'=>'at']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function slug($title, $separator = '-', $language = 'en', $dictionary = ['@' => 'at'])"
+        },
+        "snake": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1697,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "delimiter",
+              "type": "",
+              "optional": true,
+              "default": "'_'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function snake($value, $delimiter = '_')"
+        },
+        "trim": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1721,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "charlist",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function trim($value, $charlist = null)"
+        },
+        "ltrim": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1742,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "charlist",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function ltrim($value, $charlist = null)"
+        },
+        "rtrim": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1760,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "charlist",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function rtrim($value, $charlist = null)"
+        },
+        "squish": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1780,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function squish($value)"
+        },
+        "startsWith": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1794,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "haystack",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($needles is array{} ? false : ($haystack is non-empty-string ? bool : false))",
+          "signature": "function startsWith($haystack, $needles)"
+        },
+        "doesntStartWith": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1822,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "haystack",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($needles is array{} ? true : ($haystack is non-empty-string ? bool : true))",
+          "signature": "function doesntStartWith($haystack, $needles)"
+        },
+        "studly": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1834,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "normalize",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($value is '' ? '' : string)",
+          "signature": "function studly($value, bool $normalize = false)"
+        },
+        "pascal": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1864,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "normalize",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($value is '' ? '' : string)",
+          "signature": "function pascal($value, bool $normalize = false)"
+        },
+        "substr": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1878,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "start",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "length",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "encoding",
+              "type": "",
+              "optional": true,
+              "default": "'UTF-8'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function substr($string, $start, $length = null, $encoding = 'UTF-8')"
+        },
+        "substrCount": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1892,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "haystack",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "needle",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "offset",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "length",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function substrCount($haystack, $needle, $offset = 0, $length = null)"
+        },
+        "substrReplace": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1906,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|string[]"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|string[]"
+            },
+            {
+              "name": "offset",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|int[]"
+            },
+            {
+              "name": "length",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|int[]|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|string[]",
+          "signature": "function substrReplace($string, $replace, $offset = 0, $length = null)"
+        },
+        "swap": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1959,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "map",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, string>"
+            },
+            {
+              "name": "subject",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function swap(array $map, $subject)"
+        },
+        "take": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1971,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": "string",
+          "signature": "function take($string, int $limit): string"
+        },
+        "toBase64": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1986,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": "($string is '' ? '' : string)",
+          "signature": "function toBase64($string): string"
+        },
+        "fromBase64": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 1998,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "strict",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($strict is true ? ($string is '' ? '' : string|false) : ($string is '' ? '' : string))",
+          "signature": "function fromBase64($string, $strict = false)"
+        },
+        "lcfirst": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2009,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($string is '' ? '' : non-empty-string)",
+          "signature": "function lcfirst($string)"
+        },
+        "ucfirst": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2020,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($string is '' ? '' : non-empty-string)",
+          "signature": "function ucfirst($string)"
+        },
+        "ucwords": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2032,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "separators",
+              "type": "",
+              "optional": true,
+              "default": "\" \\t\\r\\n\\f\\v\"",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($string is '' ? '' : non-empty-string)",
+          "signature": "function ucwords($string, $separators = \" \\t\\r\\n\\f\\v\")"
+        },
+        "ucsplit": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2047,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($string is '' ? array{} : string[])",
+          "signature": "function ucsplit($string)"
+        },
+        "wordCount": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2059,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "characters",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "non-negative-int",
+          "signature": "function wordCount($string, $characters = null)"
+        },
+        "wordWrap": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2073,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "characters",
+              "type": "",
+              "optional": true,
+              "default": "75",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "break",
+              "type": "",
+              "optional": true,
+              "default": "\"\\n\"",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "cutLongWords",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function wordWrap($string, $characters = 75, $break = \"\\n\", $cutLongWords = false)"
+        },
+        "uuid": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2111,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Ramsey\\Uuid\\UuidInterface",
+          "signature": "function uuid()"
+        },
+        "uuid7": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2124,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "time",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Ramsey\\Uuid\\UuidInterface",
+          "signature": "function uuid7($time = null)"
+        },
+        "orderedUuid": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2136,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Ramsey\\Uuid\\UuidInterface",
+          "signature": "function orderedUuid()"
+        },
+        "createUuidsUsing": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2162,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "factory",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(): \\Ramsey\\Uuid\\UuidInterface)|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createUuidsUsing(?callable $factory = null)"
+        },
+        "createUuidsUsingSequence": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2174,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "sequence",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Ramsey\\Uuid\\UuidInterface[]"
+            },
+            {
+              "name": "whenMissing",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(): \\Ramsey\\Uuid\\UuidInterface)|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createUuidsUsingSequence(array $sequence, $whenMissing = null)"
+        },
+        "freezeUuids": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2207,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "?Closure",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(\\Ramsey\\Uuid\\UuidInterface): mixed)|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Ramsey\\Uuid\\UuidInterface",
+          "signature": "function freezeUuids(?Closure $callback = null)"
+        },
+        "createUuidsNormally": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2229,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createUuidsNormally()"
+        },
+        "ulid": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2240,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "time",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Uid\\Ulid",
+          "signature": "function ulid($time = null)"
+        },
+        "createUlidsNormally": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2258,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createUlidsNormally()"
+        },
+        "createUlidsUsing": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2269,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "factory",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(): \\Symfony\\Component\\Uid\\Ulid)|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createUlidsUsing(?callable $factory = null)"
+        },
+        "createUlidsUsingSequence": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2281,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "sequence",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\Uid\\Ulid[]"
+            },
+            {
+              "name": "whenMissing",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(): \\Symfony\\Component\\Uid\\Ulid)|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function createUlidsUsingSequence(array $sequence, $whenMissing = null)"
+        },
+        "freezeUlids": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2314,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "?Closure",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(Closure(Symfony\\Component\\Uid\\Ulid): mixed)|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Symfony\\Component\\Uid\\Ulid",
+          "signature": "function freezeUlids(?Closure $callback = null)"
+        },
+        "flushCache": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2336,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flushCache()"
+        },
+        "resetFactoryState": {
+          "origin": "Illuminate\\Support\\Str",
+          "path": "src/Illuminate/Support/Str.php",
+          "line": 2348,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function resetFactoryState()"
+        }
+      }
     },
     "Illuminate\\Support\\Testing\\Fakes\\EventFake": {
       "kind": "class",

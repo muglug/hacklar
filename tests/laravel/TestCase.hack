@@ -1,6 +1,6 @@
 namespace Hacklar\Test\Laravel;
 
-use namespace HH\Lib\{C, Str};
+use namespace HH\Lib\{C, Math, Str};
 
 /**
  * The subset of PHPUnit's assertions the ported laravel/framework tests
@@ -145,6 +145,92 @@ abstract class TestCase {
 
     final protected static function assertFalse(mixed $actual): void {
         self::assertSame(false, $actual);
+    }
+
+    final protected static function assertNotSame(
+        mixed $expected,
+        mixed $actual,
+    ): void {
+        if ($expected === $actual)
+            self::fail(
+                'Failed asserting that '.
+                self::export($actual).
+                ' is not identical to '.
+                self::export($expected).
+                '.',
+            );
+    }
+
+    // PHP's empty(): null, false, 0, 0.0, '', '0', or an empty container
+    // or Countable.
+    final protected static function assertEmpty(mixed $actual): void {
+        if (!self::isEmpty($actual))
+            self::fail(
+                'Failed asserting that '.self::export($actual).' is empty.',
+            );
+    }
+
+    final protected static function assertNotEmpty(mixed $actual): void {
+        if (self::isEmpty($actual))
+            self::fail(
+                'Failed asserting that '.self::export($actual).' is not empty.',
+            );
+    }
+
+    private static function isEmpty(mixed $value): bool {
+        if ($value is Container<_>) return C\is_empty($value);
+        if ($value is \Countable) return $value->count() === 0;
+        return $value is null ||
+            $value === false ||
+            $value === 0 ||
+            $value === 0.0 ||
+            $value === '' ||
+            $value === '0';
+    }
+
+    final protected static function assertStringContainsString(
+        string $needle,
+        string $haystack,
+    ): void {
+        if (!Str\contains($haystack, $needle))
+            self::fail(
+                'Failed asserting that '.
+                self::export($haystack).
+                ' contains "'.
+                $needle.
+                '".',
+            );
+    }
+
+    final protected static function assertStringNotContainsString(
+        string $needle,
+        string $haystack,
+    ): void {
+        if (Str\contains($haystack, $needle))
+            self::fail(
+                'Failed asserting that '.
+                self::export($haystack).
+                ' does not contain "'.
+                $needle.
+                '".',
+            );
+    }
+
+    final protected static function assertEqualsWithDelta(
+        num $expected,
+        num $actual,
+        num $delta,
+    ): void {
+        if (Math\abs($expected - $actual) > $delta)
+            self::fail(
+                'Failed asserting that '.
+                (string)$actual.
+                ' matches expected '.
+                (string)$expected.
+                ' within '.
+                (string)$delta.
+                '.',
+            );
     }
 
     // PHPUnit's expectException and expectExceptionMessage, scoped to the

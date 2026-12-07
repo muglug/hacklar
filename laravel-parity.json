@@ -559,6 +559,10 @@
       "hack": "src/Illuminate/Log/Logger.hack",
       "php": "src/Illuminate/Log/Logger.php"
     },
+    "Illuminate\\Support\\Str": {
+      "hack": "src/Illuminate/Support/Str.hack",
+      "php": "src/Illuminate/Support/Str.php"
+    },
     "Illuminate\\Support\\Env": {
       "hack": "src/Illuminate/Support/Env.hack",
       "php": "src/Illuminate/Support/Env.php"
@@ -1237,6 +1241,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "522ee64b0881cd45c803e483bd5700b7068321fc344820d2fc83f40ee5185266",
+  "upstream_snapshot_sha256": "0a21eefcafd741e334b149c2a7663eff0337ef01d8d4f59bb9767162066cb091",
   "baseline": "laravel-parity-baseline.json"
 }
