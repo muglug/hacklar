@@ -152,24 +152,22 @@ trait InteractsWithData {
     }
 
     // The value as an interval: an ISO 8601 duration or relative phrase
-    // such as "2 hours", or a number of the given unit.
+    // such as "2 hours", or a number of the given unit (microsecond up to
+    // millennium). A fractional number carries into the next smaller unit
+    // as Carbon's fromString does: 1.5 hours is 1 hour 30 minutes. HHVM's
+    // DateInterval stops at seconds, so sub-second amounts are dropped.
     public function interval(
         arraykey $key,
         ?string $unit = null,
     ): ?\DateInterval {
         if ($this->isNotFilled($key)) return null;
-        $value = Str\trim((string)$this->data($key));
-        if ($unit is nonnull) {
-            invariant(
-                Regex\matches($value, re'/^-?[0-9]+$/D') &&
-                    Regex\matches(
-                        Str\lowercase($unit),
-                        re'/^(second|minute|hour|day|week|month|year)s?$/D',
-                    ),
-                'Invalid interval input.',
+        if ($unit is nonnull)
+            return self::intervalOfUnit(
+                (float)Str\trim((string)$this->data($key)),
+                $unit,
             );
-            $value .= ' '.$unit;
-        } else if (Str\starts_with($value, 'P')) {
+        $value = Str\trim((string)$this->data($key));
+        if (Str\starts_with($value, 'P')) {
             try {
                 return new \DateInterval($value);
             } catch (\Exception $error) {
@@ -186,6 +184,62 @@ trait InteractsWithData {
         if ($parsed is null)
             throw new \InvalidArgumentException('Invalid interval input.');
         return $parsed;
+    }
+
+    private static function intervalOfUnit(
+        float $amount,
+        string $unit,
+    ): \DateInterval {
+        $name = Regex\replace(Str\lowercase($unit), re'/s$/', '');
+        $name = $name === 'millennia' ? 'millennium' : $name;
+        $name = $name === 'centurie' ? 'century' : $name;
+        // The field each unit fills, how many of it one unit is, and where
+        // and how far a fraction carries.
+        $units = dict[
+            'millennium' => tuple('y', 1000, null, 0),
+            'century' => tuple('y', 100, null, 0),
+            'decade' => tuple('y', 10, null, 0),
+            'year' => tuple('y', 1, null, 0),
+            'quarter' => tuple('m', 3, null, 0),
+            'month' => tuple('m', 1, null, 0),
+            'week' => tuple('d', 7, 'hour', 24 * 7),
+            'day' => tuple('d', 1, 'hour', 24),
+            'hour' => tuple('h', 1, 'minute', 60),
+            'minute' => tuple('i', 1, 'second', 60),
+            'second' => tuple('s', 1, 'microsecond', 1000000),
+            'millisecond' => tuple('f', 1000, 'microsecond', 1000),
+            'microsecond' => tuple('f', 1, null, 0),
+        ];
+        if (!C\contains_key($units, $name))
+            throw new \InvalidArgumentException('Invalid interval input.');
+        $amount = Math\round($amount, 10);
+        $fields =
+            dict['y' => 0, 'm' => 0, 'd' => 0, 'h' => 0, 'i' => 0, 's' => 0];
+        while (true) {
+            list($field, $scale, $next, $carry) = $units[$name];
+            // HHVM's DateInterval has no microseconds field.
+            if ($field === 'f') break;
+            $whole = (int)$amount;
+            $fraction = Math\round($amount - $whole, 6);
+            if ($fraction === 1.0 || $fraction === -1.0) {
+                $whole += (int)$fraction;
+                $fraction = 0.0;
+            }
+            $fields[$field] += $whole * $scale;
+            if ($fraction === 0.0 || $next is null) break;
+            $amount = $fraction * $carry;
+            $name = $next;
+        }
+        $negative = C\any($fields, $v ==> $v < 0);
+        $interval = new \DateInterval('PT0S');
+        $interval->y = Math\abs($fields['y']);
+        $interval->m = Math\abs($fields['m']);
+        $interval->d = Math\abs($fields['d']);
+        $interval->h = Math\abs($fields['h']);
+        $interval->i = Math\abs($fields['i']);
+        $interval->s = Math\abs($fields['s']);
+        $interval->invert = $negative ? 1 : 0;
+        return $interval;
     }
 
     private static function intervalOrNull(mixed $value): ?\DateInterval {

@@ -56,6 +56,25 @@ abstract class TestCase {
             );
     }
 
+    // PHP's loose == comparison, which ignores dict key order.
+    final protected static function assertEquals(
+        mixed $expected,
+        mixed $actual,
+    ): void {
+        if (!\HH\Lib\Legacy_FIXME\eq($expected, $actual))
+            self::fail(
+                'Failed asserting that '.
+                self::export($actual).
+                ' matches expected '.
+                self::export($expected).
+                '.',
+            );
+    }
+
+    final protected static function assertNull(mixed $actual): void {
+        self::assertSame(null, $actual);
+    }
+
     final protected static function assertTrue(mixed $actual): void {
         self::assertSame(true, $actual);
     }

@@ -1,6 +1,6 @@
 namespace Illuminate\Encryption;
 
-use namespace HH\Lib\{SecureRandom, Str, Vec};
+use namespace HH\Lib\{Regex, SecureRandom, Str, Vec};
 use type Illuminate\Contracts\Encryption\{DecryptException, EncryptException};
 
 type EncryptionPayload = shape(
@@ -174,7 +174,12 @@ class Encrypter
         $tag = $payload['tag'] ?? null;
         if (!($tag is null || $tag is string)) return false;
 
-        $iv = \base64_decode(($payload['iv'] ?? null) as string, true);
+        // HHVM's strict decoding ignores data after the padding, which
+        // PHP's rejects, so check the alphabet and padding first.
+        $encoded = ($payload['iv'] ?? null) as string;
+        if (!Regex\matches($encoded, re'#^[A-Za-z0-9+/]*={0,2}$#'))
+            return false;
+        $iv = \base64_decode($encoded, true);
         return $iv is string &&
             Str\length($iv) === \openssl_cipher_iv_length($this->cipher);
     }

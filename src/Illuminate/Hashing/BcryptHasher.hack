@@ -32,11 +32,13 @@ class BcryptHasher
                     (string)$this->limit.
                     ' bytes.',
                 );
-            $hash = \password_hash(
-                $value,
-                \PASSWORD_BCRYPT,
-                dict['cost' => $this->cost($options)],
-            );
+            // PHP 8 throws a ValueError for these costs, which Laravel
+            // reports as unsupported; HHVM only warns.
+            $cost = $this->cost($options);
+            if ($cost < 4 || $cost > 31)
+                throw new \RuntimeException('Bcrypt hashing not supported.');
+            $hash =
+                \password_hash($value, \PASSWORD_BCRYPT, dict['cost' => $cost]);
         } catch (\Error $_) {
             throw new \RuntimeException('Bcrypt hashing not supported.');
         }
