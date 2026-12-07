@@ -7,12 +7,24 @@ use type Illuminate\Contracts\Console\Kernel as KernelContract;
 use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 
+type CommandLifecycleHandler = (function(
+    \DateTimeImmutable,
+    vec<string>,
+    int,
+): void);
+
 final class Kernel implements KernelContract {
     use \Illuminate\Support\InteractsWithTime;
     private ?Artisan $artisan = null;
     private bool $bootstrapping = false;
     private int $nextCommandRoute = 0;
     private ?IO\MemoryHandle $lastOutput = null;
+    protected ?\DateTimeImmutable $commandStartedAt = null;
+    private int $commandStartedNs = 0;
+    private vec<shape(
+        'threshold' => num,
+        'handler' => CommandLifecycleHandler,
+    )> $commandLifecycleDurationHandlers = vec[];
 
     public function __construct(
         private (function(): Artisan) $createArtisan,
@@ -55,6 +67,8 @@ final class Kernel implements KernelContract {
         vec<string> $input,
         ?OutputStyle $output = null,
     ): Awaitable<int> {
+        $this->commandStartedAt = new \DateTimeImmutable();
+        $this->commandStartedNs = \clock_gettime_ns(\CLOCK_MONOTONIC);
         $run = () ==> {
             $this->bootstrap();
             return ($this->artisan as nonnull)->run($input, $output);
@@ -68,13 +82,42 @@ final class Kernel implements KernelContract {
         int $status,
     ): Awaitable<void> {
         $terminator = $this->terminator;
-        if ($terminator is null) return;
-        $app = $this->app;
-        await (
-            $app is null
-                ? $terminator($input, $status)
-                : $app->runWithModelEvents(() ==> $terminator($input, $status))
-        );
+        if ($terminator is nonnull) {
+            $app = $this->app;
+            await (
+                $app is null
+                    ? $terminator($input, $status)
+                    : $app->runWithModelEvents(
+                        () ==> $terminator($input, $status),
+                    )
+            );
+        }
+        $started = $this->commandStartedAt;
+        if ($started is null) return;
+        $elapsed = (
+            \clock_gettime_ns(\CLOCK_MONOTONIC) - $this->commandStartedNs
+        ) /
+            1000000;
+        foreach ($this->commandLifecycleDurationHandlers as $entry) {
+            if ($elapsed > $entry['threshold'])
+                ($entry['handler'])($started, $input, $status);
+        }
+        $this->commandStartedAt = null;
+    }
+
+    // Calls $handler from terminate() when the command ran longer than
+    // $threshold milliseconds.
+    public function whenCommandLifecycleIsLongerThan(
+        num $threshold,
+        CommandLifecycleHandler $handler,
+    ): void {
+        $this->commandLifecycleDurationHandlers[] =
+            shape('threshold' => $threshold, 'handler' => $handler);
+    }
+
+    // When the current command started, or null outside handle/terminate.
+    public function commandStartedAt(): ?\DateTimeImmutable {
+        return $this->commandStartedAt;
     }
 
     // Runs a command by name and records its output for output().

@@ -11,5 +11,15 @@ interface Kernel {
         ?OutputStyle $output = null,
     ): Awaitable<int>;
 
+    public function call(
+        string $command,
+        vec<string> $parameters = vec[],
+        ?OutputStyle $outputBuffer = null,
+    ): Awaitable<int>;
+
+    public function all(): dict<string, string>;
+
+    public function output(): string;
+
     public function terminate(vec<string> $input, int $status): Awaitable<void>;
 }

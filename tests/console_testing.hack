@@ -265,6 +265,29 @@ async function console_kernel_calls(): Awaitable<void> {
             !$kernel->getArtisan()->has('missing'),
         'Kernel call runs commands and captures their output',
     );
+    $slow = new \HH\Lib\Ref(vec<string>[]);
+    $kernel->whenCommandLifecycleIsLongerThan(
+        0,
+        ($_started, $input, $status) ==> {
+            $slow->value[] = \HH\Lib\C\firstx($input).':'.(string)$status;
+        },
+    );
+    $kernel->whenCommandLifecycleIsLongerThan(
+        60000,
+        ($_, $_, $_) ==> {
+            $slow->value[] = 'never';
+        },
+    );
+    $status = await $kernel->call('greet', vec['Ada']);
+    $during = $kernel->commandStartedAt();
+    \usleep(2000);
+    await $kernel->terminate(vec['greet', 'Ada'], $status);
+    invariant(
+        $during is nonnull &&
+            $kernel->commandStartedAt() is null &&
+            $slow->value === vec['greet:0'],
+        'Slow command handlers run at termination',
+    );
     $replacement = new ConsoleApplication();
     $kernel->setArtisan($replacement);
     invariant(
