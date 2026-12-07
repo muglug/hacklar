@@ -28,7 +28,7 @@ function domain_request(
 async function grouped_routes(): Awaitable<void> {
     $urls =
         new UrlGenerator('https://app.example.net:8443', 'route-group-secret');
-    $middleware = async (Request $request, \Hacklar\Handler $next) ==> {
+    $middleware = async (Request $request, \HackCompat\Handler $next) ==> {
         $response = await $next($request);
         $response->headers['X-Route-Group'] = 'tenant';
         return $response;

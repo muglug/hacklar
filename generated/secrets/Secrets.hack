@@ -6,7 +6,7 @@ use namespace Hacklar;
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, SecretsInsert, SecretsUpdate, Secrets> {
-    const dict<string, Hacklar\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
+    const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'secret_key' => '',
     ];
 
@@ -15,8 +15,8 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     <<__Override>>
     protected function writePublicAttribute(
         string $name,
-        Hacklar\RawRow $attributes,
-    )[write_props]: Hacklar\Scalar {
+        \HackCompat\RawRow $attributes,
+    )[write_props]: \HackCompat\Scalar {
         switch ($name) {
             case 'secret_key':
                 if (\HH\Lib\C\contains_key($attributes, 'secret_key')) {
@@ -289,7 +289,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
     }
 
     private function keysForAttributes(
-        dict<string, Hacklar\Scalar> $stored,
+        dict<string, \HackCompat\Scalar> $stored,
     ): Hacklar\Sql {
         $attributes = $this->getAttributes();
         return Hacklar\Sql::allOf(vec[
@@ -319,8 +319,8 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
 
     <<__Override>>
     protected async function performUpdate(
-        dict<string, Hacklar\Scalar> $attributes,
-    ): Awaitable<?Hacklar\RawRow> {
+        dict<string, \HackCompat\Scalar> $attributes,
+    ): Awaitable<?\HackCompat\RawRow> {
         $keys = $this->setKeysForSaveQuery();
         $updatedKeys = $this->keysForAttributes(
             \HH\Lib\Dict\merge($this->getRawOriginal(), $attributes),
@@ -345,7 +345,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
 
     private async function findStoredRow(
         Hacklar\Sql $keys,
-    ): Awaitable<?Hacklar\RawRow> {
+    ): Awaitable<?\HackCompat\RawRow> {
         $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
         $rows = (await $this->connection->execute($select))['rows'];
         return $rows[0] ?? null;
@@ -417,7 +417,7 @@ class Secrets extends \Illuminate\Database\Eloquent\Model<SecretsFields, Secrets
 
     private static function fields(
         SecretsInsert $row,
-    ): dict<string, Hacklar\Scalar> {
+    ): dict<string, \HackCompat\Scalar> {
         $row['secret_key'] ??= Hacklar\Identifiers::uuid7();
         return Hacklar\EncryptedColumns::fields(
             Shapes::toDict($row),

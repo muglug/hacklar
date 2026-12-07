@@ -35,7 +35,7 @@ final class Connection
 
     public function execute(
         \Hacklar\Sql $sql,
-    ): Awaitable<\Hacklar\QueryResult> {
+    ): Awaitable<\HackCompat\QueryResult> {
         $scope = \Hacklar\ConnectionContext::current($this->driver);
         if ($scope is nonnull) return $scope->execute($sql);
         return $this->schedule(() ==> $this->driver->execute($sql));

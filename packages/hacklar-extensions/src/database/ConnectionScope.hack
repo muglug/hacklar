@@ -13,7 +13,7 @@ class ConnectionScope implements \Hacklar\Executor {
 
     public function execute(
         \Hacklar\Sql $sql,
-    ): Awaitable<\Hacklar\QueryResult> {
+    ): Awaitable<\HackCompat\QueryResult> {
         invariant($this->active, 'Connection scope has finished');
         return $this->queue->run(async () ==> {
             try {

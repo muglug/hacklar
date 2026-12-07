@@ -44,7 +44,7 @@ final class Workflow {
 
     private async function checkRun(
         \Hacklar\Executor $db,
-    ): Awaitable<\Hacklar\RawRow> {
+    ): Awaitable<\HackCompat\RawRow> {
         return (
             await \Laravel\Workflow\WorkflowRuns::checkContext(
                 $db,

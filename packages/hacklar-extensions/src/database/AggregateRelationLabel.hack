@@ -1,5 +1,7 @@
 namespace Hacklar;
 
+use type HackCompat\{Scalar};
+
 use type HH\MemberOf;
 use type Illuminate\Database\Eloquent\Builder;
 

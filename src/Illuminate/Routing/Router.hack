@@ -38,7 +38,7 @@ final class Router {
         dict[];
     private dict<string, Route> $names = dict[];
     private dict<string, Route> $fallbacks = dict[];
-    private dict<string, \Hacklar\MiddlewareEntry> $middleware = dict[];
+    private dict<string, \HackCompat\MiddlewareEntry> $middleware = dict[];
     private dict<string, vec<RouteMiddleware>> $middlewareGroups = dict[];
 
     private vec<RouteMiddleware> $middlewarePriority = vec[];
@@ -119,12 +119,12 @@ final class Router {
         $this->groupWith(shape('controller' => $actions), $register);
     }
 
-    public function getMiddleware(): dict<string, \Hacklar\MiddlewareEntry> {
+    public function getMiddleware(): dict<string, \HackCompat\MiddlewareEntry> {
         return $this->middleware;
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Alias registration supports fluent route configuration. */
-    public function aliasMiddleware(string $name, \Hacklar\MiddlewareEntry $middleware): this {
+    public function aliasMiddleware(string $name, \HackCompat\MiddlewareEntry $middleware): this {
         $this->middleware[$name] = $middleware;
         return $this;
     }
@@ -445,7 +445,7 @@ final class Router {
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
-    public function fallback(\Hacklar\Handler $handler): Route {
+    public function fallback(\HackCompat\Handler $handler): Route {
         $uri = RouteUri::parse($this->path('/{fallbackPlaceholder...}'));
         self::validatePath($uri->uri);
         $domain = $this->groupDomain();
@@ -816,7 +816,7 @@ final class Router {
 
     public function gatherRouteMiddleware(
         Route $route,
-    ): vec<\Hacklar\MiddlewareEntry> {
+    ): vec<\HackCompat\MiddlewareEntry> {
         return $this->resolveMiddleware(
             $route->gatherMiddleware(),
             $route->excludedMiddleware(),
@@ -844,7 +844,7 @@ final class Router {
     public function resolveMiddleware(
         vec<RouteMiddleware> $middleware,
         vec<RouteMiddleware> $excluded = vec[],
-    ): vec<\Hacklar\MiddlewareEntry> {
+    ): vec<\HackCompat\MiddlewareEntry> {
         $excludedMiddleware = $this->resolveMiddlewareEntries($excluded);
         $resolved = $this->resolveMiddlewareEntries($middleware);
         if (!C\is_empty($excludedMiddleware)) {
@@ -857,8 +857,8 @@ final class Router {
     }
 
     protected function sortMiddleware(
-        vec<\Hacklar\MiddlewareEntry> $middlewares,
-    ): vec<\Hacklar\MiddlewareEntry> {
+        vec<\HackCompat\MiddlewareEntry> $middlewares,
+    ): vec<\HackCompat\MiddlewareEntry> {
         if (
             C\is_empty($middlewares) ||
             (
@@ -875,10 +875,10 @@ final class Router {
     }
 
     private function insertMiddlewarePriority(
-        vec<\Hacklar\MiddlewareEntry> $priority,
+        vec<\HackCompat\MiddlewareEntry> $priority,
         MiddlewarePriorityEdit $edit,
         bool $after,
-    ): vec<\Hacklar\MiddlewareEntry> {
+    ): vec<\HackCompat\MiddlewareEntry> {
         $added = vec[];
         foreach (
             $this->resolveMiddlewareEntries(vec[$edit['middleware']]) as
@@ -914,7 +914,7 @@ final class Router {
 
     private function resolveMiddlewareEntries(
         vec<RouteMiddleware> $middleware,
-    ): vec<\Hacklar\MiddlewareEntry> {
+    ): vec<\HackCompat\MiddlewareEntry> {
         $resolved = vec[];
         foreach ($middleware as $entry) {
             foreach (

@@ -1,6 +1,7 @@
 namespace Illuminate\Auth\Middleware;
 
-use type Hacklar\{BrowserAuth, Handler};
+use type Hacklar\{BrowserAuth};
+use type HackCompat\{Handler};
 use type Illuminate\Contracts\Auth\Factory;
 use type Illuminate\Http\{Request, Response};
 

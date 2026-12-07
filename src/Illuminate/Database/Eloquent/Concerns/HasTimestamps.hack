@@ -23,7 +23,7 @@ trait HasTimestamps {
     abstract public function fromDateTime(TimestampValue $value): ?string;
     abstract protected function setRawAttribute(
         string $name,
-        \Hacklar\Scalar $value,
+        \HackCompat\Scalar $value,
     )[write_props]: void;
 
     public function initializeHasTimestamps()[write_props]: void {

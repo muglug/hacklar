@@ -1,5 +1,7 @@
 namespace Hacklar;
 
+use type HackCompat\{Scalar};
+
 use type Illuminate\Database\Eloquent\{Builder, Scope};
 
 type ScopedUpdate<TFields, TModel> = (function(

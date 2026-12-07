@@ -770,7 +770,7 @@ final class JobQueue {
 
     public async function inspectWorkflow(
         string $id,
-    ): Awaitable<?\Hacklar\RawRow> {
+    ): Awaitable<?\HackCompat\RawRow> {
         $driver = $this->workflowDriver;
         if ($driver is null)
             return await \Laravel\Workflow\WorkflowRuns::show(
@@ -825,7 +825,7 @@ final class JobQueue {
         dict<string, string> $matching,
         ?string $state,
         ?string $name,
-    ): Awaitable<vec<\Hacklar\RawRow>> {
+    ): Awaitable<vec<\HackCompat\RawRow>> {
         $driver = $this->workflowDriver;
         if ($driver is null)
             return await \Laravel\Workflow\WorkflowRuns::recent(
@@ -918,7 +918,7 @@ final class JobQueue {
     private static function driverRunRow(
         \Laravel\Workflow\DriverRun $run,
         bool $details = true,
-    ): \Hacklar\RawRow {
+    ): \HackCompat\RawRow {
         $row = dict[
             'id' => $run['id'],
             'name' => $run['name'],
@@ -2827,7 +2827,7 @@ final class JobQueue {
         return $query;
     }
 
-    public async function failed(): Awaitable<vec<\Hacklar\RawRow>> {
+    public async function failed(): Awaitable<vec<\HackCompat\RawRow>> {
         if ($this->immediate is nonnull) return vec[];
         $transport = $this->transport;
         if ($transport is nonnull) return await $transport->failed();

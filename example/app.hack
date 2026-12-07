@@ -30,7 +30,7 @@ function lockTable(): Hacklar\Sql {
 
 function migrations(
     Hacklar\Dialect $dialect = Hacklar\Dialect::SQLITE,
-): vec<Hacklar\Migration> {
+): vec<\HackCompat\Migration> {
     return \HH\Lib\Vec\concat(
         vec[
             shape(
@@ -125,7 +125,9 @@ function migrations(
     );
 }
 
-function workflowMigrations(Hacklar\Dialect $dialect): vec<Hacklar\Migration> {
+function workflowMigrations(
+    Hacklar\Dialect $dialect,
+): vec<\HackCompat\Migration> {
     $migrations = vec[shape(
         'id' => 'workflow_runtime',
         'statements' => vec[cacheTable(), checkpointTable(), lockTable()],
@@ -678,9 +680,9 @@ function application(
                 '',
                 '',
                 vec[
-                    (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
+                    (\Illuminate\Http\Request $r, \HackCompat\Handler $next) ==>
                         $sessions->handle($r, $next),
-                    (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==> $form->submit($r, $next),
+                    (\Illuminate\Http\Request $r, \HackCompat\Handler $next) ==> $form->submit($r, $next),
                 ],
                 $routes ==> {
                     $routes->postForm(

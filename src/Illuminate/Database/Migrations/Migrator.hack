@@ -4,7 +4,7 @@ use namespace HH\Lib\C;
 abstract final class Migrator {
     public static async function status(
         \Illuminate\Database\Connection $db,
-        vec<\Hacklar\Migration> $migrations,
+        vec<\HackCompat\Migration> $migrations,
     ): Awaitable<dict<string, bool>> {
         $check = $db->dialect() === \Hacklar\Dialect::MYSQL
             ? \Hacklar\Sql::raw(
@@ -33,7 +33,7 @@ abstract final class Migrator {
     }
     public static async function run(
         \Illuminate\Database\Connection $db,
-        vec<\Hacklar\Migration> $migrations,
+        vec<\HackCompat\Migration> $migrations,
     ): Awaitable<vec<string>> {
         if ($db->dialect() === \Hacklar\Dialect::SQLITE) {
             return await $db->transaction(
@@ -70,7 +70,7 @@ abstract final class Migrator {
 
     private static async function applyAll(
         \Hacklar\Executor $db,
-        vec<\Hacklar\Migration> $migrations,
+        vec<\HackCompat\Migration> $migrations,
     ): Awaitable<vec<string>> {
         await $db->execute(
             \Hacklar\Sql::raw(
@@ -87,7 +87,7 @@ abstract final class Migrator {
 
     private static async function apply(
         \Hacklar\Executor $db,
-        \Hacklar\Migration $migration,
+        \HackCompat\Migration $migration,
     ): Awaitable<bool> {
         $id = \Hacklar\Sql::value($migration['id']);
         $known = await $db->execute(

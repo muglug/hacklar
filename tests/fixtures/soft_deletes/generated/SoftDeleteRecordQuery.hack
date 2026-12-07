@@ -38,7 +38,7 @@ final class SoftDeleteRecordQuery
 
     protected function getModelAttributes(
         SoftDeleteRecord $model,
-    ): Hacklar\RawRow {
+    ): \HackCompat\RawRow {
         return $model->getAttributes();
     }
 
@@ -49,14 +49,14 @@ final class SoftDeleteRecordQuery
     }
 
     protected function newModelFromBuilder(
-        Hacklar\RawRow $row,
+        \HackCompat\RawRow $row,
     ): Awaitable<SoftDeleteRecord> {
         return $this->model->newFromBuilder($row);
     }
 
     <<__Override>>
     protected function newModelFromBuilderWithAggregates(
-        Hacklar\RawRow $row,
+        \HackCompat\RawRow $row,
         Hacklar\RelationAggregateValues $aggregates,
     ): Awaitable<SoftDeleteRecord> {
         return $this->model->newFromBuilderWithAggregates($row, $aggregates);

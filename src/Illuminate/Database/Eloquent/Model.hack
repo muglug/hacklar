@@ -127,8 +127,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
 
     protected function upsertWithTimestamps(
         class<Builder<TFields, TModel>> $query,
-        dict<string, \Hacklar\Scalar> $row,
-        dict<string, \Hacklar\Scalar> $changes,
+        dict<string, \HackCompat\Scalar> $row,
+        dict<string, \HackCompat\Scalar> $changes,
     ): Awaitable<int> {
         list($rows, $updated) =
             \Hacklar\Writes::prepareUpsertRows($this, $query, vec[$row]);
@@ -154,8 +154,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     }
 
     protected async function performUpdate(
-        dict<string, \Hacklar\Scalar> $_attributes,
-    ): Awaitable<?\Hacklar\RawRow> {
+        dict<string, \HackCompat\Scalar> $_attributes,
+    ): Awaitable<?\HackCompat\RawRow> {
         throw new \LogicException('Model does not support instance updates');
     }
 
@@ -295,13 +295,13 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     }
 
     public function newFromBuilder(
-        \Hacklar\RawRow $attributes,
+        \HackCompat\RawRow $attributes,
     ): Awaitable<this> {
         return $this->newFromBuilderWithAggregates($attributes, dict[]);
     }
 
     public async function newFromBuilderWithAggregates(
-        \Hacklar\RawRow $attributes,
+        \HackCompat\RawRow $attributes,
         \Hacklar\RelationAggregateValues $aggregates,
     ): Awaitable<this> {
         $model = new static($this->connection);
@@ -419,7 +419,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
 
     // Hydrate only fields returned by a successful scoped update.
     public function syncStoredAttributes(
-        dict<string, \Hacklar\Scalar> $attributes,
+        dict<string, \HackCompat\Scalar> $attributes,
     ): void {
         invariant($this->exists, 'Stored attributes require a persisted model');
         foreach ($attributes as $name => $value)

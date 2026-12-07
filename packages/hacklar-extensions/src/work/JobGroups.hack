@@ -464,7 +464,7 @@ final class JobGroups {
     private async function stageCallbacks(
         \Hacklar\Transaction $tx,
         mixed $encoded,
-        \Hacklar\RawRow $group,
+        \HackCompat\RawRow $group,
     ): Awaitable<void> {
         if ($encoded is null) return;
         foreach (self::decodeCallbacks($encoded as string) as $entry) {
@@ -545,7 +545,9 @@ final class JobGroups {
             ->then(\Hacklar\Sql::raw('))'));
     }
 
-    protected function memberTarget(\Hacklar\RawRow $item): \Hacklar\JobQueue {
+    protected function memberTarget(
+        \HackCompat\RawRow $item,
+    ): \Hacklar\JobQueue {
         $fingerprint = ($item['delivery_route'] ?? null) as ?string;
         if ($fingerprint is null) return $this->jobs;
         return $this->openRoute(shape(
@@ -660,7 +662,7 @@ final class JobGroups {
     private async function stagePlannedItem(
         \Hacklar\Transaction $tx,
         string $id,
-        \Hacklar\RawRow $row,
+        \HackCompat\RawRow $row,
     ): Awaitable<void> {
         $child = $row['child_group_id'] ?? null;
         if ($child is string) {
@@ -680,7 +682,7 @@ final class JobGroups {
     private static async function lockGroup(
         \Hacklar\Transaction $tx,
         string $id,
-    ): Awaitable<?\Hacklar\RawRow> {
+    ): Awaitable<?\HackCompat\RawRow> {
         $root = await \Hacklar\JobGroupGraph::lockRoot($tx, $id);
         $select = \Hacklar\Sql::raw(
             'SELECT g.*, h.finished, h.graph_outcome FROM lara_job_groups g LEFT JOIN lara_job_group_history h ON h.id = g.id WHERE g.id = ',
@@ -697,12 +699,12 @@ final class JobGroups {
         return $row;
     }
 
-    private static function closed(\Hacklar\RawRow $row): bool {
+    private static function closed(\HackCompat\RawRow $row): bool {
         return
             self::finished($row) || ($row['graph_outcome'] ?? null) is nonnull;
     }
 
-    private static function finished(\Hacklar\RawRow $row): bool {
+    private static function finished(\HackCompat\RawRow $row): bool {
         return \Hacklar\Value::integer($row['cancelled'] ?? null) !== 0 ||
             \Hacklar\Value::integer($row['finished'] ?? 0) !== 0;
     }
@@ -710,7 +712,7 @@ final class JobGroups {
     private static async function history(
         \Hacklar\Transaction $tx,
         string $id,
-    ): Awaitable<\Hacklar\RawRow> {
+    ): Awaitable<\HackCompat\RawRow> {
         return (
             await $tx->execute(\Hacklar\JobGroupGraph::current(
                 $tx,
@@ -783,7 +785,7 @@ final class JobGroups {
                 );
     }
 
-    private function controlsOrigin(\Hacklar\RawRow $group): bool {
+    private function controlsOrigin(\HackCompat\RawRow $group): bool {
         $origin = self::storedRoute($group['origin_target'] ?? null);
         return $origin is null || $origin === self::route($this->jobs);
     }
@@ -791,11 +793,11 @@ final class JobGroups {
     private async function addGroupSteps(
         \Hacklar\Transaction $tx,
         string $id,
-        \Hacklar\RawRow $group,
+        \HackCompat\RawRow $group,
         vec<\Hacklar\GroupStep> $steps,
         ?int $after = null,
         bool $activate = true,
-    ): Awaitable<\Hacklar\RawRow> {
+    ): Awaitable<\HackCompat\RawRow> {
         if ($steps === vec[]) return $group;
         $mode =
             \Hacklar\JobGroupMode::assert(($group['mode'] ?? null) as string);
@@ -874,7 +876,7 @@ final class JobGroups {
     }
 
     private function growthRoutes(
-        \Hacklar\RawRow $group,
+        \HackCompat\RawRow $group,
     ): \Hacklar\GroupGrowth {
         $origin = self::storedRoute($group['origin_target'] ?? null) ??
             self::route($this->jobs);
@@ -893,7 +895,7 @@ final class JobGroups {
 
     private static async function groupDepth(
         \Hacklar\Transaction $tx,
-        \Hacklar\RawRow $group,
+        \HackCompat\RawRow $group,
     ): Awaitable<int> {
         $depth = 1;
         $parent = $group['graph_parent'] ?? null;
@@ -919,8 +921,8 @@ final class JobGroups {
     private async function cancelLocked(
         \Hacklar\Transaction $tx,
         string $id,
-        \Hacklar\RawRow $group,
-        ?\Hacklar\RawRow $history = null,
+        \HackCompat\RawRow $group,
+        ?\HackCompat\RawRow $history = null,
         \Hacklar\GroupOutcome $outcome = \Hacklar\GroupOutcome::CANCELLED,
         bool $includeCatch = false,
     ): Awaitable<void> {
@@ -1112,7 +1114,9 @@ final class JobGroups {
         );
     }
 
-    private async function groupType(string $id): Awaitable<?\Hacklar\RawRow> {
+    private async function groupType(
+        string $id,
+    ): Awaitable<?\HackCompat\RawRow> {
         return (
             await $this->db->execute(
                 \Hacklar\Sql::raw(
@@ -1252,7 +1256,7 @@ final class JobGroups {
         \Hacklar\Transaction $tx,
         string $id,
         bool $graph,
-    ): Awaitable<vec<\Hacklar\RawRow>> {
+    ): Awaitable<vec<\HackCompat\RawRow>> {
         $scope = \Hacklar\Sql::value($id);
         $query = $graph
             ? \Hacklar\Sql::raw(
@@ -1366,7 +1370,7 @@ final class JobGroups {
         \Hacklar\Transaction $tx,
         string $id,
         int $position,
-        \Hacklar\RawRow $group,
+        \HackCompat\RawRow $group,
     ): Awaitable<void> {
         $mode =
             \Hacklar\JobGroupMode::assert(($group['mode'] ?? null) as string);
@@ -1509,8 +1513,8 @@ final class JobGroups {
     private async function finishGroup(
         \Hacklar\Transaction $tx,
         string $id,
-        \Hacklar\RawRow $group,
-        \Hacklar\RawRow $history,
+        \HackCompat\RawRow $group,
+        \HackCompat\RawRow $history,
         \Hacklar\GroupOutcome $outcome,
         bool $includeCatch = false,
     ): Awaitable<void> {
@@ -1573,7 +1577,7 @@ final class JobGroups {
     private async function finishGraphNode(
         \Hacklar\Transaction $tx,
         string $id,
-        \Hacklar\RawRow $group,
+        \HackCompat\RawRow $group,
         \Hacklar\GroupOutcome $outcome,
     ): Awaitable<void> {
         await $tx->execute(
@@ -1693,7 +1697,7 @@ final class JobGroups {
         \Hacklar\Transaction $tx,
         string $id,
         \Hacklar\JobGroupMode $mode,
-        \Hacklar\RawRow $group,
+        \HackCompat\RawRow $group,
     ): Awaitable<void> {
         $left = (
             await $tx->execute(\Hacklar\JobGroupGraph::current(

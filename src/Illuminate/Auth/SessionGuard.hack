@@ -1,12 +1,7 @@
 namespace Illuminate\Auth;
 
-use type Hacklar\{
-    BrowserAuth,
-    BrowserSessionIdentity,
-    Handler,
-    HttpError,
-    Identifiers,
-};
+use type Hacklar\{BrowserAuth, BrowserSessionIdentity, HttpError, Identifiers};
+use type HackCompat\{Handler};
 use type Illuminate\Auth\Events\{
     Attempting,
     Authenticated,

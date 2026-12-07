@@ -5,7 +5,8 @@ use type Illuminate\Contracts\Pipeline\Destination;
 use type Illuminate\Foundation\Application;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Pipeline\Pipeline;
-use type Hacklar\{Handler, HttpError};
+use type Hacklar\{HttpError};
+use type HackCompat\{Handler};
 
 <<__EntryPoint>>
 async function pipeline_test(): Awaitable<void> {

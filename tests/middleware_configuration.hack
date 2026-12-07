@@ -128,8 +128,8 @@ async function explicit_global_middleware_contract(): Awaitable<void> {
     );
 }
 
-function trace_middleware(string $label): \Hacklar\Middleware {
-    return async (Request $request, \Hacklar\Handler $next) ==> {
+function trace_middleware(string $label): \HackCompat\Middleware {
+    return async (Request $request, \HackCompat\Handler $next) ==> {
         $response = await $next($request);
         $response->body = $label.'('.$response->body.')';
         return $response;

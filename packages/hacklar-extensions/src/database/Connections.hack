@@ -19,11 +19,13 @@ final class ReadWriteConnection
     }
     public function execute(
         \Hacklar\Sql $sql,
-    ): Awaitable<\Hacklar\QueryResult> {
+    ): Awaitable<\HackCompat\QueryResult> {
         $this->wrote = true;
         return $this->writer->execute($sql);
     }
-    public function select(\Hacklar\Sql $sql): Awaitable<\Hacklar\QueryResult> {
+    public function select(
+        \Hacklar\Sql $sql,
+    ): Awaitable<\HackCompat\QueryResult> {
         $reader = $this->sticky && $this->wrote
             ? $this->writer
             : ($this->reader ?? $this->writer);
@@ -51,7 +53,7 @@ final class ReadWriteConnection
         \Hacklar\Executor $db,
         \Hacklar\Sql $sql,
         bool $useWritePdo = false,
-    ): Awaitable<\Hacklar\QueryResult> {
+    ): Awaitable<\HackCompat\QueryResult> {
         if ($useWritePdo) {
             if ($db is ReadWriteConnection) return $db->writer->execute($sql);
             return $db->execute($sql);

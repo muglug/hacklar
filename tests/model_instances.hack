@@ -746,7 +746,7 @@ function edit_model_clone(SnapshotUser $model): SnapshotUser {
 
 function inspect_model_state(
     readonly Models\Users $model,
-)[]: dict<string, Hacklar\Scalar> {
+)[]: dict<string, \HackCompat\Scalar> {
     return $model->getRawOriginal();
 }
 

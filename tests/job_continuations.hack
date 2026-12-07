@@ -357,7 +357,7 @@ final class ContinuationRedelivery extends Hacklar\QueueTransport {
         );
     }
 
-    public async function failed(): Awaitable<vec<Hacklar\RawRow>> {
+    public async function failed(): Awaitable<vec<\HackCompat\RawRow>> {
         return vec[];
     }
 

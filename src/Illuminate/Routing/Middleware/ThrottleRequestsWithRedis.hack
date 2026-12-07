@@ -17,7 +17,7 @@ final class ThrottleRequestsWithRedis extends ThrottleRequests {
     <<__Override>>
     protected async function handleRequest(
         Request $request,
-        \Hacklar\Handler $next,
+        \HackCompat\Handler $next,
         vec<Limit> $limits,
     ): Awaitable<Response> {
         $redis = $this->getRedisConnection();

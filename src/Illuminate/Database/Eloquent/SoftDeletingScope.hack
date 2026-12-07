@@ -9,7 +9,7 @@ final class SoftDeletingScope<TFields, TModel>
         private Label<TFields, \Hacklar\Column<?string>> $deletedAt,
         private (function(
             TModel,
-        ): dict<string, \Hacklar\Scalar>) $deletedValues,
+        ): dict<string, \HackCompat\Scalar>) $deletedValues,
     ) {}
 
     public function apply(

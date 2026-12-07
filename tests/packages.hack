@@ -93,7 +93,7 @@ async function package_tests(): Awaitable<void> {
         },
         'middleware' => vec[async (
             \Illuminate\Http\Request $r,
-            Hacklar\Handler $next,
+            \HackCompat\Handler $next,
         ) ==> {
             $out = await $next($r);
             $out->headers['x-package'] = 'active';

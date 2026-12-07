@@ -10,12 +10,12 @@ use type Illuminate\Http\{Request, Response};
 use type Illuminate\Pagination\{PaginationState, Paginator};
 use type Illuminate\Routing\Router;
 use type Hacklar\{
-    Handler,
     HttpError,
     HttpLifecycleEvents,
     MiddlewareReference,
     TerminableMiddleware,
 };
+use type HackCompat\{Handler};
 
 <<__EntryPoint>>
 async function http_lifecycle_test(): Awaitable<void> {

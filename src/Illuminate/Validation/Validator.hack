@@ -407,7 +407,7 @@ final class Validator {
         string $field,
         string $table,
         string $column,
-        \Hacklar\Scalar $value,
+        \HackCompat\Scalar $value,
         bool $mustExist,
     ): Awaitable<void> {
         if ($this->shouldStop() || !$this->validatesAttribute($field)) return;

@@ -8,7 +8,8 @@ use type Illuminate\Http\{Request, Response};
 use type Illuminate\Session\ArraySessionHandler;
 use type Illuminate\Session\Middleware\StartSession;
 use type Illuminate\Validation\{AfterValidationCallback, Validator};
-use type Hacklar\{Handler, RouteModelBinding};
+use type Hacklar\{RouteModelBinding};
+use type HackCompat\{Handler};
 use type Hacklar\Testing\Client;
 
 type PrecognitionInput = shape('name' => string, 'confirmation' => string);

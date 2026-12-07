@@ -26,7 +26,7 @@ abstract final class WorkflowTokens {
         return \hash('sha256', $token) as string;
     }
 
-    private static function active(?\Hacklar\RawRow $run): bool {
+    private static function active(?\HackCompat\RawRow $run): bool {
         $state = $run['state'] ?? null;
         return $state is string && C\contains(self::ACTIVE_STATES, $state);
     }

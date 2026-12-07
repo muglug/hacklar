@@ -400,7 +400,9 @@ final class EagerQueryCounter implements Hacklar\Executor {
         return $this->connection->dialect();
     }
 
-    public function execute(Hacklar\Sql $sql): Awaitable<Hacklar\QueryResult> {
+    public function execute(
+        Hacklar\Sql $sql,
+    ): Awaitable<\HackCompat\QueryResult> {
         $this->queries++;
         return $this->connection->execute($sql);
     }
@@ -1404,7 +1406,7 @@ final class PausingEagerExecutor implements Hacklar\Executor {
 
     public async function execute(
         Hacklar\Sql $sql,
-    ): Awaitable<Hacklar\QueryResult> {
+    ): Awaitable<\HackCompat\QueryResult> {
         $this->queries++;
         if ($this->queries === 1) {
             $this->started = true;

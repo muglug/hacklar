@@ -45,7 +45,7 @@ final class Application {
     private ?(function(): ?\Illuminate\Http\Response) $maintenance = null;
     private vec<string> $maintenanceExcept = vec[];
     private keyset<string> $healthPaths = keyset[];
-    private vec<\Hacklar\MiddlewareEntry> $middleware = vec[];
+    private vec<\HackCompat\MiddlewareEntry> $middleware = vec[];
     private dict<string, ServiceProvider> $serviceProviders = dict[];
     private vec<string> $providerOrder = vec[];
     private ?ProviderRepository $providerRepository = null;
@@ -725,7 +725,7 @@ final class Application {
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
-    public function withMiddleware(\Hacklar\MiddlewareEntry $middleware): this {
+    public function withMiddleware(\HackCompat\MiddlewareEntry $middleware): this {
         $this->middleware[] = $middleware;
         return $this;
     }

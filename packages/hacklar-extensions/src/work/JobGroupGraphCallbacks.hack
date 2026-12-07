@@ -1,5 +1,7 @@
 namespace Hacklar;
 
+use type HackCompat\{RawRow};
+
 use namespace HH\Lib\Vec;
 
 trait JobGroupGraphCallbacks {

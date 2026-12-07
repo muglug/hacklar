@@ -3,7 +3,7 @@ namespace App\Migrations;
 
 use namespace Hacklar;
 
-function registered(Hacklar\Dialect $dialect): vec<Hacklar\Migration> {
+function registered(Hacklar\Dialect $dialect): vec<\HackCompat\Migration> {
     return vec[
         shape(
             'id' => '011_queue_outbox',

@@ -105,11 +105,11 @@ function accountRoutes(
             return $response;
         },
         vec[
-            (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
+            (\Illuminate\Http\Request $r, \HackCompat\Handler $next) ==>
                 $sessions->handle($r, $next),
-            (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
+            (\Illuminate\Http\Request $r, \HackCompat\Handler $next) ==>
                 $browser->authenticate($r, $next),
-            (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
+            (\Illuminate\Http\Request $r, \HackCompat\Handler $next) ==>
                 $verification->handle($r, $next),
         ],
     );

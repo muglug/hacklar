@@ -11,7 +11,7 @@ final class Telemetry {
     ) {}
     public async function handle(
         \Illuminate\Http\Request $request,
-        \Hacklar\Handler $next,
+        \HackCompat\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         $trace = new \Laravel\Tracing\Trace(
             $request->headers['traceparent'] ?? '',

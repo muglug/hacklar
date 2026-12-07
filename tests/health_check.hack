@@ -4,7 +4,8 @@ use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Events\DiagnosingHealth;
 use type Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use type Illuminate\Http\{Request, Response};
-use type Hacklar\{Handler, HttpLifecycleEvents};
+use type Hacklar\{HttpLifecycleEvents};
+use type HackCompat\{Handler};
 
 <<__EntryPoint>>
 async function test_health_check_response(): Awaitable<void> {

@@ -26,7 +26,7 @@ class EncryptCookies {
 
     public async function handle(
         Request $request,
-        \Hacklar\Handler $next,
+        \HackCompat\Handler $next,
     ): Awaitable<Response> {
         return $this->encrypt(await $next($this->decrypt($request)));
     }

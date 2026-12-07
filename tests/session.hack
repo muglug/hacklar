@@ -2,7 +2,8 @@ namespace Hacklar\Test;
 
 use namespace Hacklar;
 use namespace HH\Lib\{Str, Vec};
-use type Hacklar\{Clock, Handler, LockBackend, Method, SessionStore, Sql};
+use type Hacklar\{Clock, LockBackend, Method, SessionStore, Sql};
+use type HackCompat\{Handler};
 use type Illuminate\Cache\Lock;
 use type Illuminate\Container\Container;
 use type Illuminate\Contracts\Cache\LockTimeoutException;

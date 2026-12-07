@@ -30,7 +30,7 @@ final class UsersQuery
         return $this->model->getPerPage();
     }
 
-    protected function getModelAttributes(Users $model): Hacklar\RawRow {
+    protected function getModelAttributes(Users $model): \HackCompat\RawRow {
         return $model->getAttributes();
     }
 
@@ -41,14 +41,14 @@ final class UsersQuery
     }
 
     protected function newModelFromBuilder(
-        Hacklar\RawRow $row,
+        \HackCompat\RawRow $row,
     ): Awaitable<Users> {
         return $this->model->newFromBuilder($row);
     }
 
     <<__Override>>
     protected function newModelFromBuilderWithAggregates(
-        Hacklar\RawRow $row,
+        \HackCompat\RawRow $row,
         Hacklar\RelationAggregateValues $aggregates,
     ): Awaitable<Users> {
         return $this->model->newFromBuilderWithAggregates($row, $aggregates);

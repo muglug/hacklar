@@ -13,7 +13,7 @@ final class Client {
     ) {}
 
     public static async function create(
-        vec<\Hacklar\Migration> $migrations,
+        vec<\HackCompat\Migration> $migrations,
         (function(
             \Illuminate\Database\Connection,
         ): \Illuminate\Foundation\Application) $build,
@@ -145,7 +145,7 @@ final class Client {
 
     public async function assertDatabaseHas(
         string $table,
-        dict<string, \Hacklar\Scalar> $fields,
+        dict<string, \HackCompat\Scalar> $fields,
     ): Awaitable<void> {
         invariant(!C\is_empty($fields), 'Expected at least one field to match');
         $where = vec[];

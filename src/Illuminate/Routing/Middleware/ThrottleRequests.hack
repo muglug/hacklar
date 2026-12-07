@@ -16,8 +16,8 @@ class ThrottleRequests {
 
     public function __construct(private RateLimiter $limiter) {}
 
-    public function using(arraykey $name): \Hacklar\Middleware {
-        return (Request $request, \Hacklar\Handler $next) ==>
+    public function using(arraykey $name): \HackCompat\Middleware {
+        return (Request $request, \HackCompat\Handler $next) ==>
             $this->handle($request, $next, (string)$name);
     }
 
@@ -25,8 +25,8 @@ class ThrottleRequests {
         int $maxAttempts = 60,
         num $decayMinutes = 1,
         string $prefix = '',
-    ): \Hacklar\Middleware {
-        return (Request $request, \Hacklar\Handler $next) ==> $this->handle(
+    ): \HackCompat\Middleware {
+        return (Request $request, \HackCompat\Handler $next) ==> $this->handle(
             $request,
             $next,
             $maxAttempts,
@@ -37,7 +37,7 @@ class ThrottleRequests {
 
     public function handle(
         Request $request,
-        \Hacklar\Handler $next,
+        \HackCompat\Handler $next,
         arraykey $maxAttempts = 60,
         ?num $decayMinutes = null,
         string $prefix = '',
@@ -63,7 +63,7 @@ class ThrottleRequests {
 
     private async function handleRequestUsingNamedLimiter(
         Request $request,
-        \Hacklar\Handler $next,
+        \HackCompat\Handler $next,
         string $limiterName,
         LimiterCallback $limiter,
     ): Awaitable<Response> {
@@ -90,7 +90,7 @@ class ThrottleRequests {
 
     protected async function handleRequest(
         Request $request,
-        \Hacklar\Handler $next,
+        \HackCompat\Handler $next,
         vec<Limit> $limits,
     ): Awaitable<Response> {
         foreach ($limits as $limit) {

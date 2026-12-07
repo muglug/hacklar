@@ -6,7 +6,7 @@ use namespace Hacklar;
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, FollowsInsert, nothing, Follows> {
-    const dict<string, Hacklar\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
+    const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'follower_id' => 0,
         'followed_id' => 0,
     ];
@@ -17,8 +17,8 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
     <<__Override>>
     protected function writePublicAttribute(
         string $name,
-        Hacklar\RawRow $attributes,
-    )[write_props]: Hacklar\Scalar {
+        \HackCompat\RawRow $attributes,
+    )[write_props]: \HackCompat\Scalar {
         switch ($name) {
             case 'follower_id':
                 if (\HH\Lib\C\contains_key($attributes, 'follower_id')) {
@@ -262,7 +262,7 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
     }
 
     private function keysForAttributes(
-        dict<string, Hacklar\Scalar> $stored,
+        dict<string, \HackCompat\Scalar> $stored,
     ): Hacklar\Sql {
         $attributes = $this->getAttributes();
         return Hacklar\Sql::allOf(vec[
@@ -293,7 +293,7 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
 
     private async function findStoredRow(
         Hacklar\Sql $keys,
-    ): Awaitable<?Hacklar\RawRow> {
+    ): Awaitable<?\HackCompat\RawRow> {
         $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
         $rows = (await $this->connection->execute($select))['rows'];
         return $rows[0] ?? null;
@@ -364,7 +364,7 @@ class Follows extends \Illuminate\Database\Eloquent\Model<FollowsFields, Follows
 
     private static function fields(
         FollowsInsert $row,
-    ): dict<string, Hacklar\Scalar> {
+    ): dict<string, \HackCompat\Scalar> {
         return
             Hacklar\Writes::fields(Shapes::toDict($row), FollowsQuery::FIELDS);
     }

@@ -309,7 +309,7 @@ async function route_objects_parity(): Awaitable<void> {
         'stacked',
         '/stacked',
         async $_ ==> new Http\Response(200, 'action'),
-        vec[async (Http\Request $request, \Hacklar\Handler $next) ==> {
+        vec[async (Http\Request $request, \HackCompat\Handler $next) ==> {
             $response = await $next($request);
             $response->headers['X-Stack'] = 'applied';
             return $response;
@@ -330,7 +330,7 @@ async function route_objects_parity(): Awaitable<void> {
     $router->group(
         '/items',
         'items.',
-        vec[async (Http\Request $request, \Hacklar\Handler $next) ==> {
+        vec[async (Http\Request $request, \HackCompat\Handler $next) ==> {
             $route = $request->route() as nonnull;
             $item = $route->originalParameter('item', 'missing') as nonnull;
             $route->setParameter('item', 'bound-'.$item);

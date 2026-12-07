@@ -1,11 +1,15 @@
 namespace Hacklar;
 interface Executor {
     public function dialect(): \Hacklar\Dialect;
-    public function execute(\Hacklar\Sql $sql): Awaitable<\Hacklar\QueryResult>;
+    public function execute(
+        \Hacklar\Sql $sql,
+    ): Awaitable<\HackCompat\QueryResult>;
 }
 
 interface ReadExecutor extends \Hacklar\Executor {
-    public function select(\Hacklar\Sql $sql): Awaitable<\Hacklar\QueryResult>;
+    public function select(
+        \Hacklar\Sql $sql,
+    ): Awaitable<\HackCompat\QueryResult>;
 }
 
 interface TransactionAwareExecutor extends Executor {

@@ -1,6 +1,6 @@
 # HackCompat
 
-`src/HackCompat` holds `HackCompat\…` declarations that only exist in the Hack version and are meant to stay that way. They support the typed adaptations of Laravel. For example, `ReportQuery` covers reports that join several tables, and `DatePart` is used by the typed query builder's date-based wheres.
+`src/HackCompat` holds `HackCompat\…` declarations that only exist in the Hack version and are meant to stay that way. They support the typed adaptations of Laravel. `types.hack` defines the shared aliases: `Scalar`, `RawRow`, `QueryResult`, `SqlLiteral`, `Page`, `Migration`, `Handler`, `Middleware` and `MiddlewareEntry`. `Database\ReportQuery` covers reports that join several tables, and `Database\DatePart` is used by the typed query builder's date-based wheres.
 
 How this differs from the other folders:
 

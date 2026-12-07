@@ -14,7 +14,7 @@ final class RememberLogin {
 
     public async function handle(
         \Illuminate\Http\Request $request,
-        \Hacklar\Handler $next,
+        \HackCompat\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         $secret = $request->cookies[self::COOKIE] ?? '';
         if (

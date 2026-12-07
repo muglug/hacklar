@@ -72,7 +72,7 @@ trait SoftDeletes<TFields, TInsert, TUpdate, TModel> {
         await $this->dispatchModelEvent('trashed', false);
     }
 
-    protected function softDeleteColumns(): dict<string, \Hacklar\Scalar> {
+    protected function softDeleteColumns(): dict<string, \HackCompat\Scalar> {
         $time = $this->freshTimestampString();
         $columns = dict[$this->getDeletedAtColumn() => $time];
         $updated = $this->getUpdatedAtColumn();

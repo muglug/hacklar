@@ -6,7 +6,8 @@ use type Illuminate\Contracts\Foundation\MaintenanceModePayload;
 use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Http\MaintenanceModeBypassCookie;
 use type Illuminate\Http\{Request, Response};
-use type Hacklar\{Handler, View};
+use type Hacklar\{View};
+use type HackCompat\{Handler};
 use type Laravel\Head\Head;
 
 final class PreventRequestsDuringMaintenance {

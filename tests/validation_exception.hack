@@ -17,7 +17,8 @@ use type Illuminate\Validation\{
     ValidationException,
     Validator,
 };
-use type Hacklar\{Cipher, Handler as MiddlewareNext};
+use type Hacklar\{Cipher};
+use type HackCompat\{Handler as MiddlewareNext};
 use type Hacklar\Testing\Client;
 
 final class ValidationResponseForm extends FormRequest<string> {

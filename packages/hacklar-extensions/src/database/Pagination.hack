@@ -70,7 +70,7 @@ final class Pagination {
         return ($page - 1) * $size;
     }
     public static function token(
-        \Hacklar\RawRow $row,
+        \HackCompat\RawRow $row,
         dict<string, \Hacklar\Direction> $order,
         bool $previous,
     ): string {
@@ -100,14 +100,14 @@ final class Pagination {
     public static function decode(
         string $token,
         dict<string, \Hacklar\Direction> $order,
-    ): (bool, vec<\Hacklar\Scalar>) {
+    ): (bool, vec<\HackCompat\Scalar>) {
         return self::decodeParts(self::decodePayload($token), $order);
     }
 
     private static function decodeParts(
         mixed $parts,
         dict<string, \Hacklar\Direction> $order,
-    ): (bool, vec<\Hacklar\Scalar>) {
+    ): (bool, vec<\HackCompat\Scalar>) {
         if (!($parts is dict<_, _>))
             throw new \Hacklar\HttpError(422, 'Invalid pagination cursor');
         $previous = $parts['previous'] ?? null;

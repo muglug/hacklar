@@ -10,7 +10,7 @@ abstract final class Writes {
     public static function fields(
         dict<arraykey, mixed> $shape,
         vec<string> $allowed,
-    ): dict<string, \Hacklar\Scalar> {
+    ): dict<string, \HackCompat\Scalar> {
         $values = dict[];
         foreach ($allowed as $field) {
             if (C\contains_key($shape, $field))
@@ -24,7 +24,7 @@ abstract final class Writes {
     }
 
     public static function assignments(
-        dict<string, \Hacklar\Scalar> $values,
+        dict<string, \HackCompat\Scalar> $values,
     ): \Hacklar\Sql {
         invariant(!C\is_empty($values), 'An update needs at least one field');
         $parts = vec[];
@@ -39,8 +39,8 @@ abstract final class Writes {
     public static function insert(
         \Hacklar\Executor $db,
         string $table,
-        vec<dict<string, \Hacklar\Scalar>> $rows,
-        ?dict<string, \Hacklar\Scalar> $onConflict = null,
+        vec<dict<string, \HackCompat\Scalar>> $rows,
+        ?dict<string, \HackCompat\Scalar> $onConflict = null,
     ): Awaitable<int> {
         return self::insertRows($db, $table, $rows, $onConflict, null, vec[]);
     }
@@ -48,8 +48,8 @@ abstract final class Writes {
     public static function upsertWithIncoming(
         \Hacklar\Executor $db,
         string $table,
-        dict<string, \Hacklar\Scalar> $row,
-        dict<string, \Hacklar\Scalar> $changes,
+        dict<string, \HackCompat\Scalar> $row,
+        dict<string, \HackCompat\Scalar> $changes,
         string $incomingColumn,
     ): Awaitable<int> {
         return self::insertRows(
@@ -65,7 +65,7 @@ abstract final class Writes {
     public static async function upsert(
         \Hacklar\Executor $db,
         string $table,
-        vec<dict<string, \Hacklar\Scalar>> $rows,
+        vec<dict<string, \HackCompat\Scalar>> $rows,
         vec<string> $uniqueBy,
         vec<string> $update,
     ): Awaitable<int> {
@@ -88,7 +88,7 @@ abstract final class Writes {
     public static function upsertBatch<TFields, TInsert, TUpdate, TModel>(
         Model<TFields, TInsert, TUpdate, TModel> $model,
         class<Builder<TFields, TModel>> $query,
-        vec<dict<string, \Hacklar\Scalar>> $rows,
+        vec<dict<string, \HackCompat\Scalar>> $rows,
         vec<UpsertColumn<TFields>> $uniqueBy,
         ?vec<UpsertColumn<TFields>> $update,
         dict<arraykey, mixed> $supplied,
@@ -121,8 +121,8 @@ abstract final class Writes {
     public static function prepareUpsertRows<TFields, TInsert, TUpdate, TModel>(
         Model<TFields, TInsert, TUpdate, TModel> $model,
         class<Builder<TFields, TModel>> $query,
-        vec<dict<string, \Hacklar\Scalar>> $rows,
-    ): (vec<dict<string, \Hacklar\Scalar>>, ?string) {
+        vec<dict<string, \HackCompat\Scalar>> $rows,
+    ): (vec<dict<string, \HackCompat\Scalar>>, ?string) {
         if (!$model->usesTimestamps()) return tuple($rows, null);
         $timestamp = $model->freshTimestampString();
         $updated = $model->getUpdatedAtColumn();
@@ -149,8 +149,8 @@ abstract final class Writes {
     private static async function insertRows(
         \Hacklar\Executor $db,
         string $table,
-        vec<dict<string, \Hacklar\Scalar>> $rows,
-        ?dict<string, \Hacklar\Scalar> $onConflict,
+        vec<dict<string, \HackCompat\Scalar>> $rows,
+        ?dict<string, \HackCompat\Scalar> $onConflict,
         ?vec<string> $uniqueBy,
         vec<string> $incomingColumns,
     ): Awaitable<int> {
@@ -232,7 +232,7 @@ abstract final class Writes {
 
     private static function conflictAssignments(
         \Hacklar\Dialect $dialect,
-        dict<string, \Hacklar\Scalar> $changes,
+        dict<string, \HackCompat\Scalar> $changes,
         vec<string> $incomingColumns,
     ): \Hacklar\Sql {
         if (C\is_empty($incomingColumns)) return self::assignments($changes);

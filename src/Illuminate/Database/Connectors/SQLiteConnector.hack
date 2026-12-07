@@ -39,7 +39,7 @@ final class SQLiteConnector implements \Hacklar\Driver {
     public async function execute(
         \Hacklar\Sql $sql,
         bool $inside_transaction = false,
-    ): Awaitable<\Hacklar\QueryResult> {
+    ): Awaitable<\HackCompat\QueryResult> {
         $pdo = $this->connection;
         invariant($pdo is nonnull, 'SQLite connection is closed');
         // A competing transaction may need this request's scheduler to release its lock.

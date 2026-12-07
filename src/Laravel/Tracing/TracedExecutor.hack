@@ -31,7 +31,7 @@ final class TracedExecutor
     private async function query(
         \Hacklar\Sql $sql,
         bool $read,
-    ): Awaitable<\Hacklar\QueryResult> {
+    ): Awaitable<\HackCompat\QueryResult> {
         $verb =
             Str\uppercase(Str\split(Str\trim_left($sql->text()), ' ', 2)[0]);
         if (
@@ -69,10 +69,12 @@ final class TracedExecutor
     }
     public function execute(
         \Hacklar\Sql $sql,
-    ): Awaitable<\Hacklar\QueryResult> {
+    ): Awaitable<\HackCompat\QueryResult> {
         return $this->query($sql, false);
     }
-    public function select(\Hacklar\Sql $sql): Awaitable<\Hacklar\QueryResult> {
+    public function select(
+        \Hacklar\Sql $sql,
+    ): Awaitable<\HackCompat\QueryResult> {
         return $this->query($sql, true);
     }
 }

@@ -27,7 +27,7 @@ final class MySqlConnector implements \Hacklar\Driver {
 
     public async function execute(
         \Hacklar\Sql $sql,
-    ): Awaitable<\Hacklar\QueryResult> {
+    ): Awaitable<\HackCompat\QueryResult> {
         $result = await $this->connection->queryAsync($sql->mysql());
         return shape(
             'rows' => $result->dictRowsTyped(),

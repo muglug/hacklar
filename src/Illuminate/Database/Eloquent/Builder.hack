@@ -44,10 +44,10 @@ abstract class Builder<TFields, TModel>
     const vec<string> UPDATE_FIELDS = vec[];
     const dict<string, string> ENCRYPTED = dict[];
     abstract protected function newModelFromBuilder(
-        \Hacklar\RawRow $row,
+        \HackCompat\RawRow $row,
     ): Awaitable<TModel>;
     protected function newModelFromBuilderWithAggregates(
-        \Hacklar\RawRow $_row,
+        \HackCompat\RawRow $_row,
         RelationAggregateValues $_aggregates,
     ): Awaitable<TModel> {
         throw new \LogicException(
@@ -58,7 +58,7 @@ abstract class Builder<TFields, TModel>
     abstract protected function getDefaultPerPage(): int;
     abstract protected function getModelAttributes(
         TModel $model,
-    ): \Hacklar\RawRow;
+    ): \HackCompat\RawRow;
 
     private dict<string, vec<\Hacklar\EagerLoad<TModel>>> $eagerLoad = dict[];
     private dict<string, RelationAggregate<TModel, mixed>>
@@ -130,7 +130,7 @@ abstract class Builder<TFields, TModel>
         TRelatedFields,
         TRelated,
         TResult,
-        T as \Hacklar\Scalar,
+        T as \HackCompat\Scalar,
     >(
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
             $relation,
@@ -143,7 +143,7 @@ abstract class Builder<TFields, TModel>
         TRelatedFields,
         TRelated,
         TResult,
-        T as \Hacklar\Scalar,
+        T as \HackCompat\Scalar,
     >(
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
             $relation,
@@ -352,14 +352,14 @@ abstract class Builder<TFields, TModel>
         return $values;
     }
 
-    public function whereInQuery<T as \Hacklar\Scalar>(
+    public function whereInQuery<T as \HackCompat\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
         \HackCompat\Database\ReportQuery $query,
     ): this {
         return $this->whereInSubquery($key, $query->toSql());
     }
 
-    public function relatedKeys<T as \Hacklar\Scalar>(
+    public function relatedKeys<T as \HackCompat\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
     ): \Hacklar\Sql {
         $builder = $this->applyScopes();
@@ -379,7 +379,7 @@ abstract class Builder<TFields, TModel>
 
     public function whereOneOfMany<
         TGroup as ?arraykey,
-        TValue as \Hacklar\Scalar,
+        TValue as \HackCompat\Scalar,
     >(
         \Hacklar\Column<TGroup> $group,
         ?Label<TFields, \Hacklar\Column<TValue>> $rank,
@@ -654,7 +654,7 @@ abstract class Builder<TFields, TModel>
 
     protected async function selectFields(
         vec<string> $names,
-    ): Awaitable<vec<\Hacklar\RawRow>> {
+    ): Awaitable<vec<\HackCompat\RawRow>> {
         $fields = vec[];
         foreach ($names as $name)
             $fields[] = \Hacklar\Sql::identifier($name);
@@ -690,7 +690,7 @@ abstract class Builder<TFields, TModel>
     }
 
     public async function hydrate(
-        vec<\Hacklar\RawRow> $items,
+        vec<\HackCompat\RawRow> $items,
     ): Awaitable<vec<TModel>> {
         $models = vec[];
         foreach ($items as $item) {
@@ -1027,8 +1027,8 @@ abstract class Builder<TFields, TModel>
     }
 
     protected function addUpdatedAtColumn(
-        dict<string, \Hacklar\Scalar> $values,
-    ): dict<string, \Hacklar\Scalar> {
+        dict<string, \HackCompat\Scalar> $values,
+    ): dict<string, \HackCompat\Scalar> {
         $model = $this->getModel();
         if (!($model is Model<_, _, _, _>) || !$model->usesTimestamps())
             return $values;
@@ -1044,19 +1044,19 @@ abstract class Builder<TFields, TModel>
     }
 
     protected async function updateFields(
-        dict<string, \Hacklar\Scalar> $values,
+        dict<string, \HackCompat\Scalar> $values,
     ): Awaitable<int> {
         $builder = $this->applyScopes();
         return
             await $builder->writeFields($builder->addUpdatedAtColumn($values));
     }
 
-    public async function compareAndUpdateColumn<T as \Hacklar\Scalar>(
+    public async function compareAndUpdateColumn<T as \HackCompat\Scalar>(
         MemberOf<TFields, \Hacklar\Column<T>> $column,
         string $identifier,
         string $expected,
         T $replacement,
-    ): Awaitable<?dict<string, \Hacklar\Scalar>> {
+    ): Awaitable<?dict<string, \HackCompat\Scalar>> {
         $keys = static::PRIMARY_KEY;
         invariant(
             C\count($keys) === 1,
@@ -1087,7 +1087,7 @@ abstract class Builder<TFields, TModel>
     }
 
     private async function writeFields(
-        dict<string, \Hacklar\Scalar> $values,
+        dict<string, \HackCompat\Scalar> $values,
         ?Sql $expected = null,
     ): Awaitable<int> {
         $predicate = $this->writePredicate();

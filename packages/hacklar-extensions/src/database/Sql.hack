@@ -5,21 +5,21 @@ use namespace HH\Lib\{C, Regex, SQL, Str};
 final class Sql {
     private function __construct(
         private string $text,
-        private vec<\Hacklar\Scalar> $bindings,
+        private vec<\HackCompat\Scalar> $bindings,
         private SQL\Query $mysql,
     ) {}
 
     public function text(): string {
         return $this->text;
     }
-    public function bindings(): vec<\Hacklar\Scalar> {
+    public function bindings(): vec<\HackCompat\Scalar> {
         return $this->bindings;
     }
     public function mysql(): SQL\Query {
         return $this->mysql;
     }
 
-    public static function raw(\Hacklar\SqlLiteral $literal): \Hacklar\Sql {
+    public static function raw(\HackCompat\SqlLiteral $literal): \Hacklar\Sql {
         // The public format-string parameter already enforces a literal at the call site.
         /* HH_FIXME[4027] Forward the checked format to the native constructor. */
         $query = new SQL\Query($literal);
@@ -50,7 +50,7 @@ final class Sql {
         );
     }
 
-    private static function mysqlValue(\Hacklar\Scalar $value): SQL\Query {
+    private static function mysqlValue(\HackCompat\Scalar $value): SQL\Query {
         if ($value is string) return new SQL\Query('%s', $value);
         if ($value is int) return new SQL\Query('%d', $value);
         if ($value is float && \is_finite($value))
@@ -59,14 +59,14 @@ final class Sql {
         throw new \InvalidArgumentException('Expected a scalar database value');
     }
 
-    public static function value(\Hacklar\Scalar $value): \Hacklar\Sql {
+    public static function value(\HackCompat\Scalar $value): \Hacklar\Sql {
         return new \Hacklar\Sql('?', vec[$value], self::mysqlValue($value));
     }
 
     public static function compare(
         string $column,
         \Hacklar\Comparison $op,
-        \Hacklar\Scalar $value,
+        \HackCompat\Scalar $value,
     ): \Hacklar\Sql {
         $field = self::quotedIdentifier($column);
         switch ($op) {
@@ -154,7 +154,7 @@ final class Sql {
 
     public static function inList(
         string $column,
-        vec<\Hacklar\Scalar> $values,
+        vec<\HackCompat\Scalar> $values,
     ): \Hacklar\Sql {
         $field = self::quotedIdentifier($column);
         if (C\is_empty($values)) {

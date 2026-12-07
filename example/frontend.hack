@@ -36,7 +36,7 @@ function frontendRoutes(
         '/app',
         'app.',
         vec[
-            (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
+            (\Illuminate\Http\Request $r, \HackCompat\Handler $next) ==>
                 $sessions->handle($r, $next),
             \Laravel\Inertia\Inertia::redirects<>,
         ],

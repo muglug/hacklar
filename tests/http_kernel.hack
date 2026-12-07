@@ -7,7 +7,8 @@ use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 use type Illuminate\Foundation\Http\Kernel;
 use type Illuminate\Http\{Request, Response};
-use type Hacklar\{Handler, HttpError};
+use type Hacklar\{HttpError};
+use type HackCompat\{Handler};
 use type Hacklar\Testing\Client;
 
 final class RecordingHttpKernel implements HttpKernel {

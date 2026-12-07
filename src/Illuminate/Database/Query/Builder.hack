@@ -68,7 +68,7 @@ abstract class Builder<TFields> {
 
     protected function read(
         \Hacklar\Sql $sql,
-    ): Awaitable<\Hacklar\QueryResult> {
+    ): Awaitable<\HackCompat\QueryResult> {
         return \Hacklar\ReadWriteConnection::read(
             $this->db,
             $sql,
@@ -82,7 +82,7 @@ abstract class Builder<TFields> {
         return $next;
     }
 
-    public function where<T as \Hacklar\Scalar>(
+    public function where<T as \HackCompat\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
@@ -224,7 +224,7 @@ abstract class Builder<TFields> {
         return $query;
     }
 
-    public function whereIn<T as \Hacklar\Scalar>(
+    public function whereIn<T as \HackCompat\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
         vec<T> $values,
     ): this {
@@ -233,7 +233,7 @@ abstract class Builder<TFields> {
         );
     }
 
-    protected function whereInSubquery<T as \Hacklar\Scalar>(
+    protected function whereInSubquery<T as \HackCompat\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
         \Hacklar\Sql $query,
     ): this {
@@ -409,7 +409,7 @@ abstract class Builder<TFields> {
         return \Hacklar\Value::integer($r['rows'][0]['n'] ?? null);
     }
 
-    public async function countDistinct<T as \Hacklar\Scalar>(
+    public async function countDistinct<T as \HackCompat\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
     ): Awaitable<int> {
         $field = \Hacklar\Sql::identifier($this->column($key)->name());
@@ -448,19 +448,19 @@ abstract class Builder<TFields> {
         return $value is null ? null : \Hacklar\Value::decimalFloat($value);
     }
 
-    public function min<T as \Hacklar\Scalar>(
+    public function min<T as \HackCompat\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
     ): Awaitable<?T> {
         return $this->extreme($key, \Hacklar\Sql::raw('MIN'));
     }
 
-    public function max<T as \Hacklar\Scalar>(
+    public function max<T as \HackCompat\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
     ): Awaitable<?T> {
         return $this->extreme($key, \Hacklar\Sql::raw('MAX'));
     }
 
-    protected async function extreme<T as \Hacklar\Scalar>(
+    protected async function extreme<T as \HackCompat\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
         \Hacklar\Sql $function,
     ): Awaitable<?T> {
@@ -602,7 +602,7 @@ abstract class Builder<TFields> {
             ->select(\Hacklar\Sql::join($fields, \Hacklar\Sql::raw(', ')));
     }
 
-    public function getBindings(): vec<\Hacklar\Scalar> {
+    public function getBindings(): vec<\HackCompat\Scalar> {
         return $this->toSql()->bindings();
     }
 
@@ -640,7 +640,7 @@ abstract class Builder<TFields> {
         }
     }
 
-    public function orWhere<T as \Hacklar\Scalar>(
+    public function orWhere<T as \HackCompat\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
@@ -694,7 +694,7 @@ abstract class Builder<TFields> {
         return $this->orGroup($q ==> $q->whereNotNull($key));
     }
 
-    public function orWhereIn<T as \Hacklar\Scalar>(
+    public function orWhereIn<T as \HackCompat\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
         vec<T> $values,
     ): this {
@@ -702,7 +702,7 @@ abstract class Builder<TFields> {
     }
 
     // An empty list excludes nothing.
-    public function whereNotIn<T as \Hacklar\Scalar>(
+    public function whereNotIn<T as \HackCompat\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
         vec<T> $values,
     ): this {
@@ -715,7 +715,7 @@ abstract class Builder<TFields> {
         );
     }
 
-    public function orWhereNotIn<T as \Hacklar\Scalar>(
+    public function orWhereNotIn<T as \HackCompat\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
         vec<T> $values,
     ): this {
@@ -809,7 +809,7 @@ abstract class Builder<TFields> {
         );
     }
 
-    private function valueBetween<T as \Hacklar\Scalar>(
+    private function valueBetween<T as \HackCompat\Scalar>(
         T $value,
         Label<TFields, \Hacklar\Column<T>> $low,
         Label<TFields, \Hacklar\Column<T>> $high,
@@ -825,7 +825,7 @@ abstract class Builder<TFields> {
             ->then($this->field($high));
     }
 
-    public function whereValueBetween<T as \Hacklar\Scalar>(
+    public function whereValueBetween<T as \HackCompat\Scalar>(
         T $value,
         Label<TFields, \Hacklar\Column<T>> $low,
         Label<TFields, \Hacklar\Column<T>> $high,
@@ -834,7 +834,7 @@ abstract class Builder<TFields> {
             $this->condition($this->valueBetween($value, $low, $high, false));
     }
 
-    public function orWhereValueBetween<T as \Hacklar\Scalar>(
+    public function orWhereValueBetween<T as \HackCompat\Scalar>(
         T $value,
         Label<TFields, \Hacklar\Column<T>> $low,
         Label<TFields, \Hacklar\Column<T>> $high,
@@ -843,7 +843,7 @@ abstract class Builder<TFields> {
             $this->orGroup($q ==> $q->whereValueBetween($value, $low, $high));
     }
 
-    public function whereValueNotBetween<T as \Hacklar\Scalar>(
+    public function whereValueNotBetween<T as \HackCompat\Scalar>(
         T $value,
         Label<TFields, \Hacklar\Column<T>> $low,
         Label<TFields, \Hacklar\Column<T>> $high,
@@ -851,7 +851,7 @@ abstract class Builder<TFields> {
         return $this->condition($this->valueBetween($value, $low, $high, true));
     }
 
-    public function orWhereValueNotBetween<T as \Hacklar\Scalar>(
+    public function orWhereValueNotBetween<T as \HackCompat\Scalar>(
         T $value,
         Label<TFields, \Hacklar\Column<T>> $low,
         Label<TFields, \Hacklar\Column<T>> $high,
@@ -908,7 +908,7 @@ abstract class Builder<TFields> {
     }
 
     // Equality that treats two NULLs as equal.
-    public function whereNullSafeEquals<T as \Hacklar\Scalar>(
+    public function whereNullSafeEquals<T as \HackCompat\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
         T $value,
     ): this {
@@ -923,14 +923,14 @@ abstract class Builder<TFields> {
         );
     }
 
-    public function orWhereNullSafeEquals<T as \Hacklar\Scalar>(
+    public function orWhereNullSafeEquals<T as \HackCompat\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
         T $value,
     ): this {
         return $this->orGroup($q ==> $q->whereNullSafeEquals($key, $value));
     }
 
-    private function comparisons<T as \Hacklar\Scalar>(
+    private function comparisons<T as \HackCompat\Scalar>(
         vec<Label<TFields, \Hacklar\Column<T>>> $keys,
         T $value,
         \Hacklar\Comparison $operator,
@@ -944,7 +944,7 @@ abstract class Builder<TFields> {
     }
 
     // Any of the columns matches the value.
-    public function whereAny<T as \Hacklar\Scalar>(
+    public function whereAny<T as \HackCompat\Scalar>(
         vec<Label<TFields, \Hacklar\Column<T>>> $keys,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
@@ -954,7 +954,7 @@ abstract class Builder<TFields> {
         );
     }
 
-    public function orWhereAny<T as \Hacklar\Scalar>(
+    public function orWhereAny<T as \HackCompat\Scalar>(
         vec<Label<TFields, \Hacklar\Column<T>>> $keys,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
@@ -963,7 +963,7 @@ abstract class Builder<TFields> {
     }
 
     // Every column matches the value.
-    public function whereAll<T as \Hacklar\Scalar>(
+    public function whereAll<T as \HackCompat\Scalar>(
         vec<Label<TFields, \Hacklar\Column<T>>> $keys,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
@@ -974,7 +974,7 @@ abstract class Builder<TFields> {
         );
     }
 
-    public function orWhereAll<T as \Hacklar\Scalar>(
+    public function orWhereAll<T as \HackCompat\Scalar>(
         vec<Label<TFields, \Hacklar\Column<T>>> $keys,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
@@ -983,7 +983,7 @@ abstract class Builder<TFields> {
     }
 
     // None of the columns matches the value.
-    public function whereNone<T as \Hacklar\Scalar>(
+    public function whereNone<T as \HackCompat\Scalar>(
         vec<Label<TFields, \Hacklar\Column<T>>> $keys,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
@@ -997,7 +997,7 @@ abstract class Builder<TFields> {
         );
     }
 
-    public function orWhereNone<T as \Hacklar\Scalar>(
+    public function orWhereNone<T as \HackCompat\Scalar>(
         vec<Label<TFields, \Hacklar\Column<T>>> $keys,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,

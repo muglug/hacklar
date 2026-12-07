@@ -183,7 +183,7 @@ def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_ke
     public_attributes = [name for name in columns if name not in encrypted and name not in reserved_properties]
     if public_attributes:
         empty = {"int": "0", "float": "0.0", "string": "''"}
-        emit("  const dict<string, Hacklar\\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[")
+        emit("  const dict<string, \\HackCompat\\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[")
         for name in public_attributes:
             typ = columns[name]
             fallback = "null" if typ.startswith("?") else empty[typ]
@@ -191,7 +191,7 @@ def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_ke
         emit("  ];", "")
         for name in public_attributes:
             emit(f"  <<__LateInit>> public {columns[name]} ${name};")
-        emit("", "  <<__Override>>", "  protected function writePublicAttribute(string $name, Hacklar\\RawRow $attributes)[write_props]: Hacklar\\Scalar {",
+        emit("", "  <<__Override>>", "  protected function writePublicAttribute(string $name, \\HackCompat\\RawRow $attributes)[write_props]: \\HackCompat\\Scalar {",
              "    switch ($name) {")
         for name in public_attributes:
             typ = columns[name]
@@ -357,7 +357,7 @@ def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_ke
          f"    return static::query($db)->findOrFail({values});", "  }", "",
          "  protected function setKeysForSaveQuery(): Hacklar\\Sql {",
          "    return $this->keysForAttributes($this->getRawOriginal());", "  }", "",
-         "  private function keysForAttributes(dict<string, Hacklar\\Scalar> $stored): Hacklar\\Sql {",
+         "  private function keysForAttributes(dict<string, \\HackCompat\\Scalar> $stored): Hacklar\\Sql {",
          "    $attributes = $this->getAttributes();",
          "    return Hacklar\\Sql::allOf(vec[")
     for key in pk:
@@ -381,7 +381,7 @@ def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_ke
              "    $this->setRawAttributes($row);", "  }")
     if update:
         emit("", "  <<__Override>>",
-             "  protected async function performUpdate(dict<string, Hacklar\\Scalar> $attributes): Awaitable<?Hacklar\\RawRow> {",
+             "  protected async function performUpdate(dict<string, \\HackCompat\\Scalar> $attributes): Awaitable<?\\HackCompat\\RawRow> {",
              "    $keys = $this->setKeysForSaveQuery();",
              "    $updatedKeys = $this->keysForAttributes(\\HH\\Lib\\Dict\\merge($this->getRawOriginal(), $attributes));",
              "    if (!\\HH\\Lib\\C\\is_empty($attributes)) {",
@@ -392,7 +392,7 @@ def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_ke
         if not deleted_at:
             emit("", "  protected async function performDeleteOnModel(): Awaitable<void> {",
                  "    await $this->newModelQuery()->whereRaw($this->setKeysForSaveQuery())->delete();", "  }")
-    emit("", "  private async function findStoredRow(Hacklar\\Sql $keys): Awaitable<?Hacklar\\RawRow> {",
+    emit("", "  private async function findStoredRow(Hacklar\\Sql $keys): Awaitable<?\\HackCompat\\RawRow> {",
          "    $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();",
          "    $rows = (await $this->connection->execute($select))['rows'];",
          "    return $rows[0] ?? null;", "  }", "",
@@ -577,13 +577,13 @@ def render(path):
          f"    $this->model = $model ?? new {cls}($db);", "  }", "",
          f"  public function getModel(): {cls} {{ return $this->model; }}", "",
          "  protected function getDefaultPerPage(): int { return $this->model->getPerPage(); }", "",
-         f"  protected function getModelAttributes({cls} $model): Hacklar\\RawRow {{ return $model->getAttributes(); }}", "",
+         f"  protected function getModelAttributes({cls} $model): \\HackCompat\\RawRow {{ return $model->getAttributes(); }}", "",
          f"  protected function column<T>(\\HH\\EnumClass\\Label<{cls}Fields, Hacklar\\Column<T>> $key): Hacklar\\Column<T> {{",
          f"    return {cls}Fields::valueOf($key);", "  }", "",
-         f"  protected function newModelFromBuilder(Hacklar\\RawRow $row): Awaitable<{cls}> {{",
+         f"  protected function newModelFromBuilder(\\HackCompat\\RawRow $row): Awaitable<{cls}> {{",
          "    return $this->model->newFromBuilder($row);", "  }", "",
          "  <<__Override>>",
-         f"  protected function newModelFromBuilderWithAggregates(Hacklar\\RawRow $row, Hacklar\\RelationAggregateValues $aggregates): Awaitable<{cls}> {{",
+         f"  protected function newModelFromBuilderWithAggregates(\\HackCompat\\RawRow $row, Hacklar\\RelationAggregateValues $aggregates): Awaitable<{cls}> {{",
          "    return $this->model->newFromBuilderWithAggregates($row, $aggregates);", "  }")
     def read(col):
         return f"{cls}Fields::{col}->read($row)"
@@ -743,7 +743,7 @@ def render(path):
             emit("", rf"  public static function rotateEncryption(\Illuminate\Database\Connection $db, {args}): Awaitable<bool> {{",
                  rf"    return Hacklar\EncryptedColumns::rotate($db, \Hacklar\EncryptionConfig::configured(), {cls}Query::TABLE, dict[{key_values}], \HH\Lib\Vec\keys({cls}Query::ENCRYPTED));", "  }")
     if insert:
-        emit("", f"  private static function fields({cls}Insert $row): dict<string, Hacklar\\Scalar> {{",
+        emit("", f"  private static function fields({cls}Insert $row): dict<string, \\HackCompat\\Scalar> {{",
              *([f"    $row['{pk[0]}'] ??= Hacklar\\Identifiers::{generated_key}();"] if generated_key else []),
              f"    return {encode('row', cls+'Query::FIELDS')};", "  }",
              "", f"  public static function insert(Hacklar\\Executor $db, {cls}Insert $row): Awaitable<int> {{",

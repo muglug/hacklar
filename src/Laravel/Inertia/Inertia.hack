@@ -93,7 +93,7 @@ final class Inertia {
 
     public static async function redirects(
         \Illuminate\Http\Request $request,
-        \Hacklar\Handler $next,
+        \HackCompat\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         $response = await $next($request);
         if (!self::visit($request)) return $response;

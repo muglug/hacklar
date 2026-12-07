@@ -1,7 +1,8 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\C;
-use type Hacklar\{MiddlewareEntry, MiddlewareReference};
+use type Hacklar\{MiddlewareReference};
+use type HackCompat\{MiddlewareEntry};
 
 case type RouteMiddleware = MiddlewareEntry | MiddlewareReference;
 case type RouteMiddlewareList = RouteMiddleware | vec<RouteMiddleware>;

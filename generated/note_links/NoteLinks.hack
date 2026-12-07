@@ -6,7 +6,7 @@ use namespace Hacklar;
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, NoteLinksInsert, nothing, NoteLinks> {
-    const dict<string, Hacklar\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
+    const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'note_id' => 0,
         'linked_type' => '',
         'linked_id' => 0,
@@ -19,8 +19,8 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
     <<__Override>>
     protected function writePublicAttribute(
         string $name,
-        Hacklar\RawRow $attributes,
-    )[write_props]: Hacklar\Scalar {
+        \HackCompat\RawRow $attributes,
+    )[write_props]: \HackCompat\Scalar {
         switch ($name) {
             case 'note_id':
                 if (\HH\Lib\C\contains_key($attributes, 'note_id')) {
@@ -292,7 +292,7 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
     }
 
     private function keysForAttributes(
-        dict<string, Hacklar\Scalar> $stored,
+        dict<string, \HackCompat\Scalar> $stored,
     ): Hacklar\Sql {
         $attributes = $this->getAttributes();
         return Hacklar\Sql::allOf(vec[
@@ -328,7 +328,7 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
 
     private async function findStoredRow(
         Hacklar\Sql $keys,
-    ): Awaitable<?Hacklar\RawRow> {
+    ): Awaitable<?\HackCompat\RawRow> {
         $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
         $rows = (await $this->connection->execute($select))['rows'];
         return $rows[0] ?? null;
@@ -407,7 +407,7 @@ class NoteLinks extends \Illuminate\Database\Eloquent\Model<NoteLinksFields, Not
 
     private static function fields(
         NoteLinksInsert $row,
-    ): dict<string, Hacklar\Scalar> {
+    ): dict<string, \HackCompat\Scalar> {
         return Hacklar\Writes::fields(
             Shapes::toDict($row),
             NoteLinksQuery::FIELDS,

@@ -25,7 +25,7 @@ final class RequestGuard {
 
     public async function handle(
         \Illuminate\Http\Request $request,
-        \Hacklar\Handler $next,
+        \HackCompat\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         $identity = await ($this->identify)($request);
         $principal =

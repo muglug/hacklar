@@ -33,7 +33,7 @@ namespace App\Migrations;
 
 use namespace Hacklar;
 
-function registered(Hacklar\Dialect $dialect): vec<Hacklar\Migration> {
+function registered(Hacklar\Dialect $dialect): vec<\HackCompat\Migration> {
   return vec[
 """ + '\n'.join(entries) + '\n  ];\n}\n')
 

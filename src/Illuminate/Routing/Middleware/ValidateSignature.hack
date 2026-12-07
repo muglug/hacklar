@@ -1,7 +1,7 @@
 namespace Illuminate\Routing\Middleware;
 
 use namespace HH\Lib\Vec;
-use type Hacklar\{Handler, Middleware};
+use type HackCompat\{Handler, Middleware};
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Routing\UrlGenerator;
 

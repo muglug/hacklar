@@ -1,5 +1,7 @@
 namespace Hacklar;
 
+use type HackCompat\{RawRow};
+
 type FailedJobData = shape(
     'id' => string,
     'name' => string,

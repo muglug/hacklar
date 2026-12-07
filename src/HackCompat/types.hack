@@ -1,4 +1,4 @@
-namespace Hacklar;
+namespace HackCompat;
 
 use namespace HH\Lib\SQL;
 <<\Hakana\SpecialTypes\LiteralString>>
@@ -7,7 +7,7 @@ type SqlLiteral = SQL\QueryFormatString;
 case type Scalar = int | float | string | null;
 
 type RawRow = dict<string, mixed>;
-type QueryResult = shape('rows' => vec<\Hacklar\RawRow>, 'affected' => int);
+type QueryResult = shape('rows' => vec<\HackCompat\RawRow>, 'affected' => int);
 
 type Page<TRow> = shape(
     'data' => vec<TRow>,
@@ -26,7 +26,7 @@ type Handler = (function(
 ): Awaitable<\Illuminate\Http\Response>);
 type Middleware = (function(
     \Illuminate\Http\Request,
-    \Hacklar\Handler,
+    \HackCompat\Handler,
 ): Awaitable<\Illuminate\Http\Response>);
 
-case type MiddlewareEntry = Middleware | TerminableMiddleware;
+case type MiddlewareEntry = Middleware | \Hacklar\TerminableMiddleware;

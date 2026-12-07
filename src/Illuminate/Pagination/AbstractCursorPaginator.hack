@@ -9,7 +9,7 @@ type CursorPaginatorOptions<TItem> = shape(
     ?'fragment' => string,
     ?'cursorName' => string,
     ?'parameters' => vec<string>,
-    ?'parameterResolver' => (function(TItem): \Hacklar\RawRow),
+    ?'parameterResolver' => (function(TItem): \HackCompat\RawRow),
 );
 
 abstract class AbstractCursorPaginator<TItem>
@@ -20,7 +20,7 @@ abstract class AbstractCursorPaginator<TItem>
     private ?string $fragment;
     private string $cursorName;
     private vec<string> $parameters;
-    private ?(function(TItem): \Hacklar\RawRow) $parameterResolver;
+    private ?(function(TItem): \HackCompat\RawRow) $parameterResolver;
 
     protected function __construct(
         private vec<TItem> $items,
@@ -106,7 +106,7 @@ abstract class AbstractCursorPaginator<TItem>
 
     public function getParametersForItem(
         TItem $item,
-    ): dict<string, \Hacklar\Scalar> {
+    ): dict<string, \HackCompat\Scalar> {
         if (C\is_empty($this->parameters)) return dict[];
         $resolver = $this->parameterResolver;
         invariant(

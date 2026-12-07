@@ -1,5 +1,7 @@
 namespace Hacklar;
 
+use type HackCompat\{Handler, Middleware, MiddlewareEntry};
+
 use namespace HH\Lib\Vec;
 use type Illuminate\Http\Request;
 

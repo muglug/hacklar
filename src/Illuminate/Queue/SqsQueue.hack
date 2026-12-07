@@ -403,7 +403,7 @@ final class SqsQueue extends \Hacklar\QueueTransport {
         return $query;
     }
 
-    public async function failed(): Awaitable<vec<\Hacklar\RawRow>> {
+    public async function failed(): Awaitable<vec<\HackCompat\RawRow>> {
         $result = await $this->db->execute(
             $this->failedQuery(
                 Sql::raw(

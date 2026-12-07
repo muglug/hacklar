@@ -6,7 +6,8 @@ use type Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use type Illuminate\Contracts\Support\Arrayable;
 use type Illuminate\Database\Eloquent\Attributes\{AppendSelection, Appends};
 use type Illuminate\Database\Eloquent\Casts\Attribute;
-use type Hacklar\{NamedColumn, Scalar};
+use type Hacklar\{NamedColumn};
+use type HackCompat\{Scalar};
 
 case type AttributeSelection = null | string | vec<string>;
 case type AttributeAccessor = (function(): mixed) | Attribute<mixed>;
@@ -28,23 +29,23 @@ type ClassCastEntry = shape(
 trait HasAttributes<TFields> {
     private static dict<string, vec<string>> $declaredAppends = dict[];
     protected vec<string> $appends = vec[];
-    private dict<string, \Hacklar\Scalar> $attributes = dict[];
+    private dict<string, \HackCompat\Scalar> $attributes = dict[];
     protected \Hacklar\RelationAggregateValues $relationAggregateValues =
         dict[];
-    private dict<string, \Hacklar\Scalar> $original = dict[];
-    private dict<string, \Hacklar\Scalar> $changes = dict[];
-    private dict<string, \Hacklar\Scalar> $previous = dict[];
-    private dict<string, \Hacklar\Scalar> $decodedPublicAttributes = dict[];
+    private dict<string, \HackCompat\Scalar> $original = dict[];
+    private dict<string, \HackCompat\Scalar> $changes = dict[];
+    private dict<string, \HackCompat\Scalar> $previous = dict[];
+    private dict<string, \HackCompat\Scalar> $decodedPublicAttributes = dict[];
     private keyset<string> $resetPublicAttributes = keyset[];
     private dict<string, mixed> $attributeCastCache = dict[];
     private dict<string, ClassCastEntry> $classCastCache = dict[];
     private dict<string, string> $attributeCasts = dict[];
     private ?shape(
         'owner' => string,
-        'raw' => dict<string, \Hacklar\Scalar>,
+        'raw' => dict<string, \HackCompat\Scalar>,
     ) $attributeCastSnapshot = null;
 
-    const dict<string, \Hacklar\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[];
+    const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[];
     public static bool $snakeAttributes = true;
 
     abstract protected function column<T>(
@@ -55,8 +56,8 @@ trait HasAttributes<TFields> {
 
     protected function writePublicAttribute(
         string $_name,
-        \Hacklar\RawRow $_attributes,
-    )[write_props]: \Hacklar\Scalar {
+        \HackCompat\RawRow $_attributes,
+    )[write_props]: \HackCompat\Scalar {
         return null;
     }
 
@@ -258,7 +259,7 @@ trait HasAttributes<TFields> {
 
     protected function setRawAttribute(
         string $name,
-        \Hacklar\Scalar $value,
+        \HackCompat\Scalar $value,
     )[write_props]: void {
         foreach ($this->classCastCache as $key => $entry) {
             if (!C\contains_key($entry['stored'], $name)) continue;
@@ -293,7 +294,7 @@ trait HasAttributes<TFields> {
         unset($this->attributeCastCache[$name]);
     }
 
-    public function getAttributes()[]: dict<string, \Hacklar\Scalar> {
+    public function getAttributes()[]: dict<string, \HackCompat\Scalar> {
         $attributes = $this->getUncastAttributes();
         if (C\is_empty($this->classCastCache)) return $attributes;
         return $this->mergeAttributesFromClassCasts(
@@ -346,7 +347,7 @@ trait HasAttributes<TFields> {
             : Dict\select_keys(($entry['write'])(), Vec\keys($eligible));
     }
 
-    private function getUncastAttributes()[]: dict<string, \Hacklar\Scalar> {
+    private function getUncastAttributes()[]: dict<string, \HackCompat\Scalar> {
         $attributes = $this->attributes;
         $properties = \HH\object_prop_array($this, true);
         foreach (static::PUBLIC_ATTRIBUTE_DEFAULTS as $name => $default) {
@@ -748,7 +749,7 @@ trait HasAttributes<TFields> {
     }
 
     protected function getArrayableAttributes(
-    )[]: dict<string, \Hacklar\Scalar> {
+    )[]: dict<string, \HackCompat\Scalar> {
         return $this->getArrayableItems($this->getAttributes());
     }
 
@@ -784,7 +785,7 @@ trait HasAttributes<TFields> {
     }
 
     public function setRawAttributes(
-        \Hacklar\RawRow $attributes,
+        \HackCompat\RawRow $attributes,
         bool $sync = false,
     )[write_props]: this {
         $raw = dict[];
@@ -813,7 +814,8 @@ trait HasAttributes<TFields> {
         return $this;
     }
 
-    public readonly function getRawOriginal()[]: dict<string, \Hacklar\Scalar> {
+    public readonly function getRawOriginal(
+    )[]: dict<string, \HackCompat\Scalar> {
         return \HH\Readonly\as_mut($this->original);
     }
 
@@ -824,7 +826,7 @@ trait HasAttributes<TFields> {
     }
 
     protected function syncPersistedAttributes(
-        dict<string, \Hacklar\Scalar> $attributes,
+        dict<string, \HackCompat\Scalar> $attributes,
         bool $replace,
     ): void {
         if ($replace) $this->original = dict[];
@@ -842,7 +844,7 @@ trait HasAttributes<TFields> {
 
     private function attributeMatchesOriginal(
         string $key,
-        \Hacklar\Scalar $attribute,
+        \HackCompat\Scalar $attribute,
     ): bool {
         if (!C\contains_key($this->original, $key)) return false;
         $original = $this->original[$key];
@@ -882,7 +884,7 @@ trait HasAttributes<TFields> {
             (string)$attribute === (string)$original;
     }
 
-    public function getDirty(): dict<string, \Hacklar\Scalar> {
+    public function getDirty(): dict<string, \HackCompat\Scalar> {
         $dirty = dict[];
         foreach ($this->getAttributes() as $key => $value)
             if (!$this->attributeMatchesOriginal($key, $value))
@@ -908,11 +910,11 @@ trait HasAttributes<TFields> {
         return !$this->isDirty($attributes, ...$more);
     }
 
-    public readonly function getChanges()[]: dict<string, \Hacklar\Scalar> {
+    public readonly function getChanges()[]: dict<string, \HackCompat\Scalar> {
         return \HH\Readonly\as_mut($this->changes);
     }
 
-    public readonly function getPrevious()[]: dict<string, \Hacklar\Scalar> {
+    public readonly function getPrevious()[]: dict<string, \HackCompat\Scalar> {
         return \HH\Readonly\as_mut($this->previous);
     }
 
@@ -923,7 +925,7 @@ trait HasAttributes<TFields> {
     }
 
     protected function syncWrittenChanges(
-        dict<string, \Hacklar\Scalar> $written,
+        dict<string, \HackCompat\Scalar> $written,
     ): void {
         $changes = dict[];
         $previous = dict[];
@@ -956,7 +958,7 @@ trait HasAttributes<TFields> {
     }
 
     protected function hasChanges(
-        dict<string, \Hacklar\Scalar> $changes,
+        dict<string, \HackCompat\Scalar> $changes,
         vec<string> $attributes,
     )[]: bool {
         if (C\is_empty($attributes)) return !C\is_empty($changes);

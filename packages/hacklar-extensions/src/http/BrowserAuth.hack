@@ -257,7 +257,7 @@ final class BrowserAuth {
     }
     public async function authenticate(
         \Illuminate\Http\Request $request,
-        \Hacklar\Handler $next,
+        \HackCompat\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         try {
             $request->principal = await $this->user($request);
@@ -283,7 +283,7 @@ final class BrowserAuth {
 
     public async function guest(
         \Illuminate\Http\Request $request,
-        \Hacklar\Handler $next,
+        \HackCompat\Handler $next,
         string $redirect,
         ?bool $authenticated = null,
     ): Awaitable<\Illuminate\Http\Response> {

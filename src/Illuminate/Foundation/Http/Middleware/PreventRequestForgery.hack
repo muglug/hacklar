@@ -11,7 +11,7 @@ final class PreventRequestForgery {
 
     public async function handle(
         \Illuminate\Http\Request $request,
-        \Hacklar\Handler $next,
+        \HackCompat\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         foreach ($this->except as $path)
             if (\fnmatch($path, $request->path)) return await $next($request);

@@ -1,5 +1,7 @@
 namespace Hacklar;
 
+use type HackCompat\{Page};
+
 use namespace HH\Lib\Vec;
 use type Illuminate\Database\Eloquent\Builder;
 

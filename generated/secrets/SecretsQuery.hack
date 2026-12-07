@@ -36,7 +36,7 @@ final class SecretsQuery
         return $this->model->getPerPage();
     }
 
-    protected function getModelAttributes(Secrets $model): Hacklar\RawRow {
+    protected function getModelAttributes(Secrets $model): \HackCompat\RawRow {
         return $model->getAttributes();
     }
 
@@ -47,14 +47,14 @@ final class SecretsQuery
     }
 
     protected function newModelFromBuilder(
-        Hacklar\RawRow $row,
+        \HackCompat\RawRow $row,
     ): Awaitable<Secrets> {
         return $this->model->newFromBuilder($row);
     }
 
     <<__Override>>
     protected function newModelFromBuilderWithAggregates(
-        Hacklar\RawRow $row,
+        \HackCompat\RawRow $row,
         Hacklar\RelationAggregateValues $aggregates,
     ): Awaitable<Secrets> {
         return $this->model->newFromBuilderWithAggregates($row, $aggregates);

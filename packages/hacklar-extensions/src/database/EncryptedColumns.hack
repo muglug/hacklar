@@ -8,7 +8,7 @@ abstract final class EncryptedColumns {
         vec<string> $allowed,
         dict<string, string> $encrypted,
         \Illuminate\Encryption\Encrypter $crypt,
-    ): dict<string, \Hacklar\Scalar> {
+    ): dict<string, \HackCompat\Scalar> {
         foreach ($encrypted as $column => $kind) {
             $value = $values[$column] ?? null;
             if ($value is null) continue;
@@ -38,7 +38,7 @@ abstract final class EncryptedColumns {
         \Illuminate\Database\Connection $db,
         \Illuminate\Encryption\Encrypter $crypt,
         string $table,
-        dict<string, \Hacklar\Scalar> $keys,
+        dict<string, \HackCompat\Scalar> $keys,
         vec<string> $columns,
     ): Awaitable<bool> {
         invariant(!C\is_empty($keys), 'Rotation requires a primary key');

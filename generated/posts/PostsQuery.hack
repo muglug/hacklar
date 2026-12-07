@@ -31,7 +31,7 @@ final class PostsQuery
         return $this->model->getPerPage();
     }
 
-    protected function getModelAttributes(Posts $model): Hacklar\RawRow {
+    protected function getModelAttributes(Posts $model): \HackCompat\RawRow {
         return $model->getAttributes();
     }
 
@@ -42,14 +42,14 @@ final class PostsQuery
     }
 
     protected function newModelFromBuilder(
-        Hacklar\RawRow $row,
+        \HackCompat\RawRow $row,
     ): Awaitable<Posts> {
         return $this->model->newFromBuilder($row);
     }
 
     <<__Override>>
     protected function newModelFromBuilderWithAggregates(
-        Hacklar\RawRow $row,
+        \HackCompat\RawRow $row,
         Hacklar\RelationAggregateValues $aggregates,
     ): Awaitable<Posts> {
         return $this->model->newFromBuilderWithAggregates($row, $aggregates);

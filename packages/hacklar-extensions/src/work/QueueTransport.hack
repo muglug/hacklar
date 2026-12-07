@@ -304,7 +304,7 @@ abstract class QueueTransport {
     }
 
     abstract public function status(): Awaitable<\Hacklar\QueueStatus>;
-    abstract public function failed(): Awaitable<vec<\Hacklar\RawRow>>;
+    abstract public function failed(): Awaitable<vec<\HackCompat\RawRow>>;
 
     public async function failedData(
         ?string $id,

@@ -275,7 +275,7 @@ final class RedisQueue extends \Hacklar\QueueTransport {
         );
     }
 
-    public async function failed(): Awaitable<vec<\Hacklar\RawRow>> {
+    public async function failed(): Awaitable<vec<\HackCompat\RawRow>> {
         $reply = await $this->script(
             "local ids = redis.call('ZRANGEBYSCORE',KEYS[3],'-inf',redis.call('TIME')[1])
        local rows = {}

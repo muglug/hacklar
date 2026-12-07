@@ -92,7 +92,7 @@ function runtimeRoutes(
         async $r ==>
             \Illuminate\Http\Response::json(shape('user' => $r->principal)),
         vec[
-            (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==>
+            (\Illuminate\Http\Request $r, \HackCompat\Handler $next) ==>
                 $guard->handle($r, $next),
         ],
     );
@@ -314,7 +314,7 @@ function runtimeRoutes(
                 'url' => $routes->url('profile', dict['name' => $name]),
             ));
         },
-        vec[async (\Illuminate\Http\Request $r, Hacklar\Handler $next) ==> {
+        vec[async (\Illuminate\Http\Request $r, \HackCompat\Handler $next) ==> {
             $gate = new \Illuminate\Auth\Access\Gate<string>(
                 ($identity, $name) ==> $identity === $name,
             );

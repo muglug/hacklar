@@ -23,7 +23,7 @@ final class Transaction
     <<__Override>>
     public function execute(
         \Hacklar\Sql $sql,
-    ): Awaitable<\Hacklar\QueryResult> {
+    ): Awaitable<\HackCompat\QueryResult> {
         $descendant = $this->activeDescendant();
         if ($descendant is null) return parent::execute($sql);
         invariant($this->active, 'Transaction has finished');

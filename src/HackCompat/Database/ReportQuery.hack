@@ -96,7 +96,7 @@ final class ReportQuery {
     }
     public async function get(
         \Hacklar\Executor $db,
-    ): Awaitable<vec<\Hacklar\RawRow>> {
+    ): Awaitable<vec<\HackCompat\RawRow>> {
         $result = await \Hacklar\ReadWriteConnection::read($db, $this->toSql());
         return $result['rows'];
     }

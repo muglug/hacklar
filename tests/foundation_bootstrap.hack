@@ -8,7 +8,8 @@ use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Routing\{RouteFileLoader, Router, UrlGenerator};
 use type Illuminate\Support\ServiceProvider;
-use type \Hacklar\{Handler, Method, Middleware, Packages};
+use type Hacklar\{Method, Packages};
+use type HackCompat\{Handler, Middleware};
 
 final class BootstrapSteps {
     public vec<string> $events = vec[];

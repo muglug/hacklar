@@ -8,13 +8,13 @@ use type Illuminate\Session\{CookieSessionHandler, SessionManager, Store};
 use type Illuminate\Support\Lottery;
 use type Hacklar\{
     CookieOptions,
-    Handler,
     LockBackend,
     SessionConfig,
     SessionGarbageCollector,
     SessionSerialization,
     SessionStore,
 };
+use type HackCompat\{Handler};
 
 case type SessionSource = SessionStore | SessionManager;
 

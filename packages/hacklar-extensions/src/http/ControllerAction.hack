@@ -1,5 +1,7 @@
 namespace Hacklar;
 
+use type HackCompat\{Handler};
+
 use type Illuminate\Routing\RouteMiddleware;
 use type Illuminate\Routing\Controllers\ControllerMiddlewareDefinition;
 

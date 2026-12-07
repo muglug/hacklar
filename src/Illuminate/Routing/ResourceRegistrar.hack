@@ -4,13 +4,13 @@ use namespace HH\Lib\{C, Regex, Str, Vec};
 use type Hacklar\{Method, ResourceController, RouteModelBinding};
 
 type ResourceActions = shape(
-    ?'index' => \Hacklar\Handler,
-    ?'create' => \Hacklar\Handler,
-    ?'store' => \Hacklar\Handler,
-    ?'show' => \Hacklar\Handler,
-    ?'edit' => \Hacklar\Handler,
-    ?'update' => \Hacklar\Handler,
-    ?'destroy' => \Hacklar\Handler,
+    ?'index' => \HackCompat\Handler,
+    ?'create' => \HackCompat\Handler,
+    ?'store' => \HackCompat\Handler,
+    ?'show' => \HackCompat\Handler,
+    ?'edit' => \HackCompat\Handler,
+    ?'update' => \HackCompat\Handler,
+    ?'destroy' => \HackCompat\Handler,
 );
 
 case type ResourceRegistrationActions = ResourceActions | ResourceController;

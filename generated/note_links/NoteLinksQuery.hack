@@ -33,7 +33,9 @@ final class NoteLinksQuery
         return $this->model->getPerPage();
     }
 
-    protected function getModelAttributes(NoteLinks $model): Hacklar\RawRow {
+    protected function getModelAttributes(
+        NoteLinks $model,
+    ): \HackCompat\RawRow {
         return $model->getAttributes();
     }
 
@@ -44,14 +46,14 @@ final class NoteLinksQuery
     }
 
     protected function newModelFromBuilder(
-        Hacklar\RawRow $row,
+        \HackCompat\RawRow $row,
     ): Awaitable<NoteLinks> {
         return $this->model->newFromBuilder($row);
     }
 
     <<__Override>>
     protected function newModelFromBuilderWithAggregates(
-        Hacklar\RawRow $row,
+        \HackCompat\RawRow $row,
         Hacklar\RelationAggregateValues $aggregates,
     ): Awaitable<NoteLinks> {
         return $this->model->newFromBuilderWithAggregates($row, $aggregates);

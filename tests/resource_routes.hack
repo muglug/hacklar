@@ -15,13 +15,13 @@ use type Hacklar\{
     ControllerActions,
     InvokableController,
     Method,
-    Middleware,
     MiddlewareReference,
     ResourceAction,
     ResourceController,
     RouteModelBinding,
     RouteRows,
 };
+use type HackCompat\{Middleware};
 
 final class ResourceControllerRecord {
     public function __construct(public string $handle) {}
@@ -115,7 +115,7 @@ async function controller_resource_routes(): Awaitable<void> {
                             ),
                         ])
                         ->missing(async ($_request, $_error) ==> new Response(410, 'missing'))
-                        ->middleware(async (Request $request, \Hacklar\Handler $next) ==> {
+                        ->middleware(async (Request $request, \HackCompat\Handler $next) ==> {
                             if ($request->header('X-Deny') === 'yes')
                                 return new Response(403, 'denied');
                             $response = await $next($request);
@@ -410,7 +410,7 @@ async function invokable_controller_routes(): Awaitable<void> {
                         $action,
                         vec[async (
                             Request $request,
-                            \Hacklar\Handler $next,
+                            \HackCompat\Handler $next,
                         ) ==> {
                             if ($request->header('X-Deny') === 'yes')
                                 return new Response(403, 'denied');
@@ -592,7 +592,7 @@ async function bulk_resource_routes(): Awaitable<void> {
 function resource_route_action(
     string $action,
     string $parameter = 'id',
-): \Hacklar\Handler {
+): \HackCompat\Handler {
     return async (Request $request) ==> {
         $route = $request->route() as nonnull;
         $value = $route->originalParameter($parameter);
@@ -608,7 +608,7 @@ function resource_route_action(
 }
 
 function singleton_stack_marker(string $name): Middleware {
-    return async (Request $request, \Hacklar\Handler $next) ==> {
+    return async (Request $request, \HackCompat\Handler $next) ==> {
         $reply = await $next($request);
         $reply->headers['X-Singleton-Stack'] =
             $name.($reply->headers['X-Singleton-Stack'] ?? '');
@@ -1521,7 +1521,7 @@ async function resource_route_tests(): Awaitable<void> {
             '/v2',
             'v2.',
             vec[
-                async (Request $request, \Hacklar\Handler $next) ==> {
+                async (Request $request, \HackCompat\Handler $next) ==> {
                     $response = await $next($request);
                     $response->headers['X-Group'] = 'v2';
                     return $response;
@@ -1545,7 +1545,7 @@ async function resource_route_tests(): Awaitable<void> {
                         'parameters' => dict['members' => 'member-key'],
                         'middleware' => vec[async (
                             Request $request,
-                            \Hacklar\Handler $next,
+                            \HackCompat\Handler $next,
                         ) ==> {
                             $response = await $next($request);
                             $response->headers['X-Resource'] = 'members';

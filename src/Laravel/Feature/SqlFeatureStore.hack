@@ -33,7 +33,7 @@ final class SqlFeatureStore implements \Laravel\Feature\FeatureStore {
         return $stored;
     }
 
-    private static function contents(\Hacklar\RawRow $row): string {
+    private static function contents(\HackCompat\RawRow $row): string {
         $json = $row['contents'] ?? null;
         return $json is string
             ? $json

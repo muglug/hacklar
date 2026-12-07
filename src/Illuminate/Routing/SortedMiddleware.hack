@@ -1,7 +1,7 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\{C, Vec};
-use type Hacklar\MiddlewareEntry;
+use type HackCompat\MiddlewareEntry;
 
 type MiddlewarePriorityEdit = shape(
     'anchors' => vec<RouteMiddleware>,

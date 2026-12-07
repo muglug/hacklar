@@ -1,7 +1,7 @@
 namespace Illuminate\Auth;
 
 use type Illuminate\Contracts\Auth\Authenticatable;
-use type Hacklar\RawRow;
+use type HackCompat\RawRow;
 
 final class GenericUser implements Authenticatable {
     public function __construct(

@@ -58,7 +58,7 @@ abstract final class WorkflowRuns {
         \Hacklar\Executor $db,
         string $id,
         bool $lock = false,
-    ): Awaitable<?\Hacklar\RawRow> {
+    ): Awaitable<?\HackCompat\RawRow> {
         $select = \Hacklar\Sql::raw(
             'SELECT id, name, state, resume_at, last_error, updated_at, retry_count FROM lara_workflow_runs WHERE id = ',
         )->then(\Hacklar\Sql::value($id));
@@ -73,7 +73,7 @@ abstract final class WorkflowRuns {
         ?int $expectedRetry,
         ?\Laravel\Workflow\WorkflowLease $lease,
         bool $requireRun = true,
-    ): Awaitable<?\Hacklar\RawRow> {
+    ): Awaitable<?\HackCompat\RawRow> {
         $run = await self::find($db, $id, $db is \Hacklar\Transaction);
         if ($run is null) {
             if ($requireRun || $expectedRetry is nonnull || $lease is nonnull)
@@ -777,7 +777,7 @@ abstract final class WorkflowRuns {
     public static async function show(
         \Hacklar\Executor $db,
         string $id,
-    ): Awaitable<?\Hacklar\RawRow> {
+    ): Awaitable<?\HackCompat\RawRow> {
         $run = await self::find($db, $id);
         if ($run is null) return null;
         $rows = await $db->execute(
@@ -1045,7 +1045,7 @@ abstract final class WorkflowRuns {
         dict<string, string> $matching = dict[],
         ?string $state = null,
         ?string $name = null,
-    ): Awaitable<vec<\Hacklar\RawRow>> {
+    ): Awaitable<vec<\HackCompat\RawRow>> {
         invariant($limit > 0 && $limit <= 1000, 'Invalid workflow list limit');
         $sql = \Hacklar\Sql::raw(
             'SELECT id, name, state, resume_at, last_error, updated_at FROM lara_workflow_runs',

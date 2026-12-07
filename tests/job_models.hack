@@ -246,7 +246,7 @@ final class QueuedModelQueryProbe implements Hacklar\Executor {
 
     public function execute(
         Hacklar\Sql $query,
-    ): Awaitable<Hacklar\QueryResult> {
+    ): Awaitable<\HackCompat\QueryResult> {
         $this->queries++;
         return $this->connection->execute($query);
     }

@@ -21,7 +21,7 @@ final class BrowserForm {
 
     public async function submit(
         \Illuminate\Http\Request $request,
-        \Hacklar\Handler $next,
+        \HackCompat\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         $accept = Str\lowercase($request->headers['accept'] ?? '');
         if (

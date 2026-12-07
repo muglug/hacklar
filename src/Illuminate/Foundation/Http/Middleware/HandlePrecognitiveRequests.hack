@@ -2,7 +2,7 @@ namespace Illuminate\Foundation\Http\Middleware;
 
 use type Illuminate\Foundation\Precognition;
 use type Illuminate\Http\{Request, Response};
-use type Hacklar\Handler;
+use type HackCompat\Handler;
 
 final class HandlePrecognitiveRequests {
     public async function handle(

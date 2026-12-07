@@ -2,18 +2,18 @@ namespace Illuminate\Pagination;
 
 use namespace HH\Lib\{C, Str, Vec};
 
-case type CursorValue = \Hacklar\Scalar | bool;
+case type CursorValue = \HackCompat\Scalar | bool;
 case type CursorPosition = Cursor | string;
 
 final class Cursor {
     const string DIRECTION = '_pointsToNextItems';
 
     public function __construct(
-        private dict<string, \Hacklar\Scalar> $parameters,
+        private dict<string, \HackCompat\Scalar> $parameters,
         private bool $pointsToNextItems = true,
     ) {}
 
-    public function parameter(string $parameterName): \Hacklar\Scalar {
+    public function parameter(string $parameterName): \HackCompat\Scalar {
         if (!C\contains_key($this->parameters, $parameterName)) {
             throw new \UnexpectedValueException(
                 'Unable to find parameter ['.
@@ -26,7 +26,7 @@ final class Cursor {
 
     public function parameters(
         vec<string> $parameterNames,
-    ): vec<\Hacklar\Scalar> {
+    ): vec<\HackCompat\Scalar> {
         return Vec\map($parameterNames, $name ==> $this->parameter($name));
     }
 

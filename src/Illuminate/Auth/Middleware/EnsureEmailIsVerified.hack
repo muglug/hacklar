@@ -7,7 +7,7 @@ final class EnsureEmailIsVerified {
 
     public async function handle(
         \Illuminate\Http\Request $request,
-        \Hacklar\Handler $next,
+        \HackCompat\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
         $principal = $request->principal;
         if ($principal is null)

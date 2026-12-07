@@ -5,13 +5,13 @@ use type Hacklar\{
     Clock,
     Executor,
     RequestAwareSessionStore,
-    Scalar,
     SessionEntry,
     SessionGarbageCollector,
     SessionUserIdResolver,
     Sql,
     Writes,
 };
+use type HackCompat\{Scalar};
 
 final class DatabaseSessionHandler
     implements SessionGarbageCollector, RequestAwareSessionStore {

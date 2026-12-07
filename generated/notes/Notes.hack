@@ -6,7 +6,7 @@ use namespace Hacklar;
 <<__ConsistentConstruct>>
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Applications extend generated models to customize lifecycle hooks. */
 class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert, NotesUpdate, Notes> {
-    const dict<string, Hacklar\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
+    const dict<string, \HackCompat\Scalar> PUBLIC_ATTRIBUTE_DEFAULTS = dict[
         'id' => 0,
         'body' => '',
         'subject_type' => null,
@@ -21,8 +21,8 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     <<__Override>>
     protected function writePublicAttribute(
         string $name,
-        Hacklar\RawRow $attributes,
-    )[write_props]: Hacklar\Scalar {
+        \HackCompat\RawRow $attributes,
+    )[write_props]: \HackCompat\Scalar {
         switch ($name) {
             case 'id':
                 if (\HH\Lib\C\contains_key($attributes, 'id')) {
@@ -301,7 +301,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     }
 
     private function keysForAttributes(
-        dict<string, Hacklar\Scalar> $stored,
+        dict<string, \HackCompat\Scalar> $stored,
     ): Hacklar\Sql {
         $attributes = $this->getAttributes();
         return Hacklar\Sql::allOf(vec[
@@ -327,8 +327,8 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
 
     <<__Override>>
     protected async function performUpdate(
-        dict<string, Hacklar\Scalar> $attributes,
-    ): Awaitable<?Hacklar\RawRow> {
+        dict<string, \HackCompat\Scalar> $attributes,
+    ): Awaitable<?\HackCompat\RawRow> {
         $keys = $this->setKeysForSaveQuery();
         $updatedKeys = $this->keysForAttributes(
             \HH\Lib\Dict\merge($this->getRawOriginal(), $attributes),
@@ -353,7 +353,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
 
     private async function findStoredRow(
         Hacklar\Sql $keys,
-    ): Awaitable<?Hacklar\RawRow> {
+    ): Awaitable<?\HackCompat\RawRow> {
         $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();
         $rows = (await $this->connection->execute($select))['rows'];
         return $rows[0] ?? null;
@@ -412,7 +412,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
 
     private static function fields(
         NotesInsert $row,
-    ): dict<string, Hacklar\Scalar> {
+    ): dict<string, \HackCompat\Scalar> {
         return Hacklar\Writes::fields(Shapes::toDict($row), NotesQuery::FIELDS);
     }
 

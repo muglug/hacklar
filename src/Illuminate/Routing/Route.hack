@@ -7,7 +7,7 @@ use type Illuminate\Foundation\Precognition;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Routing\Controllers\Middleware;
 
-case type RouteHandler = \Hacklar\Handler | ControllerAction;
+case type RouteHandler = \HackCompat\Handler | ControllerAction;
 
 type MissingRouteModelHandler = (function(
     Request,
@@ -28,7 +28,7 @@ final class Route {
     private ?dict<string, mixed> $parameters = null;
     private ?dict<string, string> $originalParameters = null;
     private vec<RouteMiddleware> $excludedMiddleware = vec[];
-    private ?\Hacklar\Handler $precognitiveAction = null;
+    private ?\HackCompat\Handler $precognitiveAction = null;
     private ?int $lockSeconds = null;
     private ?int $waitSeconds = null;
     private RouteMetadata $metadata = dict[];
@@ -87,7 +87,7 @@ final class Route {
         return $this;
     }
 
-    public function getAction(): \Hacklar\Handler {
+    public function getAction(): \HackCompat\Handler {
         $action = $this->action;
         return $action is ControllerAction ? $action->handler() : $action;
     }
@@ -352,7 +352,7 @@ final class Route {
         $this->parameters = $parameters;
     }
 
-    public function withPrecognitiveAction(\Hacklar\Handler $action): this {
+    public function withPrecognitiveAction(\HackCompat\Handler $action): this {
         $this->precognitiveAction = $action;
         return $this;
     }

@@ -42,7 +42,7 @@ final class RateLimiter {
     public function throttleBuckets(
         (function(\Illuminate\Http\Request): string) $key,
         vec<\Hacklar\RateQuota> $limits,
-    ): \Hacklar\Middleware {
+    ): \HackCompat\Middleware {
         return $this->throttled(
             $request ==> $this->consume($key($request), $limits),
         );
@@ -52,10 +52,10 @@ final class RateLimiter {
         (function(
             \Illuminate\Http\Request,
         ): Awaitable<\Hacklar\RateLimitResult>) $limit,
-    ): \Hacklar\Middleware {
+    ): \HackCompat\Middleware {
         return async (
             \Illuminate\Http\Request $request,
-            \Hacklar\Handler $next,
+            \HackCompat\Handler $next,
         ) ==> {
             $result = await $limit($request);
             $result->enforce('Too many requests');
@@ -126,7 +126,7 @@ final class RateLimiter {
         (function(\Illuminate\Http\Request): string) $key,
         int $maximum,
         int $seconds,
-    ): \Hacklar\Middleware {
+    ): \HackCompat\Middleware {
         return $this->throttled(
             $request ==> $this->hit($key($request), $maximum, $seconds),
         );

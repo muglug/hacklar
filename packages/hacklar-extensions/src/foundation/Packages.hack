@@ -15,7 +15,7 @@ type PackageDefinition = shape(
         \Illuminate\Routing\Router,
         \Illuminate\Container\Container,
     ): void),
-    ?'middleware' => vec<\Hacklar\Middleware>,
+    ?'middleware' => vec<\HackCompat\Middleware>,
     ?'commands' => (function(
         \Illuminate\Console\Application,
         \Illuminate\Database\Connection,
@@ -27,7 +27,7 @@ type PackageDefinition = shape(
         \Illuminate\Database\Connection,
     ): void),
     ?'workflow_events' => (function(\Laravel\Workflow\WorkflowEvents): void),
-    ?'migrations' => (function(\Hacklar\Dialect): vec<\Hacklar\Migration>),
+    ?'migrations' => (function(\Hacklar\Dialect): vec<\HackCompat\Migration>),
     ?'seeders' => dict<string, \Hacklar\Seeder>,
     ?'check' => (function(): void),
     ?'assets' => dict<string, shape('file' => string, 'type' => string)>,
@@ -156,7 +156,7 @@ final class Packages {
     }
     public function migrations(
         \Hacklar\Dialect $dialect,
-    ): vec<\Hacklar\Migration> {
+    ): vec<\HackCompat\Migration> {
         $result = vec[];
         $ids = keyset[];
         foreach ($this->installed as $name => $package) {

@@ -129,7 +129,7 @@ abstract final class WorkflowDispatches {
     }
 
     private static function message(
-        \Hacklar\RawRow $row,
+        \HackCompat\RawRow $row,
     ): \Hacklar\QueueMessage {
         $payload = ($row['payload'] ?? null) as string;
         $message = shape(

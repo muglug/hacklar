@@ -11,12 +11,8 @@ use type Illuminate\Http\{Request, Response};
 use type Illuminate\Http\Middleware\HandleCors;
 use type Illuminate\Routing\{RouteFileLoader, RouteFileLoaders, Router};
 use type Illuminate\Support\ServiceProvider;
-use type \Hacklar\{
-    HttpLifecycleEvents,
-    MiddlewareEntry,
-    MiddlewareReference,
-    Telemetry,
-};
+use type Hacklar\{HttpLifecycleEvents, MiddlewareReference, Telemetry};
+use type HackCompat\{MiddlewareEntry};
 
 type RouteFileConfiguration = shape(
     ?'web' => RouteFileLoaders,

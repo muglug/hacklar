@@ -243,13 +243,15 @@ final class SoftDeleteReplicaProbe implements Hacklar\ReadExecutor {
         return $this->primary->dialect();
     }
 
-    public function execute(Hacklar\Sql $sql): Awaitable<Hacklar\QueryResult> {
+    public function execute(
+        Hacklar\Sql $sql,
+    ): Awaitable<\HackCompat\QueryResult> {
         return $this->primary->execute($sql);
     }
 
     public async function select(
         Hacklar\Sql $_sql,
-    ): Awaitable<Hacklar\QueryResult> {
+    ): Awaitable<\HackCompat\QueryResult> {
         $this->reads++;
         return shape('rows' => vec[], 'affected' => 0);
     }
@@ -350,7 +352,7 @@ async function model_soft_delete_creation(
 function savepoint_listener_write(
     Hacklar\Executor $db,
     int $id,
-): Awaitable<Hacklar\QueryResult> {
+): Awaitable<\HackCompat\QueryResult> {
     return $db->execute(
         Hacklar\Sql::raw('INSERT INTO creation_listener_writes (id) VALUES (')
             ->then(Hacklar\Sql::value($id))
