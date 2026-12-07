@@ -280,15 +280,16 @@ function request_keyed_data(): void {
     );
     invariant(
         $request->array() === $request->input() &&
-            $request->collect() === $request->input() &&
+            $request->collect()->all() === $request->input() &&
             $request->array('rows.*.name') ===
                 dict[0 => 'Ada', 1 => null, 2 => null] &&
-            $request->collect('count') === dict[0 => 0] &&
+            $request->collect('count')->all() === dict[0 => 0] &&
             $request->array('false') === dict[0 => false] &&
             $request->array('rows.1.name') === dict[] &&
-            $request->collect(5) === dict[0 => 'numeric'] &&
+            $request->collect(5)->all() === dict[0 => 'numeric'] &&
             $request->array(vec[]) === dict[] &&
-            $request->collect(vec['rows.1.name', 'query.page', 'absent', 5]) ===
+            $request->collect(vec['rows.1.name', 'query.page', 'absent', 5])
+                ->all() ===
                 dict[
                     'rows' => dict[1 => dict['name' => null]],
                     'query' => dict['page' => '2'],
@@ -357,14 +358,14 @@ function request_scalar_data(): void {
         dict['page' => '30'],
     );
     invariant(
-        $request->boolean('filters.enabled') &&
-            !$request->boolean('filters.false', true, true) &&
-            $request->boolean('filters.blank', true, true) &&
-            $request->boolean('filters.nil', true, true) &&
-            $request->boolean('filters.invalid', true, true) &&
-            !$request->boolean('filters.invalid', true) &&
-            $request->boolean('missing', true) &&
-            !$request->boolean(),
+        $request->boolean('filters.enabled') === true &&
+            $request->boolean('filters.false', true, true) === false &&
+            $request->boolean('filters.blank', true, true) === true &&
+            $request->boolean('filters.nil', true, true) === true &&
+            $request->boolean('filters.invalid', true, true) === true &&
+            $request->boolean('filters.invalid', true) === false &&
+            $request->boolean('missing', true) === true &&
+            $request->boolean() === false,
         'Boolean input distinguishes false, missing, blank, and invalid values',
     );
     invariant(
@@ -486,17 +487,17 @@ function request_enum_data(): void {
             $priority ==> {
                 $seen->value[] = $priority;
             },
-        )
-        ->whenEnum(
-            'filters.blank',
-            InputPriority::class,
-            $priority ==> {
-                $seen->value[] = $priority;
-            },
-            () ==> {
-                $seen->value[] = null;
-            },
         );
+    $request->whenEnum(
+        'filters.blank',
+        InputPriority::class,
+        $priority ==> {
+            $seen->value[] = $priority;
+        },
+        () ==> {
+            $seen->value[] = null;
+        },
+    );
     invariant(
         $seen->value === vec[InputPriority::HIGH, null],
         'whenEnum runs the callback for a valid case and the default otherwise',

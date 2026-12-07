@@ -645,7 +645,7 @@ function fluent_data_projections(): void {
         ) {
             invariant(
                 $data->array($key) === $expected &&
-                    $data->collect($key) === $expected,
+                    $data->collect($key)->all() === $expected,
                 'Fluent projects the data at %s into a native dict',
                 $key,
             );
@@ -653,10 +653,10 @@ function fluent_data_projections(): void {
         $keys = vec['nested.enabled', 'nested.nil', 'absent'];
         invariant(
             $data->array() === $data->all() &&
-                $data->collect() === $data->all() &&
+                $data->collect()->all() === $data->all() &&
                 $data->array($keys) ===
                     dict['nested' => dict['enabled' => false, 'nil' => null]] &&
-                $data->collect($keys) === $data->only($keys) &&
+                $data->collect($keys)->all() === $data->only($keys) &&
                 $data->array('handle') === dict[0 => $resource],
             'Key lists preserve nested selection and array wraps raw resources',
         );

@@ -590,8 +590,8 @@ async function console_command_helpers(): Awaitable<void> {
             $data->missing('other') &&
             $data->filled('limit') &&
             $data->string('tag') === 'docs' &&
-            $data->boolean('force') &&
-            !$data->boolean('other') &&
+            $data->boolean('force') === true &&
+            $data->boolean('other') === false &&
             $data->integer('limit') === 7 &&
             $data->integer(0) === 12 &&
             $data->only(vec['tag', 'limit']) ===

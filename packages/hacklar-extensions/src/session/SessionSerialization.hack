@@ -9,6 +9,17 @@ enum SessionSerialization: string {
 
 type SessionUserIdResolver = (function(Request): ?arraykey);
 
+// The session cookie's scope and attributes, from Laravel's session.path,
+// domain, secure, http_only, same_site and partitioned settings.
+type SessionCookieOptions = shape(
+    ?'path' => string,
+    ?'domain' => string,
+    ?'secure' => bool,
+    ?'http_only' => bool,
+    ?'same_site' => ?string,
+    ?'partitioned' => bool,
+);
+
 type SessionConfig = shape(
     ?'cookie' => string,
     ?'serialization' => SessionSerialization,
@@ -18,7 +29,7 @@ type SessionConfig = shape(
     ?'database_table' => string,
     ?'database_metadata' => bool,
     ?'database_user_id' => SessionUserIdResolver,
-    ?'cookie_options' => CookieOptions,
+    ?'cookie_options' => SessionCookieOptions,
     ?'expire_on_close' => bool,
     ?'lottery' => (int, int),
     ?'block' => bool,

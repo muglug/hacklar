@@ -30,7 +30,10 @@ MODEL_SOURCES = [
     ROOT / "src/Illuminate/Database/Eloquent/SoftDeletes.hack",
     *sorted((ROOT / "src/Illuminate/Database/Eloquent/Concerns").glob("*.hack")),
     *sorted((ROOT / "generated").rglob("*.hack")),
-    *sorted((ROOT / "tests").rglob("*.hack")),
+    # The ported laravel/framework tests define no models, and their
+    # helper classes' method names must not suppress forwarders.
+    *sorted(p for p in (ROOT / "tests").rglob("*.hack")
+            if not p.is_relative_to(ROOT / "tests/laravel")),
 ]
 BUILDER = "\\Illuminate\\Database\\Eloquent\\Builder<TFields, TModel>"
 HAKANA = os.environ.get("HAKANA_BIN") or shutil.which("hakana") or ROOT.parent / "hakana/target/release/hakana"

@@ -2,11 +2,11 @@ namespace Illuminate\Session;
 
 use namespace HH\Lib\{C, Dict, Regex, SecureRandom, Str, Vec};
 use type Illuminate\Contracts\Encryption\Encrypter;
-use type Illuminate\Cookie\CookieJar;
+use type HackCompat\Http\Cookie;
 use type Illuminate\Http\{Request, Response};
 use type Hacklar\{
-    CookieOptions,
     RequestAwareSessionStore,
+    SessionCookieOptions,
     SessionEntry,
     SessionSerialization,
     SessionStore,
@@ -616,22 +616,53 @@ class Store {
         $this->migrate(true);
     }
 
+    // The cookies go out with the configured scope; $expires is the session
+    // cookie's Expires time, or 0 for a browser-session cookie.
     public async function save(
         ?Response $response = null,
         bool $persist = true,
-        CookieOptions $options = shape(),
+        SessionCookieOptions $options = shape(),
+        int $expires = 0,
     ): Awaitable<void> {
         $name = $this->name;
         $id = $this->sessionId;
         if ($persist) await $this->saveAttributes($response);
         if ($response is null) return;
-        $cookie = CookieJar::make($name, $id, $options);
+        $make = (string $name, ?string $value) ==> self::cookie(
+            $name,
+            $value,
+            $value is null ? 1 : $expires,
+            $options,
+        );
+        $cookie = $make($name, $id);
         $handler = $this->handler;
         $payloads = $persist && $handler is CookieSessionHandler
-            ? $handler->takeCookies($options)
+            ? $handler->takeCookies($make)
             : vec[];
         $response->withCookies(Vec\concat(vec[$cookie], $payloads));
         $response->headers['Cache-Control'] = 'private, no-store';
+    }
+
+    private static function cookie(
+        string $name,
+        ?string $value,
+        int $expires,
+        SessionCookieOptions $options,
+    ): Cookie {
+        return new Cookie(
+            $name,
+            $value,
+            $expires,
+            $options['path'] ?? '/',
+            $options['domain'] ?? null,
+            $options['secure'] ?? null,
+            $options['http_only'] ?? true,
+            false,
+            Shapes::keyExists($options, 'same_site')
+                ? $options['same_site']
+                : Cookie::SAMESITE_LAX,
+            $options['partitioned'] ?? false,
+        );
     }
 
     private async function saveAttributes(

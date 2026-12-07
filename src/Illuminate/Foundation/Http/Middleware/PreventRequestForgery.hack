@@ -85,11 +85,16 @@ final class PreventRequestForgery {
             $named($response->headers['Set-Cookie'] ?? '') ||
             C\any($response->additionalCookies, $named)
         ) return;
-        \Illuminate\Cookie\CookieJar::set(
-            $response,
-            self::COOKIE,
-            $token,
-            shape('http_only' => false),
+        $response->cookie(
+            new \HackCompat\Http\Cookie(
+                self::COOKIE,
+                $token,
+                0,
+                '/',
+                null,
+                null,
+                false,
+            ),
         );
     }
 }

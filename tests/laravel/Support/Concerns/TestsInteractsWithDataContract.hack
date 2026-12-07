@@ -1,6 +1,5 @@
 namespace Hacklar\Test\Laravel\Support\Concerns;
 
-use namespace HH\Lib\C;
 use type HH\Lib\Ref;
 use type Illuminate\Support\ValidatedInput;
 
@@ -9,33 +8,25 @@ use type Illuminate\Support\ValidatedInput;
  * and the enums it includes from tests/Support/Fixtures/Enums.php.
  *
  * The factory returns ValidatedInput, as InteractsWithData is a trait and
- * not a type; widen it when another class's tests use this contract.
- * Typed results stand in for Laravel's objects: str() and string() return
- * a string rather than a Stringable, collect() a dict rather than a
- * Collection, date() a DateTimeImmutable rather than a Carbon, interval()
- * a DateInterval rather than a CarbonInterval (dayz is d), uuid() and
+ * a trait is not a type in Hack.
+ * Hack has no named arguments, so strict: true is passed positionally
+ * after the method's own default, and PHP closures that ignore their
+ * argument are written $_ ==> because Hack checks closure arity.
+ * date() returns a DateTimeImmutable rather than a Carbon, interval() a
+ * DateInterval rather than a CarbonInterval (dayz is d), uuid() and
  * ulid() normalised strings rather than Uuid and Ulid objects (so
  * equals() is a string comparison), and interval units are strings rather
- * than Carbon\Unit cases.
- * boolean(), integer() and float() take a typed default, not null, so the
- * strict assertions that Laravel writes as "returns the null default" are
- * written as "returns the given default": boolean() is checked with both
- * true and false, integer() with 7 and float() with 7.5.
+ * than Carbon\Unit cases: the project has no Carbon, ramsey/uuid or
+ * symfony/uid port to return.
+ * str() and string() return a string rather than a Stringable, as the
+ * project has no Stringable port; ->value() is dropped from those
+ * assertions.
  *
  * Left out: assertInstanceOf checks on Stringable, Collection,
- * CarbonInterval, UuidInterface and Ulid — the Hack methods return typed
- * strings, dicts and DateIntervals.
- * Left out: the callback return values of whenHas, whenFilled, whenEnum
- * and whenMissing ('callback-Taylor', 'default') — the Hack callbacks
- * return void and the methods always return the instance; the
- * "returns the instance" assertions are kept.
- * Left out: whenMissing passing null to its callback — the Hack callback
- * takes no argument.
+ * CarbonInterval, UuidInterface and Ulid — the return types are checked
+ * statically, and the classes other than Collection have no port.
  * Left out: TestEnum (a pure enum) cases in enum, enums and whenEnum —
  * Hack enums are always backed.
- * Left out: closure defaults for boolean(), integer() and float()
- * ("maybe" => fn () => true, fn () => 7, fn () => 7.5) and null defaults
- * for them — the Hack defaults are typed bool, int and float.
  */
 trait TestsInteractsWithDataContract {
     require extends \Hacklar\Test\Laravel\TestCase;
@@ -174,8 +165,23 @@ trait TestsInteractsWithDataContract {
         self::assertFalse($foo->value);
         self::assertTrue($bar->value);
 
-        self::assertSame($data, $data->whenHas('name', $_ ==> {}));
-        self::assertSame($data, $data->whenHas('missing', $_ ==> {}));
+        self::assertSame(
+            'callback-Taylor',
+            $data->whenHas('name', $value ==> 'callback-'.(string)$value),
+        );
+        self::assertSame($data, $data->whenHas('name', $_ ==> null));
+        self::assertSame(
+            $data,
+            $data->whenHas('missing', $value ==> 'callback-'.(string)$value),
+        );
+        self::assertSame(
+            'default',
+            $data->whenHas(
+                'missing',
+                $value ==> 'callback-'.(string)$value,
+                () ==> 'default',
+            ),
+        );
     }
 
     protected function assertDataWhenHasNestedContract(): void {
@@ -353,8 +359,23 @@ trait TestsInteractsWithDataContract {
         self::assertFalse($foo->value);
         self::assertTrue($bar->value);
 
-        self::assertSame($data, $data->whenFilled('name', $_ ==> {}));
-        self::assertSame($data, $data->whenFilled('age', $_ ==> {}));
+        self::assertSame(
+            'callback-Taylor',
+            $data->whenFilled('name', $value ==> 'callback-'.(string)$value),
+        );
+        self::assertSame($data, $data->whenFilled('name', $_ ==> null));
+        self::assertSame(
+            $data,
+            $data->whenFilled('age', $value ==> 'callback-'.(string)$value),
+        );
+        self::assertSame(
+            'default',
+            $data->whenFilled(
+                'age',
+                $value ==> 'callback-'.(string)$value,
+                () ==> 'default',
+            ),
+        );
     }
 
     protected function assertDataWhenFilledNestedContract(): void {
@@ -434,12 +455,33 @@ trait TestsInteractsWithDataContract {
         self::assertTrue($default->value);
 
         self::assertSame(
-            $data,
-            $data->whenEnum('status', TestStringBackedEnum::class, $_ ==> {}),
+            'callback-A',
+            $data->whenEnum(
+                'status',
+                TestStringBackedEnum::class,
+                $value ==> 'callback-'.$value,
+            ),
         );
         self::assertSame(
             $data,
-            $data->whenEnum('missing', TestStringBackedEnum::class, $_ ==> {}),
+            $data->whenEnum('status', TestStringBackedEnum::class, $_ ==> null),
+        );
+        self::assertSame(
+            $data,
+            $data->whenEnum(
+                'missing',
+                TestStringBackedEnum::class,
+                $_ ==> 'callback',
+            ),
+        );
+        self::assertSame(
+            'default',
+            $data->whenEnum(
+                'missing',
+                TestStringBackedEnum::class,
+                $_ ==> 'callback',
+                () ==> 'default',
+            ),
         );
     }
 
@@ -479,20 +521,25 @@ trait TestsInteractsWithDataContract {
             static::arrayToDataFactory(dict['name' => 'Taylor', 'bar' => '']);
 
         $age = new Ref<mixed>(false);
+        $city = new Ref<mixed>(false);
         $name = new Ref<mixed>(false);
         $bar = new Ref<mixed>(false);
 
-        $data->whenMissing('age', () ==> {
+        $data->whenMissing('age', $_ ==> {
             $age->value = '';
         });
 
-        $data->whenMissing('name', () ==> {
+        $data->whenMissing('city', $value ==> {
+            $city->value = $value;
+        });
+
+        $data->whenMissing('name', $_ ==> {
             $name->value = 'test';
         });
 
         $data->whenMissing(
             'bar',
-            () ==> {
+            $_ ==> {
                 $bar->value = 'test';
             },
             () ==> {
@@ -501,11 +548,20 @@ trait TestsInteractsWithDataContract {
         );
 
         self::assertSame('', $age->value);
+        self::assertNull($city->value);
         self::assertFalse($name->value);
         self::assertTrue($bar->value);
 
-        self::assertSame($data, $data->whenMissing('missing', () ==> {}));
-        self::assertSame($data, $data->whenMissing('name', () ==> {}));
+        self::assertSame(
+            'callback',
+            $data->whenMissing('missing', $_ ==> 'callback'),
+        );
+        self::assertSame($data, $data->whenMissing('missing', $_ ==> null));
+        self::assertSame($data, $data->whenMissing('name', $_ ==> 'callback'));
+        self::assertSame(
+            'default',
+            $data->whenMissing('name', $_ ==> 'callback', () ==> 'default'),
+        );
     }
 
     protected function assertDataWhenMissingNestedContract(): void {
@@ -515,15 +571,15 @@ trait TestsInteractsWithDataContract {
         $bar = new Ref<mixed>(false);
         $baz = new Ref<mixed>(false);
 
-        $data->whenMissing('foo', () ==> {
+        $data->whenMissing('foo', $_ ==> {
             $foo->value = 'test';
         });
 
-        $data->whenMissing('foo.bar', () ==> {
+        $data->whenMissing('foo.bar', $_ ==> {
             $bar->value = 'test';
         });
 
-        $data->whenMissing('foo.baz', () ==> {
+        $data->whenMissing('foo.baz', $_ ==> {
             $baz->value = true;
         });
 
@@ -642,33 +698,29 @@ trait TestsInteractsWithDataContract {
             'array' => vec['1'],
         ]);
 
-        self::assertTrue($data->boolean('one', false, true));
-        self::assertTrue($data->boolean('true', false, true));
-        self::assertTrue($data->boolean('on', false, true));
-        self::assertTrue($data->boolean('yes', false, true));
-        self::assertTrue($data->boolean('raw_one', false, true));
-        self::assertFalse($data->boolean('zero', true, true));
-        self::assertFalse($data->boolean('false', true, true));
-        self::assertFalse($data->boolean('off', true, true));
-        self::assertFalse($data->boolean('no', true, true));
-        self::assertFalse($data->boolean('raw_zero', true, true));
+        self::assertTrue($data->boolean('one', null, true));
+        self::assertTrue($data->boolean('true', null, true));
+        self::assertTrue($data->boolean('on', null, true));
+        self::assertTrue($data->boolean('yes', null, true));
+        self::assertTrue($data->boolean('raw_one', null, true));
+        self::assertFalse($data->boolean('zero', null, true));
+        self::assertFalse($data->boolean('false', null, true));
+        self::assertFalse($data->boolean('off', null, true));
+        self::assertFalse($data->boolean('no', null, true));
+        self::assertFalse($data->boolean('raw_zero', null, true));
         self::assertFalse($data->boolean('zero', true, true));
 
-        foreach (
-            vec[
-                'two',
-                'maybe',
-                'empty_str',
-                'whitespace',
-                'array',
-                'unknown_key',
-            ] as $key
-        ) {
-            self::assertTrue($data->boolean($key, true, true));
-            self::assertFalse($data->boolean($key, false, true));
-        }
+        self::assertNull($data->boolean('two', null, true));
+        self::assertNull($data->boolean('maybe', null, true));
+        self::assertNull($data->boolean('empty_str', null, true));
+        self::assertNull($data->boolean('whitespace', null, true));
+        self::assertNull($data->boolean('array', null, true));
+        self::assertNull($data->boolean('unknown_key', null, true));
         self::assertTrue($data->boolean('maybe', true, true));
         self::assertFalse($data->boolean('maybe', false, true));
+
+        self::assertTrue($data->boolean('maybe', () ==> true, true));
+        self::assertTrue($data->boolean('empty_str', () ==> true, true));
     }
 
     protected function assertDataIntegerContract(): void {
@@ -714,30 +766,27 @@ trait TestsInteractsWithDataContract {
             'array' => vec['1'],
         ]);
 
-        self::assertSame(123, $data->integer('int', 7, true));
-        self::assertSame(456, $data->integer('raw_int', 7, true));
+        self::assertSame(123, $data->integer('int', null, true));
+        self::assertSame(456, $data->integer('raw_int', null, true));
         self::assertSame(0, $data->integer('zero', 7, true));
-        self::assertSame(-5, $data->integer('negative', 7, true));
-        self::assertSame(5, $data->integer('signed', 7, true));
-        self::assertSame(901, $data->integer('space_padded', 7, true));
+        self::assertSame(-5, $data->integer('negative', null, true));
+        self::assertSame(5, $data->integer('signed', null, true));
+        self::assertSame(901, $data->integer('space_padded', null, true));
 
-        foreach (
-            vec[
-                'float',
-                'whole_float',
-                'zero_padded',
-                'mixed',
-                'underscore_notation',
-                'scientific_notation',
-                'nan',
-                'empty_str',
-                'array',
-                'unknown_key',
-            ] as $key
-        ) {
-            self::assertSame(7, $data->integer($key, 7, true));
-        }
+        self::assertNull($data->integer('float', null, true));
+        self::assertNull($data->integer('whole_float', null, true));
+        self::assertNull($data->integer('zero_padded', null, true));
+        self::assertNull($data->integer('mixed', null, true));
+        self::assertNull($data->integer('underscore_notation', null, true));
+        self::assertNull($data->integer('scientific_notation', null, true));
+        self::assertNull($data->integer('nan', null, true));
+        self::assertNull($data->integer('empty_str', null, true));
+        self::assertNull($data->integer('array', null, true));
+        self::assertNull($data->integer('unknown_key', null, true));
+        self::assertSame(7, $data->integer('mixed', 7, true));
         self::assertSame(0, $data->integer('mixed', 0, true));
+
+        self::assertSame(7, $data->integer('mixed', () ==> 7, true));
     }
 
     protected function assertDataFloatContract(): void {
@@ -785,30 +834,27 @@ trait TestsInteractsWithDataContract {
             'array' => vec['1.5'],
         ]);
 
-        self::assertSame(1.23, $data->float('float', 7.5, true));
-        self::assertSame(45.6, $data->float('raw_float', 7.5, true));
-        self::assertSame(123.0, $data->float('int', 7.5, true));
-        self::assertSame(5.0, $data->float('raw_int', 7.5, true));
+        self::assertSame(1.23, $data->float('float', null, true));
+        self::assertSame(45.6, $data->float('raw_float', null, true));
+        self::assertSame(123.0, $data->float('int', null, true));
+        self::assertSame(5.0, $data->float('raw_int', null, true));
         self::assertSame(0.0, $data->float('zero', 7.0, true));
-        self::assertSame(-1.5, $data->float('negative', 7.5, true));
-        self::assertSame(.6, $data->float('decimal_only', 7.5, true));
-        self::assertSame(90.1, $data->float('space_padded', 7.5, true));
-        self::assertSame(1e3, $data->float('scientific_notation', 7.5, true));
+        self::assertSame(-1.5, $data->float('negative', null, true));
+        self::assertSame(.6, $data->float('decimal_only', null, true));
+        self::assertSame(90.1, $data->float('space_padded', null, true));
+        self::assertSame(1e3, $data->float('scientific_notation', null, true));
 
-        foreach (
-            vec[
-                'nan',
-                'infinity',
-                'mixed',
-                'thousands',
-                'empty_str',
-                'array',
-                'unknown_key',
-            ] as $key
-        ) {
-            self::assertSame(7.5, $data->float($key, 7.5, true));
-        }
+        self::assertNull($data->float('nan', null, true));
+        self::assertNull($data->float('infinity', null, true));
+        self::assertNull($data->float('mixed', null, true));
+        self::assertNull($data->float('thousands', null, true));
+        self::assertNull($data->float('empty_str', null, true));
+        self::assertNull($data->float('array', null, true));
+        self::assertNull($data->float('unknown_key', null, true));
+        self::assertSame(7.5, $data->float('mixed', 7.5, true));
         self::assertSame(0.0, $data->float('mixed', 0.0, true));
+
+        self::assertSame(7.5, $data->float('mixed', () ==> 7.5, true));
     }
 
     protected function assertDataBooleanStrictNativeValuesContract(): void {
@@ -817,12 +863,12 @@ trait TestsInteractsWithDataContract {
 
         self::assertSame('default', $data->string('true', 'default', true));
         self::assertSame('default', $data->string('false', 'default', true));
-        self::assertSame(7, $data->integer('true', 7, true));
-        self::assertSame(7, $data->integer('false', 7, true));
-        self::assertSame(7.5, $data->float('true', 7.5, true));
-        self::assertSame(7.5, $data->float('false', 7.5, true));
-        self::assertTrue($data->boolean('true', false, true));
-        self::assertFalse($data->boolean('false', true, true));
+        self::assertNull($data->integer('true', null, true));
+        self::assertNull($data->integer('false', null, true));
+        self::assertNull($data->float('true', null, true));
+        self::assertNull($data->float('false', null, true));
+        self::assertTrue($data->boolean('true', null, true));
+        self::assertFalse($data->boolean('false', null, true));
     }
 
     protected function assertDataClampContract(): void {
@@ -1179,21 +1225,21 @@ trait TestsInteractsWithDataContract {
 
         self::assertSame(
             dict[0 => '1', 1 => '2', 2 => '3'],
-            $data->collect('users'),
+            $data->collect('users')->all(),
         );
         self::assertSame(
             dict[0 => 'test@example.com'],
-            $data->collect('email'),
+            $data->collect('email')->all(),
         );
-        self::assertTrue(C\is_empty($data->collect('missing')));
-        self::assertTrue(C\is_empty($data->collect(vec['missing'])));
+        self::assertTrue($data->collect('missing')->isEmpty());
+        self::assertTrue($data->collect(vec['missing'])->isEmpty());
         self::assertEquals(
             dict['roles' => vec['4', '5', '6']],
-            $data->collect(vec['roles']),
+            $data->collect(vec['roles'])->all(),
         );
         self::assertEquals(
             dict['users' => vec['1', '2', '3'], 'email' => 'test@example.com'],
-            $data->collect(vec['users', 'email']),
+            $data->collect(vec['users', 'email'])->all(),
         );
         self::assertEquals(
             dict[
@@ -1201,11 +1247,11 @@ trait TestsInteractsWithDataContract {
                 'roles' => vec['4', '5', '6'],
                 'email' => 'test@example.com',
             ],
-            $data->collect(),
+            $data->collect()->all(),
         );
 
         self::assertTrue(
-            C\is_empty(static::arrayToDataFactory(dict[])->collect()),
+            static::arrayToDataFactory(dict[])->collect()->isEmpty(),
         );
     }
 
@@ -1218,7 +1264,7 @@ trait TestsInteractsWithDataContract {
 
         self::assertSame(
             dict[0 => 'forge', 1 => 'vapor', 2 => 'spark'],
-            $data->collect('authors.taylor.products'),
+            $data->collect('authors.taylor.products')->all(),
         );
     }
 
@@ -1320,7 +1366,7 @@ trait TestsInteractsWithDataContract {
             $city->value = $value;
         });
 
-        $data->whenMissing('city', () ==> {
+        $data->whenMissing('city', $_ ==> {
             $missing->value = true;
         });
 

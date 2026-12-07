@@ -7,7 +7,6 @@ use type Illuminate\Http\{Request, Response};
 use type Illuminate\Session\{CookieSessionHandler, SessionManager, Store};
 use type Illuminate\Support\Lottery;
 use type Hacklar\{
-    CookieOptions,
     LockBackend,
     SessionConfig,
     SessionGarbageCollector,
@@ -126,7 +125,8 @@ final class StartSession {
         return $session->save(
             $response,
             !$request->isPrecognitive(),
-            $this->cookieOptions($this->config()),
+            $this->config()['cookie_options'] ?? shape(),
+            $this->getCookieExpirationDate() ?? 0,
         );
     }
 
@@ -180,16 +180,6 @@ final class StartSession {
         if ($lottery is null) return false;
         list($wins, $outcomes) = $lottery;
         return Lottery::odds($wins, $outcomes)->wins();
-    }
-
-    private function cookieOptions(SessionConfig $config): CookieOptions {
-        $options = $config['cookie_options'] ?? shape();
-        $expires = $this->getCookieExpirationDate();
-        if ($expires is nonnull) {
-            $options['max_age'] ??= $this->getSessionLifetimeInSeconds();
-            $options['expires'] ??= $expires;
-        }
-        return $options;
     }
 
     protected function storeCurrentUrl(Request $request, Store $session): void {

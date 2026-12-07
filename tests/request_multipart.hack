@@ -67,12 +67,13 @@ async function test_request_multipart(): Awaitable<void> {
     ];
     invariant(
         $request->array() === $request->input() &&
-            $request->collect() === $request->input() &&
+            $request->collect()->all() === $request->input() &&
             $request->array('list.0') === dict[] &&
-            $request->collect('rows.blank') === dict[0 => '  '] &&
+            $request->collect('rows.blank')->all() === dict[0 => '  '] &&
             $request->array(vec['list.0', 'rows.blank', 'absent']) ===
                 $uploadSubset &&
-            $request->collect(vec['list.0', 'rows.blank']) === $uploadSubset,
+            $request->collect(vec['list.0', 'rows.blank'])->all() ===
+                $uploadSubset,
         'Selecting a list of keys can include uploads while direct projections use input',
     );
     $validator = new Validator($request->all());

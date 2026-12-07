@@ -52,9 +52,9 @@ async function response_trait_accessors(Request $request): Awaitable<void> {
     $handleResponse->withoutBody();
 
     $cookies = (new Response(200, ''))
-        ->withCookies(vec['prior=one', 'prior=two'])
+        ->header('Set-Cookie', vec['prior=one', 'prior=two'], false)
         ->header('set-cookie', 'replacement=one')
-        ->withCookie('replacement=two');
+        ->header('Set-Cookie', 'replacement=two', false);
     invariant(
         $cookies->headers === dict['Set-Cookie' => 'replacement=one'] &&
             $cookies->additionalCookies === vec['replacement=two'] &&
@@ -138,7 +138,7 @@ async function test_response_trait(): Awaitable<void> {
 
         $response->headers['set-cookie'] = 'secret=encrypted; Path=/';
         return $response->header('Set-Cookie', 'clear=visible; Path=/', false)
-            ->withoutCookies(vec['expired'], shape('path' => '/fixture'));
+            ->withoutCookies(vec['expired'], '/fixture');
     });
     await $reply->sendAsync();
 }

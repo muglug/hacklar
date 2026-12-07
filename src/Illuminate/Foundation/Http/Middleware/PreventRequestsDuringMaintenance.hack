@@ -178,7 +178,7 @@ final class PreventRequestsDuringMaintenance {
         return $response->withCookie(
             MaintenanceModeBypassCookie::create(
                 $secret,
-                shape('secure' => $request->scheme === 'https'),
+                $request->scheme === 'https',
             ),
         );
     }

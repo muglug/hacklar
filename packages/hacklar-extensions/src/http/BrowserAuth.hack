@@ -200,27 +200,15 @@ final class BrowserAuth {
         $secret = $session['secret'];
         $response = \Illuminate\Http\Response::json(shape('csrf' => $csrf));
         $response->headers['Cache-Control'] = 'no-store';
-        \Illuminate\Cookie\CookieJar::set(
-            $response,
-            '__Host-lara',
-            $token,
-            shape('max_age' => 7200, 'same_site' => \Hacklar\SameSite::STRICT),
-        );
+        $response->cookie(self::strictCookie('__Host-lara', $token, 7200));
         if ($secret is nonnull)
-            \Illuminate\Cookie\CookieJar::set(
-                $response,
+            $response->cookie(self::strictCookie(
                 \Hacklar\RememberLogin::COOKIE,
                 $secret,
-                shape(
-                    'max_age' => \Hacklar\RememberLogin::LIFETIME,
-                    'same_site' => \Hacklar\SameSite::STRICT,
-                ),
-            );
+                \Hacklar\RememberLogin::LIFETIME,
+            ));
         else if ($prior['secret'] is nonnull)
-            \Illuminate\Cookie\CookieJar::forget(
-                $response,
-                \Hacklar\RememberLogin::COOKIE,
-            );
+            $response->withoutCookie(\Hacklar\RememberLogin::COOKIE);
         \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::cookie(
             $response,
             $csrf,
@@ -470,16 +458,36 @@ final class BrowserAuth {
             'Set-Cookie' =>
                 '__Host-lara=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0',
         ]);
-        \Illuminate\Cookie\CookieJar::forget(
-            $response,
+        $response->cookie(new \HackCompat\Http\Cookie(
             \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::COOKIE,
-            shape('http_only' => false),
-        );
+            null,
+            \time() - 2628000 * 60,
+            '/',
+            null,
+            null,
+            false,
+        ));
         if ($prior['secret'] is nonnull)
-            \Illuminate\Cookie\CookieJar::forget(
-                $response,
-                \Hacklar\RememberLogin::COOKIE,
-            );
+            $response->withoutCookie(\Hacklar\RememberLogin::COOKIE);
         return $response;
+    }
+
+    // A Strict, HttpOnly cookie that lasts the given seconds.
+    private static function strictCookie(
+        string $name,
+        string $value,
+        int $seconds,
+    ): \HackCompat\Http\Cookie {
+        return new \HackCompat\Http\Cookie(
+            $name,
+            $value,
+            \time() + $seconds,
+            '/',
+            null,
+            null,
+            true,
+            false,
+            \HackCompat\Http\Cookie::SAMESITE_STRICT,
+        );
     }
 }

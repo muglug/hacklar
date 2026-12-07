@@ -1,7 +1,6 @@
 namespace Illuminate\Foundation\Http;
 
-use type Illuminate\Cookie\CookieJar;
-use type Hacklar\CookieOptions;
+use type HackCompat\Http\Cookie;
 
 abstract final class MaintenanceModeBypassCookie {
     const string NAME = 'laravel_maintenance';
@@ -9,20 +8,21 @@ abstract final class MaintenanceModeBypassCookie {
 
     public static function create(
         string $key,
-        CookieOptions $options = shape(),
+        ?bool $secure = null,
         ?int $now = null,
-    ): string {
+    ): Cookie {
         $expires = ($now ?? \time()) + self::LIFETIME;
         $payload = shape(
             'expires_at' => $expires,
             'mac' => self::mac((string)$expires, $key),
         );
-        $options['expires'] = $expires;
-        $options['max_age'] = self::LIFETIME;
-        return CookieJar::make(
+        return new Cookie(
             self::NAME,
             \base64_encode(\json_encode($payload) as string),
-            $options,
+            $expires,
+            '/',
+            null,
+            $secure,
         );
     }
 

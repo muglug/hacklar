@@ -1,7 +1,8 @@
 namespace Hacklar\Test;
 
 use namespace Hacklar;
-use namespace HH\Lib\Str;
+use namespace HH\Lib\{Str, Vec};
+use type HackCompat\Http\Cookie;
 use type Illuminate\Cookie\{CookieJar, CookieValuePrefix};
 use type Illuminate\Cookie\Middleware\EncryptCookies;
 use type Illuminate\Http\{Request, Response};
@@ -100,11 +101,11 @@ async function cookies_test(): Awaitable<void> {
             ($r->headers['x-xsrf-token'] ?? '') === 'csrf-fixture',
             'Encrypted XSRF-TOKEN echoed in a header',
         );
-        $out = new Response(200, '');
-        CookieJar::set($out, 'theme', 'black; blue', shape('max_age' => 60));
-        CookieJar::set($out, 'clear', 'ok');
-        CookieJar::forget($out, 'removed', shape('path' => '/specific'));
-        return $out;
+        $jar = new CookieJar();
+        return (new Response(200, ''))
+            ->cookie($jar->make('theme', 'black; blue', 1))
+            ->withCookie($jar->make('clear', 'ok'))
+            ->withCookies(vec[$jar->forget('removed', '/specific')]);
     });
     $line = $response->headers['Set-Cookie'] ?? '';
     $value = Str\strip_prefix(Str\split($line, ';')[0], 'theme=');
@@ -159,9 +160,8 @@ async function cookies_test(): Awaitable<void> {
                 $r->cookies === dict['theme' => 'legacy'],
                 'Configured serialized cookie values are read as strings',
             );
-            $out = new Response(200, '');
-            CookieJar::set($out, 'theme', 'serialized');
-            return $out;
+            return (new Response(200, ''))
+                ->cookie((new CookieJar())->make('theme', 'serialized'));
         },
     );
     $line = $legacyResponse->headers['Set-Cookie'] ?? '';
@@ -187,26 +187,27 @@ async function cookies_test(): Awaitable<void> {
 
 async function queued_cookies(): Awaitable<void> {
     $jar = new CookieJar();
-    $jar->queue('theme', 'dark');
-    $jar->queue('theme', 'light', shape('path' => '/admin'));
+    $jar->queue($jar->make('theme', 'dark'));
+    $jar->queue($jar->make('theme', 'light', 0, '/admin'));
     $jar->setDefaultPathAndDomain(
         '/app',
         'example.test',
         true,
-        Hacklar\SameSite::STRICT,
+        Cookie::SAMESITE_STRICT,
     )
-        ->queue('lang', 'en');
+        ->queue($jar->make('lang', 'en'));
     $jar->expire('old', '/app', 'example.test');
+    $line = (?Cookie $cookie) ==> $cookie?->__toString();
     invariant(
-        $jar->queued('theme') ===
+        $line($jar->queued('theme')) ===
             'theme=light; Path=/admin; Secure; HttpOnly; SameSite=Lax' &&
-            $jar->queued('theme', null, '/') ===
+            $line($jar->queued('theme', null, '/')) ===
                 'theme=dark; Path=/; Secure; HttpOnly; SameSite=Lax' &&
-            $jar->queued('missing', 'fallback') === 'fallback' &&
-            $jar->queued('theme', 'none', '/other') === 'none' &&
-            $jar->queued('lang') ===
+            $jar->queued('missing', () ==> 'fallback') === 'fallback' &&
+            $jar->queued('theme', () ==> 'none', '/other') === 'none' &&
+            $line($jar->queued('lang')) ===
                 'lang=en; Path=/app; Domain=example.test; Secure; HttpOnly; SameSite=Strict' &&
-            Str\contains($jar->queued('old') ?? '', 'Max-Age=0') &&
+            Str\contains($line($jar->queued('old')) ?? '', 'Max-Age=0') &&
             $jar->hasQueued('theme', '/admin') &&
             !$jar->hasQueued('theme', '/other'),
         'Queued cookies are kept by name and path with the jar defaults',
@@ -215,13 +216,13 @@ async function queued_cookies(): Awaitable<void> {
     $jar->unqueue('old');
     $jar->unqueue('missing', '/');
     invariant(
-        $jar->getQueuedCookies() ===
+        Vec\map($jar->getQueuedCookies(), $c ==> $c->__toString()) ===
             vec[
                 'theme=dark; Path=/; Secure; HttpOnly; SameSite=Lax',
                 'lang=en; Path=/app; Domain=example.test; Secure; HttpOnly; SameSite=Strict',
             ] &&
             Str\contains(
-                CookieJar::forever('remember', 'yes', shape('path' => '/')),
+                $jar->forever('remember', 'yes', '/')->__toString(),
                 'Max-Age=34560000',
             ),
         'Unqueued cookies are dropped',

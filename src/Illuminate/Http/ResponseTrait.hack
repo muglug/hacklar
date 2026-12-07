@@ -1,9 +1,9 @@
 namespace Illuminate\Http;
 
 use namespace HH\Lib\{C, Str, Vec};
-use type Illuminate\Cookie\CookieJar;
+use type HackCompat\Http\Cookie;
 use type Illuminate\Http\Exceptions\HttpResponseException;
-use type Hacklar\{CookieOptions, HttpStatusText};
+use type Hacklar\HttpStatusText;
 
 case type ResponseHeaderValues = string | vec<string>;
 
@@ -44,7 +44,9 @@ trait ResponseTrait {
         $normalized = Str\lowercase($key);
         if ($normalized === 'set-cookie') {
             if ($replace) $this->withoutHeader($key);
-            return $this->withCookies($values);
+            foreach ($values as $line)
+                $this->withCookieLine($line);
+            return $this;
         }
 
         $name = $key;
@@ -92,11 +94,47 @@ trait ResponseTrait {
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Public cookie additions support fluent responses. */
-    public function cookie(string $cookie): this {
+    public function cookie(Cookie $cookie): this {
         return $this->withCookie($cookie);
     }
 
-    public function withCookie(string $cookie): this {
+    public function withCookie(Cookie $cookie): this {
+        $this->withCookieLine($cookie->__toString());
+        return $this;
+    }
+
+    public function withCookies(vec<Cookie> $cookies): this {
+        foreach ($cookies as $cookie)
+            $this->withCookie($cookie);
+        return $this;
+    }
+
+    // Laravel builds the expired cookie with the cookie() helper and the
+    // jar's defaults; there is no global jar here, so it uses Cookie's.
+    /* HAKANA_IGNORE[UnusedReturnValue] Public cookie expiry supports fluent responses. */
+    public function withoutCookie(
+        string $cookie,
+        ?string $path = null,
+        ?string $domain = null,
+    ): this {
+        return $this->withCookie(
+            new Cookie($cookie, null, \time() - 2628000 * 60, $path, $domain),
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel's signature scopes the expired cookies by path and domain. */
+    public function withoutCookies(
+        vec<string> $cookies,
+        ?string $path = null,
+        ?string $domain = null,
+    ): this {
+        foreach ($cookies as $cookie)
+            $this->withoutCookie($cookie, $path, $domain);
+        return $this;
+    }
+
+    // Adds a raw Set-Cookie line after any earlier ones.
+    private function withCookieLine(string $cookie): void {
         $primary = null;
         foreach ($this->headers as $key => $value) {
             if (Str\lowercase($key) !== 'set-cookie') continue;
@@ -105,31 +143,6 @@ trait ResponseTrait {
         }
         $this->headers['Set-Cookie'] = $primary ?? $cookie;
         if ($primary is nonnull) $this->additionalCookies[] = $cookie;
-        return $this;
-    }
-
-    public function withCookies(vec<string> $cookies): this {
-        foreach ($cookies as $cookie)
-            $this->withCookie($cookie);
-        return $this;
-    }
-
-    /* HAKANA_IGNORE[UnusedReturnValue] Public cookie expiry supports fluent responses. */
-    public function withoutCookie(
-        string $cookie,
-        CookieOptions $options = shape(),
-    ): this {
-        CookieJar::forget($this, $cookie, $options);
-        return $this;
-    }
-
-    public function withoutCookies(
-        vec<string> $cookies,
-        CookieOptions $options = shape(),
-    ): this {
-        foreach ($cookies as $cookie)
-            $this->withoutCookie($cookie, $options);
-        return $this;
     }
 
     public function withException(\Throwable $e): this {

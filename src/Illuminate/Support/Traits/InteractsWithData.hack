@@ -8,6 +8,9 @@ case type DataKeys = arraykey | vec<arraykey>;
 case type InputDateTimezone = string | \DateTimeZone;
 case type InputEnumDefault<T as arraykey> = T | (function(): ?T);
 case type InputStringDefault = string | (function(): ?string);
+case type InputBoolDefault = bool | (function(): ?bool);
+case type InputIntDefault = int | (function(): ?int);
+case type InputFloatDefault = float | (function(): ?float);
 
 trait InteractsWithData {
     abstract public function all(
@@ -68,64 +71,60 @@ trait InteractsWithData {
     }
 
     // Runs the callback with the value when the key is present, otherwise
-    // the default. Laravel returns a truthy callback result in place of the
-    // instance; typed callbacks here run for their effect.
-    public function whenHas(
+    // the default. A truthy callback result is returned in place of the
+    // instance, and the default's result is returned as it is.
+    public function whenHas<T super this>(
         arraykey $key,
-        (function(mixed): void) $callback,
-        ?(function(): void) $default = null,
-    ): this {
-        if ($this->has($key)) {
-            $callback($this->data($key));
-        } else if ($default is nonnull) {
-            $default();
-        }
-        return $this;
+        (function(mixed): ?T) $callback,
+        ?(function(): T) $default = null,
+    ): T {
+        if ($this->has($key))
+            return self::resultOrThis($callback($this->data($key)), $this);
+        return $default is nonnull ? $default() : $this;
     }
 
-    public function whenFilled(
+    public function whenFilled<T super this>(
         arraykey $key,
-        (function(mixed): void) $callback,
-        ?(function(): void) $default = null,
-    ): this {
-        if ($this->filled($key)) {
-            $callback($this->data($key));
-        } else if ($default is nonnull) {
-            $default();
-        }
-        return $this;
+        (function(mixed): ?T) $callback,
+        ?(function(): T) $default = null,
+    ): T {
+        if ($this->filled($key))
+            return self::resultOrThis($callback($this->data($key)), $this);
+        return $default is nonnull ? $default() : $this;
     }
 
-    // The callback takes no value, as a missing key has none.
-    public function whenMissing(
+    // The callback receives the missing key's value, which is null.
+    public function whenMissing<T super this>(
         arraykey $key,
-        (function(): void) $callback,
-        ?(function(): void) $default = null,
-    ): this {
-        if ($this->missing($key)) {
-            $callback();
-        } else if ($default is nonnull) {
-            $default();
-        }
-        return $this;
+        (function(null): ?T) $callback,
+        ?(function(): T) $default = null,
+    ): T {
+        if ($this->missing($key))
+            return self::resultOrThis($callback(null), $this);
+        return $default is nonnull ? $default() : $this;
     }
 
     // Runs the callback with the enum case the key holds, otherwise the
     // default.
-    public function whenEnum<T as arraykey>(
+    public function whenEnum<TEnum as arraykey, T super this>(
         arraykey $key,
-        enum<T> $enumClass,
-        (function(T): void) $callback,
-        ?(function(): void) $default = null,
-    ): this {
+        enum<TEnum> $enumClass,
+        (function(TEnum): ?T) $callback,
+        ?(function(): T) $default = null,
+    ): T {
         /* HAKANA_IGNORE[PossiblyInvalidArgument] Hakana widens enum<T> to class<T>; hh checks the call. */
-        $value = $this->filled($key) ? $this->enum<T>($key, $enumClass) : null;
-        if ($value is nonnull) {
-            $callback($value);
-        } else if ($default is nonnull) {
-            $default();
-        }
-        return $this;
+        $value = $this->filled($key) ? $this->enum<TEnum>($key, $enumClass) : null;
+        if ($value is nonnull)
+            return self::resultOrThis($callback($value), $this);
+        return $default is nonnull ? $default() : $this;
+    }
+
+    // The callback's result when PHP would treat it as true, otherwise the
+    // instance.
+    private static function resultOrThis<T>(?T $result, T $instance): T {
+        return $result is nonnull && \HH\legacy_is_truthy($result)
+            ? $result
+            : $instance;
     }
 
     // The value as a lowercase UUID string, or null when not filled.
@@ -276,47 +275,88 @@ trait InteractsWithData {
             new \InvalidArgumentException('Input cannot be converted to text.');
     }
 
+    // The value as a boolean. In strict mode a blank or unrecognised value
+    // gives the default, which may be null or a closure.
     public function boolean(
         ?arraykey $key = null,
-        bool $default = false,
+        ?InputBoolDefault $default = false,
         bool $strict = false,
-    ): bool {
-        $value = $this->data($key, $default);
-        if (
-            $strict &&
-            ($value is null || ($value is string && Str\trim($value) === ''))
-        )
-            return $default;
-        $parsed = \filter_var(
-            $value,
+    ): ?bool {
+        if ($strict) {
+            $value = $this->data($key);
+            if ($value is null || ($value is string && Str\trim($value) === ''))
+                return self::boolDefault($default);
+            $parsed = \filter_var(
+                $value,
+                \FILTER_VALIDATE_BOOLEAN,
+                \FILTER_NULL_ON_FAILURE,
+            );
+            return $parsed is bool ? $parsed : self::boolDefault($default);
+        }
+        return \filter_var(
+            $this->dataOrDefault($key, () ==> self::boolDefault($default)),
             \FILTER_VALIDATE_BOOLEAN,
-            \FILTER_NULL_ON_FAILURE,
-        );
-        return $parsed is bool ? $parsed : ($strict ? $default : false);
+        ) as bool;
     }
 
+    // The value as an integer. In strict mode a value that is not an integer
+    // gives the default, which may be null or a closure.
     public function integer(
         arraykey $key,
-        int $default = 0,
+        ?InputIntDefault $default = 0,
         bool $strict = false,
-    ): int {
-        $value = $this->data($key, $default);
-        if (!$strict) return \intval($value);
-        if ($value is bool) return $default;
-        $parsed = \filter_var($value, \FILTER_VALIDATE_INT);
-        return $parsed is int ? $parsed : $default;
+    ): ?int {
+        $value = $this->dataOrDefault($key, () ==> self::intDefault($default));
+        if (
+            $strict &&
+            (
+                $value is bool ||
+                \filter_var($value, \FILTER_VALIDATE_INT) === false
+            )
+        ) return self::intDefault($default);
+        return \intval($value);
     }
 
+    // The value as a float. In strict mode a value that is not a number
+    // gives the default, which may be null or a closure.
     public function float(
         arraykey $key,
-        float $default = 0.0,
+        ?InputFloatDefault $default = 0.0,
         bool $strict = false,
-    ): float {
-        $value = $this->data($key, $default);
-        if (!$strict) return \floatval($value);
-        if ($value is bool) return $default;
-        $parsed = \filter_var($value, \FILTER_VALIDATE_FLOAT);
-        return $parsed is float ? $parsed : $default;
+    ): ?float {
+        $value =
+            $this->dataOrDefault($key, () ==> self::floatDefault($default));
+        if (
+            $strict &&
+            (
+                $value is bool ||
+                \filter_var($value, \FILTER_VALIDATE_FLOAT) === false
+            )
+        ) return self::floatDefault($default);
+        return \floatval($value);
+    }
+
+    // The value at the key, or the resolved default when it is absent.
+    private function dataOrDefault(
+        ?arraykey $key,
+        (function(): mixed) $default,
+    ): mixed {
+        $missing = new \stdClass();
+        $value = $this->data($key, $missing);
+        return $value === $missing ? $default() : $value;
+    }
+
+    // Laravel's value(): a closure default is called for its result.
+    private static function boolDefault(?InputBoolDefault $default): ?bool {
+        return $default is null || $default is bool ? $default : $default();
+    }
+
+    private static function intDefault(?InputIntDefault $default): ?int {
+        return $default is null || $default is int ? $default : $default();
+    }
+
+    private static function floatDefault(?InputFloatDefault $default): ?float {
+        return $default is null || $default is float ? $default : $default();
     }
 
     public function clamp(
@@ -454,14 +494,17 @@ trait InteractsWithData {
         return self::projectDataArray($this->dataForProjection($key));
     }
 
-    public function collect(?DataKeys $key = null): dict<arraykey, mixed> {
+    public function collect(
+        ?DataKeys $key = null,
+    ): \Illuminate\Support\Collection<arraykey, mixed> {
         $value = $this->dataForProjection($key);
         if ($value is resource) {
             throw new \InvalidArgumentException(
                 'Items cannot be represented by a scalar value.',
             );
         }
-        return self::projectDataArray($value);
+        return
+            new \Illuminate\Support\Collection(self::projectDataArray($value));
     }
 
     private function dataForProjection(?DataKeys $key): mixed {

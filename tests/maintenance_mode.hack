@@ -159,7 +159,7 @@ async function maintenance_requests(string $directory): Awaitable<void> {
 
 function maintenance_cookie_format(): void {
     $cookie = maintenance_cookie_value(
-        MaintenanceModeBypassCookie::create('secret', shape(), 1000),
+        MaintenanceModeBypassCookie::create('secret', null, 1000)->__toString(),
     );
     $end = 1000 + MaintenanceModeBypassCookie::LIFETIME;
     // PHP Laravel signs the textual seconds and stores both fields as base64 JSON.

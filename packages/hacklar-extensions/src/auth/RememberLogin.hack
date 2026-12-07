@@ -47,15 +47,17 @@ final class RememberLogin {
         $response = await $next($request);
         if (($request->cookies['__Host-lara'] ?? null) !== $restored['token'])
             return $response;
-        \Illuminate\Cookie\CookieJar::set(
-            $response,
+        $response->cookie(new \HackCompat\Http\Cookie(
             '__Host-lara',
             $restored['token'],
-            shape(
-                'max_age' => $restored['ttl'],
-                'same_site' => \Hacklar\SameSite::STRICT,
-            ),
-        );
+            \time() + $restored['ttl'],
+            '/',
+            null,
+            null,
+            true,
+            false,
+            \HackCompat\Http\Cookie::SAMESITE_STRICT,
+        ));
         \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::cookie(
             $response,
             $restored['csrf'],

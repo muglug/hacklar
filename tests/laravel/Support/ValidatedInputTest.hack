@@ -12,10 +12,10 @@ use type Illuminate\Support\ValidatedInput;
  * test_can_merge_items — Hack has no magic property access.
  * $input['name'] is written $input->offsetGet('name'), as Hack allows
  * index syntax only on Hack arrays and ValidatedInput is a class.
- * Left out: the UploadedFile half of test_file_method — UploadedFile has
- * no fake() and its constructor is private, and file() takes a typed
- * ?UploadedFile default, so file('missing', 'default') does not type
- * check; the null results for a non-file and a missing key are kept.
+ * Left out: the UploadedFile assertions of test_file_method — the
+ * project has no UploadedFile::fake(), and an UploadedFile can only be
+ * built from a real HHVM upload (is_uploaded_file); the null and default
+ * results for a non-file and a missing key are kept.
  */
 final class ValidatedInputTest extends TestCase {
     use Concerns\TestsInteractsWithDataContract;
@@ -304,6 +304,8 @@ final class ValidatedInputTest extends TestCase {
 
         self::assertNull($input->file('name'));
         self::assertNull($input->file('missing'));
+        self::assertSame('default', $input->file('missing', 'default'));
+        self::assertSame('default', $input->file('name', 'default'));
     }
 
     public function test_collect_method(): void {

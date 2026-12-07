@@ -39,11 +39,13 @@ final class ValidatedInput implements Arrayable<arraykey, mixed> {
         return Vec\keys($this->input);
     }
 
-    public function file(
+    // The uploaded file at the key, otherwise the default, which need not
+    // be a file.
+    public function file<T super ?UploadedFile>(
         arraykey $key,
-        ?UploadedFile $default = null,
-    ): ?UploadedFile {
-        $value = $this->input($key);
+        T $default = null,
+    ): T {
+        $value = $this->input($key, $default);
         return $value is UploadedFile ? $value : $default;
     }
 

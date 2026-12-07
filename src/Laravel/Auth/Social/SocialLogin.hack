@@ -559,7 +559,7 @@ final class SocialLogin {
         }
         $auth = new \Hacklar\BrowserAuth($this->db);
         $response = await $auth->login($request, $identity);
-        \Illuminate\Cookie\CookieJar::forget($response, $this->cookieName());
+        $response->withoutCookie($this->cookieName());
         if (
             $request->prefers(vec['application/json', 'text/html']) ===
                 'text/html'

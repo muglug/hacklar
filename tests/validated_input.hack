@@ -146,12 +146,12 @@ function project_declared_input(): void {
     );
     invariant(
         $safe->array() === $expected &&
-            $safe->collect() === $expected &&
+            $safe->collect()->all() === $expected &&
             $safe->array('rows') ===
                 dict[0 => dict['name' => 'one'], 1 => dict['name' => 'two']] &&
-            $safe->collect('map') === $expected['map'] &&
+            $safe->collect('map')->all() === $expected['map'] &&
             $safe->array('profile.name') === dict[0 => 'Ada'] &&
-            $safe->collect('profile.nickname') === dict[] &&
+            $safe->collect('profile.nickname')->all() === dict[] &&
             $safe->array('profile.admin') === dict[] &&
             $safe->array(
                 vec['profile.nickname', 'profile.admin', 'enabled'],
@@ -160,7 +160,7 @@ function project_declared_input(): void {
                     'profile' => dict['nickname' => null],
                     'enabled' => 'selected',
                 ] &&
-            $safe->collect(vec[]) === dict[],
+            $safe->collect(vec[])->all() === dict[],
         'Array and collect expose only the validated data and retain nested selection',
     );
     $merged = $safe->merge(dict['extra' => true, 'enabled' => 'overridden']);
@@ -443,45 +443,45 @@ function conditional_and_identifier_input(): void {
     $seen = new Ref(vec[]);
     $data->whenHas('name', $v ==> {
         $seen->value[] = 'has:'.(string)$v;
-    })
-        ->whenHas(
-            'absent',
-            $_ ==> {},
-            () ==> {
-                $seen->value[] = 'has-default';
-            },
-        )
-        ->whenFilled(
-            'blank',
-            $_ ==> {},
-            () ==> {
-                $seen->value[] = 'filled-default';
-            },
-        )
-        ->whenFilled('name', $v ==> {
-            $seen->value[] = 'filled:'.(string)$v;
-        })
-        ->whenMissing('absent', () ==> {
-            $seen->value[] = 'missing';
-        })
-        ->whenMissing(
-            'name',
-            () ==> {},
-            () ==> {
-                $seen->value[] = 'present';
-            },
-        )
-        ->whenEnum('status', WorkerStopReason::class, $reason ==> {
-            $seen->value[] = 'enum:'.$reason;
-        })
-        ->whenEnum(
-            'bad',
-            WorkerStopReason::class,
-            $_ ==> {},
-            () ==> {
-                $seen->value[] = 'enum-default';
-            },
-        );
+    });
+    $data->whenHas(
+        'absent',
+        $_ ==> {},
+        () ==> {
+            $seen->value[] = 'has-default';
+        },
+    );
+    $data->whenFilled(
+        'blank',
+        $_ ==> {},
+        () ==> {
+            $seen->value[] = 'filled-default';
+        },
+    );
+    $data->whenFilled('name', $v ==> {
+        $seen->value[] = 'filled:'.(string)$v;
+    });
+    $data->whenMissing('absent', $_ ==> {
+        $seen->value[] = 'missing';
+    });
+    $data->whenMissing(
+        'name',
+        $_ ==> {},
+        () ==> {
+            $seen->value[] = 'present';
+        },
+    );
+    $data->whenEnum('status', WorkerStopReason::class, $reason ==> {
+        $seen->value[] = 'enum:'.$reason;
+    });
+    $data->whenEnum(
+        'bad',
+        WorkerStopReason::class,
+        $_ ==> {},
+        () ==> {
+            $seen->value[] = 'enum-default';
+        },
+    );
     $ttl = $data->interval('ttl');
     $wait = $data->interval('wait', 'minutes');
     $phrase = $data->interval('phrase');

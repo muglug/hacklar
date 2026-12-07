@@ -435,22 +435,22 @@ function request_url_and_input_helpers(): void {
     $copy
         ->whenHas('page', $value ==> {
             $seen->value[] = 'has:'.(string)$value;
-        })
-        ->whenHas('nope', $_ ==> {}, () ==> {
-            $seen->value[] = 'has-default';
-        })
-        ->whenFilled('page', $value ==> {
-            $seen->value[] = 'filled:'.(string)$value;
-        })
-        ->whenFilled('nope', $_ ==> {}, () ==> {
-            $seen->value[] = 'filled-default';
-        })
-        ->whenMissing('nope', () ==> {
-            $seen->value[] = 'missing';
-        })
-        ->whenMissing('page', () ==> {}, () ==> {
-            $seen->value[] = 'missing-default';
         });
+    $copy->whenHas('nope', $_ ==> {}, () ==> {
+        $seen->value[] = 'has-default';
+    });
+    $copy->whenFilled('page', $value ==> {
+        $seen->value[] = 'filled:'.(string)$value;
+    });
+    $copy->whenFilled('nope', $_ ==> {}, () ==> {
+        $seen->value[] = 'filled-default';
+    });
+    $copy->whenMissing('nope', $_ ==> {
+        $seen->value[] = 'missing';
+    });
+    $copy->whenMissing('page', $_ ==> {}, () ==> {
+        $seen->value[] = 'missing-default';
+    });
     invariant(
         $seen->value ===
             vec[

@@ -2,11 +2,11 @@ namespace Illuminate\Session;
 
 use namespace HH\Lib\{C, Str};
 use type Illuminate\Contracts\Encryption\{DecryptException, Encrypter};
-use type Illuminate\Cookie\{CookieJar, CookieValuePrefix};
+use type HackCompat\Http\Cookie;
+use type Illuminate\Cookie\CookieValuePrefix;
 use type Illuminate\Http\Request;
 use type Hacklar\{
     Clock,
-    CookieOptions,
     RequestAwareSessionStore,
     SessionEntry,
     SessionGarbageCollector,
@@ -125,20 +125,19 @@ final class CookieSessionHandler
         return 0;
     }
 
-    public function takeCookies(CookieOptions $options): vec<string> {
+    // The queued payload cookies, made by $make with a null value for the
+    // ones to expire.
+    public function takeCookies(
+        (function(string, ?string): Cookie) $make,
+    ): vec<Cookie> {
         $cookies = vec[];
         foreach ($this->queued as $name => $payload) {
-            $attributes = $options;
-            if ($payload is null) {
-                $attributes['max_age'] = 0;
-                $attributes['expires'] = 1;
-            }
-            $header = CookieJar::make($name, $payload ?? '', $attributes);
-            if (Str\length($header) > 4096)
+            $cookie = $make($name, $payload);
+            if (Str\length($cookie->__toString()) > 4096)
                 throw new \LengthException(
                     'Session data exceeds the browser cookie size limit',
                 );
-            $cookies[] = $header;
+            $cookies[] = $cookie;
         }
         foreach ($this->queued as $name => $payload) {
             if ($payload is null) unset($this->incoming[$name]);

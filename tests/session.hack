@@ -3275,7 +3275,7 @@ async function session_middleware_controls(
                     'path' => '/account',
                     'domain' => 'example.test',
                     'http_only' => false,
-                    'same_site' => Hacklar\SameSite::NONE,
+                    'same_site' => 'none',
                     'partitioned' => true,
                 ),
                 'expire_on_close' => false,
@@ -3306,12 +3306,18 @@ async function session_middleware_controls(
         'A winning collection lottery awaits SQL cleanup and keeps active sessions',
     );
 
-    $response = new Response(200, '');
-    \Illuminate\Cookie\CookieJar::set(
-        $response,
-        'plain',
-        'value',
-        shape('same_site' => null),
+    $response = (new Response(200, ''))->cookie(
+        new \HackCompat\Http\Cookie(
+            'plain',
+            'value',
+            0,
+            '/',
+            null,
+            null,
+            true,
+            false,
+            null,
+        ),
     );
     invariant(
         ($response->headers['Set-Cookie'] ?? '') ===
