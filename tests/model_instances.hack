@@ -3,9 +3,14 @@ namespace Hacklar\Test;
 use namespace App\Models;
 use namespace HH\Lib\{C, Str};
 use namespace Hacklar;
+use type Hacklar\Contracts\Database\Eloquent\CastsAttributes;
+use type Hacklar\Contracts\Support\Arrayable;
 use type Hacklar\Database\Eloquent\Attributes\Appends;
 use type Hacklar\Database\Eloquent\Casts\Attribute;
-use type Hacklar\Database\Eloquent\Concerns\AttributeAccessor;
+use type Hacklar\Database\Eloquent\Concerns\{
+    AttributeAccessor,
+    AttributeSetter,
+};
 use type Hacklar\Support\ValidatedInput;
 
 final class ObservedUser extends Models\Users {
@@ -78,6 +83,62 @@ final class TraitAccessorUser extends AccessorUser {
 <<Appends('contact')>>
 final class OwnAccessorUser extends AccessorUser {
     use PrivateAccessorAppends;
+}
+
+final class BioValue implements Arrayable<string, mixed> {
+    public function __construct(public ?string $text) {}
+
+    public function toArray(): dict<string, mixed> {
+        return dict['text' => $this->text];
+    }
+}
+
+final class BioCast implements CastsAttributes<?string, BioValue> {
+    public function get(?string $value): BioValue {
+        return new BioValue($value);
+    }
+
+    public function set(BioValue $value)[]: ?string {
+        return $value->text;
+    }
+}
+
+<<Appends('profile')>>
+final class CastValueUser extends Models\Users {
+    private ?BioCast $bioCast = null;
+
+    private function bioCaster(): BioCast {
+        $this->bioCast ??= new BioCast();
+        return $this->bioCast;
+    }
+
+    public function bioValue(): BioValue {
+        return $this->getClassCastableAttributeValue<?string, BioValue>(
+            #bio,
+            $this->bioCaster(),
+        );
+    }
+
+    public function setBioValue(BioValue $value): this {
+        return
+            $this->setClassCastableAttribute(#bio, $this->bioCaster(), $value);
+    }
+
+    <<__Override>>
+    protected function attributeAccessors(): dict<string, AttributeAccessor> {
+        return dict['profile' => Attribute::get(() ==> $this->bioValue())];
+    }
+
+    <<__Override>>
+    protected function attributeSetters(
+    ): vec<AttributeSetter<Models\UsersFields>> {
+        return vec[
+            $this->attributeSetter<string>(
+                #name,
+                (string $name) ==> Str\trim($name),
+            ),
+        ];
+    }
 }
 
 <<Appends('contact', 'comment', 'live', 'sequence')>>
@@ -271,6 +332,95 @@ async function model_accessor_cache(Hacklar\Executor $db): Awaitable<void> {
     await $model->delete();
 }
 
+async function model_cast_writeback(Hacklar\Executor $db): Awaitable<void> {
+    $user = new CastValueUser($db, shape(
+        'id' => 1983,
+        'name' => '  Ada  ',
+        'email' => 'cast@example.test',
+    ));
+    $initial = new BioValue(null);
+    $assigned = $user->setBioValue($initial);
+    $initial->text = 'Initial bio';
+    invariant(
+        $assigned === $user &&
+            $user->bioValue() === $initial &&
+            $user->name === 'Ada' &&
+            $user->getAttribute(#bio) === 'Initial bio',
+        'Typed setters and newly assigned cast objects participate in insert values',
+    );
+    await $user->save();
+    $bio = $user->bioValue();
+    invariant(
+        $bio !== $initial && $bio->text === 'Initial bio' && $user->isClean(),
+        'An insert reloads backing columns and detaches old cast objects',
+    );
+
+    $bio->text = 'Pending edit';
+    invariant(
+        $user->isDirty('bio') &&
+            ($user->toArray()['profile'] ?? null) ===
+                dict['text' => 'Pending edit'],
+        'Object edits reach dirty tracking and computed export before the row is saved',
+    );
+    $clone = clone $user;
+    $copy = $clone->bioValue();
+    $copy->text = 'Independent edit';
+    invariant(
+        $copy !== $bio &&
+            $clone->getAttribute(#bio) === 'Independent edit' &&
+            $clone->bio === 'Pending edit' &&
+            $bio->text === 'Pending edit',
+        'Clones capture scalar pending values and decode a separate cast object',
+    );
+
+    await $user->update(shape('name' => '  Grace  '));
+    $stored = await Models\Users::findOrFail($db, 1983);
+    invariant(
+        $stored->name === 'Grace' &&
+            $stored->bio === 'Initial bio' &&
+            $user->bioValue() === $bio &&
+            $user->isDirty('bio'),
+        'Partial updates normalize their selected fields and keep unselected object edits pending',
+    );
+    await $user->save();
+    $stored = await Models\Users::findOrFail($db, 1983);
+    invariant(
+        $stored->bio === 'Pending edit' &&
+            $user->bio === 'Pending edit' &&
+            $user->isClean() &&
+            $user->bioValue() !== $bio,
+        'Whole-row save writes the cast value and refreshes public properties',
+    );
+
+    $old = $user->bioValue();
+    $old->text = 'Ignored cached edit';
+    $user->bio = 'Direct edit';
+    $user->name = '  Direct name  ';
+    await $user->save();
+    invariant(
+        $user->bio === 'Direct edit' &&
+            $user->name === '  Direct name  ' &&
+            $user->bioValue()->text === 'Direct edit',
+        'A changed public column takes precedence over its previously cached object',
+    );
+    $user->setAttribute(#name, '  Label name  ');
+    invariant(
+        $user->name === 'Label name',
+        'Typed label assignment runs its setter',
+    );
+    $pending = $user->bioValue();
+    $pending->text = 'Discarded edit';
+    await $user->refresh();
+    invariant(
+        $user->bioValue() !== $pending &&
+            $user->bio === 'Direct edit' &&
+            $user->name === '  Direct name  ' &&
+            $user->isClean(),
+        'Refresh discards pending typed setter and cast changes',
+    );
+    await $user->delete();
+}
+
 function model_attribute_visibility(\Hacklar\Executor $db): void {
     $user = new VisibleUser($db);
     $user->setRawAttributes(
@@ -366,6 +516,7 @@ async function model_instance_tests(): Awaitable<void> {
         ));
         await model_attribute_accessors($db);
         await model_accessor_cache($db);
+        await model_cast_writeback($db);
         $post = await Models\Posts::create($db, shape(
             'id' => 1,
             'user_id' => 1,

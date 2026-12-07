@@ -10,7 +10,8 @@ use type Hacklar\{
 use type Hacklar\Contracts\Auth\{StatefulGuard, UserProvider};
 use type Hacklar\Http\{Request, Response};
 
-type SessionGuardIdentity = shape('principal' => string, 'user' => nonnull);
+type SessionGuardIdentity =
+    shape('principal' => string, 'user' => nonnull, 'csrf' => ?string);
 
 final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
     implements StatefulGuard<TUser> {
@@ -62,14 +63,25 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
                     $user is null || $request->sessionAuthVersion() !== $version
                 )
                     return null;
-                $request->setSessionUser($identity, $user);
                 return shape(
                     'principal' => $identity['principal'],
                     'user' => $user,
+                    'csrf' => $identity['csrf'],
                 );
             },
         );
-        return $request->sessionAuthVersion() === $version ? $result : null;
+        if ($result is null || $request->sessionAuthVersion() !== $version)
+            return null;
+        $csrf = $result['csrf'];
+        if ($csrf is null) {
+            $request->setRequestUser($result['principal'], $result['user']);
+        } else {
+            $request->setSessionUser(
+                shape('principal' => $result['principal'], 'csrf' => $csrf),
+                $result['user'],
+            );
+        }
+        return $result;
     }
 
     public async function user(Request $request): Awaitable<?TUser> {
@@ -187,7 +199,11 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         $key = $this->key($request->sessionAuthVersion());
         await $request->context->once<?SessionGuardIdentity>(
             $key,
-            async () ==> shape('principal' => $principal, 'user' => $user),
+            async () ==> shape(
+                'principal' => $principal,
+                'user' => $user,
+                'csrf' => $identity['csrf'] ?? null,
+            ),
         );
     }
 

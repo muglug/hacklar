@@ -1,0 +1,14 @@
+namespace Hacklar\Test;
+
+use namespace App\Models;
+use type Hacklar\Database\Eloquent\Concerns\AttributeSetter;
+
+final class InvalidAttributeSetter extends Models\Users {
+    <<__Override>>
+    protected function attributeSetters(
+    ): vec<AttributeSetter<Models\UsersFields>> {
+        return vec[
+            $this->attributeSetter<int>(#name, (int $number) ==> $number + 1),
+        ];
+    }
+}

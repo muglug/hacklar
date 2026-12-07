@@ -93,7 +93,7 @@ class GeneratorTest(unittest.TestCase):
         self.assertNotIn("function findOrFail", files["NotesQuery.hack"])
 
     def test_reserved_attribute_columns_keep_typed_labels(self):
-        reserved = ("snakeAttributes", "attributeCastCache", "attributeCastSnapshot")
+        reserved = ("snakeAttributes", "attributeCastCache", "attributeCastSnapshot", "classCastCache")
         self.snapshot.write_text(
             "CREATE TABLE notes (id INT NOT NULL PRIMARY KEY, " +
             ", ".join(f"{column} TEXT NOT NULL" for column in reserved) + ");"

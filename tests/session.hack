@@ -1456,6 +1456,207 @@ async function stateful_guard_transaction_contract(
     await $guard->logout($request);
 }
 
+async function auth_manager_contract(Connection $db): Awaitable<void> {
+    $browser = new Hacklar\BrowserAuth($db);
+    $auth = new \Hacklar\Auth\AuthManager<SessionTestUser>(
+        'web',
+        dict[
+            'web' => shape('driver' => 'browser'),
+            'api' => shape('driver' => 'header', 'provider' => 'staff'),
+            'other' => shape('driver' => 'unavailable'),
+        ],
+        dict['customers' => 'fixture', 'staff' => 'fixture'],
+        'customers',
+    );
+    $providerNames = new \HH\Lib\Ref(vec[]);
+    $callbackCalls = new \HH\Lib\Ref(0);
+    $auth = $auth->provider('fixture', $name ==> {
+        $providerNames->value[] = $name;
+        return new SessionTestUserProvider();
+    })
+        ->extend('browser', ($_name, $provider) ==> {
+            invariant(
+                $provider is nonnull,
+                'The browser guard requires a provider',
+            );
+            return \Hacklar\Auth\SessionGuard::withProvider<SessionTestUser>(
+                $browser,
+                $provider,
+                $user ==> $user->id,
+            );
+        })
+        ->viaRequest(
+            'header',
+            async ($request, $provider) ==> {
+                $callbackCalls->value++;
+                $id = $request->header('X-User');
+                if ($id is null || $provider is null) return null;
+                await \HH\Asio\usleep(1000);
+                return await $provider->retrieveById($id);
+            },
+            $user ==> $user->id,
+        );
+    invariant(!$auth->hasResolvedGuards(), 'Guard instances start unresolved');
+
+    $gate = new \Hacklar\Auth\Middleware\Authenticate($auth, $_ ==> '/sign-in');
+    $inspect = async (Request $request) ==> {
+        $user = await ($auth->userResolver())($request, null);
+        invariant(
+            $user is nonnull &&
+                $request->user<SessionTestUser>()?->id === $user->id,
+            'The selected guard and typed request user agree',
+        );
+        return Response::json(shape(
+            'guard' => $auth->getDefaultDriver($request),
+            'user' => $user->id,
+            'csrf' => $request->csrfToken,
+        ));
+    };
+    $app = \Hacklar\Foundation\Application::configure()
+        ->withRouting(($routes, $_) ==> {
+            $routes
+                ->get('/first', $inspect)
+                ->middleware(
+                    ($r, $next) ==> $gate->handle($r, $next, 'api', 'web'),
+                );
+            $routes
+                ->get('/default', $inspect)
+                ->middleware(($r, $next) ==> $gate->handle($r, $next));
+            $routes
+                ->get('/restore', $inspect)
+                ->middleware(async ($r, $next) ==> {
+                    $web = await $auth->guard('web')->check($r);
+                    $api = await $auth->guard('api')->check($r);
+                    invariant(
+                        $web && $api,
+                        'Both guards resolved before selecting the browser guard',
+                    );
+                    return await $gate->handle($r, $next, 'web', 'api');
+                });
+        })
+        ->create();
+
+    $issued = await $browser->login(new Request('GET', '/'), 'guard-customer');
+    $cookies = session_response_cookies($issued);
+    $csrf = Hacklar\Testing\Client::jsonObject($issued)['csrf'] ?? null;
+    $headers = dict['x-user' => 'guard-next'];
+    $apiRequest = new Request('GET', '/first', '', $headers, $cookies);
+    $webRequest = new Request('GET', '/first', '', dict[], $cookies);
+    concurrent {
+        $apiResponse = await $app->handle($apiRequest);
+        $webResponse = await $app->handle($webRequest);
+    }
+    $api = Hacklar\Testing\Client::jsonObject($apiResponse);
+    $web = Hacklar\Testing\Client::jsonObject($webResponse);
+    invariant(
+        $api ===
+            dict['guard' => 'api', 'user' => 'guard-next', 'csrf' => null] &&
+            $web ===
+                dict[
+                    'guard' => 'web',
+                    'user' => 'guard-customer',
+                    'csrf' => $csrf,
+                ] &&
+            $auth->getDefaultDriver() === 'web' &&
+            $callbackCalls->value === 2,
+        'Concurrent requests use independent named defaults and resolve each callback once',
+    );
+    $reselected = Hacklar\Testing\Client::jsonObject(
+        await $app->handle(
+            new Request('GET', '/restore', '', $headers, $cookies),
+        ),
+    );
+    invariant(
+        $reselected === $web,
+        'Selecting the previously cached browser guard restores its typed user and CSRF token',
+    );
+    $default = Hacklar\Testing\Client::jsonObject(
+        await $app->handle(
+            new Request('GET', '/default', '', $headers, $cookies),
+        ),
+    );
+    invariant(
+        $default === $web &&
+            $auth->hasResolvedGuards() &&
+            $providerNames->value === vec['staff', 'customers'],
+        'No-argument middleware uses the configured default and resolves each named provider once',
+    );
+
+    $html = await $app->handle(
+        new Request('GET', '/first', '', dict['accept' => 'text/html']),
+    );
+    $json = await $app->handle(
+        new Request('GET', '/first', '', dict['accept' => 'application/json']),
+    );
+    invariant(
+        $html->status === 303 &&
+            ($html->headers['Location'] ?? null) === '/sign-in' &&
+            $json->status === 401,
+        'Unauthenticated browser requests redirect and JSON requests receive 401',
+    );
+
+    foreach (vec['missing', 'other'] as $name) {
+        try {
+            $auth->guard($name);
+            invariant_violation(
+                'Invalid guard configuration must fail resolution',
+            );
+        } catch (\InvalidArgumentException $error) {
+            invariant(
+                Str\contains($error->getMessage(), $name),
+                'Resolution identifies the guard',
+            );
+        }
+    }
+    $auth->setDefaultDriver('api');
+    invariant(
+        $auth->guard() === $auth->guard('api'),
+        'Configuration can set the baseline default',
+    );
+    $previous = $auth->guard();
+    $empty = !$auth->forgetGuards()->hasResolvedGuards();
+    invariant(
+        $empty && $auth->guard() !== $previous,
+        'Forgetting resolved guards leaves driver registration intact',
+    );
+    $resolver = $auth->resolveUsersUsing(async ($_request, $name) ==> {
+        return $name is null ? null : new SessionTestUser($name);
+    })
+        ->userResolver();
+    $custom = await $resolver(new Request('GET', '/'), 'override');
+    invariant(
+        $custom?->id === 'override',
+        'The factory exposes its replaceable typed resolver',
+    );
+
+    $callback = new Hacklar\RequestUserGuard<SessionTestUser>(
+        async $request ==> {
+            $id = $request->header('X-User');
+            return $id is null ? null : new SessionTestUser($id);
+        },
+        $user ==> $user->id,
+    );
+    $direct = new Request('GET', '/', '', $headers);
+    $valid = await $callback->validateRequest($direct);
+    $password = await $callback->validate(
+        dict['id' => 'guard-next', 'password' => 'test-password'],
+    );
+    $guest = await $callback->isGuest(new Request('GET', '/'));
+    invariant(
+        $valid && !$password && $guest && $direct->principal is null,
+        'Validation never installs an identity',
+    );
+    await $callback->setUser($direct, new SessionTestUser('assigned'));
+    $assigned = await $callback->user($direct);
+    $assignedId = await $callback->id($direct);
+    invariant(
+        $assigned?->id === 'assigned' &&
+            $direct->principal === 'assigned' &&
+            $assignedId === 'assigned',
+        'One guard can install a user for just this request',
+    );
+}
+
 async function in_memory_session_handlers(): Awaitable<void> {
     $clock = new Hacklar\Clock('UTC', 100);
     $array = new \Hacklar\Session\ArraySessionHandler($clock);
@@ -2451,6 +2652,7 @@ async function session_tests(): Awaitable<void> {
         }
         await stateful_guard_contract($db);
         await stateful_guard_transaction_contract($db);
+        await auth_manager_contract($db);
         $store = new \Hacklar\Session\DatabaseSessionHandler($db);
         await sessions_contract($store);
         await session_data_contract($store);

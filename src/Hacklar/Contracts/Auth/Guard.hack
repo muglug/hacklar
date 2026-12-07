@@ -2,7 +2,6 @@ namespace Hacklar\Contracts\Auth;
 
 use type Hacklar\Http\Request;
 
-/* HAKANA_IGNORE[InterfaceSingleImplementor] Framework contract for application guards. */
 interface Guard<TUser as nonnull> {
     public function user(Request $request): Awaitable<?TUser>;
     public function id(Request $request): Awaitable<?string>;

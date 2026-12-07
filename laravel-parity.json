@@ -922,6 +922,22 @@
     "Illuminate\\Contracts\\Routing\\UrlGenerator": {
       "hack": "src/Hacklar/Contracts/Routing/UrlGenerator.hack",
       "php": "src/Illuminate/Contracts/Routing/UrlGenerator.php"
+    },
+    "Illuminate\\Auth\\AuthManager": {
+      "hack": "src/Hacklar/Auth/AuthManager.hack",
+      "php": "src/Illuminate/Auth/AuthManager.php"
+    },
+    "Illuminate\\Auth\\Middleware\\Authenticate": {
+      "hack": "src/Hacklar/Auth/Middleware/Authenticate.hack",
+      "php": "src/Illuminate/Auth/Middleware/Authenticate.php"
+    },
+    "Illuminate\\Contracts\\Auth\\Factory": {
+      "hack": "src/Hacklar/Contracts/Auth/Factory.hack",
+      "php": "src/Illuminate/Contracts/Auth/Factory.php"
+    },
+    "Illuminate\\Contracts\\Database\\Eloquent\\CastsAttributes": {
+      "hack": "src/Hacklar/Contracts/Database/Eloquent/CastsAttributes.hack",
+      "php": "src/Illuminate/Contracts/Database/Eloquent/CastsAttributes.php"
     }
   },
   "php_dependency_paths": {
@@ -945,6 +961,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "c41fb418e89182d51d058f3879cc798f2c26a0a62204c8b1b2ea3e632dbed2f8",
+  "upstream_snapshot_sha256": "5d05dbe4467606639c22119633e8580f46c5692dd1c793d6565451108b25581c",
   "baseline": "laravel-parity-baseline.json"
 }

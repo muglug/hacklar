@@ -2,12 +2,23 @@ namespace Hacklar\Database\Eloquent\Concerns;
 
 use namespace HH\Lib\{C, Math, Str, Vec};
 use type HH\EnumClass\Label;
+use type Hacklar\Contracts\Database\Eloquent\CastsAttributes;
 use type Hacklar\Contracts\Support\Arrayable;
 use type Hacklar\Database\Eloquent\Attributes\{AppendSelection, Appends};
 use type Hacklar\Database\Eloquent\Casts\Attribute;
+use type Hacklar\{NamedColumn, Scalar};
 
 case type AttributeSelection = null | string | vec<string>;
 case type AttributeAccessor = (function(): mixed) | Attribute<mixed>;
+newtype AttributeSetter<TFields> =
+    (Label<TFields, NamedColumn>, (function(mixed): Scalar));
+type ClassCastEntry = shape(
+    'owner' => string,
+    'stored' => Scalar,
+    'cast' => nonnull,
+    'value' => nonnull,
+    'write' => (function()[]: Scalar),
+);
 
 trait HasAttributes<TFields> {
     private static dict<string, vec<string>> $declaredAppends = dict[];
@@ -21,6 +32,7 @@ trait HasAttributes<TFields> {
     private dict<string, \Hacklar\Scalar> $decodedPublicAttributes = dict[];
     private keyset<string> $resetPublicAttributes = keyset[];
     private dict<string, mixed> $attributeCastCache = dict[];
+    private dict<string, ClassCastEntry> $classCastCache = dict[];
     private ?shape(
         'owner' => string,
         'raw' => dict<string, \Hacklar\Scalar>,
@@ -49,6 +61,8 @@ trait HasAttributes<TFields> {
     ): T {
         $column = $this->column($key);
         $name = $column->name();
+        if (C\contains_key($this->classCastCache, $name))
+            return $column->read($this->getAttributes());
         if (C\contains_key(static::PUBLIC_ATTRIBUTE_DEFAULTS, $name)) {
             $properties = \HH\object_prop_array($this, true);
             if (C\contains_key($properties, $name)) {
@@ -67,8 +81,100 @@ trait HasAttributes<TFields> {
         T $value,
     ): this {
         $column = $this->column($key);
+        foreach ($this->attributeSetters() as list($field, $setter)) {
+            if ($field !== $key) continue;
+            $this->setRawAttribute($column->name(), $setter($value));
+            return $this;
+        }
         $this->setRawAttribute($column->name(), $column->write($value));
         return $this;
+    }
+
+    protected function attributeSetters(): vec<AttributeSetter<TFields>> {
+        return vec[];
+    }
+
+    protected function attributeSetter<<<__Enforceable>> reify TValue>(
+        Label<TFields, \Hacklar\Column<TValue>> $key,
+        (function(TValue): TValue) $setter,
+    ): AttributeSetter<TFields> {
+        $column = $this->column($key);
+        return
+            tuple($key, $value ==> $column->write($setter($value as TValue)));
+    }
+
+    protected function getClassCastableAttributeValue<
+        TStored as Scalar,
+        <<__Enforceable>> reify TValue as nonnull,
+    >(
+        Label<TFields, \Hacklar\Column<TStored>> $key,
+        CastsAttributes<TStored, TValue> $caster,
+    ): TValue {
+        $column = $this->column($key);
+        invariant(
+            !$column->hasCustomEncoder(),
+            'Value casts require a scalar storage column',
+        );
+        $name = $column->name();
+        $raw = $this->getUncastAttributes();
+        $stored = $raw[$name] ?? null;
+        $cached = $this->classCastCache[$name] ?? null;
+        $owner = \spl_object_hash($this) as string;
+        if (
+            $cached is nonnull &&
+            $cached['owner'] === $owner &&
+            C\contains_key($raw, $name) &&
+            $cached['stored'] === $stored &&
+            $cached['cast'] === $caster
+        ) return $cached['value'] as TValue;
+
+        $value = $caster->get($column->read($raw));
+        $this->classCastCache[$name] =
+            self::classCastEntry($owner, $stored, $caster, $value);
+        return $value;
+    }
+
+    protected function setClassCastableAttribute<
+        TStored as Scalar,
+        TValue as nonnull,
+    >(
+        Label<TFields, \Hacklar\Column<TStored>> $key,
+        CastsAttributes<TStored, TValue> $caster,
+        TValue $value,
+    ): this {
+        $column = $this->column($key);
+        invariant(
+            !$column->hasCustomEncoder(),
+            'Value casts require a scalar storage column',
+        );
+        $name = $column->name();
+        $stored = $caster->set($value);
+        $this->setRawAttribute($name, $stored);
+        $this->classCastCache[$name] = self::classCastEntry(
+            \spl_object_hash($this) as string,
+            $stored,
+            $caster,
+            $value,
+        );
+        return $this;
+    }
+
+    private static function classCastEntry<
+        TStored as Scalar,
+        TValue as nonnull,
+    >(
+        string $owner,
+        Scalar $stored,
+        CastsAttributes<TStored, TValue> $caster,
+        TValue $value,
+    ): ClassCastEntry {
+        return shape(
+            'owner' => $owner,
+            'stored' => $stored,
+            'cast' => $caster,
+            'value' => $value,
+            'write' => ()[] ==> $caster->set($value),
+        );
     }
 
     protected function setRawAttribute(
@@ -81,9 +187,50 @@ trait HasAttributes<TFields> {
         $this->attributes[$name] = $value;
         unset($this->resetPublicAttributes[$name]);
         unset($this->attributeCastCache[$name]);
+        unset($this->classCastCache[$name]);
     }
 
     public function getAttributes()[]: dict<string, \Hacklar\Scalar> {
+        $attributes = $this->getUncastAttributes();
+        if (C\is_empty($this->classCastCache)) return $attributes;
+        return $this->mergeAttributesFromClassCasts(
+            $attributes,
+            \spl_object_hash($this) as string,
+        );
+    }
+
+    public function __clone(): void {
+        if (!C\is_empty($this->classCastCache)) {
+            // Capture pending values as scalar columns before dropping shared objects.
+            $uncast = $this->getUncastAttributes();
+            $attributes = $this->mergeAttributesFromClassCasts($uncast, null);
+            foreach ($this->classCastCache as $name => $_) {
+                $value = $attributes[$name] ?? null;
+                if ($value !== ($uncast[$name] ?? null))
+                    $this->setRawAttribute($name, $value);
+            }
+        }
+        $this->classCastCache = dict[];
+        $this->attributeCastCache = dict[];
+        $this->attributeCastSnapshot = null;
+    }
+
+    private function mergeAttributesFromClassCasts(
+        dict<string, Scalar> $attributes,
+        ?string $owner,
+    )[]: dict<string, Scalar> {
+        foreach ($this->classCastCache as $name => $entry) {
+            if (
+                ($owner is nonnull && $entry['owner'] !== $owner) ||
+                !C\contains_key($attributes, $name) ||
+                $entry['stored'] !== $attributes[$name]
+            ) continue;
+            $attributes[$name] = ($entry['write'])();
+        }
+        return $attributes;
+    }
+
+    private function getUncastAttributes()[]: dict<string, \Hacklar\Scalar> {
         $attributes = $this->attributes;
         $properties = \HH\object_prop_array($this, true);
         foreach (static::PUBLIC_ATTRIBUTE_DEFAULTS as $name => $default) {
@@ -325,6 +472,7 @@ trait HasAttributes<TFields> {
         $this->relationAggregateValues = dict[];
         $this->attributeCastCache = dict[];
         $this->attributeCastSnapshot = null;
+        $this->classCastCache = dict[];
         if ($sync) $this->syncOriginal();
         return $this;
     }

@@ -19,9 +19,21 @@
       "git_blob": "d35b78ad09ff928edcccf91ef4ffe57254147673",
       "sha256": "d9dd2ec757621a82f51e022eb126dffd2082703959662e1a00b56166083fef13"
     },
+    "src/Illuminate/Auth/AuthManager.php": {
+      "git_blob": "b95710d51e0318dbd21ff985e1c3b5f1c97a6cb1",
+      "sha256": "66f504b016664634717e02bb2d8622161e141cecf10aa9aeabe2fa921d03c7d0"
+    },
+    "src/Illuminate/Auth/CreatesUserProviders.php": {
+      "git_blob": "0c95d71441b9ba679079ba85bff5e843c43271ac",
+      "sha256": "1b7f7a1bf26126093d55d26f385663fd567c9292f8c25a80de78dc84c0a22ff0"
+    },
     "src/Illuminate/Auth/GuardHelpers.php": {
       "git_blob": "41d98c2984efe3567c2f11dcbf8caa7fb3bf8602",
       "sha256": "449dc7fdef866e571d65ce9847c69a6686b059865ae763ef9970e0e7b128a063"
+    },
+    "src/Illuminate/Auth/Middleware/Authenticate.php": {
+      "git_blob": "30cf903610bcec40a7c2b13d1a6b73f0226c32a8",
+      "sha256": "8880d6b7bcfa1ff93f93c86fd514cbc4243c7218b74f1cec662e0ccfc9d71e87"
     },
     "src/Illuminate/Auth/Middleware/EnsureEmailIsVerified.php": {
       "git_blob": "227174df21483db3851b875d990ebbcf57c638d0",
@@ -167,9 +179,17 @@
       "git_blob": "dd43d69a50c65fab576bce3765ef237f364ef79c",
       "sha256": "32ee78f88c6ddc0a765c0df382e5bc5c32c63f8e3f977d3bbeb5db9dd5531948"
     },
+    "src/Illuminate/Contracts/Auth/Factory.php": {
+      "git_blob": "d5b04b5e639c13df18925a24040d10bbd0567ede",
+      "sha256": "3c36cd877ee48f9b26d5fe500385627a7f2a6d86f4b78da29ef1f9813f5426b1"
+    },
     "src/Illuminate/Contracts/Auth/Guard.php": {
       "git_blob": "a3541f42bae545d2ce406e2d5d52789bbe82149c",
       "sha256": "83f259f501d0dde0937a48701529730c4d95cc5192e37529979d9923005e14f8"
+    },
+    "src/Illuminate/Contracts/Auth/Middleware/AuthenticatesRequests.php": {
+      "git_blob": "b782761f9c3a5f22f5155aa659998d8d50fbc319",
+      "sha256": "319c442073906366258fe0cf0ac3073a788564246869c1e70f02f9bade0340a8"
     },
     "src/Illuminate/Contracts/Auth/StatefulGuard.php": {
       "git_blob": "2448cf9b08b85092724c375c5daa988c17128be1",
@@ -250,6 +270,10 @@
     "src/Illuminate/Contracts/Database/Eloquent/Builder.php": {
       "git_blob": "6fdf405c99540e37b255344f5deb7919c475f067",
       "sha256": "817073e06f03a18988be9f89d3b0f4c4fcdc53691542c63c82bbd67d52745c5c"
+    },
+    "src/Illuminate/Contracts/Database/Eloquent/CastsAttributes.php": {
+      "git_blob": "89cec66a7ab0667fe1a217c422018c27a9e8c1de",
+      "sha256": "835f40eee7e21c8b71e6dfb5714040ffc3dcf9bbb600265384e0b0f3ad5c03da"
     },
     "src/Illuminate/Contracts/Database/Eloquent/SupportsPartialRelations.php": {
       "git_blob": "19cb15a825eb6812eaf0510beca566fe8e821919",
@@ -3459,6 +3483,603 @@
         }
       }
     },
+    "Illuminate\\Auth\\AuthManager": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/AuthManager.php",
+      "line": 18,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Auth\\Factory"
+      ],
+      "traits": [
+        "Illuminate\\Auth\\CreatesUserProviders",
+        "Illuminate\\Support\\RebindsCallbacksToSelf"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 57,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($app)"
+        },
+        "guard": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 70,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Auth\\Guard|\\Illuminate\\Contracts\\Auth\\StatefulGuard",
+          "signature": "function guard($name = null)"
+        },
+        "resolve": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 85,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Auth\\Guard|\\Illuminate\\Contracts\\Auth\\StatefulGuard",
+          "signature": "function resolve($name)"
+        },
+        "callCustomCreator": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 115,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function callCustomCreator($name, array $config)"
+        },
+        "createSessionDriver": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 127,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "config",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Auth\\SessionGuard",
+          "signature": "function createSessionDriver($name, $config)"
+        },
+        "createTokenDriver": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 161,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "config",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Auth\\TokenGuard",
+          "signature": "function createTokenDriver($name, $config)"
+        },
+        "getConfig": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 185,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|null",
+          "signature": "function getConfig($name)"
+        },
+        "getDefaultDriver": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 195,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultDriver()"
+        },
+        "shouldUse": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 206,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function shouldUse($name)"
+        },
+        "setDefaultDriver": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 221,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setDefaultDriver($name)"
+        },
+        "viaRequest": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 233,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function viaRequest($driver, callable $callback)"
+        },
+        "userResolver": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 249,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Closure",
+          "signature": "function userResolver()"
+        },
+        "resolveUsersUsing": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 260,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "userResolver",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function resolveUsersUsing(Closure $userResolver)"
+        },
+        "extend": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 277,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "driver",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function extend($driver, Closure $callback)"
+        },
+        "provider": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 297,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function provider($name, Closure $callback)"
+        },
+        "hasResolvedGuards": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 309,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasResolvedGuards()"
+        },
+        "forgetGuards": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 319,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function forgetGuards()"
+        },
+        "setApplication": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 332,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setApplication($app)"
+        },
+        "__call": {
+          "origin": "Illuminate\\Auth\\AuthManager",
+          "path": "src/Illuminate/Auth/AuthManager.php",
+          "line": 346,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __call($method, $parameters)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": [
+        "Illuminate\\Contracts\\Auth\\Guard",
+        "Illuminate\\Contracts\\Auth\\StatefulGuard"
+      ]
+    },
+    "Illuminate\\Auth\\CreatesUserProviders": {
+      "kind": "trait",
+      "path": "src/Illuminate/Auth/CreatesUserProviders.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "createUserProvider": {
+          "origin": "Illuminate\\Auth\\CreatesUserProviders",
+          "path": "src/Illuminate/Auth/CreatesUserProviders.php",
+          "line": 24,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "provider",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Auth\\UserProvider|null",
+          "signature": "function createUserProvider($provider = null)"
+        },
+        "getProviderConfiguration": {
+          "origin": "Illuminate\\Auth\\CreatesUserProviders",
+          "path": "src/Illuminate/Auth/CreatesUserProviders.php",
+          "line": 51,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "provider",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|null",
+          "signature": "function getProviderConfiguration($provider)"
+        },
+        "createDatabaseProvider": {
+          "origin": "Illuminate\\Auth\\CreatesUserProviders",
+          "path": "src/Illuminate/Auth/CreatesUserProviders.php",
+          "line": 64,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Auth\\DatabaseUserProvider",
+          "signature": "function createDatabaseProvider($config)"
+        },
+        "createEloquentProvider": {
+          "origin": "Illuminate\\Auth\\CreatesUserProviders",
+          "path": "src/Illuminate/Auth/CreatesUserProviders.php",
+          "line": 79,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "config",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Auth\\EloquentUserProvider",
+          "signature": "function createEloquentProvider($config)"
+        },
+        "getDefaultUserProvider": {
+          "origin": "Illuminate\\Auth\\CreatesUserProviders",
+          "path": "src/Illuminate/Auth/CreatesUserProviders.php",
+          "line": 89,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultUserProvider()"
+        }
+      }
+    },
     "Illuminate\\Auth\\GuardHelpers": {
       "kind": "trait",
       "path": "src/Illuminate/Auth/GuardHelpers.php",
@@ -3608,6 +4229,224 @@
       },
       "documented_methods": {},
       "mixins": []
+    },
+    "Illuminate\\Auth\\Middleware\\Authenticate": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Middleware/Authenticate.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Auth\\Middleware\\AuthenticatesRequests"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Middleware\\Authenticate",
+          "path": "src/Illuminate/Auth/Middleware/Authenticate.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "auth",
+              "type": "Illuminate\\Contracts\\Auth\\Factory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Factory"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Auth $auth)"
+        },
+        "using": {
+          "origin": "Illuminate\\Auth\\Middleware\\Authenticate",
+          "path": "src/Illuminate/Auth/Middleware/Authenticate.php",
+          "line": 44,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "guard",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "others",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function using($guard, ...$others)"
+        },
+        "handle": {
+          "origin": "Illuminate\\Auth\\Middleware\\Authenticate",
+          "path": "src/Illuminate/Auth/Middleware/Authenticate.php",
+          "line": 59,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            },
+            {
+              "name": "guards",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function handle($request, Closure $next, ...$guards)"
+        },
+        "authenticate": {
+          "origin": "Illuminate\\Auth\\Middleware\\Authenticate",
+          "path": "src/Illuminate/Auth/Middleware/Authenticate.php",
+          "line": 75,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "guards",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function authenticate($request, array $guards)"
+        },
+        "unauthenticated": {
+          "origin": "Illuminate\\Auth\\Middleware\\Authenticate",
+          "path": "src/Illuminate/Auth/Middleware/Authenticate.php",
+          "line": 99,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "guards",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "never",
+          "signature": "function unauthenticated($request, array $guards)"
+        },
+        "redirectTo": {
+          "origin": "Illuminate\\Auth\\Middleware\\Authenticate",
+          "path": "src/Illuminate/Auth/Middleware/Authenticate.php",
+          "line": 114,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function redirectTo(Request $request)"
+        },
+        "redirectUsing": {
+          "origin": "Illuminate\\Auth\\Middleware\\Authenticate",
+          "path": "src/Illuminate/Auth/Middleware/Authenticate.php",
+          "line": 127,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "redirectToCallback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function redirectUsing(callable $redirectToCallback)"
+        }
+      }
     },
     "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified": {
       "kind": "class",
@@ -15688,6 +16527,63 @@
         }
       }
     },
+    "Illuminate\\Contracts\\Auth\\Factory": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Auth/Factory.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "guard": {
+          "origin": "Illuminate\\Contracts\\Auth\\Factory",
+          "path": "src/Illuminate/Contracts/Auth/Factory.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Auth\\Guard|\\Illuminate\\Contracts\\Auth\\StatefulGuard",
+          "signature": "function guard($name = null)"
+        },
+        "shouldUse": {
+          "origin": "Illuminate\\Contracts\\Auth\\Factory",
+          "path": "src/Illuminate/Contracts/Auth/Factory.php",
+          "line": 21,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\UnitEnum|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function shouldUse($name)"
+        }
+      }
+    },
     "Illuminate\\Contracts\\Auth\\Guard": {
       "kind": "interface",
       "path": "src/Illuminate/Contracts/Auth/Guard.php",
@@ -15809,6 +16705,16 @@
           "signature": "function setUser(Authenticatable $user)"
         }
       }
+    },
+    "Illuminate\\Contracts\\Auth\\Middleware\\AuthenticatesRequests": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Auth/Middleware/AuthenticatesRequests.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Contracts\\Auth\\StatefulGuard": {
       "kind": "interface",
@@ -19107,6 +20013,119 @@
       "mixins": [
         "Illuminate\\Database\\Eloquent\\Builder"
       ]
+    },
+    "Illuminate\\Contracts\\Database\\Eloquent\\CastsAttributes": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Database/Eloquent/CastsAttributes.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "get": {
+          "origin": "Illuminate\\Contracts\\Database\\Eloquent\\CastsAttributes",
+          "path": "src/Illuminate/Contracts/Database/Eloquent/CastsAttributes.php",
+          "line": 22,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TGet|null",
+          "signature": "function get(Model $model, string $key, mixed $value, array $attributes)"
+        },
+        "set": {
+          "origin": "Illuminate\\Contracts\\Database\\Eloquent\\CastsAttributes",
+          "path": "src/Illuminate/Contracts/Database/Eloquent/CastsAttributes.php",
+          "line": 33,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Model"
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TSet|null"
+            },
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, mixed>"
+            }
+          ],
+          "required": 4,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function set(Model $model, string $key, mixed $value, array $attributes)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
     },
     "Illuminate\\Contracts\\Database\\Eloquent\\SupportsPartialRelations": {
       "kind": "interface",

@@ -24,4 +24,8 @@ final class Column<T> extends \Hacklar\NamedColumn {
         return
             $encode is null ? \Hacklar\Value::scalar($value) : $encode($value);
     }
+
+    public function hasCustomEncoder()[]: bool {
+        return $this->encode is nonnull;
+    }
 }
