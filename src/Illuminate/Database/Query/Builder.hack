@@ -1528,7 +1528,13 @@ abstract class Builder<TFields> {
                 case \HackCompat\Database\DatePart::Date:
                     return \Hacklar\Sql::raw('DATE')->then($field);
                 case \HackCompat\Database\DatePart::Time:
-                    return \Hacklar\Sql::raw('TIME')->then($field);
+                    // TIME() of a text column keeps microseconds, which a
+                    // plain HH:MM:SS value would not match.
+                    return \Hacklar\Sql::raw('TIME_FORMAT(')
+                        ->then($this->field($key))
+                        ->then(\Hacklar\Sql::raw(','))
+                        ->then(\Hacklar\Sql::value('%H:%i:%s'))
+                        ->then(\Hacklar\Sql::raw(')'));
                 case \HackCompat\Database\DatePart::Day:
                     return \Hacklar\Sql::raw('DAY')->then($field);
                 case \HackCompat\Database\DatePart::Month:

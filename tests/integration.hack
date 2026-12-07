@@ -310,8 +310,11 @@ async function integration(
         $postModel is nonnull && $member is nonnull,
         'Expected both related models',
     );
+    // Not temporary: the pivot subqueries name the table twice in one
+    // statement, which MySQL refuses for temporary tables.
+    await $db->execute(Hacklar\Sql::raw('DROP TABLE IF EXISTS follows'));
     await $db->execute(Hacklar\Sql::raw(
-        'CREATE TEMPORARY TABLE follows (follower_id BIGINT NOT NULL, followed_id BIGINT NOT NULL, PRIMARY KEY (follower_id,followed_id))',
+        'CREATE TABLE follows (follower_id BIGINT NOT NULL, followed_id BIGINT NOT NULL, PRIMARY KEY (follower_id,followed_id))',
     ));
     $link = shape('follower_id' => 1, 'followed_id' => 2);
     check(await Models\Follows::insert($db, $link) === 1, 'Insert link');
