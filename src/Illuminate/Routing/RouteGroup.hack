@@ -22,17 +22,13 @@ abstract final class RouteGroup {
     ): RouteGroupAttributes {
         $merged = shape(
             'prefix' => self::formatPrefix($new, $old, $prependExistingPrefix),
-            'as' => ($old['as'] ?? '').($new['as'] ?? ''),
+            'as' => self::formatAs($new, $old),
             'middleware' => Vec\concat(
                 $old['middleware'] ?? vec[],
                 $new['middleware'] ?? vec[],
             ),
-            'where' =>
-                Dict\merge($old['where'] ?? dict[], $new['where'] ?? dict[]),
-            'metadata' => self::mergeMetadata(
-                $old['metadata'] ?? dict[],
-                $new['metadata'] ?? dict[],
-            ),
+            'where' => self::formatWhere($new, $old),
+            'metadata' => self::formatMetadata($new, $old),
         );
         $domain = $new['domain'] ?? $old['domain'] ?? null;
         if ($domain is nonnull) $merged['domain'] = $domain;
@@ -41,10 +37,34 @@ abstract final class RouteGroup {
         return $merged;
     }
 
-    private static function formatPrefix(
+    protected static function formatAs(
         RouteGroupAttributes $new,
         RouteGroupAttributes $old,
-        bool $prependExistingPrefix,
+    ): string {
+        return ($old['as'] ?? '').($new['as'] ?? '');
+    }
+
+    protected static function formatWhere(
+        RouteGroupAttributes $new,
+        RouteGroupAttributes $old,
+    ): ResourceConstraints {
+        return Dict\merge($old['where'] ?? dict[], $new['where'] ?? dict[]);
+    }
+
+    protected static function formatMetadata(
+        RouteGroupAttributes $new,
+        RouteGroupAttributes $old,
+    ): RouteMetadata {
+        return self::mergeMetadata(
+            $old['metadata'] ?? dict[],
+            $new['metadata'] ?? dict[],
+        );
+    }
+
+    protected static function formatPrefix(
+        RouteGroupAttributes $new,
+        RouteGroupAttributes $old,
+        bool $prependExistingPrefix = true,
     ): string {
         $outer = Str\trim($old['prefix'] ?? '', '/');
         $inner = Str\trim($new['prefix'] ?? '', '/');
