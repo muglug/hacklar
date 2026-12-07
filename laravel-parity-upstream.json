@@ -1339,6 +1339,10 @@
       "git_blob": "c17374cef7c6fc0029d54a301a51660826ca6208",
       "sha256": "e21d382380275a09a156c7dbf3dc9359289816ab56b1d85679ef1bcfe05b347f"
     },
+    "src/Illuminate/Routing/Events/RouteMatched.php": {
+      "git_blob": "503ddb438ae1f37d0cb2d8e91d64df73faa77102",
+      "sha256": "56eeebdc923d3c694f90a44add4d43171715da86f4e86659cce1b4cd00d3f266"
+    },
     "src/Illuminate/Routing/Exceptions/InvalidSignatureException.php": {
       "git_blob": "e7c9c899d60e3ed33dd0a30a8c42960ba5e4cae0",
       "sha256": "689e7aa06591b3932bbdead27667814b3c35186650de90d13901b33d940fbdba"
@@ -117438,6 +117442,49 @@
           "return_type": "",
           "doc_return": "$this",
           "signature": "function assignExpressionToParameters($parameters, $expression)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\Events\\RouteMatched": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/Events/RouteMatched.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\Events\\RouteMatched",
+          "path": "src/Illuminate/Routing/Events/RouteMatched.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $route,\n        public $request,\n    )"
         }
       }
     },

@@ -27,6 +27,8 @@ type ValidationRedirectRenderer = (function(
 ): Awaitable<?\Illuminate\Http\Response>);
 
 final class Router {
+    private ?\Illuminate\Events\Dispatcher<Events\RouteMatched> $matchedEvents =
+        null;
     const vec<string> API_RESOURCE_ACTIONS =
         vec['index', 'store', 'show', 'update', 'destroy'];
     const vec<string> API_SINGLETON_ACTIONS =
@@ -955,6 +957,27 @@ final class Router {
         return true;
     }
 
+    // Listens for each matched route, as Laravel's RouteMatched listeners do.
+    public function matched(
+        (function(Events\RouteMatched): Awaitable<void>) $callback,
+    ): void {
+        $events = $this->matchedEvents;
+        if ($events is null) {
+            $events = new \Illuminate\Events\Dispatcher<Events\RouteMatched>();
+            $this->matchedEvents = $events;
+        }
+        $events->listen($callback);
+    }
+
+    private async function routeMatched(
+        Route $route,
+        \Illuminate\Http\Request $request,
+    ): Awaitable<void> {
+        $events = $this->matchedEvents;
+        if ($events is nonnull)
+            await $events->dispatch(new Events\RouteMatched($route, $request));
+    }
+
     public async function dispatch(
         \Illuminate\Http\Request $request,
         ?ValidationRedirectRenderer $renderValidationRedirect = null,
@@ -987,6 +1010,7 @@ final class Router {
                         throw new \Hacklar\HttpError(404, 'Not found');
                     $bound->setParameter('id', (string)$id);
                 }
+                await $this->routeMatched($bound, $request);
                 return await $this->runRouteWithinStack(
                     $bound,
                     $request,
@@ -1004,9 +1028,11 @@ final class Router {
                 );
                 if ($parameters is null) continue;
                 $bound = (clone $fallback)->bind($parameters);
+                $routed = $request->setRouteResolver(() ==> $bound);
+                await $this->routeMatched($bound, $routed);
                 return await $this->runRouteWithinStack(
                     $bound,
-                    $request->setRouteResolver(() ==> $bound),
+                    $routed,
                     $renderValidationRedirect,
                 );
             }

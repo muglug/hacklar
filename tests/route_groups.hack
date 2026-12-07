@@ -347,6 +347,13 @@ async function router_patterns_and_middleware_groups(): Awaitable<void> {
         $routes->get('/users/{id}', $ok)->name('admin.user');
     });
     $user = $router->getRouteByName('admin.user');
+    $matched = new Ref(vec[]);
+    $router->matched(async $event ==> {
+        $matched->value[] = tuple(
+            $event->route->uri(),
+            $event->request->route()?->parameter('id'),
+        );
+    });
     $numeric = await $router->dispatch(new Request('GET', '/items/12'));
     $textStatus = 0;
     try {
@@ -355,8 +362,17 @@ async function router_patterns_and_middleware_groups(): Awaitable<void> {
         $textStatus = $error->status;
     }
     $admin = await $router->dispatch(new Request('GET', '/admin/users/3'));
+    $router->fallback($ok);
+    $fallback = await $router->dispatch(new Request('GET', '/elsewhere'));
     invariant(
         $numeric->status === 200 &&
+            $fallback->status === 200 &&
+            $matched->value ===
+                vec[
+                    tuple('/items/{id}', '12'),
+                    tuple('/admin/users/{id}', '3'),
+                    tuple('/{fallbackPlaceholder...}', null),
+                ] &&
             $textStatus === 404 &&
             $admin->status === 200 &&
             $inside->value === tuple(true, '/admin', 1) &&

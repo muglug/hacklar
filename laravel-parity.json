@@ -1142,6 +1142,10 @@
     "Illuminate\\Process\\PendingProcess": {
       "hack": "src/Illuminate/Process/PendingProcess.hack",
       "php": "src/Illuminate/Process/PendingProcess.php"
+    },
+    "Illuminate\\Routing\\Events\\RouteMatched": {
+      "hack": "src/Illuminate/Routing/Events/RouteMatched.hack",
+      "php": "src/Illuminate/Routing/Events/RouteMatched.php"
     }
   },
   "php_dependency_paths": {
@@ -1165,6 +1169,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "f30330573c57993c8b2ffbbada1851f3b5c8de0bd3d2ebe781b051c6ca1f835e",
+  "upstream_snapshot_sha256": "485634eca4685dac9495615c6f2c21e1ae33368738c2cd5664f34aed5fb604d7",
   "baseline": "laravel-parity-baseline.json"
 }
