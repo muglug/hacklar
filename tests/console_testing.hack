@@ -495,6 +495,31 @@ async function console_command_helpers(): Awaitable<void> {
             $debug->isDebug(),
         'Output styles report their verbosity',
     );
+    $writes = new \HH\Lib\IO\MemoryHandle();
+    $writer = \Illuminate\Console\OutputStyle::scripted(
+        new \HH\Lib\IO\MemoryHandle(),
+        $writes,
+        new \HH\Lib\IO\MemoryHandle(),
+        false,
+    );
+    $counts = vec[$writer->newLinesWritten()];
+    await $writer->write('a');
+    $counts[] = $writer->newLinesWritten();
+    await $writer->write("b\n\n", true);
+    $counts[] = $writer->newLinesWritten();
+    await $writer->writeln('c');
+    $counts[] = $writer->newLinesWritten();
+    await $writer->newLine(2);
+    $counts[] = $writer->newLinesWritten();
+    await $writer->writeln('hidden', 1);
+    $counts[] = $writer->newLinesWritten();
+    await $writer->write('verbose', false, 1);
+    $counts[] = $writer->newLinesWritten();
+    invariant(
+        $writes->getBuffer() === "ab\n\n\nc\n\n\n" &&
+            $counts === vec[1, 0, 3, 1, 3, 3, 0],
+        'Writes track how many line breaks ended the output',
+    );
     $command = new HelperCommand();
     invariant(
         $command->arguments() === vec[] && $command->options() === dict[],

@@ -9,6 +9,8 @@ final class OutputStyle {
     private ?\Hacklar\TickScope $scope = null;
     private bool $drawn = false;
     private bool $scripted = false;
+    // Shared by the copies settings() makes, which write to the same output.
+    private \HH\Lib\Ref<int> $newLinesWritten;
     public function __construct(
         IO\ReadHandle $input,
         private IO\WriteHandle $output,
@@ -19,6 +21,7 @@ final class OutputStyle {
         private ?OS\FileDescriptor $terminalInput = null,
     ) {
         $this->input = new IO\BufferedReader($input);
+        $this->newLinesWritten = new \HH\Lib\Ref(1);
         $this->writes = new \Hacklar\SerialQueue();
         $this->deferred =
             new \Illuminate\Support\Defer\DeferredCallbackCollection();
@@ -116,7 +119,42 @@ final class OutputStyle {
     }
 
     public function line(string $message, int $minimum = 0): Awaitable<void> {
-        return $this->out($message."\n", $minimum);
+        return $this->writeln($message, $minimum);
+    }
+
+    public function write(
+        string $messages,
+        bool $newline = false,
+        int $minimum = 0,
+    ): Awaitable<void> {
+        $this->newLinesWritten->value =
+            $this->trailingNewLineCount($messages) + ($newline ? 1 : 0);
+        return $this->out($newline ? $messages."\n" : $messages, $minimum);
+    }
+
+    public function writeln(
+        string $messages,
+        int $minimum = 0,
+    ): Awaitable<void> {
+        if ($this->verbosity >= $minimum)
+            $this->newLinesWritten->value =
+                $this->trailingNewLineCount($messages) + 1;
+        return $this->out($messages."\n", $minimum);
+    }
+
+    public function newLine(int $count = 1): Awaitable<void> {
+        $this->newLinesWritten->value += $count;
+        return $this->out(Str\repeat("\n", $count));
+    }
+
+    // How many blank-line breaks end what was last written.
+    public function newLinesWritten(): int {
+        return $this->newLinesWritten->value;
+    }
+
+    protected function trailingNewLineCount(string $messages): int {
+        return
+            Str\length($messages) - Str\length(Str\trim_right($messages, "\n"));
     }
     public function error(string $message): Awaitable<void> {
         return $this->writes->run(async () ==> {
