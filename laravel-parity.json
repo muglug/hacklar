@@ -431,6 +431,18 @@
       "hack": "src/Illuminate/Queue/SqsQueue.hack",
       "php": "src/Illuminate/Queue/SqsQueue.php"
     },
+    "Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest": {
+      "hack": "src/Illuminate/Foundation/Http/Middleware/TransformsRequest.hack",
+      "php": "src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php"
+    },
+    "Illuminate\\Foundation\\Http\\Middleware\\TrimStrings": {
+      "hack": "src/Illuminate/Foundation/Http/Middleware/TrimStrings.hack",
+      "php": "src/Illuminate/Foundation/Http/Middleware/TrimStrings.php"
+    },
+    "Illuminate\\Foundation\\Http\\Middleware\\ConvertEmptyStringsToNull": {
+      "hack": "src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.hack",
+      "php": "src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php"
+    },
     "Illuminate\\Log\\Events\\MessageLogged": {
       "hack": "src/Illuminate/Log/Events/MessageLogged.hack",
       "php": "src/Illuminate/Log/Events/MessageLogged.php"
@@ -1177,6 +1189,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "8e7cf6625ab6a6f496d3c161e356176a7cc4d9e08d63536c98780232ea68a584",
+  "upstream_snapshot_sha256": "c5cc0d748f1f8e39c791f6c4ae33795807915aa72e7a5bd1eaa542dc06e17673",
   "baseline": "laravel-parity-baseline.json"
 }

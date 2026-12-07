@@ -11,6 +11,7 @@ async function middleware_configuration_test(): Awaitable<void> {
     await global_middleware_edits_contract();
     await explicit_global_middleware_contract();
     http_kernel_middleware_accessors();
+    await input_transform_middleware_contract();
     echo "Global middleware configuration OK\n";
 }
 
@@ -224,4 +225,70 @@ function trace_middleware(string $label): \HackCompat\Middleware {
         $response->body = $label.'('.$response->body.')';
         return $response;
     };
+}
+
+async function input_transform_middleware_contract(): Awaitable<void> {
+    $seen = new \HH\Lib\Ref<dict<arraykey, mixed>>(dict[]);
+    $capture = async (Request $request) ==> {
+        $seen->value = $request->all();
+        return new Response(204, '');
+    };
+    $config = new Middleware();
+    $chained = $config
+        ->trimStrings(vec['keep_*'], vec[$r ==> $r->path === '/raw'])
+        ->convertEmptyStringsToNull(vec[$r ==> $r->path === '/raw']);
+    $trim = new \Illuminate\Foundation\Http\Middleware\TrimStrings();
+    $empty =
+        new \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull();
+    $form = dict[
+        'name' => '  Ada  ',
+        'password' => ' secret ',
+        'keep_me' => ' x ',
+        'blank' => '   ',
+        'tags' => vec[' a ', ''],
+        'nested' => dict['inner' => ' b '],
+    ];
+    $request =
+        new Request('POST', '/form', '', dict[], dict[], dict[], '', $form);
+    await $trim->handle($request, $r ==> $empty->handle($r, $capture));
+    $trimmed = $seen->value;
+    $raw = new Request('POST', '/raw', '', dict[], dict[], dict[], '', $form);
+    await $trim->handle($raw, $r ==> $empty->handle($r, $capture));
+    $untouched = $seen->value;
+    $json = new Request(
+        'POST',
+        '/json',
+        '{"title":" T ","none":""}',
+        dict['content-type' => 'application/json'],
+    );
+    await $trim->handle($json, $r ==> $empty->handle($r, $capture));
+    $fromJson = $seen->value;
+    $query = new Request(
+        'GET',
+        '/search',
+        '',
+        dict[],
+        dict[],
+        dict['q' => ' term ', 'page' => ''],
+    );
+    await $trim->handle($query, $r ==> $empty->handle($r, $capture));
+    $fromQuery = $seen->value;
+    \Illuminate\Foundation\Http\Middleware\TrimStrings::flushState();
+    \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::flushState();
+    invariant(
+        $chained === $config &&
+            $trimmed ===
+                dict[
+                    'name' => 'Ada',
+                    'password' => ' secret ',
+                    'keep_me' => ' x ',
+                    'blank' => null,
+                    'tags' => vec['a', null],
+                    'nested' => dict['inner' => 'b'],
+                ] &&
+            $untouched === $form &&
+            $fromJson === dict['title' => 'T', 'none' => null] &&
+            $fromQuery === dict['q' => 'term', 'page' => null],
+        'Input transforms trim strings and turn empty strings into null',
+    );
 }

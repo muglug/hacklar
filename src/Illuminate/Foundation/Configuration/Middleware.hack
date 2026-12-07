@@ -311,6 +311,33 @@ final class Middleware {
         return $this;
     }
 
+    // Input keys TrimStrings leaves alone (wildcards allowed) and requests
+    // it skips entirely.
+    public function trimStrings(
+        vec<string> $except = vec[],
+        vec<\Illuminate\Foundation\Http\Middleware\RequestSkipCallback>
+            $skipWhen = vec[],
+    ): this {
+        foreach ($skipWhen as $callback)
+            \Illuminate\Foundation\Http\Middleware\TrimStrings::skipWhen(
+                $callback,
+            );
+        \Illuminate\Foundation\Http\Middleware\TrimStrings::except($except);
+        return $this;
+    }
+
+    // Requests ConvertEmptyStringsToNull skips.
+    public function convertEmptyStringsToNull(
+        vec<\Illuminate\Foundation\Http\Middleware\RequestSkipCallback>
+            $except = vec[],
+    ): this {
+        foreach ($except as $callback)
+            \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::skipWhen(
+                $callback,
+            );
+        return $this;
+    }
+
     // Paths every PreventRequestForgery instance skips, and whether it trusts
     // same-site requests. Laravel's originOnly mode is not ported.
     public function preventRequestForgery(

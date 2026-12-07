@@ -927,6 +927,10 @@
       "git_blob": "941b2fec5cf9cf2c86415e1155e2086bd21e7826",
       "sha256": "5010dc15093c30bd6dad596838324e0cfdc48f90ff62f629102fd1d0c72785f6"
     },
+    "src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php": {
+      "git_blob": "89707d7e4dd615168409acb9fab4fa878e7b8621",
+      "sha256": "64ae32b200990166e5fffb143658f88f5eb457a8cfb2bb5677f39cd77655198c"
+    },
     "src/Illuminate/Foundation/Http/Middleware/HandlePrecognitiveRequests.php": {
       "git_blob": "19c26db628aa209263e1b607b90bd97b250aae5e",
       "sha256": "a3d26ae0cc41f3e17a91cbf7eb801e53c517ce1227f00f9bdbfd727cfa702f28"
@@ -938,6 +942,14 @@
     "src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php": {
       "git_blob": "47a4e900fcff8a00924fbb48a4f175fa91f03011",
       "sha256": "f92098164a24de555fab919c00fda03f016fe72a0f6cb85a3d7526a35d2e1a5f"
+    },
+    "src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php": {
+      "git_blob": "2e62e1e287c4cc813e2d86e7a9581d7bc6b3b0ca",
+      "sha256": "e73823583c8fdbadc3214513c9da43f73cec5290714509818d66a7615a3a25d2"
+    },
+    "src/Illuminate/Foundation/Http/Middleware/TrimStrings.php": {
+      "git_blob": "f329984cc0cdf5fbcca6182574abe49a0b2ca15f",
+      "sha256": "50ae44c3fa8ff5ff06eb98ea696c7e10e94fd214112b33c5a1bc9957b59239eb"
     },
     "src/Illuminate/Foundation/PackageManifest.php": {
       "git_blob": "c899e9a2f15cf5ec9c782ef58ef422629f890110",
@@ -88587,6 +88599,119 @@
         }
       }
     },
+    "Illuminate\\Foundation\\Http\\Middleware\\ConvertEmptyStringsToNull": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\ConvertEmptyStringsToNull",
+          "path": "src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php",
+          "line": 23,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function handle($request, Closure $next)"
+        },
+        "transform": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\ConvertEmptyStringsToNull",
+          "path": "src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php",
+          "line": 41,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function transform($key, $value)"
+        },
+        "skipWhen": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\ConvertEmptyStringsToNull",
+          "path": "src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php",
+          "line": 52,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function skipWhen(Closure $callback)"
+        },
+        "flushState": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\ConvertEmptyStringsToNull",
+          "path": "src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php",
+          "line": 62,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flushState()"
+        }
+      }
+    },
     "Illuminate\\Foundation\\Http\\Middleware\\HandlePrecognitiveRequests": {
       "kind": "class",
       "path": "src/Illuminate/Foundation/Http/Middleware/HandlePrecognitiveRequests.php",
@@ -89292,6 +89417,359 @@
           "origin": "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance",
           "path": "src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php",
           "line": 188,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flushState()"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest",
+          "path": "src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function handle($request, Closure $next)"
+        },
+        "clean": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest",
+          "path": "src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php",
+          "line": 47,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function clean($request)"
+        },
+        "cleanParameterBag": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest",
+          "path": "src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php",
+          "line": 64,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "bag",
+              "type": "Symfony\\Component\\HttpFoundation\\ParameterBag",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Symfony\\Component\\HttpFoundation\\ParameterBag"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function cleanParameterBag(ParameterBag $bag)"
+        },
+        "cleanArray": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest",
+          "path": "src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php",
+          "line": 76,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "keyPrefix",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function cleanArray(array $data, $keyPrefix = '')"
+        },
+        "cleanValue": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest",
+          "path": "src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php",
+          "line": 105,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function cleanValue($key, $value)"
+        },
+        "transform": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest",
+          "path": "src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php",
+          "line": 121,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function transform($key, $value)"
+        }
+      }
+    },
+    "Illuminate\\Foundation\\Http\\Middleware\\TrimStrings": {
+      "kind": "class",
+      "path": "src/Illuminate/Foundation/Http/Middleware/TrimStrings.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "handle": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\TrimStrings",
+          "path": "src/Illuminate/Foundation/Http/Middleware/TrimStrings.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function handle($request, Closure $next)"
+        },
+        "transform": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\TrimStrings",
+          "path": "src/Illuminate/Foundation/Http/Middleware/TrimStrings.php",
+          "line": 61,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function transform($key, $value)"
+        },
+        "shouldSkip": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\TrimStrings",
+          "path": "src/Illuminate/Foundation/Http/Middleware/TrimStrings.php",
+          "line": 83,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "except",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function shouldSkip($key, $except)"
+        },
+        "except": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\TrimStrings",
+          "path": "src/Illuminate/Foundation/Http/Middleware/TrimStrings.php",
+          "line": 94,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function except($attributes)"
+        },
+        "skipWhen": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\TrimStrings",
+          "path": "src/Illuminate/Foundation/Http/Middleware/TrimStrings.php",
+          "line": 107,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function skipWhen(Closure $callback)"
+        },
+        "flushState": {
+          "origin": "Illuminate\\Foundation\\Http\\Middleware\\TrimStrings",
+          "path": "src/Illuminate/Foundation/Http/Middleware/TrimStrings.php",
+          "line": 117,
           "visibility": "public",
           "static": true,
           "parameters": [],
