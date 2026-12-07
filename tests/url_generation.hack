@@ -468,6 +468,78 @@ function signing_key_resolvers(): void {
     }
 }
 
+function redirector_urls(): void {
+    $urls = new UrlGenerator('http://app.example', 'redirect-key');
+    $router = new Router();
+    $router->get('/posts/{post}', async $_ ==> new Response(200, ''))
+        ->name('posts.show');
+    $router->get(
+        '/fixture',
+        new ControllerAction(
+            nameof UrlFixtureController,
+            'index',
+            async $_ ==> new Response(200, ''),
+            vec[],
+        ),
+    );
+    $request = new Request('GET', '/posts/3?draft=1');
+    $redirect = new \Illuminate\Routing\Redirector($request, $urls, $router);
+    $headers = dict['X-Redirect' => 'yes'];
+    $location = (Response $response): string ==>
+        ($response->headers['X-Redirect'] ?? '') === 'yes'
+            ? $response->headers['Location'] ?? ''
+            : '';
+    $signed = $location(
+        $redirect->signedRoute(
+            'posts.show',
+            dict['post' => '4'],
+            null,
+            303,
+            $headers,
+        ),
+    );
+    $temporary = $location(
+        $redirect->temporarySignedRoute(
+            'posts.show',
+            60,
+            dict['post' => '5'],
+            307,
+            $headers,
+        ),
+    );
+    invariant(
+        $location($redirect->refresh(303, $headers)) === '/posts/3' &&
+            $location(
+                $redirect->away('https://elsewhere.example/x', 302, $headers),
+            ) ===
+                'https://elsewhere.example/x' &&
+            $location($redirect->secure('/account', 301, $headers)) ===
+                'https://app.example/account' &&
+            $location(
+                $redirect->route(
+                    'posts.show',
+                    dict['post' => '9'],
+                    302,
+                    $headers,
+                ),
+            ) ===
+                'http://app.example/posts/9' &&
+            $location(
+                $redirect->action(
+                    tuple(nameof UrlFixtureController, 'index'),
+                    dict[],
+                    302,
+                    $headers,
+                ),
+            ) ===
+                'http://app.example/fixture' &&
+            Str\starts_with($signed, 'http://app.example/posts/4?signature=') &&
+            Str\contains($temporary, 'expires=') &&
+            $redirect->getUrlGenerator() === $urls,
+        'Redirects go to the current path, other hosts, secure paths and routes',
+    );
+}
+
 <<__EntryPoint>>
 async function url_generation_tests(): Awaitable<void> {
     $urls = new UrlGenerator('http://configured.example:8080', 'url-test');
@@ -478,5 +550,6 @@ async function url_generation_tests(): Awaitable<void> {
     await formatted_urls();
     route_name_fallback();
     signing_key_resolvers();
+    redirector_urls();
     echo "Generic, asset, action, and customized URLs passed\n";
 }

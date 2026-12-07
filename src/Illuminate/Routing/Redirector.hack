@@ -3,11 +3,136 @@ namespace Illuminate\Routing;
 use namespace HH\Lib\{Dict, Str};
 use type Illuminate\Http\{Request, Response};
 
+/**
+ * Redirects for one request. Laravel's redirector holds the URL generator,
+ * which holds the router; here route-based redirects need both passed in.
+ * `to()` only accepts local targets, so `away()` is the way to leave the
+ * application.
+ */
 final class Redirector {
     const string INTENDED = 'url.intended';
     const string LEGACY_INTENDED = 'auth.intended';
 
-    public function __construct(private Request $request) {}
+    public function __construct(
+        private Request $request,
+        private ?UrlGenerator $generator = null,
+        private ?Router $router = null,
+    ) {}
+
+    public function getUrlGenerator(): UrlGenerator {
+        $generator = $this->generator;
+        invariant(
+            $generator is nonnull,
+            'Pass a URL generator to the redirector',
+        );
+        return $generator;
+    }
+
+    private function router(): Router {
+        $router = $this->router;
+        invariant($router is nonnull, 'Pass a router to the redirector');
+        return $router;
+    }
+
+    // Redirects to the current path.
+    public function refresh(
+        int $status = 302,
+        dict<string, string> $headers = dict[],
+    ): Response {
+        return $this->to(
+            '/'.Str\trim_left($this->request->path(), '/'),
+            $status,
+            $headers,
+        );
+    }
+
+    // Redirects anywhere, including other hosts.
+    public function away(
+        string $path,
+        int $status = 302,
+        dict<string, string> $headers = dict[],
+    ): Response {
+        return $this->createRedirect($path, $status, $headers);
+    }
+
+    public function secure(
+        string $path,
+        int $status = 302,
+        dict<string, string> $headers = dict[],
+    ): Response {
+        return $this->createRedirect(
+            $this->getUrlGenerator()->secure($path),
+            $status,
+            $headers,
+        );
+    }
+
+    public function route(
+        string $route,
+        dict<string, string> $parameters = dict[],
+        int $status = 302,
+        dict<string, string> $headers = dict[],
+    ): Response {
+        return $this->createRedirect(
+            $this->getUrlGenerator()
+                ->route($this->router(), $route, $parameters),
+            $status,
+            $headers,
+        );
+    }
+
+    public function signedRoute(
+        string $route,
+        dict<string, string> $parameters = dict[],
+        ?SignedUrlExpiration $expiration = null,
+        int $status = 302,
+        dict<string, string> $headers = dict[],
+    ): Response {
+        return $this->createRedirect(
+            $this->getUrlGenerator()
+                ->signedRoute(
+                    $this->router(),
+                    $route,
+                    $parameters,
+                    $expiration,
+                ),
+            $status,
+            $headers,
+        );
+    }
+
+    public function temporarySignedRoute(
+        string $route,
+        SignedUrlExpiration $expiration,
+        dict<string, string> $parameters = dict[],
+        int $status = 302,
+        dict<string, string> $headers = dict[],
+    ): Response {
+        return $this->createRedirect(
+            $this->getUrlGenerator()->temporarySignedRoute(
+                $this->router(),
+                $route,
+                $expiration,
+                $parameters,
+            ),
+            $status,
+            $headers,
+        );
+    }
+
+    public function action(
+        \Illuminate\Contracts\Routing\UrlControllerAction $action,
+        dict<string, string> $parameters = dict[],
+        int $status = 302,
+        dict<string, string> $headers = dict[],
+    ): Response {
+        return $this->createRedirect(
+            $this->getUrlGenerator()
+                ->action($this->router(), $action, $parameters),
+            $status,
+            $headers,
+        );
+    }
 
     public function back(
         int $status = 302,
