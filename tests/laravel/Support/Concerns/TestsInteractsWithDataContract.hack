@@ -7,8 +7,8 @@ use type Illuminate\Support\ValidatedInput;
  * Port of laravel/framework tests/Support/Concerns/TestsInteractsWithDataContract.php
  * and the enums it includes from tests/Support/Fixtures/Enums.php.
  *
- * The factory returns ValidatedInput, as InteractsWithData is a trait and
- * a trait is not a type in Hack.
+ * The factory returns HackCompat\Support\InteractsWithData, the trait's
+ * API as an interface, as a trait is not a type in Hack.
  * Hack has no named arguments, so strict: true is passed positionally
  * after the method's own default, and PHP closures that ignore their
  * argument are written $_ ==> because Hack checks closure arity.
@@ -33,7 +33,7 @@ trait TestsInteractsWithDataContract {
 
     abstract protected static function arrayToDataFactory(
         dict<arraykey, mixed> $data,
-    ): ValidatedInput;
+    ): \HackCompat\Support\InteractsWithData;
 
     protected function assertDataExistsContract(): void {
         $data = static::arrayToDataFactory(

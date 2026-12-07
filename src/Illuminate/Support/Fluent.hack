@@ -4,7 +4,8 @@ use namespace HH\Lib\C;
 use type Illuminate\Support\Traits\DataKeys;
 use type Hacklar\DataPath;
 
-final class Fluent implements \JsonSerializable {
+final class Fluent
+    implements \JsonSerializable, \HackCompat\Support\InteractsWithData {
     use \Illuminate\Support\Traits\Conditionable;
 
     use \Illuminate\Support\Traits\InteractsWithData;

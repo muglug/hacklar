@@ -6,7 +6,10 @@ use type Illuminate\Http\UploadedFile;
 use type Illuminate\Support\Traits\DataKeys;
 use type Hacklar\DataPath;
 
-final class ValidatedInput implements Arrayable<arraykey, mixed> {
+final class ValidatedInput
+    implements
+        Arrayable<arraykey, mixed>,
+        \HackCompat\Support\InteractsWithData {
     use \Illuminate\Support\Traits\InteractsWithData;
 
     public function __construct(private dict<arraykey, mixed> $input) {}
