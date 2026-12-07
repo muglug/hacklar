@@ -46,6 +46,8 @@ final class Router {
         vec[];
 
     private RouteGroupAttributes $group = shape();
+    private ?Route $current = null;
+    private ?\Illuminate\Http\Request $currentRequest = null;
     private ?vec<(function(): void)> $pendingResourceRollbacks = null;
 
     public function loadRoutes((function(Router): void) $routes): void {
@@ -641,6 +643,104 @@ final class Router {
         return $this->addRoute(\Hacklar\Method::GET, $path, $handler);
     }
 
+    public function post(string $path, RouteHandlerInput $handler): Route {
+        return $this->addRoute(\Hacklar\Method::POST, $path, $handler);
+    }
+
+    public function put(string $path, RouteHandlerInput $handler): Route {
+        return $this->addRoute(\Hacklar\Method::PUT, $path, $handler);
+    }
+
+    public function patch(string $path, RouteHandlerInput $handler): Route {
+        return $this->addRoute(\Hacklar\Method::PATCH, $path, $handler);
+    }
+
+    public function delete(string $path, RouteHandlerInput $handler): Route {
+        return $this->addRoute(\Hacklar\Method::DELETE, $path, $handler);
+    }
+
+    public function options(string $path, RouteHandlerInput $handler): Route {
+        return $this->addRoute(\Hacklar\Method::OPTIONS, $path, $handler);
+    }
+
+    public function any(string $path, RouteHandlerInput $handler): Route {
+        return $this->addRoute(
+            vec[
+                \Hacklar\Method::GET,
+                \Hacklar\Method::HEAD,
+                \Hacklar\Method::POST,
+                \Hacklar\Method::PUT,
+                \Hacklar\Method::PATCH,
+                \Hacklar\Method::DELETE,
+                \Hacklar\Method::OPTIONS,
+            ],
+            $path,
+            $handler,
+        );
+    }
+
+    // Laravel routes these to its RedirectController; here the route's
+    // handler builds the redirect response.
+    public function redirect(
+        string $path,
+        string $destination,
+        int $status = 302,
+    ): Route {
+        return $this->any(
+            $path,
+            async $_ ==> new \Illuminate\Http\Response(
+                $status,
+                '',
+                dict['Location' => $destination],
+            ),
+        );
+    }
+
+    public function permanentRedirect(
+        string $path,
+        string $destination,
+    ): Route {
+        return $this->redirect($path, $destination, 301);
+    }
+
+    public function has(string ...$names): bool {
+        return !C\is_empty($names) &&
+            C\every($names, $name ==> C\contains_key($this->names, $name));
+    }
+
+    public function current(): ?Route {
+        return $this->current;
+    }
+
+    public function getCurrentRoute(): ?Route {
+        return $this->current;
+    }
+
+    public function getCurrentRequest(): ?\Illuminate\Http\Request {
+        return $this->currentRequest;
+    }
+
+    public function currentRouteName(): ?string {
+        return $this->current?->getName();
+    }
+
+    public function currentRouteNamed(string ...$patterns): bool {
+        $request = $this->currentRequest;
+        return $request is nonnull && $request->routeIs(...$patterns);
+    }
+
+    public function is(string ...$patterns): bool {
+        return $this->currentRouteNamed(...$patterns);
+    }
+
+    public function currentRouteAction(): ?string {
+        return $this->current?->getActionName();
+    }
+
+    public function currentRouteUses(string $action): bool {
+        return $this->currentRouteAction() === $action;
+    }
+
     /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
     public function postForm<T>(
         string $path,
@@ -934,6 +1034,8 @@ final class Router {
         \Illuminate\Http\Request $request,
         ?ValidationRedirectRenderer $renderValidationRedirect,
     ): Awaitable<\Illuminate\Http\Response> {
+        $this->current = $route;
+        $this->currentRequest = $request;
         $destination = async (
             \Illuminate\Http\Request $r,
         ): Awaitable<\Illuminate\Http\Response> ==> {

@@ -297,6 +297,61 @@ async function grouped_routes(): Awaitable<void> {
     );
 }
 
+async function router_verbs_and_current_route(): Awaitable<void> {
+    $router = new Router();
+    $ok = async $_ ==> new Response(200, 'ok');
+    $post = $router->post('/verbs', $ok);
+    $put = $router->put('/verbs', $ok);
+    $patch = $router->patch('/verbs', $ok);
+    $delete = $router->delete('/verbs', $ok);
+    $options = $router->options('/verbs', $ok);
+    $any = $router->any('/anything', $ok)->name('anything');
+    $router->redirect('/old', '/new');
+    $permanentRoute = $router->permanentRedirect('/older', '/newest');
+    invariant(
+        $post->methods() === vec[Method::POST] &&
+            $put->methods() === vec[Method::PUT] &&
+            $patch->methods() === vec[Method::PATCH] &&
+            $delete->methods() === vec[Method::DELETE] &&
+            $options->methods() === vec[Method::OPTIONS] &&
+            \HH\Lib\C\count($any->methods()) === 7 &&
+            $router->has('anything') &&
+            !$router->has('anything', 'missing') &&
+            !$router->has() &&
+            $permanentRoute->uri() === '/older',
+        'Verb helpers register their methods',
+    );
+    invariant(
+        $router->current() is null && $router->getCurrentRequest() is null,
+        'No route is current before dispatch',
+    );
+    $request = new \Illuminate\Http\Request('PATCH', '/anything');
+    $response = await $router->dispatch($request);
+    invariant(
+        $response->body === 'ok' &&
+            $router->getCurrentRoute()?->getName() === 'anything' &&
+            $router->getCurrentRequest() === $request &&
+            $router->currentRouteName() === 'anything' &&
+            $router->currentRouteNamed('any*') &&
+            $router->is('anything') &&
+            !$router->is('verbs') &&
+            $router->currentRouteAction() === 'Closure' &&
+            $router->currentRouteUses('Closure'),
+        'The dispatched route becomes current',
+    );
+    $moved =
+        await $router->dispatch(new \Illuminate\Http\Request('GET', '/old'));
+    $permanent =
+        await $router->dispatch(new \Illuminate\Http\Request('POST', '/older'));
+    invariant(
+        $moved->status === 302 &&
+            idx($moved->headers, 'Location') === '/new' &&
+            $permanent->status === 301 &&
+            idx($permanent->headers, 'Location') === '/newest',
+        'Redirect routes answer every verb',
+    );
+}
+
 <<__EntryPoint>>
 async function route_groups_tests(): Awaitable<void> {
     $merged = RouteGroup::merge(
@@ -325,5 +380,6 @@ async function route_groups_tests(): Awaitable<void> {
         'Replacing a named route updates the named lookup',
     );
     await grouped_routes();
+    await router_verbs_and_current_route();
     echo "Typed route groups passed\n";
 }
