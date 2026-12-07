@@ -10,6 +10,7 @@ use type Illuminate\Http\{Request, Response};
 async function middleware_configuration_test(): Awaitable<void> {
     await global_middleware_edits_contract();
     await explicit_global_middleware_contract();
+    http_kernel_middleware_accessors();
     echo "Global middleware configuration OK\n";
 }
 
@@ -167,6 +168,53 @@ async function explicit_global_middleware_contract(): Awaitable<void> {
     invariant(
         $response->body === 'base(base(handler))',
         'Direct legacy registration can still run the same callable twice',
+    );
+}
+
+function http_kernel_middleware_accessors(): void {
+    $app = new Application();
+    $kernel = new \Illuminate\Foundation\Http\Kernel($app);
+    $first = trace_middleware('first');
+    $second = trace_middleware('second');
+    $auth = MiddlewareReference::alias('auth');
+    $csrf = MiddlewareReference::alias('csrf');
+    $chained = $kernel->pushMiddleware($first)
+        ->pushMiddleware($first)
+        ->prependMiddleware($second)
+        ->setMiddlewareGroups(dict['web' => vec[$csrf]])
+        ->appendMiddlewareToGroup('web', $auth)
+        ->prependMiddlewareToGroup('web', $auth)
+        ->setMiddlewareAliases(dict['first' => $first])
+        ->setMiddlewarePriority(vec[$csrf])
+        ->prependToMiddlewarePriority($auth)
+        ->appendToMiddlewarePriority($auth)
+        ->addToMiddlewarePriorityAfter(vec[$csrf], $auth)
+        ->addToMiddlewarePriorityBefore(vec[$csrf], $auth)
+        ->hasMiddleware($first);
+    $missing = false;
+    try {
+        $kernel->appendMiddlewareToGroup('api', $auth);
+    } catch (\InvalidArgumentException $_) {
+        $missing = true;
+    }
+    $global = $kernel->getGlobalMiddleware();
+    invariant(
+        \HH\Lib\C\count($global) === 2 &&
+            $global[0] === $second &&
+            $global[1] === $first &&
+            $kernel->hasMiddleware($first) &&
+            ($kernel->getMiddlewareGroups()['web'] ?? vec[]) ===
+                vec[$csrf, $auth] &&
+            $kernel->getMiddlewareAliases() === dict['first' => $first] &&
+            $kernel->getRouteMiddleware() === dict['first' => $first] &&
+            $kernel->getMiddlewarePriority() === vec[$auth, $csrf] &&
+            $missing &&
+            $chained,
+        'The HTTP kernel edits the application and router middleware',
+    );
+    invariant(
+        !$kernel->setGlobalMiddleware(vec[])->hasMiddleware($first),
+        'The global stack can be reset',
     );
 }
 

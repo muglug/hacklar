@@ -1099,6 +1099,20 @@ final class Application {
             );
     }
 
+    public function router(): \Illuminate\Routing\Router {
+        return $this->routes;
+    }
+
+    public function getGlobalMiddleware(): vec<\HackCompat\MiddlewareEntry> {
+        return $this->middleware;
+    }
+
+    public function setGlobalMiddleware(
+        vec<\HackCompat\MiddlewareEntry> $middleware,
+    ): void {
+        $this->middleware = $middleware;
+    }
+
     /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */
     public function withMiddleware(\HackCompat\MiddlewareEntry $middleware): this {
         $this->middleware[] = $middleware;

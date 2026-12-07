@@ -249,6 +249,11 @@ final class Router {
         $this->groupWith(shape('prefix' => $prefix), $register);
     }
 
+    // The base priority list, before priority edits are applied.
+    public function getMiddlewarePriority(): vec<RouteMiddleware> {
+        return $this->middlewarePriority;
+    }
+
     public function configureMiddlewarePriority(
         vec<RouteMiddleware> $priority,
         vec<MiddlewarePriorityEdit> $appends,
