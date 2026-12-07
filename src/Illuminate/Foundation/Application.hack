@@ -766,26 +766,38 @@ final class Application {
     public function handleRequest(
         \Illuminate\Http\Request $request,
     ): Awaitable<void> {
-        return $this->runWithModelEvents(
-            () ==> PaginationState::resolveUsing(
-                $request,
-                async () ==> {
-                    $kernel = $this->service<HttpKernel>();
-                    $response = await $kernel->handle($request);
-                    await $response->sendAsync();
-                    await $kernel->terminate($request, $response);
-                },
-            ),
-        );
+        return $this->runWithRequest($request, async () ==> {
+            $kernel = $this->service<HttpKernel>();
+            $response = await $kernel->handle($request);
+            await $response->sendAsync();
+            await $kernel->terminate($request, $response);
+        });
     }
 
     public function handle(
         \Illuminate\Http\Request $request,
     ): Awaitable<\Illuminate\Http\Response> {
+        return $this->runWithRequest(
+            $request,
+            () ==> $this->handleHttpRequest($request),
+        );
+    }
+
+    public function runWithRequest<T>(
+        \Illuminate\Http\Request $request,
+        (function(): Awaitable<T>) $callback,
+        bool $canDefer = true,
+    ): Awaitable<T> {
         return $this->runWithModelEvents(
             () ==> PaginationState::resolveUsing(
                 $request,
-                () ==> $this->handleHttpRequest($request),
+                () ==> \Hacklar\AfterResponseContext::withCallbacks(
+                    $canDefer ? $request->afterResponseCallbacks : null,
+                    $failure ==> {
+                        $this->errors->report($request, $failure);
+                    },
+                    $callback,
+                ),
             ),
         );
     }

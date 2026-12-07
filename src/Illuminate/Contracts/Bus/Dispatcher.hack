@@ -20,4 +20,8 @@ interface Dispatcher {
     public function dispatchNow<T>(
         (function(): Awaitable<T>) $command,
     ): Awaitable<T>;
+
+    public function dispatchAfterResponse<T>(
+        Command<T> $command,
+    ): Awaitable<void>;
 }

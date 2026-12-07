@@ -5,7 +5,6 @@ use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Events\Terminating;
 use type Illuminate\Foundation\Http\Events\RequestHandled;
 use type Illuminate\Http\{Request, Response};
-use type Illuminate\Pagination\PaginationState;
 use type Hacklar\HttpLifecycleEvents;
 
 final class Kernel implements HttpKernel {
@@ -16,32 +15,33 @@ final class Kernel implements HttpKernel {
     }
 
     public function handle(Request $request): Awaitable<Response> {
-        return $this->app->runWithModelEvents(
-            () ==> PaginationState::resolveUsing($request, async () ==> {
-                $response = await $this->app->handle($request);
-                await $this->app
-                    ->service<HttpLifecycleEvents>()
-                    ->dispatcher
-                    ->dispatch(new RequestHandled($request, $response));
-                return $response;
-            }),
-        );
+        return $this->app->runWithRequest($request, async () ==> {
+            $response = await $this->app->handle($request);
+            await $this->app
+                ->service<HttpLifecycleEvents>()
+                ->dispatcher
+                ->dispatch(new RequestHandled($request, $response));
+            return $response;
+        });
     }
 
-    public function terminate(
+    public async function terminate(
         Request $request,
         Response $response,
     ): Awaitable<void> {
-        return $this->app->runWithModelEvents(
-            () ==> PaginationState::resolveUsing($request, async () ==> {
-                await $this->app
-                    ->service<HttpLifecycleEvents>()
-                    ->dispatcher
-                    ->dispatch(new Terminating());
-                await $this->terminateMiddleware($request, $response);
-                await $request->deferred->run();
-                await $this->app->terminate();
-            }),
+        await $this->app->runWithRequest($request, async () ==> {
+            await $this->app
+                ->service<HttpLifecycleEvents>()
+                ->dispatcher
+                ->dispatch(new Terminating());
+            await $this->terminateMiddleware($request, $response);
+            await $request->deferred->run();
+            await $this->app->terminate();
+        });
+        await $this->app->runWithRequest(
+            $request,
+            () ==> $request->afterResponseCallbacks->run(),
+            false,
         );
     }
 

@@ -4,6 +4,7 @@ use namespace HH\Lib\{C, Str, Vec};
 use type Illuminate\Console\Events\{CommandFinished, CommandStarting};
 use type Illuminate\Container\Container;
 use type Illuminate\Events\Dispatcher;
+use type Hacklar\AfterResponseContext;
 
 case type CommandEvent = CommandStarting | CommandFinished;
 type CommandRouteLoader = (function(Application, Container): void);
@@ -213,15 +214,31 @@ final class Application {
         $status = 0;
         $unhandled = null;
         try {
-            await $this->events
-                ->dispatch(new CommandStarting($name, $input, $io));
-            if (C\count($args) < $min || C\count($args) > $max) {
-                $status = 2;
-                await $io->error('Usage: '.$this->usages[$name]);
-            } else {
-                await $handler($args, $io);
-                $log?->log(\Hacklar\LogLevel::INFO, 'Command completed');
-            }
+            $status = await AfterResponseContext::withCallbacks(
+                $io->deferred(),
+                $failure ==> {
+                    $message = 'After-response dispatch failed';
+                    $exception = \get_class($failure);
+                    if ($log is null) \error_log($message.': '.$exception);
+                    else
+                        $log->log(
+                            \Hacklar\LogLevel::ERROR,
+                            $message,
+                            dict['exception' => $exception],
+                        );
+                },
+                async () ==> {
+                    await $this->events
+                        ->dispatch(new CommandStarting($name, $input, $io));
+                    if (C\count($args) < $min || C\count($args) > $max) {
+                        await $io->error('Usage: '.$this->usages[$name]);
+                        return 2;
+                    }
+                    await $handler($args, $io);
+                    $log?->log(\Hacklar\LogLevel::INFO, 'Command completed');
+                    return 0;
+                },
+            );
         } catch (\Hacklar\ConsolePromptCancelled $_) {
             $status = 130;
         } catch (\Hacklar\CommandUsageError $usage) {

@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as tmp:
     sources = list((root / "tests/invalid").glob("*.bad"))
     if args.checker == "hh":
         # The pinned Hakana checker misses these readonly, coeffect,
-        # visibility, attribute, observer callback, and alias type regressions.
+        # visibility, attribute, observer callback, type bound, and alias regressions.
         sources.extend((root / "tests/invalid-hh").glob("*.bad"))
     for source in sorted(sources):
         dest = project / "invalid_fixture.hack"

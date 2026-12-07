@@ -1,8 +1,10 @@
 namespace Hacklar\Test;
 
 use namespace App\Models;
-use namespace HH\Lib\C;
+use namespace HH\Lib\{C, Str};
 use namespace Hacklar;
+use type Illuminate\Database\Eloquent\Attributes\Appends;
+use type Illuminate\Support\ValidatedInput;
 
 final class ObservedUser extends Models\Users {
     public vec<string> $events = vec[];
@@ -34,6 +36,113 @@ final class SnapshotUser extends Models\Users {
 final class VisibleUser extends Models\Users {
     const vec<string> HIDDEN = vec['email'];
     const vec<string> VISIBLE = vec['id', 'name', 'email'];
+}
+
+<<Appends(vec['label', 'contact', 'optional'])>>
+abstract class AccessorUser extends Models\Users {
+    protected vec<string> $appends = vec['stamp'];
+    public int $privateReads = 0;
+
+    public readonly function formattedName()[]: string {
+        return Str\uppercase(\HH\Readonly\as_mut($this->name));
+    }
+
+    <<__Override>>
+    protected function attributeAccessors(): dict<string, (function(): mixed)> {
+        return dict[
+            'name' => () ==> $this->formattedName(),
+            'label' => () ==> $this->formattedName().' #'.(string)$this->id,
+            'contact' => () ==>
+                new ValidatedInput(dict['email' => $this->email]),
+            'optional' => () ==> $this->bio,
+            'stamp' => () ==> new \DateTime('2026-01-02T03:04:05.123456+05:30'),
+            'private' => () ==> {
+                $this->privateReads++;
+                return 'private';
+            },
+        ];
+    }
+}
+
+final class InheritedAccessorUser extends AccessorUser {}
+
+<<Appends('optional', 'private')>>
+trait PrivateAccessorAppends {}
+
+final class TraitAccessorUser extends AccessorUser {
+    use PrivateAccessorAppends;
+}
+
+<<Appends('contact')>>
+final class OwnAccessorUser extends AccessorUser {
+    use PrivateAccessorAppends;
+}
+
+async function model_attribute_accessors(
+    Hacklar\Executor $db,
+): Awaitable<void> {
+    $model = new InheritedAccessorUser($db, shape(
+        'id' => 1981,
+        'name' => 'Ada',
+        'email' => 'accessors@example.test',
+    ));
+    invariant(
+        $model->getAppends() === vec['stamp', 'label', 'contact', 'optional'] &&
+            (new TraitAccessorUser($db))->getAppends() ===
+                vec['stamp', 'optional', 'private'] &&
+            (new OwnAccessorUser($db))->getAppends() ===
+                vec['stamp', 'contact'],
+        'Class and trait append declarations follow Laravel lookup precedence',
+    );
+
+    await $model->save();
+    $fields = $model->toArray();
+    invariant(
+        ($fields['name'] ?? null) === 'ADA' &&
+            ($fields['stamp'] ?? null) === '2026-01-01T21:34:05.123456Z' &&
+            ($fields['label'] ?? null) === 'ADA #1981' &&
+            ($fields['contact'] ?? null) ===
+                dict['email' => 'accessors@example.test'] &&
+            C\contains_key($fields, 'optional') &&
+            $fields['optional'] is null &&
+            $model->name === 'Ada' &&
+            $model->toRow()['name'] === 'Ada' &&
+            $model->isClean(),
+        'Accessors serialize visible stored and appended values without changing stored attributes',
+    );
+
+    $clone = clone $model;
+    $clone->append('private', 'label')
+        ->append(vec['private', 'stamp'])
+        ->makeHidden(vec['private', 'name'])
+        ->setVisible(vec['name', 'label', 'private']);
+    invariant(
+        $clone->getAppends() ===
+            vec['stamp', 'label', 'contact', 'optional', 'private'] &&
+            $clone->attributesToArray() === dict['label' => 'ADA #1981'] &&
+            $clone->privateReads === 0 &&
+            !$model->hasAppended('private'),
+        'Append names are deduplicated and hidden attributes never invoke accessors',
+    );
+    $empty = $clone->setAppends(vec['label', 'label'])->withoutAppends();
+    invariant(
+        $empty->getAppends() === vec[] &&
+            $empty->attributesToArray() === dict[] &&
+            $model->hasAppended('label'),
+        'Changing a clone append list leaves the source instance unchanged',
+    );
+
+    $model->name = 'Grace';
+    await $model->save();
+    $reloaded = await Models\Users::findOrFail($db, 1981);
+    invariant(
+        ($model->toArray()['label'] ?? null) === 'GRACE #1981' &&
+            $reloaded->name === 'Grace' &&
+            !C\contains_key($model->getAttributes(), 'label') &&
+            !C\contains_key($model->getRawOriginal(), 'label'),
+        'Computed attributes reevaluate after a public property write and remain outside persistence',
+    );
+    await $model->delete();
 }
 
 function model_attribute_visibility(\Hacklar\Executor $db): void {
@@ -131,6 +240,7 @@ async function model_instance_tests(): Awaitable<void> {
         await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE notes (id BIGINT PRIMARY KEY, body TEXT NOT NULL, subject_type VARCHAR(40), subject_id BIGINT)',
         ));
+        await model_attribute_accessors($db);
         $post = await Models\Posts::create($db, shape(
             'id' => 1,
             'user_id' => 1,

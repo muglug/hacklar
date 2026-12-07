@@ -155,6 +155,14 @@ final class Router {
             : $this->prefix.$path;
     }
 
+    public function resources(
+        dict<string, ResourceRegistrationActions> $resources,
+        ResourceOptions $options = shape(),
+    ): void {
+        foreach ($resources as $name => $actions)
+            $this->resource($name, null, $actions, $options);
+    }
+
     public function resource(
         string $name,
         ?string $path,
@@ -167,6 +175,14 @@ final class Router {
             $actions,
             $options,
         );
+    }
+
+    public function apiResources(
+        dict<string, ResourceRegistrationActions> $resources,
+        ResourceOptions $options = shape(),
+    ): void {
+        foreach ($resources as $name => $actions)
+            $this->apiResource($name, null, $actions, $options);
     }
 
     public function apiResource(
@@ -184,6 +200,14 @@ final class Router {
         );
     }
 
+    public function singletons(
+        dict<string, ResourceRegistrationActions> $singletons,
+        ResourceOptions $options = shape(),
+    ): void {
+        foreach ($singletons as $name => $actions)
+            $this->singleton($name, null, $actions, $options);
+    }
+
     public function singleton(
         string $name,
         ?string $path,
@@ -196,6 +220,14 @@ final class Router {
             $actions,
             $options,
         );
+    }
+
+    public function apiSingletons(
+        dict<string, ResourceRegistrationActions> $singletons,
+        ResourceOptions $options = shape(),
+    ): void {
+        foreach ($singletons as $name => $actions)
+            $this->apiSingleton($name, null, $actions, $options);
     }
 
     public function apiSingleton(
@@ -474,14 +506,7 @@ final class Router {
         ?string $name = null,
         bool $model = false,
     ): Route {
-        if ($handler is string) {
-            $controller = $this->groupController;
-            if ($controller is null)
-                throw new \InvalidArgumentException(
-                    'A named controller action requires a controller group',
-                );
-            $handler = $controller->action($handler);
-        }
+        $action = RouteAction::parse($handler, $this->groupController);
         $uri = RouteUri::parse($path);
         self::validatePath($uri->uri);
         $expanded = $method is vec<_> ? keyset($method) : keyset[$method];
@@ -495,7 +520,7 @@ final class Router {
         $route = new Route(
             $methods,
             $uri,
-            $handler,
+            $action,
             Vec\concat($this->groupMiddleware, $middleware),
             $this->namePrefix,
             $name is null ? $previous?->getName() : null,

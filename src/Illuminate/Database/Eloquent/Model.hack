@@ -33,6 +33,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         static::bootHasEvents();
         $this->initializeHasTimestamps();
         $this->initializeHidesAttributes();
+        $this->initializeHasAttributes();
     }
 
     public function fill(TUpdate $_attributes): this {

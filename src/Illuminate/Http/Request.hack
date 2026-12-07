@@ -9,6 +9,8 @@ final class Request {
     use Concerns\InteractsWithContentTypes;
 
     public \Illuminate\Support\Defer\DeferredCallbackCollection $deferred;
+    public \Illuminate\Support\Defer\DeferredCallbackCollection
+        $afterResponseCallbacks;
     public \Illuminate\Log\Context\Repository $context;
     public \Hacklar\HttpMiddlewareStack $middlewareStack;
     public ?string $principal = null;
@@ -43,6 +45,8 @@ final class Request {
         $this->cookies = $cookies;
         $this->uploads = $uploads;
         $this->deferred =
+            new \Illuminate\Support\Defer\DeferredCallbackCollection();
+        $this->afterResponseCallbacks =
             new \Illuminate\Support\Defer\DeferredCallbackCollection();
         $this->context = new \Illuminate\Log\Context\Repository();
         $this->middlewareStack = new \Hacklar\HttpMiddlewareStack();

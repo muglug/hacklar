@@ -2,10 +2,14 @@ namespace Illuminate\Database\Eloquent\Concerns;
 
 use namespace HH\Lib\{C, Math, Str, Vec};
 use type HH\EnumClass\Label;
+use type Illuminate\Contracts\Support\Arrayable;
+use type Illuminate\Database\Eloquent\Attributes\{AppendSelection, Appends};
 
 case type AttributeSelection = null | string | vec<string>;
 
 trait HasAttributes<TFields> {
+    private static dict<string, vec<string>> $declaredAppends = dict[];
+    protected vec<string> $appends = vec[];
     private dict<string, \Hacklar\Scalar> $attributes = dict[];
     protected \Hacklar\RelationAggregateValues $relationAggregateValues =
         dict[];
@@ -93,8 +97,12 @@ trait HasAttributes<TFields> {
     public function attributesToArray(): dict<string, mixed> {
         $casts = $this->getCasts();
         $attributes = $this->getArrayableAttributes();
+        $accessors = $this->attributeAccessors();
         foreach ($attributes as $key => $value) {
-            if (C\contains_key($casts, $key)) {
+            $accessor = $accessors[$key] ?? null;
+            if ($accessor is nonnull) {
+                $attributes[$key] = $this->mutateAttributeForArray($accessor);
+            } else if (C\contains_key($casts, $key)) {
                 $attributes[$key] = $this->castAttribute($key, $value);
             }
         }
@@ -103,7 +111,98 @@ trait HasAttributes<TFields> {
                 $alias => $aggregate
         )
             $attributes[$alias] = $aggregate['value'];
+        foreach ($this->getArrayableAppends() as $key) {
+            $accessor = $accessors[$key] ?? null;
+            invariant(
+                $accessor is nonnull,
+                'No attribute accessor declared for %s',
+                $key,
+            );
+            $attributes[$key] = $this->mutateAttributeForArray($accessor);
+        }
         return $attributes;
+    }
+
+    protected function attributeAccessors(): dict<string, (function(): mixed)> {
+        return dict[];
+    }
+
+    protected function mutateAttributeForArray(
+        (function(): mixed) $accessor,
+    ): mixed {
+        $value = $accessor();
+        if ($value is \DateTimeInterface) return $this->serializeDate($value);
+        return $value is Arrayable<_, _> ? $value->toArray() : $value;
+    }
+
+    protected function serializeDate(\DateTimeInterface $date): string {
+        $utc = new \DateTimeImmutable('@'.(string)$date->getTimestamp());
+        return ($utc->format('Y-m-d\\TH:i:s') as string).
+            '.'.
+            ($date->format('u') as string).
+            'Z';
+    }
+
+    protected function initializeHasAttributes(): void {
+        $class = nameof static;
+        self::$declaredAppends[$class] ??= self::resolveDeclaredAppends();
+        $this->mergeAppends(self::$declaredAppends[$class]);
+    }
+
+    private static function resolveDeclaredAppends(): vec<string> {
+        $reflection = new \ReflectionClass(static::class);
+        while ($reflection is \ReflectionClass) {
+            $attribute = $reflection->getAttributeClass(Appends::class);
+            if ($attribute is nonnull) return $attribute->columns;
+            foreach ($reflection->getTraits() as $trait) {
+                $attribute = $trait->getAttributeClass(Appends::class);
+                if ($attribute is nonnull) return $attribute->columns;
+            }
+            $reflection = $reflection->getParentClass();
+        }
+        return vec[];
+    }
+
+    public function append(
+        AppendSelection $attributes,
+        string ...$more
+    )[write_props]: this {
+        return $this->mergeAppends(
+            $attributes is string
+                ? Vec\concat(vec[$attributes], $more)
+                : $attributes,
+        );
+    }
+
+    public readonly function getAppends()[]: vec<string> {
+        return \HH\Readonly\as_mut($this->appends);
+    }
+
+    public function setAppends(vec<string> $appends)[write_props]: this {
+        $this->appends = $appends;
+        return $this;
+    }
+
+    public function mergeAppends(vec<string> $appends)[write_props]: this {
+        if (C\is_empty($appends)) return $this;
+        return $this->setAppends(
+            vec(keyset(Vec\concat($this->appends, $appends))),
+        );
+    }
+
+    public function hasAppended(string $attribute)[]: bool {
+        return C\contains($this->getAppends(), $attribute);
+    }
+
+    public function withoutAppends()[write_props]: this {
+        return $this->setAppends(vec[]);
+    }
+
+    protected function getArrayableAppends()[]: vec<string> {
+        $names = dict[];
+        foreach ($this->getAppends() as $name)
+            $names[$name] = $name;
+        return vec($this->getArrayableItems($names));
     }
 
     protected function getArrayableAttributes(

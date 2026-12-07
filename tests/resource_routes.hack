@@ -5,7 +5,7 @@ use type HH\Lib\Ref;
 use type Illuminate\Foundation\Application;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Queue\WorkerStopReason;
-use type Illuminate\Routing\{PendingResourceRegistration, Router};
+use type Illuminate\Routing\{PendingResourceRegistration, RouteAction, Router};
 use type Illuminate\Routing\Controllers\{
     ControllerMiddlewareDefinition,
     HasMiddleware,
@@ -13,6 +13,7 @@ use type Illuminate\Routing\Controllers\{
 };
 use type Hacklar\{
     ControllerActions,
+    InvokableController,
     Method,
     Middleware,
     MiddlewareReference,
@@ -350,6 +351,242 @@ async function controller_groups(): Awaitable<void> {
         ResourceRoutesController::$middlewareCalls === 5,
         'Static middleware ran once per matching controller request',
     );
+}
+
+final class InvokableRoutesController
+    implements InvokableController, HasMiddleware {
+    public function __construct(private int $instance) {}
+
+    public static function middleware(): vec<ControllerMiddlewareDefinition> {
+        return vec[
+            (new ControllerMiddleware(singleton_stack_marker('I')))
+                ->only('__invoke'),
+            (new ControllerMiddleware(singleton_stack_marker('W')))
+                ->except('__invoke'),
+        ];
+    }
+
+    public async function invoke(Request $request): Awaitable<Response> {
+        $record = $request->route()?->parameter('record')
+            as ResourceControllerRecord;
+        return new Response(200, $record->handle.':'.$this->instance);
+    }
+}
+
+final class PlainInvokableRoutesController implements InvokableController {
+    public function __construct(private int $instance) {}
+
+    public async function invoke(Request $_request): Awaitable<Response> {
+        return new Response(200, 'plain:'.$this->instance);
+    }
+}
+
+async function invokable_controller_routes(): Awaitable<void> {
+    $made = new Ref(0);
+    $app = Application::configure()
+        ->withServices($services ==> {
+            $services->bind<InvokableRoutesController>($_ ==> {
+                $made->value++;
+                return new InvokableRoutesController($made->value);
+            });
+            $services->bind<PlainInvokableRoutesController>($_ ==> {
+                $made->value++;
+                return new PlainInvokableRoutesController($made->value);
+            });
+        })
+        ->withRouting(($router, $services) ==> {
+            $router->group(
+                '/invoke',
+                'invoke.',
+                vec[singleton_stack_marker('G')],
+                $group ==> {
+                    $action = RouteAction::makeInvokableWithMiddleware<
+                        InvokableRoutesController,
+                    >($services, vec[singleton_stack_marker('P')]);
+                    $group->named(
+                        Method::GET,
+                        'record',
+                        '/records/{record:handle}',
+                        $action,
+                        vec[async (
+                            Request $request,
+                            \Hacklar\Handler $next,
+                        ) ==> {
+                            if ($request->header('X-Deny') === 'yes')
+                                return new Response(403, 'denied');
+                            return await $next($request);
+                        }],
+                    )
+                        ->bindModels(dict[
+                            'record' => RouteModelBinding::forModel<
+                                ResourceControllerRecord,
+                            >(
+                                async ($key, $field) ==> {
+                                    invariant(
+                                        $field === 'handle',
+                                        'Invokable receives the configured model key',
+                                    );
+                                    return $key === 'ready'
+                                        ? new ResourceControllerRecord($key)
+                                        : null;
+                                },
+                            ),
+                        ]);
+                    $group->get(
+                        '/plain',
+                        RouteAction::makeInvokable<
+                            PlainInvokableRoutesController,
+                        >($services, vec[singleton_stack_marker('B')]),
+                    );
+                },
+            );
+        })
+        ->create();
+
+    $rows = RouteRows::fromRoutes($app->routes());
+    invariant(
+        $made->value === 0 &&
+            C\any(
+                $rows,
+                $row ==> $row['path'] === '/invoke/records/{record}' &&
+                    $row['name'] === 'invoke.record' &&
+                    ($row['action'] ?? null) ===
+                        nameof InvokableRoutesController.'@__invoke',
+            ),
+        'Invokable controller metadata is available without constructing it',
+    );
+    $denied = await $app->handle(
+        new Request(
+            'GET',
+            '/invoke/records/ready',
+            '',
+            dict['X-Deny' => 'yes'],
+        ),
+    );
+    $missing =
+        await $app->handle(new Request('GET', '/invoke/records/missing'));
+    invariant(
+        $denied->status === 403 &&
+            $missing->status === 404 &&
+            $made->value === 0,
+        'Middleware and binding can stop an invokable route before resolution',
+    );
+
+    $record = await $app->handle(new Request('GET', '/invoke/records/ready'));
+    $plain = await $app->handle(new Request('GET', '/invoke/plain'));
+    invariant(
+        $record->body === 'ready:1' &&
+            ($record->headers['X-Singleton-Stack'] ?? null) === 'GIP' &&
+            $plain->body === 'plain:2' &&
+            ($plain->headers['X-Singleton-Stack'] ?? null) === 'GB' &&
+            $made->value === 2,
+        'Invokable controllers receive bound requests and selected middleware',
+    );
+}
+
+async function bulk_resource_routes(): Awaitable<void> {
+    $app = Application::configure()
+        ->withServices($services ==> {
+            $services->bind<ResourceRoutesController>(
+                $_ ==> new ResourceRoutesController(17),
+            );
+        })
+        ->withRouting(($router, $services) ==> {
+            $controller = ResourceController::forType<ResourceRoutesController>(
+                $services,
+                dict[
+                    ResourceAction::INDEX => async (
+                        ResourceRoutesController $action,
+                        Request $_request,
+                    ) ==> $action->index(),
+                    ResourceAction::SHOW => async (
+                        ResourceRoutesController $action,
+                        Request $request,
+                    ) ==> $action->show(
+                        new ResourceControllerRecord(
+                            $request->route()?->originalParameter('id') ??
+                                'singleton',
+                        ),
+                    ),
+                    ResourceAction::UPDATE => async (
+                        ResourceRoutesController $action,
+                        Request $request,
+                    ) ==> $action->update($request),
+                ],
+            );
+            $router->group(
+                '/bulk',
+                'batch.',
+                vec[singleton_stack_marker('G')],
+                $group ==> {
+                    $group->resources(
+                        dict[
+                            'posts' => $controller,
+                            'pages' => shape(
+                                'index' => resource_route_action('pages'),
+                            ),
+                        ],
+                        shape('only' => vec['index']),
+                    );
+                    $group->apiResources(
+                        dict['notes' => $controller],
+                        shape('except' => vec['store', 'destroy']),
+                    );
+                    $group->singletons(
+                        dict['account' => $controller],
+                        shape('only' => vec['show']),
+                    );
+                    $group->apiSingletons(
+                        dict[
+                            'plan' => shape(
+                                'store' => resource_route_action('new'),
+                                'show' => resource_route_action('plan'),
+                                'update' => resource_route_action('updated'),
+                            ),
+                        ],
+                        shape('creatable' => true, 'except' => vec['destroy']),
+                    );
+                },
+            );
+        })
+        ->create();
+
+    $names = Vec\map($app->routes(), $route ==> $route->getName());
+    invariant(
+        $names ===
+            vec[
+                'batch.posts.index',
+                'batch.pages.index',
+                'batch.notes.index',
+                'batch.notes.show',
+                'batch.notes.update',
+                'batch.account.show',
+                'batch.plan.show',
+                'batch.plan.update',
+                'batch.plan.store',
+            ],
+        'Bulk resources use the inferred paths and preserve action selection',
+    );
+    foreach (
+        vec[
+            tuple('GET', '/bulk/posts', 'list:17'),
+            tuple('GET', '/bulk/pages', 'pages'),
+            tuple('GET', '/bulk/notes/ready', 'ready:17'),
+            tuple('PATCH', '/bulk/notes/ready', 'PATCH:17'),
+            tuple('GET', '/bulk/account', 'singleton:17'),
+            tuple('POST', '/bulk/plan', 'new'),
+        ] as list($method, $path, $body)
+    ) {
+        $response = await $app->handle(new Request($method, $path));
+        invariant(
+            $response->status === 200 &&
+                $response->body === $body &&
+                ($response->headers['X-Singleton-Stack'] ?? null) === 'G',
+            'Bulk registrations dispatch %s %s through their enclosing group',
+            $method,
+            $path,
+        );
+    }
 }
 
 function resource_route_action(
@@ -1476,5 +1713,7 @@ async function resource_route_tests(): Awaitable<void> {
     await resource_route_constraints();
     await controller_resource_routes();
     await controller_groups();
+    await invokable_controller_routes();
+    await bulk_resource_routes();
     echo "Typed resource and singleton routes passed\n";
 }

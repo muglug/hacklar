@@ -471,6 +471,10 @@
       "git_blob": "ba649afe2aabafd848d7b2b337c60b58c16caa06",
       "sha256": "2281b371944d7b591b52ed6425f96282812940d6a7382e1a78949c40b8eba091"
     },
+    "src/Illuminate/Database/Eloquent/Attributes/Appends.php": {
+      "git_blob": "b889323458d5cd362de6ef60040f0803fa79a458",
+      "sha256": "dfd2c771f44b89739377050121a1aaa78d6abaa5567c8808a87e17b1f7dcbc30"
+    },
     "src/Illuminate/Database/Eloquent/Attributes/ObservedBy.php": {
       "git_blob": "32a9fffc07ca71ddc2f86cb7b20d03bead888029",
       "sha256": "215f0aca87b7f4f6cf1208a704cee71c3400425dbba3d9e4f8216e75a5942673"
@@ -1090,6 +1094,10 @@
     "src/Illuminate/Routing/Route.php": {
       "git_blob": "4e9f316a2cc4ea5cfd778e4e324363c30a19941a",
       "sha256": "cecef297382ad30b0f15c5348bdda253c3e81b6eeaa2b55a0e1abc577629bf54"
+    },
+    "src/Illuminate/Routing/RouteAction.php": {
+      "git_blob": "0fcf285d1c85b2611975adf8783c0f7a630ef7c7",
+      "sha256": "a600db83d1123e778f775ff7232c3ff51653e6b1637d05b9ba4745e1a55cf98e"
     },
     "src/Illuminate/Routing/RouteFileRegistrar.php": {
       "git_blob": "f94e31d8d57eed5fa64d835bf738e9598e053a7e",
@@ -30541,6 +30549,39 @@
           "return_type": "",
           "doc_return": "bool",
           "signature": "function causedByLostConnection(Throwable $e)"
+        }
+      }
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Appends": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Attributes/Appends.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Attributes\\Appends",
+          "path": "src/Illuminate/Database/Eloquent/Attributes/Appends.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "columns",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array|string ...$columns)"
         }
       }
     },
@@ -112823,6 +112864,141 @@
           "return_type": "",
           "doc_return": "mixed",
           "signature": "function __get($key)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\RouteAction": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/RouteAction.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "parse": {
+          "origin": "Illuminate\\Routing\\RouteAction",
+          "path": "src/Illuminate/Routing/RouteAction.php",
+          "line": 20,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "action",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function parse($uri, $action)"
+        },
+        "missingAction": {
+          "origin": "Illuminate\\Routing\\RouteAction",
+          "path": "src/Illuminate/Routing/RouteAction.php",
+          "line": 61,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function missingAction($uri)"
+        },
+        "findCallable": {
+          "origin": "Illuminate\\Routing\\RouteAction",
+          "path": "src/Illuminate/Routing/RouteAction.php",
+          "line": 74,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "action",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "callable",
+          "signature": "function findCallable(array $action)"
+        },
+        "makeInvokable": {
+          "origin": "Illuminate\\Routing\\RouteAction",
+          "path": "src/Illuminate/Routing/RouteAction.php",
+          "line": 89,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "action",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function makeInvokable($action)"
+        },
+        "containsSerializedClosure": {
+          "origin": "Illuminate\\Routing\\RouteAction",
+          "path": "src/Illuminate/Routing/RouteAction.php",
+          "line": 104,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "action",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function containsSerializedClosure(array $action)"
         }
       }
     },

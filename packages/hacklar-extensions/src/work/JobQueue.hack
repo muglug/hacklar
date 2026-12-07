@@ -1001,6 +1001,28 @@ final class JobQueue {
         return $id;
     }
 
+    public async function bulk(
+        vec<\Hacklar\QueueEntry> $entries,
+    ): Awaitable<void> {
+        if ($this->workflowStoreJob is null) {
+            await $this->pushMany($entries);
+            return;
+        }
+        // Separate workflow stores cannot share one batch with ordinary jobs.
+        $batch = vec[];
+        $isWorkflow = false;
+        foreach ($entries as $entry) {
+            $nextIsWorkflow = C\contains_key($this->flows, $entry['name']);
+            if ($batch !== vec[] && $isWorkflow !== $nextIsWorkflow) {
+                await $this->pushMany($batch);
+                $batch = vec[];
+            }
+            $batch[] = $entry;
+            $isWorkflow = $nextIsWorkflow;
+        }
+        if ($batch !== vec[]) await $this->pushMany($batch);
+    }
+
     public async function pushMany(
         vec<\Hacklar\QueueEntry> $entries,
     ): Awaitable<vec<string>> {

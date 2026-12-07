@@ -1,18 +1,22 @@
 namespace Hacklar\Test;
 
+use namespace HH\Lib\Vec;
 use type HH\Lib\Ref;
 use type Illuminate\Bus\Dispatcher;
 use type Illuminate\Contracts\Bus\{
     Dispatcher as DispatcherContract,
     QueueingDispatcher,
 };
+use type Illuminate\Contracts\Http\Kernel;
 use type Illuminate\Database\Connection;
+use type Illuminate\Http\{Request, Response};
 use type Illuminate\Support\Testing\Fakes\QueueFake;
 use type Hacklar\{
     Executor,
     JobAttempt,
     JobPayload,
     JobQueue,
+    MemoryWorkflowDriver,
     QueueConnections,
     QueuedCommand,
     TypedJob,
@@ -32,10 +36,213 @@ async function bus_dispatcher_test(): Awaitable<void> {
             \App\migrations(),
         );
         await application_bus_contract($db);
+        await bulk_bus_dispatch($db);
+        await bulk_bus_dispatch_with_workflows($db);
+        await after_response_bus_dispatch($db);
     } finally {
         await $db->close();
     }
+    await console_bus_dispatch();
     echo "Bus dispatcher OK\n";
+}
+
+async function bulk_bus_dispatch(Connection $db): Awaitable<void> {
+    $registry = new QueueConnections();
+    $registry->add('batch-alternate', ($_db, $_lane, $_short) ==> null);
+    $primary = $registry->open($db, 'database', 'bus-bulk');
+    $primary->register('bus.bulk', async $_ ==> {});
+    $fake = new QueueFake($primary);
+    $second = $registry->open($db, 'batch-alternate', 'bus-bulk');
+    $second->register('bus.bulk', async $_ ==> {});
+    $trace = new Ref<vec<string>>(vec[]);
+    $bus = new Dispatcher(($connection, $queue) ==> {
+        invariant($queue === 'bus-bulk', 'Selected bulk lane is retained');
+        $trace->value[] = (string)$connection;
+        return $connection === 'database' ? $primary : $second;
+    });
+    $first = new QueuedCommand(
+        shape('name' => 'bus.bulk', 'payload' => 'first'),
+        'database',
+        'bus-bulk',
+    );
+    $other = new QueuedCommand(
+        shape('name' => 'bus.bulk', 'payload' => 'other', 'delay' => 600),
+        'batch-alternate',
+        'bus-bulk',
+    );
+    $secondOnPrimary = new QueuedCommand(
+        shape('name' => 'bus.bulk', 'payload' => 'second', 'delay' => 30),
+        'database',
+        'bus-bulk',
+    );
+    await $bus->bulk(vec[
+        $first,
+        async () ==> {
+            $trace->value[] = 'direct';
+        },
+        $other,
+        $secondOnPrimary,
+        async () ==> {
+            $trace->value[] = 'last direct';
+        },
+    ]);
+    $secondStatus = await $second->status();
+    invariant(
+        $trace->value ===
+            vec['direct', 'last direct', 'database', 'batch-alternate'] &&
+            Vec\map(
+                $fake->jobs(),
+                $job ==> tuple($job['payload'], $job['delay']),
+            ) ===
+                vec[tuple('first', 0), tuple('second', 30)] &&
+            $secondStatus['delayed'] === 1,
+        'Bulk dispatch runs direct commands eagerly and delivers each route once',
+    );
+}
+
+async function bulk_bus_dispatch_with_workflows(
+    Connection $db,
+): Awaitable<void> {
+    $driver = new MemoryWorkflowDriver();
+    $queue = (new QueueConnections())->open($db, null, 'bus-bulk-flows')
+        ->withWorkflowDriver($driver, 'bus-flows');
+    $queue->workflowResult(
+        'bus.workflow',
+        async ($_flow, $payload) ==> $payload,
+    );
+    $queue->register('bus.normal', async $_ ==> {});
+    $fake = new QueueFake($queue);
+    $workflows = new \Hacklar\Testing\FakeWorkflows($queue);
+    $bus = new Dispatcher(($_connection, $_queue) ==> $queue);
+    await $bus->bulk(vec[
+        new QueuedCommand(shape('name' => 'bus.normal', 'payload' => 'first')),
+        new QueuedCommand(shape('name' => 'bus.workflow', 'payload' => 'flow')),
+        new QueuedCommand(shape('name' => 'bus.normal', 'payload' => 'last')),
+    ]);
+    $workflows->assertStartedTimes('bus.workflow', 1);
+    invariant(
+        Vec\map($fake->jobs(), $job ==> $job['payload']) ===
+            vec['first', 'last'],
+        'One route can use a separate workflow driver and ordinary jobs',
+    );
+}
+
+async function after_response_bus_dispatch(Connection $db): Awaitable<void> {
+    $app = \App\application($db);
+    $bus = $app->service<Dispatcher>();
+    $contract = $app->service<DispatcherContract>();
+    $queue = $app->service<JobQueue>();
+    $trace = new Ref<vec<string>>(vec[]);
+    $queue->register('bus.after-response', async $label ==> {
+        $trace->value[] = $label;
+    });
+    $app->errors->reportUsing(($request, $failure) ==> {
+        $trace->value[] = 'report '.$request->path.' '.$failure->getMessage();
+    });
+    $app->terminating(async () ==> {
+        $trace->value[] = 'application termination';
+        await $contract->dispatchAfterResponse(async () ==> {
+            $trace->value[] = 'scheduled during termination';
+        });
+        $trace->value[] = 'application termination finished';
+    });
+    $app->withRouting(($router, $_services) ==> {
+        $router->get('/bus-defer-a', async $request ==> {
+            $request->deferred->push(async () ==> {
+                $trace->value[] = 'deferred';
+            });
+            await $contract->dispatchAfterResponse(
+                async () ==> {
+                    throw new \RuntimeException('deferred failure');
+                },
+            );
+            await $contract->dispatchAfterResponse(new QueuedCommand(shape(
+                'name' => 'bus.after-response',
+                'payload' => 'queued command ran inline',
+            )));
+            return new Response(200, 'first');
+        });
+        $router->get('/bus-defer-b', async $_ ==> {
+            await $bus->dispatchAfterResponse(async () ==> {
+                $trace->value[] =
+                    'direct command saw '.(\ob_get_contents() as string);
+            });
+            return new Response(200, 'second');
+        });
+        $router->get('/bus-inline', async $_ ==> {
+            await $bus->dispatchAfterResponse(async () ==> {
+                $trace->value[] = 'disabled deferral';
+                throw new \RuntimeException('inline failure');
+            });
+            return new Response(200, 'inline');
+        });
+    });
+
+    $kernel = $app->service<Kernel>();
+    $first = new Request('GET', '/bus-defer-a');
+    $firstResponse = await $kernel->handle($first);
+    invariant($trace->value === vec[], 'Handling does not dispatch early');
+    \ob_start();
+    try {
+        await $app->handleRequest(new Request('GET', '/bus-defer-b'));
+    } finally {
+        $body = \ob_get_clean();
+    }
+    invariant(
+        $body === 'second' &&
+            $trace->value ===
+                vec[
+                    'application termination',
+                    'application termination finished',
+                    'direct command saw second',
+                    'scheduled during termination',
+                ],
+        'A different request sends its response and only executes its own callbacks',
+    );
+
+    await $kernel->terminate($first, $firstResponse);
+    await $kernel->terminate($first, $firstResponse);
+    invariant(
+        $trace->value ===
+            vec[
+                'application termination',
+                'application termination finished',
+                'direct command saw second',
+                'scheduled during termination',
+                'deferred',
+                'application termination',
+                'application termination finished',
+                'report /bus-defer-a deferred failure',
+                'queued command ran inline',
+                'scheduled during termination',
+                'application termination',
+                'application termination finished',
+                'scheduled during termination',
+            ],
+        'Deferred dispatch runs once, reports failures, and keeps running later jobs',
+    );
+
+    $bus->withoutDispatchingAfterResponses();
+    $response = await $kernel->handle(new Request('GET', '/bus-inline'));
+    $bus->withDispatchingAfterResponses();
+    invariant(
+        $response->status === 200 &&
+            Vec\slice($trace->value, -2) ===
+                vec['disabled deferral', 'report /bus-inline inline failure'],
+        'Disabling deferral runs synchronously and still reports dispatch failures',
+    );
+}
+
+async function console_bus_dispatch(): Awaitable<void> {
+    $bus = new Dispatcher();
+    $console = new \Illuminate\Console\Application();
+    $console->interactive('bus-defer', 0, 0, async ($_, $io) ==> {
+        await $bus->dispatchAfterResponse(() ==> $io->line('after'));
+        await $io->line('during');
+    });
+    $result =
+        await \Hacklar\Testing\ConsoleCommand::run($console, vec['bus-defer']);
+    $result->assertSuccessful()->assertOutputContains("during\nafter\n");
 }
 
 async function direct_bus_contract(): Awaitable<void> {

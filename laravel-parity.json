@@ -822,6 +822,14 @@
     "Illuminate\\Pagination\\CursorPaginator": {
       "hack": "src/Illuminate/Pagination/CursorPaginator.hack",
       "php": "src/Illuminate/Pagination/CursorPaginator.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Attributes\\Appends": {
+      "hack": "src/Illuminate/Database/Eloquent/Attributes/Appends.hack",
+      "php": "src/Illuminate/Database/Eloquent/Attributes/Appends.php"
+    },
+    "Illuminate\\Routing\\RouteAction": {
+      "hack": "src/Illuminate/Routing/RouteAction.hack",
+      "php": "src/Illuminate/Routing/RouteAction.php"
     }
   },
   "php_dependency_paths": {
@@ -845,6 +853,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "cab550bf5e1ee0aa9b4dd4b6c849af4c87c6e97fb98ce88eff0ed671306fbebb",
+  "upstream_snapshot_sha256": "09c53f4b9c00db86ca14b8cb9a21bb11f0f217cee900814a372f212cbcc19eb5",
   "baseline": "laravel-parity-baseline.json"
 }
