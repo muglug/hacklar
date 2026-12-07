@@ -51,10 +51,10 @@ trait InteractsWithContentTypes {
         return $this->accepts('text/html');
     }
 
-    public function accepts(OfferedContentTypes $offered): bool {
+    public function accepts(OfferedContentTypes $contentTypes): bool {
         $ranges = $this->acceptMediaRanges();
         if ($ranges is null) return true;
-        $types = $offered is string ? vec[$offered] : $offered;
+        $types = $contentTypes is string ? vec[$contentTypes] : $contentTypes;
         if (C\is_empty($types)) {
             return C\any(
                 $ranges,
@@ -65,8 +65,8 @@ trait InteractsWithContentTypes {
         return self::negotiateMedia($types, $ranges, false) is nonnull;
     }
 
-    public function prefers(OfferedContentTypes $offered): ?string {
-        $types = $offered is string ? vec[$offered] : $offered;
+    public function prefers(OfferedContentTypes $contentTypes): ?string {
+        $types = $contentTypes is string ? vec[$contentTypes] : $contentTypes;
         $ranges = $this->acceptMediaRanges();
         return $ranges is null
             ? ($types[0] ?? null)

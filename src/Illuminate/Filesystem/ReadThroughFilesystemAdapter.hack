@@ -8,22 +8,22 @@ final class ReadThroughFilesystemAdapter implements \Hacklar\StorageDisk {
         private \Hacklar\Promotion $promotion,
         private \Illuminate\Log\Logger $logger,
     ) {}
-    public async function read(string $key): Awaitable<?string> {
-        $value = await $this->primary->read($key);
+    public async function read(string $path): Awaitable<?string> {
+        $value = await $this->primary->read($path);
         if ($value is nonnull) return $value;
-        $value = await $this->fallback->read($key);
+        $value = await $this->fallback->read($path);
         if (
             $value is nonnull && $this->promotion !== \Hacklar\Promotion::NEVER
         ) {
             try {
-                await $this->primary->writeMissing($key, $value);
+                await $this->primary->writeMissing($path, $value);
             } catch (\Throwable $error) {
                 if ($this->promotion === \Hacklar\Promotion::REQUIRED)
                     throw $error;
                 $this->logger->log(
                     \Hacklar\LogLevel::WARNING,
                     'Storage promotion failed',
-                    dict['key' => $key, 'error' => $error->getMessage()],
+                    dict['key' => $path, 'error' => $error->getMessage()],
                 );
             }
         }
@@ -63,20 +63,20 @@ final class ReadThroughFilesystemAdapter implements \Hacklar\StorageDisk {
     public function makeDirectory(string $key): Awaitable<void> {
         return $this->primary->makeDirectory($key);
     }
-    public async function directoryExists(string $key): Awaitable<bool> {
-        if (await $this->primary->directoryExists($key)) return true;
-        return await $this->fallback->directoryExists($key);
+    public async function directoryExists(string $path): Awaitable<bool> {
+        if (await $this->primary->directoryExists($path)) return true;
+        return await $this->fallback->directoryExists($path);
     }
-    public async function deleteDirectory(string $key): Awaitable<void> {
-        await $this->fallback->deleteDirectory($key);
-        await $this->primary->deleteDirectory($key);
+    public async function deleteDirectory(string $path): Awaitable<void> {
+        await $this->fallback->deleteDirectory($path);
+        await $this->primary->deleteDirectory($path);
     }
     public async function readStream(
-        string $key,
+        string $path,
     ): Awaitable<?IO\CloseableReadHandle> {
-        $primary = await $this->primary->readStream($key);
+        $primary = await $this->primary->readStream($path);
         if ($primary is nonnull) return $primary;
-        $source = await $this->fallback->readStream($key);
+        $source = await $this->fallback->readStream($path);
         if ($source is null || $this->promotion === \Hacklar\Promotion::NEVER)
             return $source;
 
@@ -86,13 +86,13 @@ final class ReadThroughFilesystemAdapter implements \Hacklar\StorageDisk {
         await \Hacklar\FileTransfer::pipe($source, $local);
         $local->seek(0);
         try {
-            await $this->primary->writeMissingStream($key, $local);
+            await $this->primary->writeMissingStream($path, $local);
         } catch (\Throwable $error) {
             if ($this->promotion === \Hacklar\Promotion::REQUIRED) throw $error;
             $this->logger->log(
                 \Hacklar\LogLevel::WARNING,
                 'Storage promotion failed',
-                dict['key' => $key, 'error' => $error->getMessage()],
+                dict['key' => $path, 'error' => $error->getMessage()],
             );
         }
         return File\open_read_only($local->getPath());
@@ -107,8 +107,8 @@ final class ReadThroughFilesystemAdapter implements \Hacklar\StorageDisk {
     public function write(string $key, string $contents): Awaitable<void> {
         return $this->primary->write($key, $contents);
     }
-    public async function delete(string $key): Awaitable<void> {
-        await $this->fallback->delete($key);
-        await $this->primary->delete($key);
+    public async function delete(string $path): Awaitable<void> {
+        await $this->fallback->delete($path);
+        await $this->primary->delete($path);
     }
 }

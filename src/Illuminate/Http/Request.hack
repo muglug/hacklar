@@ -482,23 +482,23 @@ final class Request {
         return $this->all();
     }
 
-    public function offsetExists(arraykey $key): bool {
-        return $this->has($key);
+    public function offsetExists(arraykey $offset): bool {
+        return $this->has($offset);
     }
 
-    public function offsetGet(arraykey $key): mixed {
-        return $this->data($key);
+    public function offsetGet(arraykey $offset): mixed {
+        return $this->data($offset);
     }
 
-    public function offsetSet(arraykey $key, mixed $value): void {
+    public function offsetSet(arraykey $offset, mixed $value): void {
         $source = $this->getInputSource();
-        $source[$key] = $value;
+        $source[$offset] = $value;
         $this->replace($source);
     }
 
-    public function offsetUnset(arraykey $key): void {
+    public function offsetUnset(arraykey $offset): void {
         $source = $this->getInputSource();
-        unset($source[$key]);
+        unset($source[$offset]);
         $this->replace($source);
     }
 
@@ -519,8 +519,8 @@ final class Request {
         return new \Illuminate\Support\Fluent($this->array($key));
     }
 
-    public function setJson(dict<arraykey, mixed> $input): this {
-        $this->normalizedJson = shape('body' => $this->body, 'input' => $input);
+    public function setJson(dict<arraykey, mixed> $json): this {
+        $this->normalizedJson = shape('body' => $this->body, 'input' => $json);
         return $this;
     }
 

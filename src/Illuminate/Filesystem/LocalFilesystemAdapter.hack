@@ -160,8 +160,8 @@ final class LocalFilesystemAdapter implements \Hacklar\ConditionalDisk {
     ): Awaitable<void> {
         $this->put($key, $contents);
     }
-    public async function delete(string $key): Awaitable<void> {
-        $path = $this->path($key);
+    public async function delete(string $paths): Awaitable<void> {
+        $path = $this->path($paths);
         if (\is_file($path) || \is_link($path))
             invariant(\unlink($path), 'Cannot delete file');
     }

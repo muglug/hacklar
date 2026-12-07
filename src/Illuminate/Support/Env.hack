@@ -2,16 +2,16 @@ namespace Illuminate\Support;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
 abstract final class Env {
-    public static function get(string $name, string $fallback): string {
-        $value = \getenv($name);
-        return $value is string ? $value : $fallback;
+    public static function get(string $key, string $default): string {
+        $value = \getenv($key);
+        return $value is string ? $value : $default;
     }
 
-    public static function getOrFail(string $name): string {
-        $value = \getenv($name);
+    public static function getOrFail(string $key): string {
+        $value = \getenv($key);
         if (!($value is string))
             throw new \RuntimeException(
-                'Environment variable ['.$name.'] has no value.',
+                'Environment variable ['.$key.'] has no value.',
             );
         return $value;
     }

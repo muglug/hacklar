@@ -48,11 +48,11 @@ final class QueueManager {
 
     // Sets the default queue and connection for a queued-command name.
     public function route(
-        string $job,
+        string $class,
         ?string $queue = null,
         ?string $connection = null,
     ): void {
-        $this->queueRoutes()->set($job, $queue, $connection);
+        $this->queueRoutes()->set($class, $queue, $connection);
     }
 
     // Sends work for $queue to another queue and/or connection.

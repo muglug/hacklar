@@ -40,15 +40,15 @@ trait ForwardsRelationQueries<
     }
 
     public function average<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?float> {
-        return $this->getQuery()->average<T>($key);
+        return $this->getQuery()->average<T>($column);
     }
 
     public function avg<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?float> {
-        return $this->getQuery()->avg<T>($key);
+        return $this->getQuery()->avg<T>($column);
     }
 
     public function beforeQuery((function(TQuery): mixed) $callback): this {
@@ -258,18 +258,18 @@ trait ForwardsRelationQueries<
     public function forPageAfterId<T as arraykey>(
         int $perPage,
         ?T $lastId,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
-        $this->getQuery()->forPageAfterId<T>($perPage, $lastId, $key);
+        $this->getQuery()->forPageAfterId<T>($perPage, $lastId, $column);
         return $this;
     }
 
     public function forPageBeforeId<T as arraykey>(
         int $perPage,
         ?T $lastId,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
-        $this->getQuery()->forPageBeforeId<T>($perPage, $lastId, $key);
+        $this->getQuery()->forPageBeforeId<T>($perPage, $lastId, $column);
         return $this;
     }
 
@@ -342,8 +342,8 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->hasMacro($name);
     }
 
-    public function hasNamedScope(string $name): bool {
-        return $this->getQuery()->hasNamedScope($name);
+    public function hasNamedScope(string $scope): bool {
+        return $this->getQuery()->hasNamedScope($scope);
     }
 
     public function having<T as \HackCompat\Scalar>(
@@ -412,17 +412,17 @@ trait ForwardsRelationQueries<
     }
 
     public function implode<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $glue = '',
     ): Awaitable<string> {
-        return $this->getQuery()->implode<T>($key, $glue);
+        return $this->getQuery()->implode<T>($column, $glue);
     }
 
     public function inOrderOf<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<T> $values,
     ): this {
-        $this->getQuery()->inOrderOf<T>($key, $values);
+        $this->getQuery()->inOrderOf<T>($column, $values);
         return $this;
     }
 
@@ -445,9 +445,9 @@ trait ForwardsRelationQueries<
     }
 
     public function latest<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
-        $this->getQuery()->latest<T>($key);
+        $this->getQuery()->latest<T>($column);
         return $this;
     }
 
@@ -489,15 +489,15 @@ trait ForwardsRelationQueries<
     }
 
     public function max<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?T> {
-        return $this->getQuery()->max<T>($key);
+        return $this->getQuery()->max<T>($column);
     }
 
     public function min<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?T> {
-        return $this->getQuery()->min<T>($key);
+        return $this->getQuery()->min<T>($column);
     }
 
     public function numericStats<TGroup as ?arraykey, T as ?num>(
@@ -513,9 +513,9 @@ trait ForwardsRelationQueries<
     }
 
     public function oldest<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
-        $this->getQuery()->oldest<T>($key);
+        $this->getQuery()->oldest<T>($column);
         return $this;
     }
 
@@ -576,16 +576,16 @@ trait ForwardsRelationQueries<
     }
 
     public function orHavingNotNull<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
-        $this->getQuery()->orHavingNotNull<T>($key);
+        $this->getQuery()->orHavingNotNull<T>($column);
         return $this;
     }
 
     public function orHavingNull<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
-        $this->getQuery()->orHavingNull<T>($key);
+        $this->getQuery()->orHavingNull<T>($column);
         return $this;
     }
 
@@ -604,9 +604,9 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereAfterToday<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->orWhereAfterToday<T>($key);
+        $this->getQuery()->orWhereAfterToday<T>($columns);
         return $this;
     }
 
@@ -629,9 +629,9 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereBeforeToday<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->orWhereBeforeToday<T>($key);
+        $this->getQuery()->orWhereBeforeToday<T>($columns);
         return $this;
     }
 
@@ -654,10 +654,10 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereBinary<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $value,
     ): this {
-        $this->getQuery()->orWhereBinary<T>($key, $value);
+        $this->getQuery()->orWhereBinary<T>($column, $value);
         return $this;
     }
 
@@ -749,9 +749,9 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereFuture<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->orWhereFuture<T>($key);
+        $this->getQuery()->orWhereFuture<T>($columns);
         return $this;
     }
 
@@ -778,26 +778,26 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereIn<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<T> $values,
     ): this {
-        $this->getQuery()->orWhereIn<T>($key, $values);
+        $this->getQuery()->orWhereIn<T>($column, $values);
         return $this;
     }
 
     public function orWhereIntegerInRaw<T as ?int>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<int> $values,
     ): this {
-        $this->getQuery()->orWhereIntegerInRaw<T>($key, $values);
+        $this->getQuery()->orWhereIntegerInRaw<T>($column, $values);
         return $this;
     }
 
     public function orWhereIntegerNotInRaw<T as ?int>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<int> $values,
     ): this {
-        $this->getQuery()->orWhereIntegerNotInRaw<T>($key, $values);
+        $this->getQuery()->orWhereIntegerNotInRaw<T>($column, $values);
         return $this;
     }
 
@@ -926,25 +926,25 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereNotBinary<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $value,
     ): this {
-        $this->getQuery()->orWhereNotBinary<T>($key, $value);
+        $this->getQuery()->orWhereNotBinary<T>($column, $value);
         return $this;
     }
 
     public function orWhereNotExists<TOther>(
-        \Illuminate\Database\Query\Builder<TOther> $query,
+        \Illuminate\Database\Query\Builder<TOther> $callback,
     ): this {
-        $this->getQuery()->orWhereNotExists<TOther>($query);
+        $this->getQuery()->orWhereNotExists<TOther>($callback);
         return $this;
     }
 
     public function orWhereNotIn<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<T> $values,
     ): this {
-        $this->getQuery()->orWhereNotIn<T>($key, $values);
+        $this->getQuery()->orWhereNotIn<T>($column, $values);
         return $this;
     }
 
@@ -957,45 +957,45 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereNotNull<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
-        $this->getQuery()->orWhereNotNull<T>($key);
+        $this->getQuery()->orWhereNotNull<T>($column);
         return $this;
     }
 
     public function orWhereNowOrFuture<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->orWhereNowOrFuture<T>($key);
+        $this->getQuery()->orWhereNowOrFuture<T>($columns);
         return $this;
     }
 
     public function orWhereNowOrPast<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->orWhereNowOrPast<T>($key);
+        $this->getQuery()->orWhereNowOrPast<T>($columns);
         return $this;
     }
 
     public function orWhereNull<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
-        $this->getQuery()->orWhereNull<T>($key);
+        $this->getQuery()->orWhereNull<T>($column);
         return $this;
     }
 
     public function orWhereNullSafeEquals<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
     ): this {
-        $this->getQuery()->orWhereNullSafeEquals<T>($key, $value);
+        $this->getQuery()->orWhereNullSafeEquals<T>($column, $value);
         return $this;
     }
 
     public function orWherePast<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->orWherePast<T>($key);
+        $this->getQuery()->orWherePast<T>($columns);
         return $this;
     }
 
@@ -1048,23 +1048,23 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereToday<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->orWhereToday<T>($key);
+        $this->getQuery()->orWhereToday<T>($columns);
         return $this;
     }
 
     public function orWhereTodayOrAfter<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->orWhereTodayOrAfter<T>($key);
+        $this->getQuery()->orWhereTodayOrAfter<T>($columns);
         return $this;
     }
 
     public function orWhereTodayOrBefore<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->orWhereTodayOrBefore<T>($key);
+        $this->getQuery()->orWhereTodayOrBefore<T>($columns);
         return $this;
     }
 
@@ -1096,17 +1096,17 @@ trait ForwardsRelationQueries<
     }
 
     public function orderBy<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         \Hacklar\Direction $direction = \Hacklar\Direction::ASC,
     ): this {
-        $this->getQuery()->orderBy<T>($key, $direction);
+        $this->getQuery()->orderBy<T>($column, $direction);
         return $this;
     }
 
     public function orderByDesc<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
-        $this->getQuery()->orderByDesc<T>($key);
+        $this->getQuery()->orderByDesc<T>($column);
         return $this;
     }
 
@@ -1167,9 +1167,9 @@ trait ForwardsRelationQueries<
     }
 
     public function qualifyColumn<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): string {
-        return $this->getQuery()->qualifyColumn<T>($key);
+        return $this->getQuery()->qualifyColumn<T>($column);
     }
 
     public function qualifyColumns(
@@ -1211,17 +1211,17 @@ trait ForwardsRelationQueries<
     }
 
     public function reorder<T>(
-        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key = null,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
         \Hacklar\Direction $direction = \Hacklar\Direction::ASC,
     ): this {
-        $this->getQuery()->reorder<T>($key, $direction);
+        $this->getQuery()->reorder<T>($column, $direction);
         return $this;
     }
 
     public function reorderDesc<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
-        $this->getQuery()->reorderDesc<T>($key);
+        $this->getQuery()->reorderDesc<T>($column);
         return $this;
     }
 
@@ -1262,9 +1262,9 @@ trait ForwardsRelationQueries<
     }
 
     public function sum<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<num> {
-        return $this->getQuery()->sum<T>($key);
+        return $this->getQuery()->sum<T>($column);
     }
 
     public function take(int $value): this {
@@ -1317,9 +1317,9 @@ trait ForwardsRelationQueries<
     }
 
     public function valueOrFail<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<T> {
-        return $this->getQuery()->valueOrFail<T>($key);
+        return $this->getQuery()->valueOrFail<T>($column);
     }
 
     public function where<T as \HackCompat\Scalar>(
@@ -1332,9 +1332,9 @@ trait ForwardsRelationQueries<
     }
 
     public function whereAfterToday<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->whereAfterToday<T>($key);
+        $this->getQuery()->whereAfterToday<T>($columns);
         return $this;
     }
 
@@ -1357,9 +1357,9 @@ trait ForwardsRelationQueries<
     }
 
     public function whereBeforeToday<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->whereBeforeToday<T>($key);
+        $this->getQuery()->whereBeforeToday<T>($columns);
         return $this;
     }
 
@@ -1477,9 +1477,9 @@ trait ForwardsRelationQueries<
     }
 
     public function whereFuture<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->whereFuture<T>($key);
+        $this->getQuery()->whereFuture<T>($columns);
         return $this;
     }
 
@@ -1736,16 +1736,16 @@ trait ForwardsRelationQueries<
     }
 
     public function whereNowOrFuture<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->whereNowOrFuture<T>($key);
+        $this->getQuery()->whereNowOrFuture<T>($columns);
         return $this;
     }
 
     public function whereNowOrPast<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->whereNowOrPast<T>($key);
+        $this->getQuery()->whereNowOrPast<T>($columns);
         return $this;
     }
 
@@ -1803,9 +1803,9 @@ trait ForwardsRelationQueries<
     }
 
     public function wherePast<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->wherePast<T>($key);
+        $this->getQuery()->wherePast<T>($columns);
         return $this;
     }
 
@@ -1865,16 +1865,16 @@ trait ForwardsRelationQueries<
     }
 
     public function whereTodayOrAfter<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->whereTodayOrAfter<T>($key);
+        $this->getQuery()->whereTodayOrAfter<T>($columns);
         return $this;
     }
 
     public function whereTodayOrBefore<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->whereTodayOrBefore<T>($key);
+        $this->getQuery()->whereTodayOrBefore<T>($columns);
         return $this;
     }
 
@@ -1924,11 +1924,11 @@ trait ForwardsRelationQueries<
             TRelated,
             TMethodResult,
         > $relation,
-        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $field,
+        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): this {
         $this->getQuery()->withAvg<TRelatedFields, TRelated, TMethodResult, T>(
             $relation,
-            $field,
+            $column,
         );
         return $this;
     }
@@ -1967,11 +1967,11 @@ trait ForwardsRelationQueries<
             TRelated,
             TMethodResult,
         > $relation,
-        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $field,
+        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): this {
         $this->getQuery()->withMax<TRelatedFields, TRelated, TMethodResult, T>(
             $relation,
-            $field,
+            $column,
         );
         return $this;
     }
@@ -1988,11 +1988,11 @@ trait ForwardsRelationQueries<
             TRelated,
             TMethodResult,
         > $relation,
-        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $field,
+        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): this {
         $this->getQuery()->withMin<TRelatedFields, TRelated, TMethodResult, T>(
             $relation,
-            $field,
+            $column,
         );
         return $this;
     }
@@ -2015,11 +2015,11 @@ trait ForwardsRelationQueries<
             TRelated,
             TMethodResult,
         > $relation,
-        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $field,
+        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): this {
         $this->getQuery()->withSum<TRelatedFields, TRelated, TMethodResult, T>(
             $relation,
-            $field,
+            $column,
         );
         return $this;
     }

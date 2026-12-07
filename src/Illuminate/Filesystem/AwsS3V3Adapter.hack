@@ -48,12 +48,12 @@ final class AwsS3V3Adapter implements \Hacklar\ConditionalDisk {
             Str\strip_prefix($url, $this->base());
     }
 
-    private function url(string $key): string {
+    private function url(string $path): string {
         invariant(
-            $key !== '' && Str\length($key) <= 1024,
+            $path !== '' && Str\length($path) <= 1024,
             'Invalid S3 key length',
         );
-        $segments = Str\split($key, '/');
+        $segments = Str\split($path, '/');
         foreach ($segments as $segment)
             invariant(
                 $segment !== '' && $segment !== '.' && $segment !== '..',
@@ -233,21 +233,21 @@ final class AwsS3V3Adapter implements \Hacklar\ConditionalDisk {
         return Vec\sort($directories);
     }
 
-    public async function makeDirectory(string $key): Awaitable<void> {
-        $url = $this->url($key).'/';
+    public async function makeDirectory(string $path): Awaitable<void> {
+        $url = $this->url($path).'/';
         self::check(await $this->http->request('PUT', $url, dict[], ''));
     }
 
-    public async function directoryExists(string $key): Awaitable<bool> {
-        invariant($key !== '', 'Expected storage directory');
+    public async function directoryExists(string $path): Awaitable<bool> {
+        invariant($path !== '', 'Expected storage directory');
         $marker = await $this->http
-            ->request('HEAD', $this->url($key).'/', dict[], null);
+            ->request('HEAD', $this->url($path).'/', dict[], null);
         if ($marker['status'] !== 404) {
             self::check($marker);
             return true;
         }
         list($objects, $directories) =
-            await $this->listObjects($this->directoryPrefix($key), false);
+            await $this->listObjects($this->directoryPrefix($path), false);
         return $objects !== vec[] || $directories !== vec[];
     }
 
@@ -264,18 +264,18 @@ final class AwsS3V3Adapter implements \Hacklar\ConditionalDisk {
     }
 
     public async function readStream(
-        string $key,
+        string $path,
     ): Awaitable<?IO\CloseableReadHandle> {
         $client = $this->http;
         if (!($client is \Hacklar\CurlClient)) {
-            $body = await $this->read($key);
+            $body = await $this->read($path);
             return $body is null ? null : new IO\MemoryHandle($body);
         }
         using $temporary = File\temporary_file('lara-s3-download-');
         $local = $temporary->getHandle();
         $reply = await $client->stream(
             'GET',
-            $this->url($key),
+            $this->url($path),
             dict[],
             null,
             ($status, $chunk) ==> {
@@ -471,9 +471,9 @@ final class AwsS3V3Adapter implements \Hacklar\ConditionalDisk {
         );
         if ($response['status'] !== 412) self::check($response);
     }
-    public async function delete(string $key): Awaitable<void> {
+    public async function delete(string $paths): Awaitable<void> {
         $response = await $this->http
-            ->request('DELETE', $this->url($key), dict[], null);
+            ->request('DELETE', $this->url($paths), dict[], null);
         self::check($response);
     }
 }

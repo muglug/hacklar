@@ -21,10 +21,10 @@ final class ContextualBindingBuilder<TService> {
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Contextual bindings can be registered fluently. */
-    public function give((function(ServiceContainer): TService) $factory): this {
+    public function give((function(ServiceContainer): TService) $implementation): this {
         $register = $this->register;
         invariant($register is nonnull, 'Specify the contextual service first');
-        $register($factory);
+        $register($implementation);
         return $this;
     }
 

@@ -328,9 +328,9 @@ abstract class Builder<TFields, TModel>
     >(
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
             $relation,
-        MemberOf<TRelatedFields, \Hacklar\Column<T>> $field,
+        MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): this {
-        return $this->withAggregate($relation->min($field));
+        return $this->withAggregate($relation->min($column));
     }
 
     public function withMax<
@@ -341,25 +341,25 @@ abstract class Builder<TFields, TModel>
     >(
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
             $relation,
-        MemberOf<TRelatedFields, \Hacklar\Column<T>> $field,
+        MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): this {
-        return $this->withAggregate($relation->max($field));
+        return $this->withAggregate($relation->max($column));
     }
 
     public function withSum<TRelatedFields, TRelated, TResult, T as ?num>(
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
             $relation,
-        MemberOf<TRelatedFields, \Hacklar\Column<T>> $field,
+        MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): this {
-        return $this->withAggregate($relation->sum($field));
+        return $this->withAggregate($relation->sum($column));
     }
 
     public function withAvg<TRelatedFields, TRelated, TResult, T as ?num>(
         AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
             $relation,
-        MemberOf<TRelatedFields, \Hacklar\Column<T>> $field,
+        MemberOf<TRelatedFields, \Hacklar\Column<T>> $column,
     ): this {
-        return $this->withAggregate($relation->avg($field));
+        return $this->withAggregate($relation->avg($column));
     }
 
     public function withGlobalScope(
@@ -440,9 +440,9 @@ abstract class Builder<TFields, TModel>
         return $this->removedScopes;
     }
 
-    public function hasNamedScope(string $name): bool {
+    public function hasNamedScope(string $scope): bool {
         $model = $this->getModel();
-        return $model is Model<_, _, _, _> && $model->hasNamedScope($name);
+        return $model is Model<_, _, _, _> && $model->hasNamedScope($scope);
     }
 
     public function callNamedScope<<<__Enforceable>> reify TOwner as TModel>(
@@ -1369,9 +1369,9 @@ abstract class Builder<TFields, TModel>
 
     // The column name qualified with the model's table.
     public function qualifyColumn<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): string {
-        return static::TABLE.'.'.$this->column($key)->name();
+        return static::TABLE.'.'.$this->column($column)->name();
     }
 
     public function qualifyColumns(
@@ -1434,10 +1434,10 @@ abstract class Builder<TFields, TModel>
     }
 
     public async function valueOrFail<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<T> {
         $model = await $this->firstOrFail();
-        return $this->column($key)->read($this->getModelAttributes($model));
+        return $this->column($column)->read($this->getModelAttributes($model));
     }
 
     // The models in pages of $count, ordered by the primary key unless the

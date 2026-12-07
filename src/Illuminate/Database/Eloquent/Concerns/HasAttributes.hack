@@ -118,18 +118,22 @@ trait HasAttributes<TFields> {
     }
 
     // The stored values of the named attributes, null when absent.
-    public function only(string ...$keys): dict<string, \HackCompat\Scalar> {
+    public function only(
+        string ...$attributes
+    ): dict<string, \HackCompat\Scalar> {
         $values = dict[];
-        foreach ($keys as $key) {
+        foreach ($attributes as $key) {
             $values[$key] = $this->getAttributeFromArray($key);
         }
         return $values;
     }
 
-    public function except(string ...$keys): dict<string, \HackCompat\Scalar> {
+    public function except(
+        string ...$attributes
+    ): dict<string, \HackCompat\Scalar> {
         return Dict\filter_keys(
             $this->getAttributes(),
-            $key ==> !C\contains($keys, $key),
+            $key ==> !C\contains($attributes, $key),
         );
     }
 
@@ -902,8 +906,10 @@ trait HasAttributes<TFields> {
         return $this;
     }
 
-    public function syncOriginalAttribute(string $name)[write_props]: this {
-        return $this->syncOriginalAttributes(vec[$name]);
+    public function syncOriginalAttribute(
+        string $attribute,
+    )[write_props]: this {
+        return $this->syncOriginalAttributes(vec[$attribute]);
     }
 
     public function syncOriginalAttributes(

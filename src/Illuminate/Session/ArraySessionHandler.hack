@@ -21,8 +21,8 @@ final class ArraySessionHandler implements SessionGarbageCollector {
         return C\contains_key($this->storage, $id);
     }
 
-    public async function read(string $id): Awaitable<?SessionEntry> {
-        $session = $this->storage[$id] ?? null;
+    public async function read(string $sessionId): Awaitable<?SessionEntry> {
+        $session = $this->storage[$sessionId] ?? null;
         return $session is nonnull &&
             $session['expires'] >= $this->clock->timestamp()
             ? $session['entry']
@@ -42,8 +42,8 @@ final class ArraySessionHandler implements SessionGarbageCollector {
         );
     }
 
-    public async function destroy(string $id): Awaitable<void> {
-        unset($this->storage[$id]);
+    public async function destroy(string $sessionId): Awaitable<void> {
+        unset($this->storage[$sessionId]);
     }
 
     public function gc(int $lifetime): int {

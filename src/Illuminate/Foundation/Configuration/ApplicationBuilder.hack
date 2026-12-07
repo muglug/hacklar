@@ -146,8 +146,8 @@ final class ApplicationBuilder {
         return $this;
     }
 
-    public function withMiddleware(MiddlewareEntry $middleware): this {
-        $this->app->withMiddleware($middleware);
+    public function withMiddleware(MiddlewareEntry $callback): this {
+        $this->app->withMiddleware($callback);
         return $this;
     }
 

@@ -91,9 +91,9 @@ final class PreventRequestsDuringMaintenance {
 
     protected function hasValidBypassCookie(
         Request $request,
-        MaintenanceModePayload $payload,
+        MaintenanceModePayload $data,
     ): bool {
-        $secret = $payload['secret'] ?? null;
+        $secret = $data['secret'] ?? null;
         $cookie = $request->cookie(MaintenanceModeBypassCookie::NAME);
         return $secret is nonnull &&
             $secret !== '' &&
@@ -184,12 +184,12 @@ final class PreventRequestsDuringMaintenance {
     }
 
     protected function getHeaders(
-        MaintenanceModePayload $payload,
+        MaintenanceModePayload $data,
     ): dict<string, string> {
         $headers = dict['Cache-Control' => 'no-store'];
-        $retry = $payload['retry'] ?? null;
+        $retry = $data['retry'] ?? null;
         if ($retry is nonnull) $headers['Retry-After'] = (string)$retry;
-        $refresh = $payload['refresh'] ?? null;
+        $refresh = $data['refresh'] ?? null;
         if ($refresh is nonnull) $headers['Refresh'] = (string)$refresh;
         return $headers;
     }

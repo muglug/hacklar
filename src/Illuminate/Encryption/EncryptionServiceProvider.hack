@@ -40,17 +40,17 @@ class EncryptionServiceProvider extends ServiceProvider {
         });
     }
 
-    protected function parseKey(?string $configured): string {
-        $key = $this->key($configured);
+    protected function parseKey(?string $config): string {
+        $key = $this->key($config);
         return Str\starts_with($key, 'base64:')
             ? (\base64_decode(Str\strip_prefix($key, 'base64:')) as string)
             : $key;
     }
 
-    protected function key(?string $configured): string {
-        if ($configured is null || $configured === '' || $configured === '0') {
+    protected function key(?string $config): string {
+        if ($config is null || $config === '' || $config === '0') {
             throw new MissingAppKeyException();
         }
-        return $configured;
+        return $config;
     }
 }

@@ -101,9 +101,11 @@ final class Container {
         $this->contextual[$context][$service] = $factory;
     }
 
-    private function getContextualConcrete(string $key): ?ContextualFactory {
+    private function getContextualConcrete(
+        string $abstract,
+    ): ?ContextualFactory {
         if (C\is_empty($this->contextual)) return null;
-        return $this->findInContextualBindings($key);
+        return $this->findInContextualBindings($abstract);
     }
 
     // The contextual factory the class being built declared for a service.
@@ -362,21 +364,21 @@ final class Container {
         });
     }
 
-    private function rebound(string $key): void {
-        $registration = $this->reboundRegistrations[$key] ?? null;
+    private function rebound(string $abstract): void {
+        $registration = $this->reboundRegistrations[$abstract] ?? null;
         if ($registration is null) return;
         $callbacks = $registration['callbacks'];
-        if (C\contains_key($this->reboundPending, $key)) {
-            $this->reboundPending[$key] ??= $callbacks;
+        if (C\contains_key($this->reboundPending, $abstract)) {
+            $this->reboundPending[$abstract] ??= $callbacks;
             return;
         }
 
-        $this->reboundPending[$key] = $callbacks;
+        $this->reboundPending[$abstract] = $callbacks;
         try {
             $value = ($registration['resolve'])($this);
-            $this->fireReboundCallbacks($key, $callbacks, $value);
+            $this->fireReboundCallbacks($abstract, $callbacks, $value);
         } finally {
-            unset($this->reboundPending[$key]);
+            unset($this->reboundPending[$abstract]);
         }
     }
 

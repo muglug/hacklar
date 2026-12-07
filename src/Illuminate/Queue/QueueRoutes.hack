@@ -42,11 +42,11 @@ final class QueueRoutes {
     }
 
     public function set(
-        string $job,
+        string $class,
         ?string $queue = null,
         ?string $connection = null,
     ): void {
-        $this->routes[$job] = tuple($connection, $queue);
+        $this->routes[$class] = tuple($connection, $queue);
     }
 
     public function forward(

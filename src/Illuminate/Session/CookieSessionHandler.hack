@@ -92,8 +92,8 @@ final class CookieSessionHandler
         return $this->readEntry($id) is nonnull;
     }
 
-    public async function read(string $id): Awaitable<?SessionEntry> {
-        return $this->readEntry($id);
+    public async function read(string $sessionId): Awaitable<?SessionEntry> {
+        return $this->readEntry($sessionId);
     }
 
     public async function write(
@@ -117,8 +117,8 @@ final class CookieSessionHandler
             $this->encrypter->encrypt($prefix.$encoded, false);
     }
 
-    public async function destroy(string $id): Awaitable<void> {
-        $this->queued[self::cookieName($id)] = null;
+    public async function destroy(string $sessionId): Awaitable<void> {
+        $this->queued[self::cookieName($sessionId)] = null;
     }
 
     public function gc(int $_lifetime): int {

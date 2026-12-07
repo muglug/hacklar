@@ -390,9 +390,9 @@ final class UrlGenerator implements UrlGeneratorContract {
     }
 
     public function resolveMissingNamedRoutesUsing(
-        ?MissingNamedRouteResolver $resolver,
+        ?MissingNamedRouteResolver $missingNamedRouteResolver,
     ): this {
-        $this->missingNamedRouteResolver = $resolver;
+        $this->missingNamedRouteResolver = $missingNamedRouteResolver;
         return $this;
     }
 

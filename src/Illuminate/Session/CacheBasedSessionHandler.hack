@@ -24,9 +24,9 @@ final class CacheBasedSessionHandler implements SessionGarbageCollector {
         return (await $this->read($id)) is nonnull;
     }
 
-    public async function read(string $id): Awaitable<?SessionEntry> {
+    public async function read(string $sessionId): Awaitable<?SessionEntry> {
         $cache = $this->cache;
-        $key = $this->key($id);
+        $key = $this->key($sessionId);
         if (!($cache is Redis)) {
             $entry = await $cache->get($key);
             if (!($entry is dict<_, _>)) return null;
@@ -70,9 +70,9 @@ final class CacheBasedSessionHandler implements SessionGarbageCollector {
             'Redis session write failed',
         );
     }
-    public async function destroy(string $id): Awaitable<void> {
+    public async function destroy(string $sessionId): Awaitable<void> {
         $cache = $this->cache;
-        $key = $this->key($id);
+        $key = $this->key($sessionId);
         if ($cache is Redis) await $cache->command(vec['DEL', $key]);
         else await $cache->forget($key);
     }

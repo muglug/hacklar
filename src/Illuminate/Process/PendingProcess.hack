@@ -22,9 +22,9 @@ final class PendingProcess {
         return $this;
     }
 
-    public function timeout(int $seconds): this {
-        invariant($seconds > 0, 'Invalid process timeout');
-        $this->options['timeout_ms'] = $seconds * 1000;
+    public function timeout(int $timeout): this {
+        invariant($timeout > 0, 'Invalid process timeout');
+        $this->options['timeout_ms'] = $timeout * 1000;
         return $this;
     }
 

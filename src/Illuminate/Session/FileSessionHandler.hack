@@ -41,10 +41,10 @@ final class FileSessionHandler implements SessionGarbageCollector {
         );
     }
 
-    public async function read(string $id): Awaitable<?SessionEntry> {
-        if ($id === '') return null;
+    public async function read(string $sessionId): Awaitable<?SessionEntry> {
+        if ($sessionId === '') return null;
         return $this->locked(File\LockType::SHARED, () ==> {
-            $session = $this->readFile(self::key($id));
+            $session = $this->readFile(self::key($sessionId));
             return $session is nonnull &&
                 $session['expires'] >= $this->clock->timestamp()
                 ? $session['entry']
@@ -84,10 +84,10 @@ final class FileSessionHandler implements SessionGarbageCollector {
         });
     }
 
-    public async function destroy(string $id): Awaitable<void> {
-        if ($id === '') return;
+    public async function destroy(string $sessionId): Awaitable<void> {
+        if ($sessionId === '') return;
         $this->locked(File\LockType::EXCLUSIVE, () ==> {
-            $this->unlinkSession(self::key($id));
+            $this->unlinkSession(self::key($sessionId));
         });
     }
 

@@ -370,8 +370,10 @@ final class Route {
         return $this->bindingFields;
     }
 
-    public function setBindingFields(dict<string, ?string> $fields): this {
-        $this->bindingFields = $fields;
+    public function setBindingFields(
+        dict<string, ?string> $bindingFields,
+    ): this {
+        $this->bindingFields = $bindingFields;
         return $this;
     }
 

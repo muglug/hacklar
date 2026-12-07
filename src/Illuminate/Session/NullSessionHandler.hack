@@ -8,7 +8,7 @@ final class NullSessionHandler implements SessionStore {
         return true;
     }
 
-    public async function read(string $_id): Awaitable<?SessionEntry> {
+    public async function read(string $sessionId): Awaitable<?SessionEntry> {
         return null;
     }
 
@@ -18,7 +18,7 @@ final class NullSessionHandler implements SessionStore {
         int $_ttl,
     ): Awaitable<void> {}
 
-    public async function destroy(string $_id): Awaitable<void> {}
+    public async function destroy(string $sessionId): Awaitable<void> {}
 
     public function gc(int $_lifetime): int {
         return 0;

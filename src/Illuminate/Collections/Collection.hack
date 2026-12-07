@@ -764,13 +764,13 @@ class Collection<Tk as arraykey, Tv>
     }
 
     public function zip(
-        Traversable<mixed> ...$lists
+        Traversable<mixed> ...$items
     ): \Illuminate\Support\Collection<int, vec<mixed>> {
-        $lists = Vec\map($lists, $list ==> vec($list));
+        $items = Vec\map($items, $list ==> vec($list));
         $rows = vec[];
         foreach (vec($this->items) as $index => $value) {
             $row = vec[$value];
-            foreach ($lists as $list)
+            foreach ($items as $list)
                 $row[] = $list[$index] ?? null;
             $rows[] = $row;
         }
@@ -1563,21 +1563,21 @@ class Collection<Tk as arraykey, Tv>
 
     // Array-style access, without ArrayAccess.
 
-    public function offsetExists(Tk $key): bool {
-        return C\contains_key($this->items, $key);
+    public function offsetExists(Tk $offset): bool {
+        return C\contains_key($this->items, $offset);
     }
 
-    public function offsetGet(Tk $key): Tv {
-        return $this->items[$key];
+    public function offsetGet(Tk $offset): Tv {
+        return $this->items[$offset];
     }
 
     // Appending without a key is push().
-    public function offsetSet(Tk $key, Tv $value): void {
-        $this->items[$key] = $value;
+    public function offsetSet(Tk $offset, Tv $value): void {
+        $this->items[$offset] = $value;
     }
 
-    public function offsetUnset(Tk $key): void {
-        unset($this->items[$key]);
+    public function offsetUnset(Tk $offset): void {
+        unset($this->items[$offset]);
     }
 
     // Output

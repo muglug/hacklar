@@ -160,10 +160,10 @@ trait HasRelationships<TModel> {
     }
 
     public function withoutRelation(
-        Hacklar\NamedRelation<TModel> $relation,
+        Hacklar\NamedRelation<TModel> $relations,
     ): this {
         $copy = clone $this;
-        return $copy->unsetRelation($relation);
+        return $copy->unsetRelation($relations);
     }
 
     // Set on models hydrated together, as Laravel's Builder::hydrate does
@@ -199,8 +199,8 @@ trait HasRelationships<TModel> {
         );
     }
 
-    public function isRelation(string $name): bool {
-        return $this->queueableRelation($name) is nonnull;
+    public function isRelation(string $key): bool {
+        return $this->queueableRelation($key) is nonnull;
     }
 
     public function withoutRelations(): this {

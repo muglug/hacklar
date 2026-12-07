@@ -79,15 +79,15 @@ final class QueueFake {
 
     // The captured jobs with this name that pass the optional filter.
     public function pushed(
-        string $name,
+        string $job,
         ?(function(\Hacklar\QueueDispatch): bool) $callback = null,
     ): vec<\Hacklar\QueueDispatch> {
-        $jobs = $this->jobs($name);
+        $jobs = $this->jobs($job);
         return $callback is null ? $jobs : Vec\filter($jobs, $callback);
     }
 
-    public function hasPushed(string $name): bool {
-        return !C\is_empty($this->jobs($name));
+    public function hasPushed(string $job): bool {
+        return !C\is_empty($this->jobs($job));
     }
 
     public function pushedJobs(): dict<string, vec<\Hacklar\QueueDispatch>> {
@@ -105,12 +105,12 @@ final class QueueFake {
         );
     }
 
-    public function assertPushedTimes(string $name, int $times = 1): void {
-        $this->assertPushed($name, $times);
+    public function assertPushedTimes(string $job, int $times = 1): void {
+        $this->assertPushed($job, $times);
     }
 
-    public function assertPushedOnce(string $name): void {
-        $this->assertPushed($name, 1);
+    public function assertPushedOnce(string $job): void {
+        $this->assertPushed($job, 1);
     }
 
     public function assertPushedOn(
@@ -130,21 +130,21 @@ final class QueueFake {
     }
 
     public function assertNotPushed(
-        string $name,
+        string $job,
         ?(function(\Hacklar\QueueDispatch): bool) $callback = null,
     ): void {
         invariant(
-            C\is_empty($this->pushed($name, $callback)),
+            C\is_empty($this->pushed($job, $callback)),
             'Unexpected %s job was dispatched',
-            $name,
+            $job,
         );
     }
 
-    public function assertCount(int $expected): void {
+    public function assertCount(int $expectedCount): void {
         invariant(
-            C\count($this->captured) === $expected,
+            C\count($this->captured) === $expectedCount,
             'Expected %d jobs to be dispatched, observed %d',
-            $expected,
+            $expectedCount,
             C\count($this->captured),
         );
     }

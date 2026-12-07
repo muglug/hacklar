@@ -50,8 +50,8 @@ final class Request {
         return true;
     }
 
-    public function header(string $name): vec<string> {
-        return $this->headerValues[Str\lowercase($name)] ?? vec[];
+    public function header(string $key): vec<string> {
+        return $this->headerValues[Str\lowercase($key)] ?? vec[];
     }
 
     public function headers(): dict<string, vec<string>> {

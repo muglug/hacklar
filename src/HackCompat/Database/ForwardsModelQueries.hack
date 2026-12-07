@@ -46,16 +46,16 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function average<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?float> {
-        return static::forwardedQuery()->average<T>($key);
+        return static::forwardedQuery()->average<T>($column);
     }
 
     <<__NeedsConcrete>>
     public static function avg<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?float> {
-        return static::forwardedQuery()->avg<T>($key);
+        return static::forwardedQuery()->avg<T>($column);
     }
 
     <<__NeedsConcrete>>
@@ -317,12 +317,12 @@ trait ForwardsModelQueries<TFields, TModel> {
     public static function forPageAfterId<T as arraykey>(
         int $perPage,
         ?T $lastId,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->forPageAfterId<T>(
             $perPage,
             $lastId,
-            $key,
+            $column,
         );
     }
 
@@ -330,12 +330,12 @@ trait ForwardsModelQueries<TFields, TModel> {
     public static function forPageBeforeId<T as arraykey>(
         int $perPage,
         ?T $lastId,
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->forPageBeforeId<T>(
             $perPage,
             $lastId,
-            $key,
+            $column,
         );
     }
 
@@ -486,18 +486,18 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function implode<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $glue = '',
     ): Awaitable<string> {
-        return static::forwardedQuery()->implode<T>($key, $glue);
+        return static::forwardedQuery()->implode<T>($column, $glue);
     }
 
     <<__NeedsConcrete>>
     public static function inOrderOf<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<T> $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->inOrderOf<T>($key, $values);
+        return static::forwardedQuery()->inOrderOf<T>($column, $values);
     }
 
     <<__NeedsConcrete>>
@@ -509,9 +509,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function latest<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->latest<T>($key);
+        return static::forwardedQuery()->latest<T>($column);
     }
 
     <<__NeedsConcrete>>
@@ -567,16 +567,16 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function max<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?T> {
-        return static::forwardedQuery()->max<T>($key);
+        return static::forwardedQuery()->max<T>($column);
     }
 
     <<__NeedsConcrete>>
     public static function min<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?T> {
-        return static::forwardedQuery()->min<T>($key);
+        return static::forwardedQuery()->min<T>($column);
     }
 
     <<__NeedsConcrete>>
@@ -599,9 +599,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function oldest<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->oldest<T>($key);
+        return static::forwardedQuery()->oldest<T>($column);
     }
 
     <<__NeedsConcrete>>
@@ -668,16 +668,16 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function orHavingNotNull<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orHavingNotNull<T>($key);
+        return static::forwardedQuery()->orHavingNotNull<T>($column);
     }
 
     <<__NeedsConcrete>>
     public static function orHavingNull<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orHavingNull<T>($key);
+        return static::forwardedQuery()->orHavingNull<T>($column);
     }
 
     <<__NeedsConcrete>>
@@ -698,9 +698,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function orWhereAfterToday<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereAfterToday<T>($key);
+        return static::forwardedQuery()->orWhereAfterToday<T>($columns);
     }
 
     <<__NeedsConcrete>>
@@ -725,9 +725,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function orWhereBeforeToday<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereBeforeToday<T>($key);
+        return static::forwardedQuery()->orWhereBeforeToday<T>($columns);
     }
 
     <<__NeedsConcrete>>
@@ -754,10 +754,10 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function orWhereBinary<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $value,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereBinary<T>($key, $value);
+        return static::forwardedQuery()->orWhereBinary<T>($column, $value);
     }
 
     <<__NeedsConcrete>>
@@ -813,34 +813,37 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function orWhereFuture<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereFuture<T>($key);
+        return static::forwardedQuery()->orWhereFuture<T>($columns);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereIn<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<T> $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereIn<T>($key, $values);
+        return static::forwardedQuery()->orWhereIn<T>($column, $values);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereIntegerInRaw<T as ?int>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<int> $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereIntegerInRaw<T>($key, $values);
+        return
+            static::forwardedQuery()->orWhereIntegerInRaw<T>($column, $values);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereIntegerNotInRaw<T as ?int>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<int> $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return
-            static::forwardedQuery()->orWhereIntegerNotInRaw<T>($key, $values);
+        return static::forwardedQuery()->orWhereIntegerNotInRaw<T>(
+            $column,
+            $values,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -1005,25 +1008,25 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function orWhereNotBinary<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $value,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereNotBinary<T>($key, $value);
+        return static::forwardedQuery()->orWhereNotBinary<T>($column, $value);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereNotExists<TOther>(
-        \Illuminate\Database\Query\Builder<TOther> $query,
+        \Illuminate\Database\Query\Builder<TOther> $callback,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereNotExists<TOther>($query);
+        return static::forwardedQuery()->orWhereNotExists<TOther>($callback);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereNotIn<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<T> $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereNotIn<T>($key, $values);
+        return static::forwardedQuery()->orWhereNotIn<T>($column, $values);
     }
 
     <<__NeedsConcrete>>
@@ -1036,45 +1039,46 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function orWhereNotNull<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereNotNull<T>($key);
+        return static::forwardedQuery()->orWhereNotNull<T>($column);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereNowOrFuture<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereNowOrFuture<T>($key);
+        return static::forwardedQuery()->orWhereNowOrFuture<T>($columns);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereNowOrPast<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereNowOrPast<T>($key);
+        return static::forwardedQuery()->orWhereNowOrPast<T>($columns);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereNull<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereNull<T>($key);
+        return static::forwardedQuery()->orWhereNull<T>($column);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereNullSafeEquals<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereNullSafeEquals<T>($key, $value);
+        return
+            static::forwardedQuery()->orWhereNullSafeEquals<T>($column, $value);
     }
 
     <<__NeedsConcrete>>
     public static function orWherePast<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWherePast<T>($key);
+        return static::forwardedQuery()->orWherePast<T>($columns);
     }
 
     <<__NeedsConcrete>>
@@ -1108,23 +1112,23 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function orWhereToday<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereToday<T>($key);
+        return static::forwardedQuery()->orWhereToday<T>($columns);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereTodayOrAfter<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereTodayOrAfter<T>($key);
+        return static::forwardedQuery()->orWhereTodayOrAfter<T>($columns);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereTodayOrBefore<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereTodayOrBefore<T>($key);
+        return static::forwardedQuery()->orWhereTodayOrBefore<T>($columns);
     }
 
     <<__NeedsConcrete>>
@@ -1164,17 +1168,17 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function orderBy<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         \Hacklar\Direction $direction = \Hacklar\Direction::ASC,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orderBy<T>($key, $direction);
+        return static::forwardedQuery()->orderBy<T>($column, $direction);
     }
 
     <<__NeedsConcrete>>
     public static function orderByDesc<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orderByDesc<T>($key);
+        return static::forwardedQuery()->orderByDesc<T>($column);
     }
 
     <<__NeedsConcrete>>
@@ -1252,9 +1256,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function qualifyColumn<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): string {
-        return static::forwardedQuery()->qualifyColumn<T>($key);
+        return static::forwardedQuery()->qualifyColumn<T>($column);
     }
 
     <<__NeedsConcrete>>
@@ -1304,17 +1308,17 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function reorder<T>(
-        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key = null,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
         \Hacklar\Direction $direction = \Hacklar\Direction::ASC,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->reorder<T>($key, $direction);
+        return static::forwardedQuery()->reorder<T>($column, $direction);
     }
 
     <<__NeedsConcrete>>
     public static function reorderDesc<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->reorderDesc<T>($key);
+        return static::forwardedQuery()->reorderDesc<T>($column);
     }
 
     <<__NeedsConcrete>>
@@ -1373,9 +1377,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function sum<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<num> {
-        return static::forwardedQuery()->sum<T>($key);
+        return static::forwardedQuery()->sum<T>($column);
     }
 
     <<__NeedsConcrete>>
@@ -1438,9 +1442,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function valueOrFail<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<T> {
-        return static::forwardedQuery()->valueOrFail<T>($key);
+        return static::forwardedQuery()->valueOrFail<T>($column);
     }
 
     <<__NeedsConcrete>>
@@ -1454,9 +1458,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function whereAfterToday<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereAfterToday<T>($key);
+        return static::forwardedQuery()->whereAfterToday<T>($columns);
     }
 
     <<__NeedsConcrete>>
@@ -1479,9 +1483,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function whereBeforeToday<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereBeforeToday<T>($key);
+        return static::forwardedQuery()->whereBeforeToday<T>($columns);
     }
 
     <<__NeedsConcrete>>
@@ -1564,9 +1568,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function whereFuture<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereFuture<T>($key);
+        return static::forwardedQuery()->whereFuture<T>($columns);
     }
 
     <<__NeedsConcrete>>
@@ -1837,16 +1841,16 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function whereNowOrFuture<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereNowOrFuture<T>($key);
+        return static::forwardedQuery()->whereNowOrFuture<T>($columns);
     }
 
     <<__NeedsConcrete>>
     public static function whereNowOrPast<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereNowOrPast<T>($key);
+        return static::forwardedQuery()->whereNowOrPast<T>($columns);
     }
 
     <<__NeedsConcrete>>
@@ -1907,9 +1911,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function wherePast<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->wherePast<T>($key);
+        return static::forwardedQuery()->wherePast<T>($columns);
     }
 
     <<__NeedsConcrete>>
@@ -1950,16 +1954,16 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function whereTodayOrAfter<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereTodayOrAfter<T>($key);
+        return static::forwardedQuery()->whereTodayOrAfter<T>($columns);
     }
 
     <<__NeedsConcrete>>
     public static function whereTodayOrBefore<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereTodayOrBefore<T>($key);
+        return static::forwardedQuery()->whereTodayOrBefore<T>($columns);
     }
 
     <<__NeedsConcrete>>

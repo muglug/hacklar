@@ -284,10 +284,11 @@ abstract class Builder<TFields> {
     }
 
     public function orWhereBinary<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         string $value,
     ): this {
-        return $this->alternative($this->binaryComparison($key, $value, false));
+        return
+            $this->alternative($this->binaryComparison($column, $value, false));
     }
 
     public function whereNotBinary<T as ?string>(
@@ -298,10 +299,11 @@ abstract class Builder<TFields> {
     }
 
     public function orWhereNotBinary<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         string $value,
     ): this {
-        return $this->alternative($this->binaryComparison($key, $value, true));
+        return
+            $this->alternative($this->binaryComparison($column, $value, true));
     }
 
     private function binaryComparison<T as ?string>(
@@ -470,11 +472,11 @@ abstract class Builder<TFields> {
     }
 
     public function orderBy<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         \Hacklar\Direction $direction = \Hacklar\Direction::ASC,
     ): this {
         $next = $this;
-        $name = $this->column($key)->name();
+        $name = $this->column($column)->name();
         $next->orders[$name] = $direction;
         return $next;
     }
@@ -632,33 +634,33 @@ abstract class Builder<TFields> {
     }
 
     public async function sum<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<num> {
         $value = await $this->aggregate(
-            $this->aggregateField($key, \Hacklar\Sql::raw('SUM')),
+            $this->aggregateField($column, \Hacklar\Sql::raw('SUM')),
         );
         return $value is null ? 0 : \Hacklar\Value::number($value);
     }
 
     public async function average<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?float> {
         $value = await $this->aggregate(
-            $this->aggregateField($key, \Hacklar\Sql::raw('AVG')),
+            $this->aggregateField($column, \Hacklar\Sql::raw('AVG')),
         );
         return $value is null ? null : \Hacklar\Value::decimalFloat($value);
     }
 
     public function min<T as \HackCompat\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?T> {
-        return $this->extreme($key, \Hacklar\Sql::raw('MIN'));
+        return $this->extreme($column, \Hacklar\Sql::raw('MIN'));
     }
 
     public function max<T as \HackCompat\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?T> {
-        return $this->extreme($key, \Hacklar\Sql::raw('MAX'));
+        return $this->extreme($column, \Hacklar\Sql::raw('MAX'));
     }
 
     protected async function extreme<T as \HackCompat\Scalar>(
@@ -873,11 +875,11 @@ abstract class Builder<TFields> {
 
     // Orders rows by the position of the column's value in $values.
     public function inOrderOf<T as \HackCompat\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<T> $values,
     ): this {
         if (C\is_empty($values)) return $this;
-        $field = $this->field($key);
+        $field = $this->field($column);
         $sql = \Hacklar\Sql::raw('CASE');
         foreach ($values as $position => $value)
             $sql = $sql->then(\Hacklar\Sql::raw(' WHEN '))
@@ -953,11 +955,11 @@ abstract class Builder<TFields> {
     }
 
     public function orHavingNull<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
         return $this->addHaving(
             true,
-            $this->field($key)->then(\Hacklar\Sql::raw(' IS NULL')),
+            $this->field($column)->then(\Hacklar\Sql::raw(' IS NULL')),
         );
     }
 
@@ -971,11 +973,11 @@ abstract class Builder<TFields> {
     }
 
     public function orHavingNotNull<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
         return $this->addHaving(
             true,
-            $this->field($key)->then(\Hacklar\Sql::raw(' IS NOT NULL')),
+            $this->field($column)->then(\Hacklar\Sql::raw(' IS NOT NULL')),
         );
     }
 
@@ -1166,9 +1168,9 @@ abstract class Builder<TFields> {
     }
 
     public function orWhereNull<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
-        return $this->orGroup($q ==> $q->whereNull($key));
+        return $this->orGroup($q ==> $q->whereNull($column));
     }
 
     public function whereNotNull<T>(
@@ -1180,16 +1182,16 @@ abstract class Builder<TFields> {
     }
 
     public function orWhereNotNull<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
-        return $this->orGroup($q ==> $q->whereNotNull($key));
+        return $this->orGroup($q ==> $q->whereNotNull($column));
     }
 
     public function orWhereIn<T as \HackCompat\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<T> $values,
     ): this {
-        return $this->orGroup($q ==> $q->whereIn($key, $values));
+        return $this->orGroup($q ==> $q->whereIn($column, $values));
     }
 
     // An empty list excludes nothing.
@@ -1207,10 +1209,10 @@ abstract class Builder<TFields> {
     }
 
     public function orWhereNotIn<T as \HackCompat\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<T> $values,
     ): this {
-        return $this->orGroup($q ==> $q->whereNotIn($key, $values));
+        return $this->orGroup($q ==> $q->whereNotIn($column, $values));
     }
 
     public function orWhereBetween<T as ?num>(
@@ -1415,10 +1417,10 @@ abstract class Builder<TFields> {
     }
 
     public function orWhereNullSafeEquals<T as \HackCompat\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
     ): this {
-        return $this->orGroup($q ==> $q->whereNullSafeEquals($key, $value));
+        return $this->orGroup($q ==> $q->whereNullSafeEquals($column, $value));
     }
 
     private function comparisons<T as \HackCompat\Scalar>(
@@ -1512,8 +1514,8 @@ abstract class Builder<TFields> {
         );
     }
 
-    public function orWhereNotExists<TOther>(Builder<TOther> $query): this {
-        return $this->orGroup($q ==> $q->whereNotExists($query));
+    public function orWhereNotExists<TOther>(Builder<TOther> $callback): this {
+        return $this->orGroup($q ==> $q->whereNotExists($callback));
     }
 
     // One part of a stored date or time, formatted the way both engines
@@ -1728,51 +1730,51 @@ abstract class Builder<TFields> {
     }
 
     public function wherePast<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToNow($key, \Hacklar\Comparison::LT);
+        return $this->relativeToNow($columns, \Hacklar\Comparison::LT);
     }
 
     public function orWherePast<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->orGroup($q ==> $q->wherePast($key));
+        return $this->orGroup($q ==> $q->wherePast($columns));
     }
 
     public function whereNowOrPast<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToNow($key, \Hacklar\Comparison::LTE);
+        return $this->relativeToNow($columns, \Hacklar\Comparison::LTE);
     }
 
     public function orWhereNowOrPast<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->orGroup($q ==> $q->whereNowOrPast($key));
+        return $this->orGroup($q ==> $q->whereNowOrPast($columns));
     }
 
     public function whereFuture<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToNow($key, \Hacklar\Comparison::GT);
+        return $this->relativeToNow($columns, \Hacklar\Comparison::GT);
     }
 
     public function orWhereFuture<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->orGroup($q ==> $q->whereFuture($key));
+        return $this->orGroup($q ==> $q->whereFuture($columns));
     }
 
     public function whereNowOrFuture<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToNow($key, \Hacklar\Comparison::GTE);
+        return $this->relativeToNow($columns, \Hacklar\Comparison::GTE);
     }
 
     public function orWhereNowOrFuture<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->orGroup($q ==> $q->whereNowOrFuture($key));
+        return $this->orGroup($q ==> $q->whereNowOrFuture($columns));
     }
 
     public function whereToday<T as ?string>(
@@ -1782,63 +1784,63 @@ abstract class Builder<TFields> {
     }
 
     public function orWhereToday<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->orGroup($q ==> $q->whereToday($key));
+        return $this->orGroup($q ==> $q->whereToday($columns));
     }
 
     public function whereBeforeToday<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToToday($key, \Hacklar\Comparison::LT);
+        return $this->relativeToToday($columns, \Hacklar\Comparison::LT);
     }
 
     public function orWhereBeforeToday<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->orGroup($q ==> $q->whereBeforeToday($key));
+        return $this->orGroup($q ==> $q->whereBeforeToday($columns));
     }
 
     public function whereAfterToday<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToToday($key, \Hacklar\Comparison::GT);
+        return $this->relativeToToday($columns, \Hacklar\Comparison::GT);
     }
 
     public function orWhereAfterToday<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->orGroup($q ==> $q->whereAfterToday($key));
+        return $this->orGroup($q ==> $q->whereAfterToday($columns));
     }
 
     public function whereTodayOrBefore<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToToday($key, \Hacklar\Comparison::LTE);
+        return $this->relativeToToday($columns, \Hacklar\Comparison::LTE);
     }
 
     public function orWhereTodayOrBefore<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->orGroup($q ==> $q->whereTodayOrBefore($key));
+        return $this->orGroup($q ==> $q->whereTodayOrBefore($columns));
     }
 
     public function whereTodayOrAfter<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToToday($key, \Hacklar\Comparison::GTE);
+        return $this->relativeToToday($columns, \Hacklar\Comparison::GTE);
     }
 
     public function orWhereTodayOrAfter<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->orGroup($q ==> $q->whereTodayOrAfter($key));
+        return $this->orGroup($q ==> $q->whereTodayOrAfter($columns));
     }
 
     public function orderByDesc<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
-        return $this->orderBy($key, \Hacklar\Direction::DESC);
+        return $this->orderBy($column, \Hacklar\Direction::DESC);
     }
 
     public function orderByRaw(\Hacklar\Sql $sql): this {
@@ -1846,12 +1848,16 @@ abstract class Builder<TFields> {
         return $this;
     }
 
-    public function latest<T>(Label<TFields, \Hacklar\Column<T>> $key): this {
-        return $this->orderBy($key, \Hacklar\Direction::DESC);
+    public function latest<T>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+    ): this {
+        return $this->orderBy($column, \Hacklar\Direction::DESC);
     }
 
-    public function oldest<T>(Label<TFields, \Hacklar\Column<T>> $key): this {
-        return $this->orderBy($key, \Hacklar\Direction::ASC);
+    public function oldest<T>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+    ): this {
+        return $this->orderBy($column, \Hacklar\Direction::ASC);
     }
 
     public function inRandomOrder(?int $seed = null): this {
@@ -1869,19 +1875,19 @@ abstract class Builder<TFields> {
 
     // Drops every order, then orders by the column when one is given.
     public function reorder<T>(
-        ?Label<TFields, \Hacklar\Column<T>> $key = null,
+        ?Label<TFields, \Hacklar\Column<T>> $column = null,
         \Hacklar\Direction $direction = \Hacklar\Direction::ASC,
     ): this {
         $this->orders = dict[];
         $this->orderExpressions = dict[];
         $this->rawOrders = vec[];
-        return $key is null ? $this : $this->orderBy($key, $direction);
+        return $column is null ? $this : $this->orderBy($column, $direction);
     }
 
     public function reorderDesc<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
-        return $this->reorder($key, \Hacklar\Direction::DESC);
+        return $this->reorder($column, \Hacklar\Direction::DESC);
     }
 
     public function take(int $value): this {
@@ -1916,23 +1922,23 @@ abstract class Builder<TFields> {
     public function forPageAfterId<T as arraykey>(
         int $perPage,
         ?T $lastId,
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
-        $page = $this->reorder($key)->take($perPage);
+        $page = $this->reorder($column)->take($perPage);
         return $lastId is null
             ? $page
-            : $page->where($key, $lastId, \Hacklar\Comparison::GT);
+            : $page->where($column, $lastId, \Hacklar\Comparison::GT);
     }
 
     public function forPageBeforeId<T as arraykey>(
         int $perPage,
         ?T $lastId,
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): this {
-        $page = $this->reorderDesc($key)->take($perPage);
+        $page = $this->reorderDesc($column)->take($perPage);
         return $lastId is null
             ? $page
-            : $page->where($key, $lastId, \Hacklar\Comparison::LT);
+            : $page->where($column, $lastId, \Hacklar\Comparison::LT);
     }
 
     // A shared lock on MySQL; SQLite locks the whole database instead.
@@ -1950,9 +1956,9 @@ abstract class Builder<TFields> {
     }
 
     public function avg<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
     ): Awaitable<?float> {
-        return $this->average($key);
+        return $this->average($column);
     }
 
     // The column's value on the first matching row.
@@ -2059,10 +2065,10 @@ abstract class Builder<TFields> {
     }
 
     public function orWhereIntegerInRaw<T as ?int>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<int> $values,
     ): this {
-        return $this->orGroup($q ==> $q->whereIntegerInRaw($key, $values));
+        return $this->orGroup($q ==> $q->whereIntegerInRaw($column, $values));
     }
 
     public function whereIntegerNotInRaw<T as ?int>(
@@ -2079,19 +2085,20 @@ abstract class Builder<TFields> {
     }
 
     public function orWhereIntegerNotInRaw<T as ?int>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<int> $values,
     ): this {
-        return $this->orGroup($q ==> $q->whereIntegerNotInRaw($key, $values));
+        return
+            $this->orGroup($q ==> $q->whereIntegerNotInRaw($column, $values));
     }
 
     // Joins the column's values; NULLs become empty strings.
     public async function implode<T as \HackCompat\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         string $glue = '',
     ): Awaitable<string> {
         $parts = vec[];
-        foreach (await $this->pluck($key) as $value)
+        foreach (await $this->pluck($column) as $value)
             $parts[] = $value is null ? '' : (string)$value;
         return Str\join($parts, $glue);
     }

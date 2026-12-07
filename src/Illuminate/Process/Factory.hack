@@ -205,12 +205,12 @@ final class Factory implements \Hacklar\ProcessRunner {
     // Runs the commands in order, each reading the previous one's output,
     // and returns the last result.
     public async function pipe(
-        vec<vec<string>> $commands,
+        vec<vec<string>> $callback,
         ?(function(bool, string): void) $output = null,
     ): Awaitable<\Hacklar\ProcessResult> {
-        invariant(!C\is_empty($commands), 'Expected a command to pipe');
+        invariant(!C\is_empty($callback), 'Expected a command to pipe');
         $result = null;
-        foreach ($commands as $command) {
+        foreach ($callback as $command) {
             $options = shape();
             if ($result is nonnull) $options['input'] = $result['stdout'];
             if ($output is nonnull) $options['output'] = $output;
@@ -230,11 +230,11 @@ final class Factory implements \Hacklar\ProcessRunner {
 
     // Runs the commands at the same time and returns their results by key.
     public function concurrently<Tk as arraykey>(
-        dict<Tk, vec<string>> $commands,
+        dict<Tk, vec<string>> $callback,
         ?(function(Tk, bool, string): void) $output = null,
     ): Awaitable<dict<Tk, \Hacklar\ProcessResult>> {
         return Dict\map_with_key_async(
-            $commands,
+            $callback,
             ($key, $command) ==> $this->run(
                 $command,
                 $output is null

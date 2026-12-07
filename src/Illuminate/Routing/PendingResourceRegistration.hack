@@ -129,8 +129,8 @@ class PendingResourceRegistration {
         return $this;
     }
 
-    public function missing(MissingRouteModelHandler $handler): this {
-        $this->options['missing'] = $handler;
+    public function missing(MissingRouteModelHandler $callback): this {
+        $this->options['missing'] = $callback;
         return $this;
     }
 

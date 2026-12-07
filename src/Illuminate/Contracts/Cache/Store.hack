@@ -4,7 +4,7 @@ interface Store {
     public function put(
         string $key,
         mixed $value,
-        ?int $ttl = null,
+        ?int $seconds = null,
     ): Awaitable<bool>;
     public function add(
         string $key,

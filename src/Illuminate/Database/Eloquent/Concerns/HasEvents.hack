@@ -91,11 +91,9 @@ trait HasEvents<TModel> {
     }
 
     <<__NeedsConcrete>>
-    public static function observe(ModelObservers<TModel> $observers): void {
+    public static function observe(ModelObservers<TModel> $classes): void {
         static::bootHasEvents();
-        self::registerObservers(
-            $observers is vec<_> ? $observers : vec[$observers],
-        );
+        self::registerObservers($classes is vec<_> ? $classes : vec[$classes]);
     }
 
     <<__NeedsConcrete>>

@@ -575,14 +575,14 @@ final class Router {
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
-    public function fallback(\HackCompat\Handler $handler): Route {
+    public function fallback(\HackCompat\Handler $action): Route {
         $uri = RouteUri::parse($this->path('/{fallbackPlaceholder...}'));
         self::validatePath($uri->uri);
         $domain = $this->groupDomain();
         $route = $this->newRoute(
             vec[\Hacklar\Method::GET, \Hacklar\Method::HEAD],
             $uri,
-            $handler,
+            $action,
             vec[],
             null,
             $domain,
@@ -753,46 +753,46 @@ final class Router {
     }
 
     public function addRoute(
-        RouteMethods $method,
-        string $path,
-        RouteHandlerInput $handler,
+        RouteMethods $methods,
+        string $uri,
+        RouteHandlerInput $action,
     ): Route {
-        return $this->registerRoute($method, $this->path($path), $handler);
+        return $this->registerRoute($methods, $this->path($uri), $action);
     }
 
     public function match(
         vec<\Hacklar\Method> $methods,
-        string $path,
-        RouteHandlerInput $handler,
+        string $uri,
+        RouteHandlerInput $action,
     ): Route {
-        return $this->addRoute($methods, $path, $handler);
+        return $this->addRoute($methods, $uri, $action);
     }
 
-    public function get(string $path, RouteHandlerInput $handler): Route {
-        return $this->addRoute(\Hacklar\Method::GET, $path, $handler);
+    public function get(string $uri, RouteHandlerInput $action): Route {
+        return $this->addRoute(\Hacklar\Method::GET, $uri, $action);
     }
 
-    public function post(string $path, RouteHandlerInput $handler): Route {
-        return $this->addRoute(\Hacklar\Method::POST, $path, $handler);
+    public function post(string $uri, RouteHandlerInput $action): Route {
+        return $this->addRoute(\Hacklar\Method::POST, $uri, $action);
     }
 
-    public function put(string $path, RouteHandlerInput $handler): Route {
-        return $this->addRoute(\Hacklar\Method::PUT, $path, $handler);
+    public function put(string $uri, RouteHandlerInput $action): Route {
+        return $this->addRoute(\Hacklar\Method::PUT, $uri, $action);
     }
 
-    public function patch(string $path, RouteHandlerInput $handler): Route {
-        return $this->addRoute(\Hacklar\Method::PATCH, $path, $handler);
+    public function patch(string $uri, RouteHandlerInput $action): Route {
+        return $this->addRoute(\Hacklar\Method::PATCH, $uri, $action);
     }
 
-    public function delete(string $path, RouteHandlerInput $handler): Route {
-        return $this->addRoute(\Hacklar\Method::DELETE, $path, $handler);
+    public function delete(string $uri, RouteHandlerInput $action): Route {
+        return $this->addRoute(\Hacklar\Method::DELETE, $uri, $action);
     }
 
-    public function options(string $path, RouteHandlerInput $handler): Route {
-        return $this->addRoute(\Hacklar\Method::OPTIONS, $path, $handler);
+    public function options(string $uri, RouteHandlerInput $action): Route {
+        return $this->addRoute(\Hacklar\Method::OPTIONS, $uri, $action);
     }
 
-    public function any(string $path, RouteHandlerInput $handler): Route {
+    public function any(string $uri, RouteHandlerInput $action): Route {
         return $this->addRoute(
             vec[
                 \Hacklar\Method::GET,
@@ -803,20 +803,20 @@ final class Router {
                 \Hacklar\Method::DELETE,
                 \Hacklar\Method::OPTIONS,
             ],
-            $path,
-            $handler,
+            $uri,
+            $action,
         );
     }
 
     // Laravel routes these to its RedirectController; here the route's
     // handler builds the redirect response.
     public function redirect(
-        string $path,
+        string $uri,
         string $destination,
         int $status = 302,
     ): Route {
         return $this->any(
-            $path,
+            $uri,
             async $_ ==> new \Illuminate\Http\Response(
                 $status,
                 '',
@@ -825,11 +825,8 @@ final class Router {
         );
     }
 
-    public function permanentRedirect(
-        string $path,
-        string $destination,
-    ): Route {
-        return $this->redirect($path, $destination, 301);
+    public function permanentRedirect(string $uri, string $destination): Route {
+        return $this->redirect($uri, $destination, 301);
     }
 
     public function has(string ...$names): bool {

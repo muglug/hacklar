@@ -414,14 +414,14 @@ final class PendingRequest {
     }
 
     public function pool(
-        (function(Pool): void) $configure,
+        (function(Pool): void) $callback,
         ?int $concurrency = 0,
     ): Awaitable<PoolResults> {
-        return $this->groupFactory()->pool($configure, $concurrency);
+        return $this->groupFactory()->pool($callback, $concurrency);
     }
 
-    public function batch((function(Batch): void) $configure): Batch {
-        return $this->groupFactory()->batch($configure);
+    public function batch((function(Batch): void) $callback): Batch {
+        return $this->groupFactory()->batch($callback);
     }
 
     private function groupFactory(): Factory {
@@ -699,10 +699,10 @@ final class PendingRequest {
         return $left > 0 && $milliseconds <= Math\int_div($left - 1, 1000000);
     }
     public function get(
-        string $path,
+        string $url,
         dict<string, string> $query = dict[],
     ): Awaitable<Response> {
-        return $this->send('GET', self::withQuery($path, $query));
+        return $this->send('GET', self::withQuery($url, $query));
     }
 
     public function head(

@@ -226,9 +226,9 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         throw new \LogicException('Model does not have a primary key');
     }
 
-    public function hasNamedScope(string $name): bool {
-        return \method_exists($this, 'scope'.Str\capitalize($name)) ||
-            static::isScopeMethodWithAttribute($name);
+    public function hasNamedScope(string $scope): bool {
+        return \method_exists($this, 'scope'.Str\capitalize($scope)) ||
+            static::isScopeMethodWithAttribute($scope);
     }
 
     protected static function isScopeMethodWithAttribute(string $name): bool {

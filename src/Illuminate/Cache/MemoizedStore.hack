@@ -28,10 +28,10 @@ final class MemoizedStore implements \Illuminate\Contracts\Cache\Store {
     public async function put(
         string $key,
         mixed $value,
-        ?int $ttl = null,
+        ?int $seconds = null,
     ): Awaitable<bool> {
         try {
-            return await $this->store->put($key, $value, $ttl);
+            return await $this->store->put($key, $value, $seconds);
         } finally {
             unset($this->reads[$key]);
         }

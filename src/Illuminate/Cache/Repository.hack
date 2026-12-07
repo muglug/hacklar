@@ -59,11 +59,11 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
     public async function remember(
         string $key,
         ?int $ttl,
-        (function(): Awaitable<mixed>) $load,
+        (function(): Awaitable<mixed>) $callback,
     ): Awaitable<mixed> {
         $value = await $this->get($key);
         if ($value is nonnull) return $value;
-        $value = await $load();
+        $value = await $callback();
         await $this->put($key, $value, $ttl);
         return $value;
     }
@@ -106,23 +106,23 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
     }
 
     // Laravel's array access, awaited: writes use the default cache time.
-    public function offsetExists(string $key): Awaitable<bool> {
-        return $this->has($key);
+    public function offsetExists(string $offset): Awaitable<bool> {
+        return $this->has($offset);
     }
 
-    public function offsetGet(string $key): Awaitable<mixed> {
-        return $this->get($key);
+    public function offsetGet(string $offset): Awaitable<mixed> {
+        return $this->get($offset);
     }
 
     public async function offsetSet(
-        string $key,
+        string $offset,
         mixed $value,
     ): Awaitable<void> {
-        await $this->put($key, $value, $this->defaultCacheTime);
+        await $this->put($offset, $value, $this->defaultCacheTime);
     }
 
-    public async function offsetUnset(string $key): Awaitable<void> {
-        await $this->forget($key);
+    public async function offsetUnset(string $offset): Awaitable<void> {
+        await $this->forget($offset);
     }
 
     // Stale-while-revalidate: values younger than $ttl[0] seconds are
@@ -265,16 +265,16 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
 
     public function rememberForever(
         string $key,
-        (function(): Awaitable<mixed>) $load,
+        (function(): Awaitable<mixed>) $callback,
     ): Awaitable<mixed> {
-        return $this->remember($key, null, $load);
+        return $this->remember($key, null, $callback);
     }
 
     public function sear(
         string $key,
-        (function(): Awaitable<mixed>) $load,
+        (function(): Awaitable<mixed>) $callback,
     ): Awaitable<mixed> {
-        return $this->rememberForever($key, $load);
+        return $this->rememberForever($key, $callback);
     }
 
     public async function string(

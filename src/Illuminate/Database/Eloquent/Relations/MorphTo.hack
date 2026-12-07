@@ -57,8 +57,8 @@ final class MorphTo<TChild, TTarget, TKey as arraykey, TConstraints> {
         return $key;
     }
 
-    public function constrain(TConstraints $constraints): this {
-        $this->constraints[] = $constraints;
+    public function constrain(TConstraints $callbacks): this {
+        $this->constraints[] = $callbacks;
         return $this;
     }
 

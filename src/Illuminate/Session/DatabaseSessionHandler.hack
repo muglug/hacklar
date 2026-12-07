@@ -38,12 +38,12 @@ final class DatabaseSessionHandler
         return $handler;
     }
 
-    public async function read(string $id): Awaitable<?SessionEntry> {
+    public async function read(string $sessionId): Awaitable<?SessionEntry> {
         $result = await $this->db->execute(
             Sql::raw('SELECT revision, contents FROM ')
                 ->then(Sql::identifier($this->table))
                 ->then(Sql::raw(' WHERE id = '))
-                ->then(Sql::value($id))
+                ->then(Sql::value($sessionId))
                 ->then(Sql::raw(' AND expires > '))
                 ->then(Sql::value($this->clock->timestamp())),
         );
@@ -97,12 +97,12 @@ final class DatabaseSessionHandler
         }
         return $fields;
     }
-    public async function destroy(string $id): Awaitable<void> {
+    public async function destroy(string $sessionId): Awaitable<void> {
         await $this->db->execute(
             Sql::raw('DELETE FROM ')
                 ->then(Sql::identifier($this->table))
                 ->then(Sql::raw(' WHERE id = '))
-                ->then(Sql::value($id)),
+                ->then(Sql::value($sessionId)),
         );
     }
 
