@@ -6,7 +6,14 @@ final class DriverCache implements \Illuminate\Contracts\Cache\Store {
     public function __construct(
         private \Hacklar\CacheBackend $db,
         private string $table = 'lara_cache',
+        // SQL expiry is checked against this clock, which tests freeze; Redis
+        // expires keys by its own clock.
+        private ?\Hacklar\Clock $clock = null,
     ) {}
+
+    private function currentTime(): int {
+        return $this->clock?->timestamp() ?? \time();
+    }
 
     public async function put(
         string $key,
@@ -26,7 +33,10 @@ final class DriverCache implements \Illuminate\Contracts\Cache\Store {
             return await $db->command($command) === 'OK';
         }
         $ttl ??= 315360000;
-        $fields = dict['contents' => $encoded, 'expires' => \time() + $ttl];
+        $fields = dict[
+            'contents' => $encoded,
+            'expires' => $this->currentTime() + $ttl,
+        ];
         $row = $fields;
         $row['id'] = (\hash('sha256', $key) as string);
         await \Hacklar\Writes::insert($db, $this->table, vec[$row], $fields);
@@ -46,7 +56,7 @@ final class DriverCache implements \Illuminate\Contracts\Cache\Store {
                 ->then(\Hacklar\Sql::raw(' WHERE id = '))
                 ->then(\Hacklar\Sql::value((\hash('sha256', $key) as string)))
                 ->then(\Hacklar\Sql::raw(' AND expires > '))
-                ->then(\Hacklar\Sql::value(\time())),
+                ->then(\Hacklar\Sql::value($this->currentTime())),
         );
         $bytes = ($result['rows'][0]['contents'] ?? null) as ?string;
         return $bytes is null ? null : $this->decode($bytes);
@@ -98,7 +108,7 @@ final class DriverCache implements \Illuminate\Contracts\Cache\Store {
                 vec[dict['id' => $id, 'contents' => '', 'expires' => 0]],
                 dict['id' => $id],
             );
-            $cache = new \Hacklar\DriverCache($tx, $this->table);
+            $cache = new \Hacklar\DriverCache($tx, $this->table, $this->clock);
             return await $action($cache, await $cache->get($key));
         };
         if ($db is \Hacklar\Transaction) return await $db->guard($work);
@@ -141,7 +151,7 @@ final class DriverCache implements \Illuminate\Contracts\Cache\Store {
                     ->then(\Hacklar\Sql::raw(' WHERE id = '))
                     ->then(\Hacklar\Sql::value(\hash('sha256', $key) as string))
                     ->then(\Hacklar\Sql::raw(' AND expires > '))
-                    ->then(\Hacklar\Sql::value(\time())),
+                    ->then(\Hacklar\Sql::value($this->currentTime())),
             );
             if (!\HH\Lib\C\is_empty($exists['rows'])) return false;
             await $cache->put($key, $value, $ttl);

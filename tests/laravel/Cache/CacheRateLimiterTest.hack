@@ -6,10 +6,8 @@ use type Illuminate\Cache\RateLimiter;
 /**
  * Port of laravel/framework tests/Cache/CacheRateLimiterTest.php.
  *
- * Left out: testHitHasNoMemoryLeak and
- * testIncrementWithCustomAmountHasNoMemoryLeak — they move Carbon's test
- * clock past the expiry, but the database cache store expires entries by
- * the system clock, which a test can't move.
+ * Carbon::setTestNow becomes a frozen Hacklar\Clock shared by the cache
+ * and the rate limiter.
  */
 final class CacheRateLimiterTest extends TestCase {
     public async function testTooManyAttemptsReturnTrueIfAlreadyLockedOut(
@@ -20,6 +18,37 @@ final class CacheRateLimiterTest extends TestCase {
         await $cache->put('key:timer', \time() + 60, 60);
 
         self::assertTrue(await $rateLimiter->tooManyAttempts('key', 1));
+    }
+
+    public async function testHitHasNoMemoryLeak(): Awaitable<void> {
+        $clock = new \Hacklar\Clock('UTC', \time());
+        $cache = await fresh_cache_repository($clock);
+        $rateLimiter = new RateLimiter($cache, $clock);
+        await $cache->forever('key', 0);
+
+        await $rateLimiter->hit('key', 1);
+
+        self::assertSame(1, await $rateLimiter->attempts('key'));
+
+        $clock->advance(2);
+
+        self::assertSame(0, await $rateLimiter->attempts('key'));
+    }
+
+    public async function testIncrementWithCustomAmountHasNoMemoryLeak(
+    ): Awaitable<void> {
+        $clock = new \Hacklar\Clock('UTC', \time());
+        $cache = await fresh_cache_repository($clock);
+        $rateLimiter = new RateLimiter($cache, $clock);
+        await $cache->forever('key', 0);
+
+        await $rateLimiter->increment('key', 60, 2);
+
+        self::assertSame(2, await $rateLimiter->attempts('key'));
+
+        $clock->advance(61);
+
+        self::assertSame(0, await $rateLimiter->attempts('key'));
     }
 
     public async function testHitProperlyIncrementsAttemptCount(

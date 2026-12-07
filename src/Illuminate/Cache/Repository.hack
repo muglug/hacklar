@@ -6,8 +6,9 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
         private \Hacklar\CacheBackend $db,
         string $table = 'lara_cache',
         vec<\Illuminate\Contracts\Cache\Store> $fallback = vec[],
+        private ?\Hacklar\Clock $clock = null,
     ) {
-        $first = new \Hacklar\DriverCache($db, $table);
+        $first = new \Hacklar\DriverCache($db, $table, $clock);
         $this->stores = \HH\Lib\Vec\concat(vec[$first], $fallback);
     }
     private async function through<T>(
@@ -141,7 +142,10 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
         $store = async (): Awaitable<mixed> ==> {
             $fresh = await $callback();
             await $this->putMany(
-                dict[$key => $fresh, $createdKey => \time()],
+                dict[
+                    $key => $fresh,
+                    $createdKey => $this->clock?->timestamp() ?? \time(),
+                ],
                 $ttl[1],
             );
             return $fresh;
@@ -151,7 +155,8 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
             ? (int)$created
             : $created;
         if ($value is null || !($createdAt is int)) return await $store();
-        if ($createdAt + $ttl[0] > \time()) return $value;
+        if ($createdAt + $ttl[0] > ($this->clock?->timestamp() ?? \time()))
+            return $value;
         $refresh = async (): Awaitable<void> ==> {
             await $store();
         };
