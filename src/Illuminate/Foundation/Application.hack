@@ -17,12 +17,15 @@ use type Illuminate\Support\ServiceProvider;
 use type Illuminate\Validation\ValidationException;
 use type Hacklar\Bootstrapper;
 use type Hacklar\{
+    DeferredEventActivation,
+    DeferredProviderEventContext,
     HttpLifecycleEvents,
     ModelEventDispatcherContext,
     ModelEvents,
 };
 
 case type Provider = ServiceProvider | class<ServiceProvider>;
+type DeferredProviderEvent = (int, class<ServiceProvider>);
 
 final class Application {
     public \Illuminate\Foundation\Exceptions\Handler $errors;
@@ -43,6 +46,10 @@ final class Application {
     private int $nextPackageProvider = 0;
     private bool $registeringConfiguredProviders = false;
     private dict<string, class<ServiceProvider>> $deferredServices = dict[];
+    private dict<string, dict<string, DeferredProviderEvent>>
+        $deferredEventProviders = dict[];
+    private vec<(function(Application): void)> $registeredCallbacks = vec[];
+    private int $nextRegisteredCallback = 0;
     private keyset<string> $loadingDeferredProviders = keyset[];
     private dict<string, vec<(function(Application): void)>>
         $bootstrappingCallbacks = dict[];
@@ -134,25 +141,37 @@ final class Application {
         return $this->services->get<T>();
     }
 
+    public function runWithEvents<T>((function(): T) $callback): T {
+        return DeferredProviderEventContext::withApplication($this, $callback);
+    }
+
     public function runWithModelEvents<T>((function(): T) $callback): T {
-        return ModelEventDispatcherContext::resolveUsing(
-            () ==> $this->service<ModelEvents>()->dispatcher,
-            $callback,
+        return $this->runWithEvents(
+            () ==> ModelEventDispatcherContext::resolveUsing(
+                () ==> $this->service<ModelEvents>()->dispatcher,
+                $callback,
+            ),
         );
     }
 
     public function bootstrapWith(
         vec<class<Bootstrapper>> $bootstrappers,
     ): void {
-        $this->hasBeenBootstrapped = true;
-        foreach ($bootstrappers as $bootstrapper) {
-            $name = \HH\class_to_classname($bootstrapper);
-            foreach ($this->bootstrappingCallbacks[$name] ?? vec[] as $callback)
-                $callback($this);
-            (new $bootstrapper())->bootstrap($this);
-            foreach ($this->bootstrappedCallbacks[$name] ?? vec[] as $callback)
-                $callback($this);
-        }
+        $this->runWithEvents(() ==> {
+            $this->hasBeenBootstrapped = true;
+            foreach ($bootstrappers as $bootstrapper) {
+                $name = \HH\class_to_classname($bootstrapper);
+                foreach (
+                    $this->bootstrappingCallbacks[$name] ?? vec[] as $callback
+                )
+                    $callback($this);
+                (new $bootstrapper())->bootstrap($this);
+                foreach (
+                    $this->bootstrappedCallbacks[$name] ?? vec[] as $callback
+                )
+                    $callback($this);
+            }
+        });
     }
 
     public function beforeBootstrapping(
@@ -199,6 +218,51 @@ final class Application {
             $key = (string)\HH\class_to_classname($service);
             $this->deferredServices[$key] = $provider;
         }
+    }
+
+    public function addDeferredProviderEvents(
+        class<ServiceProvider> $provider,
+        vec<class<nonnull>> $events,
+    ): void {
+        $providerName = (string)\HH\class_to_classname($provider);
+        $position = DeferredProviderEventContext::reservePosition();
+        foreach ($events as $event) {
+            $name = (string)\HH\class_to_classname($event);
+            $this->deferredEventProviders[$name] ??= dict[];
+            $this->deferredEventProviders[$name][$providerName] ??=
+                tuple($position, $provider);
+        }
+    }
+
+    public function deferredEventActivations(
+        mixed $event,
+    ): vec<DeferredEventActivation> {
+        if (C\is_empty($this->deferredEventProviders) || !\is_object($event))
+            return vec[];
+
+        $eventName = (string)\get_class($event);
+        $providers = $this->deferredEventProviders[$eventName] ?? dict[];
+        $interfaces = \class_implements($eventName, false);
+        if ($interfaces is dict<_, _>) {
+            foreach ($interfaces as $name => $_interface) {
+                if ($name is int) continue;
+                foreach (
+                    $this->deferredEventProviders[$name] ?? dict[] as
+                        $providerName => $registration
+                ) {
+                    $providers[$providerName] ??= $registration;
+                }
+            }
+        }
+
+        $activations = vec[];
+        foreach ($providers as $name => list($position, $provider)) {
+            $activations[] = tuple($position, () ==> {
+                if (!C\contains($this->loadingDeferredProviders, $name))
+                    $this->registerDeferredProvider($provider);
+            });
+        }
+        return $activations;
     }
 
     public function getDeferredServices(
@@ -248,12 +312,15 @@ final class Application {
         );
 
         if ($this->getProvider($provider) is nonnull) {
-            $this->removeDeferredProviderServices($provider);
+            $this->removeDeferredProviderTriggers($provider);
             return;
         }
 
         // Nested activations commit together if this registration succeeds.
         $deferredServices = $this->deferredServices;
+        $deferredEventProviders = $this->deferredEventProviders;
+        $registeredCallbacks = $this->registeredCallbacks;
+        $nextRegisteredCallback = $this->nextRegisteredCallback;
         $serviceProviders = $this->serviceProviders;
         $providerOrder = $this->providerOrder;
         $bootedProviders = $this->bootedProviders;
@@ -267,19 +334,26 @@ final class Application {
         $nextPackageProvider = $this->nextPackageProvider;
         $this->loadingDeferredProviders[] = $name;
         try {
-            $this->services->registerBindings(() ==> {
-                $this->register($provider);
-                if (!$this->isBooted()) {
-                    $this->booting($_app ==> {
-                        if (!C\contains($this->bootedProviders, $name)) {
-                            $this->bootProvider($this->serviceProviders[$name]);
-                        }
-                    });
-                }
-                $this->removeDeferredProviderServices($provider);
+            DeferredProviderEventContext::transaction($this, () ==> {
+                $this->services->registerBindings(() ==> {
+                    $this->register($provider);
+                    if (!$this->isBooted()) {
+                        $this->booting($_app ==> {
+                            if (!C\contains($this->bootedProviders, $name)) {
+                                $this->bootProvider(
+                                    $this->serviceProviders[$name],
+                                );
+                            }
+                        });
+                    }
+                    $this->removeDeferredProviderTriggers($provider);
+                });
             });
         } catch (\Throwable $failure) {
             $this->deferredServices = $deferredServices;
+            $this->deferredEventProviders = $deferredEventProviders;
+            $this->registeredCallbacks = $registeredCallbacks;
+            $this->nextRegisteredCallback = $nextRegisteredCallback;
             $this->serviceProviders = $serviceProviders;
             $this->providerOrder = $providerOrder;
             $this->bootedProviders = $bootedProviders;
@@ -297,50 +371,75 @@ final class Application {
         }
     }
 
-    private function removeDeferredProviderServices(
+    private function removeDeferredProviderTriggers(
         class<ServiceProvider> $provider,
     ): void {
         foreach ($this->deferredServices as $service => $candidate) {
             if ($candidate === $provider)
                 unset($this->deferredServices[$service]);
         }
+
+        $providerName = (string)\HH\class_to_classname($provider);
+        foreach ($this->deferredEventProviders as $event => $providers) {
+            if (!C\contains_key($providers, $providerName)) continue;
+            unset($providers[$providerName]);
+            if (C\is_empty($providers))
+                unset($this->deferredEventProviders[$event]);
+            else $this->deferredEventProviders[$event] = $providers;
+        }
+    }
+
+    public function registered((function(Application): void) $callback): void {
+        $this->registeredCallbacks[] = $callback;
     }
 
     public function registerConfiguredProviders(): void {
+        $this->runWithEvents(() ==> $this->registerPendingProviders());
+    }
+
+    private function registerPendingProviders(): void {
         if ($this->registeringConfiguredProviders) return;
         $this->registeringConfiguredProviders = true;
         try {
-            while (
-                $this->nextConfiguredProvider <
-                    C\count($this->configuredProviders) ||
-                $this->nextPackageProvider < C\count($this->packageProviders)
-            ) {
-                $configured = Vec\drop(
-                    $this->configuredProviders,
-                    $this->nextConfiguredProvider,
-                );
-                $packages = Vec\drop(
-                    $this->packageProviders,
-                    $this->nextPackageProvider,
-                );
-                list($framework, $application) = Vec\partition(
-                    $configured,
-                    $provider ==> Str\starts_with(
-                        \HH\class_to_classname($provider),
-                        'Illuminate\\',
-                    ),
-                );
-                $this->providerRepository ??= new ProviderRepository($this);
-                $repository = $this->providerRepository;
-                $repository->load(
-                    Vec\concat($framework, $packages, $application),
-                );
-                $this->nextConfiguredProvider += C\count($configured);
-                $this->nextPackageProvider += C\count($packages);
+            while (true) {
+                while (
+                    $this->nextConfiguredProvider <
+                        C\count($this->configuredProviders) ||
+                    $this->nextPackageProvider <
+                        C\count($this->packageProviders)
+                ) {
+                    $this->registerProviderBatch();
+                }
+
+                $callback =
+                    $this->registeredCallbacks[$this->nextRegisteredCallback] ??
+                    null;
+                if ($callback is null) break;
+                $callback($this);
+                $this->nextRegisteredCallback++;
             }
         } finally {
             $this->registeringConfiguredProviders = false;
         }
+    }
+
+    private function registerProviderBatch(): void {
+        $configured =
+            Vec\drop($this->configuredProviders, $this->nextConfiguredProvider);
+        $packages =
+            Vec\drop($this->packageProviders, $this->nextPackageProvider);
+        list($framework, $application) = Vec\partition(
+            $configured,
+            $provider ==> Str\starts_with(
+                \HH\class_to_classname($provider),
+                'Illuminate\\',
+            ),
+        );
+        $this->providerRepository ??= new ProviderRepository($this);
+        $repository = $this->providerRepository;
+        $repository->load(Vec\concat($framework, $packages, $application));
+        $this->nextConfiguredProvider += C\count($configured);
+        $this->nextPackageProvider += C\count($packages);
     }
 
     public function register(
@@ -402,6 +501,10 @@ final class Application {
     }
 
     public function boot(): void {
+        $this->runWithEvents(() ==> $this->bootApplication());
+    }
+
+    private function bootApplication(): void {
         if (
             $this->isBooted() ||
             $this->booting ||

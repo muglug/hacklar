@@ -1,17 +1,24 @@
 namespace Illuminate\Events;
 
-use type Hacklar\EventDecision;
+use namespace HH\Lib\{C, Vec};
+use type Hacklar\{DeferredProviderEventContext, EventDecision};
 
 type EventListener<T> = (function(T, ?\Hacklar\Transaction): Awaitable<mixed>);
+type EventListenerRegistration<T> = shape(
+    'position' => int,
+    'listener' => EventListener<T>,
+    'collectResponse' => bool,
+);
 
 <<__Sealed(\Illuminate\Support\Testing\Fakes\EventFake::class)>>
 class Dispatcher<T> {
-    private vec<EventListener<T>> $listeners = vec[];
+    private vec<EventListenerRegistration<T>> $listeners = vec[];
     private vec<EventListener<T>> $broadcasts = vec[];
 
     public function onBroadcast(
         (function(T, ?\Hacklar\Transaction): Awaitable<void>) $broadcast,
     ): void {
+        $this->trackRegistrations();
         $this->broadcasts[] = async (T $event, ?\Hacklar\Transaction $tx) ==> {
             await $broadcast($event, $tx);
             return null;
@@ -25,16 +32,16 @@ class Dispatcher<T> {
     public function listenForResponse(
         (function(T): Awaitable<mixed>) $listener,
     ): void {
-        $this->listeners[] = ($event, $_tx) ==> $listener($event);
+        $this->addListener(($event, $_tx) ==> $listener($event));
     }
 
     public function listenAtDispatch(
         (function(T, ?\Hacklar\Transaction): Awaitable<void>) $listener,
     ): void {
-        $this->listeners[] = async (T $event, ?\Hacklar\Transaction $tx) ==> {
+        $this->addListener(async (T $event, ?\Hacklar\Transaction $tx) ==> {
             await $listener($event, $tx);
             return null;
-        };
+        });
     }
     public function listenAfterCommit(
         (function(T): Awaitable<void>) $listener,
@@ -122,10 +129,11 @@ class Dispatcher<T> {
         foreach ($this->broadcasts as $broadcast)
             await $broadcast($event, $tx);
         $responses = vec[];
-        foreach ($this->listeners as $listener) {
+        foreach ($this->listenersFor($event) as $registration) {
+            $listener = $registration['listener'];
             $response = await $listener($event, $tx);
             if ($response is EventDecision && $response->isVeto()) break;
-            $responses[] = $response;
+            if ($registration['collectResponse']) $responses[] = $response;
         }
         return $responses;
     }
@@ -136,7 +144,8 @@ class Dispatcher<T> {
     ): Awaitable<mixed> {
         foreach ($this->broadcasts as $broadcast)
             await $broadcast($event, $tx);
-        foreach ($this->listeners as $listener) {
+        foreach ($this->listenersFor($event) as $registration) {
+            $listener = $registration['listener'];
             $response = await $listener($event, $tx);
             if ($response is nonnull) return $response;
         }
@@ -144,6 +153,7 @@ class Dispatcher<T> {
     }
 
     public function forget(): void {
+        $this->trackRegistrations();
         $this->listeners = vec[];
     }
 
@@ -151,9 +161,14 @@ class Dispatcher<T> {
         T $event,
         (function(\Throwable): void) $report,
     ): Awaitable<void> {
-        foreach (
-            \HH\Lib\Vec\concat($this->broadcasts, $this->listeners) as $listener
-        ) {
+        $listeners = Vec\concat(
+            $this->broadcasts,
+            Vec\map(
+                $this->listenersFor($event),
+                $registration ==> $registration['listener'],
+            ),
+        );
+        foreach ($listeners as $listener) {
             try {
                 await $listener($event, null);
             } catch (\Throwable $failure) {
@@ -165,4 +180,42 @@ class Dispatcher<T> {
             }
         }
     }
+
+    private function addListener(EventListener<T> $listener): void {
+        $this->trackRegistrations();
+        $this->listeners[] = shape(
+            'position' => DeferredProviderEventContext::reservePosition(),
+            'listener' => $listener,
+            'collectResponse' => true,
+        );
+    }
+
+    private function listenersFor(T $event): vec<EventListenerRegistration<T>> {
+        $listeners = $this->listeners;
+        $activations = DeferredProviderEventContext::activations($event);
+        if (C\is_empty($activations)) return $listeners;
+
+        foreach ($activations as list($position, $activate)) {
+            $listener = async (T $_event, ?\Hacklar\Transaction $_tx) ==> {
+                $activate();
+                return null;
+            };
+            $listeners[] = shape(
+                'position' => $position,
+                'listener' => $listener,
+                'collectResponse' => false,
+            );
+        }
+        return Vec\sort_by($listeners, $entry ==> $entry['position']);
+    }
+
+    private function trackRegistrations(): void {
+        $listeners = $this->listeners;
+        $broadcasts = $this->broadcasts;
+        DeferredProviderEventContext::onRollback(() ==> {
+            $this->listeners = $listeners;
+            $this->broadcasts = $broadcasts;
+        });
+    }
+
 }

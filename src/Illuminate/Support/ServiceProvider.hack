@@ -15,6 +15,10 @@ abstract class ServiceProvider {
         return $this is DeferrableProvider;
     }
 
+    public function when(): vec<class<nonnull>> {
+        return vec[];
+    }
+
     public function register(): void {}
 
     public function boot(): void {}

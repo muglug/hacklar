@@ -8,6 +8,7 @@ type ProviderManifest = shape(
     'providers' => vec<class<ServiceProvider>>,
     'eager' => vec<class<ServiceProvider>>,
     'deferred' => dict<string, (class<nonnull>, class<ServiceProvider>)>,
+    'when' => vec<(class<ServiceProvider>, vec<class<nonnull>>)>,
 );
 
 final class ProviderRepository {
@@ -24,6 +25,8 @@ final class ProviderRepository {
             $this->manifest = $manifest;
         }
 
+        foreach ($manifest['when'] as list($provider, $events))
+            $this->registerLoadEvents($provider, $events);
         foreach ($manifest['eager'] as $provider)
             $this->app->register($provider);
         foreach ($manifest['deferred'] as list($service, $provider)) {
@@ -43,11 +46,20 @@ final class ProviderRepository {
         return $manifest is null || $manifest['providers'] !== $providers;
     }
 
+    protected function registerLoadEvents(
+        class<ServiceProvider> $provider,
+        vec<class<nonnull>> $events,
+    ): void {
+        if (!C\is_empty($events) && $this->app->getProvider($provider) is null)
+            $this->app->addDeferredProviderEvents($provider, $events);
+    }
+
     private function compileManifest(
         vec<class<ServiceProvider>> $providers,
     ): ProviderManifest {
         $eager = vec[];
         $deferred = dict[];
+        $when = vec[];
         $seen = keyset[];
         $contract = \HH\class_to_classname(DeferrableProvider::class);
         foreach ($providers as $provider) {
@@ -73,11 +85,13 @@ final class ProviderRepository {
                 $key = (string)\HH\class_to_classname($service);
                 $deferred[$key] = tuple($service, $provider);
             }
+            $when[] = tuple($provider, $instance->when());
         }
         return shape(
             'providers' => $providers,
             'eager' => $eager,
             'deferred' => $deferred,
+            'when' => $when,
         );
     }
 

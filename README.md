@@ -382,6 +382,8 @@ Packages can declare a typed `providers` list and can exclude another package fr
 
 Register a lazy provider with `withDeferredProvider(ExampleProvider::class, vec[ExampleService::class])`. The application or its container activates the provider on first resolution of an advertised service without an existing instance. When the application has already booted, the provider boots during that resolution. `loadDeferredProviders()` activates the providers explicitly.
 
+A deferrable provider can override `when()` to list event classes or interfaces that activate it. HTTP and Artisan dispatch use their application context. For standalone dispatch, call the typed dispatcher inside `$app->runWithEvents($callback)`. Triggers run in registration order, and listeners installed during activation start receiving events on the next dispatch. Use `$app->registered($callback)` to run a callback after configured provider registration.
+
 Register a service factory with `scoped<T>()` to share its resolved value until `forgetScopedInstances()` is called. `scopedIf<T>()` leaves an existing binding in place. A long-running application can call the reset at a lifecycle boundary to rebuild scoped services while retaining ordinary singletons.
 
 Use `resolving<T>()` and `afterResolving<T>()` to observe freshly built services that match a type. Each callback receives the service and its container. `resolvingAny()` and `afterResolvingAny()` apply to all freshly built services and run before the typed callbacks in their respective phases.
