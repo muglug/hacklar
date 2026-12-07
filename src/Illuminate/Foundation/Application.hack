@@ -36,6 +36,8 @@ case type Provider = ServiceProvider | class<ServiceProvider>;
 type DeferredProviderEvent = (int, class<ServiceProvider>);
 
 final class Application {
+    use \HackCompat\Foundation\ForwardsContainerCalls;
+
     public \Illuminate\Foundation\Exceptions\Handler $errors;
     private string $basePath;
     private \Illuminate\Container\Container $services;
@@ -122,6 +124,10 @@ final class Application {
             $services ==> $services->get<ConsoleKernel>(),
         );
     }
+    public function container(): \Illuminate\Container\Container {
+        return $this->services;
+    }
+
     public static function configure(
         ?string $basePath = null,
         ?\Illuminate\Foundation\Exceptions\Handler $errors = null,

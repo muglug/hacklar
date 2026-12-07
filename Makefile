@@ -56,6 +56,7 @@ test-models:
 	bin/migration --check
 	bin/models --check
 	bin/relation-forwarding --check
+	bin/container-forwarding --check
 	python3 tests/models.py
 	python3 tests/parity_audit.py
 

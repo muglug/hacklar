@@ -301,8 +301,27 @@ async function foundation_route_file_recovery_contract(): Awaitable<void> {
     );
 }
 
+function application_container_forwarding(): void {
+    $app = new Application();
+    $steps = new BootstrapSteps();
+    invariant(!$app->bound<BootstrapSteps>(), 'Nothing is bound yet');
+    $app->instance<BootstrapSteps>($steps);
+    $app->tag<BootstrapSteps>('steps');
+    invariant(
+        $app->bound<BootstrapSteps>() &&
+            $app->has<BootstrapSteps>() &&
+            $app->make<BootstrapSteps>() === $steps &&
+            $app->get<BootstrapSteps>() === $steps &&
+            $app->container()->get<BootstrapSteps>() === $steps &&
+            $app->tagged('steps') === vec[$steps] &&
+            $app->factory<BootstrapSteps>()() === $steps,
+        'The application forwards container calls to its container',
+    );
+}
+
 <<__EntryPoint>>
 async function foundation_bootstrap_tests(): Awaitable<void> {
+    application_container_forwarding();
     $steps = new BootstrapSteps();
     $app = Application::configure()
         ->withServices(
