@@ -611,6 +611,7 @@ function application(
         $services->singleton<\Illuminate\Bus\Dispatcher>(
             $s ==> new \Illuminate\Bus\Dispatcher(
                 ($connection, $lane) ==> $resolveJobs($s, $connection, $lane),
+                $s->get<\Illuminate\Queue\QueueManager>()->queueRoutes(),
             ),
         );
         $services->bind<\Illuminate\Contracts\Bus\Dispatcher>(

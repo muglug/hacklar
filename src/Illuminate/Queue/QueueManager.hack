@@ -37,10 +37,38 @@ final class QueueManager {
             'sync' => tuple(null, null),
             'discard' => tuple(null, null),
         ];
+    private QueueRoutes $routes;
+
     public function __construct(
         private string $defaultConnection = 'database',
         private string $defaultQueue = 'default',
-    ) {}
+    ) {
+        $this->routes = new QueueRoutes();
+    }
+
+    // Sets the default queue and connection for a queued-command name.
+    public function route(
+        string $job,
+        ?string $queue = null,
+        ?string $connection = null,
+    ): void {
+        $this->queueRoutes()->set($job, $queue, $connection);
+    }
+
+    // Sends work for $queue to another queue and/or connection.
+    public function forward(
+        string $queue,
+        ?string $to = null,
+        ?string $connection = null,
+    ): void {
+        $this->queueRoutes()->forward($queue, $to, $connection);
+    }
+
+    // The routes the bus dispatcher reads; Laravel shares them through the
+    // container's queue.routes binding.
+    public function queueRoutes(): QueueRoutes {
+        return $this->routes;
+    }
 
     public function usePauseState(
         QueuePauseState $state,

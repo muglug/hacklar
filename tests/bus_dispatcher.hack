@@ -353,6 +353,18 @@ async function application_bus_contract(Connection $db): Awaitable<void> {
         $app->service<Dispatcher>() === $bus && $bus === $queueing,
         'Both bus contracts resolve the shared application dispatcher',
     );
+    $manager = $app->service<\Illuminate\Queue\QueueManager>();
+    $manager->route('bus.app-routed', 'reports', 'sync');
+    $manager->forward('reports', 'reports-v2', null);
+    $routedCommand =
+        new QueuedCommand(shape('name' => 'bus.app-routed', 'payload' => 'x'));
+    invariant(
+        $app->service<Dispatcher>()
+            ->resolveConnectionFromQueueRoute($routedCommand) ===
+            'sync' &&
+            $manager->queueRoutes()->forwardedQueue('reports') === 'reports-v2',
+        'The application dispatcher reads the queue manager routes',
+    );
 
     $queue = $app->service<JobQueue>();
     $delivered = new Ref<vec<(string, string, bool)>>(vec[]);
