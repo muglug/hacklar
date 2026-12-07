@@ -861,6 +861,42 @@ async function csrf_contract(Hacklar\SessionStore $store): Awaitable<void> {
         $reply->status === 204 && !isset($reply->headers['Set-Cookie']),
         'Excluded webhook can remain stateless',
     );
+    $plain = new \Illuminate\Foundation\Http\Middleware\PreventRequestForgery();
+    $sameSite = new \Illuminate\Http\Request(
+        'POST',
+        '/form',
+        '',
+        dict['sec-fetch-site' => 'same-site'],
+    );
+    $configuration = new \Illuminate\Foundation\Configuration\Middleware();
+    $chained = $configuration->validateCsrfTokens(vec['/hooks/*'])
+        ->preventRequestForgery(vec[], true)
+        ->trustProxies(null);
+    $hooked = await $plain->handle(
+        new \Illuminate\Http\Request('POST', '/hooks/a'),
+        $ok,
+    );
+    $trustedSameSite =
+        await $sessions->handle($sameSite, $r ==> $plain->handle($r, $ok));
+    $excludedPaths = $plain->getExcludedPaths();
+    \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::flushState();
+    $rejected = null;
+    try {
+        await $sessions->handle(
+            new \Illuminate\Http\Request('POST', '/hooks/a'),
+            $r ==> $plain->handle($r, $ok),
+        );
+    } catch (\Hacklar\HttpError $error) {
+        $rejected = $error->status;
+    }
+    invariant(
+        $chained === $configuration &&
+            $hooked->status === 204 &&
+            $trustedSameSite->status === 204 &&
+            $excludedPaths === vec['/hooks/*'] &&
+            $rejected === 419,
+        'Configured forgery exclusions and same-site trust apply to every instance',
+    );
 }
 
 async function request_guard_contract(): Awaitable<void> {

@@ -311,6 +311,32 @@ final class Middleware {
         return $this;
     }
 
+    // Paths every PreventRequestForgery instance skips, and whether it trusts
+    // same-site requests. Laravel's originOnly mode is not ported.
+    public function preventRequestForgery(
+        vec<string> $except = vec[],
+        bool $allowSameSite = false,
+    ): this {
+        if (!C\is_empty($except))
+            \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::except(
+                $except,
+            );
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::allowSameSite(
+            $allowSameSite,
+        );
+        return $this;
+    }
+
+    public function validateCsrfTokens(vec<string> $except = vec[]): this {
+        return $this->preventRequestForgery($except);
+    }
+
+    // Proxies every TrustProxies instance trusts in place of its own.
+    public function trustProxies(?vec<string> $at = null): this {
+        if ($at is nonnull) \Illuminate\Http\Middleware\TrustProxies::at($at);
+        return $this;
+    }
+
     // Where Authenticate sends guests; null sends none, so they get a 401.
     public function redirectGuestsTo(
         ?\Illuminate\Auth\Middleware\AuthRedirect $redirect,

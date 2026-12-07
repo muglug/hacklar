@@ -1,9 +1,13 @@
 namespace Illuminate\Foundation\Http\Middleware;
 
-use namespace HH\Lib\{C, Str};
+use namespace HH\Lib\{C, Str, Vec};
 final class PreventRequestForgery {
     use \Illuminate\Support\InteractsWithTime;
     const string COOKIE = 'XSRF-TOKEN';
+    // Paths and same-site trust applied to every instance, as configured
+    // through the application's middleware settings.
+    private static vec<string> $neverVerify = vec[];
+    private static bool $sameSiteAllowed = false;
 
     public function __construct(
         private vec<string> $except = vec[],
@@ -14,12 +18,15 @@ final class PreventRequestForgery {
         \Illuminate\Http\Request $request,
         \HackCompat\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
-        foreach ($this->except as $path)
+        foreach ($this->getExcludedPaths() as $path)
             if (\fnmatch($path, $request->path)) return await $next($request);
 
         $site = $request->headers['sec-fetch-site'] ?? '';
         $trusted = $site === 'same-origin' ||
-            ($this->allowSameSite && $site === 'same-site');
+            (
+                ($this->allowSameSite || self::$sameSiteAllowed) &&
+                $site === 'same-site'
+            );
         if (!self::safe($request) && !$trusted) {
             $token =
                 $request->csrfToken ?? \Hacklar\FormToken::current($request);
@@ -33,6 +40,23 @@ final class PreventRequestForgery {
         );
         $response->headers['Cache-Control'] = 'private, no-store';
         return $response;
+    }
+
+    public static function except(vec<string> $uris): void {
+        self::$neverVerify = Vec\unique(Vec\concat(self::$neverVerify, $uris));
+    }
+
+    public static function allowSameSite(bool $allow = true): void {
+        self::$sameSiteAllowed = $allow;
+    }
+
+    public static function flushState(): void {
+        self::$neverVerify = vec[];
+        self::$sameSiteAllowed = false;
+    }
+
+    public function getExcludedPaths(): vec<string> {
+        return Vec\concat($this->except, self::$neverVerify);
     }
 
     public static function safe(\Illuminate\Http\Request $request): bool {
