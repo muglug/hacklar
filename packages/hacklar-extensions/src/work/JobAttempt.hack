@@ -212,11 +212,12 @@ abstract final class JobLocks {
             string $payload,
             \Hacklar\ManagedJobHandler $next,
         ) ==> {
-            $lock = await \Illuminate\Cache\Lock::acquire(
+            $lock = new \Illuminate\Cache\Lock(
                 $backend,
                 'job:'.$key($payload),
                 $expires,
             );
+            if (!await $lock->acquire()) $lock = null;
             if ($lock is null) {
                 if ($releaseAfter is null) throw new \Hacklar\DeleteJob();
                 throw new \Hacklar\ReleaseJob($releaseAfter);

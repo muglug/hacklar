@@ -25,8 +25,8 @@ final class WorkflowLease {
             $ttl > 0 && $ttl <= Math\int_div(\PHP_INT_MAX, 1000000),
             'Invalid workflow lease duration',
         );
-        $lock =
-            await \Illuminate\Cache\Lock::acquire($db, 'workflow:'.$id, $ttl);
+        $lock = new \Illuminate\Cache\Lock($db, 'workflow:'.$id, $ttl);
+        if (!await $lock->acquire()) $lock = null;
         return $lock is null
             ? null
             : new \Laravel\Workflow\WorkflowLease($lock, $ttl);

@@ -698,17 +698,20 @@ async function cache_test(): Awaitable<void> {
         invariant($loads->value === 1, 'Stale read defers refresh');
         await $pending->run();
         invariant($loads->value === 2, 'Single refresh for duplicate reads');
-        $lock = (await \Illuminate\Cache\Lock::acquire($db, 'held', 15))
-            as nonnull;
-        $other = \Illuminate\Cache\Lock::restore($db, 'held', 'different');
+        $lock = new \Illuminate\Cache\Lock($db, 'held', 15);
+        invariant(await $lock->acquire(), 'Lock acquired');
+        $other = new \Illuminate\Cache\Lock($db, 'held', 15, 'different');
+        invariant(
+            await $other->get(async () ==> true) is null,
+            'A held lock skips the callback',
+        );
         invariant(!(await $other->refresh(90)), 'Foreign owner cannot renew');
-        $restored =
-            \Illuminate\Cache\Lock::restore($db, 'held', $lock->owner());
-        invariant(await $restored->refresh(30), 'Owning worker renews');
+        $restored = new \Illuminate\Cache\Lock($db, 'held', 15, $lock->owner());
+        invariant(await $restored->refresh(), 'Owning worker renews');
         invariant(await $restored->release(), 'Owning worker releases');
-        $held = (await \Illuminate\Cache\Lock::acquire($db, 'owned', 15))
-            as nonnull;
-        $foreign = \Illuminate\Cache\Lock::restore($db, 'owned', 'someone');
+        $held = new \Illuminate\Cache\Lock($db, 'owned', 15);
+        invariant(await $held->acquire(), 'Lock acquired');
+        $foreign = new \Illuminate\Cache\Lock($db, 'owned', 15, 'someone');
         $heldOwner = await $held->getCurrentOwner();
         $locked = await $foreign->isLocked();
         $mine = await $held->isOwnedByCurrentProcess();
@@ -727,15 +730,18 @@ async function cache_test(): Awaitable<void> {
         );
         $cache = new \Illuminate\Cache\Repository($db);
         $ran = await $cache->withoutOverlapping('exclusive', async () ==> {
-            $inner = await \Illuminate\Cache\Lock::acquire($db, 'exclusive', 5);
+            $inner = new \Illuminate\Cache\Lock($db, 'exclusive', 5);
+            if (!await $inner->acquire()) $inner = null;
             return $inner is null ? 'guarded' : 'open';
         });
         $timed =
             await $cache->withoutOverlapping('timed', async () ==> 'ok', 30, 0);
-        $free = await \Illuminate\Cache\Lock::acquire($db, 'exclusive', 5);
-        await \Illuminate\Cache\Lock::acquire($db, 'stale', 60);
+        $free = new \Illuminate\Cache\Lock($db, 'exclusive', 5);
+        if (!await $free->acquire()) $free = null;
+        await (new \Illuminate\Cache\Lock($db, 'stale', 60))->acquire();
         $flushedLocks = await $cache->flushLocks();
-        $reacquired = await \Illuminate\Cache\Lock::acquire($db, 'stale', 60);
+        $reacquired = new \Illuminate\Cache\Lock($db, 'stale', 60);
+        if (!await $reacquired->acquire()) $reacquired = null;
         invariant(
             $ran === 'guarded' &&
                 $timed === 'ok' &&

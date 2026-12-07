@@ -278,8 +278,8 @@ async function attempt_middleware_contract(
             Hacklar\JobLocks::withoutOverlapping($db, $v ==> $v, 60, 25),
         ],
     );
-    $held = (await \Illuminate\Cache\Lock::acquire($db, 'job:report', 60))
-        as nonnull;
+    $held = new \Illuminate\Cache\Lock($db, 'job:report', 60);
+    invariant(await $held->acquire(), 'Job lock acquired');
     $result = await $jobs->attempt('render', 'report', 5);
     invariant(
         $result ===
@@ -308,9 +308,8 @@ async function attempt_middleware_contract(
             $status['failed'] === 0,
         'A single attempt reports a failure without settling a delivery',
     );
-    $releasedLock = (
-        await \Illuminate\Cache\Lock::acquire($db, 'job:broken', 60)
-    ) as nonnull;
+    $releasedLock = new \Illuminate\Cache\Lock($db, 'job:broken', 60);
+    invariant(await $releasedLock->acquire(), 'Job lock was released');
     await $releasedLock->release();
     await $jobs->push('render', 'working');
     $worked = await $jobs->workOne();

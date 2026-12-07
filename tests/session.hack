@@ -2870,7 +2870,8 @@ async function session_blocking_contract(
     );
 
     $key = 'session:'.(\hash('sha256', $id) as string);
-    $held = (await Lock::acquire($backend, $key, 20)) as nonnull;
+    $held = new Lock($backend, $key, 20);
+    invariant(await $held->acquire(), 'Session lock acquired');
     try {
         $blocked = $request('/immediate');
         try {
@@ -2921,10 +2922,15 @@ async function session_blocking_contract(
         await $router->dispatch($request('/exception'));
         invariant_violation('The fixture handler was expected to fail');
     } catch (\DomainException $_) {
-        $again = await Lock::block($backend, $key, 5, 0);
+        $again = new Lock($backend, $key, 5);
         invariant(
-            await $again->release(),
+            await $again->betweenBlockedAttemptsSleepFor(10)
+                ->block(0, async () ==> true),
             'The middleware releases after failure',
+        );
+        invariant(
+            await $again->get(async () ==> 'free') === 'free',
+            'The lock is free again',
         );
     }
 }

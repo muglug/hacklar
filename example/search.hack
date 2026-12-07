@@ -167,11 +167,12 @@ async function syncDirectory(
     \Laravel\Search\SearchIndex $index,
     int $id,
 ): Awaitable<void> {
-    $lock = await \Illuminate\Cache\Lock::acquire(
+    $lock = new \Illuminate\Cache\Lock(
         $db,
         'search:'.setting('SEARCH_PREFIX', '').'users:'.(string)$id,
         120,
     );
+    if (!await $lock->acquire()) $lock = null;
     invariant($lock is nonnull, 'Another worker is indexing this record');
     try {
         $user = await Models\Users::find($db, $id);

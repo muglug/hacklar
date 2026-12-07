@@ -100,15 +100,17 @@ async function redis_tests(): Awaitable<void> {
     $bytes = "\x00\xffpayload\r\n";
     await $cache->put($key, $bytes, 1);
     invariant(await $cache->get($key) === $bytes, 'Binary-safe cache');
-    $lock = await \Illuminate\Cache\Lock::acquire($redis, $key, 1);
+    $lock = new \Illuminate\Cache\Lock($redis, $key, 1);
+    if (!await $lock->acquire()) $lock = null;
     invariant($lock is nonnull, 'Cache and lock use separate keys');
     invariant(
-        await \Illuminate\Cache\Lock::acquire($redis, $key, 30) is null,
+        !await (new \Illuminate\Cache\Lock($redis, $key, 30))->acquire(),
         'Locks contend',
     );
     await \HH\Asio\usleep(1100000);
     invariant(await $cache->get($key) is null, 'Redis TTL');
-    $new = await \Illuminate\Cache\Lock::acquire($redis, $key, 30);
+    $new = new \Illuminate\Cache\Lock($redis, $key, 30);
+    if (!await $new->acquire()) $new = null;
     invariant($new is nonnull, 'Expired lock can be reacquired');
     invariant(!await $lock->release(), 'Stale owner cannot unlock successor');
     invariant(await $new->release(), 'Owner releases');

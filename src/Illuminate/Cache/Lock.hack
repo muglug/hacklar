@@ -5,30 +5,38 @@ use type Illuminate\Contracts\Cache\LockTimeoutException;
 
 final class Lock {
     use \Illuminate\Support\InteractsWithTime;
-    private function __construct(
-        private \Hacklar\LockBackend $db,
-        private string $id,
-        private string $owner,
-    ) {}
+    private string $id;
+    protected string $owner;
+    protected int $sleepMilliseconds = 250;
 
-    public static async function acquire(
-        \Hacklar\LockBackend $db,
-        string $key,
-        int $ttl,
-    ): Awaitable<?\Illuminate\Cache\Lock> {
+    // A lock on $name held for $seconds once acquired. Without an owner a
+    // random token is generated; pass the stored owner to restore a lock
+    // another process acquired.
+    public function __construct(
+        private \Hacklar\LockBackend $db,
+        protected string $name,
+        protected int $seconds,
+        ?string $owner = null,
+    ) {
+        $this->id = $db is \Hacklar\Redis
+            ? $db->key('lock', $name)
+            : \hash('sha256', $name) as string;
+        $this->owner = $owner ?? SecureRandom\string(48, '0123456789abcdef');
+    }
+
+    public async function acquire(): Awaitable<bool> {
+        $ttl = $this->seconds;
         invariant($ttl > 0, 'Expected positive lock duration');
-        $id = \hash('sha256', $key) as string;
-        $owner = SecureRandom\string(48, '0123456789abcdef');
+        $db = $this->db;
+        $id = $this->id;
+        $owner = $this->owner;
         if ($db is \Hacklar\Redis) {
-            $id = $db->key('lock', $key);
             $reply = await $db->command(
                 vec['SET', $id, $owner, 'NX', 'EX', (string)$ttl],
             );
-            return $reply === 'OK'
-                ? new \Illuminate\Cache\Lock($db, $id, $owner)
-                : null;
+            return $reply === 'OK';
         }
-        $acquired = await $db->transaction(
+        return await $db->transaction(
             async $tx ==> {
                 await $tx->execute(
                     \Hacklar\Sql::raw(
@@ -62,16 +70,29 @@ final class Lock {
             1,
             $db->dialect() === \Hacklar\Dialect::SQLITE,
         );
-        return $acquired ? new \Illuminate\Cache\Lock($db, $id, $owner) : null;
     }
 
-    public static async function block(
-        \Hacklar\LockBackend $db,
-        string $key,
-        int $ttl,
+    // Runs $callback if the lock is free, releasing it afterwards. Returns
+    // null without running it when another owner holds the lock; use
+    // acquire() to take the lock without a callback.
+    public async function get<T>(
+        (function(): Awaitable<T>) $callback,
+    ): Awaitable<?T> {
+        if (!await $this->acquire()) return null;
+        try {
+            return await $callback();
+        } finally {
+            await $this->release();
+        }
+    }
+
+    // Waits up to $seconds for the lock, then runs $callback and releases
+    // it. Throws LockTimeoutException if the lock stays held.
+    public async function block<T>(
         int $seconds,
-        int $sleepMilliseconds = 250,
-    ): Awaitable<Lock> {
+        (function(): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        $sleepMilliseconds = $this->sleepMilliseconds;
         invariant(
             $seconds >= 0 &&
                 $seconds <= Math\int_div(\PHP_INT_MAX, 1000000000) &&
@@ -82,31 +103,31 @@ final class Lock {
         $timeout = $seconds * 1000000000;
         $sleep = $sleepMilliseconds * 1000000;
         $started = \clock_gettime_ns(\CLOCK_MONOTONIC);
-        do {
-            $lock = await self::acquire($db, $key, $ttl);
-            if ($lock is nonnull) return $lock;
+        while (true) {
+            $acquired = await $this->acquire();
+            if ($acquired) break;
             $elapsed = \clock_gettime_ns(\CLOCK_MONOTONIC) - $started;
-            if ($sleep >= $timeout - $elapsed) break;
+            if ($sleep >= $timeout - $elapsed)
+                throw new LockTimeoutException(
+                    'Timed out waiting for the cache lock ['.$this->name.']',
+                );
             await \HH\Asio\usleep($sleepMilliseconds * 1000);
-        } while (\clock_gettime_ns(\CLOCK_MONOTONIC) - $started < $timeout);
+        }
+        try {
+            return await $callback();
+        } finally {
+            await $this->release();
+        }
+    }
 
-        throw new LockTimeoutException('Timed out waiting for a cache lock');
+    public function betweenBlockedAttemptsSleepFor(int $milliseconds): this {
+        $this->sleepMilliseconds = $milliseconds;
+        return $this;
     }
 
     public function owner(): string {
         return $this->owner;
     }
-    public static function restore(
-        \Hacklar\LockBackend $db,
-        string $key,
-        string $owner,
-    ): \Illuminate\Cache\Lock {
-        $id = $db is \Hacklar\Redis
-            ? $db->key('lock', $key)
-            : \hash('sha256', $key) as string;
-        return new \Illuminate\Cache\Lock($db, $id, $owner);
-    }
-
     public async function ownsSql(\Hacklar\Executor $db): Awaitable<bool> {
         invariant(
             $this->db is \Illuminate\Database\Connection,
@@ -126,7 +147,8 @@ final class Lock {
             \Hacklar\Value::integer($row['expires'] ?? 0) > \time();
     }
 
-    public async function refresh(int $ttl): Awaitable<bool> {
+    public async function refresh(?int $seconds = null): Awaitable<bool> {
+        $ttl = $seconds ?? $this->seconds;
         invariant($ttl > 0, 'Expected positive lock duration');
         $db = $this->db;
         if ($db is \Hacklar\Redis) {

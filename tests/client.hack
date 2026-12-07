@@ -806,18 +806,19 @@ async function feature_client_tests(): Awaitable<void> {
         } finally {
             await $replica->close();
         }
-        $lock =
-            await \Illuminate\Cache\Lock::acquire($client->db, 'exclusive', 30);
+        $lock = new \Illuminate\Cache\Lock($client->db, 'exclusive', 30);
+        if (!await $lock->acquire()) $lock = null;
         invariant($lock is nonnull, 'Initial lock acquisition');
         invariant(
-            await \Illuminate\Cache\Lock::acquire($client->db, 'exclusive', 30)
-                is null,
+            !await (
+                new \Illuminate\Cache\Lock($client->db, 'exclusive', 30)
+            )->acquire(),
             'Held lock blocks another owner',
         );
         await $client->db
             ->execute(Hacklar\Sql::raw('UPDATE lara_locks SET expires = 0'));
-        $successor =
-            await \Illuminate\Cache\Lock::acquire($client->db, 'exclusive', 30);
+        $successor = new \Illuminate\Cache\Lock($client->db, 'exclusive', 30);
+        if (!await $successor->acquire()) $successor = null;
         invariant($successor is nonnull, 'New owner acquires expired lock');
         invariant(!await $lock->release(), 'Stale owner cannot release');
         invariant(await $successor->release(), 'Current owner releases');

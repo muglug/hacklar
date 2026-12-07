@@ -34,11 +34,8 @@ final class FlexibleCache {
         $parts = \HH\Lib\Str\split($entry, ':', 3);
         if (\Hacklar\Value::integer($parts[0]) + $fresh <= \time()) {
             $defer->once($id, async () ==> {
-                $lock = await \Illuminate\Cache\Lock::acquire(
-                    $this->locks,
-                    $id,
-                    60,
-                );
+                $lock = new \Illuminate\Cache\Lock($this->locks, $id, 60);
+                if (!await $lock->acquire()) $lock = null;
                 if ($lock is null) return;
                 try {
                     if ((await $this->cache->get($id)) === $entry)

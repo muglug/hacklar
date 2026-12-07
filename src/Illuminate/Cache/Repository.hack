@@ -385,17 +385,13 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
         int $lockFor = 0,
         int $waitFor = 10,
     ): Awaitable<T> {
-        $lock = await Lock::block(
-            $this->lockBackend(),
-            $key,
-            $lockFor > 0 ? $lockFor : 86400,
-            $waitFor,
-        );
-        try {
-            return await $callback();
-        } finally {
-            await $lock->release();
-        }
+        return await (
+            new Lock(
+                $this->lockBackend(),
+                $key,
+                $lockFor > 0 ? $lockFor : 86400,
+            )
+        )->block($waitFor, $callback);
     }
 
     public function memo(): \Illuminate\Cache\MemoizedStore {

@@ -75,12 +75,12 @@ final class StartSession {
         int $duration,
         int $wait,
     ): Awaitable<Response> {
-        $lock = await Lock::block($backend, $key, $duration, $wait, 50);
-        try {
-            return await $this->handleStatefulRequest($request, $next);
-        } finally {
-            await $lock->release();
-        }
+        return await (new Lock($backend, $key, $duration))
+            ->betweenBlockedAttemptsSleepFor(50)
+            ->block(
+                $wait,
+                () ==> $this->handleStatefulRequest($request, $next),
+            );
     }
 
     protected async function handleStatefulRequest(

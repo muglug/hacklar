@@ -300,7 +300,7 @@ Set `CACHE_STORE=redis` or `QUEUE_CONNECTION=redis` independently. Both default 
 
 Use `rediss://` for verified Redis TLS. Install OpenSSL 3 on the application host. Each TLS connection opens an OpenSSL subprocess that verifies the peer hostname or IP against its certificate. To use a private certificate authority, set `ca_file` in the connection URL to the encoded absolute path of its CA file. Use matching TLS settings on cluster seeds so redirected connections can verify each node.
 
-`App\cache($db)` returns the configured cache. Redis values preserve binary contents and expire on the server. Pass `App\redis()` to `CacheLock::acquire` for a Redis lock. The owner check and release run atomically. Workflow steps that write the example's SQL cache continue to participate in their SQL transaction.
+`App\cache($db)` returns the configured cache. Redis values preserve binary contents and expire on the server. Construct `new Illuminate\Cache\Lock(App\redis(), $name, $seconds)` for a Redis lock, then call `acquire`, `get` or `block`. The owner check and release run atomically. Workflow steps that write the example's SQL cache continue to participate in their SQL transaction.
 
 Run migrations before starting a Redis worker. Direct dispatch goes to Redis. Jobs enqueued in SQL transactions enter the SQL outbox and a worker forwards committed rows. Both queue drivers support delays, leases, three delivery attempts, failed-job inspection, retries, and durable workflow resumption. Drain the old queue with its configured worker when changing drivers. Redis durability depends on the persistence and eviction settings of your Redis server.
 

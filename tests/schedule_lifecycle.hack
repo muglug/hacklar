@@ -200,11 +200,8 @@ async function lifecycle_contract(
         },
         shape('overlap_ttl' => 60),
     );
-    $lock = await \Illuminate\Cache\Lock::acquire(
-        $db,
-        'schedule:lifecycle-overlap',
-        60,
-    );
+    $lock = new \Illuminate\Cache\Lock($db, 'schedule:lifecycle-overlap', 60);
+    if (!await $lock->acquire()) $lock = null;
     invariant($lock is nonnull, 'Fixture has an active overlap lock');
     $program = new Hacklar\Testing\FakeProcesses(
         ($_, $_options) ==> shape(
@@ -337,11 +334,9 @@ async function lifecycle_contract(
                 ],
             'Lifecycle ordering distinguishes a skip, admission error and failed task',
         );
-        $released = await \Illuminate\Cache\Lock::acquire(
-            $db,
-            'schedule:lifecycle-before',
-            60,
-        );
+        $released =
+            new \Illuminate\Cache\Lock($db, 'schedule:lifecycle-before', 60);
+        if (!await $released->acquire()) $released = null;
         invariant($released is nonnull, 'Failures release the overlap lock');
         await $released->release();
         $jobs->register('scheduled.unknown', async $payload ==> {

@@ -237,11 +237,9 @@ final class Workflow {
                 'external',
                 () ==> $action($key),
             );
-        $guard = await \Illuminate\Cache\Lock::acquire(
-            $this->db,
-            'workflow:step:'.$key,
-            60,
-        );
+        $guard =
+            new \Illuminate\Cache\Lock($this->db, 'workflow:step:'.$key, 60);
+        if (!await $guard->acquire()) $guard = null;
         if ($guard is null)
             throw new \Laravel\Workflow\WorkflowSuspended(\time() + 5);
         try {

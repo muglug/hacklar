@@ -105,8 +105,8 @@ async function scheduled_jobs_test(): Awaitable<void> {
                 $calls->value === 'abcde',
             'Foreground tasks run in order with hooks',
         );
-        $locked =
-            await \Illuminate\Cache\Lock::acquire($db, 'schedule:cmd', 60);
+        $locked = new \Illuminate\Cache\Lock($db, 'schedule:cmd', 60);
+        if (!await $locked->acquire()) $locked = null;
         invariant($locked is nonnull, 'Task released overlap lock');
         invariant(
             await $plan->tick($db, $jobs, $now + 10) === vec['exec', 'call'],
