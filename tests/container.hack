@@ -53,6 +53,77 @@ final class ContainerTestAliasAlternative implements ContainerTestAliasChild {
     }
 }
 
+function container_helpers(): void {
+    $container = new Container();
+    $made = new Ref(0);
+    $container->bind<ContainerTestService>($_ ==> {
+        $made->value++;
+        return new ContainerTestValue('made '.$made->value);
+    });
+    $container->singleton<ContainerTestAliasValue>(
+        $_ ==> new ContainerTestAliasValue('shared'),
+    );
+    $factory = $container->factory<ContainerTestService>();
+    invariant(
+        $factory()->label() === 'made 1' && $factory()->label() === 'made 2',
+        'factory resolves on every call',
+    );
+    $container->tag<ContainerTestService>('reports', 'labels');
+    $container->tag<ContainerTestAliasValue>('reports');
+    $tagged = $container->tagged('reports');
+    invariant(
+        C\count($tagged) === 2 &&
+            $tagged[0] is ContainerTestValue &&
+            $tagged[1] is ContainerTestAliasValue &&
+            C\count($container->tagged('labels')) === 1 &&
+            $container->tagged('none') === vec[],
+        'tagged resolves every tagged service',
+    );
+    $bindings = $container->getBindings();
+    invariant(
+        ($bindings[(string)ContainerTestService::class] ?? null) === false &&
+            ($bindings[(string)ContainerTestAliasValue::class] ?? null) ===
+                true,
+        'getBindings reports whether each binding is shared',
+    );
+    $container->extend<ContainerTestService>(($service, $_) ==> $service);
+    invariant(
+        C\count($container->getExtenders<ContainerTestService>()) === 1,
+        'getExtenders',
+    );
+    $container->bindMethod(
+        'ContainerTestValue@label',
+        ($instance, $_) ==> 'bound '.($instance as ContainerTestValue)->label(),
+    );
+    invariant(
+        $container->hasMethodBinding('ContainerTestValue@label') &&
+            !$container->hasMethodBinding('missing') &&
+            $container->callMethodBinding(
+                'ContainerTestValue@label',
+                new ContainerTestValue('x'),
+            ) ===
+                'bound x',
+        'Method bindings run with the instance',
+    );
+    invariant(!$container->currentEnvironmentIs('local'), 'No resolver');
+    $container->resolveEnvironmentUsing(
+        $names ==> C\contains($names, 'testing'),
+    );
+    invariant(
+        $container->currentEnvironmentIs('local', 'testing') &&
+            !$container->currentEnvironmentIs('production'),
+        'currentEnvironmentIs uses the resolver',
+    );
+    $global = Container::getInstance();
+    invariant(
+        Container::getInstance() === $global &&
+            Container::setInstance($container) === $container &&
+            Container::getInstance() === $container &&
+            Container::setInstance() is null,
+        'The global container can be replaced',
+    );
+}
+
 <<__EntryPoint>>
 function container_tests(): void {
     container_binding_lifetimes();
@@ -71,6 +142,7 @@ function container_tests(): void {
     container_contextual_lifetimes();
     container_contextual_aliases();
     container_contextual_rebound_recovery();
+    container_helpers();
     echo "Container registration, resolution and cache lifetimes passed\n";
 }
 

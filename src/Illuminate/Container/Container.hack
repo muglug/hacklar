@@ -63,6 +63,15 @@ final class Container {
     // Active lookups defer a rebound until they have selected the final value.
     private dict<string, ?vec<ReboundCallback>> $reboundPending = dict[];
     private keyset<string> $notifyingRebound = keyset[];
+    private static ?\Illuminate\Container\Container $instance = null;
+    private dict<string, vec<(function(
+        \Illuminate\Container\Container,
+    ): nonnull)>> $tags = dict[];
+    private dict<string, (function(
+        nonnull,
+        \Illuminate\Container\Container,
+    ): mixed)> $methodBindings = dict[];
+    private ?(function(vec<string>): bool) $environmentResolver = null;
 
     public function __construct(
         private ?(function(string): void) $loadDeferred = null,
@@ -645,6 +654,89 @@ final class Container {
         }
     }
 
+    public function factory<<<__Enforceable>> reify T as nonnull>(
+    ): (function(): T) {
+        return () ==> $this->make<T>();
+    }
+
+    public static function getInstance(): \Illuminate\Container\Container {
+        $instance = self::$instance;
+        if ($instance is null) {
+            $instance = new \Illuminate\Container\Container();
+            self::$instance = $instance;
+        }
+        return $instance;
+    }
+
+    public static function setInstance(
+        ?\Illuminate\Container\Container $container = null,
+    ): ?\Illuminate\Container\Container {
+        self::$instance = $container;
+        return $container;
+    }
+
+    // Laravel tags abstract names; here each tag keeps the typed resolvers
+    // of the services tagged with it.
+    public function tag<<<__Enforceable>> reify T as nonnull>(
+        string $tag,
+        string ...$more
+    ): void {
+        foreach (Vec\concat(vec[$tag], $more) as $name) {
+            $this->tags[$name] ??= vec[];
+            $this->tags[$name][] = (
+                \Illuminate\Container\Container $c,
+            ): nonnull ==> $c->make<T>();
+        }
+    }
+
+    public function tagged(string $tag): vec<nonnull> {
+        return
+            Vec\map($this->tags[$tag] ?? vec[], $resolve ==> $resolve($this));
+    }
+
+    public function getBindings(): dict<string, bool> {
+        $bindings = dict[];
+        foreach ($this->bindings as $key => $binding) {
+            $bindings[$key] = $binding['shared'];
+        }
+        return $bindings;
+    }
+
+    public function getExtenders<reify T as nonnull>(): vec<ServiceExtender> {
+        return $this->extenders[(string)$this->getAlias<T>()] ?? vec[];
+    }
+
+    public function bindMethod(
+        string $method,
+        (function(nonnull, \Illuminate\Container\Container): mixed) $callback,
+    ): void {
+        $this->methodBindings[$method] = $callback;
+    }
+
+    public function hasMethodBinding(string $method): bool {
+        return C\contains_key($this->methodBindings, $method);
+    }
+
+    public function callMethodBinding(
+        string $method,
+        nonnull $instance,
+    ): mixed {
+        $callback = $this->methodBindings[$method] ?? null;
+        invariant($callback is nonnull, 'No binding for method %s', $method);
+        return $callback($instance, $this);
+    }
+
+    public function resolveEnvironmentUsing(
+        ?(function(vec<string>): bool) $callback,
+    ): void {
+        $this->environmentResolver = $callback;
+    }
+
+    public function currentEnvironmentIs(string ...$environments): bool {
+        $resolver = $this->environmentResolver;
+        return $resolver is nonnull && $resolver(vec($environments));
+    }
+
     public function flush(): void {
         invariant(
             C\is_empty($this->resolving),
@@ -653,6 +745,8 @@ final class Container {
         $this->bindings = dict[];
         $this->aliases = dict[];
         $this->contextual = dict[];
+        $this->tags = dict[];
+        $this->methodBindings = dict[];
         $this->forgetInstances();
         $this->scopedInstances = keyset[];
         $this->resolved = keyset[];
