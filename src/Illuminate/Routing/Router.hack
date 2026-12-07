@@ -52,6 +52,7 @@ final class Router {
     private ?Route $current = null;
     private ?\Illuminate\Http\Request $currentRequest = null;
     private ?vec<(function(): void)> $pendingResourceRollbacks = null;
+    private dict<string, RouteBinder> $binders = dict[];
 
     public function loadRoutes((function(Router): void) $routes): void {
         $previous = clone $this;
@@ -629,8 +630,10 @@ final class Router {
         string $pattern,
         string $path,
     ): ?dict<string, string> {
-        $segments = Str\split($path, '/');
-        $parts = Str\split($pattern, '/');
+        // Laravel trims slashes from route URIs, so 'foo/{bar}' and
+        // '/foo/{bar}' match the same paths.
+        $segments = Str\split('/'.Str\trim_left($path, '/'), '/');
+        $parts = Str\split('/'.Str\trim_left($pattern, '/'), '/');
         $values = dict[];
         foreach ($parts as $i => $part) {
             $tail = self::catchAll($part);
@@ -749,7 +752,8 @@ final class Router {
             )
         )->where($this->group['where'] ?? dict[])
             ->withGroupPrefix($this->group['prefix'] ?? '')
-            ->setMetadata($this->group['metadata'] ?? dict[]);
+            ->setMetadata($this->group['metadata'] ?? dict[])
+            ->setRouter($this);
     }
 
     public function addRoute(
@@ -973,6 +977,47 @@ final class Router {
         $events = $this->matchedEvents;
         if ($events is nonnull)
             await $events->dispatch(new Events\RouteMatched($route, $request));
+    }
+
+    // Replaces each parameter that has an explicit binder with its result.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel returns the route. */
+    public async function substituteBindings(Route $route): Awaitable<Route> {
+        foreach ($route->parameters() as $key => $value) {
+            if (C\contains_key($this->binders, $key) && $value is string) {
+                $route->setParameter(
+                    $key,
+                    await $this->performBinding($key, $value, $route),
+                );
+            }
+        }
+        return $route;
+    }
+
+    protected function performBinding(
+        string $key,
+        string $value,
+        Route $route,
+    ): Awaitable<mixed> {
+        $binder = $this->binders[$key];
+        return $binder($value, $route);
+    }
+
+    public function bind(string $key, RouteBinder $binder): void {
+        $this->binders[Str\replace($key, '-', '_')] =
+            RouteBinding::forCallback($binder);
+    }
+
+    public function model(
+        string $key,
+        \Hacklar\RouteModelBinding $binding,
+        ?(function(string): Awaitable<mixed>) $callback = null,
+    ): void {
+        $this->bind($key, RouteBinding::forModel($binding, $callback));
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getBindingCallback(string $key): ?RouteBinder {
+        return $this->binders[Str\replace($key, '-', '_')] ?? null;
     }
 
     public async function dispatch(

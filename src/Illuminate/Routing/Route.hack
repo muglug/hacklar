@@ -37,6 +37,7 @@ final class Route {
     private dict<string, mixed> $defaults = dict[];
     private string $prefix = '';
     private ?bool $requiresHttps = null;
+    private ?Router $router = null;
 
     public function __construct(
         private vec<\Hacklar\Method> $methods,
@@ -521,10 +522,22 @@ final class Route {
         return $this;
     }
 
+    public function setRouter(Router $router): this {
+        $this->router = $router;
+        return $this;
+    }
+
+    // Laravel's SubstituteBindings middleware: explicit bindings, then
+    // implicit ones, with the route's missing handler for absent models.
     public async function run(Request $request): Awaitable<Response> {
-        if (!C\is_empty($this->modelBindings)) {
+        // Only a matched route has parameters to substitute.
+        $router = $this->hasParameters() ? $this->router : null;
+        if ($router is nonnull || !C\is_empty($this->modelBindings)) {
             try {
-                await ImplicitRouteBinding::resolveForRoute($this);
+                if ($router is nonnull)
+                    await $router->substituteBindings($this);
+                if (!C\is_empty($this->modelBindings))
+                    await ImplicitRouteBinding::resolveForRoute($this);
             } catch (ModelNotFoundException $error) {
                 $missing = $this->getMissing();
                 if ($missing is null) throw $error;

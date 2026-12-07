@@ -1447,6 +1447,10 @@
       "git_blob": "0fcf285d1c85b2611975adf8783c0f7a630ef7c7",
       "sha256": "a600db83d1123e778f775ff7232c3ff51653e6b1637d05b9ba4745e1a55cf98e"
     },
+    "src/Illuminate/Routing/RouteBinding.php": {
+      "git_blob": "d72af385f71fd27f3a4c1334ac829dca2b89260f",
+      "sha256": "e798b74b668d58f17d8363dc680a1de30e6acbfbd535e46dba0d0e7839d8ccf6"
+    },
     "src/Illuminate/Routing/RouteFileRegistrar.php": {
       "git_blob": "f94e31d8d57eed5fa64d835bf738e9598e053a7e",
       "sha256": "719a04600b26e5a7e070048e3172329ea224e46e8ac62aae9705d9b6bf8f7e39"
@@ -125818,6 +125822,122 @@
           "return_type": "",
           "doc_return": "bool",
           "signature": "function containsSerializedClosure(array $action)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\RouteBinding": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/RouteBinding.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "forCallback": {
+          "origin": "Illuminate\\Routing\\RouteBinding",
+          "path": "src/Illuminate/Routing/RouteBinding.php",
+          "line": 18,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Container\\Container"
+            },
+            {
+              "name": "binder",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Closure",
+          "signature": "function forCallback($container, $binder)"
+        },
+        "createClassBinding": {
+          "origin": "Illuminate\\Routing\\RouteBinding",
+          "path": "src/Illuminate/Routing/RouteBinding.php",
+          "line": 34,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Container\\Container"
+            },
+            {
+              "name": "binding",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Closure",
+          "signature": "function createClassBinding($container, $binding)"
+        },
+        "forModel": {
+          "origin": "Illuminate\\Routing\\RouteBinding",
+          "path": "src/Illuminate/Routing/RouteBinding.php",
+          "line": 58,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Container\\Container"
+            },
+            {
+              "name": "class",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Closure",
+          "signature": "function forModel($container, $class, $callback = null)"
         }
       }
     },
