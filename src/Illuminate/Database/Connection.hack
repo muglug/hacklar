@@ -16,6 +16,8 @@ final class Connection
     private bool $loggingQueries = false;
     private vec<QueryLogEntry> $queryLog = vec[];
     private vec<(function(QueryLogEntry): void)> $listeners = vec[];
+    private vec<(function(\Hacklar\Sql, Connection): void)> $beforeExecuting =
+        vec[];
     private ?vec<QueryLogEntry> $pretended = null;
     private float $totalQueryDuration = 0.0;
     private bool $recordsModified = false;
@@ -64,6 +66,8 @@ final class Connection
             $this->pretended = $pretended;
             return shape('rows' => vec[], 'affected' => 0);
         }
+        foreach ($this->beforeExecuting as $callback)
+            $callback($sql, $this);
         $started = (float)\microtime(true);
         $scope = \Hacklar\ConnectionContext::current($this->driver);
         if ($scope is nonnull) {
@@ -72,8 +76,31 @@ final class Connection
             $result =
                 await $this->schedule(() ==> $this->driver->execute($sql));
         }
-        $this->logQuery($sql, ((float)\microtime(true) - $started) * 1000.0);
+        $this->logQuery($sql, $this->getElapsedTime($started));
         return $result;
+    }
+
+    // Milliseconds since a microtime(true) start, to two places.
+    protected function getElapsedTime(float $start): float {
+        return
+            \HH\Lib\Math\round(((float)\microtime(true) - $start) * 1000.0, 2);
+    }
+
+    // Runs before each statement that is actually executed.
+    public function beforeExecuting(
+        (function(\Hacklar\Sql, Connection): void) $callback,
+    ): this {
+        $this->beforeExecuting[] = $callback;
+        return $this;
+    }
+
+    public function isUniqueConstraintError(\Throwable $exception): bool {
+        return \Hacklar\SoftDeleteCreation::isDuplicateKey($exception);
+    }
+
+    public function getDriverTitle(): string {
+        return
+            $this->dialect() === \Hacklar\Dialect::MYSQL ? 'MySQL' : 'SQLite';
     }
 
     private static function entry(

@@ -77,6 +77,28 @@ async function connection_queries(Connection $db): Awaitable<void> {
             $db->getDriverName() === 'sqlite',
         'Connection query helpers run SQL and shape the results',
     );
+    $seen = new \HH\Lib\Ref(vec[]);
+    $chained = $db->beforeExecuting(($sql, $connection) ==> {
+        if ($connection === $db) $seen->value[] = $sql->text();
+    });
+    $duplicate = null;
+    try {
+        await $db->insert(
+            Sql::raw('INSERT INTO notes (id, body) VALUES (1, \'again\')'),
+        );
+    } catch (\Throwable $error) {
+        $duplicate = $error;
+    }
+    invariant(
+        $chained === $db &&
+            $duplicate is nonnull &&
+            $db->isUniqueConstraintError($duplicate) &&
+            !$db->isUniqueConstraintError(new \RuntimeException('other')) &&
+            $seen->value ===
+                vec['INSERT INTO notes (id, body) VALUES (1, \'again\')'] &&
+            $db->getDriverTitle() === 'SQLite',
+        'Connections run before-executing callbacks and spot unique violations',
+    );
 }
 
 async function connection_logging(Connection $db): Awaitable<void> {

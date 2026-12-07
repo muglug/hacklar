@@ -24,7 +24,7 @@ abstract final class SoftDeleteCreation {
         return $model;
     }
 
-    private static function isDuplicateKey(\Throwable $error): bool {
+    public static function isDuplicateKey(\Throwable $error): bool {
         if ($error is \AsyncMysqlQueryException)
             return $error->getResult()->mysql_errno() === 1062;
         if (!($error is \PDOException)) return false;
