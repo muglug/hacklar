@@ -992,8 +992,11 @@ def render(path):
                 if (not through and not pivot_options.get("skip_insert") and set(pivot_pk) == pivot_keys
                         and all(n in pivot_pk or nullable or default for n, _, nullable, default in pivot_fields)):
                     decode = "Hacklar\\Value::integer<>" if target_key == "int" else "$v ==> $v as string"
-                    emit("", f"  public function {method}Links(): \\Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany<{target_key}> {{",
-                         f"    return new \\Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany('{table}', '{local}', $this->getAttribute(#{local}), '{pivot}', '{pivot_local}', '{pivot_foreign}', {decode}{discriminator});", "  }")
+                    relation_type = f"\\Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany<{target_cls}Fields, {target_cls}, {cls}, {target_cls}Query, {target_key}>"
+                    emit("", f"  public function {method}Links(): {relation_type} {{",
+                         f"    $ids = (new \\HackCompat\\Database\\ReportQuery('{pivot}', vec[Hacklar\\Sql::identifier('{pivot_foreign}')]))",
+                         f"      ->where(Hacklar\\Sql::compare('{pivot_local}', Hacklar\\Comparison::EQ, $this->getAttribute(#{local}))){filter_sql};",
+                         f"    return new {relation_type}({target_cls}::query($this->getConnection())->whereInQuery(#{foreign}, $ids), $this, '{table}', '{local}', $this->getAttribute(#{local}), '{pivot}', '{pivot_local}', '{pivot_foreign}', {decode}{discriminator});", "  }")
                 continue
             nullable_local = columns.get(local, "").startswith("?")
             key_type = columns.get(local, "").lstrip("?")

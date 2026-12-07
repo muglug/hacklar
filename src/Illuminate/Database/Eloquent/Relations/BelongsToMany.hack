@@ -1,10 +1,20 @@
 namespace Illuminate\Database\Eloquent\Relations;
 
 use namespace HH\Lib\C;
-// Serialize changes through the parent row, including the first link.
-final class BelongsToMany<T as arraykey> {
+// A many-to-many relation through a pivot table. Reads run on the related
+// query, which the generated model constrains to the parent's pivot rows;
+// pivot writes serialize through the parent row, including the first link.
+final class BelongsToMany<
+    TFields,
+    TModel,
+    TParent,
+    TQuery as \Illuminate\Database\Eloquent\Builder<TFields, TModel>,
+    T as arraykey,
+> extends Relation<TFields, TModel, TParent, TQuery, vec<TModel>> {
     public function __construct(
-        private string $parent,
+        TQuery $query,
+        TParent $parent,
+        private string $parentTable,
         private string $ownerKey,
         private arraykey $owner,
         private string $table,
@@ -12,7 +22,62 @@ final class BelongsToMany<T as arraykey> {
         private string $foreign,
         private (function(mixed): T) $decode,
         private ?(string, string) $discriminator = null,
-    ) {}
+    ) {
+        parent::__construct($query, $parent);
+    }
+
+    public function getResults(): Awaitable<vec<TModel>> {
+        return $this->get();
+    }
+
+    // The pivot table.
+    public function getTable(): string {
+        return $this->table;
+    }
+
+    // The pivot column holding the parent's key.
+    public function getForeignPivotKeyName(): string {
+        return $this->local;
+    }
+
+    // The pivot column holding the related model's key.
+    public function getRelatedPivotKeyName(): string {
+        return $this->foreign;
+    }
+
+    public function getParentKeyName(): string {
+        return $this->ownerKey;
+    }
+
+    public function getQualifiedForeignPivotKeyName(): string {
+        return $this->table.'.'.$this->local;
+    }
+
+    public function getQualifiedRelatedPivotKeyName(): string {
+        return $this->table.'.'.$this->foreign;
+    }
+
+    public function getQualifiedParentKeyName(): string {
+        return $this->parentTable.'.'.$this->ownerKey;
+    }
+
+    // The morph type column and value of a polymorphic pivot, if any.
+    public function getMorphType(): ?string {
+        return $this->discriminator is null ? null : $this->discriminator[0];
+    }
+
+    public function getMorphClass(): ?string {
+        return $this->discriminator is null ? null : $this->discriminator[1];
+    }
+
+    // Attaches the ids without detaching the others.
+    public function syncWithoutDetaching(
+        \Illuminate\Database\Connection $db,
+        keyset<T> $ids,
+    ): Awaitable<void> {
+        return $this->attach($db, $ids);
+    }
+
     public function attach(
         \Illuminate\Database\Connection $db,
         keyset<T> $ids,
@@ -49,7 +114,7 @@ final class BelongsToMany<T as arraykey> {
                 $parent = \Hacklar\Sql::raw('SELECT ')
                     ->then(\Hacklar\Sql::identifier($this->ownerKey))
                     ->then(\Hacklar\Sql::raw(' FROM '))
-                    ->then(\Hacklar\Sql::identifier($this->parent))
+                    ->then(\Hacklar\Sql::identifier($this->parentTable))
                     ->then(\Hacklar\Sql::raw(' WHERE '))
                     ->then(\Hacklar\Sql::compare(
                         $this->ownerKey,

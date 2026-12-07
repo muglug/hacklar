@@ -347,6 +347,32 @@ async function integration(
         await $member->following()->pluck(#id) === vec[2],
         'Pivot sync replaces set',
     );
+    $relation = $member->followingLinks();
+    $relationIds = await $relation->pluck(#id);
+    $relationResults = await $relation->getResults();
+    check(
+        $relationIds === vec[2] &&
+            Vec\map($relationResults, $u ==> $u->getAttribute(#id)) ===
+                vec[2] &&
+            $relation->getTable() === 'follows' &&
+            $relation->getForeignPivotKeyName() === 'follower_id' &&
+            $relation->getRelatedPivotKeyName() === 'followed_id' &&
+            $relation->getParentKeyName() === 'id' &&
+            $relation->getQualifiedForeignPivotKeyName() ===
+                'follows.follower_id' &&
+            $relation->getQualifiedRelatedPivotKeyName() ===
+                'follows.followed_id' &&
+            $relation->getQualifiedParentKeyName() === 'users.id' &&
+            $relation->getMorphType() is null &&
+            $relation->getMorphClass() is null,
+        'Many-to-many relations read through the related query',
+    );
+    await $member->followingLinks()->syncWithoutDetaching($db, keyset[3]);
+    check(
+        await $member->following()->orderBy(#id)->pluck(#id) === vec[2, 3],
+        'syncWithoutDetaching keeps existing links',
+    );
+    await $member->followingLinks()->sync($db, keyset[2]);
     $follower = await $postModel->authorFollower();
     $followers = await Models\Posts::loadAuthorFollower($db, vec[$postModel]);
     check(
@@ -1308,6 +1334,14 @@ async function morph_links(
     await $user->linkedNotesLinks()->attach($db, keyset[1]);
     await $post->linkedNotesLinks()->sync($db, keyset[1]);
     check(await $post->linkedNotes()->pluck(#id) === vec[1], 'Read post links');
+    $morphLinks = $post->linkedNotesLinks();
+    $morphIds = await $morphLinks->pluck(#id);
+    check(
+        $morphLinks->getMorphType() === 'linked_type' &&
+            $morphLinks->getMorphClass() === 'post' &&
+            $morphIds === vec[1],
+        'Polymorphic pivot relations name their morph column',
+    );
     check(
         await $user->linkedNotes()->pluck(#id) === vec[1],
         'Post sync leaves member links with shared key',

@@ -765,8 +765,38 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     }
 
     public function linkedNotesLinks(
-    ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<int> {
-        return new \Illuminate\Database\Eloquent\Relations\BelongsToMany(
+    ): \Illuminate\Database\Eloquent\Relations\BelongsToMany<
+        NotesFields,
+        Notes,
+        Posts,
+        NotesQuery,
+        int,
+    > {
+        $ids = (
+            new \HackCompat\Database\ReportQuery(
+                'note_links',
+                vec[Hacklar\Sql::identifier('note_id')],
+            )
+        )
+            ->where(Hacklar\Sql::compare(
+                'linked_id',
+                Hacklar\Comparison::EQ,
+                $this->getAttribute(#id),
+            ))
+            ->where(Hacklar\Sql::compare(
+                'linked_type',
+                Hacklar\Comparison::EQ,
+                'post',
+            ));
+        return new \Illuminate\Database\Eloquent\Relations\BelongsToMany<
+            NotesFields,
+            Notes,
+            Posts,
+            NotesQuery,
+            int,
+        >(
+            Notes::query($this->getConnection())->whereInQuery(#id, $ids),
+            $this,
             'posts',
             'id',
             $this->getAttribute(#id),
