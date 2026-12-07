@@ -208,9 +208,10 @@ async function model_soft_delete_bulk(Hacklar\Executor $db): Awaitable<void> {
     $archived = new \HH\Lib\Ref<vec<string>>(vec[]);
     await Models\SoftDeleteRecord::onlyTrashed($db)->chunkById(
         2,
-        async $rows ==> {
+        async ($rows, $_) ==> {
             foreach ($rows as $row)
                 $archived->value[] = $row->getAttribute(#name);
+            return true;
         },
     );
     $restored = await Models\SoftDeleteRecord::onlyTrashed($db)->restore();

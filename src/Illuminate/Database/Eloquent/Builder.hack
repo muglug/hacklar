@@ -1511,6 +1511,155 @@ abstract class Builder<TFields, TModel>
         } while (C\count($models) === $chunkSize);
     }
 
+    // The column paged by id: the given one, or the single primary key.
+    private function idColumnName<T as arraykey>(
+        ?Label<TFields, \Hacklar\Column<T>> $column,
+    ): string {
+        return $column is null
+            ? $this->primaryKeyName()
+            : $this->column($column)->name();
+    }
+
+    // One page of up to $count models after (or, descending, before) the
+    // last id seen, ordered by that column alone.
+    private function pageAfterId(
+        string $name,
+        int $count,
+        ?arraykey $lastId,
+        bool $descending,
+    ): Awaitable<vec<TModel>> {
+        $page = clone $this;
+        $page->orders = dict[
+            $name => $descending
+                ? \Hacklar\Direction::DESC
+                : \Hacklar\Direction::ASC,
+        ];
+        $page->rawOrders = vec[];
+        if ($lastId is nonnull)
+            $page = $page->whereRaw(Sql::compare(
+                $name,
+                $descending ? \Hacklar\Comparison::LT : \Hacklar\Comparison::GT,
+                $lastId,
+            ));
+        return $page->take($count)->get();
+    }
+
+    private function lastId(TModel $model, string $name): arraykey {
+        $id = $this->getModelAttributes($model)[$name] ?? null;
+        invariant($id is arraykey, 'Chunked models need an id in %s', $name);
+        return $id;
+    }
+
+    // Like chunk, but each page starts after the last id of the one before,
+    // so rows changed during the run are neither skipped nor repeated. The
+    // column defaults to the primary key; the alias names the attribute the
+    // last id is read from when it differs from the column.
+    public function chunkById<T as arraykey>(
+        int $count,
+        (function(vec<TModel>, int): Awaitable<?bool>) $callback,
+        ?Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+    ): Awaitable<bool> {
+        return $this->orderedChunkById($count, $callback, $column, $alias);
+    }
+
+    public function chunkByIdDesc<T as arraykey>(
+        int $count,
+        (function(vec<TModel>, int): Awaitable<?bool>) $callback,
+        ?Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+    ): Awaitable<bool> {
+        return
+            $this->orderedChunkById($count, $callback, $column, $alias, true);
+    }
+
+    public async function orderedChunkById<T as arraykey>(
+        int $count,
+        (function(vec<TModel>, int): Awaitable<?bool>) $callback,
+        ?Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+        bool $descending = false,
+    ): Awaitable<bool> {
+        invariant($count > 0, 'Chunk size must be positive');
+        $name = $this->idColumnName($column);
+        $lastId = null;
+        $page = 1;
+        do {
+            $models =
+                await $this->pageAfterId($name, $count, $lastId, $descending);
+            $n = C\count($models);
+            if ($n === 0) break;
+            if (await $callback($models, $page) === false) return false;
+            $lastId = $this->lastId($models[$n - 1], $alias ?? $name);
+            $page++;
+        } while ($n === $count);
+        return true;
+    }
+
+    public function eachById<T as arraykey>(
+        (function(TModel, int): Awaitable<?bool>) $callback,
+        int $count = 1000,
+        ?Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+    ): Awaitable<bool> {
+        return $this->chunkById(
+            $count,
+            async ($models, $page) ==> {
+                foreach ($models as $index => $model) {
+                    $position = ($page - 1) * $count + $index;
+                    if (await $callback($model, $position) === false)
+                        return false;
+                }
+                return true;
+            },
+            $column,
+            $alias,
+        );
+    }
+
+    public function lazyById<T as arraykey>(
+        int $chunkSize = 1000,
+        ?Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+    ): AsyncGenerator<int, TModel, void> {
+        return $this->orderedLazyById($chunkSize, $column, $alias);
+    }
+
+    public function lazyByIdDesc<T as arraykey>(
+        int $chunkSize = 1000,
+        ?Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+    ): AsyncGenerator<int, TModel, void> {
+        return $this->orderedLazyById($chunkSize, $column, $alias, true);
+    }
+
+    protected async function orderedLazyById<T as arraykey>(
+        int $chunkSize,
+        ?Label<TFields, \Hacklar\Column<T>> $column,
+        ?string $alias,
+        bool $descending = false,
+    ): AsyncGenerator<int, TModel, void> {
+        invariant($chunkSize > 0, 'Chunk size must be positive');
+        $name = $this->idColumnName($column);
+        $lastId = null;
+        $index = 0;
+        do {
+            $models = await $this->pageAfterId(
+                $name,
+                $chunkSize,
+                $lastId,
+                $descending,
+            );
+            foreach ($models as $model) {
+                yield $index => $model;
+                $index++;
+            }
+            $n = C\count($models);
+            if ($n > 0)
+                $lastId = $this->lastId($models[$n - 1], $alias ?? $name);
+        } while ($n === $chunkSize);
+    }
+
     // Streams every model of one query.
     public async function cursor(): AsyncGenerator<int, TModel, void> {
         foreach (await $this->get() as $index => $model)

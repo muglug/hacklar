@@ -96,11 +96,12 @@ async function encrypted_models_test(): Awaitable<void> {
                 'legacy',
             'Rotated to active key',
         );
-        await Models\Secrets::query($db)->chunkById(1, async $rows ==> {
+        await Models\Secrets::query($db)->chunkById(1, async ($rows, $_) ==> {
             invariant(
                 $rows[0]->getAttribute(#contents) !== '',
                 'Decrypted chunk',
             );
+            return true;
         });
         invariant(
             (await (clone $query)->delete()) === 1,

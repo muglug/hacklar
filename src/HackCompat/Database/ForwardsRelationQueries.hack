@@ -68,6 +68,26 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->chunk($count, $callback);
     }
 
+    public function chunkById<T as arraykey>(
+        int $count,
+        (function(vec<TModel>, int): Awaitable<?bool>) $callback,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+    ): Awaitable<bool> {
+        return
+            $this->getQuery()->chunkById<T>($count, $callback, $column, $alias);
+    }
+
+    public function chunkByIdDesc<T as arraykey>(
+        int $count,
+        (function(vec<TModel>, int): Awaitable<?bool>) $callback,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+    ): Awaitable<bool> {
+        return $this->getQuery()
+            ->chunkByIdDesc<T>($count, $callback, $column, $alias);
+    }
+
     public function chunkMap<T>(
         (function(TModel): Awaitable<T>) $callback,
         int $count = 1000,
@@ -174,6 +194,16 @@ trait ForwardsRelationQueries<
         int $count = 1000,
     ): Awaitable<bool> {
         return $this->getQuery()->each($callback, $count);
+    }
+
+    public function eachById<T as arraykey>(
+        (function(TModel, int): Awaitable<?bool>) $callback,
+        int $count = 1000,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+    ): Awaitable<bool> {
+        return
+            $this->getQuery()->eachById<T>($callback, $count, $column, $alias);
     }
 
     public function eagerLoadRelations(
@@ -425,6 +455,22 @@ trait ForwardsRelationQueries<
         int $chunkSize = 1000,
     ): AsyncGenerator<int, TModel, void> {
         return $this->getQuery()->lazy($chunkSize);
+    }
+
+    public function lazyById<T as arraykey>(
+        int $chunkSize = 1000,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+    ): AsyncGenerator<int, TModel, void> {
+        return $this->getQuery()->lazyById<T>($chunkSize, $column, $alias);
+    }
+
+    public function lazyByIdDesc<T as arraykey>(
+        int $chunkSize = 1000,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+    ): AsyncGenerator<int, TModel, void> {
+        return $this->getQuery()->lazyByIdDesc<T>($chunkSize, $column, $alias);
     }
 
     public function limit(int $limit, int $offset = 0): this {
@@ -1076,6 +1122,22 @@ trait ForwardsRelationQueries<
     public function orderByRaw(\Hacklar\Sql $sql): this {
         $this->getQuery()->orderByRaw($sql);
         return $this;
+    }
+
+    public function orderedChunkById<T as arraykey>(
+        int $count,
+        (function(vec<TModel>, int): Awaitable<?bool>) $callback,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+        bool $descending = false,
+    ): Awaitable<bool> {
+        return $this->getQuery()->orderedChunkById<T>(
+            $count,
+            $callback,
+            $column,
+            $alias,
+            $descending,
+        );
     }
 
     public function paginate(

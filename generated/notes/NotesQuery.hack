@@ -118,20 +118,6 @@ final class NotesQuery
         return $this->pageBy(#id, $cursor, $size);
     }
 
-    public async function chunkById(
-        int $size,
-        (function(vec<Notes>): Awaitable<void>) $consume,
-    ): Awaitable<void> {
-        $cursor = null;
-        do {
-            $models = await (clone $this)->pageAfter($cursor, $size)->get();
-            $n = \HH\Lib\C\count($models);
-            if ($n === 0) return;
-            await $consume($models);
-            $cursor = $models[$n - 1]->getAttribute(#id);
-        } while ($n === $size);
-    }
-
     public function find(int $id): Awaitable<?Notes> {
         return $this->where(#id, $id)->first();
     }

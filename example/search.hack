@@ -251,9 +251,10 @@ function searchCommands(
         $index = directoryIndex($db);
         if ($index is null) return;
         await $index->configure();
-        await Models\Users::query($db)->chunkById(100, async $users ==> {
+        await Models\Users::query($db)->chunkById(100, async ($users, $_) ==> {
             foreach ($users as $user)
                 await syncDirectory($db, $index, $user->getAttribute(#id));
+            return true;
         });
     });
 }

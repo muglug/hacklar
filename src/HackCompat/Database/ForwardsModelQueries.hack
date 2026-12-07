@@ -85,6 +85,36 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function chunkById<T as arraykey>(
+        int $count,
+        (function(vec<TModel>, int): Awaitable<?bool>) $callback,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+    ): Awaitable<bool> {
+        return static::forwardedQuery()->chunkById<T>(
+            $count,
+            $callback,
+            $column,
+            $alias,
+        );
+    }
+
+    <<__NeedsConcrete>>
+    public static function chunkByIdDesc<T as arraykey>(
+        int $count,
+        (function(vec<TModel>, int): Awaitable<?bool>) $callback,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+    ): Awaitable<bool> {
+        return static::forwardedQuery()->chunkByIdDesc<T>(
+            $count,
+            $callback,
+            $column,
+            $alias,
+        );
+    }
+
+    <<__NeedsConcrete>>
     public static function chunkMap<T>(
         (function(TModel): Awaitable<T>) $callback,
         int $count = 1000,
@@ -196,6 +226,21 @@ trait ForwardsModelQueries<TFields, TModel> {
         int $count = 1000,
     ): Awaitable<bool> {
         return static::forwardedQuery()->each($callback, $count);
+    }
+
+    <<__NeedsConcrete>>
+    public static function eachById<T as arraykey>(
+        (function(TModel, int): Awaitable<?bool>) $callback,
+        int $count = 1000,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+    ): Awaitable<bool> {
+        return static::forwardedQuery()->eachById<T>(
+            $callback,
+            $count,
+            $column,
+            $alias,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -474,6 +519,29 @@ trait ForwardsModelQueries<TFields, TModel> {
         int $chunkSize = 1000,
     ): AsyncGenerator<int, TModel, void> {
         return static::forwardedQuery()->lazy($chunkSize);
+    }
+
+    <<__NeedsConcrete>>
+    public static function lazyById<T as arraykey>(
+        int $chunkSize = 1000,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+    ): AsyncGenerator<int, TModel, void> {
+        return
+            static::forwardedQuery()->lazyById<T>($chunkSize, $column, $alias);
+    }
+
+    <<__NeedsConcrete>>
+    public static function lazyByIdDesc<T as arraykey>(
+        int $chunkSize = 1000,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+    ): AsyncGenerator<int, TModel, void> {
+        return static::forwardedQuery()->lazyByIdDesc<T>(
+            $chunkSize,
+            $column,
+            $alias,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -1124,6 +1192,23 @@ trait ForwardsModelQueries<TFields, TModel> {
         \Hacklar\Sql $sql,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->orderByRaw($sql);
+    }
+
+    <<__NeedsConcrete>>
+    public static function orderedChunkById<T as arraykey>(
+        int $count,
+        (function(vec<TModel>, int): Awaitable<?bool>) $callback,
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column = null,
+        ?string $alias = null,
+        bool $descending = false,
+    ): Awaitable<bool> {
+        return static::forwardedQuery()->orderedChunkById<T>(
+            $count,
+            $callback,
+            $column,
+            $alias,
+            $descending,
+        );
     }
 
     <<__NeedsConcrete>>

@@ -716,6 +716,65 @@ async function query_builder_round_two(Hacklar\Executor $db): Awaitable<void> {
     foreach ($q()->lazy(3) await as $model)
         $lazy[] = $model->getAttribute(#id);
     invariant($lazy === vec[1, 2, 3, 4], 'lazy');
+    $byId = new \HH\Lib\Ref(vec[]);
+    invariant(
+        await $q()->orderBy(#name)
+            ->chunkById(3, async ($models, $page) ==> {
+                $byId->value[] = tuple(
+                    $page,
+                    Vec\map($models, $m ==> $m->getAttribute(#id)),
+                );
+                return true;
+            }),
+        'chunkById finishes',
+    );
+    $desc = new \HH\Lib\Ref(vec[]);
+    await $q()->chunkByIdDesc(
+        2,
+        async ($models, $_) ==> {
+            $desc->value[] = Vec\map($models, $m ==> $m->getAttribute(#id));
+            return true;
+        },
+        #id,
+        'id',
+    );
+    $stopped = await $q()->orderedChunkById(
+        1,
+        async ($_, $_) ==> false,
+        #id,
+        null,
+        false,
+    );
+    $eachId = new \HH\Lib\Ref(vec[]);
+    $eachDone = await $q()->eachById(
+        async ($m, $position) ==> {
+            $eachId->value[] = tuple($position, $m->getAttribute(#id));
+            return true;
+        },
+        3,
+        #id,
+        'id',
+    );
+    invariant(
+        $byId->value === vec[tuple(1, vec[1, 2, 3]), tuple(2, vec[4])] &&
+            $desc->value === vec[vec[4, 3], vec[2, 1]] &&
+            !$stopped &&
+            $eachDone &&
+            $eachId->value ===
+                vec[tuple(0, 1), tuple(1, 2), tuple(2, 3), tuple(3, 4)],
+        'chunkById pages after the last id',
+    );
+    $lazyIds = vec[];
+    foreach ($q()->lazyById(3, #id, 'id') await as $model)
+        $lazyIds[] = $model->getAttribute(#id);
+    foreach ($q()->lazyByIdDesc(3) await as $model)
+        $lazyIds[] = $model->getAttribute(#id);
+    foreach ($q()->lazyByIdDesc(2, null, 'id') await as $model)
+        $lazyIds[] = $model->getAttribute(#id);
+    invariant(
+        $lazyIds === vec[1, 2, 3, 4, 4, 3, 2, 1, 4, 3, 2, 1],
+        'lazyById streams by id',
+    );
     $cursor = vec[];
     foreach ($q()->orderByDesc(#id)->cursor() await as $model)
         $cursor[] = $model->getAttribute(#id);

@@ -675,11 +675,7 @@ def render(path):
     if len(pk) == 1 and columns[pk[0]] in {"int", "string"}:
         key = pk[0]
         emit("", f"  public function pageAfter(?{columns[key]} $cursor, int $size): this {{",
-             f"    return $this->pageBy(#{key}, $cursor, $size);", "  }", "",
-             f"  public async function chunkById(int $size, (function(vec<{cls}>): Awaitable<void>) $consume): Awaitable<void> {{",
-             "    $cursor = null;", "    do {", "      $models = await (clone $this)->pageAfter($cursor, $size)->get();",
-             "      $n = \\HH\\Lib\\C\\count($models);", "      if ($n === 0) return;", "      await $consume($models);",
-             f"      $cursor = $models[$n - 1]->getAttribute(#{key});", "    } while ($n === $size);", "  }")
+             f"    return $this->pageBy(#{key}, $cursor, $size);", "  }")
     if pk:
         args = ", ".join(columns[k] + " $" + k for k in pk)
         values = ", ".join("$" + k for k in pk)

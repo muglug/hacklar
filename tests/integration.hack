@@ -522,8 +522,9 @@ async function integration(
         'Eager-loaded relationships',
     );
     $postChunks = new Vector<int>(vec[]);
-    await Models\Posts::query($db)->chunkById(1, async $chunk ==> {
+    await Models\Posts::query($db)->chunkById(1, async ($chunk, $_) ==> {
         $postChunks->add($chunk[0]->getAttribute(#id));
+        return true;
     });
     check(vec($postChunks) === vec[21], 'Post keyset iteration');
     check(
@@ -762,8 +763,9 @@ async function integration(
     await request_pagination($db);
     $ids = new Vector<int>(vec[]);
     await (clone $users)->orderBy(#name)
-        ->chunkById(1, async $chunk ==> {
+        ->chunkById(1, async ($chunk, $_) ==> {
             $ids->add($chunk[0]->getAttribute(#id));
+            return true;
         });
     check(
         vec($ids) === vec[1, 2, 3],
@@ -1335,9 +1337,10 @@ async function morph_contract(
     );
     check(await $user->profileNote() is null, 'Member relation cleared');
     $ids = new \HH\Lib\Ref(vec[]);
-    await Models\Notes::query($db)->chunkById(2, async $chunk ==> {
+    await Models\Notes::query($db)->chunkById(2, async ($chunk, $_) ==> {
         foreach ($chunk as $note)
             $ids->value[] = $note->getAttribute(#id);
+        return true;
     });
     check($ids->value === vec[1, 2, 3, 4], 'All notes in primary-key batches');
     check(
