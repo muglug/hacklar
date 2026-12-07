@@ -4,8 +4,8 @@ namespace App\Models;
 use namespace Hacklar;
 
 enum class PostsRelations: Hacklar\NamedRelation<Posts> {
-    Hacklar\RelatedRelationLabel<Posts, Users, ?Users> author =
-        new Hacklar\RelatedRelationLabel<Posts, Users, ?Users>(
+    Hacklar\AggregateRelationLabel<Posts, UsersFields, Users, ?Users> author =
+        new Hacklar\AggregateRelationLabel<Posts, UsersFields, Users, ?Users>(
             'author',
             ($model)[defaults] ==> $model->author()->getResults(),
             async ($db, $models)[defaults] ==> {
@@ -24,12 +24,59 @@ enum class PostsRelations: Hacklar\NamedRelation<Posts> {
                 $related = $model->getRelation($relation);
                 return $related is null ? vec[] : vec[$related];
             },
+            ($db)[defaults] ==> Users::query($db),
+            'user_id',
+            'id',
         );
-    Hacklar\RelatedRelationLabel<
+    Hacklar\AggregateRelationLabel<
         Posts,
+        UsersFields,
+        Users,
+        ?Users,
+    > authorFollower =
+        new Hacklar\AggregateRelationLabel<Posts, UsersFields, Users, ?Users>(
+            'authorFollower',
+            async ($model)[defaults] ==> {
+                if (($model->getAttributes()['user_id'] ?? null) is null)
+                    return null;
+                return await $model->authorFollower();
+            },
+            async ($db, $models)[defaults] ==> {
+                $loaded = await Posts::loadAuthorFollower($db, $models);
+                return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
+                    if (($model->getAttributes()['user_id'] ?? null) is null)
+                        return null;
+                    return $loaded[$model->getAttribute(#user_id)] ?? null;
+                });
+            },
+            ($model, $relation, $value)[defaults] ==> {
+                $model->setRelation($relation, $value);
+            },
+            $value ==> $value as ?Users,
+            ($model, $relation)[defaults] ==> {
+                $related = $model->getRelation($relation);
+                return $related is null ? vec[] : vec[$related];
+            },
+            ($db)[defaults] ==> Users::query($db),
+            'user_id',
+            'id',
+            shape(
+                'table' => 'follows',
+                'local' => 'followed_id',
+                'foreign' => 'follower_id',
+            ),
+        );
+    Hacklar\AggregateRelationLabel<
+        Posts,
+        NotesFields,
         Notes,
         vec<Notes>,
-    > notes = new Hacklar\RelatedRelationLabel<Posts, Notes, vec<Notes>>(
+    > notes = new Hacklar\AggregateRelationLabel<
+        Posts,
+        NotesFields,
+        Notes,
+        vec<Notes>,
+    >(
         'notes',
         async ($model)[defaults] ==> {
             if (($model->getAttributes()['id'] ?? null) is null) return vec[];
@@ -48,12 +95,21 @@ enum class PostsRelations: Hacklar\NamedRelation<Posts> {
         },
         $value ==> \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as Notes),
         ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($db)[defaults] ==> Notes::query($db)->where(#subject_type, 'post'),
+        'id',
+        'subject_id',
     );
-    Hacklar\RelatedRelationLabel<
+    Hacklar\AggregateRelationLabel<
         Posts,
+        NotesFields,
         Notes,
         vec<Notes>,
-    > linkedNotes = new Hacklar\RelatedRelationLabel<Posts, Notes, vec<Notes>>(
+    > linkedNotes = new Hacklar\AggregateRelationLabel<
+        Posts,
+        NotesFields,
+        Notes,
+        vec<Notes>,
+    >(
         'linkedNotes',
         async ($model)[defaults] ==> {
             if (($model->getAttributes()['id'] ?? null) is null) return vec[];
@@ -72,5 +128,14 @@ enum class PostsRelations: Hacklar\NamedRelation<Posts> {
         },
         $value ==> \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as Notes),
         ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($db)[defaults] ==> Notes::query($db),
+        'id',
+        'id',
+        shape(
+            'table' => 'note_links',
+            'local' => 'linked_id',
+            'foreign' => 'note_id',
+            'discriminator' => tuple('linked_type', 'post'),
+        ),
     );
 }

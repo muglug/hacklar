@@ -47,6 +47,14 @@ final class PostsQuery
         return $this->model->newFromBuilder($row);
     }
 
+    <<__Override>>
+    protected function newModelFromBuilderWithAggregates(
+        Hacklar\RawRow $row,
+        Hacklar\RelationAggregateValues $aggregates,
+    ): Awaitable<Posts> {
+        return $this->model->newFromBuilderWithAggregates($row, $aggregates);
+    }
+
     public function update(PostsUpdate $changes): Awaitable<int> {
         return $this->updateFields(Hacklar\Writes::fields(
             Shapes::toDict($changes),

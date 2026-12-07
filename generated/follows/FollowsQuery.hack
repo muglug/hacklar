@@ -46,6 +46,14 @@ final class FollowsQuery
         return $this->model->newFromBuilder($row);
     }
 
+    <<__Override>>
+    protected function newModelFromBuilderWithAggregates(
+        Hacklar\RawRow $row,
+        Hacklar\RelationAggregateValues $aggregates,
+    ): Awaitable<Follows> {
+        return $this->model->newFromBuilderWithAggregates($row, $aggregates);
+    }
+
     public function find(
         int $follower_id,
         int $followed_id,

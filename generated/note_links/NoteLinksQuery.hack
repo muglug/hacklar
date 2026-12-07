@@ -49,6 +49,14 @@ final class NoteLinksQuery
         return $this->model->newFromBuilder($row);
     }
 
+    <<__Override>>
+    protected function newModelFromBuilderWithAggregates(
+        Hacklar\RawRow $row,
+        Hacklar\RelationAggregateValues $aggregates,
+    ): Awaitable<NoteLinks> {
+        return $this->model->newFromBuilderWithAggregates($row, $aggregates);
+    }
+
     public function find(
         int $note_id,
         string $linked_type,

@@ -7,6 +7,8 @@ case type AttributeSelection = null | string | vec<string>;
 
 trait HasAttributes<TFields> {
     private dict<string, \Hacklar\Scalar> $attributes = dict[];
+    protected \Hacklar\RelationAggregateValues $relationAggregateValues =
+        dict[];
     private dict<string, \Hacklar\Scalar> $original = dict[];
     private dict<string, \Hacklar\Scalar> $changes = dict[];
     private dict<string, \Hacklar\Scalar> $previous = dict[];
@@ -96,6 +98,11 @@ trait HasAttributes<TFields> {
                 $attributes[$key] = $this->castAttribute($key, $value);
             }
         }
+        foreach (
+            $this->getArrayableItems($this->relationAggregateValues) as
+                $alias => $aggregate
+        )
+            $attributes[$alias] = $aggregate['value'];
         return $attributes;
     }
 
@@ -157,6 +164,7 @@ trait HasAttributes<TFields> {
         $this->resetPublicAttributes = $reset;
         $this->decodedPublicAttributes = $decoded;
         $this->attributes = $raw;
+        $this->relationAggregateValues = dict[];
         if ($sync) $this->syncOriginal();
         return $this;
     }

@@ -46,6 +46,14 @@ final class NotesQuery
         return $this->model->newFromBuilder($row);
     }
 
+    <<__Override>>
+    protected function newModelFromBuilderWithAggregates(
+        Hacklar\RawRow $row,
+        Hacklar\RelationAggregateValues $aggregates,
+    ): Awaitable<Notes> {
+        return $this->model->newFromBuilderWithAggregates($row, $aggregates);
+    }
+
     public function whereSubject(?NotesSubject $parent): this {
         list($type, $key) = Notes::subjectKeys($parent);
         return $this->allOf(

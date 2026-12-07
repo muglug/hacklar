@@ -547,7 +547,10 @@ def render(path):
          f"  protected function column<T>(\\HH\\EnumClass\\Label<{cls}Fields, Hacklar\\Column<T>> $key): Hacklar\\Column<T> {{",
          f"    return {cls}Fields::valueOf($key);", "  }", "",
          f"  protected function newModelFromBuilder(Hacklar\\RawRow $row): Awaitable<{cls}> {{",
-         "    return $this->model->newFromBuilder($row);", "  }")
+         "    return $this->model->newFromBuilder($row);", "  }", "",
+         "  <<__Override>>",
+         f"  protected function newModelFromBuilderWithAggregates(Hacklar\\RawRow $row, Hacklar\\RelationAggregateValues $aggregates): Awaitable<{cls}> {{",
+         "    return $this->model->newFromBuilderWithAggregates($row, $aggregates);", "  }")
     def read(col):
         return f"{cls}Fields::{col}->read($row)"
     if searchable:
@@ -851,8 +854,11 @@ def render(path):
                     filter_sql = f"->where(Hacklar\\Sql::compare('{kind}', Hacklar\\Comparison::EQ, '{alias}'))"
                     discriminator = f", tuple('{kind}', '{alias}')"
                 one = mode == "has_one_through"
+                pivot_shape = f"shape('table' => '{pivot}', 'local' => '{pivot_local}', 'foreign' => '{pivot_foreign}'"
                 if discriminator:
-                    relation_labels.append((method, target_cls, local, True, "get"))
+                    pivot_shape += f", 'discriminator' => tuple('{kind}', '{alias}')"
+                pivot_shape += ")"
+                relation_labels.append((method, target_cls, local, not one, "direct" if one else "get", foreign, "", pivot_shape))
                 result_type = f"Awaitable<?{target_cls}>" if one else f"{target_cls}Query"
                 finish = "->first()" if one else ""
                 emit("", f"  public function {method}(): {result_type} {{",
@@ -900,7 +906,7 @@ def render(path):
             related_key = f"$item->getAttribute(#{foreign})" + (f" as {key_type}" if nullable_foreign else "")
             if morph:
                 many = mode == "morph_many"
-                relation_labels.append((method, target_cls, local, many, "get" if many else "direct"))
+                relation_labels.append((method, target_cls, local, many, "get" if many else "direct", foreign, filter_query, None))
                 query = f"{related}{filter_query}->where(#{foreign}, $this->getAttribute(#{local})){order}"
                 if mode == "morph_one":
                     emit("", f"  public function {method}(): Awaitable<?{target_cls}> {{",
@@ -909,7 +915,9 @@ def render(path):
                     emit("", f"  public function {method}(): {target_cls}Query {{",
                          f"    return {query};", "  }")
             else:
-                relation_labels.append((method, target_cls, local, mode == "has_many", "getResults"))
+                aggregate_query = (f"->whereOneOfMany({target_cls}Fields::{foreign}, #{order_key}, Hacklar\\Direction::{direction.upper()}, null)"
+                                   if one_of_many else "")
+                relation_labels.append((method, target_cls, local, mode == "has_many", "getResults", foreign, aggregate_query, None))
                 relation_class = "BelongsTo" if belongs_to else "HasMany" if mode == "has_many" else "HasOne"
                 relation_type = f"\\Illuminate\\Database\\Eloquent\\Relations\\{relation_class}"
                 related_type = ("?" if nullable_foreign else "") + key_type
@@ -1002,12 +1010,12 @@ def render(path):
                  "    },",
                  "    ($model, $relation)[defaults] ==> $model->getRelation($relation),",
                  "  );")
-        for method, target_cls, local, many, load in relation_labels:
+        for method, target_cls, local, many, load, foreign, aggregate_query, pivot_shape in relation_labels:
             result = f"vec<{target_cls}>" if many else f"?{target_cls}"
             empty = "vec[]" if many else "null"
             decode = (f"\\HH\\Lib\\Vec\\map($value as vec<_>, $item ==> $item as {target_cls})"
                       if many else f"$value as {result}")
-            label = f"Hacklar\\RelatedRelationLabel<{cls}, {target_cls}, {result}>"
+            label = f"Hacklar\\AggregateRelationLabel<{cls}, {target_cls}Fields, {target_cls}, {result}>"
             if many:
                 cached = ["    ($model, $relation)[defaults] ==> $model->getRelation($relation),"]
             else:
@@ -1037,6 +1045,9 @@ def render(path):
                  "    ($model, $relation, $value)[defaults] ==> { $model->setRelation($relation, $value); },",
                  f"    $value ==> {decode},",
                  *cached,
+                 f"    ($db)[defaults] ==> {target_cls}::query($db){aggregate_query},",
+                 f"    '{local}', '{foreign}',",
+                 *([f"    {pivot_shape},"] if pivot_shape else []),
                  "  );")
         emit("}")
     if config.get("record_events", False):

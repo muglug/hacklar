@@ -5,6 +5,16 @@ use namespace HH\Lib\{C, Str, Vec};
 use type HH\EnumClass\Label;
 use type HH\MemberOf;
 use type Illuminate\Database\MultipleRecordsFoundException;
+use type Illuminate\Database\Query\Builder as QueryBuilder;
+use type Hacklar\{
+    AggregateRelation,
+    AggregateRelationLabel,
+    RelationAggregate,
+    RelationAggregateFunction,
+    RelationAggregateJoin,
+    RelationAggregateValues,
+    Sql,
+};
 use type Illuminate\Pagination\{
     Cursor,
     CursorPaginator,
@@ -33,6 +43,14 @@ abstract class Builder<TFields, TModel> {
     abstract protected function newModelFromBuilder(
         \Hacklar\RawRow $row,
     ): Awaitable<TModel>;
+    protected function newModelFromBuilderWithAggregates(
+        \Hacklar\RawRow $_row,
+        RelationAggregateValues $_aggregates,
+    ): Awaitable<TModel> {
+        throw new \LogicException(
+            'The query builder must implement relationship aggregate hydration',
+        );
+    }
     abstract public function getModel(): TModel;
     abstract protected function getDefaultPerPage(): int;
     abstract protected function getModelAttributes(
@@ -40,6 +58,8 @@ abstract class Builder<TFields, TModel> {
     ): \Hacklar\RawRow;
 
     private dict<string, vec<\Hacklar\EagerLoad<TModel>>> $eagerLoad = dict[];
+    private dict<string, RelationAggregate<TModel, mixed>>
+        $aggregateProjections = dict[];
     private dict<string, GlobalScope<TFields, TModel>> $scopes = dict[];
     private vec<string> $removedScopes = vec[];
     private bool $applyingScopes = false;
@@ -77,6 +97,79 @@ abstract class Builder<TFields, TModel> {
     public function withOnly(\Hacklar\EagerLoad<TModel> ...$relations): this {
         $this->eagerLoad = dict[];
         return $this->with(...$relations);
+    }
+
+    public function withAggregate(
+        RelationAggregate<TModel, mixed> ...$projections
+    ): this {
+        foreach ($projections as $projection) {
+            $alias = $projection->alias();
+            $folded = Str\lowercase($alias);
+            invariant(
+                !C\any(
+                    static::FIELDS,
+                    $name ==> Str\lowercase($name) === $folded,
+                ),
+                'Relation aggregate alias %s conflicts with a model column',
+                $alias,
+            );
+            $this->aggregateProjections[$folded] = $projection;
+        }
+        return $this;
+    }
+
+    public function withCount(AggregateRelation<TModel> ...$relations): this {
+        return $this->withAggregate(
+            ...Vec\map($relations, $relation ==> $relation->count())
+        );
+    }
+
+    public function withExists(AggregateRelation<TModel> ...$relations): this {
+        return $this->withAggregate(
+            ...Vec\map($relations, $relation ==> $relation->exists())
+        );
+    }
+
+    public function withMin<
+        TRelatedFields,
+        TRelated,
+        TResult,
+        T as \Hacklar\Scalar,
+    >(
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relation,
+        MemberOf<TRelatedFields, \Hacklar\Column<T>> $field,
+    ): this {
+        return $this->withAggregate($relation->min($field));
+    }
+
+    public function withMax<
+        TRelatedFields,
+        TRelated,
+        TResult,
+        T as \Hacklar\Scalar,
+    >(
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relation,
+        MemberOf<TRelatedFields, \Hacklar\Column<T>> $field,
+    ): this {
+        return $this->withAggregate($relation->max($field));
+    }
+
+    public function withSum<TRelatedFields, TRelated, TResult, T as ?num>(
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relation,
+        MemberOf<TRelatedFields, \Hacklar\Column<T>> $field,
+    ): this {
+        return $this->withAggregate($relation->sum($field));
+    }
+
+    public function withAvg<TRelatedFields, TRelated, TResult, T as ?num>(
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relation,
+        MemberOf<TRelatedFields, \Hacklar\Column<T>> $field,
+    ): this {
+        return $this->withAggregate($relation->avg($field));
     }
 
     public function withGlobalScope(
@@ -523,7 +616,7 @@ abstract class Builder<TFields, TModel> {
         \Hacklar\Column<TGroup> $group,
         ?Label<TFields, \Hacklar\Column<TValue>> $rank,
         \Hacklar\Direction $direction,
-        vec<TGroup> $keys,
+        ?vec<TGroup> $keys,
         ?\Hacklar\Direction $tieDirection = null,
     ): this {
         if ($rank is null) {
@@ -555,7 +648,7 @@ abstract class Builder<TFields, TModel> {
 
     private function constrainOneOfMany<TGroup as ?arraykey>(
         \Hacklar\Column<TGroup> $group,
-        vec<TGroup> $keys,
+        ?vec<TGroup> $keys,
         dict<string, \Hacklar\Direction> $directions,
         \Hacklar\Direction $tieDirection,
     ): this {
@@ -583,7 +676,9 @@ abstract class Builder<TFields, TModel> {
         $this->oneOfMany = shape(
             'partition' => $partition,
             'order' => \Hacklar\Sql::join($orders, \Hacklar\Sql::raw(', ')),
-            'predicates' => vec[\Hacklar\Sql::inList($partition, $keys)],
+            'predicates' => $keys is null
+                ? vec[]
+                : vec[\Hacklar\Sql::inList($partition, $keys)],
             'winnerPredicate' => \Hacklar\Sql::allOf($required),
         );
         return $this;
@@ -641,6 +736,103 @@ abstract class Builder<TFields, TModel> {
             ->then($predicate);
     }
 
+    public function relationAggregateSql(
+        RelationAggregateFunction $function,
+        ?string $field,
+        string $parentTable,
+        string $parentKey,
+        string $relatedKey,
+        ?RelationAggregateJoin $join,
+    ): Sql {
+        if ($field is nonnull) {
+            invariant(
+                !C\contains_key(static::ENCRYPTED, $field),
+                'Cannot aggregate encrypted columns',
+            );
+        }
+        $builder = $this->applyScopes();
+        // Keep the related builder's own table visible to its scoped predicates.
+        $related = $parentTable === '__hacklar_related'
+            ? '__hacklar_target'
+            : '__hacklar_related';
+        $pivot = $parentTable === '__hacklar_pivot'
+            ? '__hacklar_link'
+            : '__hacklar_pivot';
+        $fields = vec[Sql::identifier($relatedKey)];
+        if ($field is nonnull && $field !== $relatedKey)
+            $fields[] = Sql::identifier($field);
+        $relatedRows = Sql::raw('SELECT ')
+            ->then(Sql::join($fields, Sql::raw(', ')))
+            ->then($builder->fromWhere());
+        $from = Sql::raw(' FROM ')->then($relatedRows->parens())
+            ->then(Sql::raw(' AS '))
+            ->then(Sql::identifier($related));
+        $match = QueryBuilder::column($related, $relatedKey);
+        $filters = vec[];
+        if ($join is nonnull) {
+            $from = $from->then(Sql::raw(' INNER JOIN '))
+                ->then(Sql::identifier($join['table']))
+                ->then(Sql::raw(' AS '))
+                ->then(Sql::identifier($pivot))
+                ->then(Sql::raw(' ON '))
+                ->then($match)
+                ->then(Sql::raw(' = '))
+                ->then(QueryBuilder::column($pivot, $join['foreign']));
+            $match = QueryBuilder::column($pivot, $join['local']);
+            $discriminator = $join['discriminator'] ?? null;
+            if ($discriminator is nonnull) {
+                list($column, $value) = $discriminator;
+                $filters[] = QueryBuilder::column($pivot, $column)
+                    ->then(Sql::raw(' = '))
+                    ->then(Sql::value($value));
+            }
+        }
+        $filters[] = $match->then(Sql::raw(' = '))
+            ->then(QueryBuilder::column($parentTable, $parentKey));
+        $expression = Sql::raw('1');
+        if ($function !== RelationAggregateFunction::Exists) {
+            switch ($function) {
+                case RelationAggregateFunction::Count:
+                    $operation = Sql::raw('COUNT');
+                    break;
+                case RelationAggregateFunction::Min:
+                    $operation = Sql::raw('MIN');
+                    break;
+                case RelationAggregateFunction::Max:
+                    $operation = Sql::raw('MAX');
+                    break;
+                case RelationAggregateFunction::Sum:
+                    $operation = Sql::raw('SUM');
+                    break;
+                case RelationAggregateFunction::Avg:
+                    $operation = Sql::raw('AVG');
+                    break;
+                case RelationAggregateFunction::Exists:
+                    invariant_violation('Exists projects a row');
+            }
+            $column = $field is null
+                ? Sql::raw('*')
+                : QueryBuilder::column($related, $field);
+            $expression = $operation->then($column->parens());
+        }
+        $subquery = Sql::raw('SELECT ')->then($expression)
+            ->then($from)
+            ->then(Sql::raw(' WHERE '))
+            ->then(Sql::allOf($filters));
+        if ($builder->take is nonnull) {
+            $subquery = $subquery->then(Sql::raw(' LIMIT '))
+                ->then(Sql::value($builder->take));
+            $offset = $builder->skip ?? 0;
+            if ($offset > 0) {
+                $subquery = $subquery->then(Sql::raw(' OFFSET '))
+                    ->then(Sql::value($offset));
+            }
+        }
+        return $function === RelationAggregateFunction::Exists
+            ? Sql::raw('EXISTS ')->then($subquery->parens())
+            : $subquery->parens();
+    }
+
     private function select(\Hacklar\Sql $columns): \Hacklar\Sql {
         $sql = \Hacklar\Sql::raw('SELECT ')->then($columns)
             ->then($this->fromWhere());
@@ -688,7 +880,7 @@ abstract class Builder<TFields, TModel> {
     }
 
     public function toSql(): \Hacklar\Sql {
-        return $this->applyScopes()->select($this->modelColumns());
+        return $this->applyScopes()->selectModel();
     }
 
     private function modelColumns(): \Hacklar\Sql {
@@ -698,17 +890,45 @@ abstract class Builder<TFields, TModel> {
         return \Hacklar\Sql::join($fields, \Hacklar\Sql::raw(', '));
     }
 
+    private function projectedModelColumns(): Sql {
+        $columns = vec[$this->modelColumns()];
+        foreach ($this->aggregateProjections as $projection)
+            $columns[] = $projection->toSql($this->db, static::TABLE);
+        return Sql::join($columns, Sql::raw(', '));
+    }
+
+    private function selectModel(): Sql {
+        return $this->select($this->projectedModelColumns());
+    }
+
     public async function hydrate(
         vec<\Hacklar\RawRow> $items,
     ): Awaitable<vec<TModel>> {
         $models = vec[];
-        foreach ($items as $item)
-            $models[] = await $this->newModelFromBuilder($item);
+        foreach ($items as $item) {
+            $aggregates = dict[];
+            foreach ($this->aggregateProjections as $projection) {
+                $alias = $projection->alias();
+                if (!C\contains_key($item, $alias)) continue;
+                $raw = $item[$alias];
+                $aggregates[$alias] =
+                    shape('raw' => $raw, 'value' => $projection->read($raw));
+                unset($item[$alias]);
+            }
+            $models[] = await (
+                C\is_empty($aggregates)
+                    ? $this->newModelFromBuilder($item)
+                    : $this->newModelFromBuilderWithAggregates(
+                        $item,
+                        $aggregates,
+                    )
+            );
+        }
         return $models;
     }
 
     public async function getModels(): Awaitable<vec<TModel>> {
-        $result = await $this->read($this->select($this->modelColumns()));
+        $result = await $this->read($this->selectModel());
         return await $this->hydrate($result['rows']);
     }
 
@@ -780,6 +1000,13 @@ abstract class Builder<TFields, TModel> {
             $builder->orderSql(),
             $builder->fromWhere(),
         );
+        if (!C\is_empty($builder->aggregateProjections)) {
+            $sql = Sql::raw('SELECT ')->then($builder->projectedModelColumns())
+                ->then(Sql::raw(' FROM '))
+                ->then($sql->parens())
+                ->then(Sql::raw(' AS '))
+                ->then(Sql::identifier(static::TABLE));
+        }
         $rows = await $builder->read($sql);
         return await $builder->eagerLoadRelations(
             await $builder->hydrate($rows['rows']),

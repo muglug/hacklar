@@ -52,6 +52,14 @@ final class SecretsQuery
         return $this->model->newFromBuilder($row);
     }
 
+    <<__Override>>
+    protected function newModelFromBuilderWithAggregates(
+        Hacklar\RawRow $row,
+        Hacklar\RelationAggregateValues $aggregates,
+    ): Awaitable<Secrets> {
+        return $this->model->newFromBuilderWithAggregates($row, $aggregates);
+    }
+
     public async function getSecretValue(): Awaitable<vec<SecretsSecretValue>> {
         $raw = await $this->selectFields(vec['contents']);
         $rows = vec[];

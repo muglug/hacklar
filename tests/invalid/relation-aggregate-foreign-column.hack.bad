@@ -1,0 +1,10 @@
+namespace Hacklar\Test;
+
+use namespace App\Models;
+
+function invalid_relation_aggregate_field(Hacklar\Executor $db): void {
+    Models\Users::query($db)->withMax(
+        Models\UsersRelations::posts,
+        Models\UsersFields::score,
+    );
+}

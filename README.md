@@ -95,6 +95,8 @@ The query builder renders predicates as checked MySQL format strings and SQLite 
 
 ## Schema and migrations
 
+Use `Users::query($db)->withCount(UsersRelations::posts)` or `withExists` to select relationship aggregates on attached models. Read a projection with `$user->getAggregate(UsersRelations::posts->count())`. The `withMin`, `withMax`, `withSum`, and `withAvg` methods take the related model’s field member. Pass a descriptor such as `UsersRelations::posts->count('published_posts', $scope)` to `withAggregate` to set an alias and apply typed related query constraints. Aggregates appear in `toArray()` and respect model visibility. Pagination uses the parent query’s rows and schema-column ordering. `refresh()` and whole-model saves reload the stored attributes and clear the projected snapshot.
+
 Register a global scope with `Model::addGlobalScope('name', $callback)` or a typed `Scope` instance. The scope receives a builder with the model's column labels. Queries apply scoped conditions on a clone, and `withoutGlobalScope` or `withoutGlobalScopes` removes selected restrictions from a builder. Instance refreshes and queued model restoration use unscoped primary reads.
 
 Declare scopes on a model subclass or a trait with `<<ScopedBy(VisibleUserScope::class)>>`. Each listed class implements `Hacklar\ModelScopeProvider` and returns a `ModelScopeRegistration::forModel<Users>()` with a callback that registers its scope on the supplied model. Declarations from the parent, subclass, and its directly used traits register in that order on the first construction of each concrete model. Programmatic registrations and query-level scope removal use the same registry.

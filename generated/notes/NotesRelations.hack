@@ -19,11 +19,17 @@ enum class NotesRelations: Hacklar\NamedRelation<Notes> {
             },
             ($model, $relation)[defaults] ==> $model->getRelation($relation),
         );
-    Hacklar\RelatedRelationLabel<
+    Hacklar\AggregateRelationLabel<
         Notes,
+        PostsFields,
         Posts,
         vec<Posts>,
-    > linkedPosts = new Hacklar\RelatedRelationLabel<Notes, Posts, vec<Posts>>(
+    > linkedPosts = new Hacklar\AggregateRelationLabel<
+        Notes,
+        PostsFields,
+        Posts,
+        vec<Posts>,
+    >(
         'linkedPosts',
         async ($model)[defaults] ==> {
             if (($model->getAttributes()['id'] ?? null) is null) return vec[];
@@ -42,28 +48,53 @@ enum class NotesRelations: Hacklar\NamedRelation<Notes> {
         },
         $value ==> \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as Posts),
         ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($db)[defaults] ==> Posts::query($db),
+        'id',
+        'id',
+        shape(
+            'table' => 'note_links',
+            'local' => 'note_id',
+            'foreign' => 'linked_id',
+            'discriminator' => tuple('linked_type', 'post'),
+        ),
     );
-    Hacklar\RelatedRelationLabel<Notes, Users, vec<Users>> linkedMembers =
-        new Hacklar\RelatedRelationLabel<Notes, Users, vec<Users>>(
-            'linkedMembers',
-            async ($model)[defaults] ==> {
+    Hacklar\AggregateRelationLabel<
+        Notes,
+        UsersFields,
+        Users,
+        vec<Users>,
+    > linkedMembers = new Hacklar\AggregateRelationLabel<
+        Notes,
+        UsersFields,
+        Users,
+        vec<Users>,
+    >(
+        'linkedMembers',
+        async ($model)[defaults] ==> {
+            if (($model->getAttributes()['id'] ?? null) is null) return vec[];
+            return await $model->linkedMembers()->get();
+        },
+        async ($db, $models)[defaults] ==> {
+            $loaded = await Notes::loadLinkedMembers($db, $models);
+            return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
                 if (($model->getAttributes()['id'] ?? null) is null)
                     return vec[];
-                return await $model->linkedMembers()->get();
-            },
-            async ($db, $models)[defaults] ==> {
-                $loaded = await Notes::loadLinkedMembers($db, $models);
-                return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {
-                    if (($model->getAttributes()['id'] ?? null) is null)
-                        return vec[];
-                    return $loaded[$model->getAttribute(#id)] ?? vec[];
-                });
-            },
-            ($model, $relation, $value)[defaults] ==> {
-                $model->setRelation($relation, $value);
-            },
-            $value ==>
-                \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as Users),
-            ($model, $relation)[defaults] ==> $model->getRelation($relation),
-        );
+                return $loaded[$model->getAttribute(#id)] ?? vec[];
+            });
+        },
+        ($model, $relation, $value)[defaults] ==> {
+            $model->setRelation($relation, $value);
+        },
+        $value ==> \HH\Lib\Vec\map($value as vec<_>, $item ==> $item as Users),
+        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+        ($db)[defaults] ==> Users::query($db),
+        'id',
+        'id',
+        shape(
+            'table' => 'note_links',
+            'local' => 'note_id',
+            'foreign' => 'linked_id',
+            'discriminator' => tuple('linked_type', 'member'),
+        ),
+    );
 }

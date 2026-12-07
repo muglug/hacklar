@@ -1,6 +1,7 @@
 namespace Hacklar;
 
-final class RelatedRelationLabel<TModel, TRelated, TValue>
+<<__Sealed(AggregateRelationLabel::class)>>
+class RelatedRelationLabel<TModel, TRelated, TValue>
     extends RelationLabel<TModel, TValue> {
     public function __construct(
         string $name,

@@ -276,12 +276,33 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         return Str\lowercase(Regex\replace($words, re'/(.)(?=[A-Z])/u', '$1_'));
     }
 
-    public async function newFromBuilder(
+    public function getAggregate<T>(
+        \Hacklar\RelationAggregate<TModel, T> $projection,
+    ): T {
+        $alias = $projection->alias();
+        $selected = $this->relationAggregateValues[$alias] ?? null;
+        invariant(
+            $selected is nonnull,
+            'Relation aggregate %s was not projected',
+            $alias,
+        );
+        return $projection->read($selected['raw']);
+    }
+
+    public function newFromBuilder(
         \Hacklar\RawRow $attributes,
+    ): Awaitable<this> {
+        return $this->newFromBuilderWithAggregates($attributes, dict[]);
+    }
+
+    public async function newFromBuilderWithAggregates(
+        \Hacklar\RawRow $attributes,
+        \Hacklar\RelationAggregateValues $aggregates,
     ): Awaitable<this> {
         $model = new static($this->connection);
         $model->exists = true;
         $model->setRawAttributes($attributes, true);
+        $model->relationAggregateValues = $aggregates;
         await $model->dispatchModelEvent('retrieved', false);
         return $model;
     }

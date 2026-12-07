@@ -46,6 +46,14 @@ final class UsersQuery
         return $this->model->newFromBuilder($row);
     }
 
+    <<__Override>>
+    protected function newModelFromBuilderWithAggregates(
+        Hacklar\RawRow $row,
+        Hacklar\RelationAggregateValues $aggregates,
+    ): Awaitable<Users> {
+        return $this->model->newFromBuilderWithAggregates($row, $aggregates);
+    }
+
     public function search(string $terms): this {
         return $this->searchColumns(vec['name', 'bio'], $terms);
     }
