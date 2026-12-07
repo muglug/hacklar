@@ -1600,6 +1600,25 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
             $json->status === 401,
         'Unauthenticated browser requests redirect and JSON requests receive 401',
     );
+    \Illuminate\Auth\Middleware\Authenticate::redirectUsing(
+        $request ==> '/login?from='.$request->path(),
+    );
+    $fallback = new \Illuminate\Auth\Middleware\Authenticate($auth);
+    $guarded = await ($fallback->using('api'))(
+        new Request('GET', '/private', '', dict['accept' => 'text/html']),
+        async $_ ==> new Response(200, 'unreachable'),
+    );
+    $passed = await ($fallback->using('api'))(
+        new Request('GET', '/private', '', $headers),
+        async $_ ==> new Response(200, 'reached'),
+    );
+    \Illuminate\Auth\Middleware\Authenticate::redirectUsing(null);
+    invariant(
+        $guarded->status === 303 &&
+            ($guarded->headers['Location'] ?? null) === '/login?from=private' &&
+            $passed->body === 'reached',
+        'Guard-specific middleware falls back to the shared redirect callback',
+    );
 
     foreach (vec['missing', 'other'] as $name) {
         try {
