@@ -12,7 +12,11 @@ use type Illuminate\Contracts\Support\{
 
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's MessageBag can be extended. */
 class MessageBag
-    implements MessageBagContract, MessageProvider, \JsonSerializable {
+    implements
+        MessageBagContract,
+        MessageProvider,
+        \Illuminate\Contracts\Support\Jsonable,
+        \JsonSerializable {
     protected dict<arraykey, vec<string>> $messages = dict[];
     protected string $format = ':message';
 

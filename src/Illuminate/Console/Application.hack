@@ -219,7 +219,10 @@ final class Application {
             }
         }
         list($min, $max) = $this->limits[$name];
-        $log = $this->logger?->withContext(dict['command' => $name]);
+        // A copy, as withContext changes the logger it is called on.
+        $log = $this->logger is null
+            ? null
+            : (clone $this->logger)->withContext(dict['command' => $name]);
         $status = 0;
         $unhandled = null;
         try {

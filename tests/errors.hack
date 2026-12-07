@@ -99,8 +99,9 @@ function logger_levels(): void {
     $logger->alert('alert', dict['n' => 1]);
     $logger->emergency('emergency', dict['n' => 1]);
     $logger->write(Hacklar\LogLevel::ERROR, 'written', dict['n' => 1]);
-    $logger->withoutContext(vec['tenant'])->notice('partial');
-    $logger->withoutContext()->notice('bare');
+    // withoutContext changes the logger it is called on, as in Laravel.
+    (clone $logger)->withoutContext(vec['tenant'])->notice('partial');
+    (clone $logger)->withoutContext()->notice('bare');
     $context = dict['app' => 'demo', 'tenant' => 'acme', 'n' => 1];
     invariant(
         $lines->value ===

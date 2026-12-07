@@ -1,6 +1,13 @@
 namespace Illuminate\Log;
 
 use namespace HH\Lib\{C, Dict, Str};
+use type Illuminate\Contracts\Support\{Arrayable, Jsonable};
+
+// What the level methods accept: Laravel's Arrayable|Jsonable|Stringable|
+// array|string. A case type cannot hold more than one interface, so the
+// message is checked when it is formatted.
+type LogMessage = mixed;
+
 final class Logger {
     use \Illuminate\Support\Traits\Conditionable;
 
@@ -52,77 +59,73 @@ final class Logger {
         $next->scope = $context;
         return $next;
     }
-    public function withContext(
-        dict<string, mixed> $context,
-    ): \Illuminate\Log\Logger {
-        $next = clone $this;
-        $next->context = Dict\merge($this->context, $context);
-        return $next;
+    // Adds context to every later message from this logger, as Laravel does.
+    public function withContext(dict<string, mixed> $context = dict[]): this {
+        $this->context = Dict\merge($this->context, $context);
+        return $this;
     }
-    public function withoutContext(
-        ?vec<string> $keys = null,
-    ): \Illuminate\Log\Logger {
-        $next = clone $this;
-        $next->context = $keys is null
+
+    public function withoutContext(?vec<string> $keys = null): this {
+        $this->context = $keys is null
             ? dict[]
             : Dict\filter_keys(
                 $this->context,
                 $key ==> !C\contains($keys, $key),
             );
-        return $next;
+        return $this;
     }
 
     public function emergency(
-        string $message,
+        LogMessage $message,
         dict<string, mixed> $context = dict[],
     ): void {
         $this->writeLog(\Hacklar\LogLevel::EMERGENCY, $message, $context);
     }
 
     public function alert(
-        string $message,
+        LogMessage $message,
         dict<string, mixed> $context = dict[],
     ): void {
         $this->writeLog(\Hacklar\LogLevel::ALERT, $message, $context);
     }
 
     public function critical(
-        string $message,
+        LogMessage $message,
         dict<string, mixed> $context = dict[],
     ): void {
         $this->writeLog(\Hacklar\LogLevel::CRITICAL, $message, $context);
     }
 
     public function error(
-        string $message,
+        LogMessage $message,
         dict<string, mixed> $context = dict[],
     ): void {
         $this->writeLog(\Hacklar\LogLevel::ERROR, $message, $context);
     }
 
     public function warning(
-        string $message,
+        LogMessage $message,
         dict<string, mixed> $context = dict[],
     ): void {
         $this->writeLog(\Hacklar\LogLevel::WARNING, $message, $context);
     }
 
     public function notice(
-        string $message,
+        LogMessage $message,
         dict<string, mixed> $context = dict[],
     ): void {
         $this->writeLog(\Hacklar\LogLevel::NOTICE, $message, $context);
     }
 
     public function info(
-        string $message,
+        LogMessage $message,
         dict<string, mixed> $context = dict[],
     ): void {
         $this->writeLog(\Hacklar\LogLevel::INFO, $message, $context);
     }
 
     public function debug(
-        string $message,
+        LogMessage $message,
         dict<string, mixed> $context = dict[],
     ): void {
         $this->writeLog(\Hacklar\LogLevel::DEBUG, $message, $context);
@@ -130,15 +133,16 @@ final class Logger {
 
     public function write(
         \Hacklar\LogLevel $level,
-        string $message,
+        LogMessage $message,
         dict<string, mixed> $context = dict[],
     ): void {
         $this->writeLog($level, $message, $context);
     }
 
+    // Messages no channel handles are dropped before they are formatted.
     protected function writeLog(
         \Hacklar\LogLevel $level,
-        string $message,
+        LogMessage $message,
         dict<string, mixed> $context,
     ): void {
         if (
@@ -148,11 +152,27 @@ final class Logger {
                     self::PRIORITY[$level] >= self::PRIORITY[$channel['level']],
             )
         ) return;
+        $message = $this->formatMessage($message);
         $this->log($level, $message, $context);
         $this->fireLogEvent(
             $level,
             $message,
             Dict\merge($this->context, $context),
+        );
+    }
+
+    // Laravel's formatMessage. Hack's var_export prints vec and dict
+    // literals where PHP prints array literals.
+    protected function formatMessage(LogMessage $message): string {
+        if ($message is vec<_> || $message is dict<_, _>)
+            return \var_export($message, true) as string;
+        if ($message is Jsonable) return $message->toJson();
+        if ($message is Arrayable<_, _>)
+            return \var_export($message->toArray(), true) as string;
+        if ($message is string) return $message;
+        if ($message is \StringishObject) return $message->__toString();
+        throw new \InvalidArgumentException(
+            'A log message must be a string, an array, Jsonable, Arrayable or Stringable.',
         );
     }
 
