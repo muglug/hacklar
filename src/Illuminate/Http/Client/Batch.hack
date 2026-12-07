@@ -65,7 +65,9 @@ final class Batch extends Pool {
 
     public async function send(): Awaitable<PoolResults> {
         $this->assertCanRegister();
-        $this->pendingRequests = $this->totalRequests();
+        $this->pendingRequests = 0;
+        foreach ($this->getRequests() as $_)
+            $this->incrementPendingRequests();
         $this->failedRequests = 0;
         $this->finishedAt = null;
         $this->inProgress = true;
@@ -92,13 +94,25 @@ final class Batch extends Pool {
         if ($this->inProgress) throw new BatchInProgressException();
     }
 
-    private function settled(arraykey $key, PoolResult $result): void {
+    protected function incrementPendingRequests(): void {
+        $this->pendingRequests++;
+    }
+
+    protected function decrementPendingRequests(): void {
         $this->pendingRequests--;
+    }
+
+    protected function incrementFailedRequests(): void {
+        $this->failedRequests++;
+    }
+
+    private function settled(arraykey $key, PoolResult $result): void {
+        $this->decrementPendingRequests();
         if ($result is Response && $result->successful()) {
             $progress = $this->progressCallback;
             if ($progress is nonnull) $progress($this, $key, $result);
         } else if ($result is \Throwable || $result->failed()) {
-            $this->failedRequests++;
+            $this->incrementFailedRequests();
             $catch = $this->catchCallback;
             if ($catch is nonnull) $catch($this, $key, $result);
         }
