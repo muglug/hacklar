@@ -607,9 +607,52 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
     }
 
     public function notes(): NotesQuery {
-        return Notes::query($this->getConnection())
-            ->where(#subject_type, 'post')
-            ->where(#subject_id, $this->getAttribute(#id));
+        return $this->notesRelation()->getQuery();
+    }
+
+    public function notesRelation(
+    ): \Illuminate\Database\Eloquent\Relations\MorphMany<
+        NotesFields,
+        Notes,
+        Posts,
+        NotesQuery,
+        ?int,
+        NotesSubjectCreateAttributes,
+    > {
+        return new \Illuminate\Database\Eloquent\Relations\MorphMany<
+            NotesFields,
+            Notes,
+            Posts,
+            NotesQuery,
+            ?int,
+            NotesSubjectCreateAttributes,
+        >(
+            Notes::query($this->getConnection()),
+            $this,
+            NotesFields::subject_id,
+            'id',
+            () ==> ($this->getAttributes()['id'] ?? null) is null
+                ? null
+                : $this->getAttribute(#id),
+            'subject_type',
+            'post',
+            $attributes ==> Notes::makeWithSubject(
+                $this->getConnection(),
+                $attributes,
+                new NotesSubjectPost($this),
+            ),
+            $child ==> {
+                /* HAKANA_IGNORE[StrictObjectEquality] A related write must use the same attached executor. */
+                $same = $this->getConnection() === $child->getConnection();
+                invariant(
+                    $same,
+                    'A related model must use the same connection',
+                );
+                $child->subjectRelation()
+                    ->associate(new NotesSubjectPost($this));
+            },
+            $child ==> $child->save(),
+        );
     }
 
     public static async function loadNotes(

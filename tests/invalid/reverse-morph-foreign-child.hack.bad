@@ -1,0 +1,10 @@
+namespace Hacklar\Test;
+
+use namespace App\Models;
+
+async function invalid_reverse_morph_child(
+    Models\Posts $post,
+    Models\Users $user,
+): Awaitable<void> {
+    await $post->notesRelation()->save($user);
+}

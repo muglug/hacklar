@@ -151,10 +151,7 @@ enum class UsersRelations: Hacklar\NamedRelation<Users> {
         ?Notes,
     >(
         'profileNote',
-        async ($model)[defaults] ==> {
-            if (($model->getAttributes()['id'] ?? null) is null) return null;
-            return await $model->profileNote();
-        },
+        ($model)[defaults] ==> $model->profileNoteRelation()->getResults(),
         async ($db, $models)[defaults] ==> {
             $loaded = await Users::loadProfileNote($db, $models);
             return \HH\Lib\Vec\map($models, ($model)[defaults] ==> {

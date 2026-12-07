@@ -6,7 +6,166 @@ use type Illuminate\Foundation\Application;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Queue\WorkerStopReason;
 use type Illuminate\Routing\{PendingResourceRegistration, Router};
-use type Hacklar\{Method, Middleware, MiddlewareReference};
+use type Hacklar\{
+    Method,
+    Middleware,
+    MiddlewareReference,
+    ResourceAction,
+    ResourceController,
+    RouteModelBinding,
+    RouteRows,
+};
+
+final class ResourceControllerRecord {
+    public function __construct(public string $handle) {}
+}
+
+final class ResourceRoutesController {
+    public function __construct(private int $instance) {}
+
+    public function index(): Response {
+        return new Response(200, 'list:'.$this->instance);
+    }
+
+    public function show(ResourceControllerRecord $record): Response {
+        return new Response(200, $record->handle.':'.$this->instance);
+    }
+
+    public function update(Request $request): Response {
+        return new Response(200, $request->method.':'.$this->instance);
+    }
+}
+
+async function controller_resource_routes(): Awaitable<void> {
+    $made = new Ref<int>(0);
+    $app = Application::configure()
+        ->withServices($services ==> {
+            $services->bind<ResourceRoutesController>($_ ==> {
+                $made->value++;
+                return new ResourceRoutesController($made->value);
+            });
+        })
+        ->withRouting(($router, $services) ==> {
+            $actionMiddleware = MiddlewareReference::alias('resource-controller');
+            $controller = ResourceController::forType<ResourceRoutesController>(
+                $services,
+                dict[
+                    ResourceAction::INDEX => async (ResourceRoutesController $action, Request $_request) ==>
+                        $action->index(),
+                    ResourceAction::SHOW => async (ResourceRoutesController $action, Request $request) ==>
+                        $action->show(
+                            ($request->route() as nonnull)->parameter('item') as ResourceControllerRecord,
+                        ),
+                    ResourceAction::UPDATE => async (ResourceRoutesController $action, Request $request) ==>
+                        $action->update($request),
+                ],
+                dict[
+                    ResourceAction::SHOW => vec[$actionMiddleware],
+                    ResourceAction::UPDATE => vec[$actionMiddleware],
+                ],
+            );
+            $router->group(
+                '/controllers',
+                'controllers.',
+                vec[singleton_stack_marker('G')],
+                $group ==> {
+                    $routes = $group->pendingApiResource('records', null, $controller)
+                        ->only(vec['index', 'show', 'update'])
+                        ->parameter('records', 'item')
+                        ->name('show', 'read')
+                        ->scoped(dict['item' => 'handle'])
+                        ->bindModels(dict[
+                            'item' => RouteModelBinding::forModel<ResourceControllerRecord>(
+                                async (string $key, ?string $field) ==> {
+                                    invariant($field === 'handle', 'Controller model key');
+                                    return $key === 'sample'
+                                        ? new ResourceControllerRecord($key)
+                                        : null;
+                                },
+                            ),
+                        ])
+                        ->missing(async ($_request, $_error) ==> new Response(410, 'missing'))
+                        ->middleware(async (Request $request, \Hacklar\Handler $next) ==> {
+                            if ($request->header('X-Deny') === 'yes')
+                                return new Response(403, 'denied');
+                            $response = await $next($request);
+                            $response->headers['X-Singleton-Stack'] =
+                                'R'.($response->headers['X-Singleton-Stack'] ?? '');
+                            return $response;
+                        })
+                        ->withoutMiddlewareFor('update', $actionMiddleware)
+                        ->register();
+                    $show = $routes[1];
+                    invariant(
+                        $show->getName() === 'controllers.read' &&
+                            $show->getControllerClass() === nameof ResourceRoutesController &&
+                            $show->getActionName() === nameof ResourceRoutesController.'@show' &&
+                            $show->getActionMethod() === 'show' &&
+                            $group->url('controllers.read', dict['item' => 'sample']) === '/controllers/records/sample',
+                        'Resource controller metadata preserves route and method inference',
+                    );
+                },
+            );
+            $router->aliasMiddleware('resource-controller', singleton_stack_marker('C'));
+            $router->apiSingleton('status', '/controller-status', $controller, shape(
+                'only' => vec['update'],
+            ));
+            $router->get('/controller-closure', resource_route_action('closure'));
+        })
+        ->create();
+
+    $rows = RouteRows::fromRoutes($app->routes());
+    invariant(
+        $made->value === 0 &&
+            C\any(
+                $rows,
+                $row ==> $row['name'] === 'controllers.read' &&
+                    ($row['action'] ?? null) ===
+                        nameof ResourceRoutesController.'@show',
+            ) &&
+            C\any(
+                $rows,
+                $row ==> $row['path'] === '/controller-closure' &&
+                    !\HH\Shapes::keyExists($row, 'action'),
+            ),
+        'Route listing exposes controller actions without resolving controllers or changing callback rows',
+    );
+    $blocked = await $app->handle(new Request(
+        'GET',
+        '/controllers/records/sample',
+        '',
+        dict['X-Deny' => 'yes'],
+    ));
+    $missing =
+        await $app->handle(new Request('GET', '/controllers/records/other'));
+    invariant(
+        $blocked->status === 403 &&
+            $missing->status === 410 &&
+            $missing->body === 'missing' &&
+            $made->value === 0,
+        'Middleware and model binding reject requests before controller resolution',
+    );
+
+    foreach (
+        vec[
+            tuple('GET', '/controllers/records', 'list:1', 'GR'),
+            tuple('GET', '/controllers/records/sample', 'sample:2', 'GRC'),
+            tuple('PUT', '/controllers/records/sample', 'PUT:3', 'GR'),
+            tuple('PATCH', '/controllers/records/sample', 'PATCH:4', 'GR'),
+            tuple('PATCH', '/controller-status', 'PATCH:5', 'C'),
+        ] as list($method, $path, $body, $stack)
+    ) {
+        $response = await $app->handle(new Request($method, $path));
+        invariant(
+            $response->status === 200 &&
+                $response->body === $body &&
+                ($response->headers['X-Singleton-Stack'] ?? null) === $stack,
+            'Controller dispatch failed for %s %s',
+            $method,
+            $path,
+        );
+    }
+}
 
 function resource_route_action(
     string $action,
@@ -1130,5 +1289,6 @@ async function resource_route_tests(): Awaitable<void> {
     pending_resource_rollbacks();
     await shallow_resource_routes();
     await resource_route_constraints();
+    await controller_resource_routes();
     echo "Typed resource and singleton routes passed\n";
 }

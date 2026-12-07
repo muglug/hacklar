@@ -595,6 +595,18 @@
       "git_blob": "d21894065d97a5d0fc8f21ee7196dcacf51a7407",
       "sha256": "851016b6968ed68ffa64bebea3911d081b516a5d7f97653f6f12be2b4ee18dab"
     },
+    "src/Illuminate/Database/Eloquent/Relations/MorphMany.php": {
+      "git_blob": "fd7830956dda7741eeb3067648567acd4e81e534",
+      "sha256": "5c32d09292211cd051f58025dd663d6ff4c8f4302016a03ebd0ac69cc57b2490"
+    },
+    "src/Illuminate/Database/Eloquent/Relations/MorphOne.php": {
+      "git_blob": "df14f29d69d16c9c3e2b98f6491e9a08915d4f9f",
+      "sha256": "08d39898f692889def6de8a30dd92d7dd6d030560a2776d28e4558a7fb3bf187"
+    },
+    "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.php": {
+      "git_blob": "1203d49feb0b32e122d1427d2e91d5372248c9cc",
+      "sha256": "b0c8072a60bd08628341a745e883e4ef5800d665d7474529ea8e2b9152c17a85"
+    },
     "src/Illuminate/Database/Eloquent/Relations/MorphTo.php": {
       "git_blob": "9e1194199e50d4802141ffff6406b196fe97f64b",
       "sha256": "6ae61a209ac4fd267bb100503738345b082cbc4c5ceac6df83af8510064644e5"
@@ -990,6 +1002,14 @@
     "src/Illuminate/Reflection/Traits/ReflectsClosures.php": {
       "git_blob": "dda541aaab26c26302b34105d865a938f5a8a461",
       "sha256": "bf84433c121beb6267435ca7ff7bd48fd94d61624e4a8ecde6ed7665e6825fa5"
+    },
+    "src/Illuminate/Routing/Contracts/ControllerDispatcher.php": {
+      "git_blob": "bcbef21778c90fe5c84f11ad654b64d14b12cc26",
+      "sha256": "797d4f2ae0a1951774c911fa325c951c1708e17484e3069c0cfde7d0c3c89b47"
+    },
+    "src/Illuminate/Routing/ControllerDispatcher.php": {
+      "git_blob": "edf039630663ac5315f9218c86f04a2c79889088",
+      "sha256": "af3f316677f62fd0313a03b6b757a391025456e2553194eb174e4e25b3afaf14"
     },
     "src/Illuminate/Routing/CreatesRegularExpressionRouteConstraints.php": {
       "git_blob": "c17374cef7c6fc0029d54a301a51660826ca6208",
@@ -56117,6 +56137,686 @@
       "documented_methods": {},
       "mixins": []
     },
+    "Illuminate\\Database\\Eloquent\\Relations\\MorphMany": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Relations/MorphMany.php",
+      "line": 13,
+      "parents": [
+        "Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "one": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphMany.php",
+          "line": 20,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\Eloquent\\Relations\\MorphOne<TRelatedModel, TDeclaringModel>",
+          "signature": "function one()"
+        },
+        "getResults": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphMany.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getResults()"
+        },
+        "initRelation": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphMany.php",
+          "line": 47,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function initRelation(array $models, $relation)"
+        },
+        "match": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphMany.php",
+          "line": 57,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "results",
+              "type": "Illuminate\\Database\\Eloquent\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function match(array $models, EloquentCollection $results, $relation)"
+        },
+        "forceCreate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphMany.php",
+          "line": 63,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function forceCreate(array $attributes = [])"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\MorphOne": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Relations/MorphOne.php",
+      "line": 20,
+      "parents": [
+        "Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Database\\Eloquent\\SupportsPartialRelations"
+      ],
+      "traits": [
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany",
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\ComparesRelatedModels",
+        "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\SupportsDefaultModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "getResults": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOne.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getResults()"
+        },
+        "initRelation": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOne.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function initRelation(array $models, $relation)"
+        },
+        "match": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOne.php",
+          "line": 45,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "results",
+              "type": "Illuminate\\Database\\Eloquent\\Collection",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "relation",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function match(array $models, EloquentCollection $results, $relation)"
+        },
+        "getRelationExistenceQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOne.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "parentQuery",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getRelationExistenceQuery(Builder $query, Builder $parentQuery, $columns = ['*'])"
+        },
+        "addOneOfManySubQueryConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOne.php",
+          "line": 70,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>"
+            },
+            {
+              "name": "column",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "aggregate",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addOneOfManySubQueryConstraints(Builder $query, $column = null, $aggregate = null)"
+        },
+        "getOneOfManySubQuerySelectColumns": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOne.php",
+          "line": 80,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|string",
+          "signature": "function getOneOfManySubQuerySelectColumns()"
+        },
+        "addOneOfManyJoinSubQueryConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOne.php",
+          "line": 91,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "join",
+              "type": "Illuminate\\Database\\Query\\JoinClause",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Query\\JoinClause"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addOneOfManyJoinSubQueryConstraints(JoinClause $join)"
+        },
+        "newRelatedInstanceFor": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOne.php",
+          "line": 104,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "parent",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TDeclaringModel"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function newRelatedInstanceFor(Model $parent)"
+        },
+        "getRelatedKeyFrom": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOne",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOne.php",
+          "line": 120,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TRelatedModel"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|string",
+          "signature": "function getRelatedKeyFrom(Model $model)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.php",
+      "line": 16,
+      "parents": [
+        "Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.php",
+          "line": 41,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\Eloquent\\Builder<TRelatedModel>"
+            },
+            {
+              "name": "parent",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TDeclaringModel"
+            },
+            {
+              "name": "type",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "localKey",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 5,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Builder $query, Model $parent, $type, $id, $localKey)"
+        },
+        "addConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.php",
+          "line": 55,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addConstraints()"
+        },
+        "addEagerConstraints": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.php",
+          "line": 65,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "models",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function addEagerConstraints(array $models)"
+        },
+        "forceCreate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.php",
+          "line": 78,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "attributes",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TRelatedModel",
+          "signature": "function forceCreate(array $attributes = [])"
+        },
+        "setForeignAttributesForCreate": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.php",
+          "line": 94,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "model",
+              "type": "Illuminate\\Database\\Eloquent\\Model",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TRelatedModel"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setForeignAttributesForCreate(Model $model)"
+        },
+        "upsert": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.php",
+          "line": 119,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "values",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "uniqueBy",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "update",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function upsert(array $values, $uniqueBy, $update = null)"
+        },
+        "getRelationExistenceQuery": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.php",
+          "line": 133,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "parentQuery",
+              "type": "Illuminate\\Database\\Eloquent\\Builder",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "columns",
+              "type": "",
+              "optional": true,
+              "default": "['*']",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function getRelationExistenceQuery(Builder $query, Builder $parentQuery, $columns = ['*'])"
+        },
+        "getQualifiedMorphType": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.php",
+          "line": 145,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getQualifiedMorphType()"
+        },
+        "getMorphType": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.php",
+          "line": 155,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getMorphType()"
+        },
+        "getMorphClass": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.php",
+          "line": 165,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "class-string<TDeclaringModel>|string",
+          "signature": "function getMorphClass()"
+        },
+        "getPossibleInverseRelations": {
+          "origin": "Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany",
+          "path": "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.php",
+          "line": 175,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<non-empty-string>",
+          "signature": "function getPossibleInverseRelations(): array"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
+    },
     "Illuminate\\Database\\Eloquent\\Relations\\MorphTo": {
       "kind": "class",
       "path": "src/Illuminate/Database/Eloquent/Relations/MorphTo.php",
@@ -105173,6 +105873,243 @@
       "mixins": [
         "Illuminate\\Redis\\Connections\\Connection"
       ]
+    },
+    "Illuminate\\Routing\\Contracts\\ControllerDispatcher": {
+      "kind": "interface",
+      "path": "src/Illuminate/Routing/Contracts/ControllerDispatcher.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "dispatch": {
+          "origin": "Illuminate\\Routing\\Contracts\\ControllerDispatcher",
+          "path": "src/Illuminate/Routing/Contracts/ControllerDispatcher.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Illuminate\\Routing\\Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function dispatch(Route $route, $controller, $method)"
+        },
+        "getMiddleware": {
+          "origin": "Illuminate\\Routing\\Contracts\\ControllerDispatcher",
+          "path": "src/Illuminate/Routing/Contracts/ControllerDispatcher.php",
+          "line": 26,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Controller"
+            },
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getMiddleware($controller, $method)"
+        }
+      }
+    },
+    "Illuminate\\Routing\\ControllerDispatcher": {
+      "kind": "class",
+      "path": "src/Illuminate/Routing/ControllerDispatcher.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Routing\\Contracts\\ControllerDispatcher"
+      ],
+      "traits": [
+        "Illuminate\\Routing\\FiltersControllerMiddleware",
+        "Illuminate\\Routing\\ResolvesRouteDependencies"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Routing\\ControllerDispatcher",
+          "path": "src/Illuminate/Routing/ControllerDispatcher.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "container",
+              "type": "Illuminate\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Container\\Container"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Container $container)"
+        },
+        "dispatch": {
+          "origin": "Illuminate\\Routing\\ControllerDispatcher",
+          "path": "src/Illuminate/Routing/ControllerDispatcher.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function dispatch(Route $route, $controller, $method)"
+        },
+        "resolveParameters": {
+          "origin": "Illuminate\\Routing\\ControllerDispatcher",
+          "path": "src/Illuminate/Routing/ControllerDispatcher.php",
+          "line": 57,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "route",
+              "type": "Route",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Route"
+            },
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function resolveParameters(Route $route, $controller, $method)"
+        },
+        "getMiddleware": {
+          "origin": "Illuminate\\Routing\\ControllerDispatcher",
+          "path": "src/Illuminate/Routing/ControllerDispatcher.php",
+          "line": 71,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "controller",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Routing\\Controller"
+            },
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function getMiddleware($controller, $method)"
+        }
+      }
     },
     "Illuminate\\Routing\\CreatesRegularExpressionRouteConstraints": {
       "kind": "trait",

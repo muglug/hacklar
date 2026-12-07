@@ -679,6 +679,18 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         return $row;
     }
 
+    <<__NeedsConcrete>>
+    public static function makeWithSubject(
+        Hacklar\Executor $db,
+        NotesSubjectCreateAttributes $attributes,
+        NotesSubject $parent,
+    ): Notes {
+        $model = new static($db);
+        $model->assignAttributes($attributes);
+        $model->assignSubjectTarget($parent);
+        return $model;
+    }
+
     public static function subjectChanges(?NotesSubject $parent): NotesUpdate {
         list($type, $key) = self::subjectKeys($parent);
         return shape('subject_type' => $type, 'subject_id' => $key);

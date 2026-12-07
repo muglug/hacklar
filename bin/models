@@ -509,8 +509,12 @@ def render(path):
                  f"  public function relatedModel(): {model} {{ return $this->model; }}",
                  "}", "")
         if insert:
-            optional = {n for n, _, nullable, default in fields if nullable or default or (generated_key and n == pk[0])}
-            shape(camel(method) + "Insert", [n for n in names if n not in {kind, key}], optional)
+            child_fields = [n for n in names if n not in {kind, key}]
+            shape(camel(method) + "Insert", child_fields, insert_optional)
+            if (create_optional - insert_optional).intersection(child_fields):
+                shape(camel(method) + "CreateAttributes", child_fields, create_optional)
+            else:
+                emit(f"type {family}CreateAttributes = {family}Insert;", "")
     lines = unit(cls + "Fields", "use namespace Hacklar;")
     emit(f"enum class {cls}Fields: Hacklar\\NamedColumn {{")
     for name, typ, nullable, _ in fields:
@@ -819,7 +823,13 @@ def render(path):
         if insert:
             emit("", f"  public static function with{name}({family}Insert $row, {parent_type} $parent): {cls}Insert {{",
                  f"    list($type, $key) = self::{method}Keys($parent);",
-                 f"    $row['{kind}'] = $type; $row['{key}'] = $key;", "    return $row;", "  }")
+                 f"    $row['{kind}'] = $type; $row['{key}'] = $key;", "    return $row;", "  }",
+                 "", "  <<__NeedsConcrete>>",
+                 f"  public static function makeWith{name}(Hacklar\\Executor $db, {family}CreateAttributes $attributes, {family} $parent): {cls} {{",
+                 "    $model = new static($db);",
+                 "    $model->assignAttributes($attributes);",
+                 f"    $model->assign{name}Target($parent);",
+                 "    return $model;", "  }")
         if update and kind not in skip and key not in skip:
             emit("", f"  public static function {method}Changes({parent_type} $parent): {cls}Update {{",
                  f"    list($type, $key) = self::{method}Keys($parent);",
@@ -950,14 +960,31 @@ def render(path):
             related_key = f"$item->getAttribute(#{foreign})" + (f" as {key_type}" if nullable_foreign else "")
             if morph:
                 many = mode == "morph_many"
-                relation_labels.append((method, target_cls, local, many, "get" if many else "direct", foreign, filter_query, None))
-                query = f"{related}{filter_query}->where(#{foreign}, $this->getAttribute(#{local})){order}"
-                if mode == "morph_one":
-                    emit("", f"  public function {method}(): Awaitable<?{target_cls}> {{",
-                         f"    return {query}->first();", "  }")
-                else:
-                    emit("", f"  public function {method}(): {target_cls}Query {{",
-                         f"    return {query};", "  }")
+                relation_labels.append((method, target_cls, local, many, "morphResults", foreign, filter_query, None))
+                family = target_cls + camel(inverse)
+                variant = family + camel(alias)
+                writable = not target_options.get("skip_insert", False)
+                input_type = family + "CreateAttributes" if writable else "nothing"
+                relation_class = "MorphMany" if many else "MorphOne"
+                related_type = ("?" if nullable_foreign else "") + key_type
+                signature = f"\\Illuminate\\Database\\Eloquent\\Relations\\{relation_class}<{target_cls}Fields, {target_cls}, {cls}, {target_cls}Query, {related_type}, {input_type}>"
+                return_type = f"{target_cls}Query" if many else f"Awaitable<?{target_cls}>"
+                accessor = "getQuery" if many else "getResults"
+                emit("", f"  public function {method}(): {return_type} {{",
+                     f"    return $this->{method}Relation()->{accessor}();", "  }",
+                     "", f"  public function {method}Relation(): {signature} {{",
+                     f"    return new {signature}(",
+                     f"      {related}{order}, $this, {target_cls}Fields::{foreign}, '{local}',",
+                     f"      () ==> ($this->getAttributes()['{local}'] ?? null) is null ? null : $this->getAttribute(#{local}),",
+                     f"      '{kind}', '{alias}',",
+                     f"      $attributes ==> {target_cls}::makeWith{camel(inverse)}($this->getConnection(), $attributes, new {variant}($this))," if writable else "      null,",
+                     "      $child ==> {",
+                     "        /* HAKANA_IGNORE[StrictObjectEquality] A related write must use the same attached executor. */",
+                     "        $same = $this->getConnection() === $child->getConnection();",
+                     "        invariant($same, 'A related model must use the same connection');",
+                     f"        $child->{inverse}Relation()->associate(new {variant}($this));",
+                     "      },",
+                     "      $child ==> $child->save(),", "    );", "  }")
             else:
                 aggregate_query = (f"->whereOneOfMany({target_cls}Fields::{foreign}, #{order_key}, Hacklar\\Direction::{direction.upper()}, null)"
                                    if one_of_many else "")
@@ -1071,6 +1098,8 @@ def render(path):
                 ]
             if load == "getResults":
                 lazy = [f"    ($model)[defaults] ==> $model->{method}()->getResults(),"]
+            elif load == "morphResults":
+                lazy = [f"    ($model)[defaults] ==> $model->{method}Relation()->getResults(),"]
             else:
                 related = f"$model->{method}()" + ("->get()" if load == "get" else "")
                 lazy = ["    async ($model)[defaults] ==> {",

@@ -17,9 +17,10 @@ abstract class HasOneOrMany<
         protected Column<TKey> $foreignKey,
         private string $localKey,
         private (function(): ?TKey) $parentKey,
+        bool $constrain = true,
     ) {
         parent::__construct($query, $parent);
-        $this->addConstraints();
+        if ($constrain) $this->addConstraints();
     }
 
     public function addConstraints(): void {

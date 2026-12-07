@@ -143,7 +143,7 @@ final class Router {
     public function resource(
         string $name,
         ?string $path,
-        ResourceActions $actions,
+        ResourceRegistrationActions $actions,
         ResourceOptions $options = shape(),
     ): vec<Route> {
         return (new ResourceRegistrar($this))->register(
@@ -157,7 +157,7 @@ final class Router {
     public function apiResource(
         string $name,
         ?string $path,
-        ResourceActions $actions,
+        ResourceRegistrationActions $actions,
         ResourceOptions $options = shape(),
     ): void {
         $options['only'] ??= self::API_RESOURCE_ACTIONS;
@@ -172,7 +172,7 @@ final class Router {
     public function singleton(
         string $name,
         ?string $path,
-        ResourceActions $actions,
+        ResourceRegistrationActions $actions,
         ResourceOptions $options = shape(),
     ): vec<Route> {
         return (new ResourceRegistrar($this))->singleton(
@@ -186,7 +186,7 @@ final class Router {
     public function apiSingleton(
         string $name,
         ?string $path,
-        ResourceActions $actions,
+        ResourceRegistrationActions $actions,
         ResourceOptions $options = shape(),
     ): vec<Route> {
         $options['only'] ??= self::API_SINGLETON_ACTIONS;
@@ -196,7 +196,7 @@ final class Router {
     public function pendingResource(
         string $name,
         ?string $path,
-        ResourceActions $actions,
+        ResourceRegistrationActions $actions,
         ResourceOptions $options = shape(),
     ): PendingResourceRegistration {
         return new PendingResourceRegistration(
@@ -210,7 +210,7 @@ final class Router {
     public function pendingApiResource(
         string $name,
         ?string $path,
-        ResourceActions $actions,
+        ResourceRegistrationActions $actions,
         ResourceOptions $options = shape(),
     ): PendingResourceRegistration {
         $options['only'] ??= self::API_RESOURCE_ACTIONS;
@@ -220,7 +220,7 @@ final class Router {
     public function pendingSingleton(
         string $name,
         ?string $path,
-        ResourceActions $actions,
+        ResourceRegistrationActions $actions,
         ResourceOptions $options = shape(),
     ): PendingSingletonResourceRegistration {
         return new PendingSingletonResourceRegistration(
@@ -234,7 +234,7 @@ final class Router {
     public function pendingApiSingleton(
         string $name,
         ?string $path,
-        ResourceActions $actions,
+        ResourceRegistrationActions $actions,
         ResourceOptions $options = shape(),
     ): PendingSingletonResourceRegistration {
         $options['only'] ??= self::API_SINGLETON_ACTIONS;
@@ -274,7 +274,7 @@ final class Router {
         RouteMethods $method,
         string $name,
         string $path,
-        \Hacklar\Handler $handler,
+        RouteHandler $handler,
         vec<RouteMiddleware> $middleware = vec[],
     ): Route {
         $route = $this->registerRoute(
@@ -454,7 +454,7 @@ final class Router {
     private function registerRoute(
         RouteMethods $method,
         string $path,
-        \Hacklar\Handler $handler,
+        RouteHandler $handler,
         vec<RouteMiddleware> $middleware = vec[],
         ?string $name = null,
         bool $model = false,

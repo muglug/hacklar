@@ -631,6 +631,18 @@
       "hack": "src/Illuminate/Database/Eloquent/Relations/MorphTo.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/MorphTo.php"
     },
+    "Illuminate\\Database\\Eloquent\\Relations\\MorphOne": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/MorphOne.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/MorphOne.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\MorphMany": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/MorphMany.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/MorphMany.php"
+    },
+    "Illuminate\\Database\\Eloquent\\Relations\\MorphOneOrMany": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/MorphOneOrMany.php"
+    },
     "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany": {
       "hack": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php"
@@ -731,6 +743,10 @@
       "hack": "src/Illuminate/Routing/RouteUri.hack",
       "php": "src/Illuminate/Routing/RouteUri.php"
     },
+    "Illuminate\\Routing\\ControllerDispatcher": {
+      "hack": "src/Illuminate/Routing/ControllerDispatcher.hack",
+      "php": "src/Illuminate/Routing/ControllerDispatcher.php"
+    },
     "Illuminate\\Routing\\ImplicitRouteBinding": {
       "hack": "src/Illuminate/Routing/ImplicitRouteBinding.hack",
       "php": "src/Illuminate/Routing/ImplicitRouteBinding.php"
@@ -797,6 +813,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "0e0a12d1dc84a902e8e7bb5cf0ce086c901a56257499c44427b6ef1c55f2afaf",
+  "upstream_snapshot_sha256": "17edfe1c8229b5f3e6b7049fe9cdabed4a3e521165144041864f95335464e746",
   "baseline": "laravel-parity-baseline.json"
 }

@@ -284,6 +284,39 @@ class GeneratorTest(unittest.TestCase):
         self.assertIn("public function subjectRelation()", source)
         self.assertNotIn("assignSubjectTarget(", source)
 
+    def test_reverse_morph_relation_create_fields_and_read_only_child(self):
+        posts = self.snapshot.with_name("posts.sql")
+        posts.write_text("CREATE TABLE posts (id INT NOT NULL PRIMARY KEY);")
+        posts.with_suffix(".json").write_text(json.dumps({"morph_many": {"notes": {
+            "table": "notes", "relation": "subject", "alias": "post",
+        }}}))
+        self.snapshot.write_text("""
+            CREATE TABLE notes (
+              id INT NOT NULL PRIMARY KEY, body TEXT NOT NULL,
+              subject_type VARCHAR(40) NOT NULL, subject_id INT NOT NULL,
+              created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL
+            );
+        """)
+        config = {"morph_to": {"subject": {
+            "type": "subject_type", "key": "subject_id", "targets": {"post": "posts"},
+        }}}
+        sidecar = self.snapshot.with_suffix(".json")
+        sidecar.write_text(json.dumps(config))
+        child = models["render"](self.snapshot)
+        create = child["types.hack"].split("type NotesSubjectCreateAttributes = shape(", 1)[1]
+        self.assertIn("?'created_at' => string", create)
+        self.assertIn("?'updated_at' => string", create)
+        self.assertNotIn("'subject_id'", create)
+        parent = models["render"](posts)["Posts.hack"]
+        self.assertIn("NotesSubjectCreateAttributes>", parent)
+        self.assertIn("Notes::makeWithSubject", parent)
+
+        config["skip_insert"] = True
+        sidecar.write_text(json.dumps(config))
+        read_only = models["render"](posts)["Posts.hack"]
+        self.assertIn("NotesQuery, int, nothing>", read_only)
+        self.assertNotIn("makeWithSubject", read_only)
+
     def test_mass_assignment_configuration(self):
         config = self.snapshot.with_suffix(".json")
         config.write_text(json.dumps({"fillable": ["body"], "guarded": ["owner_id"]}))

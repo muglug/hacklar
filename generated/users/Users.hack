@@ -769,11 +769,52 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
     }
 
     public function profileNote(): Awaitable<?Notes> {
-        return Notes::query($this->getConnection())
-            ->where(#subject_type, 'member')
-            ->where(#subject_id, $this->getAttribute(#id))
-            ->orderBy(#id)
-            ->first();
+        return $this->profileNoteRelation()->getResults();
+    }
+
+    public function profileNoteRelation(
+    ): \Illuminate\Database\Eloquent\Relations\MorphOne<
+        NotesFields,
+        Notes,
+        Users,
+        NotesQuery,
+        ?int,
+        NotesSubjectCreateAttributes,
+    > {
+        return new \Illuminate\Database\Eloquent\Relations\MorphOne<
+            NotesFields,
+            Notes,
+            Users,
+            NotesQuery,
+            ?int,
+            NotesSubjectCreateAttributes,
+        >(
+            Notes::query($this->getConnection())->orderBy(#id),
+            $this,
+            NotesFields::subject_id,
+            'id',
+            () ==> ($this->getAttributes()['id'] ?? null) is null
+                ? null
+                : $this->getAttribute(#id),
+            'subject_type',
+            'member',
+            $attributes ==> Notes::makeWithSubject(
+                $this->getConnection(),
+                $attributes,
+                new NotesSubjectMember($this),
+            ),
+            $child ==> {
+                /* HAKANA_IGNORE[StrictObjectEquality] A related write must use the same attached executor. */
+                $same = $this->getConnection() === $child->getConnection();
+                invariant(
+                    $same,
+                    'A related model must use the same connection',
+                );
+                $child->subjectRelation()
+                    ->associate(new NotesSubjectMember($this));
+            },
+            $child ==> $child->save(),
+        );
     }
 
     public static async function loadProfileNote(

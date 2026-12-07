@@ -492,6 +492,166 @@ async function polymorphic_relationship_loads(
         'Morph matching uses the references of an unsaved declaring model',
     );
     await direct_morph_to_relation($db, $record, $post, $member);
+    await reverse_morph_relations($db, $post, $member);
+}
+
+async function reverse_morph_relations(
+    EagerQueryCounter $db,
+    Models\Posts $post,
+    Models\Users $member,
+): Awaitable<void> {
+    $relation = $post->notesRelation();
+    invariant(
+        $relation->getMorphClass() === 'post' &&
+            $relation->getMorphType() === 'subject_type' &&
+            $relation->getQualifiedMorphType() === 'notes.subject_type' &&
+            $relation->getParentKey() === 101 &&
+            $relation->getLocalKeyName() === 'id' &&
+            $relation->getForeignKeyName() === 'subject_id' &&
+            \spl_object_hash($relation->getParent()) ===
+                \spl_object_hash($post),
+        'Reverse polymorphic objects expose their morph and key metadata',
+    );
+    $scopes = Models\Notes::getAllGlobalScopes();
+    Models\Notes::addGlobalScope('reverse-test', $query ==> {
+        $query->where(#body, 'same post', Hacklar\Comparison::NE);
+    });
+    try {
+        $filtered = await $post->notesRelation()->getResults();
+        $specific = $post->notesRelation();
+        $query = $specific->getQuery()
+            ->withoutGlobalScope('reverse-test')
+            ->where(#body, 'same post');
+        $bindings = $query->toSql()->bindings();
+        $one = $specific->one();
+        $converted = $one->getQuery();
+        invariant(
+            $bindings === $converted->toSql()->bindings() &&
+                \spl_object_hash($query) === \spl_object_hash($converted),
+            'one shares the scoped query without duplicate predicates',
+        );
+        $found = await $one->getResults();
+        invariant(
+            Vec\map($filtered, $row ==> $row->id) === vec[6],
+            'MorphMany applies the related global scope',
+        );
+        invariant(
+            $found?->id === 3,
+            'Removing a related global scope permits the requested match',
+        );
+    } finally {
+        Models\Notes::setAllGlobalScopes($scopes);
+    }
+    $blank = (new Models\Users($db))->profileNoteRelation();
+    $noRelated = (new Models\Posts($db))->notesRelation();
+    $before = $db->queries;
+    $empty = await $blank->getResults();
+    $noRows = await $noRelated->getResults();
+    invariant(
+        $empty is null && $noRows === vec[] && $db->queries === $before,
+        'Unbound reverse relations skip reads',
+    );
+    try {
+        $blank->make(shape('id' => 201, 'body' => 'Invalid'));
+        invariant_violation('An unbound relation must reject related writes');
+    } catch (\HH\InvariantException $error) {
+        invariant(
+            $error->getMessage() ===
+                'A polymorphic relation write needs a parent key',
+            'A write requires an owner key',
+        );
+    }
+
+    $profile = $member->profileNoteRelation();
+    $subject = Models\NotesRelations::subject;
+    $made = $profile->make(shape('id' => 201, 'body' => 'Made for member'));
+    $inverse = $made->getRelation($subject);
+    invariant(
+        !$made->exists &&
+            $db->queries === $before &&
+            $made->subject_type === 'member' &&
+            $made->subject_id === 101 &&
+            $inverse is Models\NotesSubjectMember &&
+            \spl_object_hash($inverse->model) === \spl_object_hash($member),
+        'Make stamps both morph fields and attaches the live inverse without inserting',
+    );
+    $attached = await $profile->save($made);
+    invariant(
+        $attached is nonnull && $attached->exists,
+        'Saving a related child performs a model insert',
+    );
+    $moved = await $relation->save($made);
+    $stored = await Models\Notes::findOrFail($db, 201);
+    invariant(
+        $moved is nonnull &&
+            \spl_object_hash($moved) === \spl_object_hash($made) &&
+            $stored->subject_type === 'post' &&
+            $stored->subject_id === 101 &&
+            $made->getRelation($subject) is Models\NotesSubjectPost,
+        'Saving an existing child rewrites the discriminator at an overlapping key',
+    );
+
+    $created = new \HH\Lib\Ref<vec<int>>(vec[]);
+    Models\Notes::creating($note ==> {
+        if ($note->body === 'Veto') return Hacklar\EventDecision::veto();
+        return null;
+    });
+    Models\Notes::created($note ==> {
+        $created->value[] = $note->id;
+        return null;
+    });
+    try {
+        $new = await $profile->create(
+            shape('id' => 202, 'body' => 'Profile via model'),
+        );
+        $blocked =
+            await $relation->create(shape('id' => 203, 'body' => 'Veto'));
+        $unwritten =
+            new Models\Notes($db, shape('id' => 204, 'body' => 'Veto'));
+        $vetoed = await $relation->save($unwritten);
+        invariant(
+            $new->exists &&
+                $new->subject_type === 'member' &&
+                !$blocked->exists &&
+                $vetoed is null &&
+                !$unwritten->exists &&
+                $created->value === vec[202],
+            'Create and save use normal mutable-model lifecycle and veto behavior',
+        );
+    } finally {
+        Models\Notes::flushEventListeners();
+    }
+    $oldProfile = await $member->profileNote();
+    $filteredProfile = $member->profileNoteRelation();
+    $scoped = $filteredProfile->getQuery()->where(#body, 'Profile via model');
+    $selected = await $filteredProfile->getResults();
+    invariant(
+        $scoped->getModel()->getTable() === 'notes' &&
+            $oldProfile?->id === 2 &&
+            $selected?->id === 202,
+        'Legacy MorphOne ordering and typed object filtering use the same target query',
+    );
+
+    $otherConnection = new EagerQueryCounter($db);
+    $foreignModel = new Models\Notes(
+        $otherConnection,
+        shape('id' => 205, 'body' => 'Foreign model'),
+    );
+    $before = $db->queries;
+    try {
+        await $relation->save($foreignModel);
+        invariant_violation(
+            'A related write must not silently use another executor',
+        );
+    } catch (\HH\InvariantException $error) {
+        invariant(
+            $error->getMessage() ===
+                'A related model must use the same connection' &&
+                !$foreignModel->exists &&
+                $db->queries === $before,
+            'Executor compatibility is checked before mutation or persistence',
+        );
+    }
 }
 
 async function direct_morph_to_relation(

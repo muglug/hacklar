@@ -1,10 +1,12 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\{C, Dict, Str, Vec};
-use type Hacklar\RouteModelBinding;
+use type Hacklar\{ControllerAction, RouteModelBinding};
 use type Illuminate\Database\Eloquent\ModelNotFoundException;
 use type Illuminate\Foundation\Precognition;
 use type Illuminate\Http\{Request, Response};
+
+case type RouteHandler = \Hacklar\Handler | ControllerAction;
 
 type MissingRouteModelHandler = (function(
     Request,
@@ -31,7 +33,7 @@ final class Route {
     public function __construct(
         private vec<\Hacklar\Method> $methods,
         RouteUriInput $uri,
-        private \Hacklar\Handler $action,
+        private RouteHandler $action,
         private vec<RouteMiddleware> $middleware = vec[],
         private string $namePrefix = '',
         private ?string $name = null,
@@ -59,11 +61,34 @@ final class Route {
     }
 
     public function getAction(): \Hacklar\Handler {
-        return $this->action;
+        $action = $this->action;
+        return $action is ControllerAction ? $action->handler() : $action;
+    }
+
+    public function getControllerClass(): ?classname<nonnull> {
+        $action = $this->action;
+        return $action is ControllerAction ? $action->controller() : null;
+    }
+
+    public function getActionName(): string {
+        $controller = $this->getControllerClass();
+        return $controller is null
+            ? 'Closure'
+            : $controller.'@'.$this->getActionMethod();
+    }
+
+    public function getActionMethod(): string {
+        $action = $this->action;
+        return $action is ControllerAction ? $action->method() : 'Closure';
+    }
+
+    public function controllerMiddleware(): vec<RouteMiddleware> {
+        $action = $this->action;
+        return $action is ControllerAction ? $action->middleware() : vec[];
     }
 
     public function gatherMiddleware(): vec<RouteMiddleware> {
-        return $this->middleware;
+        return Vec\concat($this->middleware, $this->controllerMiddleware());
     }
 
     public function middleware(RouteMiddlewareList $middleware): this {

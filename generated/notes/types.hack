@@ -53,3 +53,5 @@ type NotesSubjectInsert = shape(
     'id' => int,
     'body' => string,
 );
+
+type NotesSubjectCreateAttributes = NotesSubjectInsert;

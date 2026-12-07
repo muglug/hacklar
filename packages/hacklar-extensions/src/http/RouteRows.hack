@@ -1,6 +1,11 @@
 namespace Hacklar;
 
-type RouteInfo = shape('method' => string, 'path' => string, 'name' => ?string);
+type RouteInfo = shape(
+    'method' => string,
+    'path' => string,
+    'name' => ?string,
+    ?'action' => string,
+);
 
 abstract final class RouteRows {
     public static function fromRoutes(
@@ -11,11 +16,14 @@ abstract final class RouteRows {
             if ($route->isFallback) continue;
             $path = $route->uri();
             foreach ($route->methods() as $method) {
-                $rows[$method.' '.$path] = shape(
+                $row = shape(
                     'method' => $method,
                     'path' => $path,
                     'name' => $route->getName(),
                 );
+                if ($route->getControllerClass() is nonnull)
+                    $row['action'] = $route->getActionName();
+                $rows[$method.' '.$path] = $row;
             }
         }
         return vec($rows);

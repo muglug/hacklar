@@ -1,7 +1,7 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
-use type Hacklar\{Method, RouteModelBinding};
+use type Hacklar\{Method, ResourceController, RouteModelBinding};
 
 type ResourceActions = shape(
     ?'index' => \Hacklar\Handler,
@@ -13,6 +13,7 @@ type ResourceActions = shape(
     ?'destroy' => \Hacklar\Handler,
 );
 
+case type ResourceRegistrationActions = ResourceActions | ResourceController;
 case type ResourceNames = string | dict<string, string>;
 // The creatable and destroyable flags apply to singleton registrations.
 type ResourceOptions = shape(
@@ -40,9 +41,11 @@ final class ResourceRegistrar {
     public function register(
         string $name,
         ?string $path,
-        ResourceActions $actions,
+        ResourceRegistrationActions $actions,
         ResourceOptions $options = shape(),
     ): vec<Route> {
+        $actions =
+            $actions is ResourceController ? $actions->actions() : $actions;
         $shallow = $options['shallow'] ?? false;
         invariant(
             !$shallow || $path is null,
@@ -108,9 +111,11 @@ final class ResourceRegistrar {
     public function singleton(
         string $name,
         ?string $path,
-        ResourceActions $actions,
+        ResourceRegistrationActions $actions,
         ResourceOptions $options = shape(),
     ): vec<Route> {
+        $actions =
+            $actions is ResourceController ? $actions->actions() : $actions;
         invariant(
             !($options['shallow'] ?? false),
             'Shallow routing applies to collection resources',
@@ -242,7 +247,7 @@ final class ResourceRegistrar {
 
     private function registerDefinitions(
         string $name,
-        vec<(string, vec<Method>, string, ?\Hacklar\Handler)> $definitions,
+        vec<(string, vec<Method>, string, ?RouteHandler)> $definitions,
         ResourceOptions $options,
         bool $inferred = false,
         ?string $memberName = null,
