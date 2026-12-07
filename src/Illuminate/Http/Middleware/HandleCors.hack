@@ -1,13 +1,25 @@
 namespace Illuminate\Http\Middleware;
 
 use namespace HH\Lib\{C, Str};
+use type Illuminate\Http\Request;
+
+type CorsSkipCallback = (function(Request): bool);
+
+/**
+ * Laravel reads `cors.paths` from config; here the paths are constructor
+ * arguments. `$paths` applies on every host and `$hostPaths` replaces it
+ * for the hosts it names.
+ */
 final class HandleCors {
+    private static vec<CorsSkipCallback> $skipCallbacks = vec[];
     private keyset<string> $headers = keyset[];
     public function __construct(
         private keyset<string> $origins,
         private keyset<string> $methods,
         keyset<string> $headers,
         private bool $credentials,
+        private vec<string> $paths = vec['*'],
+        private dict<string, vec<string>> $hostPaths = dict[],
     ) {
         foreach ($headers as $name)
             $this->headers[] = Str\lowercase($name);
@@ -17,6 +29,10 @@ final class HandleCors {
         \Illuminate\Http\Request $request,
         \HackCompat\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
+        foreach (self::$skipCallbacks as $callback) {
+            if ($callback($request)) return await $next($request);
+        }
+        if (!$this->hasMatchingPath($request)) return await $next($request);
         $origin = $request->headers['origin'] ?? '';
         $allowed = $origin !== '' && C\contains($this->origins, $origin);
         $method = $request->headers['access-control-request-method'] ?? '';
@@ -53,5 +69,25 @@ final class HandleCors {
                 $response->headers['Access-Control-Allow-Credentials'] = 'true';
         }
         return $response;
+    }
+
+    protected function hasMatchingPath(Request $request): bool {
+        foreach ($this->getPathsByHost($request->host()) as $path) {
+            if ($path !== '/') $path = Str\trim($path, '/');
+            if ($request->fullUrlIs($path) || $request->is($path)) return true;
+        }
+        return false;
+    }
+
+    protected function getPathsByHost(string $host): vec<string> {
+        return $this->hostPaths[$host] ?? $this->paths;
+    }
+
+    public static function skipWhen(CorsSkipCallback $callback): void {
+        self::$skipCallbacks[] = $callback;
+    }
+
+    public static function flushState(): void {
+        self::$skipCallbacks = vec[];
     }
 }

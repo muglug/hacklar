@@ -635,6 +635,57 @@ async function feature_client_tests(): Awaitable<void> {
                     'https://app.example',
             'Cross-origin error response',
         );
+        $scoped = new \Illuminate\Http\Middleware\HandleCors(
+            keyset['https://app.example'],
+            keyset['GET'],
+            keyset[],
+            false,
+            vec['api/*'],
+            dict['admin.example' => vec['/']],
+        );
+        $ok = async ($_) ==> new \Illuminate\Http\Response(200, '');
+        $origin = dict['origin' => 'https://app.example'];
+        $api = await $scoped->handle(
+            new \Illuminate\Http\Request('GET', '/api/users', '', $origin),
+            $ok,
+        );
+        $web = await $scoped->handle(
+            new \Illuminate\Http\Request('GET', '/home', '', $origin),
+            $ok,
+        );
+        $admin = await $scoped->handle(
+            new \Illuminate\Http\Request(
+                'GET',
+                '/',
+                '',
+                dict[
+                    'origin' => 'https://app.example',
+                    'host' => 'admin.example',
+                ],
+            ),
+            $ok,
+        );
+        \Illuminate\Http\Middleware\HandleCors::skipWhen(
+            $request ==> $request->is('api/internal'),
+        );
+        $skipped = await $scoped->handle(
+            new \Illuminate\Http\Request('GET', '/api/internal', '', $origin),
+            $ok,
+        );
+        \Illuminate\Http\Middleware\HandleCors::flushState();
+        invariant(
+            \HH\Lib\C\contains_key(
+                $api->headers,
+                'Access-Control-Allow-Origin',
+            ) &&
+                !\HH\Lib\C\contains_key($web->headers, 'Vary') &&
+                \HH\Lib\C\contains_key(
+                    $admin->headers,
+                    'Access-Control-Allow-Origin',
+                ) &&
+                !\HH\Lib\C\contains_key($skipped->headers, 'Vary'),
+            'CORS applies to configured paths, per host, unless skipped',
+        );
         $router = new \Illuminate\Routing\Router();
         $router->group(
             '/v1',
