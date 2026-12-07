@@ -80,6 +80,20 @@ final class Application {
     private int $nextRouteFile = 0;
     private bool $loadingRouteFiles = false;
     private vec<(function(): Awaitable<void>)> $terminatingCallbacks = vec[];
+    const string VERSION = '13.45.0';
+    private ?string $appPath = null;
+    private ?string $bootstrapPath = null;
+    private ?string $configPath = null;
+    private ?string $databasePath = null;
+    private ?string $langPath = null;
+    private ?string $publicPath = null;
+    private ?string $storagePath = null;
+    private ?string $environmentPath = null;
+    private string $environmentFile = '.env';
+    private ?string $environment = null;
+    private ?bool $isRunningInConsole = null;
+    private string $locale = 'en';
+    private string $fallbackLocale = 'en';
     public function __construct(
         ?string $basePath = null,
         ?\Illuminate\Foundation\Exceptions\Handler $errors = null,
@@ -92,6 +106,9 @@ final class Application {
         $this->services = new \Illuminate\Container\Container(
             $key ==> $this->loadDeferredService($key),
             $key ==> $this->hasDeferredBinding($key),
+        );
+        $this->services->resolveEnvironmentUsing(
+            $patterns ==> $this->environmentMatches($patterns),
         );
         $this->services
             ->singleton<HttpLifecycleEvents>($_ ==> new HttpLifecycleEvents());
@@ -156,6 +173,240 @@ final class Application {
         return $this->basePath.
             \DIRECTORY_SEPARATOR.
             Str\trim_left($path, \DIRECTORY_SEPARATOR);
+    }
+
+    public function setBasePath(string $basePath): this {
+        $this->basePath = Str\trim_right($basePath, '\\/');
+        return $this;
+    }
+
+    public function joinPaths(string $basePath, string $path = ''): string {
+        return $path !== ''
+            ? $basePath.
+            \DIRECTORY_SEPARATOR.
+            Str\trim_left($path, \DIRECTORY_SEPARATOR)
+            : $basePath;
+    }
+
+    public function path(string $path = ''): string {
+        return
+            $this->joinPaths($this->appPath ?? $this->basePath('app'), $path);
+    }
+
+    public function useAppPath(string $path): this {
+        $this->appPath = $path;
+        return $this;
+    }
+
+    public function bootstrapPath(string $path = ''): string {
+        return $this->joinPaths(
+            $this->bootstrapPath ?? $this->basePath('bootstrap'),
+            $path,
+        );
+    }
+
+    public function useBootstrapPath(string $path): this {
+        $this->bootstrapPath = $path;
+        return $this;
+    }
+
+    public function configPath(string $path = ''): string {
+        return $this->joinPaths(
+            $this->configPath ?? $this->basePath('config'),
+            $path,
+        );
+    }
+
+    public function useConfigPath(string $path): this {
+        $this->configPath = $path;
+        return $this;
+    }
+
+    public function databasePath(string $path = ''): string {
+        return $this->joinPaths(
+            $this->databasePath ?? $this->basePath('database'),
+            $path,
+        );
+    }
+
+    public function useDatabasePath(string $path): this {
+        $this->databasePath = $path;
+        return $this;
+    }
+
+    public function langPath(string $path = ''): string {
+        return
+            $this->joinPaths($this->langPath ?? $this->basePath('lang'), $path);
+    }
+
+    public function useLangPath(string $path): this {
+        $this->langPath = $path;
+        return $this;
+    }
+
+    public function publicPath(string $path = ''): string {
+        return $this->joinPaths(
+            $this->publicPath ?? $this->basePath('public'),
+            $path,
+        );
+    }
+
+    public function usePublicPath(string $path): this {
+        $this->publicPath = $path;
+        return $this;
+    }
+
+    // LARAVEL_STORAGE_PATH in $_ENV or $_SERVER moves the default.
+    public function storagePath(string $path = ''): string {
+        $configured = $this->storagePath;
+        if ($configured is null) {
+            foreach (vec['_ENV', '_SERVER'] as $name) {
+                $global = \HH\global_get($name);
+                $value = $global is dict<_, _>
+                    ? ($global['LARAVEL_STORAGE_PATH'] ?? null)
+                    : null;
+                if ($value is string) {
+                    $configured = $value;
+                    break;
+                }
+            }
+        }
+        return
+            $this->joinPaths($configured ?? $this->basePath('storage'), $path);
+    }
+
+    public function useStoragePath(string $path): this {
+        $this->storagePath = $path;
+        return $this;
+    }
+
+    public function resourcePath(string $path = ''): string {
+        return $this->joinPaths($this->basePath('resources'), $path);
+    }
+
+    // Laravel reads the first configured view path; views live in
+    // resources/views here.
+    public function viewPath(string $path = ''): string {
+        return $this->joinPaths($this->resourcePath('views'), $path);
+    }
+
+    public function environmentPath(): string {
+        return $this->environmentPath ?? $this->basePath;
+    }
+
+    public function useEnvironmentPath(string $path): this {
+        $this->environmentPath = $path;
+        return $this;
+    }
+
+    public function loadEnvironmentFrom(string $file): this {
+        $this->environmentFile = $file;
+        return $this;
+    }
+
+    public function environmentFile(): string {
+        return $this->environmentFile;
+    }
+
+    public function environmentFilePath(): string {
+        return $this->joinPaths(
+            $this->environmentPath(),
+            $this->environmentFile(),
+        );
+    }
+
+    public function version(): string {
+        return self::VERSION;
+    }
+
+    // The environment name, from APP_ENV unless detectEnvironment set it.
+    // Laravel's environment(...$patterns) check is currentEnvironmentIs.
+    public function environment(): string {
+        $environment = $this->environment;
+        if ($environment is null) {
+            $configured = \getenv('APP_ENV');
+            $environment = $configured is string && $configured !== ''
+                ? $configured
+                : 'production';
+            $this->environment = $environment;
+        }
+        return $environment;
+    }
+
+    public function detectEnvironment((function(): string) $callback): string {
+        $environment = $callback();
+        $this->environment = $environment;
+        return $environment;
+    }
+
+    private function environmentMatches(vec<string> $patterns): bool {
+        $environment = $this->environment();
+        return C\any(
+            $patterns,
+            $pattern ==> \preg_match(
+                '#^'.
+                Str\replace(\preg_quote($pattern, '#') as string, '\\*', '.*').
+                '$#u',
+                $environment,
+            ) ===
+                1,
+        );
+    }
+
+    public function isLocal(): bool {
+        return $this->environment() === 'local';
+    }
+
+    public function isProduction(): bool {
+        return $this->environment() === 'production';
+    }
+
+    public function runningUnitTests(): bool {
+        return $this->environment() === 'testing';
+    }
+
+    public function runningInConsole(): bool {
+        $running = $this->isRunningInConsole;
+        if ($running is null) {
+            $configured = \getenv('APP_RUNNING_IN_CONSOLE');
+            $running = $configured is string
+                ? \filter_var($configured, \FILTER_VALIDATE_BOOLEAN) === true
+                : \php_sapi_name() === 'cli';
+            $this->isRunningInConsole = $running;
+        }
+        return $running;
+    }
+
+    public function getLocale(): string {
+        return $this->locale;
+    }
+
+    public function currentLocale(): string {
+        return $this->getLocale();
+    }
+
+    public function setLocale(string $locale): void {
+        $this->locale = $locale;
+    }
+
+    public function isLocale(string $locale): bool {
+        return $this->getLocale() === $locale;
+    }
+
+    public function getFallbackLocale(): string {
+        return $this->fallbackLocale;
+    }
+
+    public function setFallbackLocale(string $fallbackLocale): void {
+        $this->fallbackLocale = $fallbackLocale;
+    }
+
+    public function getLoadedProviders(): dict<string, bool> {
+        return Dict\map($this->serviceProviders, $_ ==> true);
+    }
+
+    public function providerIsLoaded(string $provider): bool {
+        return C\contains_key($this->serviceProviders, $provider);
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Preserve fluent reconfiguration on running applications. */

@@ -317,6 +317,81 @@ function application_container_forwarding(): void {
             $app->factory<BootstrapSteps>()() === $steps,
         'The application forwards container calls to its container',
     );
+
+    $app->setBasePath('/srv/app/')->setLocale('en');
+    $sep = \DIRECTORY_SEPARATOR;
+    invariant(
+        $app->path('Models') === '/srv/app'.$sep.'app'.$sep.'Models' &&
+            $app->configPath('app.php') ===
+                '/srv/app'.$sep.'config'.$sep.'app.php' &&
+            $app->databasePath('seeders') ===
+                '/srv/app'.$sep.'database'.$sep.'seeders' &&
+            $app->langPath('en') === '/srv/app'.$sep.'lang'.$sep.'en' &&
+            $app->publicPath('index.php') ===
+                '/srv/app'.$sep.'public'.$sep.'index.php' &&
+            $app->resourcePath() === '/srv/app'.$sep.'resources' &&
+            $app->viewPath('home') ===
+                '/srv/app'.$sep.'resources'.$sep.'views'.$sep.'home' &&
+            $app->bootstrapPath('cache') ===
+                '/srv/app'.$sep.'bootstrap'.$sep.'cache' &&
+            $app->environmentFilePath() === '/srv/app'.$sep.'.env' &&
+            $app->joinPaths('/a', '') === '/a',
+        'Application paths default under the base path',
+    );
+    $moved = $app->useAppPath('/code')
+        ->useBootstrapPath('/boot')
+        ->useConfigPath('/conf')
+        ->useDatabasePath('/db')
+        ->useLangPath('/lang')
+        ->usePublicPath('/www')
+        ->useStoragePath('/var')
+        ->loadEnvironmentFrom('.env.testing')
+        ->useEnvironmentPath('/env');
+    invariant(
+        $moved->path() === '/code' &&
+            $app->bootstrapPath() === '/boot' &&
+            $app->configPath() === '/conf' &&
+            $app->databasePath() === '/db' &&
+            $app->langPath() === '/lang' &&
+            $app->publicPath() === '/www' &&
+            $app->storagePath('logs') === '/var'.$sep.'logs' &&
+            $app->environmentFile() === '.env.testing' &&
+            $app->environmentFilePath() === '/env'.$sep.'.env.testing' &&
+            $app->version() === Application::VERSION,
+        'Application paths can be moved',
+    );
+
+    $environment = $app->detectEnvironment(() ==> 'staging-eu');
+    invariant(
+        $environment === 'staging-eu' &&
+            $app->environment() === 'staging-eu' &&
+            $app->currentEnvironmentIs('local', 'staging-*') &&
+            !$app->currentEnvironmentIs('production') &&
+            !$app->isLocal() &&
+            !$app->isProduction() &&
+            !$app->runningUnitTests(),
+        'The environment can be detected and matched',
+    );
+    $app->detectEnvironment(() ==> 'testing');
+    invariant(
+        $app->runningUnitTests() && $app->runningInConsole(),
+        'Tests run in the console',
+    );
+
+    $app->setLocale('fr');
+    $app->setFallbackLocale('de');
+    invariant(
+        $app->getLocale() === 'fr' &&
+            $app->currentLocale() === 'fr' &&
+            $app->isLocale('fr') &&
+            $app->getFallbackLocale() === 'de',
+        'Application locale',
+    );
+    invariant(
+        $app->getLoadedProviders() === dict[] &&
+            !$app->providerIsLoaded(nameof BootstrapTestProvider),
+        'No providers are loaded yet',
+    );
 }
 
 <<__EntryPoint>>
