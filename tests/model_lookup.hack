@@ -726,6 +726,65 @@ async function model_query_creation(Executor $db): Awaitable<void> {
     );
 }
 
+async function model_attribute_helpers(Executor $db): Awaitable<void> {
+    $user = await Users::create(
+        $db,
+        shape(
+            'id' => 700,
+            'name' => 'Counter',
+            'email' => 'counter@example.test',
+        ),
+    );
+    $up = await $user->increment(#score, 5);
+    $down = await $user->decrement(#score);
+    $quiet = await $user->incrementQuietly(#score, 2);
+    $quietDown = await $user->decrementQuietly(#score, 3);
+    $stored = await Users::query($db)->findOrFail(700);
+    invariant(
+        $up === 1 &&
+            $down === 1 &&
+            $quiet === 1 &&
+            $quietDown === 1 &&
+            $user->score === 3 &&
+            $stored->score === 3 &&
+            !$user->isDirty(),
+        'Model increments update the row and the instance',
+    );
+    $user->setAttribute(#name, 'Renamed');
+    $dirty = $user->isDirty();
+    $user->syncOriginalAttribute('name')->syncOriginalAttributes(vec['bio']);
+    invariant(
+        $dirty &&
+            !$user->isDirty() &&
+            idx($user->getRawOriginal(), 'name') === 'Renamed',
+        'syncOriginalAttribute marks one attribute clean',
+    );
+    invariant(
+        $user->setDateFormat('Y-m-d')->getDateFormat() === 'Y-m-d' &&
+            $user->getDates() === vec[] &&
+            !$user->isDateAttribute('bio') &&
+            $user->mergeCasts(dict['bio' => 'datetime'])
+                ->isDateAttribute('bio') &&
+            $user->hasAttribute('name') &&
+            !$user->hasAttribute('nope'),
+        'Date and attribute checks',
+    );
+    $posts = \App\Models\UsersRelations::posts;
+    $user->setRelation($posts, vec[]);
+    $copy = $user->withoutRelation($posts);
+    invariant(
+        $user->relationLoaded($posts) &&
+            !$copy->relationLoaded($posts) &&
+            $user->isRelation('posts') &&
+            !$user->isRelation('name'),
+        'withoutRelation and isRelation',
+    );
+    $conditional = $user
+        ->when(true, ($model, $_) ==> $model->setAttribute(#bio, 'set'))
+        ->unless(true, ($model, $_) ==> $model->setAttribute(#bio, 'unset'));
+    invariant($conditional->bio === 'set', 'Models are conditionable');
+}
+
 <<__EntryPoint>>
 async function test_model_lookup(): Awaitable<void> {
     $db = await (
@@ -768,6 +827,7 @@ async function test_model_lookup(): Awaitable<void> {
         await model_static_queries($db);
         await model_identity($db);
         await model_query_creation($db);
+        await model_attribute_helpers($db);
         echo "Model lookup exceptions passed\n";
     } finally {
         await $db->close();

@@ -15,6 +15,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     use \Illuminate\Database\Eloquent\Concerns\HasTimestamps;
     use \Illuminate\Database\Eloquent\Concerns\HidesAttributes;
     use \HackCompat\Database\ForwardsModelQueries<TFields, TModel>;
+    use \Illuminate\Support\Traits\Conditionable;
 
     protected static bool $modelsShouldPreventSilentlyDiscardingAttributes =
         false;
@@ -543,6 +544,70 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         await $this->dispatchModelEvent('saved', false);
         $this->syncOriginal();
         return true;
+    }
+
+    public function getDates(): vec<string> {
+        if (!$this->usesTimestamps()) return vec[];
+        $dates = vec[];
+        $created = $this->getCreatedAtColumn();
+        $updated = $this->getUpdatedAtColumn();
+        if ($created is nonnull) $dates[] = $created;
+        if ($updated is nonnull) $dates[] = $updated;
+        return $dates;
+    }
+
+    public function isDateAttribute(string $key): bool {
+        return \HH\Lib\C\contains($this->getDates(), $key) ||
+            $this->isDateCastable($key);
+    }
+
+    public function increment<T as ?num>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        num $amount = 1,
+    ): Awaitable<int> {
+        return $this->incrementOrDecrement($key, $amount);
+    }
+
+    public function decrement<T as ?num>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        num $amount = 1,
+    ): Awaitable<int> {
+        return $this->incrementOrDecrement($key, -$amount);
+    }
+
+    public function incrementQuietly<T as ?num>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        num $amount = 1,
+    ): Awaitable<int> {
+        return static::withoutEvents(() ==> $this->increment($key, $amount));
+    }
+
+    public function decrementQuietly<T as ?num>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        num $amount = 1,
+    ): Awaitable<int> {
+        return static::withoutEvents(() ==> $this->decrement($key, $amount));
+    }
+
+    // Updates the stored row's column, then this instance's value, as
+    // Laravel does; only a stored model can be incremented here, because
+    // Laravel's unsaved case updates every row in the table.
+    protected async function incrementOrDecrement<T as ?num>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        num $delta,
+    ): Awaitable<int> {
+        invariant($this->exists, 'Only a stored model can be incremented');
+        if (!await $this->dispatchModelEvent('updating')) return 0;
+        $affected = await $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery())
+            ->increment($key, $delta);
+        $name = $this->column($key)->name();
+        $current = $this->getAttributes()[$name] ?? null;
+        $next = $current is num ? $current + $delta : $delta;
+        $this->setRawAttribute($name, $next is int ? $next : (float)$next);
+        $this->syncOriginalAttribute($name);
+        await $this->dispatchModelEvent('updated', false);
+        return $affected;
     }
 
     public function updateQuietly(TUpdate $attributes): Awaitable<bool> {

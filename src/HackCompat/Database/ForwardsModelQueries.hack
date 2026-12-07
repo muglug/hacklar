@@ -135,14 +135,6 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
-    public static function decrement<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        num $amount = 1,
-    ): Awaitable<int> {
-        return static::forwardedQuery()->decrement<T>($key, $amount);
-    }
-
-    <<__NeedsConcrete>>
     public static function distinct(
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->distinct();
@@ -417,14 +409,6 @@ trait ForwardsModelQueries<TFields, TModel> {
         ?int $seed = null,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->inRandomOrder($seed);
-    }
-
-    <<__NeedsConcrete>>
-    public static function increment<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
-        num $amount = 1,
-    ): Awaitable<int> {
-        return static::forwardedQuery()->increment<T>($key, $amount);
     }
 
     <<__NeedsConcrete>>

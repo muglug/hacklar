@@ -159,6 +159,17 @@ trait HasRelationships<TModel> {
         return $this;
     }
 
+    public function withoutRelation(
+        Hacklar\NamedRelation<TModel> $relation,
+    ): this {
+        $copy = clone $this;
+        return $copy->unsetRelation($relation);
+    }
+
+    public function isRelation(string $name): bool {
+        return $this->queueableRelation($name) is nonnull;
+    }
+
     public function withoutRelations(): this {
         $copy = clone $this;
         return $copy->unsetRelations();

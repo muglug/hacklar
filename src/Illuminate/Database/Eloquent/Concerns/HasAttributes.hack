@@ -33,6 +33,7 @@ trait HasAttributes<TFields> {
     protected \Hacklar\RelationAggregateValues $relationAggregateValues =
         dict[];
     private dict<string, \HackCompat\Scalar> $original = dict[];
+    private ?string $dateFormat = null;
     private dict<string, \HackCompat\Scalar> $changes = dict[];
     private dict<string, \HackCompat\Scalar> $previous = dict[];
     private dict<string, \HackCompat\Scalar> $decodedPublicAttributes = dict[];
@@ -769,7 +770,31 @@ trait HasAttributes<TFields> {
     }
 
     public function getDateFormat(): string {
-        return 'Y-m-d H:i:s';
+        return $this->dateFormat ?? 'Y-m-d H:i:s';
+    }
+
+    public function setDateFormat(string $format): this {
+        $this->dateFormat = $format;
+        return $this;
+    }
+
+    protected function isDateCastable(string $key): bool {
+        return $this->hasCast(
+            $key,
+            vec[
+                'date',
+                'datetime',
+                'immutable_date',
+                'immutable_datetime',
+                'custom_datetime',
+                'immutable_custom_datetime',
+            ],
+        );
+    }
+
+    public function hasAttribute(string $key): bool {
+        return C\contains_key($this->getAttributes(), $key) ||
+            C\contains_key($this->getCasts(), $key);
     }
 
     public function fromDateTime(TimestampValue $value): ?string {
@@ -822,6 +847,24 @@ trait HasAttributes<TFields> {
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel's fluent state API is available to callers. */
     public function syncOriginal()[write_props]: this {
         $this->original = $this->getAttributes();
+        return $this;
+    }
+
+    public function syncOriginalAttribute(string $name)[write_props]: this {
+        return $this->syncOriginalAttributes(vec[$name]);
+    }
+
+    public function syncOriginalAttributes(
+        vec<string> $names,
+    )[write_props]: this {
+        $attributes = $this->getAttributes();
+        foreach ($names as $name) {
+            if (C\contains_key($attributes, $name)) {
+                $this->original[$name] = $attributes[$name];
+            } else {
+                unset($this->original[$name]);
+            }
+        }
         return $this;
     }
 
