@@ -3354,8 +3354,24 @@ async function database_session_metadata(Connection $db): Awaitable<void> {
     );
 }
 
+function session_handler_lifecycle(): void {
+    $array = new \Illuminate\Session\ArraySessionHandler();
+    $null = new \Illuminate\Session\NullSessionHandler();
+    $id = $array->create_sid();
+    invariant(
+        $array->open('/tmp', 'laravel_session') &&
+            $array->close() &&
+            $null->open('', '') &&
+            $null->close() &&
+            \Illuminate\Session\Store::acceptsCookieId($id) &&
+            $id !== $null->create_sid(),
+        'Session handlers open, close and mint ids',
+    );
+}
+
 <<__EntryPoint>>
 async function session_tests(): Awaitable<void> {
+    session_handler_lifecycle();
     session_navigation_urls();
     await request_guard_contract();
     session_manager_selection();

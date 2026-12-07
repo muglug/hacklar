@@ -120,6 +120,30 @@ async function process_test(): Awaitable<void> {
             $ended['code'] !== 0,
         'Timeout and signal',
     );
+    $slowTimedOut = null;
+    try {
+        $slow->ensureNotTimedOut();
+    } catch (\RuntimeException $error) {
+        $slowTimedOut = $error->getMessage();
+    }
+    $stopped->ensureNotTimedOut();
+    $echo = $runner->start(vec['sh', '-c', 'printf out; printf err >&2']);
+    $pid = $echo->id();
+    await $echo->wait();
+    invariant(
+        $slowTimedOut ===
+            'The process "\'sleep\' \'10\'" exceeded the timeout.' &&
+            $slow->command() === "'sleep' '10'" &&
+            $pid is int &&
+            $pid > 0 &&
+            !$echo->running() &&
+            $echo->output() === 'out' &&
+            $echo->errorOutput() === 'err' &&
+            $echo->latestOutput() === 'out' &&
+            $echo->latestOutput() === '' &&
+            $echo->latestErrorOutput() === 'err',
+        'Invoked processes expose their command, id and output',
+    );
     $graceful = $runner->start(
         vec[
             'python3',

@@ -14,6 +14,7 @@ function validated_input_tests(): void {
     validation_failure_controls();
     validation_after_callbacks();
     retry_failed_validation_callback();
+    conditional_and_identifier_input();
     echo "Validated input projection passed\n";
 }
 
@@ -422,5 +423,101 @@ function retry_failed_validation_callback(): void {
                 ] &&
             $attempts->value === 2,
         'Retry keeps eager errors and discards errors from the interrupted callback run',
+    );
+}
+
+function conditional_and_identifier_input(): void {
+    $data = new \Illuminate\Support\Fluent(dict[
+        'name' => 'Ada',
+        'blank' => '',
+        'status' => 'timed_out',
+        'id' => '6F9619FF-8B86-D011-B42D-00C04FC964FF',
+        'ulid' => '01arz3ndektsv4rrffq69g5fav',
+        'ttl' => 'PT90M',
+        'wait' => '3',
+        'phrase' => '2 days',
+        'bad' => 'nope',
+    ]);
+    $seen = new Ref(vec[]);
+    $data->whenHas('name', $v ==> {
+        $seen->value[] = 'has:'.(string)$v;
+    })
+        ->whenHas(
+            'absent',
+            $_ ==> {},
+            () ==> {
+                $seen->value[] = 'has-default';
+            },
+        )
+        ->whenFilled(
+            'blank',
+            $_ ==> {},
+            () ==> {
+                $seen->value[] = 'filled-default';
+            },
+        )
+        ->whenFilled('name', $v ==> {
+            $seen->value[] = 'filled:'.(string)$v;
+        })
+        ->whenMissing('absent', () ==> {
+            $seen->value[] = 'missing';
+        })
+        ->whenMissing(
+            'name',
+            () ==> {},
+            () ==> {
+                $seen->value[] = 'present';
+            },
+        )
+        ->whenEnum('status', WorkerStopReason::class, $reason ==> {
+            $seen->value[] = 'enum:'.$reason;
+        })
+        ->whenEnum(
+            'bad',
+            WorkerStopReason::class,
+            $_ ==> {},
+            () ==> {
+                $seen->value[] = 'enum-default';
+            },
+        );
+    $ttl = $data->interval('ttl');
+    $wait = $data->interval('wait', 'minutes');
+    $phrase = $data->interval('phrase');
+    $badUuid = false;
+    try {
+        $data->uuid('bad');
+    } catch (\InvalidArgumentException $_) {
+        $badUuid = true;
+    }
+    $badUlid = false;
+    try {
+        $data->ulid('bad');
+    } catch (\InvalidArgumentException $_) {
+        $badUlid = true;
+    }
+    invariant(
+        $seen->value ===
+            vec[
+                'has:Ada',
+                'has-default',
+                'filled-default',
+                'filled:Ada',
+                'missing',
+                'present',
+                'enum:timed_out',
+                'enum-default',
+            ] &&
+            $data->uuid('id') === '6f9619ff-8b86-d011-b42d-00c04fc964ff' &&
+            $data->uuid('blank') is null &&
+            $data->ulid('ulid') === '01ARZ3NDEKTSV4RRFFQ69G5FAV' &&
+            $data->ulid('blank') is null &&
+            $ttl?->h === 0 &&
+            $ttl?->i === 90 &&
+            $wait?->i === 3 &&
+            $phrase?->d === 2 &&
+            $data->interval('blank') is null &&
+            $badUuid &&
+            $badUlid,
+        'Conditional, identifier and interval input helpers',
     );
 }

@@ -67,6 +67,131 @@ trait InteractsWithData {
         );
     }
 
+    // Runs the callback with the value when the key is present, otherwise
+    // the default. Laravel returns a truthy callback result in place of the
+    // instance; typed callbacks here run for their effect.
+    public function whenHas(
+        arraykey $key,
+        (function(mixed): void) $callback,
+        ?(function(): void) $default = null,
+    ): this {
+        if ($this->has($key)) {
+            $callback($this->data($key));
+        } else if ($default is nonnull) {
+            $default();
+        }
+        return $this;
+    }
+
+    public function whenFilled(
+        arraykey $key,
+        (function(mixed): void) $callback,
+        ?(function(): void) $default = null,
+    ): this {
+        if ($this->filled($key)) {
+            $callback($this->data($key));
+        } else if ($default is nonnull) {
+            $default();
+        }
+        return $this;
+    }
+
+    // The callback takes no value, as a missing key has none.
+    public function whenMissing(
+        arraykey $key,
+        (function(): void) $callback,
+        ?(function(): void) $default = null,
+    ): this {
+        if ($this->missing($key)) {
+            $callback();
+        } else if ($default is nonnull) {
+            $default();
+        }
+        return $this;
+    }
+
+    // Runs the callback with the enum case the key holds, otherwise the
+    // default.
+    public function whenEnum<T as arraykey>(
+        arraykey $key,
+        enum<T> $enumClass,
+        (function(T): void) $callback,
+        ?(function(): void) $default = null,
+    ): this {
+        /* HAKANA_IGNORE[PossiblyInvalidArgument] Hakana widens enum<T> to class<T>; hh checks the call. */
+        $value = $this->filled($key) ? $this->enum<T>($key, $enumClass) : null;
+        if ($value is nonnull) {
+            $callback($value);
+        } else if ($default is nonnull) {
+            $default();
+        }
+        return $this;
+    }
+
+    // The value as a lowercase UUID string, or null when not filled.
+    public function uuid(arraykey $key): ?string {
+        if ($this->isNotFilled($key)) return null;
+        $value = Str\lowercase((string)$this->data($key));
+        if (
+            !Regex\matches(
+                $value,
+                re'/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D',
+            )
+        )
+            throw new \InvalidArgumentException('Invalid UUID input.');
+        return $value;
+    }
+
+    // The value as an uppercase ULID string, or null when not filled.
+    public function ulid(arraykey $key): ?string {
+        if ($this->isNotFilled($key)) return null;
+        $value = Str\uppercase((string)$this->data($key));
+        if (!Regex\matches($value, re'/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/D'))
+            throw new \InvalidArgumentException('Invalid ULID input.');
+        return $value;
+    }
+
+    // The value as an interval: an ISO 8601 duration or relative phrase
+    // such as "2 hours", or a number of the given unit.
+    public function interval(
+        arraykey $key,
+        ?string $unit = null,
+    ): ?\DateInterval {
+        if ($this->isNotFilled($key)) return null;
+        $value = Str\trim((string)$this->data($key));
+        if ($unit is nonnull) {
+            invariant(
+                Regex\matches($value, re'/^-?[0-9]+$/D') &&
+                    Regex\matches(
+                        Str\lowercase($unit),
+                        re'/^(second|minute|hour|day|week|month|year)s?$/D',
+                    ),
+                'Invalid interval input.',
+            );
+            $value .= ' '.$unit;
+        } else if (Str\starts_with($value, 'P')) {
+            try {
+                return new \DateInterval($value);
+            } catch (\Exception $error) {
+                throw new \InvalidArgumentException(
+                    'Invalid interval input.',
+                    0,
+                    $error,
+                );
+            }
+        }
+        $interval = \DateInterval::createFromDateString($value);
+        // Despite its declared type it returns false on unparsable input.
+        $parsed = self::intervalOrNull($interval);
+        if ($parsed is null)
+            throw new \InvalidArgumentException('Invalid interval input.');
+        return $parsed;
+    }
+
+    private static function intervalOrNull(mixed $value): ?\DateInterval {
+        return $value is \DateInterval ? $value : null;
+    }
+
     protected function isEmptyString(arraykey $key): bool {
         $value = $this->data($key);
         return $value is null || ($value is string && Str\trim($value) === '');

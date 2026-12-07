@@ -11,6 +11,7 @@ type StoredFileSession = shape(
 );
 
 final class FileSessionHandler implements SessionGarbageCollector {
+    use SessionHandlerLifecycle;
     const string FILE_PREFIX = 'session-';
     const string FORMAT = 'LARA1';
 

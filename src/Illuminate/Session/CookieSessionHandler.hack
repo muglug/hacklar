@@ -14,6 +14,7 @@ use type Hacklar\{
 
 final class CookieSessionHandler
     implements RequestAwareSessionStore, SessionGarbageCollector {
+    use SessionHandlerLifecycle;
     use \Illuminate\Support\InteractsWithTime;
     const string PREFIX = 'hacklar_session_';
     private Clock $clock;

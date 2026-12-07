@@ -146,22 +146,6 @@ final class Request {
         return $urls->hasValidSignature($this, false, $ignoreQuery);
     }
 
-    public function whenEnum<T as arraykey>(
-        arraykey $key,
-        enum<T> $enumClass,
-        (function(T): void) $callback,
-        ?(function(): void) $default = null,
-    ): this {
-        /* HAKANA_IGNORE[PossiblyInvalidArgument] Hakana widens enum<T> to class<T>; hh checks the call. */
-        $value = $this->filled($key) ? $this->enum<T>($key, $enumClass) : null;
-        if ($value is nonnull) {
-            $callback($value);
-        } else if ($default is nonnull) {
-            $default();
-        }
-        return $this;
-    }
-
     public function sessionAuthVersion(): int {
         return $this->sessionAuthVersion;
     }
@@ -501,45 +485,6 @@ final class Request {
     /* HAKANA_IGNORE[UnusedOptionalParameter] Callers may scope the input to keys. */
     public function fluent(?DataKeys $key = null): \Illuminate\Support\Fluent {
         return new \Illuminate\Support\Fluent($this->array($key));
-    }
-
-    public function whenHas(
-        arraykey $key,
-        (function(mixed): void) $callback,
-        ?(function(): void) $default = null,
-    ): this {
-        if ($this->has($key)) {
-            $callback($this->data($key));
-        } else if ($default is nonnull) {
-            $default();
-        }
-        return $this;
-    }
-
-    public function whenFilled(
-        arraykey $key,
-        (function(mixed): void) $callback,
-        ?(function(): void) $default = null,
-    ): this {
-        if ($this->filled($key)) {
-            $callback($this->data($key));
-        } else if ($default is nonnull) {
-            $default();
-        }
-        return $this;
-    }
-
-    public function whenMissing(
-        arraykey $key,
-        (function(): void) $callback,
-        ?(function(): void) $default = null,
-    ): this {
-        if ($this->missing($key)) {
-            $callback();
-        } else if ($default is nonnull) {
-            $default();
-        }
-        return $this;
     }
 
     public function setJson(dict<arraykey, mixed> $input): this {

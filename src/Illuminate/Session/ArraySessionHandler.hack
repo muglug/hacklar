@@ -4,6 +4,7 @@ use namespace HH\Lib\C;
 use type Hacklar\{Clock, SessionEntry, SessionGarbageCollector};
 
 final class ArraySessionHandler implements SessionGarbageCollector {
+    use SessionHandlerLifecycle;
     use \Illuminate\Support\InteractsWithTime;
     private dict<string, shape(
         'entry' => SessionEntry,
@@ -47,7 +48,7 @@ final class ArraySessionHandler implements SessionGarbageCollector {
 
     public function gc(int $lifetime): int {
         $now = $this->clock->timestamp();
-        $cutoff = $now - $lifetime;
+        $cutoff = $this->calculateExpiration($lifetime);
         $deleted = 0;
         foreach ($this->storage as $id => $session) {
             if ($session['written'] < $cutoff || $session['expires'] < $now) {
@@ -56,5 +57,10 @@ final class ArraySessionHandler implements SessionGarbageCollector {
             }
         }
         return $deleted;
+    }
+
+    // The write time before which a session of this lifetime has expired.
+    protected function calculateExpiration(int $seconds): int {
+        return $this->clock->timestamp() - $seconds;
     }
 }

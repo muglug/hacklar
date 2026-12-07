@@ -246,6 +246,7 @@ final class Factory implements \Hacklar\ProcessRunner {
             ($pipes[2] ?? null) as resource,
             $options,
             $timeout,
+            Str\join(Vec\map($argv, $arg ==> self::quote($arg)), ' '),
         );
     }
     private static function quote(string $arg): string {

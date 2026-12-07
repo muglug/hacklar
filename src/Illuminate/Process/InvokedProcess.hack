@@ -7,6 +7,9 @@ final class InvokedProcess {
     private bool $finished = false;
     private ?int $stopAt = null;
     private dict<int, string> $output = dict[1 => '', 2 => ''];
+    private dict<int, int> $latest = dict[1 => 0, 2 => 0];
+    private bool $timedOut = false;
+    private ?int $pid;
     public function __construct(
         private resource $process,
         resource $stdin,
@@ -14,13 +17,62 @@ final class InvokedProcess {
         resource $stderr,
         \Hacklar\ProcessOptions $options,
         int $timeout,
+        private string $command = '',
     ) {
+        $pid = self::status($process)['pid'] ?? null;
+        $this->pid = $pid is int ? $pid : null;
         $this->completion =
             $this->monitor($stdin, $stdout, $stderr, $options, $timeout);
     }
     public function wait(): Awaitable<\Hacklar\ProcessResult> {
         return $this->completion;
     }
+    // The command line the process runs.
+    public function command(): string {
+        return $this->command;
+    }
+
+    public function id(): ?int {
+        return $this->pid;
+    }
+
+    public function running(): bool {
+        return $this->running;
+    }
+
+    // Everything written to stdout so far.
+    public function output(): string {
+        return $this->output[1] ?? '';
+    }
+
+    public function errorOutput(): string {
+        return $this->output[2] ?? '';
+    }
+
+    // Stdout written since the last call.
+    public function latestOutput(): string {
+        return $this->latest(1);
+    }
+
+    public function latestErrorOutput(): string {
+        return $this->latest(2);
+    }
+
+    private function latest(int $fd): string {
+        $output = $this->output[$fd] ?? '';
+        $latest = Str\slice($output, $this->latest[$fd] ?? 0);
+        $this->latest[$fd] = Str\length($output);
+        return $latest;
+    }
+
+    // Throws once the process has been stopped for exceeding its timeout.
+    public function ensureNotTimedOut(): void {
+        if ($this->timedOut)
+            throw new \RuntimeException(
+                'The process "'.$this->command.'" exceeded the timeout.',
+            );
+    }
+
     public function signal(int $signal): bool {
         return $this->running && \proc_terminate($this->process, $signal);
     }
@@ -137,6 +189,7 @@ final class InvokedProcess {
                     ) break;
                     if ($deadline is nonnull && $now >= $deadline) {
                         $expired = true;
+                        $this->timedOut = true;
                         break;
                     }
                 }
