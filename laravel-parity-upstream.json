@@ -1275,6 +1275,10 @@
       "git_blob": "b7560294ec9fa11a266e33690c0cf9ac1db9f575",
       "sha256": "78365cabf033cee037d55dbe7b45ff0aa5c13ccff25f8154345d3d08bc7f3188"
     },
+    "src/Illuminate/Queue/QueueRoutes.php": {
+      "git_blob": "35fb88e3548f50344902efe9bd3acb0876193127",
+      "sha256": "24870b2681bcf8d90042ba981d4101fbacf083cfbb277d9f3ca45838996c7744"
+    },
     "src/Illuminate/Queue/RedisQueue.php": {
       "git_blob": "65f9d075689013b0b8191dbc81bacade2a0342b2",
       "sha256": "cedcd79ca1f9cae27a187dad6b6dc1991e53d89a1c77760b4df37581ea6c78ff"
@@ -111931,6 +111935,238 @@
       "mixins": [
         "Illuminate\\Contracts\\Queue\\Queue"
       ]
+    },
+    "Illuminate\\Queue\\QueueRoutes": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/QueueRoutes.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\Traits\\ReadsClassAttributes"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "getConnection": {
+          "origin": "Illuminate\\Queue\\QueueRoutes",
+          "path": "src/Illuminate/Queue/QueueRoutes.php",
+          "line": 35,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "queueable",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "object"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function getConnection($queueable)"
+        },
+        "forwardedConnection": {
+          "origin": "Illuminate\\Queue\\QueueRoutes",
+          "path": "src/Illuminate/Queue/QueueRoutes.php",
+          "line": 58,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "UnitEnum|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function forwardedConnection($queue)"
+        },
+        "getQueue": {
+          "origin": "Illuminate\\Queue\\QueueRoutes",
+          "path": "src/Illuminate/Queue/QueueRoutes.php",
+          "line": 73,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "queueable",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "object"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function getQueue($queueable)"
+        },
+        "forwardedQueue": {
+          "origin": "Illuminate\\Queue\\QueueRoutes",
+          "path": "src/Illuminate/Queue/QueueRoutes.php",
+          "line": 93,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "connection",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function forwardedQueue($queue, $connection = null)"
+        },
+        "getRoute": {
+          "origin": "Illuminate\\Queue\\QueueRoutes",
+          "path": "src/Illuminate/Queue/QueueRoutes.php",
+          "line": 112,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "queueable",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "object"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array|string|null",
+          "signature": "function getRoute($queueable)"
+        },
+        "set": {
+          "origin": "Illuminate\\Queue\\QueueRoutes",
+          "path": "src/Illuminate/Queue/QueueRoutes.php",
+          "line": 142,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "class",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|class-string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "UnitEnum|string|null"
+            },
+            {
+              "name": "connection",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "UnitEnum|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function set(array|string $class, $queue = null, $connection = null)"
+        },
+        "forward": {
+          "origin": "Illuminate\\Queue\\QueueRoutes",
+          "path": "src/Illuminate/Queue/QueueRoutes.php",
+          "line": 161,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "queue",
+              "type": "UnitEnum|array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "UnitEnum|array<string, UnitEnum|string>|string"
+            },
+            {
+              "name": "to",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "UnitEnum|string|null"
+            },
+            {
+              "name": "connection",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "UnitEnum|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function forward(UnitEnum|array|string $queue, $to = null, $connection = null)"
+        },
+        "all": {
+          "origin": "Illuminate\\Queue\\QueueRoutes",
+          "path": "src/Illuminate/Queue/QueueRoutes.php",
+          "line": 175,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<class-string, array|string>",
+          "signature": "function all()"
+        }
+      }
     },
     "Illuminate\\Queue\\RedisQueue": {
       "kind": "class",

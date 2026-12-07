@@ -431,6 +431,10 @@
       "hack": "src/Illuminate/Queue/SqsQueue.hack",
       "php": "src/Illuminate/Queue/SqsQueue.php"
     },
+    "Illuminate\\Queue\\QueueRoutes": {
+      "hack": "src/Illuminate/Queue/QueueRoutes.hack",
+      "php": "src/Illuminate/Queue/QueueRoutes.php"
+    },
     "Illuminate\\Queue\\QueueManager": {
       "hack": "src/Illuminate/Queue/QueueManager.hack",
       "php": "src/Illuminate/Queue/QueueManager.php"
@@ -1169,6 +1173,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "485634eca4685dac9495615c6f2c21e1ae33368738c2cd5664f34aed5fb604d7",
+  "upstream_snapshot_sha256": "9d83c4e709e040690b52b03135d4c0b6325623885d45a0a2c52be5702451375f",
   "baseline": "laravel-parity-baseline.json"
 }

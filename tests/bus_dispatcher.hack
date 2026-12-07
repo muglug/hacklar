@@ -38,6 +38,7 @@ async function bus_dispatcher_test(): Awaitable<void> {
         await application_bus_contract($db);
         await bulk_bus_dispatch($db);
         await bulk_bus_dispatch_with_workflows($db);
+        await queue_routed_bus_dispatch($db);
         await after_response_bus_dispatch($db);
     } finally {
         await $db->close();
@@ -140,6 +141,62 @@ async function bulk_bus_dispatch_with_workflows(
         Vec\map($fake->jobs(), $job ==> $job['payload']) ===
             vec['first', 'last'],
         'One route can use a separate workflow driver and ordinary jobs',
+    );
+}
+
+async function queue_routed_bus_dispatch(Connection $db): Awaitable<void> {
+    $registry = new QueueConnections();
+    $queue = $registry->open($db, 'database', 'routed');
+    $queue->register('bus.routed', async $_ ==> {});
+    $queue->register('bus.plain', async $_ ==> {});
+    $routes = new \Illuminate\Queue\QueueRoutes();
+    $routes->set('bus.routed', 'reports', 'secondary');
+    $routes->forward('reports', 'reports-v2', 'secondary');
+    $routes->forward('mail', 'mail-v2');
+    $routes->forward('audit', null, 'archive');
+    $seen = new Ref<vec<string>>(vec[]);
+    $bus = new Dispatcher(
+        ($connection, $lane) ==> {
+            $seen->value[] = ($connection ?? '-').'/'.($lane ?? '-');
+            return $queue;
+        },
+        $routes,
+    );
+    $routed =
+        new QueuedCommand(shape('name' => 'bus.routed', 'payload' => 'a'));
+    $explicit = new QueuedCommand(
+        shape('name' => 'bus.routed', 'payload' => 'b'),
+        'database',
+        'custom',
+    );
+    $mail = new QueuedCommand(
+        shape('name' => 'bus.plain', 'payload' => 'c'),
+        null,
+        'mail',
+    );
+    $audit = new QueuedCommand(
+        shape('name' => 'bus.plain', 'payload' => 'd'),
+        null,
+        'audit',
+    );
+    await $bus->dispatchToQueue($routed);
+    await $bus->dispatchToQueue($explicit);
+    await $bus->dispatchToQueue($mail);
+    await $bus->dispatchToQueue($audit);
+    invariant(
+        $seen->value ===
+            vec[
+                'secondary/reports-v2',
+                'database/custom',
+                '-/mail-v2',
+                'archive/audit',
+            ] &&
+            $bus->resolveConnectionFromQueueRoute($routed) === 'secondary' &&
+            $bus->resolveQueueFromQueueRoute($mail) is null &&
+            $routes->getRoute($mail) is null &&
+            $routes->all() ===
+                dict['bus.routed' => tuple('secondary', 'reports')],
+        'Queue routes supply default connections and queues',
     );
 }
 

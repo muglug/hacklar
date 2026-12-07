@@ -9,7 +9,15 @@ type QueueResolver = (function(?string, ?string): JobQueue);
 final class Dispatcher implements QueueingDispatcher {
     private bool $allowsDispatchingAfterResponses = true;
 
-    public function __construct(private ?QueueResolver $queueResolver = null) {}
+    private \Illuminate\Queue\QueueRoutes $queueRoutes;
+
+    public function __construct(
+        private ?QueueResolver $queueResolver = null,
+        ?\Illuminate\Queue\QueueRoutes $queueRoutes = null,
+    ) {
+        $this->queueRoutes =
+            $queueRoutes ?? new \Illuminate\Queue\QueueRoutes();
+    }
 
     public async function dispatch<T>(
         Command<T> $command,
@@ -26,7 +34,7 @@ final class Dispatcher implements QueueingDispatcher {
     ): Awaitable<?T> {
         if ($command is QueuedCommand) {
             $entry = $command->entry;
-            await $this->resolveQueue($command->connection, $command->queue)
+            await $this->queueFor($command)
                 ->dispatchSync($entry['name'], $entry['payload'], $transaction);
             return null;
         }
@@ -41,7 +49,7 @@ final class Dispatcher implements QueueingDispatcher {
 
     public function dispatchToQueue(QueuedCommand $command): Awaitable<string> {
         $entry = $command->entry;
-        return $this->resolveQueue($command->connection, $command->queue)
+        return $this->queueFor($command)
             ->push($entry['name'], $entry['payload'], $entry['delay'] ?? 0);
     }
 
@@ -51,7 +59,7 @@ final class Dispatcher implements QueueingDispatcher {
         $groups = dict[];
         foreach ($commands as $command) {
             if ($command is QueuedCommand) {
-                $route = tuple($command->connection, $command->queue);
+                $route = $this->routeFor($command);
                 $key = \serialize($route);
                 $groups[$key] ??= tuple($route, vec[]);
                 $groups[$key][1][] = $command->entry;
@@ -95,6 +103,38 @@ final class Dispatcher implements QueueingDispatcher {
     public function withoutDispatchingAfterResponses(): this {
         $this->allowsDispatchingAfterResponses = false;
         return $this;
+    }
+
+    public function resolveConnectionFromQueueRoute(
+        QueuedCommand $queueable,
+    ): ?string {
+        return $this->queueRoutes()->getConnection($queueable);
+    }
+
+    public function resolveQueueFromQueueRoute(
+        QueuedCommand $queueable,
+    ): ?string {
+        return $this->queueRoutes()->getQueue($queueable);
+    }
+
+    protected function queueRoutes(): \Illuminate\Queue\QueueRoutes {
+        return $this->queueRoutes;
+    }
+
+    // The command's own connection and queue, falling back to its route,
+    // with the queue forwarded for that connection.
+    private function routeFor(QueuedCommand $command): (?string, ?string) {
+        $connection = $command->connection ??
+            $this->resolveConnectionFromQueueRoute($command);
+        $queue = $command->queue ?? $this->resolveQueueFromQueueRoute($command);
+        if ($queue is nonnull)
+            $queue = $this->queueRoutes()->forwardedQueue($queue, $connection);
+        return tuple($connection, $queue);
+    }
+
+    private function queueFor(QueuedCommand $command): JobQueue {
+        list($connection, $queue) = $this->routeFor($command);
+        return $this->resolveQueue($connection, $queue);
     }
 
     private function resolveQueue(
