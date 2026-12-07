@@ -1,4 +1,4 @@
-namespace Illuminate\Session;
+namespace HackCompat\Session;
 
 use namespace HH\Lib\SecureRandom;
 

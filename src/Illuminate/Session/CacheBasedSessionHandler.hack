@@ -7,7 +7,7 @@ use type Hacklar\{Redis, SessionEntry, SessionGarbageCollector};
 case type SessionCache = Redis | CacheStore;
 
 final class CacheBasedSessionHandler implements SessionGarbageCollector {
-    use SessionHandlerLifecycle;
+    use \HackCompat\Session\SessionHandlerLifecycle;
     public function __construct(private SessionCache $cache) {}
 
     public function getCache(): SessionCache {

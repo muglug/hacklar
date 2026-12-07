@@ -3,7 +3,7 @@ namespace Illuminate\Session;
 use type Hacklar\{SessionEntry, SessionStore};
 
 final class NullSessionHandler implements SessionStore {
-    use SessionHandlerLifecycle;
+    use \HackCompat\Session\SessionHandlerLifecycle;
     public function validateId(string $_id): bool {
         return true;
     }
