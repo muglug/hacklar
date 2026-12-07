@@ -581,6 +581,50 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function orWhereDoesntHave<TRelatedFields, TRelated, TMethodResult>(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+        ?(function(
+            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+        ): mixed) $callback = null,
+    ): this {
+        $this->getQuery()->orWhereDoesntHave<
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        >($relation, $callback);
+        return $this;
+    }
+
+    public function orWhereDoesntHaveRelation<
+        TRelatedFields,
+        TRelated,
+        TMethodResult,
+        T as \HackCompat\Scalar,
+    >(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+        \HH\EnumClass\Label<TRelatedFields, \Hacklar\Column<T>> $column,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        $this->getQuery()->orWhereDoesntHaveRelation<
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+            T,
+        >($relation, $column, $value, $operator);
+        return $this;
+    }
+
     public function orWhereExists<TOther>(
         \Illuminate\Database\Query\Builder<TOther> $query,
     ): this {
@@ -592,6 +636,28 @@ trait ForwardsRelationQueries<
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
     ): this {
         $this->getQuery()->orWhereFuture<T>($key);
+        return $this;
+    }
+
+    public function orWhereHas<TRelatedFields, TRelated, TMethodResult>(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+        ?(function(
+            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+        ): mixed) $callback = null,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): this {
+        $this->getQuery()->orWhereHas<TRelatedFields, TRelated, TMethodResult>(
+            $relation,
+            $callback,
+            $operator,
+            $count,
+        );
         return $this;
     }
 
@@ -786,6 +852,31 @@ trait ForwardsRelationQueries<
 
     public function orWhereRaw(\Hacklar\Sql $sql): this {
         $this->getQuery()->orWhereRaw($sql);
+        return $this;
+    }
+
+    public function orWhereRelation<
+        TRelatedFields,
+        TRelated,
+        TMethodResult,
+        T as \HackCompat\Scalar,
+    >(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+        \HH\EnumClass\Label<TRelatedFields, \Hacklar\Column<T>> $column,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        $this->getQuery()->orWhereRelation<
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+            T,
+        >($relation, $column, $value, $operator);
         return $this;
     }
 
@@ -1137,6 +1228,50 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function whereDoesntHave<TRelatedFields, TRelated, TMethodResult>(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+        ?(function(
+            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+        ): mixed) $callback = null,
+    ): this {
+        $this->getQuery()->whereDoesntHave<
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        >($relation, $callback);
+        return $this;
+    }
+
+    public function whereDoesntHaveRelation<
+        TRelatedFields,
+        TRelated,
+        TMethodResult,
+        T as \HackCompat\Scalar,
+    >(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+        \HH\EnumClass\Label<TRelatedFields, \Hacklar\Column<T>> $column,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        $this->getQuery()->whereDoesntHaveRelation<
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+            T,
+        >($relation, $column, $value, $operator);
+        return $this;
+    }
+
     public function whereExists<TOther>(
         \Illuminate\Database\Query\Builder<TOther> $query,
     ): this {
@@ -1148,6 +1283,28 @@ trait ForwardsRelationQueries<
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
     ): this {
         $this->getQuery()->whereFuture<T>($key);
+        return $this;
+    }
+
+    public function whereHas<TRelatedFields, TRelated, TMethodResult>(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+        ?(function(
+            \Illuminate\Database\Eloquent\Builder<TRelatedFields, TRelated>,
+        ): mixed) $callback = null,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): this {
+        $this->getQuery()->whereHas<TRelatedFields, TRelated, TMethodResult>(
+            $relation,
+            $callback,
+            $operator,
+            $count,
+        );
         return $this;
     }
 
@@ -1419,6 +1576,31 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function whereRelation<
+        TRelatedFields,
+        TRelated,
+        TMethodResult,
+        T as \HackCompat\Scalar,
+    >(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+        \HH\EnumClass\Label<TRelatedFields, \Hacklar\Column<T>> $column,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        $this->getQuery()->whereRelation<
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+            T,
+        >($relation, $column, $value, $operator);
+        return $this;
+    }
+
     public function whereTime<T as ?string>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         string $time,
@@ -1488,6 +1670,22 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function withAvg<TRelatedFields, TRelated, TMethodResult, T as ?num>(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $field,
+    ): this {
+        $this->getQuery()->withAvg<TRelatedFields, TRelated, TMethodResult, T>(
+            $relation,
+            $field,
+        );
+        return $this;
+    }
+
     public function withCount(
         \Hacklar\AggregateRelation<TModel> ...$relations
     ): this {
@@ -1510,6 +1708,48 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function withMax<
+        TRelatedFields,
+        TRelated,
+        TMethodResult,
+        T as \HackCompat\Scalar,
+    >(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $field,
+    ): this {
+        $this->getQuery()->withMax<TRelatedFields, TRelated, TMethodResult, T>(
+            $relation,
+            $field,
+        );
+        return $this;
+    }
+
+    public function withMin<
+        TRelatedFields,
+        TRelated,
+        TMethodResult,
+        T as \HackCompat\Scalar,
+    >(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $field,
+    ): this {
+        $this->getQuery()->withMin<TRelatedFields, TRelated, TMethodResult, T>(
+            $relation,
+            $field,
+        );
+        return $this;
+    }
+
     public function withOnly(\Hacklar\EagerLoad<TModel> ...$relations): this {
         $this->getQuery()->withOnly(...$relations);
         return $this;
@@ -1519,6 +1759,22 @@ trait ForwardsRelationQueries<
         (function(): Awaitable<T>) $work,
     ): Awaitable<T> {
         return $this->getQuery()->withSavepointIfNeeded<T>($work);
+    }
+
+    public function withSum<TRelatedFields, TRelated, TMethodResult, T as ?num>(
+        \Hacklar\AggregateRelationLabel<
+            TModel,
+            TRelatedFields,
+            TRelated,
+            TMethodResult,
+        > $relation,
+        \HH\MemberOf<TRelatedFields, \Hacklar\Column<T>> $field,
+    ): this {
+        $this->getQuery()->withSum<TRelatedFields, TRelated, TMethodResult, T>(
+            $relation,
+            $field,
+        );
+        return $this;
     }
 
     public function without(

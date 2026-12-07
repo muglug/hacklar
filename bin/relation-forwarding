@@ -140,17 +140,35 @@ RETURNS_COPY = {"applyScopes", "applyBeforeQueryCallbacks", "clone"}
 
 
 def excluded():
-    names = {"__construct", "__clone"}
+    # Relation::macro is Laravel's static Macroable registry, not the
+    # builder's local macros, so those are not forwarded.
+    names = {"__construct", "__clone", "macro", "callMacro"}
     for path in RELATIONS.rglob("*.hack"):
         names.update(re.findall(r"function (\w+)", path.read_text()))
     return names
 
 
-def render(name, method):
+def rename_generics(method, reserved):
+    """Rename method generics that shadow the relation's class generics."""
     generics = split_top(method["generics"])
-    generic_names = {g.split()[-1] if g.split()[0] in {"reify", "<<__Enforceable>>"} else g.split()[0] for g in generics}
-    if "reify" in method["generics"] or generic_names & (CLASS_GENERICS | {"TParent", "TResult"}):
+    clashes = {g.split()[0] for g in generics} & reserved
+    if not clashes:
+        return method
+    renamed = dict(method)
+    for key in ("generics", "params", "return"):
+        text = method[key]
+        for clash in clashes:
+            text = re.sub(r"\b" + clash + r"\b", "TMethod" + clash[1:], text)
+        renamed[key] = text
+    return renamed
+
+
+def render(name, method):
+    if "reify" in method["generics"]:
         return None
+    method = rename_generics(method, CLASS_GENERICS | {"TParent", "TResult"})
+    generics = split_top(method["generics"])
+    generic_names = {g.split()[0] for g in generics}
     # Callbacks that Laravel hands the builder get the relation's query,
     # and builder copies are returned as they are, as forwardDecoratedCallTo
     # does in PHP.
