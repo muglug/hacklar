@@ -67,6 +67,29 @@ async function filesystem_adapter_test(): Awaitable<void> {
         } catch (\HH\InvariantException $_) {
             $failed = true;
         }
+        $inline = await $disk->response('notes/a.txt', null, dict[], 'inline');
+        $download = await $disk->download(
+            'notes/a.txt',
+            'résumé "1".txt',
+            dict['X-Extra' => 'yes'],
+        );
+        $missingFile = null;
+        try {
+            await $disk->download('nowhere.txt', null, dict[]);
+        } catch (\Hacklar\HttpError $error) {
+            $missingFile = $error->status;
+        }
+        invariant(
+            $inline->body === "start | alpha\nomega" &&
+                ($inline->headers['Content-Disposition'] ?? '') ===
+                    'inline; filename="a.txt"' &&
+                ($inline->headers['Content-Length'] ?? '') === '19' &&
+                ($download->headers['Content-Disposition'] ?? '') ===
+                    'attachment; filename="rsum 1.txt"; filename*=utf-8\'\'r%C3%A9sum%C3%A9%20%221%22.txt' &&
+                ($download->headers['X-Extra'] ?? '') === 'yes' &&
+                $missingFile === 404,
+            'File responses set the type, length and disposition',
+        );
         $unknown = null;
         try {
             await $disk->size('nowhere.txt');

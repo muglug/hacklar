@@ -1,6 +1,6 @@
 namespace HackCompat\Filesystem;
 
-use namespace HH\Lib\{C, Str};
+use namespace HH\Lib\{C, Regex, Str};
 
 case type StoragePaths = string | vec<string>;
 
@@ -189,6 +189,48 @@ trait FilesystemAdapterMethods {
     public async function assertEmpty(): Awaitable<this> {
         invariant(C\is_empty(await $this->allFiles()), 'Disk is not empty.');
         return $this;
+    }
+
+    // Laravel streams the file; this reads it into the response body.
+    // Missing files are a 404.
+    public async function response(
+        string $path,
+        ?string $name = null,
+        dict<string, string> $headers = dict[],
+        string $disposition = 'inline',
+    ): Awaitable<\Illuminate\Http\Response> {
+        $content = await $this->read($path);
+        if ($content is null)
+            throw new \Hacklar\HttpError(404, 'File not found');
+        if (!C\contains_key($headers, 'Content-Type'))
+            $headers['Content-Type'] =
+                (await $this->mimeType($path)) ?? 'application/octet-stream';
+        if (!C\contains_key($headers, 'Content-Length'))
+            $headers['Content-Length'] = (string)Str\length($content);
+        if (!C\contains_key($headers, 'Content-Disposition')) {
+            $filename = $name ?? \basename($path);
+            $fallback = $this->fallbackName($filename);
+            $value = $disposition.'; filename="'.$fallback.'"';
+            if ($fallback !== $filename)
+                $value .= "; filename*=utf-8''".\rawurlencode($filename);
+            $headers['Content-Disposition'] = $value;
+        }
+        return new \Illuminate\Http\Response(200, $content, $headers);
+    }
+
+    public function download(
+        string $path,
+        ?string $name = null,
+        dict<string, string> $headers = dict[],
+    ): Awaitable<\Illuminate\Http\Response> {
+        return $this->response($path, $name, $headers, 'attachment');
+    }
+
+    // An ASCII name for clients that ignore filename*. Laravel
+    // transliterates; this drops other characters, quotes and percent signs.
+    protected function fallbackName(string $name): string {
+        $ascii = Regex\replace($name, re'/[^\x20-\x7e]|["%\\\\]/', '');
+        return $ascii === '' ? 'download' : $ascii;
     }
 
     private async function metadata(
