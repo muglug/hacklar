@@ -23,7 +23,12 @@ case type RuleNames = string | vec<string>;
 case type AfterValidationCallbacks = AfterValidationCallback
     | vec<AfterValidationCallback>;
 
+type ValidationExceptionFactory = (function(
+    dict<string, vec<string>>,
+): ValidationException);
+
 final class Validator {
+    private ?ValidationExceptionFactory $exception = null;
     use Concerns\FormatsMessages, Concerns\ValidatesAttributes;
 
     private dict<string, vec<string>> $errors = dict[];
@@ -689,8 +694,22 @@ final class Validator {
 
     public function check(): void {
         $errors = $this->errors();
-        if (!C\is_empty($errors))
-            throw new \Illuminate\Validation\ValidationException($errors);
+        if (C\is_empty($errors)) return;
+        $exception = $this->exception;
+        throw $exception is null
+            ? new \Illuminate\Validation\ValidationException($errors)
+            : $exception($errors);
+    }
+
+    // Laravel takes a ValidationException subclass name; here a factory
+    // builds the exception from the errors.
+    public function getException(): ?ValidationExceptionFactory {
+        return $this->exception;
+    }
+
+    public function setException(?ValidationExceptionFactory $exception): this {
+        $this->exception = $exception;
+        return $this;
     }
 
     public function makeReplacements(

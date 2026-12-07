@@ -934,6 +934,19 @@ function validator_controls(): void {
     } catch (ValidationException $e) {
         invariant($e->errorBag === 'profile', 'the error bag is set');
     }
+    $custom = $validator->setException(
+        $errors ==> new ValidationException($errors, null, 'custom'),
+    );
+    try {
+        $custom->check();
+        invariant_violation('check threw nothing');
+    } catch (ValidationException $e) {
+        invariant(
+            $e->errorBag === 'custom' && $custom->getException() is nonnull,
+            'a custom exception factory builds the failure',
+        );
+    }
+    $validator->setException(null);
 
     $validator->setValue('age', '42');
     invariant(
