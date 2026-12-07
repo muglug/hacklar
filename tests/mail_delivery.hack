@@ -10,6 +10,7 @@ final class MailWorkerFixture {
 
 <<__EntryPoint>>
 async function mail_delivery_test(): Awaitable<void> {
+    await mail_fake_assertions_test();
     await using ($disk = Hacklar\Testing\FakeDisk::create()) {
         $storage = new \Illuminate\Filesystem\FilesystemManager(
             'private',
@@ -245,6 +246,40 @@ async function mail_delivery_test(): Awaitable<void> {
             await $client->db->close();
         }
     }
+}
+
+async function mail_fake_assertions_test(): Awaitable<void> {
+    $fake = new \Illuminate\Support\Testing\Fakes\MailFake();
+    $fake->assertNothingSent();
+    $fake->assertNothingOutgoing();
+    invariant(!$fake->hasSent(), 'Nothing sent yet');
+    await $fake->send('a@example.test', 'Welcome', 'Hi');
+    await $fake->send('b@example.test', 'Welcome', 'Hi');
+    await $fake->send('a@example.test', 'Receipt', 'Paid');
+    $welcome = (Hacklar\MailMessage $m) ==> $m['subject'] === 'Welcome';
+    $receipt = (Hacklar\MailMessage $m) ==> $m['subject'] === 'Receipt';
+    $refund = (Hacklar\MailMessage $m) ==> $m['subject'] === 'Refund';
+    $fake->assertSent();
+    $fake->assertSent($welcome);
+    $fake->assertSentTimes($welcome, 2);
+    $fake->assertSentOnce($receipt);
+    $fake->assertNotSent($refund);
+    $fake->assertNotOutgoing($refund);
+    $fake->assertSentCount(3);
+    $fake->assertOutgoingCount(3);
+    $failed = false;
+    try {
+        $fake->assertSentOnce($welcome);
+    } catch (\HH\InvariantException $_) {
+        $failed = true;
+    }
+    invariant(
+        $fake->hasSent() &&
+            C\count($fake->sent($welcome)) === 2 &&
+            C\count($fake->sent()) === 3 &&
+            $failed,
+        'Mail fake assertions select messages with a callback',
+    );
 }
 
 async function mail_queue_rollout_test(
