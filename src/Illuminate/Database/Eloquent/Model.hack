@@ -96,15 +96,24 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     protected function throwMissingAttributeExceptionIfApplicable(
         string $key,
     ): void {
-        if (
-            !$this->exists ||
-            $this->wasRecentlyCreated ||
-            !static::preventsAccessingMissingAttributes()
-        ) return;
+        if (!$this->checksMissingAttributes()) return;
         $exception = new MissingAttributeException($this, $key);
         $callback = static::$missingAttributeViolationCallback;
         if ($callback is null) throw $exception;
         $callback($this, $key, $exception);
+    }
+
+    private function checksMissingAttributes(): bool {
+        return $this->exists &&
+            !$this->wasRecentlyCreated &&
+            static::preventsAccessingMissingAttributes();
+    }
+
+    // Whether a missing attribute goes to the violation handler instead of
+    // throwing.
+    protected function missingAttributeIsReported(): bool {
+        return $this->checksMissingAttributes() &&
+            static::$missingAttributeViolationCallback is nonnull;
     }
 
     public static function handleDiscardedAttributeViolationUsing(
@@ -362,7 +371,12 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     // The key the stored row had when loaded, so a changed key still
     // updates the right row.
     public function getKeyForSaveQuery(): mixed {
-        return $this->getRawOriginal()[$this->getKeyName()] ?? $this->getKey();
+        $original = $this->getRawOriginal()[$this->getKeyName()] ?? null;
+        $key = $this->getKey();
+        // Prefer the typed key while it still matches the driver's raw value.
+        if ($original is null || (string)$original === (string)$key)
+            return $key;
+        return $original;
     }
 
     public function getKeyForSelectQuery(): mixed {
@@ -412,7 +426,10 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     }
 
     public function getRouteKey(): mixed {
-        return $this->getAttributes()[$this->getRouteKeyName()] ?? null;
+        $name = $this->getRouteKeyName();
+        // Generated models type the primary key through getKey().
+        if ($name === $this->getKeyName()) return $this->getKey();
+        return $this->getAttributes()[$name] ?? null;
     }
 
     // Whether $model is the same stored row: same key, table and connection.
@@ -712,6 +729,12 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         foreach ($columns as list($column, $amount)) {
             $name = $column->name();
             $current = $this->getAttributes()[$name] ?? null;
+            // Drivers may return stored numbers as strings.
+            if ($current is string && \is_numeric($current))
+                $current = \HH\Lib\Str\contains($current, '.') ||
+                    \HH\Lib\Str\contains(\HH\Lib\Str\lowercase($current), 'e')
+                    ? (float)$current
+                    : (int)$current;
             $next = ($current is num ? $current : 0) + $sign * $amount;
             $this->setRawAttribute($name, $next is int ? $next : (float)$next);
             $this->syncOriginalAttribute($name);

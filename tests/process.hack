@@ -227,7 +227,7 @@ async function process_test(): Awaitable<void> {
             Str\join($streamed->value, '') === "b\na\na\nb\n" &&
             \HH\Lib\Dict\map($together, $result ==> $result['stdout']) ===
                 dict['one' => '1', 'two' => '2'] &&
-            $keys->value === keyset['one', 'two'],
+            \HH\Lib\Keyset\sort($keys->value) === keyset['one', 'two'],
         'Piped commands feed each other and concurrent commands keep their keys',
     );
     $fake = new Hacklar\Testing\FakeProcesses(

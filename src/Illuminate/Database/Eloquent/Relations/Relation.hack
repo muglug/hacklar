@@ -62,8 +62,10 @@ abstract class Relation<
         return $this->query;
     }
 
+    // A copy with the global scopes applied, which later changes to the
+    // relation's query do not affect.
     public function toBase(): TQuery {
-        return $this->query->applyScopes();
+        return $this->query->applyScopes()->clone();
     }
 
     public function getEager(): Awaitable<vec<TModel>> {

@@ -421,12 +421,12 @@ final class Bot {
         string $secret,
         \Illuminate\Http\Request $request,
     ): bool {
-        $stamp = $request->headers['x-slack-request-timestamp'] ?? '';
+        $stamp = $request->header('x-slack-request-timestamp') ?? '';
         if (!\HH\Lib\Regex\matches($stamp, re'/^-?[0-9]{1,18}$/D'))
             return false;
         if (\HH\Lib\Math\abs($this->clock->timestamp() - (int)$stamp) > 300)
             return false;
-        $signature = $request->headers['x-slack-signature'] ?? '';
+        $signature = $request->header('x-slack-signature') ?? '';
         if (
             !Str\starts_with($signature, 'v0=') ||
             !\HH\Lib\Regex\matches($signature, re'/^v0=[0-9a-fA-F]+$/D')

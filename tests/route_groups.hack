@@ -348,11 +348,16 @@ async function router_patterns_and_middleware_groups(): Awaitable<void> {
     });
     $user = $router->getRouteByName('admin.user');
     $numeric = await $router->dispatch(new Request('GET', '/items/12'));
-    $text = await $router->dispatch(new Request('GET', '/items/abc'));
+    $textStatus = 0;
+    try {
+        await $router->dispatch(new Request('GET', '/items/abc'));
+    } catch (\Hacklar\HttpError $error) {
+        $textStatus = $error->status;
+    }
     $admin = await $router->dispatch(new Request('GET', '/admin/users/3'));
     invariant(
         $numeric->status === 200 &&
-            $text->status === 404 &&
+            $textStatus === 404 &&
             $admin->status === 200 &&
             $inside->value === tuple(true, '/admin', 1) &&
             $user->setWheres(dict['id' => $digits])->getPrefix() === '/admin' &&

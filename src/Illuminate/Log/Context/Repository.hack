@@ -259,9 +259,22 @@ final class Repository {
         bool $strict,
     ): bool {
         foreach ($stack as $item) {
-            if ($strict ? $item === $value : $item == $value) return true;
+            if ($strict ? $item === $value : self::looselyEquals($item, $value))
+                return true;
         }
         return false;
+    }
+
+    // PHP's loose ==, under which numeric strings equal their numbers.
+    private static function looselyEquals(
+        \Hacklar\ContextValue $left,
+        \Hacklar\ContextValue $right,
+    ): bool {
+        if (
+            ($left is num || \is_numeric($left)) &&
+            ($right is num || \is_numeric($right))
+        ) return (float)$left === (float)$right;
+        return $left == $right;
     }
 
     protected function isStackable(string $key): bool {

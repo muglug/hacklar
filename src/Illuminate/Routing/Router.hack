@@ -832,7 +832,7 @@ final class Router {
 
     public function has(string ...$names): bool {
         return !C\is_empty($names) &&
-            C\every($names, $name ==> C\contains_key($this->names, $name));
+            C\every($names, $name ==> $this->findRouteByName($name) is nonnull);
     }
 
     public function current(): ?Route {

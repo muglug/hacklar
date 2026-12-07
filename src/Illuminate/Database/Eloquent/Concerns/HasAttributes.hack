@@ -84,8 +84,13 @@ trait HasAttributes<TFields> {
                 ) return $column->read(dict[$name => $value]);
             }
         }
-        if (!C\contains_key($this->attributes, $name))
+        if (!C\contains_key($this->attributes, $name)) {
             $this->throwMissingAttributeExceptionIfApplicable($name);
+            // A missing attribute the violation handler reported reads as
+            // null, as in Laravel.
+            if ($this->missingAttributeIsReported())
+                return $column->read(dict[$name => null]);
+        }
         return $column->read($this->attributes);
     }
 
@@ -131,6 +136,8 @@ trait HasAttributes<TFields> {
     abstract protected function throwMissingAttributeExceptionIfApplicable(
         string $key,
     ): void;
+
+    abstract protected function missingAttributeIsReported(): bool;
 
     public function setAttribute<T>(
         Label<TFields, \Hacklar\Column<T>> $key,

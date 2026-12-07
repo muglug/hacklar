@@ -67,7 +67,8 @@ final class ValidatedInput implements Arrayable<arraykey, mixed> {
     }
 
     public function getIterator(): \HH\KeyedIterator<arraykey, mixed> {
-        return new \ArrayIterator<mixed>($this->input);
+        foreach ($this->input as $key => $value)
+            yield $key => $value;
     }
 
     public function offsetExists(arraykey $key): bool {

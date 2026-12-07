@@ -10,6 +10,9 @@ final class InvokedProcess {
     private dict<int, int> $latest = dict[1 => 0, 2 => 0];
     private bool $timedOut = false;
     private ?int $pid;
+    // proc_get_status reports the exit code only once, so a process that has
+    // already exited when the constructor reads its pid keeps the code here.
+    private ?int $earlyExitCode = null;
     public function __construct(
         private resource $process,
         resource $stdin,
@@ -19,8 +22,11 @@ final class InvokedProcess {
         int $timeout,
         private string $command = '',
     ) {
-        $pid = self::status($process)['pid'] ?? null;
+        $status = self::status($process);
+        $pid = $status['pid'] ?? null;
         $this->pid = $pid is int ? $pid : null;
+        if (($status['running'] ?? true) === false)
+            $this->earlyExitCode = (int)($status['exitcode'] ?? -1);
         $this->completion =
             $this->monitor($stdin, $stdout, $stderr, $options, $timeout);
     }
@@ -176,7 +182,8 @@ final class InvokedProcess {
                     $status = self::status($this->process);
                     $this->running = ($status['running'] ?? false) === true;
                     if (!$this->running)
-                        $code = (int)($status['exitcode'] ?? -1);
+                        $code = $this->earlyExitCode ??
+                            (int)($status['exitcode'] ?? -1);
                 }
                 if (!$this->running && \feof($out) && \feof($err)) break;
                 $stop = $this->stopAt;

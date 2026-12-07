@@ -548,7 +548,10 @@ async function console_command_helpers(): Awaitable<void> {
             $command->getOutput() === $io &&
             \HH\Lib\Str\contains($text, "info\ncomment\nquestion\nline\n") &&
             \HH\Lib\Str\contains($text, "*     Careful     *\n") &&
-            \HH\Lib\Str\contains($text, "| Name | Age |\n| Ada  | 36  |\n") &&
+            \HH\Lib\Str\contains(
+                $text,
+                "| Name | Age |\n+------+-----+\n| Ada  | 36  |\n",
+            ) &&
             $err->getBuffer() === "styled\nwarned\nfailed\n" &&
             !\HH\Lib\Str\contains($text, 'quiet'),
         'Commands write lines, alerts and tables',

@@ -153,9 +153,8 @@ async function encrypted_models_test(): Awaitable<void> {
         invariant(
             ($array['contents'] ?? null) === 'instance secret' &&
                 ($array['labels'] ?? null) === vec['first'] &&
-                $ordinaryJson is string &&
-                !\HH\Lib\Str\contains($ordinaryJson, 'instance secret'),
-            'Explicit arrays apply encrypted casts without extending ordinary model JSON encoding',
+                $ordinaryJson === \json_encode($array),
+            'Arrays and JSON apply encrypted casts, as Laravel serializes toArray()',
         );
         $previousKeys = \getenv('APP_PREVIOUS_KEYS');
         \putenv('APP_PREVIOUS_KEYS=');

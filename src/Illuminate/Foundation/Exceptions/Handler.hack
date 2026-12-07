@@ -40,7 +40,9 @@ final class Handler {
     private vec<(function(\Throwable): dict<string, mixed>)> $contextCallbacks =
         vec[];
     private bool $withoutDuplicates = false;
-    private keyset<string> $reportedExceptionMap = keyset[];
+    // Holds each reported exception so its object hash is not reused while
+    // the handler remembers it; Laravel uses a WeakMap.
+    private dict<string, \Throwable> $reportedExceptionMap = dict[];
     private ?(function(\Illuminate\Http\Request, \Throwable): bool)
         $shouldRenderJsonWhenCallback = null;
     private ?ResponseFinalizer $finalizeResponseCallback = null;
@@ -165,7 +167,7 @@ final class Handler {
     protected function shouldntReport(\Throwable $e): bool {
         if (
             $this->withoutDuplicates &&
-            C\contains(
+            C\contains_key(
                 $this->reportedExceptionMap,
                 (string)\spl_object_hash($e),
             )
@@ -278,8 +280,8 @@ final class Handler {
             : ($error is \Hacklar\HttpError ? $error->status : 500);
         if ($this->shouldReport($error)) {
             if ($this->withoutDuplicates)
-                $this->reportedExceptionMap[] =
-                    (string)\spl_object_hash($error);
+                $this->reportedExceptionMap[(string)\spl_object_hash($error)] =
+                    $error;
             ($request->logger ?? $this->logger)?->log(
                 $this->mapLogLevel($error),
                 'Unhandled HTTP error',

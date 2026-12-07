@@ -943,8 +943,7 @@ async function reverse_morph_relations(
         invariant_violation('An unbound relation must reject related writes');
     } catch (\HH\InvariantException $error) {
         invariant(
-            $error->getMessage() ===
-                'A polymorphic relation write needs a parent key',
+            $error->getMessage() === 'A relation write needs a parent key',
             'A write requires an owner key',
         );
     }

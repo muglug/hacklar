@@ -456,6 +456,7 @@ function pagination_collection_helpers(): void {
     $page =
         new LengthAwarePaginator(vec[1, 2], 5, 2, 1, shape('path' => '/items'));
     $page->addQuery('sort', 'name')
+        // Laravel ignores the current page-name key.
         ->addQuery('page', 9)
         ->fragment('list')
         ->setPageName('p')
@@ -466,13 +467,13 @@ function pagination_collection_helpers(): void {
         $page->getOptions() ===
             shape(
                 'path' => '/things',
-                'query' => dict['sort' => 'name', 'page' => 9],
+                'query' => dict['sort' => 'name'],
                 'pageName' => 'p',
                 'fragment' => 'list',
             ) &&
             $page->getFragment() === 'list' &&
             $page->items() === vec[10, 20] &&
-            $page->url(2) === '/things?sort=name&page=9&p=2#list',
+            $page->url(2) === '/things?sort=name&p=2#list',
         'Options, query and fragment are kept',
     );
     $page->fragment(null)
