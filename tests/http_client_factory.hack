@@ -384,6 +384,31 @@ async function pending_request_options(): Awaitable<void> {
             ],
         'Pending requests apply headers, auth, query and URL parameters',
     );
+    $hooks = new Ref(vec[]);
+    $client = $http->createPendingRequest();
+    $hooked = await $client
+        ->beforeSending(($request, $pending) ==> {
+            $hooks->value[] = $request->url();
+            return $pending === $client
+                ? $request->withHeader('X-Trace', 'hook')
+                : null;
+        })
+        ->beforeSending(($_request, $_pending) ==> null)
+        ->afterResponse($response ==> {
+            $hooks->value[] = (string)$response->status();
+            return null;
+        })
+        ->afterResponse(
+            $response ==> $response->status() === 200
+                ? Factory::response('replaced')
+                : null,
+        )
+        ->get('https://api.test/hooks');
+    invariant(
+        $hooks->value === vec['https://api.test/hooks', '200'] &&
+            $hooked->body() === 'replaced',
+        'Request and response hooks run and may replace their values',
+    );
     $plain = await $http->createPendingRequest()
         ->withUserAgent('drop')
         ->withUserAgent(null)

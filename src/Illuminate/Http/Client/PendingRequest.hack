@@ -175,6 +175,24 @@ final class PendingRequest {
         return $exception;
     }
 
+    // Runs before each request is sent; a returned request replaces it.
+    public function beforeSending(
+        (function(Request, PendingRequest): ?Request) $callback,
+    ): this {
+        return $this->withRequestMiddleware(
+            $request ==> $callback($request, $this) ?? $request,
+        );
+    }
+
+    // Runs on each response; a returned response replaces it.
+    public function afterResponse(
+        (function(Response): ?Response) $callback,
+    ): this {
+        return $this->withResponseMiddleware(
+            $response ==> $callback($response) ?? $response,
+        );
+    }
+
     public function withMiddleware(ClientMiddleware $middleware): this {
         $this->middleware[] = $middleware;
         return $this;
