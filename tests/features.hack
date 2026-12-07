@@ -93,7 +93,7 @@ function lottery_odds(): void {
     $invalid = false;
     try {
         \Illuminate\Support\Lottery::odds(2.0);
-    } catch (\HH\InvariantException $_) {
+    } catch (\RuntimeException $_) {
         $invalid = true;
     }
     invariant(

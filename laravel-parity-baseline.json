@@ -12670,6 +12670,8 @@
     "parameter_type_0:Illuminate\\Support\\InteractsWithTime::parseDateInterval": "00b0b0b0b5ddd56e1aaf77288858a3322948fc4d670a4df062b4da0d73dd8c14",
     "parameter_type_0:Illuminate\\Support\\InteractsWithTime::secondsUntil": "a5d78a3cc8f29cb24fbaeaac68cd0f4b521b0adc27008a845bc8b583a79c64bf",
     "parameter_type_0:Illuminate\\Support\\Lottery::__construct": "a43b6e9909274b457e4ed15e7e4a282be642ea5609e7403b29b0c0eefa4462b8",
+    "parameter_type_0:Illuminate\\Support\\Lottery::fix": "ab4b518de2813a7d5a8bf8e3c4ffedd75e461927d47449d720fd55aae3838568",
+    "parameter_type_0:Illuminate\\Support\\Lottery::forceResultWithSequence": "03ecf635ed9fa00d5f26a18b00655ac19b64c152068de3045dd4d06c70da9b4f",
     "parameter_type_0:Illuminate\\Support\\Lottery::odds": "b9cd674751b63a512bf47dcd1fc97c8b06eec7b38ccfc06ba17bb8c47d61b8b0",
     "parameter_type_0:Illuminate\\Support\\Lottery::setResultFactory": "331d79068188740e439a6f1ec8e5b2774011008197784b85b96c8923dc65e92e",
     "parameter_type_0:Illuminate\\Support\\ServiceProvider::__construct": "d71e12800630d12571c76d378be2a4b8c53ca68b78fe92aa0b3c5034228769f0",

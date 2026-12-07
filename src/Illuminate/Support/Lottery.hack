@@ -20,14 +20,10 @@ final class Lottery {
         private num $chances,
         private ?int $outOf = null,
     ) {
-        if ($outOf is null)
-            invariant(
-                $chances is float && $chances <= 1.0,
-                'Float must not be greater than 1.',
-            );
-        else
-            invariant(
-                $outOf >= 1,
+        if ($outOf is null && $chances is float && $chances > 1.0)
+            throw new \RuntimeException('Float must not be greater than 1.');
+        if ($outOf is nonnull && $outOf < 1)
+            throw new \RuntimeException(
                 'Lottery "out of" value must be greater than or equal to 1.',
             );
     }
@@ -102,16 +98,16 @@ final class Lottery {
     }
 
     public static function fix(
-        vec<bool> $sequence,
+        KeyedContainer<int, bool> $sequence,
         ?LotteryResultFactory $whenMissing = null,
     ): void {
         static::forceResultWithSequence($sequence, $whenMissing);
     }
 
-    // Draws return the sequence in order, then $whenMissing's results, or
-    // normal draws when there is none.
+    // Draw n returns $sequence[n]; a missing index uses $whenMissing, or a
+    // normal draw when there is none.
     public static function forceResultWithSequence(
-        vec<bool> $sequence,
+        KeyedContainer<int, bool> $sequence,
         ?LotteryResultFactory $whenMissing = null,
     ): void {
         $next = new \HH\Lib\Ref(0);
