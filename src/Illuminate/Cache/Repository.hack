@@ -66,6 +66,182 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
         await $this->put($key, $value, $ttl);
         return $value;
     }
+    public function getStore(): \Illuminate\Contracts\Cache\Store {
+        return $this->stores[0];
+    }
+
+    public async function has(string $key): Awaitable<bool> {
+        return (await $this->get($key)) is nonnull;
+    }
+
+    public async function missing(string $key): Awaitable<bool> {
+        return !await $this->has($key);
+    }
+
+    public async function many(
+        vec<string> $keys,
+        mixed $default = null,
+    ): Awaitable<dict<string, mixed>> {
+        $values = dict[];
+        foreach ($keys as $key) {
+            $values[$key] = await $this->get($key, $default);
+        }
+        return $values;
+    }
+
+    public function getMultiple(
+        vec<string> $keys,
+        mixed $default = null,
+    ): Awaitable<dict<string, mixed>> {
+        return $this->many($keys, $default);
+    }
+
+    public async function putMany(
+        dict<string, mixed> $values,
+        ?int $ttl = null,
+    ): Awaitable<bool> {
+        $stored = true;
+        foreach ($values as $key => $value) {
+            $stored = await $this->put($key, $value, $ttl) && $stored;
+        }
+        return $stored;
+    }
+
+    public function putManyForever(
+        dict<string, mixed> $values,
+    ): Awaitable<bool> {
+        return $this->putMany($values);
+    }
+
+    public function setMultiple(
+        dict<string, mixed> $values,
+        ?int $ttl = null,
+    ): Awaitable<bool> {
+        return $this->putMany($values, $ttl);
+    }
+
+    public function set(
+        string $key,
+        mixed $value,
+        ?int $ttl = null,
+    ): Awaitable<bool> {
+        return $this->put($key, $value, $ttl);
+    }
+
+    public function forever(string $key, mixed $value): Awaitable<bool> {
+        return $this->put($key, $value);
+    }
+
+    public function delete(string $key): Awaitable<bool> {
+        return $this->forget($key);
+    }
+
+    public async function deleteMultiple(vec<string> $keys): Awaitable<bool> {
+        $deleted = true;
+        foreach ($keys as $key) {
+            $deleted = await $this->forget($key) && $deleted;
+        }
+        return $deleted;
+    }
+
+    public function decrement(
+        string $key,
+        int $delta = 1,
+        ?int $ttl = null,
+    ): Awaitable<\Hacklar\CacheCounter> {
+        return $this->increment($key, -$delta, $ttl);
+    }
+
+    public async function touch(
+        string $key,
+        ?int $ttl = null,
+    ): Awaitable<bool> {
+        $value = await $this->get($key);
+        if ($value is null) return false;
+        return await $this->put($key, $value, $ttl);
+    }
+
+    public function rememberForever(
+        string $key,
+        (function(): Awaitable<mixed>) $load,
+    ): Awaitable<mixed> {
+        return $this->remember($key, null, $load);
+    }
+
+    public function sear(
+        string $key,
+        (function(): Awaitable<mixed>) $load,
+    ): Awaitable<mixed> {
+        return $this->rememberForever($key, $load);
+    }
+
+    public async function string(
+        string $key,
+        ?string $default = null,
+    ): Awaitable<string> {
+        $value = await $this->get($key, $default);
+        if (!($value is string)) {
+            throw new \InvalidArgumentException(
+                'Cache value for key ['.$key.'] must be a string.',
+            );
+        }
+        return $value;
+    }
+
+    public async function integer(
+        string $key,
+        ?int $default = null,
+    ): Awaitable<int> {
+        $value = await $this->get($key, $default);
+        if ($value is int) return $value;
+        if (
+            $value is string && \HH\Lib\Regex\matches($value, re'/^-?[0-9]+$/D')
+        ) {
+            return (int)$value;
+        }
+        throw new \InvalidArgumentException(
+            'Cache value for key ['.$key.'] must be an integer.',
+        );
+    }
+
+    public async function float(
+        string $key,
+        ?float $default = null,
+    ): Awaitable<float> {
+        $value = await $this->get($key, $default);
+        if ($value is float) return $value;
+        if ($value is int) return (float)$value;
+        if ($value is string && \is_numeric($value)) return (float)$value;
+        throw new \InvalidArgumentException(
+            'Cache value for key ['.$key.'] must be a float.',
+        );
+    }
+
+    public async function boolean(
+        string $key,
+        ?bool $default = null,
+    ): Awaitable<bool> {
+        $value = await $this->get($key, $default);
+        if (!($value is bool)) {
+            throw new \InvalidArgumentException(
+                'Cache value for key ['.$key.'] must be a boolean.',
+            );
+        }
+        return $value;
+    }
+
+    public async function array(
+        string $key,
+        ?dict<arraykey, mixed> $default = null,
+    ): Awaitable<dict<arraykey, mixed>> {
+        $value = await $this->get($key, $default);
+        if ($value is dict<_, _>) return $value;
+        if ($value is vec<_>) return dict($value);
+        throw new \InvalidArgumentException(
+            'Cache value for key ['.$key.'] must be an array.',
+        );
+    }
+
     public function memo(): \Illuminate\Cache\MemoizedStore {
         return new \Illuminate\Cache\MemoizedStore($this);
     }

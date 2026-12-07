@@ -48,6 +48,88 @@ async function cache_contract(
         'Existing counters increment successfully',
     );
     invariant($a + $b === 3 && $decremented === 1, 'Atomic signed counters');
+    await cache_repository_helpers($cache);
+}
+
+async function cache_repository_helpers(
+    \Illuminate\Cache\Repository $cache,
+): Awaitable<void> {
+    $stored = await $cache->putMany(dict['many-a' => 'A', 'many-b' => 'B'], 60);
+    $many = await $cache->many(vec['many-a', 'many-c'], 'none');
+    $multiple = await $cache->getMultiple(vec['many-b'], 'none');
+    invariant(
+        $stored &&
+            $many === dict['many-a' => 'A', 'many-c' => 'none'] &&
+            $multiple === dict['many-b' => 'B'],
+        'Many reads and writes several keys',
+    );
+    $writes = vec[
+        await $cache->setMultiple(dict['set-a' => 1], 60),
+        await $cache->putManyForever(dict['forever-a' => true]),
+        await $cache->set('set-b', 2.5, 60),
+        await $cache->forever('forever-b', '7'),
+    ];
+    invariant($writes === vec[true, true, true, true], 'Writes succeed');
+    $has = await $cache->has('set-a');
+    $missing = await $cache->missing('absent');
+    invariant($has && $missing, 'has and missing');
+    $string = await $cache->string('many-a');
+    $integer = await $cache->integer('forever-b');
+    $float = await $cache->float('set-b');
+    $boolean = await $cache->boolean('forever-a');
+    $fallback = await $cache->string('absent', 'default');
+    $whole = await $cache->float('set-a');
+    $missingInt = await $cache->integer('absent', 3);
+    $missingFloat = await $cache->float('absent', 1.5);
+    $missingBool = await $cache->boolean('absent', false);
+    invariant(
+        $string === 'A' &&
+            $integer === 7 &&
+            $float === 2.5 &&
+            $boolean &&
+            $fallback === 'default' &&
+            $whole === 1.0 &&
+            $missingInt === 3 &&
+            $missingFloat === 1.5 &&
+            !$missingBool,
+        'Typed reads accept matching values',
+    );
+    await $cache->put('array-value', dict['k' => 'v'], 60);
+    $array = await $cache->array('array-value');
+    $defaultArray = await $cache->array('absent', dict[]);
+    invariant(
+        $array === dict['k' => 'v'] && $defaultArray === dict[],
+        'Array reads return dicts',
+    );
+    $rejected = false;
+    try {
+        await $cache->integer('many-a');
+    } catch (\InvalidArgumentException $_) {
+        $rejected = true;
+    }
+    invariant($rejected, 'Typed reads reject other values');
+    await $cache->forever('counted', 5);
+    $down = await $cache->decrement('counted', 2, 60);
+    $touched = await $cache->touch('counted', 60);
+    $untouched = await $cache->touch('absent', 60);
+    invariant($down === 3 && $touched && !$untouched, 'decrement and touch');
+    $seared = await $cache->sear('seared', async () ==> 'kept');
+    $remembered =
+        await $cache->rememberForever('seared', async () ==> 'replaced');
+    invariant(
+        $seared === 'kept' && $remembered === 'kept',
+        'rememberForever keeps the first value',
+    );
+    $deleted = await $cache->delete('seared');
+    $deletedMany = await $cache->deleteMultiple(vec['many-a', 'many-b']);
+    $gone = await $cache->many(vec['seared', 'many-a']);
+    invariant(
+        $deleted &&
+            $deletedMany &&
+            $gone === dict['seared' => null, 'many-a' => null] &&
+            $cache->getStore() is \Hacklar\DriverCache,
+        'delete removes keys',
+    );
 }
 
 async function cache_maintenance_contract(Store $cache): Awaitable<void> {
