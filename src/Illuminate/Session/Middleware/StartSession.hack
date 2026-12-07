@@ -31,8 +31,7 @@ final class StartSession {
     ): Awaitable<Response> {
         $source = $this->store;
         $manager = $source is SessionManager ? $source : null;
-        if ($manager is nonnull && $manager->getDefaultDriver() is null)
-            return await $next($request);
+        if (!$this->sessionConfigured()) return await $next($request);
         $route = $request->route();
         $duration = $route?->locksFor();
         if ($duration is null && !($manager?->shouldBlock() ?? false))
@@ -50,15 +49,10 @@ final class StartSession {
         if ($id is null || !Store::acceptsCookieId($id))
             return await $this->handleStatefulRequest($request, $next);
 
-        $resolve = $this->cacheFactoryResolver;
-        if ($resolve is null)
-            throw new \LogicException(
-                'Session blocking requires a cache lock backend',
-            );
         return await $this->handleRequestWhileBlocking(
             $request,
             $next,
-            $resolve($manager?->blockDriver()),
+            $this->cache($manager?->blockDriver()),
             'session:'.(\hash('sha256', $id) as string),
             $duration ?? $manager?->defaultRouteBlockLockSeconds() ?? 10,
             $route?->waitsFor() ??
@@ -87,16 +81,26 @@ final class StartSession {
         Request $request,
         Handler $next,
     ): Awaitable<Response> {
+        $session =
+            $this->startSession($request, await $this->getSession($request));
+        await $this->collectGarbage($session->getHandler(), $this->config());
+        $response = await $next($request);
+        $this->storeCurrentUrl($request, $session);
+        await $this->saveSession($request, $response, $session);
+        return $response;
+    }
+
+    // Opens the session the request's cookie names, reading its data.
+    public async function getSession(Request $request): Awaitable<Store> {
         $source = $this->store;
         $handler = $source is SessionManager ? $source->driver() : $source;
-        $config =
-            $source is SessionManager ? $source->getSessionConfig() : shape();
+        $config = $this->config();
         $encrypter = $source is SessionManager &&
             !($handler is CookieSessionHandler) &&
             ($config['encrypt'] ?? false)
             ? $source->getContainer()->get<Encrypter>()
             : null;
-        $session = await Store::open(
+        return await Store::open(
             $handler,
             $this->ttl,
             $request,
@@ -104,16 +108,58 @@ final class StartSession {
             $config['serialization'] ?? SessionSerialization::PHP,
             $encrypter,
         );
+    }
+
+    protected function startSession(Request $request, Store $session): Store {
         $request->session = $session;
-        await $this->collectGarbage($handler, $config);
-        $response = await $next($request);
-        $this->storeCurrentUrl($request, $session);
-        await $session->save(
+        return $session;
+    }
+
+    // Laravel adds the cookie in addCookieToResponse before saving; here
+    // Store::save writes the data and the cookie together, so the cookie
+    // handler's payload cookies come out in the same step.
+    protected function saveSession(
+        Request $request,
+        Response $response,
+        Store $session,
+    ): Awaitable<void> {
+        return $session->save(
             $response,
             !$request->isPrecognitive(),
-            $this->cookieOptions($config),
+            $this->cookieOptions($this->config()),
         );
-        return $response;
+    }
+
+    protected function cache(?string $driver): LockBackend {
+        $resolve = $this->cacheFactoryResolver;
+        if ($resolve is null)
+            throw new \LogicException(
+                'Session blocking requires a cache lock backend',
+            );
+        return $resolve($driver);
+    }
+
+    protected function getSessionLifetimeInSeconds(): int {
+        return $this->ttl;
+    }
+
+    // The cookie's Expires timestamp, or null for a browser-session cookie.
+    protected function getCookieExpirationDate(): ?int {
+        return ($this->config()['expire_on_close'] ?? true)
+            ? null
+            : \time() + $this->getSessionLifetimeInSeconds();
+    }
+
+    protected function sessionConfigured(): bool {
+        $source = $this->store;
+        return !($source is SessionManager) ||
+            $source->getDefaultDriver() is nonnull;
+    }
+
+    private function config(): SessionConfig {
+        $source = $this->store;
+        return
+            $source is SessionManager ? $source->getSessionConfig() : shape();
     }
 
     protected async function collectGarbage(
@@ -125,7 +171,7 @@ final class StartSession {
             !($handler is SessionGarbageCollector)
         )
             return;
-        $removed = $handler->gc($this->ttl);
+        $removed = $handler->gc($this->getSessionLifetimeInSeconds());
         if ($removed is Awaitable<_>) await $removed;
     }
 
@@ -138,9 +184,10 @@ final class StartSession {
 
     private function cookieOptions(SessionConfig $config): CookieOptions {
         $options = $config['cookie_options'] ?? shape();
-        if (!($config['expire_on_close'] ?? true)) {
-            $options['max_age'] ??= $this->ttl;
-            $options['expires'] ??= \time() + $options['max_age'];
+        $expires = $this->getCookieExpirationDate();
+        if ($expires is nonnull) {
+            $options['max_age'] ??= $this->getSessionLifetimeInSeconds();
+            $options['expires'] ??= $expires;
         }
         return $options;
     }

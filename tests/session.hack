@@ -521,6 +521,12 @@ async function session_navigation_contract(
 ): Awaitable<void> {
     $router = new Router();
     $sessions = new StartSession($store, 60);
+    $unattached = new Request('GET', '/page');
+    $opened = await $sessions->getSession($unattached);
+    invariant(
+        $unattached->session is null && $opened->getHandler() === $store,
+        'getSession opens a session without attaching it to the request',
+    );
     $stack = vec[
         (Request $request, Handler $next) ==>
             $sessions->handle($request, $next),
