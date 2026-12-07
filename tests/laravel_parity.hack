@@ -583,7 +583,8 @@ async function laravel_parity_tests(): Awaitable<void> {
             'Unfiltered deletes are allowed',
         );
 
-        $cache = new Cache\Repository($db);
+        $cache =
+            new Cache\Repository(new Cache\DatabaseStore($db, 'lara_cache'));
         invariant(
             await $cache->put('mixed', dict['enabled' => true, 'count' => 2]),
             'Cache writes return success',
@@ -640,7 +641,10 @@ async function laravel_parity_tests(): Awaitable<void> {
                 $second->retryAfter === 59,
             'Rate limits decay from the first hit rather than an epoch boundary',
         );
-        $canonical = new Cache\RateLimiter(new Cache\Repository($db), $clock);
+        $canonical = new Cache\RateLimiter(
+            new Cache\Repository(new Cache\DatabaseStore($db, 'lara_cache')),
+            $clock,
+        );
         invariant(
             await $canonical->hit('canonical') === 1,
             'Laravel hit returns the count',

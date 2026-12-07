@@ -6,6 +6,7 @@ use type HackCompat\Session\SessionHandlerInterface;
 use type Illuminate\Contracts\Encryption\Encrypter;
 use type Illuminate\Database\{Connection, DatabaseManager};
 use type Illuminate\Filesystem\Filesystem;
+use type Illuminate\Cache\{CacheManager, RedisStore, Repository};
 use type Illuminate\Redis\RedisManager;
 use type Hacklar\{Clock, Executor, SessionConfig, SessionSerialization};
 
@@ -135,12 +136,32 @@ final class SessionManager {
             : $this->container->get<DatabaseManager>()->connection($connection);
     }
 
+    // Laravel's redis driver: a cache handler over the cache's redis store,
+    // switched to the session's Redis connection.
     protected function createRedisDriver(): CacheBasedSessionHandler {
-        $redis = $this->container->get<RedisManager>();
-        return new CacheBasedSessionHandler(
-            $redis->connection($this->config['redis_connection'] ?? 'default'),
-            $this->lifetime(),
-        );
+        $handler = $this->createCacheHandler('redis');
+        $store = $handler->getCache()->getStore();
+        if ($store is RedisStore)
+            $store->setConnection(
+                $this->config['redis_connection'] ?? 'default',
+            );
+        return $handler;
+    }
+
+    // A handler over a copy of the named cache store. Without a cache
+    // manager in the container, the redis store is built from the
+    // container's Redis connections.
+    protected function createCacheHandler(
+        string $driver,
+    ): CacheBasedSessionHandler {
+        $store = $this->config['store'] ?? null;
+        $store = $store is null || $store === '' ? $driver : $store;
+        $cache = $this->container->bound<CacheManager>()
+            ? clone $this->container->get<CacheManager>()->store($store)
+            : new Repository(
+                new RedisStore($this->container->get<RedisManager>()),
+            );
+        return new CacheBasedSessionHandler($cache, $this->lifetime());
     }
 
     // Build the session instance for a request, encrypted when the config

@@ -200,7 +200,12 @@ async function lifecycle_contract(
         },
         shape('overlap_ttl' => 60),
     );
-    $lock = new \Illuminate\Cache\Lock($db, 'schedule:lifecycle-overlap', 60);
+    $lock = new \Illuminate\Cache\DatabaseLock(
+        $db,
+        'lara_locks',
+        'schedule:lifecycle-overlap',
+        60,
+    );
     if (!await $lock->acquire()) $lock = null;
     invariant($lock is nonnull, 'Fixture has an active overlap lock');
     $program = new \Illuminate\Process\Factory();
@@ -333,8 +338,12 @@ async function lifecycle_contract(
                 ],
             'Lifecycle ordering distinguishes a skip, admission error and failed task',
         );
-        $released =
-            new \Illuminate\Cache\Lock($db, 'schedule:lifecycle-before', 60);
+        $released = new \Illuminate\Cache\DatabaseLock(
+            $db,
+            'lara_locks',
+            'schedule:lifecycle-before',
+            60,
+        );
         if (!await $released->acquire()) $released = null;
         invariant($released is nonnull, 'Failures release the overlap lock');
         await $released->release();

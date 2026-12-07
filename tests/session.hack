@@ -2,10 +2,9 @@ namespace Hacklar\Test;
 
 use namespace Hacklar;
 use namespace HH\Lib\{Str, Vec};
-use type Hacklar\{Clock, LockBackend, Method, Sql};
+use type Hacklar\{Clock, Method, Sql};
 use type HackCompat\Session\SessionHandlerInterface;
 use type HackCompat\{Handler};
-use type Illuminate\Cache\Lock;
 use type Illuminate\Container\Container;
 use type Illuminate\Contracts\Cache\LockTimeoutException;
 use type Illuminate\Contracts\Encryption\Encrypter as EncrypterContract;
@@ -2947,7 +2946,7 @@ async function session_manager_application(
 }
 
 async function session_blocking_contract(
-    LockBackend $backend,
+    \Illuminate\Cache\Repository $cache,
     SessionHandlerInterface $handler,
 ): Awaitable<void> {
     $manager = (
@@ -2958,9 +2957,9 @@ async function session_blocking_contract(
             shape('block_store' => 'test-locks'),
         )
     )->extend('fixture', $_ ==> $handler);
-    $resolve = (?string $store): LockBackend ==> {
+    $resolve = (?string $store): \Illuminate\Cache\Repository ==> {
         invariant($store === 'test-locks', 'Use the configured lock store');
-        return $backend;
+        return $cache;
     };
     $sessions = new StartSession($manager, $resolve);
     $middleware = (Request $r, Handler $next) ==> $sessions->handle($r, $next);
@@ -3004,7 +3003,7 @@ async function session_blocking_contract(
     );
 
     $key = 'session:'.(\hash('sha256', $id) as string);
-    $held = new Lock($backend, $key, 20);
+    $held = $cache->lock($key, 20);
     invariant(await $held->acquire(), 'Session lock acquired');
     try {
         $blocked = $request('/immediate');
@@ -3056,7 +3055,7 @@ async function session_blocking_contract(
         await $router->dispatch($request('/exception'));
         invariant_violation('The fixture handler was expected to fail');
     } catch (\DomainException $_) {
-        $again = new Lock($backend, $key, 5);
+        $again = $cache->lock($key, 5);
         invariant(
             await $again->betweenBlockedAttemptsSleepFor(10)
                 ->block(0, async () ==> true),
@@ -3321,7 +3320,9 @@ async function session_middleware_controls(
 async function cache_session_driver_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
-    $cache = new \Illuminate\Cache\Repository($db);
+    $cache = new \Illuminate\Cache\Repository(
+        new \Illuminate\Cache\DatabaseStore($db, 'lara_cache'),
+    );
     $store = new \Illuminate\Session\CacheBasedSessionHandler($cache, 1);
     $data = "binary\x00data";
     await $store->write('fixture', $data);
@@ -3588,7 +3589,12 @@ async function session_tests(): Awaitable<void> {
         await navigation_redirect_contract($store);
         await csrf_contract($store);
         await session_manager_application($db);
-        await session_blocking_contract($db, $store);
+        await session_blocking_contract(
+            new \Illuminate\Cache\Repository(
+                new \Illuminate\Cache\DatabaseStore($db, 'lara_cache'),
+            ),
+            $store,
+        );
         await session_middleware_controls($db);
         await cache_session_driver_contract($db);
         await database_session_metadata($db);

@@ -9,7 +9,7 @@ final class WorkflowLease {
     private bool $lost = false;
 
     private function __construct(
-        private \Illuminate\Cache\Lock $lock,
+        private \Illuminate\Cache\DatabaseLock $lock,
         private int $ttl,
     ) {
         $this->timer = new \Laravel\Task\TaskContext();
@@ -25,7 +25,12 @@ final class WorkflowLease {
             $ttl > 0 && $ttl <= Math\int_div(\PHP_INT_MAX, 1000000),
             'Invalid workflow lease duration',
         );
-        $lock = new \Illuminate\Cache\Lock($db, 'workflow:'.$id, $ttl);
+        $lock = new \Illuminate\Cache\DatabaseLock(
+            $db,
+            'lara_locks',
+            'workflow:'.$id,
+            $ttl,
+        );
         if (!await $lock->acquire()) $lock = null;
         return $lock is null
             ? null

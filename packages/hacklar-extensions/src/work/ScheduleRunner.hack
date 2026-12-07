@@ -4,7 +4,7 @@ final class ScheduleRunner {
 
     public function __construct(
         private \Hacklar\Clock $clock,
-        private \Illuminate\Contracts\Cache\Store $signals,
+        private \Illuminate\Cache\Repository $signals,
         private ?(function(int): Awaitable<void>) $pause = null,
     ) {}
 

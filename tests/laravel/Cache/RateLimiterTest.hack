@@ -23,11 +23,11 @@ final class RateLimiterTest extends TestCase {
     }
 
     <<DataProvider('registerNamedRateLimiterDataProvider')>>
-    public async function testRegisterNamedRateLimiter(
+    public function testRegisterNamedRateLimiter(
         arraykey $name,
         string $expected,
-    ): Awaitable<void> {
-        $rateLimiter = new RateLimiter(await fresh_cache_repository());
+    ): void {
+        $rateLimiter = new RateLimiter(fresh_cache_repository());
         $rateLimiter->for($name, (mixed ...$_args) ==> Limit::perMinute(100));
 
         self::assertTrue($rateLimiter->limiter($expected) is nonnull);
@@ -36,7 +36,7 @@ final class RateLimiterTest extends TestCase {
 
     public async function testShouldUseOriginKeyAsPrefixWhenMultipleLimiterWithSameKey(
     ): Awaitable<void> {
-        $rateLimiter = new RateLimiter(await fresh_cache_repository());
+        $rateLimiter = new RateLimiter(fresh_cache_repository());
 
         $rateLimiter->for('user_limiter', (mixed ...$args) ==> {
             $userId = $args[0] as string;

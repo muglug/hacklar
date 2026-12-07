@@ -285,6 +285,33 @@ abstract class TestCase {
         );
     }
 
+    // assertThrows for an async callback, awaited inside the check.
+    final protected static async function assertThrowsAsync(
+        classname<\Throwable> $class,
+        (function(): Awaitable<mixed>) $callback,
+        ?string $message = null,
+    ): Awaitable<void> {
+        try {
+            await $callback();
+        } catch (\Throwable $error) {
+            if (!\is_a($error, $class))
+                self::fail(
+                    'Expected '.
+                    $class.
+                    ', got '.
+                    \get_class($error).
+                    ': '.
+                    $error->getMessage(),
+                );
+            if ($message is nonnull)
+                self::assertSame($message, $error->getMessage());
+            return;
+        }
+        self::fail(
+            'Failed asserting that exception of type '.$class.' is thrown.',
+        );
+    }
+
     // PHPUnit's assertContains: an identical value among the haystack's.
     final protected static function assertContains(
         mixed $needle,

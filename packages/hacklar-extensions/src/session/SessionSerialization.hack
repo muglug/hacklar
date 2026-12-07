@@ -29,6 +29,8 @@ type SessionConfig = shape(
     ?'serialization' => SessionSerialization,
     ?'encrypt' => bool,
     ?'redis_connection' => string,
+    // Laravel's session.store: the cache store cache-based drivers use.
+    ?'store' => ?string,
     ?'database_connection' => string,
     ?'database_table' => string,
     ?'database_metadata' => bool,

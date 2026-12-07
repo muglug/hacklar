@@ -35,7 +35,7 @@ type ScheduleAction = shape(
 
 type ScheduleAdmission = shape(
     'action' => ?\Hacklar\ScheduleAction,
-    'lock' => ?\Illuminate\Cache\Lock,
+    'lock' => ?\Illuminate\Cache\DatabaseLock,
     'dispatch_ns' => int,
 );
 
@@ -391,8 +391,12 @@ final class SchedulePlan {
             $ttl = $action['options']['overlap_ttl'] ?? 0;
             if ($ttl > 0) {
                 $stage = 'overlap';
-                $lock =
-                    new \Illuminate\Cache\Lock($db, 'schedule:'.$name, $ttl);
+                $lock = new \Illuminate\Cache\DatabaseLock(
+                    $db,
+                    'lara_locks',
+                    'schedule:'.$name,
+                    $ttl,
+                );
                 if (!await $lock->acquire()) $lock = null;
                 if ($lock is null) {
                     await $this->skipped(
@@ -498,7 +502,7 @@ final class SchedulePlan {
         string $name,
         string $description,
         \Hacklar\ScheduleAction $action,
-        ?\Illuminate\Cache\Lock $lock,
+        ?\Illuminate\Cache\DatabaseLock $lock,
     ): Awaitable<\Hacklar\ScheduleResult> {
         $options = $action['options'];
         $error = null;

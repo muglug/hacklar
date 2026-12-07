@@ -183,6 +183,17 @@ final class Redis {
         return $this->prefix.$store.':'.$name;
     }
 
+    // Whether commands are routed across a Redis Cluster.
+    public function isCluster(): bool {
+        return $this->topology is nonnull;
+    }
+
+    // The key with this connection's prefix, as phpredis' OPT_PREFIX
+    // applies it to every command.
+    public function prefixed(string $key): string {
+        return $this->prefix.$key;
+    }
+
     public async function command(
         vec<string> $args,
     ): Awaitable<\Hacklar\RedisScalar> {

@@ -3542,14 +3542,18 @@ final class JobQueue {
         }
     }
 
+    private function errorCounter(): \Illuminate\Cache\Repository {
+        return new \Illuminate\Cache\Repository(
+            new \Illuminate\Cache\DatabaseStore($this->db, 'lara_cache'),
+        );
+    }
+
     private function errorKey(string $id): string {
         return 'queue-errors:'.$this->route.':'.$id;
     }
 
     private async function clearErrors(string $id): Awaitable<void> {
-        await (new \Illuminate\Cache\Repository($this->db))->forget(
-            $this->errorKey($id),
-        );
+        await $this->errorCounter()->forget($this->errorKey($id));
     }
 
     private static function completed(): \Hacklar\JobDecision {
@@ -3678,17 +3682,13 @@ final class JobQueue {
             ($failure is JobTimeout && $policy->failOnTimeout);
         $limit = $policy->maxErrors;
         if (!$terminal && $limit is nonnull && $failure is nonnull) {
-            $counter = new \Illuminate\Cache\Repository($this->db);
+            $counter = $this->errorCounter();
             await $counter->add(
                 $this->errorKey($job['id']),
                 0,
                 ($policy->retryFor ?? 2592000) + 86400,
             );
-            $errors = await $counter->increment(
-                $this->errorKey($job['id']),
-                1,
-                ($policy->retryFor ?? 2592000) + 86400,
-            );
+            $errors = await $counter->increment($this->errorKey($job['id']));
             invariant($errors is int, 'Missing job exception counter');
             $terminal = $errors >= $limit;
         }

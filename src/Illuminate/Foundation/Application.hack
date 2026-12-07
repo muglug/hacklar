@@ -144,6 +144,14 @@ final class Application {
             (new DownCommand($this, $view))->register($console);
             (new UpCommand($this))->register($console);
             (new VendorPublishCommand($this))->register($console);
+            if ($services->bound<\Illuminate\Cache\CacheManager>())
+                (
+                    new \Illuminate\Cache\Console\ClearCommand(
+                        $services->get<\Illuminate\Cache\CacheManager>(),
+                        new \Illuminate\Filesystem\Filesystem(),
+                        $this->storagePath('framework/cache'),
+                    )
+                )->register($console);
             return $console;
         });
         $this->services->singleton<ConsoleKernel>(

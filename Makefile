@@ -204,6 +204,19 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/SessionManagerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/SessionStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Process/ProcessTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheArrayStoreTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheNullStoreTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheFileStoreTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheDatabaseStoreTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheRedisStoreTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheRepositoryTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheEventsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheManagerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheMemoizedStoreTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheTaggedCacheTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheSessionStoreTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/ClearCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/ConcurrencyLimiterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/process.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inline_queue.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_events.hack
@@ -275,6 +288,7 @@ test-redis: hhbc
 	DB_CONNECTION=sqlite TEST_FAILED_QUEUE_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/failed_job_provider.hack
 	DB_CONNECTION=sqlite TEST_QUEUE_TIMEOUT_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_worker_timeouts.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/redis_throttle.hack
+	TEST_CACHE_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheRedisStoreTest.hack
 	TEST_RATE_BUCKETS_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/rate_buckets.hack
 	DB_CONNECTION=sqlite LARA_GROUP_ROUTE_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_group_routes.hack
 	DB_CONNECTION=sqlite LARA_NESTED_MEMBER_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/nested_job_groups.hack

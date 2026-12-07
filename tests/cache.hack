@@ -39,10 +39,10 @@ async function cache_contract(
     );
     await $cache->add('counter', 0, 30);
     concurrent {
-        $a = await $cache->increment('counter', 1, 30);
-        $b = await $cache->increment('counter', 1, 30);
+        $a = await $cache->increment('counter');
+        $b = await $cache->increment('counter');
     }
-    $decremented = await $cache->increment('counter', -1, 60);
+    $decremented = await $cache->increment('counter', -1);
     invariant(
         $a is int && $b is int,
         'Existing counters increment successfully',
@@ -63,7 +63,8 @@ async function cache_repository_helpers(
     $fresh = await $cache->flexible('flex', tuple(60, 600), $load);
     await $cache->put('illuminate:cache:flexible:created:flex', \time() - 120);
     $defer = new \Illuminate\Support\Defer\DeferredCallbackCollection();
-    $stale = await $cache->flexible('flex', tuple(60, 600), $load, $defer);
+    $stale =
+        await $cache->flexible('flex', tuple(60, 600), $load, null, $defer);
     $queued = $loads->value;
     await $defer->run();
     await $cache->put('illuminate:cache:flexible:created:flex', \time() - 120);
@@ -96,7 +97,7 @@ async function cache_repository_helpers(
         'Cache array access reads, writes and forgets',
     );
     $stored = await $cache->putMany(dict['many-a' => 'A', 'many-b' => 'B'], 60);
-    $many = await $cache->many(vec['many-a', 'many-c'], 'none');
+    $many = await $cache->many(dict['many-a' => 'none', 'many-c' => 'none']);
     $multiple = await $cache->getMultiple(vec['many-b'], 'none');
     invariant(
         $stored &&
@@ -106,7 +107,7 @@ async function cache_repository_helpers(
     );
     $writes = vec[
         await $cache->setMultiple(dict['set-a' => 1], 60),
-        await $cache->putManyForever(dict['forever-a' => true]),
+        await $cache->putMany(dict['forever-a' => true]),
         await $cache->set('set-b', 2.5, 60),
         await $cache->forever('forever-b', '7'),
     ];
@@ -150,7 +151,7 @@ async function cache_repository_helpers(
     }
     invariant($rejected, 'Typed reads reject other values');
     await $cache->forever('counted', 5);
-    $down = await $cache->decrement('counted', 2, 60);
+    $down = await $cache->decrement('counted', 2);
     $touched = await $cache->touch('counted', 60);
     $untouched = await $cache->touch('absent', 60);
     invariant($down === 3 && $touched && !$untouched, 'decrement and touch');
@@ -173,8 +174,7 @@ async function cache_repository_helpers(
     invariant(
         $deleted &&
             $deletedMany &&
-            $gone === dict['seared' => null, 'many-a' => null] &&
-            $cache->getStore() is \Hacklar\DriverCache,
+            $gone === dict['seared' => null, 'many-a' => null],
         'delete removes keys',
     );
     await $cache->putMany(dict['flush-a' => 'A', 'flush*b' => 'B'], 60);
@@ -186,7 +186,9 @@ async function cache_repository_helpers(
     );
 }
 
-async function cache_maintenance_contract(Store $cache): Awaitable<void> {
+async function cache_maintenance_contract(
+    \Illuminate\Cache\Repository $cache,
+): Awaitable<void> {
     $writer = new CacheBasedMaintenanceMode($cache);
     $reader = new CacheBasedMaintenanceMode($cache);
     $console = Application::configure()
@@ -634,17 +636,34 @@ async function cache_test(): Awaitable<void> {
         await $db->execute(Hacklar\Sql::raw(
             'CREATE TEMPORARY TABLE lara_locks (id CHAR(64) PRIMARY KEY, owner CHAR(48), expires BIGINT NOT NULL)',
         ));
-        $cache = new \Illuminate\Cache\Repository($db);
+        $cache = new \Illuminate\Cache\Repository(
+            new \Illuminate\Cache\DatabaseStore($db, 'lara_cache'),
+        );
         await cache_contract($cache);
         await cache_maintenance_contract($cache);
         await named_rate_limiter_contract($cache);
         await throttle_middleware_contract($cache);
-        $fallback = new \Illuminate\Cache\Repository(
-            $db,
-            'missing_cache_table',
-            vec[new \Illuminate\Cache\Repository($db)],
-        );
-        $memo = $fallback->memo();
+        $services = new \Illuminate\Container\Container();
+        $services->instance<\Illuminate\Database\Connection>($db);
+        $manager = new \Illuminate\Cache\CacheManager($services, shape(
+            'default' => 'failover',
+            'stores' => dict[
+                'broken' => shape(
+                    'driver' => 'database',
+                    'table' => 'missing_cache_table',
+                ),
+                'database' => shape(
+                    'driver' => 'database',
+                    'table' => 'lara_cache',
+                ),
+                'failover' => shape(
+                    'driver' => 'failover',
+                    'stores' => vec['broken', 'database'],
+                ),
+            ],
+        ));
+        $fallback = $manager->store();
+        $memo = $manager->memo();
         invariant((await $memo->get('memo')) is null, 'Initial memo miss');
         await $fallback->put('memo', 'one', 60);
         invariant((await $memo->get('memo')) is null, 'Miss memoized');
@@ -671,8 +690,8 @@ async function cache_test(): Awaitable<void> {
         invariant((await $memo->get('memo')) is null, 'Forgot memoized value');
         foreach (
             vec<\Illuminate\Contracts\Cache\Store>[
-                $memo,
-                new \Hacklar\DriverCache($db),
+                $memo->getStore(),
+                new \Illuminate\Cache\DatabaseStore($db, 'lara_cache'),
             ] as $store
         ) {
             $results = vec[
@@ -700,8 +719,8 @@ async function cache_test(): Awaitable<void> {
             await $store->forget('s2');
             await $store->forget('s3');
         }
-        $memoStore = $fallback->memo();
-        $driver = new \Hacklar\DriverCache($db);
+        $memoStore = $memo->getStore();
+        $driver = new \Illuminate\Cache\DatabaseStore($db, 'lara_cache');
         await $memoStore->putMany(dict['m1' => 5], 60);
         await $driver->putMany(dict['d1' => 5], 60);
         $concrete = vec[];
@@ -743,8 +762,8 @@ async function cache_test(): Awaitable<void> {
             'Flushing empties the store and the memo',
         );
         $flexible = new Hacklar\FlexibleCache(
-            new \Illuminate\Cache\Repository($db),
-            $db,
+            $cache,
+            new \Illuminate\Cache\DatabaseStore($db, 'lara_cache'),
         );
         $pending = new \Illuminate\Support\Defer\DeferredCallbackCollection();
         $loads = new \HH\Lib\Ref(0);
@@ -762,21 +781,41 @@ async function cache_test(): Awaitable<void> {
         invariant($loads->value === 1, 'Stale read defers refresh');
         await $pending->run();
         invariant($loads->value === 2, 'Single refresh for duplicate reads');
-        $lock = new \Illuminate\Cache\Lock($db, 'held', 15);
+        $lock =
+            new \Illuminate\Cache\DatabaseLock($db, 'lara_locks', 'held', 15);
         invariant(await $lock->acquire(), 'Lock acquired');
-        $other = new \Illuminate\Cache\Lock($db, 'held', 15, 'different');
+        $other = new \Illuminate\Cache\DatabaseLock(
+            $db,
+            'lara_locks',
+            'held',
+            15,
+            'different',
+        );
         invariant(
             await $other->get(async () ==> true) is null,
             'A held lock skips the callback',
         );
         invariant(!(await $other->refresh(90)), 'Foreign owner cannot renew');
-        $restored = new \Illuminate\Cache\Lock($db, 'held', 15, $lock->owner());
+        $restored = new \Illuminate\Cache\DatabaseLock(
+            $db,
+            'lara_locks',
+            'held',
+            15,
+            $lock->owner(),
+        );
         invariant(await $restored->refresh(), 'Owning worker renews');
         invariant(await $restored->release(), 'Owning worker releases');
-        $held = new \Illuminate\Cache\Lock($db, 'owned', 15);
+        $held =
+            new \Illuminate\Cache\DatabaseLock($db, 'lara_locks', 'owned', 15);
         invariant(await $held->acquire(), 'Lock acquired');
-        $foreign = new \Illuminate\Cache\Lock($db, 'owned', 15, 'someone');
-        $heldOwner = await $held->getCurrentOwner();
+        $foreign = new \Illuminate\Cache\DatabaseLock(
+            $db,
+            'lara_locks',
+            'owned',
+            15,
+            'someone',
+        );
+        $heldOwner = await $held->isOwnedBy($held->owner());
         $locked = await $foreign->isLocked();
         $mine = await $held->isOwnedByCurrentProcess();
         $theirs = await $foreign->isOwnedByCurrentProcess();
@@ -784,7 +823,7 @@ async function cache_test(): Awaitable<void> {
         $released = await $held->isOwnedBy(null);
         $stillLocked = await $held->isLocked();
         invariant(
-            $heldOwner === $held->owner() &&
+            $heldOwner &&
                 $locked &&
                 $mine &&
                 !$theirs &&
@@ -792,19 +831,31 @@ async function cache_test(): Awaitable<void> {
                 !$stillLocked,
             'Lock owners can be inspected and locks force-released',
         );
-        $cache = new \Illuminate\Cache\Repository($db);
         $ran = await $cache->withoutOverlapping('exclusive', async () ==> {
-            $inner = new \Illuminate\Cache\Lock($db, 'exclusive', 5);
+            $inner = new \Illuminate\Cache\DatabaseLock(
+                $db,
+                'lara_locks',
+                'exclusive',
+                5,
+            );
             if (!await $inner->acquire()) $inner = null;
             return $inner is null ? 'guarded' : 'open';
         });
         $timed =
             await $cache->withoutOverlapping('timed', async () ==> 'ok', 30, 0);
-        $free = new \Illuminate\Cache\Lock($db, 'exclusive', 5);
+        $free = new \Illuminate\Cache\DatabaseLock(
+            $db,
+            'lara_locks',
+            'exclusive',
+            5,
+        );
         if (!await $free->acquire()) $free = null;
-        await (new \Illuminate\Cache\Lock($db, 'stale', 60))->acquire();
+        await (
+            new \Illuminate\Cache\DatabaseLock($db, 'lara_locks', 'stale', 60)
+        )->acquire();
         $flushedLocks = await $cache->flushLocks();
-        $reacquired = new \Illuminate\Cache\Lock($db, 'stale', 60);
+        $reacquired =
+            new \Illuminate\Cache\DatabaseLock($db, 'lara_locks', 'stale', 60);
         if (!await $reacquired->acquire()) $reacquired = null;
         invariant(
             $ran === 'guarded' &&

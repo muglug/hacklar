@@ -804,18 +804,33 @@ async function feature_client_tests(): Awaitable<void> {
         } finally {
             await $replica->close();
         }
-        $lock = new \Illuminate\Cache\Lock($client->db, 'exclusive', 30);
+        $lock = new \Illuminate\Cache\DatabaseLock(
+            $client->db,
+            'lara_locks',
+            'exclusive',
+            30,
+        );
         if (!await $lock->acquire()) $lock = null;
         invariant($lock is nonnull, 'Initial lock acquisition');
         invariant(
             !await (
-                new \Illuminate\Cache\Lock($client->db, 'exclusive', 30)
+                new \Illuminate\Cache\DatabaseLock(
+                    $client->db,
+                    'lara_locks',
+                    'exclusive',
+                    30,
+                )
             )->acquire(),
             'Held lock blocks another owner',
         );
         await $client->db
             ->execute(Hacklar\Sql::raw('UPDATE lara_locks SET expires = 0'));
-        $successor = new \Illuminate\Cache\Lock($client->db, 'exclusive', 30);
+        $successor = new \Illuminate\Cache\DatabaseLock(
+            $client->db,
+            'lara_locks',
+            'exclusive',
+            30,
+        );
         if (!await $successor->acquire()) $successor = null;
         invariant($successor is nonnull, 'New owner acquires expired lock');
         invariant(!await $lock->release(), 'Stale owner cannot release');
@@ -829,7 +844,9 @@ async function feature_client_tests(): Awaitable<void> {
             'Scope inherits default',
         );
         invariant(!await $flags->enabled('search', 'guest'), 'Scope override');
-        $cache = new \Illuminate\Cache\Repository($client->db);
+        $cache = new \Illuminate\Cache\Repository(
+            new \Illuminate\Cache\DatabaseStore($client->db, 'lara_cache'),
+        );
         await $cache->put('answer', '42', 60);
         invariant(await $cache->get('answer') === '42', 'Read cached value');
         await $cache->forget('answer');

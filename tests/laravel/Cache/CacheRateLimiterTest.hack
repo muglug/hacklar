@@ -12,7 +12,7 @@ use type Illuminate\Cache\RateLimiter;
 final class CacheRateLimiterTest extends TestCase {
     public async function testTooManyAttemptsReturnTrueIfAlreadyLockedOut(
     ): Awaitable<void> {
-        $cache = await fresh_cache_repository();
+        $cache = fresh_cache_repository();
         $rateLimiter = new RateLimiter($cache);
         await $cache->put('key', 1, 60);
         await $cache->put('key:timer', \time() + 60, 60);
@@ -22,7 +22,7 @@ final class CacheRateLimiterTest extends TestCase {
 
     public async function testHitHasNoMemoryLeak(): Awaitable<void> {
         $clock = new \Hacklar\Clock('UTC', \time());
-        $cache = await fresh_cache_repository($clock);
+        $cache = fresh_cache_repository($clock);
         $rateLimiter = new RateLimiter($cache, $clock);
         await $cache->forever('key', 0);
 
@@ -38,7 +38,7 @@ final class CacheRateLimiterTest extends TestCase {
     public async function testIncrementWithCustomAmountHasNoMemoryLeak(
     ): Awaitable<void> {
         $clock = new \Hacklar\Clock('UTC', \time());
-        $cache = await fresh_cache_repository($clock);
+        $cache = fresh_cache_repository($clock);
         $rateLimiter = new RateLimiter($cache, $clock);
         await $cache->forever('key', 0);
 
@@ -53,7 +53,7 @@ final class CacheRateLimiterTest extends TestCase {
 
     public async function testHitProperlyIncrementsAttemptCount(
     ): Awaitable<void> {
-        $cache = await fresh_cache_repository();
+        $cache = fresh_cache_repository();
         $rateLimiter = new RateLimiter($cache);
         await $rateLimiter->hit('key', 1);
 
@@ -63,7 +63,7 @@ final class CacheRateLimiterTest extends TestCase {
 
     public async function testIncrementProperlyIncrementsAttemptCount(
     ): Awaitable<void> {
-        $rateLimiter = new RateLimiter(await fresh_cache_repository());
+        $rateLimiter = new RateLimiter(fresh_cache_repository());
         await $rateLimiter->increment('key', 1, 5);
 
         self::assertSame(5, await $rateLimiter->attempts('key'));
@@ -71,14 +71,14 @@ final class CacheRateLimiterTest extends TestCase {
 
     public async function testDecrementProperlyDecrementsAttemptCount(
     ): Awaitable<void> {
-        $rateLimiter = new RateLimiter(await fresh_cache_repository());
+        $rateLimiter = new RateLimiter(fresh_cache_repository());
         await $rateLimiter->decrement('key', 1, 5);
 
         self::assertSame(-5, await $rateLimiter->attempts('key'));
     }
 
     public async function testRemainingIsNotNegative(): Awaitable<void> {
-        $cache = await fresh_cache_repository();
+        $cache = fresh_cache_repository();
         $rateLimiter = new RateLimiter($cache);
         await $cache->put('key', 5, 60);
 
@@ -88,7 +88,7 @@ final class CacheRateLimiterTest extends TestCase {
 
     public async function testRetriesLeftReturnsCorrectCount(
     ): Awaitable<void> {
-        $cache = await fresh_cache_repository();
+        $cache = fresh_cache_repository();
         $rateLimiter = new RateLimiter($cache);
         await $cache->put('key', 3, 60);
 
@@ -96,7 +96,7 @@ final class CacheRateLimiterTest extends TestCase {
     }
 
     public async function testClearClearsTheCacheKeys(): Awaitable<void> {
-        $cache = await fresh_cache_repository();
+        $cache = fresh_cache_repository();
         $rateLimiter = new RateLimiter($cache);
         await $rateLimiter->hit('key', 60);
 
@@ -108,7 +108,7 @@ final class CacheRateLimiterTest extends TestCase {
 
     public async function testAvailableInReturnsPositiveValues(
     ): Awaitable<void> {
-        $cache = await fresh_cache_repository();
+        $cache = fresh_cache_repository();
         $rateLimiter = new RateLimiter($cache);
         await $cache->put('key:timer:timer', \time() - 60, 60);
 
@@ -117,7 +117,7 @@ final class CacheRateLimiterTest extends TestCase {
     }
 
     public async function testAttemptsCallbackReturnsTrue(): Awaitable<void> {
-        $rateLimiter = new RateLimiter(await fresh_cache_repository());
+        $rateLimiter = new RateLimiter(fresh_cache_repository());
         $executed = new \HH\Lib\Ref(false);
 
         await $rateLimiter->attempt(
@@ -136,7 +136,7 @@ final class CacheRateLimiterTest extends TestCase {
 
     public async function testAttemptsCallbackReturnsCallbackReturn(
     ): Awaitable<void> {
-        $rateLimiter = new RateLimiter(await fresh_cache_repository());
+        $rateLimiter = new RateLimiter(fresh_cache_repository());
         self::assertSame(
             'foo',
             await $rateLimiter->attempt('key', 6, async () ==> 'foo', 1),
@@ -165,7 +165,7 @@ final class CacheRateLimiterTest extends TestCase {
     }
 
     public async function testAttemptsCallbackReturnsFalse(): Awaitable<void> {
-        $cache = await fresh_cache_repository();
+        $cache = fresh_cache_repository();
         $rateLimiter = new RateLimiter($cache);
         await $cache->put('key', 2, 60);
         await $cache->put('key:timer', \time() + 60, 60);
@@ -186,7 +186,7 @@ final class CacheRateLimiterTest extends TestCase {
 
     public async function testKeysAreSanitizedFromUnicodeCharacters(
     ): Awaitable<void> {
-        $cache = await fresh_cache_repository();
+        $cache = fresh_cache_repository();
         $rateLimiter = new RateLimiter($cache);
         await $cache->put('john', 1, 60);
         await $cache->put('john:timer', \time() + 60, 60);
@@ -195,7 +195,7 @@ final class CacheRateLimiterTest extends TestCase {
     }
 
     public async function testKeyIsSanitizedOnlyOnce(): Awaitable<void> {
-        $cache = await fresh_cache_repository();
+        $cache = fresh_cache_repository();
         $rateLimiter = new RateLimiter($cache);
         $key = "john'doe";
         $cleanedKey = $rateLimiter->cleanRateLimiterKey($key);

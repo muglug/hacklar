@@ -1,6 +1,6 @@
 namespace Illuminate\Foundation;
 
-use type Illuminate\Contracts\Cache\Store;
+use type Illuminate\Cache\Repository;
 use type Illuminate\Contracts\Foundation\{
     MaintenanceMode,
     MaintenanceModePayload,
@@ -11,7 +11,7 @@ final class CacheBasedMaintenanceMode implements MaintenanceMode {
     const string KEY = 'illuminate:foundation:down';
 
     public function __construct(
-        private Store $store,
+        private Repository $store,
         private string $key = self::KEY,
     ) {}
 
@@ -32,7 +32,7 @@ final class CacheBasedMaintenanceMode implements MaintenanceMode {
         return (await $this->getStore()->get($this->key)) is nonnull;
     }
 
-    protected function getStore(): Store {
+    protected function getStore(): Repository {
         return $this->store;
     }
 

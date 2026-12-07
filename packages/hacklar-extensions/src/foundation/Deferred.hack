@@ -1,8 +1,8 @@
 namespace Hacklar;
 final class FlexibleCache {
     public function __construct(
-        private \Illuminate\Contracts\Cache\Store $cache,
-        private \Hacklar\LockBackend $locks,
+        private \Illuminate\Cache\Repository $cache,
+        private \Illuminate\Contracts\Cache\LockProvider $locks,
     ) {}
     public async function remember(
         string $key,
@@ -34,7 +34,7 @@ final class FlexibleCache {
         $parts = \HH\Lib\Str\split($entry, ':', 3);
         if (\Hacklar\Value::integer($parts[0]) + $fresh <= \time()) {
             $defer->once($id, async () ==> {
-                $lock = new \Illuminate\Cache\Lock($this->locks, $id, 60);
+                $lock = $this->locks->lock($id, 60);
                 if (!await $lock->acquire()) $lock = null;
                 if ($lock is null) return;
                 try {

@@ -355,6 +355,182 @@
       "hack": "src/Illuminate/Contracts/Cache/Store.hack",
       "php": "src/Illuminate/Contracts/Cache/Store.php"
     },
+    "Illuminate\\Cache\\ArrayLock": {
+      "hack": "src/Illuminate/Cache/ArrayLock.hack",
+      "php": "src/Illuminate/Cache/ArrayLock.php"
+    },
+    "Illuminate\\Cache\\ArrayStore": {
+      "hack": "src/Illuminate/Cache/ArrayStore.hack",
+      "php": "src/Illuminate/Cache/ArrayStore.php"
+    },
+    "Illuminate\\Cache\\CacheLock": {
+      "hack": "src/Illuminate/Cache/CacheLock.hack",
+      "php": "src/Illuminate/Cache/CacheLock.php"
+    },
+    "Illuminate\\Cache\\CacheManager": {
+      "hack": "src/Illuminate/Cache/CacheManager.hack",
+      "php": "src/Illuminate/Cache/CacheManager.php"
+    },
+    "Illuminate\\Cache\\DatabaseLock": {
+      "hack": "src/Illuminate/Cache/DatabaseLock.hack",
+      "php": "src/Illuminate/Cache/DatabaseLock.php"
+    },
+    "Illuminate\\Cache\\DatabaseStore": {
+      "hack": "src/Illuminate/Cache/DatabaseStore.hack",
+      "php": "src/Illuminate/Cache/DatabaseStore.php"
+    },
+    "Illuminate\\Cache\\Events\\CacheEvent": {
+      "hack": "src/Illuminate/Cache/Events/CacheEvent.hack",
+      "php": "src/Illuminate/Cache/Events/CacheEvent.php"
+    },
+    "Illuminate\\Cache\\Events\\CacheFailedOver": {
+      "hack": "src/Illuminate/Cache/Events/CacheFailedOver.hack",
+      "php": "src/Illuminate/Cache/Events/CacheFailedOver.php"
+    },
+    "Illuminate\\Cache\\Events\\CacheFlushFailed": {
+      "hack": "src/Illuminate/Cache/Events/CacheFlushFailed.hack",
+      "php": "src/Illuminate/Cache/Events/CacheFlushFailed.php"
+    },
+    "Illuminate\\Cache\\Events\\CacheFlushed": {
+      "hack": "src/Illuminate/Cache/Events/CacheFlushed.hack",
+      "php": "src/Illuminate/Cache/Events/CacheFlushed.php"
+    },
+    "Illuminate\\Cache\\Events\\CacheFlushing": {
+      "hack": "src/Illuminate/Cache/Events/CacheFlushing.hack",
+      "php": "src/Illuminate/Cache/Events/CacheFlushing.php"
+    },
+    "Illuminate\\Cache\\Events\\CacheHit": {
+      "hack": "src/Illuminate/Cache/Events/CacheHit.hack",
+      "php": "src/Illuminate/Cache/Events/CacheHit.php"
+    },
+    "Illuminate\\Cache\\Events\\CacheLocksFlushFailed": {
+      "hack": "src/Illuminate/Cache/Events/CacheLocksFlushFailed.hack",
+      "php": "src/Illuminate/Cache/Events/CacheLocksFlushFailed.php"
+    },
+    "Illuminate\\Cache\\Events\\CacheLocksFlushed": {
+      "hack": "src/Illuminate/Cache/Events/CacheLocksFlushed.hack",
+      "php": "src/Illuminate/Cache/Events/CacheLocksFlushed.php"
+    },
+    "Illuminate\\Cache\\Events\\CacheLocksFlushing": {
+      "hack": "src/Illuminate/Cache/Events/CacheLocksFlushing.hack",
+      "php": "src/Illuminate/Cache/Events/CacheLocksFlushing.php"
+    },
+    "Illuminate\\Cache\\Events\\CacheMissed": {
+      "hack": "src/Illuminate/Cache/Events/CacheMissed.hack",
+      "php": "src/Illuminate/Cache/Events/CacheMissed.php"
+    },
+    "Illuminate\\Cache\\Events\\ForgettingKey": {
+      "hack": "src/Illuminate/Cache/Events/ForgettingKey.hack",
+      "php": "src/Illuminate/Cache/Events/ForgettingKey.php"
+    },
+    "Illuminate\\Cache\\Events\\KeyForgetFailed": {
+      "hack": "src/Illuminate/Cache/Events/KeyForgetFailed.hack",
+      "php": "src/Illuminate/Cache/Events/KeyForgetFailed.php"
+    },
+    "Illuminate\\Cache\\Events\\KeyForgotten": {
+      "hack": "src/Illuminate/Cache/Events/KeyForgotten.hack",
+      "php": "src/Illuminate/Cache/Events/KeyForgotten.php"
+    },
+    "Illuminate\\Cache\\Events\\KeyWriteFailed": {
+      "hack": "src/Illuminate/Cache/Events/KeyWriteFailed.hack",
+      "php": "src/Illuminate/Cache/Events/KeyWriteFailed.php"
+    },
+    "Illuminate\\Cache\\Events\\KeyWritten": {
+      "hack": "src/Illuminate/Cache/Events/KeyWritten.hack",
+      "php": "src/Illuminate/Cache/Events/KeyWritten.php"
+    },
+    "Illuminate\\Cache\\Events\\RetrievingKey": {
+      "hack": "src/Illuminate/Cache/Events/RetrievingKey.hack",
+      "php": "src/Illuminate/Cache/Events/RetrievingKey.php"
+    },
+    "Illuminate\\Cache\\Events\\RetrievingManyKeys": {
+      "hack": "src/Illuminate/Cache/Events/RetrievingManyKeys.hack",
+      "php": "src/Illuminate/Cache/Events/RetrievingManyKeys.php"
+    },
+    "Illuminate\\Cache\\Events\\WritingKey": {
+      "hack": "src/Illuminate/Cache/Events/WritingKey.hack",
+      "php": "src/Illuminate/Cache/Events/WritingKey.php"
+    },
+    "Illuminate\\Cache\\Events\\WritingManyKeys": {
+      "hack": "src/Illuminate/Cache/Events/WritingManyKeys.hack",
+      "php": "src/Illuminate/Cache/Events/WritingManyKeys.php"
+    },
+    "Illuminate\\Cache\\FailoverStore": {
+      "hack": "src/Illuminate/Cache/FailoverStore.hack",
+      "php": "src/Illuminate/Cache/FailoverStore.php"
+    },
+    "Illuminate\\Cache\\FileLock": {
+      "hack": "src/Illuminate/Cache/FileLock.hack",
+      "php": "src/Illuminate/Cache/FileLock.php"
+    },
+    "Illuminate\\Cache\\FileStore": {
+      "hack": "src/Illuminate/Cache/FileStore.hack",
+      "php": "src/Illuminate/Cache/FileStore.php"
+    },
+    "Illuminate\\Cache\\LuaScripts": {
+      "hack": "src/Illuminate/Cache/LuaScripts.hack",
+      "php": "src/Illuminate/Cache/LuaScripts.php"
+    },
+    "Illuminate\\Cache\\NoLock": {
+      "hack": "src/Illuminate/Cache/NoLock.hack",
+      "php": "src/Illuminate/Cache/NoLock.php"
+    },
+    "Illuminate\\Cache\\NullStore": {
+      "hack": "src/Illuminate/Cache/NullStore.hack",
+      "php": "src/Illuminate/Cache/NullStore.php"
+    },
+    "Illuminate\\Cache\\RedisLock": {
+      "hack": "src/Illuminate/Cache/RedisLock.hack",
+      "php": "src/Illuminate/Cache/RedisLock.php"
+    },
+    "Illuminate\\Cache\\RedisStore": {
+      "hack": "src/Illuminate/Cache/RedisStore.hack",
+      "php": "src/Illuminate/Cache/RedisStore.php"
+    },
+    "Illuminate\\Cache\\RetrievesMultipleKeys": {
+      "hack": "src/Illuminate/Cache/RetrievesMultipleKeys.hack",
+      "php": "src/Illuminate/Cache/RetrievesMultipleKeys.php"
+    },
+    "Illuminate\\Cache\\TagSet": {
+      "hack": "src/Illuminate/Cache/TagSet.hack",
+      "php": "src/Illuminate/Cache/TagSet.php"
+    },
+    "Illuminate\\Cache\\TaggableStore": {
+      "hack": "src/Illuminate/Cache/TaggableStore.hack",
+      "php": "src/Illuminate/Cache/TaggableStore.php"
+    },
+    "Illuminate\\Cache\\TaggedCache": {
+      "hack": "src/Illuminate/Cache/TaggedCache.hack",
+      "php": "src/Illuminate/Cache/TaggedCache.php"
+    },
+    "Illuminate\\Cache\\SessionStore": {
+      "hack": "src/Illuminate/Cache/SessionStore.hack",
+      "php": "src/Illuminate/Cache/SessionStore.php"
+    },
+    "Illuminate\\Cache\\Limiters\\ConcurrencyLimiter": {
+      "hack": "src/Illuminate/Cache/Limiters/ConcurrencyLimiter.hack",
+      "php": "src/Illuminate/Cache/Limiters/ConcurrencyLimiter.php"
+    },
+    "Illuminate\\Cache\\Limiters\\ConcurrencyLimiterBuilder": {
+      "hack": "src/Illuminate/Cache/Limiters/ConcurrencyLimiterBuilder.hack",
+      "php": "src/Illuminate/Cache/Limiters/ConcurrencyLimiterBuilder.php"
+    },
+    "Illuminate\\Cache\\Limiters\\LimiterTimeoutException": {
+      "hack": "src/Illuminate/Cache/Limiters/LimiterTimeoutException.hack",
+      "php": "src/Illuminate/Cache/Limiters/LimiterTimeoutException.php"
+    },
+    "Illuminate\\Cache\\Console\\ClearCommand": {
+      "hack": "src/Illuminate/Cache/Console/ClearCommand.hack",
+      "php": "src/Illuminate/Cache/Console/ClearCommand.php"
+    },
+    "Illuminate\\Contracts\\Cache\\CanFlushLocks": {
+      "hack": "src/Illuminate/Contracts/Cache/CanFlushLocks.hack",
+      "php": "src/Illuminate/Contracts/Cache/CanFlushLocks.php"
+    },
+    "Illuminate\\Contracts\\Cache\\LockProvider": {
+      "hack": "src/Illuminate/Contracts/Cache/LockProvider.hack",
+      "php": "src/Illuminate/Contracts/Cache/LockProvider.php"
+    },
     "Illuminate\\Contracts\\Cache\\LockTimeoutException": {
       "hack": "src/Illuminate/Contracts/Cache/LockTimeoutException.hack",
       "php": "src/Illuminate/Contracts/Cache/LockTimeoutException.php"
@@ -1413,6 +1589,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "8d8e096662688a27c7cf47632be2c46b632e65eefa4dfda0da06b1da6b361270",
+  "upstream_snapshot_sha256": "382ff85a03b5b8a04a5f145b86047e8a4546a62b353ecae3fdc724f82114ee66",
   "baseline": "laravel-parity-baseline.json"
 }

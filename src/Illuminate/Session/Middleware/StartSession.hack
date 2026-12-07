@@ -3,11 +3,11 @@ namespace Illuminate\Session\Middleware;
 use namespace HH\Lib\{Str, Vec};
 use type HackCompat\Http\Cookie;
 use type HackCompat\Session\SessionHandlerInterface;
-use type Illuminate\Cache\Lock;
+use type Illuminate\Cache\Repository;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Session\{CookieSessionHandler, SessionManager, Store};
 use type Illuminate\Support\Lottery;
-use type Hacklar\{LockBackend, SessionConfig};
+use type Hacklar\SessionConfig;
 use type HackCompat\{Handler};
 
 // Laravel's middleware takes the session manager. A bare handler is also
@@ -17,7 +17,7 @@ case type SessionSource = SessionHandlerInterface | SessionManager;
 final class StartSession {
     public function __construct(
         private SessionSource $store,
-        private ?(function(?string): LockBackend) $cacheFactoryResolver = null,
+        private ?(function(?string): Repository) $cacheFactoryResolver = null,
     ) {}
 
     public async function handle(
@@ -59,12 +59,12 @@ final class StartSession {
     protected async function handleRequestWhileBlocking(
         Request $request,
         Handler $next,
-        LockBackend $backend,
+        Repository $cache,
         string $key,
         int $duration,
         int $wait,
     ): Awaitable<Response> {
-        return await (new Lock($backend, $key, $duration))
+        return await $cache->lock($key, $duration)
             ->betweenBlockedAttemptsSleepFor(50)
             ->block(
                 $wait,
@@ -162,12 +162,11 @@ final class StartSession {
         await $session->save();
     }
 
-    protected function cache(?string $driver): LockBackend {
+    protected function cache(?string $driver): Repository {
         $resolve = $this->cacheFactoryResolver;
         if ($resolve is null)
-            throw new \LogicException(
-                'Session blocking requires a cache lock backend',
-            );
+            throw
+                new \LogicException('Session blocking requires a cache store');
         return $resolve($driver);
     }
 

@@ -103,7 +103,12 @@ async function scheduled_jobs_test(): Awaitable<void> {
                 $calls->value === 'abcde',
             'Foreground tasks run in order with hooks',
         );
-        $locked = new \Illuminate\Cache\Lock($db, 'schedule:cmd', 60);
+        $locked = new \Illuminate\Cache\DatabaseLock(
+            $db,
+            'lara_locks',
+            'schedule:cmd',
+            60,
+        );
         if (!await $locked->acquire()) $locked = null;
         invariant($locked is nonnull, 'Task released overlap lock');
         invariant(

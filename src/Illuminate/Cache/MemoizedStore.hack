@@ -1,122 +1,172 @@
 namespace Illuminate\Cache;
-final class MemoizedStore implements \Illuminate\Contracts\Cache\Store {
+
+use namespace HH\Lib\C;
+use type Illuminate\Contracts\Cache\{CanFlushLocks, LockProvider, Store};
+
+/**
+ * Laravel's memoizing store over a repository. A read is remembered as
+ * its pending Awaitable, so concurrent reads of one key share a single
+ * request; a failed read is forgotten. Laravel's memoized tags
+ * (MemoizedTaggedCache) are not ported.
+ */
+final class MemoizedStore implements CanFlushLocks, LockProvider, Store {
     private int $generation = 0;
     private dict<string, shape('id' => int, 'pending' => Awaitable<mixed>)>
-        $reads = dict[];
+        $cache = dict[];
+
     public function __construct(
-        private \Illuminate\Contracts\Cache\Store $store,
+        /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
+        protected string $name,
+        protected Repository $repository,
     ) {}
+
     public async function get(string $key): Awaitable<mixed> {
-        $read = $this->reads[$key] ?? null;
+        $prefixedKey = $this->prefix($key);
+        $read = $this->cache[$prefixedKey] ?? null;
         if ($read is null) {
             $this->generation++;
             $read = shape(
                 'id' => $this->generation,
-                'pending' => $this->store->get($key),
+                'pending' => $this->repository->get($key),
             );
-            $this->reads[$key] = $read;
+            $this->cache[$prefixedKey] = $read;
         }
         try {
             return await $read['pending'];
         } catch (\Throwable $error) {
-            $current = $this->reads[$key] ?? null;
+            $current = $this->cache[$prefixedKey] ?? null;
             if (($current['id'] ?? null) === $read['id'])
-                unset($this->reads[$key]);
+                unset($this->cache[$prefixedKey]);
             throw $error;
         }
-    }
-    public async function put(
-        string $key,
-        mixed $value,
-        ?int $seconds = null,
-    ): Awaitable<bool> {
-        try {
-            return await $this->store->put($key, $value, $seconds);
-        } finally {
-            unset($this->reads[$key]);
-        }
-    }
-    public async function add(
-        string $key,
-        mixed $value,
-        ?int $ttl = null,
-    ): Awaitable<bool> {
-        try {
-            return await $this->store->add($key, $value, $ttl);
-        } finally {
-            unset($this->reads[$key]);
-        }
-    }
-    public async function pull(string $key): Awaitable<mixed> {
-        try {
-            return await $this->store->pull($key);
-        } finally {
-            unset($this->reads[$key]);
-        }
-    }
-    public async function increment(
-        string $key,
-        int $value = 1,
-        ?int $ttl = null,
-    ): Awaitable<\Hacklar\CacheCounter> {
-        try {
-            return await $this->store->increment($key, $value, $ttl);
-        } finally {
-            unset($this->reads[$key]);
-        }
-    }
-    public function decrement(
-        string $key,
-        int $value = 1,
-    ): Awaitable<\Hacklar\CacheCounter> {
-        return $this->increment($key, -$value);
     }
 
     public async function many(
         vec<string> $keys,
     ): Awaitable<dict<string, mixed>> {
-        $values = dict[];
-        foreach ($keys as $key)
-            $values[$key] = await $this->get($key);
-        return $values;
+        $missing = vec[];
+        foreach ($keys as $key) {
+            if (!C\contains_key($this->cache, $this->prefix($key)))
+                $missing[] = $key;
+        }
+        if (!C\is_empty($missing)) {
+            $retrieved = await $this->repository->many($missing);
+            foreach ($retrieved as $key => $value) {
+                $this->generation++;
+                $this->cache[$this->prefix($key)] = shape(
+                    'id' => $this->generation,
+                    'pending' => async {
+                        return $value;
+                    },
+                );
+            }
+        }
+        $result = dict[];
+        foreach ($keys as $key) {
+            $result[$key] = await $this->get($key);
+        }
+        return $result;
+    }
+
+    public async function put(
+        string $key,
+        mixed $value,
+        int $seconds,
+    ): Awaitable<bool> {
+        unset($this->cache[$this->prefix($key)]);
+        return await $this->repository->put($key, $value, $seconds);
     }
 
     public async function putMany(
         dict<string, mixed> $values,
         int $seconds,
     ): Awaitable<bool> {
-        $stored = true;
-        foreach ($values as $key => $value)
-            $stored = await $this->put($key, $value, $seconds) && $stored;
-        return $stored;
+        foreach ($values as $key => $_value) {
+            unset($this->cache[$this->prefix($key)]);
+        }
+        return await $this->repository->putMany($values, $seconds);
     }
 
-    public function forever(string $key, mixed $value): Awaitable<bool> {
-        return $this->put($key, $value);
+    public async function increment(
+        string $key,
+        int $value = 1,
+    ): Awaitable<\Hacklar\CacheCounter> {
+        unset($this->cache[$this->prefix($key)]);
+        return await $this->repository->increment($key, $value);
+    }
+
+    public async function decrement(
+        string $key,
+        int $value = 1,
+    ): Awaitable<\Hacklar\CacheCounter> {
+        unset($this->cache[$this->prefix($key)]);
+        return await $this->repository->decrement($key, $value);
+    }
+
+    public async function forever(string $key, mixed $value): Awaitable<bool> {
+        unset($this->cache[$this->prefix($key)]);
+        return await $this->repository->forever($key, $value);
+    }
+
+    public function lock(
+        string $name,
+        int $seconds = 0,
+        ?string $owner = null,
+    ): Lock {
+        $store = $this->repository->getStore();
+        if (!($store is LockProvider)) {
+            throw new \BadMethodCallException(
+                'This cache store does not support locks.',
+            );
+        }
+        return $store->lock($name, $seconds, $owner);
+    }
+
+    public function restoreLock(string $name, string $owner): Lock {
+        $store = $this->repository->getStore();
+        if (!($store is LockProvider)) {
+            throw new \BadMethodCallException(
+                'This cache store does not support locks.',
+            );
+        }
+        return $store->restoreLock($name, $owner);
+    }
+
+    public function flushLocks(): Awaitable<bool> {
+        $store = $this->repository->getStore();
+        if (!($store is CanFlushLocks)) {
+            throw new \BadMethodCallException(
+                'This cache store does not support flushing locks.',
+            );
+        }
+        return $store->flushLocks();
+    }
+
+    public function hasSeparateLockStore(): bool {
+        $store = $this->repository->getStore();
+        return $store is CanFlushLocks && $store->hasSeparateLockStore();
     }
 
     public async function touch(string $key, int $seconds): Awaitable<bool> {
-        $value = await $this->get($key);
-        if ($value is null) return false;
-        return await $this->put($key, $value, $seconds);
-    }
-
-    public function getPrefix(): string {
-        return $this->store->getPrefix();
+        unset($this->cache[$this->prefix($key)]);
+        return await $this->repository->touch($key, $seconds);
     }
 
     public async function forget(string $key): Awaitable<bool> {
-        try {
-            return await $this->store->forget($key);
-        } finally {
-            unset($this->reads[$key]);
-        }
+        unset($this->cache[$this->prefix($key)]);
+        return await $this->repository->forget($key);
     }
+
     public async function flush(): Awaitable<bool> {
-        try {
-            return await $this->store->flush();
-        } finally {
-            $this->reads = dict[];
-        }
+        $this->cache = dict[];
+        return await $this->repository->flush();
+    }
+
+    public function getPrefix(): string {
+        return $this->repository->getPrefix();
+    }
+
+    protected function prefix(string $key): string {
+        return $this->getPrefix().$key;
     }
 }

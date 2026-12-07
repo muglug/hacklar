@@ -658,8 +658,12 @@ function sqsTransport(
             'Invalid SQS overflow store',
         );
         $overflow = new \Illuminate\Cache\Repository(
-            $store === 'redis' ? redis() : $db,
-            'lara_sqs_payloads',
+            $store === 'redis'
+                ? new \Illuminate\Cache\RedisStore(
+                    new \Illuminate\Redis\RedisManager(redis()),
+                    'lara_sqs_payloads:',
+                )
+                : new \Illuminate\Cache\DatabaseStore($db, 'lara_sqs_payloads'),
         );
     }
     return new \Illuminate\Queue\SqsQueue(
@@ -806,11 +810,11 @@ function approvalCacheStep(
     string $result,
 ): Awaitable<string> {
     $write = async (Hacklar\Executor $scope) ==> {
-        await (new \Illuminate\Cache\Repository($scope))->put(
-            $key,
-            $value,
-            86400,
-        );
+        await (
+            new \Illuminate\Cache\Repository(
+                new \Illuminate\Cache\DatabaseStore($scope, 'lara_cache'),
+            )
+        )->put($key, $value, 86400);
         return $result;
     };
     // Reapplying the same write to this run's key is safe after a retry.

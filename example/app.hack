@@ -210,25 +210,45 @@ function redisConnections(): \Illuminate\Redis\RedisManager {
     return $connections;
 }
 
-function cache(
+// The cache stores, as Laravel's config/cache.php describes them: the
+// database store, the Redis store on the cache connection, and a failover
+// store that tries Redis and then the database.
+function cacheManager(
     \Illuminate\Database\Connection $db,
     ?\Illuminate\Redis\RedisManager $redis = null,
-): \Illuminate\Cache\Repository {
+): \Illuminate\Cache\CacheManager {
     $store = setting('CACHE_STORE', 'database');
     invariant(
         \HH\Lib\C\contains(keyset['database', 'redis', 'failover'], $store),
         'Unknown CACHE_STORE',
     );
-    if ($store === 'database') return new \Illuminate\Cache\Repository($db);
-    $connection =
-        $redis is null ? redis(null, 'cache') : $redis->connection('cache');
-    return $store === 'failover'
-        ? new \Illuminate\Cache\Repository(
-            $connection,
-            'lara_cache',
-            vec[new \Illuminate\Cache\Repository($db)],
-        )
-        : new \Illuminate\Cache\Repository($connection);
+    $services = new \Illuminate\Container\Container();
+    $services->instance<\Illuminate\Database\Connection>($db);
+    $services->instance<\Illuminate\Redis\RedisManager>(
+        $redis ?? redisConnections(),
+    );
+    return new \Illuminate\Cache\CacheManager($services, shape(
+        'default' => $store,
+        'stores' => dict[
+            'database' =>
+                shape('driver' => 'database', 'table' => 'lara_cache'),
+            'redis' => shape(
+                'driver' => 'redis',
+                'connection' => 'cache',
+                'prefix' => 'cache:',
+            ),
+            'failover' => shape(
+                'driver' => 'failover',
+                'stores' => vec['redis', 'database'],
+            ),
+        ],
+    ));
+}
+
+function cache(
+    \Illuminate\Database\Connection $db,
+): \Illuminate\Cache\Repository {
+    return cacheManager($db)->store();
 }
 
 async function connect(
@@ -510,16 +530,7 @@ function application(
         $services->singleton<\Illuminate\Session\Middleware\StartSession>(
             $s ==> new \Illuminate\Session\Middleware\StartSession(
                 $s->get<\Illuminate\Session\SessionManager>(),
-                $driver ==> {
-                    $store = $driver ?? setting('CACHE_STORE', 'database');
-                    invariant(
-                        $store === 'database' || $store === 'redis',
-                        'Session blocking needs a database or Redis lock store',
-                    );
-                    return $store === 'database'
-                        ? $db
-                        : $s->get<\Illuminate\Redis\RedisManager>()->connection('cache');
-                },
+                $driver ==> $s->get<\Illuminate\Cache\CacheManager>()->driver($driver),
             ),
         );
         $services->singleton<\Hacklar\RateLimiter>($s ==> {
@@ -642,7 +653,12 @@ function application(
             $_ ==> new Hacklar\BrowserForm($db, '/app', keyset['id', 'name', 'email']),
         );
         $services->singleton<\Illuminate\Redis\RedisManager>($_ ==> redisConnections());
-        $services->singleton<\Illuminate\Cache\Repository>($s ==> cache($db, $s->get<\Illuminate\Redis\RedisManager>()));
+        $services->singleton<\Illuminate\Cache\CacheManager>(
+            $s ==> cacheManager($db, $s->get<\Illuminate\Redis\RedisManager>()),
+        );
+        $services->singleton<\Illuminate\Cache\Repository>(
+            $s ==> $s->get<\Illuminate\Cache\CacheManager>()->store(),
+        );
         $services->singleton<Hacklar\BrowserAuth>(
             $s ==> new Hacklar\BrowserAuth($s->get<\Illuminate\Database\Connection>()),
         );

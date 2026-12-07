@@ -346,7 +346,9 @@ function commands(
     });
     $runner = new Hacklar\ScheduleRunner(
         $clock,
-        new \Illuminate\Cache\Repository($db),
+        new \Illuminate\Cache\Repository(
+            new \Illuminate\Cache\DatabaseStore($db, 'lara_cache'),
+        ),
     );
     $concurrent = \Illuminate\Support\Env::flag('SCHEDULE_CONCURRENT', false);
     $tick = async (

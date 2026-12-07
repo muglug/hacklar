@@ -9,6 +9,15 @@ final class Clock {
     ) {
         $this->zone = new \DateTimeZone($timezone);
     }
+    // Microseconds past the frozen second, for stores that compare
+    // expiry with sub-second precision as Carbon's test clock allows.
+    private int $fraction = 0;
+
+    // Whether the clock is frozen, so waits advance it instead of sleeping.
+    public function isFrozen(): bool {
+        return $this->frozen is nonnull;
+    }
+
     public function timestamp(): int {
         return $this->frozen ?? \time();
     }
@@ -25,7 +34,14 @@ final class Clock {
             $seconds >= -$bound && $seconds <= $bound,
             'Clock exceeds the microsecond range',
         );
-        return $seconds * 1000000;
+        return $seconds * 1000000 + $this->fraction;
+    }
+
+    // The current time in seconds with microsecond precision.
+    public function preciseTimestamp(): float {
+        $seconds = $this->frozen;
+        if ($seconds is null) return (float)\microtime(true);
+        return (float)$seconds + (float)$this->fraction / 1000000.0;
     }
     public function now(): \DateTimeImmutable {
         return (
@@ -50,5 +66,16 @@ final class Clock {
     public function advance(int $seconds): void {
         invariant($this->frozen is nonnull, 'Can only advance a frozen clock');
         $this->frozen += $seconds;
+    }
+
+    // Moves a frozen clock by a signed number of microseconds.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Tests move frozen clocks by sub-second steps, as Carbon test times do. */
+    public function advanceMicroseconds(int $microseconds): void {
+        $frozen = $this->frozen;
+        invariant($frozen is nonnull, 'Can only advance a frozen clock');
+        $total = $this->fraction + $microseconds;
+        $carry = \HH\Lib\Math\floor((float)$total / 1000000.0);
+        $this->frozen = $frozen + (int)$carry;
+        $this->fraction = $total - (int)$carry * 1000000;
     }
 }

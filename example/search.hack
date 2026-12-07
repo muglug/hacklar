@@ -167,8 +167,9 @@ async function syncDirectory(
     \Laravel\Search\SearchIndex $index,
     int $id,
 ): Awaitable<void> {
-    $lock = new \Illuminate\Cache\Lock(
+    $lock = new \Illuminate\Cache\DatabaseLock(
         $db,
+        'lara_locks',
         'search:'.setting('SEARCH_PREFIX', '').'users:'.(string)$id,
         120,
     );

@@ -70,7 +70,9 @@ async function redis_tests(): Awaitable<void> {
         'Redis array response',
     );
     await $redis->command(vec['DEL', $batchKey]);
-    $cache = new \Illuminate\Cache\Repository($redis);
+    $cache = new \Illuminate\Cache\Repository(
+        new \Illuminate\Cache\RedisStore($connections, 'cache:'),
+    );
     await cache_contract($cache);
     await cache_maintenance_contract($cache);
     $clock = new Hacklar\Clock('UTC', 120);
@@ -91,25 +93,29 @@ async function redis_tests(): Awaitable<void> {
     );
     $sessions = $manager->driver()
         as \Illuminate\Session\CacheBasedSessionHandler;
+    $sessionStore = $sessions->getCache()->getStore();
     invariant(
-        $sessions->getCache() === $redis,
+        $sessionStore is \Illuminate\Cache\RedisStore &&
+            $sessionStore->connection() === $redis,
         'The session driver resolves the named Redis connection',
     );
     await sessions_contract($sessions);
-    await session_blocking_contract($redis, $sessions);
+    await session_blocking_contract($cache, $sessions);
     $bytes = "\x00\xffpayload\r\n";
     await $cache->put($key, $bytes, 1);
     invariant(await $cache->get($key) === $bytes, 'Binary-safe cache');
-    $lock = new \Illuminate\Cache\Lock($redis, $key, 1);
+    // Laravel's Redis locks share the store's key space, so the lock takes
+    // its own name.
+    $lock = $cache->lock('lock:'.$key, 1);
     if (!await $lock->acquire()) $lock = null;
-    invariant($lock is nonnull, 'Cache and lock use separate keys');
+    invariant($lock is nonnull, 'A lock beside a cache item');
     invariant(
-        !await (new \Illuminate\Cache\Lock($redis, $key, 30))->acquire(),
+        !await $cache->lock('lock:'.$key, 30)->acquire(),
         'Locks contend',
     );
     await \HH\Asio\usleep(1100000);
     invariant(await $cache->get($key) is null, 'Redis TTL');
-    $new = new \Illuminate\Cache\Lock($redis, $key, 30);
+    $new = $cache->lock('lock:'.$key, 30);
     if (!await $new->acquire()) $new = null;
     invariant($new is nonnull, 'Expired lock can be reacquired');
     invariant(!await $lock->release(), 'Stale owner cannot unlock successor');

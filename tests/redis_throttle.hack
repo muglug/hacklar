@@ -2,7 +2,7 @@ namespace Hacklar\Test;
 
 use namespace HH\Lib\{C, Dict, SecureRandom, Vec};
 use type HH\Lib\Ref;
-use type Illuminate\Cache\{RateLimiter, Repository};
+use type Illuminate\Cache\{RateLimiter, RedisStore, Repository};
 use type Illuminate\Cache\RateLimiting\Limit;
 use type Illuminate\Contracts\Redis\LimiterTimeoutException;
 use type Illuminate\Foundation\Application;
@@ -94,8 +94,10 @@ async function duration_limiter_contract(
 }
 
 async function redis_throttle_contract(\Hacklar\Redis $redis): Awaitable<void> {
-    $rate =
-        new RateLimiter(new Repository($redis), new \Hacklar\Clock('UTC', 200));
+    $rate = new RateLimiter(
+        new Repository(new RedisStore(new RedisManager($redis))),
+        new \Hacklar\Clock('UTC', 200),
+    );
     $throttle = new ThrottleRequestsWithRedis($rate, new RedisManager($redis));
     $rate->for(
         'responses',

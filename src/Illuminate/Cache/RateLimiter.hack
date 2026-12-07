@@ -18,7 +18,7 @@ final class RateLimiter {
     private dict<string, LimiterCallback> $limiters = dict[];
 
     public function __construct(
-        private \Illuminate\Contracts\Cache\Store $cache,
+        private Repository $cache,
         private ?\Hacklar\Clock $clock = null,
     ) {}
 

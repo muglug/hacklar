@@ -27,6 +27,11 @@ final class SQLiteConnector implements \Hacklar\Driver {
     ): \PDOStatement {
         $stmt = $pdo->prepare($sql->text()) as \PDOStatement;
         foreach ($sql->bindings() as $index => $value) {
+            // HHVM's SQLite PDO binds PARAM_INT as a 32-bit integer, so a
+            // wider int is bound as its decimal string, which an INTEGER
+            // column's affinity turns back into the same integer.
+            if ($value is int && ($value > 2147483647 || $value < -2147483648))
+                $value = (string)$value;
             $type = $value is null
                 ? \PDO::PARAM_NULL
                 : ($value is int ? \PDO::PARAM_INT : \PDO::PARAM_STR);

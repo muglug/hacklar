@@ -1,78 +1,417 @@
 namespace Illuminate\Cache;
-final class Repository implements \Illuminate\Contracts\Cache\Store {
+
+use namespace HH\Lib\{C, Str, Vec};
+use type Illuminate\Cache\Events\{
+    CacheEvent,
+    CacheFailedOver,
+    CacheFlushed,
+    CacheFlushFailed,
+    CacheFlushing,
+    CacheHit,
+    CacheLocksFlushed,
+    CacheLocksFlushFailed,
+    CacheLocksFlushing,
+    CacheMissed,
+    ForgettingKey,
+    KeyForgetFailed,
+    KeyForgotten,
+    KeyWriteFailed,
+    KeyWritten,
+    RetrievingKey,
+    RetrievingManyKeys,
+    WritingKey,
+    WritingManyKeys,
+};
+use type Illuminate\Contracts\Cache\{CanFlushLocks, LockProvider, Store};
+use type Illuminate\Events\Dispatcher;
+
+// Every event a cache repository or store dispatches.
+case type RepositoryEvent = CacheEvent
+    | CacheFlushing
+    | CacheFlushed
+    | CacheFlushFailed
+    | CacheLocksFlushing
+    | CacheLocksFlushed
+    | CacheLocksFlushFailed
+    | CacheFailedOver;
+
+// A time to live: seconds, an interval from now, or an absolute time.
+case type Ttl = int | \DateInterval | \DateTime | \DateTimeImmutable;
+
+// Laravel's many() takes a list of keys, or keys mapped to defaults.
+case type ManyKeys = vec<string> | dict<string, mixed>;
+
+// One store's entry in the cache config (Laravel's cache.stores.<name>).
+type CacheStoreConfig = shape(
+    ?'driver' => string,
+    ?'store' => string,
+    ?'name' => string,
+    ?'events' => bool,
+    ?'prefix' => string,
+    ?'serialize' => bool,
+    ?'path' => string,
+    ?'lock_path' => ?string,
+    ?'permission' => ?int,
+    ?'connection' => ?string,
+    ?'lock_connection' => ?string,
+    ?'table' => string,
+    ?'lock_table' => string,
+    ?'lock_lottery' => ?(int, int),
+    ?'lock_timeout' => int,
+    ?'stores' => vec<string>,
+    ?'key' => string,
+    ...
+);
+
+/**
+ * Laravel's cache repository over a Store. Every operation is awaitable,
+ * since stores do asynchronous I/O. Laravel's Closure defaults and
+ * Closure TTLs are not taken: defaults are values and TTLs are Ttl
+ * values. Macros, __call forwarding to the store and the incomplete-class
+ * handler are not ported; the store methods callers need (lock,
+ * restoreLock, flush, getPrefix) are forwarded explicitly.
+ */
+<<__Sealed(TaggedCache::class)>>
+class Repository {
     use \Illuminate\Support\InteractsWithTime;
-    private vec<\Illuminate\Contracts\Cache\Store> $stores;
+
+    const string FLEXIBLE_CREATED_KEY_PREFIX =
+        'illuminate:cache:flexible:created:';
+
+    protected ?Dispatcher<RepositoryEvent> $events = null;
+    protected ?int $default = 3600;
+
     public function __construct(
-        private \Hacklar\CacheBackend $db,
-        string $table = 'lara_cache',
-        vec<\Illuminate\Contracts\Cache\Store> $fallback = vec[],
-        private ?\Hacklar\Clock $clock = null,
-    ) {
-        $first = new \Hacklar\DriverCache($db, $table, $clock);
-        $this->stores = \HH\Lib\Vec\concat(vec[$first], $fallback);
+        protected Store $store,
+        protected CacheStoreConfig $config = shape(),
+        // TTLs given as times are measured against this clock, which tests
+        // freeze where Laravel's set Carbon's test time.
+        protected ?\Hacklar\Clock $clock = null,
+    ) {}
+
+    protected function currentTime(): int {
+        return $this->clock?->timestamp() ?? \time();
     }
-    private async function through<T>(
-        (function(\Illuminate\Contracts\Cache\Store): Awaitable<T>) $action,
-    ): Awaitable<T> {
-        foreach ($this->stores as $i => $store) {
-            try {
-                return await $action($store);
-            } catch (\Exception $failure) {
-                if ($i + 1 === \HH\Lib\C\count($this->stores)) throw $failure;
-            }
+
+    public async function has(string $key): Awaitable<bool> {
+        return (await $this->get($key)) is nonnull;
+    }
+
+    public async function missing(string $key): Awaitable<bool> {
+        return !await $this->has($key);
+    }
+
+    public async function get(
+        string $key,
+        mixed $default = null,
+    ): Awaitable<mixed> {
+        await $this->event(new RetrievingKey($this->getName(), $key));
+        $value = await $this->store->get(await $this->itemKey($key));
+        if ($value is null) {
+            await $this->event(new CacheMissed($this->getName(), $key));
+            return $default;
         }
-        invariant_violation('Missing cache store');
+        await $this->event(new CacheHit($this->getName(), $key, $value));
+        return $value;
     }
-    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel cache reads accept a fallback. */
-    public async function get(string $key, mixed $default = null): Awaitable<mixed> {
-        return (await $this->through($s ==> $s->get($key))) ?? $default;
+
+    // Each key's item; a key mapped to a default gets it when missing.
+    public async function many(ManyKeys $keys): Awaitable<dict<string, mixed>> {
+        $defaults = $keys is vec<_> ? dict[] : $keys;
+        $names = $keys is vec<_> ? $keys : Vec\keys($keys);
+        await $this->event(new RetrievingManyKeys($this->getName(), $names));
+        $itemKeys = vec[];
+        foreach ($names as $name) {
+            $itemKeys[] = await $this->itemKey($name);
+        }
+        $values = await $this->store->many($itemKeys);
+        $results = dict[];
+        foreach ($names as $index => $name) {
+            $results[$name] = await $this->handleManyResult(
+                $defaults,
+                $name,
+                $values[$itemKeys[$index]] ?? null,
+            );
+        }
+        return $results;
     }
-    public async function put(
+
+    public function getMultiple(
+        vec<string> $keys,
+        mixed $default = null,
+    ): Awaitable<dict<string, mixed>> {
+        $defaults = dict[];
+        foreach ($keys as $key) {
+            $defaults[$key] = $default;
+        }
+        return $this->many($defaults);
+    }
+
+    protected async function handleManyResult(
+        dict<string, mixed> $defaults,
         string $key,
         mixed $value,
-        ?int $ttl = null,
-    ): Awaitable<bool> {
-        return await $this->through($s ==> $s->put($key, $value, $ttl));
+    ): Awaitable<mixed> {
+        if ($value is null) {
+            await $this->event(new CacheMissed($this->getName(), $key));
+            return $defaults[$key] ?? null;
+        }
+        await $this->event(new CacheHit($this->getName(), $key, $value));
+        return $value;
     }
-    public function add(
+
+    public async function pull(
         string $key,
-        mixed $value,
-        ?int $ttl = null,
-    ): Awaitable<bool> {
-        return $this->through($s ==> $s->add($key, $value, $ttl));
-    }
-    public async function pull(string $key): Awaitable<mixed> {
-        $value = await $this->get($key);
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        mixed $default = null,
+    ): Awaitable<mixed> {
+        $value = await $this->get($key, $default);
         await $this->forget($key);
         return $value;
     }
+
+    public async function string(
+        string $key,
+        ?string $default = null,
+    ): Awaitable<string> {
+        $value = await $this->get($key, $default);
+        if (!($value is string)) {
+            throw new \InvalidArgumentException(Str\format(
+                'Cache value for key [%s] must be a string, %s given.',
+                $key,
+                \gettype($value) as string,
+            ));
+        }
+        return $value;
+    }
+
+    // Accepts integer strings, as filter_var(FILTER_VALIDATE_INT) does;
+    // Redis returns numbers as strings.
+    public async function integer(
+        string $key,
+        ?int $default = null,
+    ): Awaitable<int> {
+        $value = await $this->get($key, $default);
+        if ($value is int) return $value;
+        if (
+            $value is string &&
+            \HH\Lib\Regex\matches(
+                Str\trim($value),
+                re'/^[+-]?(0|[1-9][0-9]*)$/D',
+            )
+        ) {
+            return (int)$value;
+        }
+        throw new \InvalidArgumentException(Str\format(
+            'Cache value for key [%s] must be an integer, %s given.',
+            $key,
+            \gettype($value) as string,
+        ));
+    }
+
+    public async function float(
+        string $key,
+        ?float $default = null,
+    ): Awaitable<float> {
+        $value = await $this->get($key, $default);
+        if ($value is float) return $value;
+        if ($value is int) return (float)$value;
+        if ($value is string && \is_numeric(Str\trim($value)))
+            return (float)$value;
+        throw new \InvalidArgumentException(Str\format(
+            'Cache value for key [%s] must be a float, %s given.',
+            $key,
+            \gettype($value) as string,
+        ));
+    }
+
+    public async function boolean(
+        string $key,
+        ?bool $default = null,
+    ): Awaitable<bool> {
+        $value = await $this->get($key, $default);
+        if (!($value is bool)) {
+            throw new \InvalidArgumentException(Str\format(
+                'Cache value for key [%s] must be a boolean, %s given.',
+                $key,
+                \gettype($value) as string,
+            ));
+        }
+        return $value;
+    }
+
+    // A PHP array: dicts as they are, vecs keyed by position.
+    public async function array(
+        string $key,
+        ?dict<arraykey, mixed> $default = null,
+    ): Awaitable<dict<arraykey, mixed>> {
+        $value = await $this->get($key, $default);
+        if ($value is dict<_, _>) return $value;
+        if ($value is vec<_>) return dict($value);
+        throw new \InvalidArgumentException(Str\format(
+            'Cache value for key [%s] must be an array, %s given.',
+            $key,
+            \gettype($value) as string,
+        ));
+    }
+
+    // Stores the item for $ttl; null stores it forever, and a TTL that has
+    // already passed forgets it.
+    public async function put(
+        string $key,
+        mixed $value,
+        ?Ttl $ttl = null,
+    ): Awaitable<bool> {
+        if ($ttl is null) return await $this->forever($key, $value);
+        $seconds = $this->getSeconds($ttl);
+        if ($seconds <= 0) return await $this->forget($key);
+        await $this->event(
+            new WritingKey($this->getName(), $key, $value, $seconds),
+        );
+        $result = await $this->store
+            ->put(await $this->itemKey($key), $value, $seconds);
+        if ($result) {
+            await $this->event(
+                new KeyWritten($this->getName(), $key, $value, $seconds),
+            );
+        } else {
+            await $this->event(
+                new KeyWriteFailed($this->getName(), $key, $value, $seconds),
+            );
+        }
+        return $result;
+    }
+
+    public function set(
+        string $key,
+        mixed $value,
+        ?Ttl $ttl = null,
+    ): Awaitable<bool> {
+        return $this->put($key, $value, $ttl);
+    }
+
+    public async function putMany(
+        dict<string, mixed> $values,
+        ?Ttl $ttl = null,
+    ): Awaitable<bool> {
+        if ($ttl is null) return await $this->putManyForever($values);
+        $seconds = $this->getSeconds($ttl);
+        if ($seconds <= 0)
+            return await $this->deleteMultiple(Vec\keys($values));
+        await $this->event(new WritingManyKeys(
+            $this->getName(),
+            Vec\keys($values),
+            vec($values),
+            $seconds,
+        ));
+        $items = dict[];
+        foreach ($values as $key => $value) {
+            $itemKey = await $this->itemKey($key);
+            $items[$itemKey] = $value;
+        }
+        $result = await $this->store->putMany($items, $seconds);
+        foreach ($values as $key => $value) {
+            if ($result) {
+                await $this->event(
+                    new KeyWritten($this->getName(), $key, $value, $seconds),
+                );
+            } else {
+                await $this->event(
+                    new KeyWriteFailed(
+                        $this->getName(),
+                        $key,
+                        $value,
+                        $seconds,
+                    ),
+                );
+            }
+        }
+        return $result;
+    }
+
+    protected async function putManyForever(
+        dict<string, mixed> $values,
+    ): Awaitable<bool> {
+        $result = true;
+        foreach ($values as $key => $value) {
+            if (!await $this->forever($key, $value)) $result = false;
+        }
+        return $result;
+    }
+
+    public function setMultiple(
+        dict<string, mixed> $values,
+        ?Ttl $ttl = null,
+    ): Awaitable<bool> {
+        return $this->putMany($values, $ttl);
+    }
+
+    // Stores the item only if the key is missing. Stores with an atomic
+    // add (HackCompat\Cache\AddsItems) do it in one step when there is a
+    // TTL.
+    public async function add(
+        string $key,
+        mixed $value,
+        ?Ttl $ttl = null,
+    ): Awaitable<bool> {
+        $seconds = null;
+        if ($ttl is nonnull) {
+            $seconds = $this->getSeconds($ttl);
+            if ($seconds <= 0) return false;
+            $store = $this->store;
+            if ($store is \HackCompat\Cache\AddsItems)
+                return await $store->add(
+                    await $this->itemKey($key),
+                    $value,
+                    $seconds,
+                );
+        }
+        if ((await $this->get($key)) is null)
+            return await $this->put($key, $value, $seconds);
+        return false;
+    }
+
     public function increment(
         string $key,
         int $value = 1,
-        ?int $ttl = null,
     ): Awaitable<\Hacklar\CacheCounter> {
-        return $this->through($s ==> $s->increment($key, $value, $ttl));
-    }
-    public async function forget(string $key): Awaitable<bool> {
-        return await $this->through($s ==> $s->forget($key));
+        return $this->store->increment($key, $value);
     }
 
-    public async function remember(
+    public function decrement(
         string $key,
-        ?int $ttl,
-        (function(): Awaitable<mixed>) $callback,
-    ): Awaitable<mixed> {
-        $value = await $this->get($key);
-        if ($value is nonnull) return $value;
-        $value = await $callback();
-        await $this->put($key, $value, $ttl);
-        return $value;
+        int $value = 1,
+    ): Awaitable<\Hacklar\CacheCounter> {
+        return $this->store->decrement($key, $value);
     }
-    // remember(), also saying whether the value came from the cache.
-    public async function rememberWithWarmth(
+
+    public async function forever(string $key, mixed $value): Awaitable<bool> {
+        await $this->event(new WritingKey($this->getName(), $key, $value));
+        $result = await $this->store
+            ->forever(await $this->itemKey($key), $value);
+        if ($result) {
+            await $this->event(new KeyWritten($this->getName(), $key, $value));
+        } else {
+            await $this->event(
+                new KeyWriteFailed($this->getName(), $key, $value),
+            );
+        }
+        return $result;
+    }
+
+    public async function remember<T>(
         string $key,
-        ?int $ttl,
-        (function(): Awaitable<mixed>) $callback,
+        ?Ttl $ttl,
+        (function(): Awaitable<T>) $callback,
+    ): Awaitable<mixed> {
+        return (await $this->rememberWithWarmth($key, $ttl, $callback))[0];
+    }
+
+    // remember(), also saying whether the value came from the cache.
+    public async function rememberWithWarmth<T>(
+        string $key,
+        ?Ttl $ttl,
+        (function(): Awaitable<T>) $callback,
     ): Awaitable<(mixed, bool)> {
         $value = await $this->get($key);
         if ($value is nonnull) return tuple($value, true);
@@ -81,29 +420,285 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
         return tuple($value, false);
     }
 
-    public function getPrefix(): string {
-        return $this->stores[0]->getPrefix();
+    public function sear<T>(
+        string $key,
+        (function(): Awaitable<T>) $callback,
+    ): Awaitable<mixed> {
+        return $this->rememberForever($key, $callback);
     }
 
-    public function getStore(): \Illuminate\Contracts\Cache\Store {
-        return $this->stores[0];
+    public async function rememberForever<T>(
+        string $key,
+        (function(): Awaitable<T>) $callback,
+    ): Awaitable<mixed> {
+        $value = await $this->get($key);
+        if ($value is nonnull) return $value;
+        $value = await $callback();
+        await $this->forever($key, $value);
+        return $value;
     }
 
-    // Replaces the primary store; the fallback stores stay.
-    public function setStore(\Illuminate\Contracts\Cache\Store $store): this {
-        $this->stores[0] = $store;
-        return $this;
+    /**
+     * Stale-while-revalidate: values younger than $ttl[0] seconds are
+     * fresh; until $ttl[1] the stale value is returned and one refresh is
+     * queued on $defer, under a lock so only one process refreshes.
+     * Laravel queues the refresh on the global defer() collection; here
+     * the caller passes the request's collection, and without one the
+     * refresh runs before returning.
+     */
+    public async function flexible<T>(
+        string $key,
+        (int, int) $ttl,
+        (function(): Awaitable<T>) $callback,
+        ?shape(?'seconds' => int, ?'owner' => string) $lock = null,
+        ?\Illuminate\Support\Defer\DeferredCallbackCollection $defer = null,
+    ): Awaitable<mixed> {
+        $createdKey = self::FLEXIBLE_CREATED_KEY_PREFIX.$key;
+        $values = await $this->many(vec[$key, $createdKey]);
+        $value = $values[$key] ?? null;
+        $created = $values[$createdKey] ?? null;
+        if ($value is null || $created is null) {
+            $fresh = await $callback();
+            await $this->putMany(
+                dict[$key => $fresh, $createdKey => $this->currentTime()],
+                $ttl[1],
+            );
+            return $fresh;
+        }
+        // Redis returns numbers as strings.
+        if (
+            \Hacklar\Value::integer($created) + $this->getSeconds($ttl[0]) >
+                $this->currentTime()
+        ) return $value;
+        $refresh = async (): Awaitable<void> ==> {
+            $work = async (): Awaitable<void> ==> {
+                if ($created !== await $this->get($createdKey)) return;
+                await $this->putMany(
+                    dict[
+                        $key => await $callback(),
+                        $createdKey => $this->currentTime(),
+                    ],
+                    $ttl[1],
+                );
+            };
+            $store = $this->store;
+            if ($store is LockProvider) {
+                await $store->lock(
+                    'illuminate:cache:flexible:lock:'.
+                    (await $this->itemKey($key)),
+                    $lock['seconds'] ?? 0,
+                    $lock['owner'] ?? null,
+                )
+                    ->get($work);
+            } else {
+                await $work();
+            }
+        };
+        if ($defer is null) {
+            await $refresh();
+        } else {
+            $defer->once(
+                'illuminate:cache:flexible:'.(await $this->itemKey($key)),
+                $refresh,
+            );
+        }
+        return $value;
     }
 
-    private ?int $defaultCacheTime = 3600;
+    public async function touch(string $key, Ttl $ttl): Awaitable<bool> {
+        $seconds = $this->getSeconds($ttl);
+        if ($seconds <= 0) return await $this->forget($key);
+        return await $this->store->touch(await $this->itemKey($key), $seconds);
+    }
+
+    // Runs $callback while holding the $key lock, waiting up to $waitFor
+    // seconds for it. A $lockFor of 0 never expires.
+    public function withoutOverlapping<T>(
+        string $key,
+        (function(): Awaitable<T>) $callback,
+        int $lockFor = 0,
+        int $waitFor = 10,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?string $owner = null,
+    ): Awaitable<T> {
+        return $this->lock($key, $lockFor, $owner)->block($waitFor, $callback);
+    }
+
+    // A concurrency limiter over the store's locks.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function funnel(string $name): Limiters\ConcurrencyLimiterBuilder {
+        if (!($this->store is LockProvider)) {
+            throw new \BadMethodCallException(
+                'This cache store does not support locks.',
+            );
+        }
+        return
+            new Limiters\ConcurrencyLimiterBuilder($this, $name, $this->clock);
+    }
+
+    public async function forget(string $key): Awaitable<bool> {
+        await $this->event(new ForgettingKey($this->getName(), $key));
+        $result = await $this->store->forget(await $this->itemKey($key));
+        if ($result) {
+            await $this->event(new KeyForgotten($this->getName(), $key));
+        } else {
+            await $this->event(new KeyForgetFailed($this->getName(), $key));
+        }
+        return $result;
+    }
+
+    public function delete(string $key): Awaitable<bool> {
+        return $this->forget($key);
+    }
+
+    public async function deleteMultiple(vec<string> $keys): Awaitable<bool> {
+        $result = true;
+        foreach ($keys as $key) {
+            if (!await $this->forget($key)) $result = false;
+        }
+        return $result;
+    }
+
+    public async function clear(): Awaitable<bool> {
+        await $this->event(new CacheFlushing($this->getName()));
+        $result = await $this->store->flush();
+        if ($result) {
+            await $this->event(new CacheFlushed($this->getName()));
+        } else {
+            await $this->event(new CacheFlushFailed($this->getName()));
+        }
+        return $result;
+    }
+
+    // Laravel reaches the store's flush through __call, without events.
+    public function flush(): Awaitable<bool> {
+        return $this->store->flush();
+    }
+
+    public async function flushLocks(): Awaitable<bool> {
+        $store = $this->store;
+        if (!($store is CanFlushLocks)) {
+            throw new \BadMethodCallException(
+                'This cache store does not support flushing locks.',
+            );
+        }
+        await $this->event(new CacheLocksFlushing($this->getName()));
+        $result = await $store->flushLocks();
+        if ($result) {
+            await $this->event(new CacheLocksFlushed($this->getName()));
+        } else {
+            await $this->event(new CacheLocksFlushFailed($this->getName()));
+        }
+        return $result;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function tags(TagNames $names, string ...$more): TaggedCache {
+        $store = $this->store;
+        if (!($store is TaggableStore)) {
+            throw new \BadMethodCallException(
+                'This cache store does not support tagging.',
+            );
+        }
+        $cache = $store->tags(TaggableStore::tagNames($names, $more));
+        $cache->config = $this->config;
+        $cache->clock = $this->clock;
+        $events = $this->events;
+        if ($events is nonnull) $cache->setEventDispatcher($events);
+        return $cache->setDefaultCacheTime($this->default);
+    }
+
+    // The store's key for an item.
+    protected async function itemKey(string $key): Awaitable<string> {
+        return $key;
+    }
+
+    // A TTL in whole seconds from now, never negative.
+    protected function getSeconds(Ttl $ttl): int {
+        $duration = $this->parseDateInterval($ttl);
+        if ($duration is \DateTimeInterface)
+            return \HH\Lib\Math\maxva(
+                0,
+                (int)$duration->getTimestamp() - $this->currentTime(),
+            );
+        $seconds = $duration as int;
+        return $seconds > 0 ? $seconds : 0;
+    }
+
+    public function getName(): ?string {
+        return $this->config['store'] ?? null;
+    }
+
+    public function supportsTags(): bool {
+        return $this->store is TaggableStore;
+    }
+
+    public function supportsFlushingLocks(): bool {
+        return $this->store is CanFlushLocks;
+    }
 
     public function getDefaultCacheTime(): ?int {
-        return $this->defaultCacheTime;
+        return $this->default;
     }
 
     public function setDefaultCacheTime(?int $seconds): this {
-        $this->defaultCacheTime = $seconds;
+        $this->default = $seconds;
         return $this;
+    }
+
+    public function getStore(): Store {
+        return $this->store;
+    }
+
+    public function setStore(Store $store): this {
+        $this->store = $store;
+        return $this;
+    }
+
+    // The store's lock, as Laravel reaches it through __call.
+    public function lock(
+        string $name,
+        int $seconds = 0,
+        ?string $owner = null,
+    ): Lock {
+        $store = $this->store;
+        if (!($store is LockProvider)) {
+            throw new \BadMethodCallException(
+                'This cache store does not support locks.',
+            );
+        }
+        return $store->lock($name, $seconds, $owner);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function restoreLock(string $name, string $owner): Lock {
+        $store = $this->store;
+        if (!($store is LockProvider)) {
+            throw new \BadMethodCallException(
+                'This cache store does not support locks.',
+            );
+        }
+        return $store->restoreLock($name, $owner);
+    }
+
+    public function getPrefix(): string {
+        return $this->store->getPrefix();
+    }
+
+    protected async function event(RepositoryEvent $event): Awaitable<void> {
+        $events = $this->events;
+        if ($events is nonnull) await $events->dispatch($event);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function getEventDispatcher(): ?Dispatcher<RepositoryEvent> {
+        return $this->events;
+    }
+
+    public function setEventDispatcher(
+        Dispatcher<RepositoryEvent> $events,
+    ): void {
+        $this->events = $events;
     }
 
     // Laravel's array access, awaited: writes use the default cache time.
@@ -119,304 +714,14 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
         string $offset,
         mixed $value,
     ): Awaitable<void> {
-        await $this->put($offset, $value, $this->defaultCacheTime);
+        await $this->put($offset, $value, $this->default);
     }
 
     public async function offsetUnset(string $offset): Awaitable<void> {
         await $this->forget($offset);
     }
 
-    // Stale-while-revalidate: values younger than $ttl[0] seconds are
-    // fresh; until $ttl[1] the stale value is returned and one refresh is
-    // queued on $defer, or run before returning when there is none.
-    public async function flexible(
-        string $key,
-        (int, int) $ttl,
-        (function(): Awaitable<mixed>) $callback,
-        ?\Illuminate\Support\Defer\DeferredCallbackCollection $defer = null,
-    ): Awaitable<mixed> {
-        $createdKey = 'illuminate:cache:flexible:created:'.$key;
-        $values = await $this->many(vec[$key, $createdKey]);
-        $value = $values[$key] ?? null;
-        $created = $values[$createdKey] ?? null;
-        $store = async (): Awaitable<mixed> ==> {
-            $fresh = await $callback();
-            await $this->putMany(
-                dict[
-                    $key => $fresh,
-                    $createdKey => $this->clock?->timestamp() ?? \time(),
-                ],
-                $ttl[1],
-            );
-            return $fresh;
-        };
-        // Redis returns numbers as strings.
-        $createdAt = $created is string && \ctype_digit($created)
-            ? (int)$created
-            : $created;
-        if ($value is null || !($createdAt is int)) return await $store();
-        if ($createdAt + $ttl[0] > ($this->clock?->timestamp() ?? \time()))
-            return $value;
-        $refresh = async (): Awaitable<void> ==> {
-            await $store();
-        };
-        if ($defer is null) {
-            await $refresh();
-        } else {
-            $defer->once('illuminate:cache:flexible:'.$key, $refresh);
-        }
-        return $value;
-    }
-
-    public async function has(string $key): Awaitable<bool> {
-        return (await $this->get($key)) is nonnull;
-    }
-
-    public async function missing(string $key): Awaitable<bool> {
-        return !await $this->has($key);
-    }
-
-    public async function many(
-        vec<string> $keys,
-        mixed $default = null,
-    ): Awaitable<dict<string, mixed>> {
-        $values = dict[];
-        foreach ($keys as $key) {
-            $values[$key] = await $this->get($key, $default);
-        }
-        return $values;
-    }
-
-    public function getMultiple(
-        vec<string> $keys,
-        mixed $default = null,
-    ): Awaitable<dict<string, mixed>> {
-        return $this->many($keys, $default);
-    }
-
-    public async function putMany(
-        dict<string, mixed> $values,
-        ?int $ttl = null,
-    ): Awaitable<bool> {
-        $stored = true;
-        foreach ($values as $key => $value) {
-            $stored = await $this->put($key, $value, $ttl) && $stored;
-        }
-        return $stored;
-    }
-
-    public function putManyForever(
-        dict<string, mixed> $values,
-    ): Awaitable<bool> {
-        return $this->putMany($values);
-    }
-
-    public function setMultiple(
-        dict<string, mixed> $values,
-        ?int $ttl = null,
-    ): Awaitable<bool> {
-        return $this->putMany($values, $ttl);
-    }
-
-    public function set(
-        string $key,
-        mixed $value,
-        ?int $ttl = null,
-    ): Awaitable<bool> {
-        return $this->put($key, $value, $ttl);
-    }
-
-    public function forever(string $key, mixed $value): Awaitable<bool> {
-        return $this->put($key, $value);
-    }
-
-    // Flushes the first store that answers, as other operations fail over.
-    public function flush(): Awaitable<bool> {
-        return $this->through($s ==> $s->flush());
-    }
-
-    public function clear(): Awaitable<bool> {
-        return $this->flush();
-    }
-
-    public function delete(string $key): Awaitable<bool> {
-        return $this->forget($key);
-    }
-
-    public async function deleteMultiple(vec<string> $keys): Awaitable<bool> {
-        $deleted = true;
-        foreach ($keys as $key) {
-            $deleted = await $this->forget($key) && $deleted;
-        }
-        return $deleted;
-    }
-
-    public function decrement(
-        string $key,
-        int $value = 1,
-        ?int $ttl = null,
-    ): Awaitable<\Hacklar\CacheCounter> {
-        return $this->increment($key, -$value, $ttl);
-    }
-
-    public async function touch(
-        string $key,
-        ?int $ttl = null,
-    ): Awaitable<bool> {
-        $value = await $this->get($key);
-        if ($value is null) return false;
-        return await $this->put($key, $value, $ttl);
-    }
-
-    public function rememberForever(
-        string $key,
-        (function(): Awaitable<mixed>) $callback,
-    ): Awaitable<mixed> {
-        return $this->remember($key, null, $callback);
-    }
-
-    public function sear(
-        string $key,
-        (function(): Awaitable<mixed>) $callback,
-    ): Awaitable<mixed> {
-        return $this->rememberForever($key, $callback);
-    }
-
-    public async function string(
-        string $key,
-        ?string $default = null,
-    ): Awaitable<string> {
-        $value = await $this->get($key, $default);
-        if (!($value is string)) {
-            throw new \InvalidArgumentException(
-                'Cache value for key ['.$key.'] must be a string.',
-            );
-        }
-        return $value;
-    }
-
-    public async function integer(
-        string $key,
-        ?int $default = null,
-    ): Awaitable<int> {
-        $value = await $this->get($key, $default);
-        if ($value is int) return $value;
-        if (
-            $value is string && \HH\Lib\Regex\matches($value, re'/^-?[0-9]+$/D')
-        ) {
-            return (int)$value;
-        }
-        throw new \InvalidArgumentException(
-            'Cache value for key ['.$key.'] must be an integer.',
-        );
-    }
-
-    public async function float(
-        string $key,
-        ?float $default = null,
-    ): Awaitable<float> {
-        $value = await $this->get($key, $default);
-        if ($value is float) return $value;
-        if ($value is int) return (float)$value;
-        if ($value is string && \is_numeric($value)) return (float)$value;
-        throw new \InvalidArgumentException(
-            'Cache value for key ['.$key.'] must be a float.',
-        );
-    }
-
-    public async function boolean(
-        string $key,
-        ?bool $default = null,
-    ): Awaitable<bool> {
-        $value = await $this->get($key, $default);
-        if (!($value is bool)) {
-            throw new \InvalidArgumentException(
-                'Cache value for key ['.$key.'] must be a boolean.',
-            );
-        }
-        return $value;
-    }
-
-    public async function array(
-        string $key,
-        ?dict<arraykey, mixed> $default = null,
-    ): Awaitable<dict<arraykey, mixed>> {
-        $value = await $this->get($key, $default);
-        if ($value is dict<_, _>) return $value;
-        if ($value is vec<_>) return dict($value);
-        throw new \InvalidArgumentException(
-            'Cache value for key ['.$key.'] must be an array.',
-        );
-    }
-
-    private function lockBackend(): \Hacklar\LockBackend {
-        $db = $this->db;
-        if ($db is \Illuminate\Database\Connection || $db is \Hacklar\Redis)
-            return $db;
-        throw new \LogicException('This cache store does not support locks');
-    }
-
-    public function supportsFlushingLocks(): bool {
-        return true;
-    }
-
-    // Removes every lock, held or expired.
-    public async function flushLocks(): Awaitable<bool> {
-        $db = $this->lockBackend();
-        if ($db is \Hacklar\Redis) {
-            $pattern = \HH\Lib\Regex\replace(
-                $db->key('lock', ''),
-                re'/([*?\[\]\\\\])/',
-                '\\\\\\1',
-            ).
-                '*';
-            $cursor = '0';
-            do {
-                $reply = await $db->request(
-                    vec['SCAN', $cursor, 'MATCH', $pattern, 'COUNT', '1000'],
-                );
-                invariant(
-                    $reply is vec<_> && \HH\Lib\C\count($reply) === 2,
-                    'Unexpected SCAN reply',
-                );
-                $cursor = (string)$reply[0];
-                $keys = $reply[1];
-                invariant($keys is vec<_>, 'Unexpected SCAN keys');
-                $names = \HH\Lib\Vec\map($keys, $key ==> (string)$key);
-                if (!\HH\Lib\C\is_empty($names))
-                    await $db->command(\HH\Lib\Vec\concat(vec['DEL'], $names));
-            } while ($cursor !== '0');
-            return true;
-        }
-        await $db->execute(\Hacklar\Sql::raw('DELETE FROM lara_locks'));
-        return true;
-    }
-
-    public function supportsTags(): bool {
-        return false;
-    }
-
-    /**
-     * Runs $callback while holding the $key lock, waiting up to $waitFor
-     * seconds for it. Laravel's $lockFor of 0 never expires; locks here
-     * always expire, so 0 holds the lock for a day.
-     */
-    public async function withoutOverlapping<T>(
-        string $key,
-        (function(): Awaitable<T>) $callback,
-        int $lockFor = 0,
-        int $waitFor = 10,
-    ): Awaitable<T> {
-        return await (
-            new Lock(
-                $this->lockBackend(),
-                $key,
-                $lockFor > 0 ? $lockFor : 86400,
-            )
-        )->block($waitFor, $callback);
-    }
-
-    public function memo(): \Illuminate\Cache\MemoizedStore {
-        return new \Illuminate\Cache\MemoizedStore($this);
+    public function __clone(): void {
+        $this->store = clone $this->store;
     }
 }

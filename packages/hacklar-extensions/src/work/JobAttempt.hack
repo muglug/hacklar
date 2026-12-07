@@ -198,7 +198,7 @@ final class JobAttempt {
 
 abstract final class JobLocks {
     public static function withoutOverlapping(
-        \Hacklar\LockBackend $backend,
+        \Illuminate\Contracts\Cache\LockProvider $backend,
         (function(string): string) $key,
         int $expires,
         ?int $releaseAfter = null,
@@ -212,11 +212,7 @@ abstract final class JobLocks {
             string $payload,
             \Hacklar\ManagedJobHandler $next,
         ) ==> {
-            $lock = new \Illuminate\Cache\Lock(
-                $backend,
-                'job:'.$key($payload),
-                $expires,
-            );
+            $lock = $backend->lock('job:'.$key($payload), $expires);
             if (!await $lock->acquire()) $lock = null;
             if ($lock is null) {
                 if ($releaseAfter is null) throw new \Hacklar\DeleteJob();

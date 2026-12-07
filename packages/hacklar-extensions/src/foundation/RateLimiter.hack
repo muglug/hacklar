@@ -1,7 +1,10 @@
 namespace Hacklar;
+
+case type RateLimiterBackend = \Illuminate\Database\Connection | \Hacklar\Redis;
+
 final class RateLimiter {
     public function __construct(
-        private \Hacklar\LockBackend $db,
+        private RateLimiterBackend $db,
         private ?\Hacklar\Clock $clock = null,
     ) {}
 
@@ -141,7 +144,12 @@ final class RateLimiter {
         $id = \hash('sha256', $key) as string;
         $db = $this->db;
         if ($db is \Hacklar\Redis) {
-            $cache = new \Illuminate\Cache\Repository($db);
+            $cache = new \Illuminate\Cache\Repository(
+                new \Illuminate\Cache\RedisStore(
+                    new \Illuminate\Redis\RedisManager($db),
+                    'cache:',
+                ),
+            );
             $counterKey = 'limit:'.$id;
             await $cache->add($counterKey.':timer', $now + $seconds, $seconds);
             await $cache->add($counterKey, 0, $seconds);
