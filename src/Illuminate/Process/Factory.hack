@@ -220,6 +220,10 @@ final class Factory implements \Hacklar\ProcessRunner {
         return $result;
     }
 
+    public function newPendingProcess(): PendingProcess {
+        return new PendingProcess($this);
+    }
+
     public function pool((function(Pool): void) $callback): Pool {
         return new Pool($this, $callback);
     }

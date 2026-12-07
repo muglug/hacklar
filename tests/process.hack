@@ -230,6 +230,30 @@ async function process_test(): Awaitable<void> {
             \HH\Lib\Keyset\sort($keys->value) === keyset['one', 'two'],
         'Piped commands feed each other and concurrent commands keep their keys',
     );
+    $chunks = new \HH\Lib\Ref('');
+    $pending = await $runner->newPendingProcess()
+        ->command(vec['sh', '-c', 'printf "%s:%s:" "$PENDING" "$(pwd)"; cat'])
+        ->path('/tmp')
+        ->env(dict['PENDING' => 'yes', 'DROPPED' => 'x'])
+        ->env(dict['DROPPED' => null])
+        ->input('in')
+        ->timeout(30)
+        ->run(null, ($_, $chunk) ==> {
+            $chunks->value .= $chunk;
+        });
+    $override = await $runner->newPendingProcess()
+        ->forever()
+        ->run(vec['sh', '-c', 'printf "${DROPPED:-unset}"']);
+    $background = $runner->newPendingProcess()
+        ->start(vec['printf', 'started'], ($_, $_) ==> {});
+    $started = await $background->wait();
+    invariant(
+        $pending['stdout'] === 'yes:/tmp:in' &&
+            $chunks->value === 'yes:/tmp:in' &&
+            $override['stdout'] === 'unset' &&
+            $started['stdout'] === 'started',
+        'Pending processes carry their command, path, environment and input',
+    );
     $pooledKeys = new \HH\Lib\Ref<keyset<arraykey>>(keyset[]);
     $pool = $runner->pool($pool ==> {
         $pool->as('first', vec['printf', 'one'])

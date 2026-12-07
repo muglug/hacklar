@@ -1131,6 +1131,10 @@
       "git_blob": "d5d1d7ca914217b67ceefd8cdf6c4ef1bb7ad80e",
       "sha256": "f8b2ab71e29d8f57a83a351e0ac1a6e744844886b44abc378d733088e23439ff"
     },
+    "src/Illuminate/Process/PendingProcess.php": {
+      "git_blob": "7865ae26db4ee2a25ccba39055699104447769f2",
+      "sha256": "c0b9ef9f264a6b7c692476077632e778339b6be50865cb8eb82a490f4c7a0e86"
+    },
     "src/Illuminate/Process/Pool.php": {
       "git_blob": "739bd1097965f2834677d26331c8cfc2d083b5ca",
       "sha256": "a6e33c51e6c14f709c0724f6e1f8fbab4f11f22b11bf9af637a302f2cef2afb5"
@@ -107765,6 +107769,472 @@
           "return_type": "Traversable",
           "doc_return": "ArrayIterator",
           "signature": "function getIterator(): Traversable"
+        }
+      }
+    },
+    "Illuminate\\Process\\PendingProcess": {
+      "kind": "class",
+      "path": "src/Illuminate/Process/PendingProcess.php",
+      "line": 17,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Conditionable",
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 103,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "factory",
+              "type": "Factory",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Process\\Factory"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Factory $factory)"
+        },
+        "command": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 114,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<array-key, string>|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function command(array|string $command)"
+        },
+        "path": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 127,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function path(string $path)"
+        },
+        "timeout": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 140,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "timeout",
+              "type": "Carbon\\CarbonInterval|int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Carbon\\CarbonInterval|int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function timeout(CarbonInterval|int $timeout)"
+        },
+        "idleTimeout": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 153,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "timeout",
+              "type": "Carbon\\CarbonInterval|int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Carbon\\CarbonInterval|int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function idleTimeout(CarbonInterval|int $timeout)"
+        },
+        "forever": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 165,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function forever()"
+        },
+        "env": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 178,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "environment",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function env(array $environment)"
+        },
+        "input": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 191,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Traversable|resource|string|int|float|bool|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function input($input)"
+        },
+        "quietly": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 203,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function quietly()"
+        },
+        "tty": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 216,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "tty",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function tty(bool $tty = true)"
+        },
+        "options": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 229,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function options(array $options)"
+        },
+        "run": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 246,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "array|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<array-key, string>|string|null"
+            },
+            {
+              "name": "output",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Process\\ProcessResult",
+          "signature": "function run(array|string|null $command = null, ?callable $output = null)"
+        },
+        "start": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 276,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "array|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<array-key, string>|string|null"
+            },
+            {
+              "name": "output",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Process\\InvokedProcess|\\Illuminate\\Process\\FakeInvokedProcess",
+          "signature": "function start(array|string|null $command = null, ?callable $output = null)"
+        },
+        "toSymfonyProcess": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 299,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "array|string|null",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<array-key, string>|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Process\\Process",
+          "signature": "function toSymfonyProcess(array|string|null $command)"
+        },
+        "supportsTty": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 338,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function supportsTty()"
+        },
+        "withFakeHandlers": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 349,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "fakeHandlers",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withFakeHandlers(array $fakeHandlers)"
+        },
+        "fakeFor": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 362,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Closure|null",
+          "signature": "function fakeFor(string $command)"
+        },
+        "resolveSynchronousFake": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 378,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "fake",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function resolveSynchronousFake(string $command, Closure $fake)"
+        },
+        "resolveAsynchronousFake": {
+          "origin": "Illuminate\\Process\\PendingProcess",
+          "path": "src/Illuminate/Process/PendingProcess.php",
+          "line": 411,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "command",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "output",
+              "type": "?callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            },
+            {
+              "name": "fake",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Process\\FakeInvokedProcess",
+          "signature": "function resolveAsynchronousFake(string $command, ?callable $output, Closure $fake)"
         }
       }
     },

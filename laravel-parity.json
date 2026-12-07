@@ -1138,6 +1138,10 @@
     "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse": {
       "hack": "src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.hack",
       "php": "src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.php"
+    },
+    "Illuminate\\Process\\PendingProcess": {
+      "hack": "src/Illuminate/Process/PendingProcess.hack",
+      "php": "src/Illuminate/Process/PendingProcess.php"
     }
   },
   "php_dependency_paths": {
@@ -1161,6 +1165,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "4770a49ee98cdde11f3f7ac4ef28ff71fde5a967f3808ba24a084d5611d45d9a",
+  "upstream_snapshot_sha256": "f30330573c57993c8b2ffbbada1851f3b5c8de0bd3d2ebe781b051c6ca1f835e",
   "baseline": "laravel-parity-baseline.json"
 }
