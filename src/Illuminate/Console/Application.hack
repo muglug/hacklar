@@ -28,6 +28,15 @@ final class Application {
         $this->events = new Dispatcher<CommandEvent>();
     }
 
+    // Registered command names and their usage lines.
+    public function all(): dict<string, string> {
+        return $this->usages;
+    }
+
+    public function has(string $name): bool {
+        return C\contains_key($this->handlers, $name);
+    }
+
     public function events(): Dispatcher<CommandEvent> {
         return $this->events;
     }

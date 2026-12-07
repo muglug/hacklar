@@ -66,6 +66,7 @@ async function console_testing_tests(): Awaitable<void> {
         await Hacklar\Testing\ConsoleCommand::run($console, vec['deferred']);
     $pending->assertSuccessful()->assertOutputContains("first\nsecond\n");
     await console_kernel_contract();
+    await console_kernel_calls();
     await configured_console_routes_contract();
     await console_command_event_output();
     await console_command_event_statuses();
@@ -222,6 +223,52 @@ async function configured_console_routes_contract(): Awaitable<void> {
                 ] &&
             $app->service<ConsoleApplication>() === $registry,
         'A failed file retries without replacing the registry or replaying any successful loader',
+    );
+}
+
+async function console_kernel_calls(): Awaitable<void> {
+    $kernel = new Kernel(() ==> new ConsoleApplication());
+    $kernel->command('greet NAME', async $args ==> {
+        invariant($args === vec['Ada'], 'Arguments reach the closure command');
+    });
+    $kernel->getArtisan()->interactive('echo TEXT', 1, 1, ($args, $io) ==> {
+        return $io->line('said '.$args[0]);
+    });
+    $greeted = await $kernel->call('greet', vec['Ada']);
+    $echoed = await $kernel->call('echo', vec['hello']);
+    $output = $kernel->output();
+    $missing = await $kernel->call('missing');
+    $own = new \HH\Lib\IO\MemoryHandle();
+    await $kernel->call(
+        'echo',
+        vec['mine'],
+        \Illuminate\Console\OutputStyle::scripted(
+            new \HH\Lib\IO\MemoryHandle(),
+            $own,
+            $own,
+            false,
+        ),
+    );
+    invariant(
+        $own->getBuffer() === "said mine\n" && $kernel->output() === '',
+        'A caller-supplied buffer receives the output',
+    );
+    invariant(
+        $greeted === 0 &&
+            $echoed === 0 &&
+            $output === "said hello\n" &&
+            $missing === 2 &&
+            $kernel->all() ===
+                dict['greet' => 'greet NAME', 'echo' => 'echo TEXT'] &&
+            $kernel->getArtisan()->has('echo') &&
+            !$kernel->getArtisan()->has('missing'),
+        'Kernel call runs commands and captures their output',
+    );
+    $replacement = new ConsoleApplication();
+    $kernel->setArtisan($replacement);
+    invariant(
+        $kernel->getArtisan() === $replacement && $kernel->all() === dict[],
+        'setArtisan replaces the console application',
     );
 }
 
