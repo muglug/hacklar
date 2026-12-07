@@ -593,6 +593,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
     public static async function loadSubjectValues(
         Hacklar\Executor $db,
         vec<Notes> $models,
+        vec<NotesSubjectCounts> $counts = vec[],
     ): Awaitable<vec<?NotesSubject>> {
         $references = vec[];
         $keys = dict[];
@@ -612,9 +613,17 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
             switch ($type) {
                 case 'post':
                     $matches_post = dict[];
+                    $projections = vec[];
+                    foreach ($counts as $options) {
+                        $selected = $options['post'] ?? null;
+                        if ($selected is null) continue;
+                        $projections = $selected;
+                        break;
+                    }
                     foreach (\HH\Lib\Vec\chunk(vec($ids), 250) as $batch)
                         foreach (
                             await Posts::query($db)->whereIn(#id, $batch)
+                                ->withAggregate(...$projections)
                                 ->get() as $parent
                         )
                             $matches_post[$parent->getAttribute(#id)] =
@@ -623,9 +632,17 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
                     break;
                 case 'member':
                     $matches_member = dict[];
+                    $projections = vec[];
+                    foreach ($counts as $options) {
+                        $selected = $options['member'] ?? null;
+                        if ($selected is null) continue;
+                        $projections = $selected;
+                        break;
+                    }
                     foreach (\HH\Lib\Vec\chunk(vec($ids), 250) as $batch)
                         foreach (
                             await Users::query($db)->whereIn(#id, $batch)
+                                ->withAggregate(...$projections)
                                 ->get() as $parent
                         )
                             $matches_member[$parent->getAttribute(#id)] =

@@ -96,7 +96,6 @@ trait HasRelationships<TModel> {
         $state = new Hacklar\EagerLoadState($missing);
         $models = vec[$this->modelForRelations()];
         $db = $this->getConnection();
-        foreach ($relations as $relation)
-            await $relation->eagerLoad($db, $models, $state);
+        await $state->loadSelections($db, $models, $relations);
     }
 }

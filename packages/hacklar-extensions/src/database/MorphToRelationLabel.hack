@@ -1,6 +1,7 @@
 namespace Hacklar;
 
-final class MorphToRelationLabel<TModel, TValue>
+<<__Sealed(CountableMorphToRelationLabel::class)>>
+class MorphToRelationLabel<TModel, TValue>
     extends RelationLabel<TModel, TValue> {
     public function __construct(
         string $name,

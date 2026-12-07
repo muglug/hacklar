@@ -1,0 +1,9 @@
+namespace Hacklar\Test;
+
+use namespace App\Models;
+
+function invalid_morph_target_count(): Hacklar\EagerLoad<Models\Notes> {
+    return Models\NotesRelations::subject->morphWithCount(shape(
+        'post' => vec[Models\UsersRelations::posts->count()],
+    ));
+}

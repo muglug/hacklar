@@ -2,7 +2,8 @@ namespace Hacklar;
 
 use namespace HH\Lib\C;
 
-final class NestedEagerLoad<TModel, TRelated> implements EagerLoad<TModel> {
+final class NestedEagerLoad<TModel, TRelated>
+    implements EagerLoad<TModel>, ProjectedEagerLoad {
     public function __construct(
         private NamedRelation<TModel> $relation,
         private vec<EagerLoad<TRelated>> $nested,
@@ -11,6 +12,12 @@ final class NestedEagerLoad<TModel, TRelated> implements EagerLoad<TModel> {
 
     public function name(): string {
         return $this->relation->name();
+    }
+
+    public function hasEagerLoadProjection(): bool {
+        $relation = $this->relation;
+        return $relation is ProjectedEagerLoad &&
+            $relation->hasEagerLoadProjection();
     }
 
     public async function eagerLoad(
@@ -24,7 +31,6 @@ final class NestedEagerLoad<TModel, TRelated> implements EagerLoad<TModel> {
             foreach (($this->relatedModels)($model) as $item)
                 $related[] = $item;
         if (C\is_empty($related)) return;
-        foreach ($this->nested as $selection)
-            await $selection->eagerLoad($db, $related, $state);
+        await $state->loadSelections($db, $related, $this->nested);
     }
 }

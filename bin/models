@@ -498,6 +498,9 @@ def render(path):
         emit(f"case type {family} = {' | '.join(variants)};", "",
              f"type {family}Constraints = shape(",
              *(f"  ?'{alias}' => (function({model}Query): mixed)," for alias, _, model, _ in targets),
+             ");", "",
+             f"type {family}Counts = shape(",
+             *(f"  ?'{alias}' => vec<\\Hacklar\\RelationAggregate<{model}, int>>," for alias, _, model, _ in targets),
              ");", "")
         for variant, (_, _, model, _) in zip(variants, targets):
             emit(f"final class {variant} implements \\Hacklar\\MorphTarget {{",
@@ -780,7 +783,7 @@ def render(path):
              "    $loaded = dict[];",
              f"    foreach ($models as $index => $model) $loaded[$model->getAttribute(#{pk[0]})] = $values[$index];",
              "    return $loaded;", "  }", "",
-             f"  public static async function load{name}Values(Hacklar\\Executor $db, vec<{cls}> $models):",
+             f"  public static async function load{name}Values(Hacklar\\Executor $db, vec<{cls}> $models, vec<{family}Counts> $counts = vec[]):",
              f"    Awaitable<vec<?{family}>> {{", "    $references = vec[]; $keys = dict[];",
              "    foreach ($models as $model) {",
              f"      list($type, $id) = $model->{method}Reference();",
@@ -791,8 +794,14 @@ def render(path):
              "    }", "    $related = dict[];", "    foreach ($keys as $type => $ids) {", "      switch ($type) {")
         for alias, _, model, target_key in targets:
             emit(f"        case '{alias}':", f"          $matches_{alias} = dict[];",
+                 "          $projections = vec[];",
+                 "          foreach ($counts as $options) {",
+                 f"            $selected = $options['{alias}'] ?? null;",
+                 "            if ($selected is null) continue;",
+                 "            $projections = $selected;",
+                 "            break;", "          }",
                  "          foreach (\\HH\\Lib\\Vec\\chunk(vec($ids), 250) as $batch)",
-                 f"            foreach (await {model}::query($db)->whereIn(#{target_key}, $batch)->get() as $parent)",
+                 f"            foreach (await {model}::query($db)->whereIn(#{target_key}, $batch)->withAggregate(...$projections)->get() as $parent)",
                  f"              $matches_{alias}[$parent->getAttribute(#{target_key})] = new {family}{camel(alias)}($parent);",
                  f"          $related[$type] = $matches_{alias};", "          break;")
         emit("        default: invariant_violation('Unknown morph type %s', $type);", "      }", "    }",
@@ -1032,11 +1041,11 @@ def render(path):
         for method, (_, _, targets) in morphs.items():
             family, name = cls + camel(method), camel(method)
             variants = [family + camel(alias) for alias, _, _, _ in targets]
-            label = f"Hacklar\\MorphToRelationLabel<{cls}, ?{family}>"
+            label = f"Hacklar\\CountableMorphToRelationLabel<{cls}, ?{family}, {family}Counts>"
             emit(f"  {label} {method} = new {label}(",
                  f"    '{method}',",
                  f"    ($model)[defaults] ==> $model->{method}(),",
-                 f"    ($db, $models)[defaults] ==> {cls}::load{name}Values($db, $models),",
+                 f"    ($db, $models, $counts)[defaults] ==> {cls}::load{name}Values($db, $models, $counts),",
                  "    ($model, $relation, $value)[defaults] ==> { $model->setRelation($relation, $value); },",
                  "    $value ==> {",
                  "      if ($value is null) return null;",

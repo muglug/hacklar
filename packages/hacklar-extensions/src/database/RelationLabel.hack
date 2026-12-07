@@ -27,6 +27,18 @@ class RelationLabel<TModel, TValue> extends NamedRelation<TModel> {
     }
 
     <<__Override>>
+    public function eagerLoadIdentity(): RelationLabel<TModel, TValue> {
+        return $this;
+    }
+
+    protected function loadEagerValues(
+        Executor $db,
+        vec<TModel> $models,
+    ): Awaitable<vec<TValue>> {
+        return ($this->eager)($db, $models);
+    }
+
+    <<__Override>>
     public async function loadEagerly(
         Executor $db,
         vec<TModel> $models,
@@ -35,10 +47,11 @@ class RelationLabel<TModel, TValue> extends NamedRelation<TModel> {
         if ($shouldLoad is nonnull) $models = Vec\filter($models, $shouldLoad);
         if (C\is_empty($models)) return;
 
-        $values = await ($this->eager)($db, $models);
+        $values = await $this->loadEagerValues($db, $models);
+        $label = $this->eagerLoadIdentity();
         foreach ($models as $index => $model) {
             if ($shouldLoad is null || $shouldLoad($model))
-                ($this->assign)($model, $this, $values[$index]);
+                ($this->assign)($model, $label, $values[$index]);
         }
     }
 

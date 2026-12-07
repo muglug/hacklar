@@ -8,12 +8,41 @@ final class EagerLoadState {
 
     public function __construct(private bool $missingOnly = false) {}
 
+    public async function loadSelections<TModel>(
+        Executor $db,
+        vec<TModel> $models,
+        vec<EagerLoad<TModel>> $selections,
+    ): Awaitable<void> {
+        if (C\is_empty($models)) return;
+        // The latest explicit projection wins, and nested loads use its cached models.
+        $projections = dict[];
+        foreach ($selections as $index => $selection) {
+            if (
+                $selection is ProjectedEagerLoad &&
+                $selection->hasEagerLoadProjection()
+            )
+                $projections[$selection->name()] = $index;
+        }
+        $started = keyset[];
+        foreach ($selections as $index => $selection) {
+            $name = $selection->name();
+            $preferred = $projections[$name] ?? null;
+            if ($preferred is nonnull) {
+                unset($projections[$name]);
+                $started[] = $preferred;
+                await $selections[$preferred]->eagerLoad($db, $models, $this);
+            }
+            if (!C\contains($started, $index))
+                await $selection->eagerLoad($db, $models, $this);
+        }
+    }
+
     public async function load<TModel>(
         Executor $db,
         NamedRelation<TModel> $relation,
         vec<TModel> $models,
     ): Awaitable<void> {
-        $label = \spl_object_hash($relation) as string;
+        $label = \spl_object_hash($relation->eagerLoadIdentity()) as string;
         $matched = $this->matched[$label] ?? keyset[];
         $pending = vec[];
         foreach ($models as $model) {

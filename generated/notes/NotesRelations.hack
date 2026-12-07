@@ -4,21 +4,29 @@ namespace App\Models;
 use namespace Hacklar;
 
 enum class NotesRelations: Hacklar\NamedRelation<Notes> {
-    Hacklar\MorphToRelationLabel<Notes, ?NotesSubject> subject =
-        new Hacklar\MorphToRelationLabel<Notes, ?NotesSubject>(
-            'subject',
-            ($model)[defaults] ==> $model->subject(),
-            ($db, $models)[defaults] ==> Notes::loadSubjectValues($db, $models),
-            ($model, $relation, $value)[defaults] ==> {
-                $model->setRelation($relation, $value);
-            },
-            $value ==> {
-                if ($value is null) return null;
-                if ($value is NotesSubjectPost) return $value;
-                return $value as NotesSubjectMember;
-            },
-            ($model, $relation)[defaults] ==> $model->getRelation($relation),
-        );
+    Hacklar\CountableMorphToRelationLabel<
+        Notes,
+        ?NotesSubject,
+        NotesSubjectCounts,
+    > subject = new Hacklar\CountableMorphToRelationLabel<
+        Notes,
+        ?NotesSubject,
+        NotesSubjectCounts,
+    >(
+        'subject',
+        ($model)[defaults] ==> $model->subject(),
+        ($db, $models, $counts)[defaults] ==>
+            Notes::loadSubjectValues($db, $models, $counts),
+        ($model, $relation, $value)[defaults] ==> {
+            $model->setRelation($relation, $value);
+        },
+        $value ==> {
+            if ($value is null) return null;
+            if ($value is NotesSubjectPost) return $value;
+            return $value as NotesSubjectMember;
+        },
+        ($model, $relation)[defaults] ==> $model->getRelation($relation),
+    );
     Hacklar\AggregateRelationLabel<
         Notes,
         PostsFields,

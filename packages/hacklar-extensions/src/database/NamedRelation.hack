@@ -15,6 +15,10 @@ abstract class NamedRelation<TModel> implements EagerLoad<TModel> {
         return $state->load($db, $this, $models);
     }
 
+    public function eagerLoadIdentity(): NamedRelation<TModel> {
+        return $this;
+    }
+
     abstract public function loadEagerly(
         Executor $db,
         vec<TModel> $models,

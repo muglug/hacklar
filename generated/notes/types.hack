@@ -28,6 +28,11 @@ type NotesSubjectConstraints = shape(
     ?'member' => (function(UsersQuery): mixed),
 );
 
+type NotesSubjectCounts = shape(
+    ?'post' => vec<\Hacklar\RelationAggregate<Posts, int>>,
+    ?'member' => vec<\Hacklar\RelationAggregate<Users, int>>,
+);
+
 final class NotesSubjectPost implements \Hacklar\MorphTarget {
     public function __construct(public Posts $model) {}
 

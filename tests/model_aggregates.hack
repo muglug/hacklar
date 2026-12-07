@@ -39,6 +39,7 @@ async function model_relation_aggregate_tests(): Awaitable<void> {
         }
         await seed_projection_rows($db);
         await aggregate_projections($db);
+        await polymorphic_eager_counts($db);
         echo "Eloquent relation aggregate projections passed\n";
     } finally {
         Models\Users::flushEventListeners();
@@ -334,5 +335,132 @@ async function aggregate_projections(
     invariant(
         $saved->name === 'Updated' && $saved->bio === 'Saved',
         'The attached model remains writable',
+    );
+}
+
+async function polymorphic_eager_counts(
+    Hacklar\Executor $connection,
+): Awaitable<void> {
+    await Models\Notes::insertMany($connection, vec[
+        shape(
+            'id' => 53,
+            'body' => 'Pinned',
+            'subject_type' => 'post',
+            'subject_id' => 10,
+        ),
+        shape(
+            'id' => 54,
+            'body' => 'Other',
+            'subject_type' => 'post',
+            'subject_id' => 10,
+        ),
+        shape(
+            'id' => 55,
+            'body' => 'Empty owner',
+            'subject_type' => 'member',
+            'subject_id' => 4,
+        ),
+        shape(
+            'id' => 56,
+            'body' => 'Hidden target',
+            'subject_type' => 'post',
+            'subject_id' => 11,
+        ),
+        shape(
+            'id' => 57,
+            'body' => 'No target',
+            'subject_type' => null,
+            'subject_id' => null,
+        ),
+    ]);
+    $db = new EagerQueryCounter($connection);
+    $subject = Models\NotesRelations::subject;
+    $author = Models\PostsRelations::author;
+    $profile = Models\UsersRelations::profileNote;
+    $postTarget = (?Models\NotesSubject $value) ==>
+        $value is Models\NotesSubjectPost ? $value->model : null;
+    $memberTarget = (?Models\NotesSubject $value) ==>
+        $value is Models\NotesSubjectMember ? $value->model : null;
+    $postNotes = Models\PostsRelations::notes;
+    $notes = $postNotes->count();
+    $pinned = $postNotes->count(
+        'pinned_notes',
+        $query ==> $query->where(#body, 'Pinned'),
+    );
+    $earlier = $postNotes->count('earlier');
+    $following = Models\UsersRelations::followingPosts->count();
+    $plan = $subject->morphWithCount(
+        shape('post' => vec[$earlier], 'member' => vec[$following]),
+    )
+        ->morphWithCount(shape('post' => vec[$notes, $pinned]));
+    $rows = await Models\Notes::query($db)->orderBy(#id)
+        ->with(
+            $subject,
+            $subject->morphWith($postTarget, $author),
+            $plan->morphWith($memberTarget, $profile),
+        )
+        ->get();
+    $owner = $memberTarget($rows[0]->getRelation($subject)) as nonnull;
+    $post = $postTarget($rows[2]->getRelation($subject)) as nonnull;
+    $duplicate = $postTarget($rows[3]->getRelation($subject)) as nonnull;
+    $empty = $memberTarget($rows[4]->getRelation($subject)) as nonnull;
+    invariant(
+        $db->queries === 5 &&
+            C\count($rows) === 7 &&
+            $post->getAggregate($notes) === 2 &&
+            $post->getAggregate($pinned) === 1 &&
+            !C\contains_key($post->toArray(), 'earlier') &&
+            $owner->getAggregate($following) === 2 &&
+            $empty->getAggregate($following) === 0 &&
+            \spl_object_hash($post) === \spl_object_hash($duplicate) &&
+            \spl_object_hash($post->getConnection()) ===
+                \spl_object_hash($db) &&
+            $post->getRelation($author)?->id === 1 &&
+            $owner->getRelation($profile)?->id === 51 &&
+            !$post->relationLoaded($postNotes),
+        'Counts join the per-type target queries, preserve shared attachments and coexist with nested loads',
+    );
+    invariant(
+        $rows[1]->relationLoaded($subject) &&
+            $rows[1]->getRelation($subject) is null &&
+            $rows[5]->getRelation($subject) is null &&
+            $rows[6]->getRelation($subject) is null,
+        'Missing, scoped out and absent targets stay loaded null',
+    );
+
+    $before = $db->queries;
+    await $rows[2]->loadMissing($subject, $plan);
+    invariant(
+        $db->queries === $before &&
+            \spl_object_hash(
+                $postTarget($rows[2]->getRelation($subject)) as nonnull,
+            ) ===
+                \spl_object_hash($post),
+        'Loading missing relations keeps the counted cached target',
+    );
+    await $rows[2]->refresh();
+    $bare = $postTarget($rows[2]->getRelation($subject)) as nonnull;
+    invariant(
+        $db->queries === $before + 2 &&
+            !C\contains_key($bare->toArray(), 'notes_count'),
+        'Refreshing uses the canonical relation label and clears old projections',
+    );
+    await $rows[2]->load($subject, $plan);
+    $counted = $postTarget($rows[2]->getRelation($subject)) as nonnull;
+    invariant(
+        $db->queries === $before + 3 && $counted->getAggregate($notes) === 2,
+        'An explicit model load projects counts with one query for its target',
+    );
+
+    await $rows[2]->load(
+        $plan,
+        $subject->morphWithCount(shape('post' => vec[$earlier])),
+    );
+    $latest = $postTarget($rows[2]->getRelation($subject)) as nonnull;
+    invariant(
+        $db->queries === $before + 4 &&
+            $latest->getAggregate($earlier) === 2 &&
+            !C\contains_key($latest->toArray(), 'notes_count'),
+        'The latest independent projection takes precedence in the same load',
     );
 }

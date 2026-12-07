@@ -946,8 +946,7 @@ abstract class Builder<TFields, TModel> {
         if (C\is_empty($models) || C\is_empty($this->eagerLoad)) return $models;
         $state = new \Hacklar\EagerLoadState();
         foreach ($this->eagerLoad as $selections)
-            foreach ($selections as $selection)
-                await $selection->eagerLoad($this->db, $models, $state);
+            await $state->loadSelections($this->db, $models, $selections);
         return $models;
     }
 
