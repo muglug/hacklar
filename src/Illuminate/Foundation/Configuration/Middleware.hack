@@ -366,6 +366,17 @@ final class Middleware {
         return $this;
     }
 
+    // Hosts TrustHosts accepts, plus every subdomain of the application URL
+    // when $subdomains is true. Laravel also adds TrustHosts to the global
+    // stack; here the application adds the middleware itself.
+    public function trustHosts(
+        ?\Illuminate\Http\Middleware\TrustedHosts $at = null,
+        bool $subdomains = true,
+    ): this {
+        \Illuminate\Http\Middleware\TrustHosts::at($at, $subdomains);
+        return $this;
+    }
+
     // Proxies every TrustProxies instance trusts in place of its own.
     public function trustProxies(?vec<string> $at = null): this {
         if ($at is nonnull) \Illuminate\Http\Middleware\TrustProxies::at($at);

@@ -12,6 +12,7 @@ async function middleware_configuration_test(): Awaitable<void> {
     await explicit_global_middleware_contract();
     http_kernel_middleware_accessors();
     await input_transform_middleware_contract();
+    await trust_hosts_contract();
     echo "Global middleware configuration OK\n";
 }
 
@@ -290,5 +291,52 @@ async function input_transform_middleware_contract(): Awaitable<void> {
             $fromJson === dict['title' => 'T', 'none' => null] &&
             $fromQuery === dict['q' => 'term', 'page' => null],
         'Input transforms trim strings and turn empty strings into null',
+    );
+}
+
+async function trust_hosts_contract(): Awaitable<void> {
+    $app = Application::configure()->create();
+    $app->detectEnvironment(() ==> 'production');
+    $guard =
+        new \Illuminate\Http\Middleware\TrustHosts($app, 'https://example.com');
+    $ok = async (Request $_) ==> new Response(204, '');
+    $status = async (string $host) ==> {
+        try {
+            return (
+                await $guard->handle(
+                    new Request('GET', '/', '', dict['host' => $host]),
+                    $ok,
+                )
+            )->status;
+        } catch (\Hacklar\HttpError $error) {
+            return $error->status;
+        }
+    };
+    $defaults = vec[
+        await $status('example.com'),
+        await $status('api.example.com'),
+        await $status('evil.test'),
+    ];
+    $config = new Middleware();
+    $chained = $config->trustHosts(vec['^partner\\.test$'], false);
+    $explicit = vec[
+        await $status('partner.test'),
+        await $status('api.example.com'),
+    ];
+    $config->trustHosts(() ==> vec['^dyn\\.test$'])->trustHosts(null, false);
+    $exact = vec[await $status('example.com'), await $status('a.example.com')];
+    \Illuminate\Http\Middleware\TrustHosts::at(() ==> vec['^dyn\\.test$']);
+    $dynamic = vec[await $status('dyn.test'), await $status('b.example.com')];
+    $app->detectEnvironment(() ==> 'local');
+    $local = await $status('anything.test');
+    \Illuminate\Http\Middleware\TrustHosts::flushState();
+    invariant(
+        $chained === $config &&
+            $defaults === vec[204, 204, 400] &&
+            $explicit === vec[204, 400] &&
+            $exact === vec[204, 400] &&
+            $dynamic === vec[204, 204] &&
+            $local === 204,
+        'TrustHosts accepts configured hosts and application subdomains',
     );
 }

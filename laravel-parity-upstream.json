@@ -1059,6 +1059,10 @@
       "git_blob": "efabddeb6f5d114621aa0164326d404627a601b5",
       "sha256": "f1502dada73c1ccd26c4c8bcb2703d2320c9a000de052b26a704fa9ed59e58e4"
     },
+    "src/Illuminate/Http/Middleware/TrustHosts.php": {
+      "git_blob": "7cf7c7b6e8e929f860159d14d9ee997f1c820efd",
+      "sha256": "93163f0e33801372e52f0ce74d41cf5cfa84c8b0ee43d54dc56f7d7b89c11680"
+    },
     "src/Illuminate/Http/Middleware/TrustProxies.php": {
       "git_blob": "c4f334d21e21b1d605ea7a744a526db0d2b9d641",
       "sha256": "1af66e72a59841e7e4061da19ac06a090b5862b5a7cca284ab51820eaf52e350"
@@ -99225,6 +99229,169 @@
           "origin": "Illuminate\\Http\\Middleware\\HandleCors",
           "path": "src/Illuminate/Http/Middleware/HandleCors.php",
           "line": 137,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function flushState()"
+        }
+      }
+    },
+    "Illuminate\\Http\\Middleware\\TrustHosts": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Middleware/TrustHosts.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Middleware\\TrustHosts",
+          "path": "src/Illuminate/Http/Middleware/TrustHosts.php",
+          "line": 36,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "app",
+              "type": "Illuminate\\Contracts\\Foundation\\Application",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Foundation\\Application"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(Application $app)"
+        },
+        "hosts": {
+          "origin": "Illuminate\\Http\\Middleware\\TrustHosts",
+          "path": "src/Illuminate/Http/Middleware/TrustHosts.php",
+          "line": 46,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function hosts()"
+        },
+        "handle": {
+          "origin": "Illuminate\\Http\\Middleware\\TrustHosts",
+          "path": "src/Illuminate/Http/Middleware/TrustHosts.php",
+          "line": 74,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            },
+            {
+              "name": "next",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Response",
+          "signature": "function handle(Request $request, $next)"
+        },
+        "at": {
+          "origin": "Illuminate\\Http\\Middleware\\TrustHosts",
+          "path": "src/Illuminate/Http/Middleware/TrustHosts.php",
+          "line": 90,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "hosts",
+              "type": "array|callable|null",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>|(callable(): array<int, string>)|null"
+            },
+            {
+              "name": "subdomains",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function at(array|callable|null $hosts, bool $subdomains = true)"
+        },
+        "shouldSpecifyTrustedHosts": {
+          "origin": "Illuminate\\Http\\Middleware\\TrustHosts",
+          "path": "src/Illuminate/Http/Middleware/TrustHosts.php",
+          "line": 101,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function shouldSpecifyTrustedHosts()"
+        },
+        "allSubdomainsOfApplicationUrl": {
+          "origin": "Illuminate\\Http\\Middleware\\TrustHosts",
+          "path": "src/Illuminate/Http/Middleware/TrustHosts.php",
+          "line": 112,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function allSubdomainsOfApplicationUrl()"
+        },
+        "applicationUrlWithoutSubdomains": {
+          "origin": "Illuminate\\Http\\Middleware\\TrustHosts",
+          "path": "src/Illuminate/Http/Middleware/TrustHosts.php",
+          "line": 124,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function applicationUrlWithoutSubdomains()"
+        },
+        "flushState": {
+          "origin": "Illuminate\\Http\\Middleware\\TrustHosts",
+          "path": "src/Illuminate/Http/Middleware/TrustHosts.php",
+          "line": 136,
           "visibility": "public",
           "static": true,
           "parameters": [],
