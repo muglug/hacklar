@@ -12,6 +12,7 @@ async function database_connection_tests(): Awaitable<void> {
     try {
         await connection_queries($db);
         await connection_logging($db);
+        await connection_state($db);
         await connection_transactions($db);
     } finally {
         await $db->close();
@@ -126,6 +127,89 @@ async function connection_logging(Connection $db): Awaitable<void> {
             (int)$kept === 1,
         'pretend records statements without running them',
     );
+}
+
+async function connection_state(Connection $db): Awaitable<void> {
+    $db->forgetRecordModificationState();
+    await $db->select(Sql::raw('SELECT 1'));
+    $afterRead = $db->hasModifiedRecords();
+    await $db->affectingStatement(
+        Sql::raw('UPDATE notes SET body = body WHERE id = 99'),
+    );
+    $afterNoop = $db->hasModifiedRecords();
+    await $db->pretend(async $connection ==> {
+        await $connection->statement(Sql::raw('DELETE FROM notes'));
+    });
+    $afterPretend = $db->hasModifiedRecords();
+    await $db->statement(Sql::raw('UPDATE notes SET body = body'));
+    $afterWrite = $db->hasModifiedRecords();
+    $db->recordsHaveBeenModified(false);
+    invariant(
+        !$afterRead &&
+            !$afterNoop &&
+            !$afterPretend &&
+            $afterWrite &&
+            $db->hasModifiedRecords() &&
+            !$db->setRecordModificationState(false)->hasModifiedRecords(),
+        'Writes that change rows mark the connection as modified',
+    );
+
+    $nullByte = false;
+    try {
+        $db->escape("a\0b");
+    } catch (\RuntimeException $_) {
+        $nullByte = true;
+    }
+    invariant(
+        $db->escape(null) === 'null' &&
+            $db->escape(3) === '3' &&
+            $db->escape(1.5) === '1.5' &&
+            $db->escape(true) === '1' &&
+            $db->escape("it's") === "'it''s'" &&
+            $db->escape("a\0b", true) === "x'610062'" &&
+            $nullByte,
+        'escape renders SQL literals',
+    );
+
+    $db->enableQueryLog();
+    await $db->select(Sql::raw('SELECT 9'));
+    $fresh = await $db->withFreshQueryLog(async () ==> {
+        await $db->select(
+            Sql::raw('SELECT body FROM notes WHERE body = ')
+                ->then(Sql::value("it's"))
+                ->then(Sql::raw(" AND '?' = '?'")),
+        );
+    });
+    $raw = $db->getRawQueryLog();
+    $db->flushQueryLog();
+    $db->disableQueryLog();
+    $real = await $db->pretend(async $connection ==> {
+        $count = await $connection->withoutPretending(
+            () ==> $connection->scalar(Sql::raw('SELECT COUNT(*) FROM notes')),
+        );
+        invariant($connection->pretending(), 'Pretending resumes');
+        invariant((int)$count === 1, 'withoutPretending runs the query');
+    });
+    invariant(
+        C\count($fresh) === 1 &&
+            C\count($raw) === 1 &&
+            $raw[0]['raw_query'] === 'SELECT 9' &&
+            $real === vec[],
+        'A fresh query log is isolated and restored',
+    );
+    $sub = await $db->withFreshQueryLog(async () ==> {
+        await $db->select(
+            Sql::raw('SELECT body FROM notes WHERE body = ')
+                ->then(Sql::value("it's")),
+        );
+        $inner = $db->getRawQueryLog();
+        invariant(
+            $inner[0]['raw_query'] ===
+                "SELECT body FROM notes WHERE body = 'it''s'",
+            'Raw query log substitutes bindings',
+        );
+    });
+    invariant(C\count($sub) === 1 && !$db->logging(), 'Logging is restored');
 }
 
 async function connection_transactions(Connection $db): Awaitable<void> {

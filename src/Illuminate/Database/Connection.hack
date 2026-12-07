@@ -5,6 +5,7 @@ type QueryLogEntry = shape(
     'bindings' => vec<\HackCompat\Scalar>,
     'time' => float,
 );
+type RawQueryLogEntry = shape('raw_query' => string, 'time' => float);
 
 final class Connection
     implements \Hacklar\SavepointExecutor, \Hacklar\TransactionAwareExecutor {
@@ -16,6 +17,7 @@ final class Connection
     private vec<(function(QueryLogEntry): void)> $listeners = vec[];
     private ?vec<QueryLogEntry> $pretended = null;
     private float $totalQueryDuration = 0.0;
+    private bool $recordsModified = false;
     private vec<shape(
         'threshold' => float,
         'handler' => (function(Connection, QueryLogEntry): void),
@@ -125,6 +127,121 @@ final class Connection
         $this->queryLog = vec[];
     }
 
+    // The query log with each statement's bindings written into its SQL.
+    public function getRawQueryLog(): vec<RawQueryLogEntry> {
+        return \HH\Lib\Vec\map(
+            $this->queryLog,
+            $entry ==> shape(
+                'raw_query' => $this->substituteBindings(
+                    $entry['query'],
+                    $entry['bindings'],
+                ),
+                'time' => $entry['time'],
+            ),
+        );
+    }
+
+    // Runs $callback with an empty, enabled query log and returns the
+    // queries it ran; the previous log and logging state are restored.
+    public async function withFreshQueryLog(
+        (function(): Awaitable<void>) $callback,
+    ): Awaitable<vec<QueryLogEntry>> {
+        $logging = $this->loggingQueries;
+        $log = $this->queryLog;
+        $this->loggingQueries = true;
+        $this->queryLog = vec[];
+        try {
+            await $callback();
+            return $this->queryLog;
+        } finally {
+            $this->loggingQueries = $logging;
+            $this->queryLog = $log;
+        }
+    }
+
+    private function substituteBindings(
+        string $text,
+        vec<\HackCompat\Scalar> $bindings,
+    ): string {
+        $out = '';
+        $next = 0;
+        $quote = null;
+        $length = \HH\Lib\Str\length($text);
+        for ($i = 0; $i < $length; $i++) {
+            $char = $text[$i];
+            if ($quote is nonnull) {
+                if ($char === $quote) $quote = null;
+                $out .= $char;
+            } else if ($char === "'" || $char === '`' || $char === '"') {
+                $quote = $char;
+                $out .= $char;
+            } else if ($char === '?' && $next < \HH\Lib\C\count($bindings)) {
+                $out .= $this->escape($bindings[$next]);
+                $next++;
+            } else {
+                $out .= $char;
+            }
+        }
+        return $out;
+    }
+
+    // A SQL literal for $value, for logging and raw SQL output.
+    public function escape(mixed $value, bool $binary = false): string {
+        if ($value is null) return 'null';
+        if ($binary) {
+            invariant(
+                $value is string,
+                'Only strings can be escaped as binary',
+            );
+            return $this->escapeBinary($value);
+        }
+        if ($value is int || $value is float) return (string)$value;
+        if ($value is bool) return $this->escapeBool($value);
+        if (!($value is string))
+            throw new \RuntimeException(
+                'The database connection does not support escaping this value.',
+            );
+        if (\HH\Lib\Str\contains($value, "\0"))
+            throw new \RuntimeException(
+                'Strings with null bytes cannot be escaped. Use the binary escape option.',
+            );
+        return $this->escapeString($value);
+    }
+
+    protected function escapeString(string $value): string {
+        $escaped = \HH\Lib\Str\replace($value, "'", "''");
+        if ($this->dialect() === \Hacklar\Dialect::MYSQL)
+            $escaped = \HH\Lib\Str\replace($escaped, '\\', '\\\\');
+        return "'".$escaped."'";
+    }
+
+    protected function escapeBool(bool $value): string {
+        return $value ? '1' : '0';
+    }
+
+    protected function escapeBinary(string $value): string {
+        return "x'".\bin2hex($value)."'";
+    }
+
+    // Laravel's write-connection stickiness: whether this connection has
+    // changed rows since the state was last reset.
+    public function recordsHaveBeenModified(bool $value = true): void {
+        if (!$this->recordsModified) $this->recordsModified = $value;
+    }
+
+    public function setRecordModificationState(bool $value): this {
+        $this->recordsModified = $value;
+        return $this;
+    }
+
+    public function forgetRecordModificationState(): void {
+        $this->recordsModified = false;
+    }
+
+    public function hasModifiedRecords(): bool {
+        return $this->recordsModified;
+    }
+
     // Milliseconds spent in queries since the last reset.
     public function totalQueryDuration(): float {
         return $this->totalQueryDuration;
@@ -178,6 +295,19 @@ final class Connection
         return $this->pretended is nonnull;
     }
 
+    // Runs $callback for real while the connection is pretending.
+    public async function withoutPretending<T>(
+        (function(): Awaitable<T>) $callback,
+    ): Awaitable<T> {
+        $pretended = $this->pretended;
+        $this->pretended = null;
+        try {
+            return await $callback();
+        } finally {
+            $this->pretended = $pretended;
+        }
+    }
+
     public async function select(
         \Hacklar\Sql $query,
     ): Awaitable<vec<\HackCompat\RawRow>> {
@@ -208,14 +338,19 @@ final class Connection
     }
 
     public async function statement(\Hacklar\Sql $query): Awaitable<bool> {
+        $pretending = $this->pretending();
         await $this->execute($query);
+        if (!$pretending) $this->recordsHaveBeenModified();
         return true;
     }
 
     public async function affectingStatement(
         \Hacklar\Sql $query,
     ): Awaitable<int> {
+        $pretending = $this->pretending();
         $result = await $this->execute($query);
+        if (!$pretending)
+            $this->recordsHaveBeenModified($result['affected'] > 0);
         return $result['affected'];
     }
 
@@ -330,7 +465,8 @@ final class Connection
                         throw $rollback;
                     }
                     if (
-                        $attempt >= $attempts || !self::concurrencyError($error)
+                        $attempt >= $attempts ||
+                        !$this->causedByConcurrencyError($error)
                     )
                         throw $error;
                 }
@@ -344,8 +480,8 @@ final class Connection
         return $value;
     }
 
-    private static function concurrencyError(\Throwable $error): bool {
-        $message = \HH\Lib\Str\lowercase($error->getMessage());
+    protected function causedByConcurrencyError(\Throwable $e): bool {
+        $message = \HH\Lib\Str\lowercase($e->getMessage());
         return \HH\Lib\C\any(
             vec[
                 'deadlock',
