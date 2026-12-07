@@ -6,8 +6,8 @@ use type Illuminate\Support\Collection;
 /**
  * Laravel's Illuminate\Support\Stringable, the fluent wrapper Str::of()
  * returns. Methods delegate to Str and return a new Stringable. Left out:
- * what Str leaves out (ascii, transliterate, markdown, inlineMarkdown,
- * plural, pluralStudly, pluralPascal, singular, counted), what needs
+ * what Str leaves out (ascii, transliterate, markdown, inlineMarkdown),
+ * what needs
  * classes not ported (toDate needs Carbon, toUri needs Uri, toHtmlString
  * needs HtmlString, encrypt and decrypt need an encrypter), and what
  * needs magic (__get, Macroable, dd and dump, and ArrayAccess, which Hack
@@ -537,6 +537,35 @@ final class Stringable implements \StringishObject, \JsonSerializable {
     /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
     public function pascal(bool $normalize = false): Stringable {
         return new Stringable(Str::pascal($this->value, $normalize));
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function plural(
+        PluralCount $count = 2,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        bool $prependCount = false,
+    ): Stringable {
+        return new Stringable(Str::plural($this->value, $count, $prependCount));
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function pluralStudly(PluralCount $count = 2): Stringable {
+        return new Stringable(Str::pluralStudly($this->value, $count));
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function pluralPascal(PluralCount $count = 2): Stringable {
+        return new Stringable(Str::pluralStudly($this->value, $count));
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function singular(): Stringable {
+        return new Stringable(Str::singular($this->value));
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function counted(PluralCount $count): Stringable {
+        return new Stringable(Str::counted($this->value, $count));
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */

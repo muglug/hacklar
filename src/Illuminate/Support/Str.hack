@@ -36,9 +36,12 @@ case type MatchReplacement = string
  * (markdown, inlineMarkdown), voku's transliteration (ascii,
  * transliterate),
  * ramsey/uuid (uuid, uuid7, orderedUuid and their factories), Symfony's
- * Ulid (ulid and its factories), Doctrine's inflector (plural, singular,
- * counted, pluralStudly, pluralPascal) or a translator (trans) are not
- * ported, nor is Macroable. Without ascii(), slug() keeps letters outside
+ * Ulid (ulid and its factories) or a translator (trans) are not ported,
+ * nor is Macroable. The pluralizing methods (plural, singular, counted,
+ * pluralStudly, pluralPascal) use Pluralizer, and plural()'s prepended
+ * count is formatted with HH\Lib\Str\format_number (1,000), as Laravel's
+ * intl-based Number::format formats it in the en locale. Without ascii(),
+ * slug() keeps letters outside
  * ASCII. Where Laravel returns false (charAt, position,
  * fromBase64) these return null, and PHP's ValueError is an
  * InvalidArgumentException, which HHVM has instead.
@@ -1429,6 +1432,52 @@ final class Str {
         return self::studly($value, $normalize);
     }
 
+    // Get the plural form of an English word.
+    public static function plural(
+        string $value,
+        PluralCount $count = 2,
+        bool $prependCount = false,
+    ): string {
+        $count = self::countOf($count);
+
+        return ($prependCount ? Str\format_number($count).' ' : '').
+            Pluralizer::plural($value, $count);
+    }
+
+    // Get the plural form of an English word with the count prepended.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function counted(string $value, PluralCount $count): string {
+        return self::plural($value, $count, true);
+    }
+
+    // Pluralize the last word of an English, studly caps case string.
+    public static function pluralStudly(
+        string $value,
+        PluralCount $count = 2,
+    ): string {
+        $parts =
+            self::split('/(.)(?=[A-Z])/u', $value, \PREG_SPLIT_DELIM_CAPTURE);
+
+        $lastWord = C\lastx($parts);
+
+        return Str\join(Vec\take($parts, C\count($parts) - 1), '').
+            self::plural($lastWord, $count);
+    }
+
+    // Pluralize the last word of an English, Pascal caps case string.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function pluralPascal(
+        string $value,
+        PluralCount $count = 2,
+    ): string {
+        return self::pluralStudly($value, $count);
+    }
+
+    // Get the singular form of an English word.
+    public static function singular(string $value): string {
+        return Pluralizer::singular($value);
+    }
+
     // Returns the portion of the string specified by the start and length
     // parameters.
     public static function substr(
@@ -1683,6 +1732,13 @@ final class Str {
         /* HAKANA_IGNORE[PHPStandardLibrary] The array forms. */
         $replaced = \str_ireplace($search, $replace, $subject);
         return (string)$replaced;
+    }
+
+    // An int, or the number of items in an array or Countable.
+    private static function countOf(PluralCount $count): int {
+        if ($count is int) return $count;
+        if ($count is \Countable) return $count->count();
+        return C\count($count);
     }
 
     private static function quote(

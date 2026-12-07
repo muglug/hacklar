@@ -1555,6 +1555,10 @@
       "git_blob": "c2ec05d197b3eaf4799912cc5151c3935707cd3c",
       "sha256": "3366a8074a2862131a9c605de470209da088fd0c7d08ef3dc92c8ed5c52c2868"
     },
+    "src/Illuminate/Support/Pluralizer.php": {
+      "git_blob": "66aa27cd61a8c2c375fdca7c3e68218c6ba42a04",
+      "sha256": "9700500ba42f4fc6df1454ece43d7dd12fa38626ba5e2249182699d940e2c78d"
+    },
     "src/Illuminate/Support/Queue/Concerns/ResolvesQueueRoutes.php": {
       "git_blob": "641f90dfc95a1629cbd84ebb07e30694d99b5df4",
       "sha256": "1d4224a2eac2e62aa1dae7b21d2a164f359ff73d6aebf5db1e6305ba78562ac3"
@@ -145921,6 +145925,163 @@
           "return_type": "",
           "doc_return": "int",
           "signature": "function getCount()"
+        }
+      }
+    },
+    "Illuminate\\Support\\Pluralizer": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/Pluralizer.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "plural": {
+          "origin": "Illuminate\\Support\\Pluralizer",
+          "path": "src/Illuminate/Support/Pluralizer.php",
+          "line": 42,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "count",
+              "type": "",
+              "optional": true,
+              "default": "2",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|array|\\Countable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function plural($value, $count = 2)"
+        },
+        "singular": {
+          "origin": "Illuminate\\Support\\Pluralizer",
+          "path": "src/Illuminate/Support/Pluralizer.php",
+          "line": 63,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function singular($value)"
+        },
+        "uncountable": {
+          "origin": "Illuminate\\Support\\Pluralizer",
+          "path": "src/Illuminate/Support/Pluralizer.php",
+          "line": 76,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function uncountable($value)"
+        },
+        "matchCase": {
+          "origin": "Illuminate\\Support\\Pluralizer",
+          "path": "src/Illuminate/Support/Pluralizer.php",
+          "line": 88,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "comparison",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function matchCase($value, $comparison)"
+        },
+        "inflector": {
+          "origin": "Illuminate\\Support\\Pluralizer",
+          "path": "src/Illuminate/Support/Pluralizer.php",
+          "line": 106,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Doctrine\\Inflector\\Inflector",
+          "signature": "function inflector()"
+        },
+        "useLanguage": {
+          "origin": "Illuminate\\Support\\Pluralizer",
+          "path": "src/Illuminate/Support/Pluralizer.php",
+          "line": 121,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "language",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function useLanguage(string $language)"
         }
       }
     },

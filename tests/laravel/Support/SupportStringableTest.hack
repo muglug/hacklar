@@ -9,8 +9,6 @@ use namespace HH\Lib\Str as HStr;
  * Port of laravel/framework tests/Support/SupportStringableTest.php.
  *
  * Left out, with the Stringable methods they cover:
- * - testCounted, testPluralStudly, testPluralPascal, testPlural,
- *   testSingular: the Pluralizer needs Doctrine's inflector.
  * - testAscii, testTransliterate, testAsciiWithSpecificLocale: ascii()
  *   and transliterate() need voku.
  * - testMarkdown, testInlineMarkdown: CommonMark is not ported.
@@ -172,6 +170,71 @@ final class SupportStringableTest extends TestCase {
         self::assertTrue($this->stringable("\u{00A0}")->isNotBlank());
         self::assertTrue($this->stringable("\u{200B}")->isNotBlank());
         self::assertTrue(Str::of('<p>Hello</p>')->stripTags()->isNotBlank());
+    }
+
+    public function testCounted(): void {
+        self::assertSame(
+            '1 order',
+            $this->stringable('order')->counted(1)->toString(),
+        );
+        self::assertSame(
+            '2 orders',
+            $this->stringable('order')->counted(2)->toString(),
+        );
+        self::assertSame(
+            '0 orders',
+            $this->stringable('order')->counted(0)->toString(),
+        );
+        self::assertSame(
+            '1,000 orders',
+            $this->stringable('order')->counted(1000)->toString(),
+        );
+        self::assertSame(
+            '1 order',
+            $this->stringable('order')->counted(vec['a'])->toString(),
+        );
+        self::assertSame(
+            '2 orders',
+            $this->stringable('order')->counted(vec['a', 'b'])->toString(),
+        );
+    }
+
+    public function testPluralStudly(): void {
+        self::assertSame(
+            'LaraCon',
+            $this->stringable('LaraCon')->pluralStudly(1)->toString(),
+        );
+        self::assertSame(
+            'LaraCons',
+            $this->stringable('LaraCon')->pluralStudly(2)->toString(),
+        );
+        self::assertSame(
+            'LaraCon',
+            $this->stringable('LaraCon')->pluralStudly(-1)->toString(),
+        );
+        self::assertSame(
+            'LaraCons',
+            $this->stringable('LaraCon')->pluralStudly(-2)->toString(),
+        );
+    }
+
+    public function testPluralPascal(): void {
+        self::assertSame(
+            'LaraCons',
+            $this->stringable('LaraCon')->pluralPascal(2)->toString(),
+        );
+        self::assertSame(
+            'LaraCon',
+            $this->stringable('LaraCon')->pluralPascal(1)->toString(),
+        );
+        self::assertSame(
+            'LaraCons',
+            $this->stringable('LaraCon')->pluralPascal(-2)->toString(),
+        );
+        self::assertSame(
+            'LaraCon',
+            $this->stringable('LaraCon')->pluralPascal(-1)->toString(),
+        );
     }
 
     public function testMatch(): void {
@@ -2718,6 +2781,28 @@ final class SupportStringableTest extends TestCase {
                 'Hi, this is my first contribution to the Laravel framework.',
             )
                 ->wordCount(),
+        );
+    }
+
+    public function testPlural(): void {
+        self::assertSame(
+            'Laracons',
+            $this->stringable('Laracon')->plural(3)->toString(),
+        );
+        self::assertSame(
+            'Laracon',
+            $this->stringable('Laracon')->plural(1)->toString(),
+        );
+    }
+
+    public function testSingular(): void {
+        self::assertSame(
+            'child',
+            $this->stringable('children')->singular()->toString(),
+        );
+        self::assertSame(
+            'mouse',
+            $this->stringable('mice')->singular()->toString(),
         );
     }
 

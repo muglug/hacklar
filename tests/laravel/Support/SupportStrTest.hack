@@ -25,8 +25,6 @@ use namespace HH\Lib\Str;
  *   testItCanSpecifyASequenceOfUlidsToUtilise,
  *   testItCanSpecifyAFallbackForAUlidSequence): Symfony's Ulid is not
  *   ported.
- * - testCounted, testPlural, testPluralPascal, testPluralStudly,
- *   testSingular: the Pluralizer needs Doctrine's inflector.
  *
  * Within ported tests: null and numeric arguments, which Hack's types
  * reject, are passed as the strings Laravel casts them to; the
@@ -36,7 +34,9 @@ use namespace HH\Lib\Str;
  * and ULID halves of testResetFactoryState. Laravel's false results (charAt, position) are
  * null, PHP's ValueError is an InvalidArgumentException, MB_CASE_FOLD is
  * its value 3 (HHVM lacks the constant), substrReplace() returns its
- * array results as dicts, and indented heredocs are written out.
+ * array results as dicts, and indented heredocs are written out. The
+ * named prependCount argument is positional, and testPluralPascal's
+ * anonymous Countable is SupportStrTestCountable.
  */
 final class SupportStrTest extends TestCase {
     public function testStringCanBeLimitedByWords(): void {
@@ -2848,6 +2848,95 @@ final class SupportStrTest extends TestCase {
         );
 
         self::assertSame('foo baZ baz bar', $result);
+    }
+
+    public function testCounted(): void {
+        self::assertSame('1 order', Str::counted('order', 1));
+        self::assertSame('2 orders', Str::counted('order', 2));
+        self::assertSame('0 orders', Str::counted('order', 0));
+        self::assertSame('1 child', Str::counted('child', 1));
+        self::assertSame('3 children', Str::counted('child', 3));
+        self::assertSame('1,000 orders', Str::counted('order', 1000));
+        self::assertSame('1 order', Str::counted('order', vec['a']));
+        self::assertSame('2 orders', Str::counted('order', vec['a', 'b']));
+    }
+
+    public function testPlural(): void {
+        self::assertSame('Laracon', Str::plural('Laracon', 1));
+        self::assertSame('Laracon', Str::plural('Laracon', vec[2025]));
+
+        self::assertSame('Laracons', Str::plural('Laracon', 3));
+        self::assertSame('Laracons', Str::plural('Laracon', vec[2024, 2025]));
+
+        self::assertSame('1 Laracon', Str::plural('Laracon', 1, true));
+        self::assertSame('1 Laracon', Str::plural('Laracon', vec[2025], true));
+
+        self::assertSame('1,000 Laracons', Str::plural('Laracon', 1000, true));
+        self::assertSame(
+            '2 Laracons',
+            Str::plural('Laracon', vec[2024, 2025], true),
+        );
+    }
+
+    public function testPluralPascal(): void {
+        // Test basic functionality with default count
+        self::assertSame('UserGroups', Str::pluralPascal('UserGroup'));
+        self::assertSame(
+            'ProductCategories',
+            Str::pluralPascal('ProductCategory'),
+        );
+
+        // Test with different count values and array
+        self::assertSame(
+            'UserGroups',
+            Str::pluralPascal('UserGroup', 0),
+        ); // plural
+        self::assertSame(
+            'UserGroup',
+            Str::pluralPascal('UserGroup', 1),
+        ); // singular
+        self::assertSame(
+            'UserGroups',
+            Str::pluralPascal('UserGroup', 2),
+        ); // plural
+        self::assertSame(
+            'UserGroups',
+            Str::pluralPascal('UserGroup', vec[]),
+        ); // plural (empty array count is 0)
+
+        // Test with Countable
+        $countable = new SupportStrTestCountable();
+
+        self::assertSame(
+            'UserGroups',
+            Str::pluralPascal('UserGroup', $countable),
+        );
+    }
+
+    public function testPluralStudly(): void {
+        self::assertSame('VerifiedHumans', Str::pluralStudly('VerifiedHuman'));
+        self::assertSame('UserFeedback', Str::pluralStudly('UserFeedback'));
+        self::assertSame(
+            'VerifiedHuman',
+            Str::pluralStudly('VerifiedHuman', 1),
+        );
+        self::assertSame(
+            'VerifiedHumans',
+            Str::pluralStudly('VerifiedHuman', 2),
+        );
+    }
+
+    public function testSingular(): void {
+        self::assertSame('child', Str::singular('children'));
+        self::assertSame('mouse', Str::singular('mice'));
+        self::assertSame('Laracon', Str::singular('Laracons'));
+    }
+}
+
+// The anonymous Countable of testPluralPascal.
+final class SupportStrTestCountable implements \Countable {
+    public function count(): int {
+        return 3;
     }
 }
 
