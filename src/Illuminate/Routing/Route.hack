@@ -36,6 +36,7 @@ final class Route {
     public ResourceConstraints $wheres = dict[];
     private dict<string, mixed> $defaults = dict[];
     private string $prefix = '';
+    private ?bool $requiresHttps = null;
 
     public function __construct(
         private vec<\Hacklar\Method> $methods,
@@ -219,6 +220,41 @@ final class Route {
     public function fallback(): this {
         $this->isFallback = true;
         return $this;
+    }
+
+    public function setFallback(bool $isFallback): this {
+        $this->isFallback = $isFallback;
+        return $this;
+    }
+
+    // Laravel sets these through the 'http' and 'https' action keys;
+    // typed routes use requireHttp and requireHttps instead.
+    public function requireHttp(): this {
+        $this->requiresHttps = false;
+        return $this;
+    }
+
+    public function requireHttps(): this {
+        $this->requiresHttps = true;
+        return $this;
+    }
+
+    public function httpOnly(): bool {
+        return $this->requiresHttps === false;
+    }
+
+    public function httpsOnly(): bool {
+        return $this->secure();
+    }
+
+    public function secure(): bool {
+        return $this->requiresHttps === true;
+    }
+
+    // Laravel's SchemeValidator.
+    public function matchesScheme(bool $secure): bool {
+        $required = $this->requiresHttps;
+        return $required is null || $required === $secure;
     }
 
     // Defaults fill parameters the URI left out, as Laravel's

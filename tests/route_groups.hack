@@ -395,6 +395,51 @@ async function router_patterns_and_middleware_groups(): Awaitable<void> {
     );
 }
 
+async function route_scheme_constraints(): Awaitable<void> {
+    $router = new Router();
+    $ok = async $_ ==> new Response(200, 'ok');
+    $secure = $router->get('/secure', $ok)->requireHttps();
+    $plain = $router->get('/plain', $ok)->requireHttp();
+    $either = $router->get('/either', $ok);
+    $fallback = $router->fallback(async $_ ==> new Response(203, 'fallback'))
+        ->setFallback(false)
+        ->setFallback(true);
+    $http = (string $path) ==> new Request('GET', $path);
+    $https = (string $path) ==> {
+        $request = new Request('GET', $path);
+        $request->scheme = 'https';
+        return $request;
+    };
+    $secureOverHttps = await $router->dispatch($https('/secure'));
+    $plainOverHttp = await $router->dispatch($http('/plain'));
+    $plainOverHttps = await $router->dispatch($https('/plain'));
+    $eitherOverHttps = await $router->dispatch($https('/either'));
+    invariant(
+        $secure->secure() &&
+            $secure->httpsOnly() &&
+            $plain->httpOnly() &&
+            !$plain->secure() &&
+            !$either->httpOnly() &&
+            !$either->secure() &&
+            $either->matchesScheme(true) &&
+            $fallback->isFallback &&
+            $secureOverHttps->status === 200 &&
+            $plainOverHttp->status === 200 &&
+            $plainOverHttps->status === 203 &&
+            $eitherOverHttps->status === 200,
+        'Scheme constraints select routes; unmatched requests reach the fallback',
+    );
+    $none = new Router();
+    $none->get('/secure', $ok)->requireHttps();
+    $missing = false;
+    try {
+        await $none->dispatch($http('/secure'));
+    } catch (\Hacklar\HttpError $_) {
+        $missing = true;
+    }
+    invariant($missing, 'An HTTPS-only route ignores plain HTTP requests');
+}
+
 async function router_verbs_and_current_route(): Awaitable<void> {
     $router = new Router();
     $ok = async $_ ==> new Response(200, 'ok');
@@ -518,6 +563,7 @@ async function route_groups_tests(): Awaitable<void> {
     await grouped_routes();
     await router_verbs_and_current_route();
     await router_patterns_and_middleware_groups();
+    await route_scheme_constraints();
     route_parameter_helpers();
     echo "Typed route groups passed\n";
 }

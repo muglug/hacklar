@@ -945,8 +945,12 @@ final class Router {
             foreach ($registration as $entry) {
                 $route = $entry['route'];
                 $method = $entry['method'];
-                $parameters =
-                    $this->matchParameters($route, $host, $request->path);
+                $parameters = $this->matchParameters(
+                    $route,
+                    $host,
+                    $request->path,
+                    $request->secure(),
+                );
                 if ($parameters is null) continue;
                 $allowed[] = $method;
                 if ($method !== $request->method) continue;
@@ -970,8 +974,12 @@ final class Router {
         }
         if (C\contains(keyset['GET', 'HEAD'], $request->method)) {
             foreach ($this->orderedFallbacks() as $fallback) {
-                $parameters =
-                    $this->matchParameters($fallback, $host, $request->path);
+                $parameters = $this->matchParameters(
+                    $fallback,
+                    $host,
+                    $request->path,
+                    $request->secure(),
+                );
                 if ($parameters is null) continue;
                 $bound = (clone $fallback)->bind($parameters);
                 return await $this->runRouteWithinStack(
@@ -990,7 +998,9 @@ final class Router {
         Route $route,
         string $host,
         string $path,
+        bool $secure,
     ): ?dict<string, string> {
+        if (!$route->matchesScheme($secure)) return null;
         $domain = $route->matchDomain($host);
         if ($domain is null) return null;
         $parameters = $route->isFallback &&
