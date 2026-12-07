@@ -24,6 +24,14 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->applyAfterQueryCallbacks($models);
     }
 
+    public function applyBeforeQueryCallbacks(): TQuery {
+        return $this->getQuery()->applyBeforeQueryCallbacks();
+    }
+
+    public function applyScopes(): TQuery {
+        return $this->getQuery()->applyScopes();
+    }
+
     public function average<T as ?num>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
     ): Awaitable<?float> {
@@ -34,6 +42,16 @@ trait ForwardsRelationQueries<
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
     ): Awaitable<?float> {
         return $this->getQuery()->avg<T>($key);
+    }
+
+    public function beforeQuery((function(TQuery): mixed) $callback): this {
+        $this->getQuery()->beforeQuery($callback);
+        return $this;
+    }
+
+    public function callScope((function(TQuery): mixed) $scope): this {
+        $this->getQuery()->callScope($scope);
+        return $this;
     }
 
     public function chunk(
@@ -48,6 +66,10 @@ trait ForwardsRelationQueries<
         int $count = 1000,
     ): Awaitable<vec<T>> {
         return $this->getQuery()->chunkMap<T>($callback, $count);
+    }
+
+    public function clone(): TQuery {
+        return $this->getQuery()->clone();
     }
 
     public function compareAndUpdateColumn<T as \HackCompat\Scalar>(
@@ -101,6 +123,13 @@ trait ForwardsRelationQueries<
 
     public function doesntExist(): Awaitable<bool> {
         return $this->getQuery()->doesntExist();
+    }
+
+    public function doesntHave(
+        \Hacklar\AggregateRelation<TModel> $relation,
+    ): this {
+        $this->getQuery()->doesntHave($relation);
+        return $this;
     }
 
     public function each(
@@ -202,6 +231,15 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->getOffset();
     }
 
+    public function has(
+        \Hacklar\AggregateRelation<TModel> $relation,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): this {
+        $this->getQuery()->has($relation, $operator, $count);
+        return $this;
+    }
+
     public function hasMacro(string $name): bool {
         return $this->getQuery()->hasMacro($name);
     }
@@ -294,12 +332,33 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function onClone((function(TQuery): mixed) $callback): this {
+        $this->getQuery()->onClone($callback);
+        return $this;
+    }
+
     public function onDelete(
         (function(
             \Illuminate\Database\Eloquent\Builder<TFields, TModel>,
         ): Awaitable<int>) $callback,
     ): void {
         $this->getQuery()->onDelete($callback);
+    }
+
+    public function orDoesntHave(
+        \Hacklar\AggregateRelation<TModel> $relation,
+    ): this {
+        $this->getQuery()->orDoesntHave($relation);
+        return $this;
+    }
+
+    public function orHas(
+        \Hacklar\AggregateRelation<TModel> $relation,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): this {
+        $this->getQuery()->orHas($relation, $operator, $count);
+        return $this;
     }
 
     public function orWhere<T as \HackCompat\Scalar>(
@@ -691,6 +750,10 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->paginate($perPage, $pageName, $page, $total);
     }
 
+    public function pipe<T>((function(TQuery): T) $callback): T {
+        return $this->getQuery()->pipe<T>($callback);
+    }
+
     public function pluck<T>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
     ): Awaitable<vec<T>> {
@@ -757,6 +820,11 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function scopes((function(TQuery): mixed) ...$scopes): this {
+        $this->getQuery()->scopes(...$scopes);
+        return $this;
+    }
+
     public function setEagerLoads(
         dict<string, vec<\Hacklar\EagerLoad<TModel>>> $eagerLoad,
     ): this {
@@ -796,6 +864,11 @@ trait ForwardsRelationQueries<
 
     public function take(int $value): this {
         $this->getQuery()->take($value);
+        return $this;
+    }
+
+    public function tap((function(TQuery): mixed) $callback): this {
+        $this->getQuery()->tap($callback);
         return $this;
     }
 
@@ -1172,6 +1245,22 @@ trait ForwardsRelationQueries<
             $candidateConstraint,
         );
         return $this;
+    }
+
+    public function whereOneOfManyColumns<TGroup as ?arraykey>(
+        \Hacklar\Column<TGroup> $group,
+        vec<TGroup> $keys,
+        vec<\Illuminate\Database\Eloquent\OneOfManyAggregate<TFields>> $columns,
+        ?\Hacklar\Sql $candidateConstraint = null,
+        ?(function(TQuery): mixed) $candidates = null,
+    ): void {
+        $this->getQuery()->whereOneOfManyColumns<TGroup>(
+            $group,
+            $keys,
+            $columns,
+            $candidateConstraint,
+            $candidates,
+        );
     }
 
     public function wherePast<T as ?string>(

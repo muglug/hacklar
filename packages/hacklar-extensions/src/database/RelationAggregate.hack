@@ -47,6 +47,12 @@ final class RelationAggregate<TModel, +TValue> {
             ->then(Sql::identifier($this->alias));
     }
 
+    // The correlated subquery without its alias, for relation existence
+    // conditions.
+    public function subquery(Executor $db, string $parentTable): Sql {
+        return ($this->query)($db, $parentTable);
+    }
+
     public function read(mixed $raw): TValue {
         return ($this->decode)($raw);
     }

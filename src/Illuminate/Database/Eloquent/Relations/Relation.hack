@@ -10,6 +10,7 @@ abstract class Relation<
     TResult,
 > {
     use \HackCompat\Database\ForwardsRelationQueries<TFields, TModel, TQuery>;
+    use \Illuminate\Support\Traits\Conditionable;
 
     public function __construct(
         protected TQuery $query,

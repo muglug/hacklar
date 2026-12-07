@@ -126,6 +126,200 @@ abstract class Builder<TFields, TModel>
         );
     }
 
+    // Rows with at least $count related rows, or with a related row count
+    // matching the comparison.
+    public function has(
+        AggregateRelation<TModel> $relation,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): this {
+        return $this->whereRaw(
+            $this->relationExistence($relation->count(), $operator, $count),
+        );
+    }
+
+    public function orHas(
+        AggregateRelation<TModel> $relation,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): this {
+        return $this->orWhereRaw(
+            $this->relationExistence($relation->count(), $operator, $count),
+        );
+    }
+
+    public function doesntHave(AggregateRelation<TModel> $relation): this {
+        return $this->has($relation, \Hacklar\Comparison::LT, 1);
+    }
+
+    public function orDoesntHave(AggregateRelation<TModel> $relation): this {
+        return $this->orHas($relation, \Hacklar\Comparison::LT, 1);
+    }
+
+    // Rows whose related rows, narrowed by $callback, match the count.
+    public function whereHas<TRelatedFields, TRelated, TResult>(
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relation,
+        ?(function(Builder<TRelatedFields, TRelated>): mixed) $callback = null,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): this {
+        return $this->whereRaw(
+            $this->relationExistence(
+                $relation->count(null, $callback),
+                $operator,
+                $count,
+            ),
+        );
+    }
+
+    public function orWhereHas<TRelatedFields, TRelated, TResult>(
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relation,
+        ?(function(Builder<TRelatedFields, TRelated>): mixed) $callback = null,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
+        int $count = 1,
+    ): this {
+        return $this->orWhereRaw(
+            $this->relationExistence(
+                $relation->count(null, $callback),
+                $operator,
+                $count,
+            ),
+        );
+    }
+
+    public function whereDoesntHave<TRelatedFields, TRelated, TResult>(
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relation,
+        ?(function(Builder<TRelatedFields, TRelated>): mixed) $callback = null,
+    ): this {
+        return
+            $this->whereHas($relation, $callback, \Hacklar\Comparison::LT, 1);
+    }
+
+    public function orWhereDoesntHave<TRelatedFields, TRelated, TResult>(
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relation,
+        ?(function(Builder<TRelatedFields, TRelated>): mixed) $callback = null,
+    ): this {
+        return
+            $this->orWhereHas($relation, $callback, \Hacklar\Comparison::LT, 1);
+    }
+
+    // Rows with a related row whose column matches the value.
+    public function whereRelation<
+        TRelatedFields,
+        TRelated,
+        TResult,
+        T as \HackCompat\Scalar,
+    >(
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relation,
+        Label<TRelatedFields, \Hacklar\Column<T>> $column,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->whereHas(
+            $relation,
+            $query ==> $query->where($column, $value, $operator),
+        );
+    }
+
+    public function orWhereRelation<
+        TRelatedFields,
+        TRelated,
+        TResult,
+        T as \HackCompat\Scalar,
+    >(
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relation,
+        Label<TRelatedFields, \Hacklar\Column<T>> $column,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->orWhereHas(
+            $relation,
+            $query ==> $query->where($column, $value, $operator),
+        );
+    }
+
+    public function whereDoesntHaveRelation<
+        TRelatedFields,
+        TRelated,
+        TResult,
+        T as \HackCompat\Scalar,
+    >(
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relation,
+        Label<TRelatedFields, \Hacklar\Column<T>> $column,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->whereDoesntHave(
+            $relation,
+            $query ==> $query->where($column, $value, $operator),
+        );
+    }
+
+    public function orWhereDoesntHaveRelation<
+        TRelatedFields,
+        TRelated,
+        TResult,
+        T as \HackCompat\Scalar,
+    >(
+        AggregateRelationLabel<TModel, TRelatedFields, TRelated, TResult>
+            $relation,
+        Label<TRelatedFields, \Hacklar\Column<T>> $column,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->orWhereDoesntHave(
+            $relation,
+            $query ==> $query->where($column, $value, $operator),
+        );
+    }
+
+    // EXISTS for "at least one" and NOT EXISTS for "none", as Laravel's
+    // canUseExistsForExistenceCheck; otherwise the related row count.
+    private function relationExistence(
+        RelationAggregate<TModel, int> $count,
+        \Hacklar\Comparison $operator,
+        int $value,
+    ): Sql {
+        $subquery = $count->subquery($this->db, static::TABLE);
+        if ($value === 1 && $operator === \Hacklar\Comparison::GTE)
+            return $this->existenceOf($subquery);
+        if ($value === 1 && $operator === \Hacklar\Comparison::LT)
+            return Sql::raw('NOT ')->then($this->existenceOf($subquery));
+        return $subquery->then(self::comparisonSql($operator))
+            ->then(Sql::value($value));
+    }
+
+    private static function comparisonSql(\Hacklar\Comparison $operator): Sql {
+        switch ($operator) {
+            case \Hacklar\Comparison::EQ:
+                return Sql::raw(' = ');
+            case \Hacklar\Comparison::NE:
+                return Sql::raw(' <> ');
+            case \Hacklar\Comparison::GT:
+                return Sql::raw(' > ');
+            case \Hacklar\Comparison::LT:
+                return Sql::raw(' < ');
+            case \Hacklar\Comparison::GTE:
+                return Sql::raw(' >= ');
+            case \Hacklar\Comparison::LTE:
+                return Sql::raw(' <= ');
+        }
+    }
+
+    // Turns the (SELECT COUNT(*) ...) subquery into EXISTS (SELECT 1 ...).
+    private function existenceOf(Sql $count): Sql {
+        return Sql::raw('(')
+            ->then($count)
+            ->then(Sql::raw(' > 0)'));
+    }
+
     public function withMin<
         TRelatedFields,
         TRelated,

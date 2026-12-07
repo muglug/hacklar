@@ -123,13 +123,13 @@ def methods(path):
     return found
 
 
-# These return a modified copy, so "change the query, return the relation"
-# would drop the change.
+# These return a modified copy of the query, which is returned as it is:
+# "change the query, return the relation" would drop the change.
 RETURNS_COPY = {"applyScopes", "applyBeforeQueryCallbacks", "clone"}
 
 
 def excluded():
-    names = {"__construct", "__clone"} | RETURNS_COPY
+    names = {"__construct", "__clone"}
     for path in RELATIONS.rglob("*.hack"):
         names.update(re.findall(r"function (\w+)", path.read_text()))
     return names
@@ -140,11 +140,17 @@ def render(name, method):
     generic_names = {g.split()[-1] if g.split()[0] in {"reify", "<<__Enforceable>>"} else g.split()[0] for g in generics}
     if "reify" in method["generics"] or generic_names & (CLASS_GENERICS | {"TParent", "TResult"}):
         return None
-    params = split_top(method["params"])
-    if any(re.search(r"\bthis\b", p) for p in params):
+    # Callbacks that Laravel hands the builder get the relation's query,
+    # and builder copies are returned as they are, as forwardDecoratedCallTo
+    # does in PHP.
+    raw_params = split_top(method["params"])
+    # A callback that must return the builder's exact type cannot be given one
+    # written against the relation's query type.
+    if any(re.search(r"\):\s*[^,]*\bthis\b", p) for p in raw_params):
         return None
-    if re.search(r"\bthis\b", method["return"]) and method["return"] != "this":
-        return None
+    params = [re.sub(r"\bthis\b", "TQuery", p) for p in raw_params]
+    returns_this = method["return"] == "this" and name not in RETURNS_COPY
+    return_type = method["return"] if returns_this else re.sub(r"\bthis\b", "TQuery", method["return"])
     if any(p.startswith("inout ") for p in params):
         return None
     scope = generic_names | CLASS_GENERICS
@@ -157,12 +163,12 @@ def render(name, method):
     signature = "    public function " + name
     if generics:
         signature += "<" + ", ".join(q(g) for g in generics) + ">"
-    signature += "(" + ", ".join(q(p) for p in params) + "): " + q(method["return"]) + " {\n"
+    signature += "(" + ", ".join(q(p) for p in params) + "): " + q(return_type) + " {\n"
     # Explicit type arguments keep Hakana from widening them to their bounds.
     ordered = [g.split()[0] for g in generics]
     explicit = "<" + ", ".join(ordered) + ">" if ordered else ""
     call = "$this->getQuery()->" + name + explicit + "(" + ", ".join(arguments) + ")"
-    if method["return"] == "this":
+    if returns_this:
         body = "        " + call + ";\n        return $this;\n"
     elif method["return"] == "void":
         body = "        " + call + ";\n"

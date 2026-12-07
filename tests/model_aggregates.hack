@@ -38,6 +38,7 @@ async function model_relation_aggregate_tests(): Awaitable<void> {
             $created[] = $name;
         }
         await seed_projection_rows($db);
+        await relation_existence_wheres($db);
         await aggregate_projections($db);
         await polymorphic_eager_counts($db);
         await polymorphic_eager_constraints($db);
@@ -135,6 +136,119 @@ async function seed_projection_rows(Hacklar\Executor $db): Awaitable<void> {
         shape('note_id' => 52, 'linked_type' => 'member', 'linked_id' => 2),
         shape('note_id' => 52, 'linked_type' => 'post', 'linked_id' => 1),
     ]);
+}
+
+// Users 1, 2 and 3 have posts (1 has four); user 4 has none.
+async function relation_existence_wheres(
+    Hacklar\Executor $db,
+): Awaitable<void> {
+    $posts = Models\UsersRelations::posts;
+    $q = () ==> Models\Users::query($db)->orderBy(#id);
+    invariant(await $q()->has($posts)->pluck(#id) === vec[1, 2, 3], 'has');
+    invariant(
+        await $q()->doesntHave($posts)->pluck(#id) === vec[4],
+        'doesntHave',
+    );
+    invariant(
+        await $q()->has($posts, Hacklar\Comparison::GTE, 2)->pluck(#id) ===
+            vec[1],
+        'has with a count',
+    );
+    invariant(
+        await $q()->where(#id, 4)
+            ->orHas($posts, Hacklar\Comparison::GT, 3)
+            ->pluck(#id) ===
+            vec[1, 4],
+        'orHas',
+    );
+    invariant(
+        await $q()->where(#id, 1)->orDoesntHave($posts)->pluck(#id) ===
+            vec[1, 4],
+        'orDoesntHave',
+    );
+    $rated = (
+        \Illuminate\Database\Eloquent\Builder<Models\PostsFields, Models\Posts>
+            $query,
+    ) ==> $query->where(#rating, 5.0, Hacklar\Comparison::GT);
+    invariant(
+        await $q()->whereHas($posts, $rated)->pluck(#id) === vec[1, 2, 3],
+        'whereHas',
+    );
+    invariant(
+        await $q()->whereHas($posts, $rated, Hacklar\Comparison::GTE, 2)
+            ->pluck(#id) ===
+            vec[],
+        'whereHas with a count',
+    );
+    invariant(
+        await $q()->where(#id, 4)->orWhereHas($posts, $rated)->pluck(#id) ===
+            vec[1, 2, 3, 4],
+        'orWhereHas',
+    );
+    $top = (
+        \Illuminate\Database\Eloquent\Builder<Models\PostsFields, Models\Posts>
+            $query,
+    ) ==> $query->where(#rating, 7.0, Hacklar\Comparison::GT);
+    invariant(
+        await $q()->whereDoesntHave($posts, $top)->pluck(#id) === vec[2, 4],
+        'whereDoesntHave',
+    );
+    invariant(
+        await $q()->where(#id, 1)
+            ->orWhereDoesntHave($posts, $top)
+            ->pluck(#id) ===
+            vec[1, 2, 4],
+        'orWhereDoesntHave',
+    );
+    invariant(
+        await $q()->whereRelation($posts, #title, 'Followed')->pluck(#id) ===
+            vec[2],
+        'whereRelation',
+    );
+    invariant(
+        await $q()->whereRelation($posts, #rating, 6.0, Hacklar\Comparison::GTE)
+            ->pluck(#id) ===
+            vec[1, 2, 3],
+        'whereRelation with an operator',
+    );
+    invariant(
+        await $q()->where(#id, 4)
+            ->orWhereRelation($posts, #title, 'Alpha', Hacklar\Comparison::EQ)
+            ->pluck(#id) ===
+            vec[1, 4],
+        'orWhereRelation',
+    );
+    invariant(
+        await $q()->whereDoesntHaveRelation(
+            $posts,
+            #title,
+            'Alpha',
+            Hacklar\Comparison::EQ,
+        )
+            ->pluck(#id) ===
+            vec[2, 3, 4],
+        'whereDoesntHaveRelation',
+    );
+    invariant(
+        await $q()->where(#id, 1)
+            ->orWhereDoesntHaveRelation(
+                $posts,
+                #title,
+                'Followed',
+                Hacklar\Comparison::EQ,
+            )
+            ->pluck(#id) ===
+            vec[1, 3, 4],
+        'orWhereDoesntHaveRelation',
+    );
+    $owner = await Models\Users::query($db)->findOrFail(1);
+    invariant(
+        await $owner->posts()
+            ->when(true, ($query, $_) ==> $query->where(#title, 'Alpha'))
+            ->count() ===
+            1,
+        'relations are conditionable',
+    );
 }
 
 async function aggregate_projections(
