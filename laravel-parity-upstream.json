@@ -151,6 +151,10 @@
       "git_blob": "05a51d95475e749baedcbe40943a4acb22f7b887",
       "sha256": "d13145020ea5e0022409d856fceae6f5dcead1a1bf5d1043dade8048240c6925"
     },
+    "src/Illuminate/Collections/LazyCollection.php": {
+      "git_blob": "47c5336c0562aa66148a365908c5dd83620b096b",
+      "sha256": "003ac7ad2e1f0f0cfeb5057d763518d85f02fa01e99121d5da70b029b9c1b09e"
+    },
     "src/Illuminate/Collections/MultipleItemsFoundException.php": {
       "git_blob": "9c5c7c560ccb2674dae4a46c1bd75536e4c1b7ce",
       "sha256": "43bd4fc5d6f98a9ed4ce9ced6b2432980face99802602672d79e3d8ba0d642ec"
@@ -147425,6 +147429,2740 @@
           "signature": "function __toString()"
         }
       }
+    },
+    "Illuminate\\Support\\LazyCollection": {
+      "kind": "class",
+      "path": "src/Illuminate/Collections/LazyCollection.php",
+      "line": 27,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\CanBeEscapedWhenCastToString",
+        "Illuminate\\Support\\Enumerable"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\EnumeratesValues",
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 48,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "source",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Support\\Arrayable<TKey, TValue>|iterable<TKey, TValue>|(Closure(): Generator<TKey, TValue, mixed, void>)|self<TKey, TValue>|array<TKey, TValue>|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($source = null)"
+        },
+        "newInstance": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 69,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Support\\Arrayable<TKey, TValue>|iterable<TKey, TValue>|(Closure(): Generator<TKey, TValue, mixed, void>)|self<TKey, TValue>|array<TKey, TValue>|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function newInstance($items = [])"
+        },
+        "make": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 83,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Support\\Arrayable<TMakeKey, TMakeValue>|iterable<TMakeKey, TMakeValue>|(Closure(): Generator<TMakeKey, TMakeValue, mixed, void>)|self<TMakeKey, TMakeValue>|array<TMakeKey, TMakeValue>|null"
+            },
+            {
+              "name": "args",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "static<TMakeKey, TMakeValue>",
+          "signature": "function make($items = [], ...$args)"
+        },
+        "range": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 98,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "from",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "to",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "step",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "args",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "($step is 0 ? never : static<int, int>)",
+          "signature": "function range($from, $to, $step = 1, ...$args)"
+        },
+        "all": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 122,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<TKey, TValue>",
+          "signature": "function all()"
+        },
+        "eager": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 136,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<TKey, TValue>",
+          "signature": "function eager()"
+        },
+        "remember": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 146,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<TKey, TValue>",
+          "signature": "function remember()"
+        },
+        "median": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 185,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array<array-key, string>|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "float|int|null",
+          "signature": "function median($key = null)"
+        },
+        "mode": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 196,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array<string>|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<int, float|int>|null",
+          "signature": "function mode($key = null)"
+        },
+        "collapse": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 206,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<int, mixed>",
+          "signature": "function collapse()"
+        },
+        "collapseWithKeys": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 224,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<mixed, mixed>",
+          "signature": "function collapseWithKeys()"
+        },
+        "contains": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 245,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(TValue, TKey): bool)|TValue|string"
+            },
+            {
+              "name": "operator",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function contains($key, $operator = null, $value = null)"
+        },
+        "containsStrict": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 276,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(TValue): bool)|TValue|array-key"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TValue|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function containsStrict($key, $value = null)"
+        },
+        "doesntContain": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 305,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "operator",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function doesntContain($key, $operator = null, $value = null)"
+        },
+        "doesntContainStrict": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 318,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "operator",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function doesntContainStrict($key, $operator = null, $value = null)"
+        },
+        "crossJoin": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 327,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "arrays",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function crossJoin(...$arrays)"
+        },
+        "countBy": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 336,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "countBy",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function countBy($countBy = null)"
+        },
+        "diff": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 363,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function diff($items)"
+        },
+        "diffUsing": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 372,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function diffUsing($items, callable $callback)"
+        },
+        "diffAssoc": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 381,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function diffAssoc($items)"
+        },
+        "diffAssocUsing": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 390,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function diffAssocUsing($items, callable $callback)"
+        },
+        "diffKeys": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 399,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function diffKeys($items)"
+        },
+        "diffKeysUsing": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 408,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function diffKeysUsing($items, callable $callback)"
+        },
+        "duplicates": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 417,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "strict",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function duplicates($callback = null, $strict = false)"
+        },
+        "duplicatesStrict": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 426,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function duplicatesStrict($callback = null)"
+        },
+        "except": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 435,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "keys",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function except($keys)"
+        },
+        "filter": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 446,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(TValue, TKey): bool)|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function filter(?callable $callback = null)"
+        },
+        "first": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 470,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(TValue, TKey): bool)|null"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TFirstDefault|(Closure(): TFirstDefault)"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TValue|TFirstDefault",
+          "signature": "function first(?callable $callback = null, $default = null)"
+        },
+        "flatten": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 497,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "depth",
+              "type": "",
+              "optional": true,
+              "default": "INF",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<int, mixed>",
+          "signature": "function flatten($depth = INF)"
+        },
+        "flip": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 519,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<TValue, TKey>",
+          "signature": "function flip()"
+        },
+        "get": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 539,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TKey|null"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TGetDefault|(Closure(): TGetDefault)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TValue|TGetDefault",
+          "signature": "function get($key, $default = null)"
+        },
+        "groupBy": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 558,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "groupBy",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "preserveKeys",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function groupBy($groupBy, $preserveKeys = false)"
+        },
+        "keyBy": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 567,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "keyBy",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function keyBy($keyBy)"
+        },
+        "has": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 594,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function has($key)"
+        },
+        "hasAny": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 615,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasAny($key)"
+        },
+        "implode": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 635,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(TValue, TKey): mixed)|string"
+            },
+            {
+              "name": "glue",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function implode($value, $glue = null)"
+        },
+        "intersect": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 644,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function intersect($items)"
+        },
+        "intersectUsing": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 653,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function intersectUsing($items, callable $callback)"
+        },
+        "intersectAssoc": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 662,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function intersectAssoc($items)"
+        },
+        "intersectAssocUsing": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 671,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function intersectAssocUsing($items, callable $callback)"
+        },
+        "intersectByKeys": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 680,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function intersectByKeys($items)"
+        },
+        "isEmpty": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 690,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isEmpty()"
+        },
+        "containsOneItem": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 703,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(TValue, TKey): bool)|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function containsOneItem(?callable $callback = null): bool"
+        },
+        "containsManyItems": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 715,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function containsManyItems(): bool"
+        },
+        "join": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 727,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "glue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "finalGlue",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function join($glue, $finalGlue = '')"
+        },
+        "keys": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 737,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<int, TKey>",
+          "signature": "function keys()"
+        },
+        "last": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 755,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(TValue, TKey): bool)|null"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TLastDefault|(Closure(): TLastDefault)"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TValue|TLastDefault",
+          "signature": "function last(?callable $callback = null, $default = null)"
+        },
+        "pluck": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 775,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|string|int|array<array-key, string>|null"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<array-key, mixed>",
+          "signature": "function pluck($value, $key = null)"
+        },
+        "map": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 810,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable(TValue, TKey): TMapValue"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<TKey, TMapValue>",
+          "signature": "function map(callable $callback)"
+        },
+        "mapToDictionary": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 823,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function mapToDictionary(callable $callback)"
+        },
+        "mapWithKeys": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 839,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable(TValue, TKey): array<TMapWithKeysKey, TMapWithKeysValue>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<TMapWithKeysKey, TMapWithKeysValue>",
+          "signature": "function mapWithKeys(callable $callback)"
+        },
+        "merge": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 852,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function merge($items)"
+        },
+        "mergeRecursive": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 861,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function mergeRecursive($items)"
+        },
+        "multiply": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 872,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "multiplier",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function multiply(int $multiplier)"
+        },
+        "combine": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 885,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "values",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "IteratorAggregate<array-key, TCombineValue>|array<array-key, TCombineValue>|(callable(): Generator<array-key, TCombineValue>)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<TValue, TCombineValue>",
+          "signature": "function combine($values)"
+        },
+        "union": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 912,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function union($items)"
+        },
+        "nth": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 926,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "step",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($step is positive-int ? static : never)",
+          "signature": "function nth($step, $offset = 0)"
+        },
+        "only": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 951,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "keys",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Enumerable<array-key, TKey>|array<array-key, TKey>|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function only($keys)"
+        },
+        "select": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 986,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "keys",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Enumerable<array-key, TKey>|array<array-key, TKey>|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function select($keys)"
+        },
+        "concat": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1024,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "source",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable<TConcatKey, TConcatValue>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<TKey|TConcatKey, TValue|TConcatValue>",
+          "signature": "function concat($source)"
+        },
+        "random": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1041,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "number",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "preserveKeys",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($number is null ? TValue : static<int, TValue>)",
+          "signature": "function random($number = null, $preserveKeys = false)"
+        },
+        "replace": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1054,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Support\\Arrayable<TKey, TValue>|iterable<TKey, TValue>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function replace($items)"
+        },
+        "replaceRecursive": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1079,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function replaceRecursive($items)"
+        },
+        "reverse": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1088,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function reverse()"
+        },
+        "search": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1100,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TValue|(callable(TValue,TKey): bool)"
+            },
+            {
+              "name": "strict",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TKey|false",
+          "signature": "function search($value, $strict = false)"
+        },
+        "before": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1125,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TValue|(callable(TValue,TKey): bool)"
+            },
+            {
+              "name": "strict",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TValue|null",
+          "signature": "function before($value, $strict = false)"
+        },
+        "after": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1154,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TValue|(callable(TValue,TKey): bool)"
+            },
+            {
+              "name": "strict",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TValue|null",
+          "signature": "function after($value, $strict = false)"
+        },
+        "shuffle": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1182,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function shuffle()"
+        },
+        "sliding": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1196,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "size",
+              "type": "",
+              "optional": true,
+              "default": "2",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int"
+            },
+            {
+              "name": "step",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "positive-int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<int, static>",
+          "signature": "function sliding($size = 2, $step = 1)"
+        },
+        "skip": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1240,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "count",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function skip($count)"
+        },
+        "skipUntil": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1263,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TValue|callable(TValue,TKey): bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function skipUntil($value)"
+        },
+        "skipWhile": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1276,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TValue|callable(TValue,TKey): bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function skipWhile($value)"
+        },
+        "slice": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1299,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "length",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function slice($offset, $length = null)"
+        },
+        "split": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1316,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "numberOfGroups",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function split($numberOfGroups)"
+        },
+        "sole": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1336,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(TValue, TKey): bool)|string|null"
+            },
+            {
+              "name": "operator",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TValue",
+          "signature": "function sole($key = null, $operator = null, $value = null)"
+        },
+        "hasSole": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1359,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(TValue, TKey): bool)|string|null"
+            },
+            {
+              "name": "operator",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function hasSole($key = null, $operator = null, $value = null): bool"
+        },
+        "firstOrFail": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1382,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(TValue, TKey): bool)|string|null"
+            },
+            {
+              "name": "operator",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TValue",
+          "signature": "function firstOrFail($key = null, $operator = null, $value = null)"
+        },
+        "chunk": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1403,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "size",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "preserveKeys",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($preserveKeys is true ? static<int, static> : static<int, static<int, TValue>>)",
+          "signature": "function chunk($size, $preserveKeys = true)"
+        },
+        "splitIn": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1449,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "numberOfGroups",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "($numberOfGroups is positive-int ? static<int, static> : never)",
+          "signature": "function splitIn($numberOfGroups)"
+        },
+        "chunkWhile": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1464,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable(TValue, TKey, Collection<TKey, TValue>): bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<int, static<TKey, TValue>>",
+          "signature": "function chunkWhile(callable $callback)"
+        },
+        "sort": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1499,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function sort($callback = null)"
+        },
+        "sortDesc": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1508,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "SORT_REGULAR",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function sortDesc($options = SORT_REGULAR)"
+        },
+        "sortBy": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1517,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "SORT_REGULAR",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "descending",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function sortBy($callback, $options = SORT_REGULAR, $descending = false)"
+        },
+        "sortByDesc": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1526,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "SORT_REGULAR",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function sortByDesc($callback, $options = SORT_REGULAR)"
+        },
+        "sortKeys": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1535,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "SORT_REGULAR",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "descending",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function sortKeys($options = SORT_REGULAR, $descending = false)"
+        },
+        "sortKeysDesc": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1544,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "SORT_REGULAR",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function sortKeysDesc($options = SORT_REGULAR)"
+        },
+        "sortKeysUsing": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1553,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function sortKeysUsing(callable $callback)"
+        },
+        "take": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1564,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "limit",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<TKey, TValue>",
+          "signature": "function take($limit)"
+        },
+        "takeUntil": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1609,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TValue|callable(TValue,TKey): bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<TKey, TValue>",
+          "signature": "function takeUntil($value)"
+        },
+        "takeUntilTimeout": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1632,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "timeout",
+              "type": "DateTimeInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "DateTimeInterface"
+            },
+            {
+              "name": "callback",
+              "type": "?callable",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable(TValue|null, TKey|null): mixed|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<TKey, TValue>",
+          "signature": "function takeUntilTimeout(DateTimeInterface $timeout, ?callable $callback = null)"
+        },
+        "takeWhile": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1665,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "TValue|callable(TValue,TKey): bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<TKey, TValue>",
+          "signature": "function takeWhile($value)"
+        },
+        "tapEach": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1679,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable(TValue, TKey): mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<TKey, TValue>",
+          "signature": "function tapEach(callable $callback)"
+        },
+        "throttle": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1695,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<TKey, TValue>",
+          "signature": "function throttle(float $seconds)"
+        },
+        "dot": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1718,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "depth",
+              "type": "",
+              "optional": true,
+              "default": "INF",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function dot($depth = INF)"
+        },
+        "undot": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1727,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function undot()"
+        },
+        "unique": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1739,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(callable(TValue, TKey): mixed)|string|null"
+            },
+            {
+              "name": "strict",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<TKey, TValue>",
+          "signature": "function unique($key = null, $strict = false)"
+        },
+        "values": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1761,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<int, TValue>",
+          "signature": "function values()"
+        },
+        "withHeartbeat": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1775,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "interval",
+              "type": "DateInterval|int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<TKey, TValue>",
+          "signature": "function withHeartbeat(DateInterval|int $interval, callable $callback)"
+        },
+        "intervalSeconds": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1799,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "interval",
+              "type": "DateInterval",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": null,
+          "signature": "function intervalSeconds(DateInterval $interval): int"
+        },
+        "zip": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1817,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static<int, static<int, TValue|TZipValue>>",
+          "signature": "function zip($items)"
+        },
+        "pad": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1838,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "size",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function pad($size, $value)"
+        },
+        "getIterator": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1864,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Traversable",
+          "doc_return": "Traversable<TKey, TValue>",
+          "signature": "function getIterator(): Traversable"
+        },
+        "count": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1874,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function count(): int"
+        },
+        "makeIterator": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1892,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "source",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "IteratorAggregate<TIteratorKey, TIteratorValue>|array<TIteratorKey, TIteratorValue>|(callable(): Generator<TIteratorKey, TIteratorValue>)"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "Traversable<TIteratorKey, TIteratorValue>",
+          "signature": "function makeIterator($source)"
+        },
+        "explodePluckParameters": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1920,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|string|int|string[]|null"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|string|string[]|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array{Closure|string[]|int|null, Closure|string[]|null}",
+          "signature": "function explodePluckParameters($value, $key)"
+        },
+        "passthru": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1936,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "params",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<mixed>"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function passthru($method, array $params)"
+        },
+        "now": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1948,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function now()"
+        },
+        "preciseNow": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1960,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "float",
+          "signature": "function preciseNow()"
+        },
+        "usleep": {
+          "origin": "Illuminate\\Support\\LazyCollection",
+          "path": "src/Illuminate/Collections/LazyCollection.php",
+          "line": 1972,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "microseconds",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function usleep(int $microseconds)"
+        }
+      },
+      "documented_methods": {},
+      "mixins": []
     },
     "Illuminate\\Support\\Lottery": {
       "kind": "class",

@@ -37,7 +37,7 @@ case type FilesystemChmodResult = bool | string;
  * but not descended, Finder's depth tests, and an
  * InvalidArgumentException for a missing directory. files() returns
  * \SplFileInfo, without Symfony's relative-path accessors. lines() returns
- * a Collection read eagerly, as there is no LazyCollection port.
+ * a LazyCollection that reads the file a line at a time.
  * relativeLink() computes the relative target as Symfony Filesystem's
  * makePathRelative does, for Unix paths. HHVM has no xxh128, so
  * hasSameHash compares sha256 hashes. HHVM cannot run a phar, so every
@@ -145,20 +145,41 @@ class Filesystem {
     // Get the contents of a file one line at a time, without the line
     // endings; a trailing newline gives a last empty line.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function lines(string $path): \Illuminate\Support\Collection<int, string> {
+    public function lines(
+        string $path,
+    ): \Illuminate\Support\LazyCollection<int, string> {
         if (!$this->isFile($path)) {
             throw new FileNotFoundException(
                 'File does not exist at path '.$path.'.',
             );
         }
 
-        // SplFileObject's DROP_NEW_LINE drops "\n" and "\r\n".
-        $lines = Vec\map(
-            Str\split(\file_get_contents($path) as string, "\n"),
-            $line ==> Str\strip_suffix($line, "\r"),
-        );
-
-        return new \Illuminate\Support\Collection($lines);
+        return new \Illuminate\Support\LazyCollection((): \Generator<
+            int,
+            string,
+            void,
+        > ==> {
+            $handle = \fopen($path, 'r');
+            invariant($handle is resource, 'Failed to open %s', $path);
+            try {
+                // SplFileObject's DROP_NEW_LINE drops "\n" and "\r\n"; it
+                // reads a last empty line after a final newline.
+                $last = true;
+                while (true) {
+                    $line = \fgets($handle);
+                    if (!($line is string)) break;
+                    if (!Str\ends_with($line, "\n")) {
+                        $last = false;
+                        yield $line;
+                        break;
+                    }
+                    yield Str\strip_suffix(Str\strip_suffix($line, "\n"), "\r");
+                }
+                if ($last) yield '';
+            } finally {
+                \fclose($handle);
+            }
+        });
     }
 
     // Get the hash of the file at the given path.

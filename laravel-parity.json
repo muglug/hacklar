@@ -139,6 +139,14 @@
       "hack": "src/Illuminate/Collections/Collection.hack",
       "php": "src/Illuminate/Collections/Collection.php"
     },
+    "Illuminate\\Support\\LazyCollection": {
+      "hack": "src/Illuminate/Collections/LazyCollection.hack",
+      "php": "src/Illuminate/Collections/LazyCollection.php"
+    },
+    "Illuminate\\Support\\Traits\\EnumeratesValues": {
+      "hack": "src/Illuminate/Collections/Traits/EnumeratesValues.hack",
+      "php": "src/Illuminate/Collections/Traits/EnumeratesValues.php"
+    },
     "Illuminate\\Support\\Arr": {
       "hack": "src/Illuminate/Collections/Arr.hack",
       "php": "src/Illuminate/Collections/Arr.php"
@@ -1345,6 +1353,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "48be49eb3635d11b943fd52cddef6443963e45ebd71cb25d24b47342d4cce7c5",
+  "upstream_snapshot_sha256": "f604e0f6269043bf5bb81dbc9e4e327edcb0f15459697feec6b74138b0080050",
   "baseline": "laravel-parity-baseline.json"
 }

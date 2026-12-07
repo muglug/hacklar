@@ -7,7 +7,7 @@ use type Illuminate\Contracts\Filesystem\{
     LockTimeoutException,
 };
 use type Illuminate\Filesystem\{Filesystem, LockableFile};
-use type Illuminate\Support\Collection;
+use type Illuminate\Support\LazyCollection;
 
 /**
  * Port of laravel/framework tests/Filesystem/FilesystemTest.php.
@@ -25,7 +25,7 @@ use type Illuminate\Support\Collection;
  *
  * Within ported tests: upstream's class-wide temp directory is a fresh
  * directory per test, made in setUp and removed in tearDown; lines()
- * returns a Collection, so its rows are compared as a vec;
+ * rows are compared as a vec;
  * testMoveDirectoryReturnsFalseWhileOverwritingAndUnableToDeleteDestinationDirectory's
  * Double is FilesystemWithFailingDeleteDirectory; DIRECTORY_SEPARATOR is
  * '/'; Windows branches are dropped; assertIsInt is an `is int` check;
@@ -75,7 +75,7 @@ final class FilesystemTest extends TestCase {
         \file_put_contents($path, $contents);
 
         $files = new Filesystem();
-        self::assertInstanceOf(Collection::class, $files->lines($path));
+        self::assertInstanceOf(LazyCollection::class, $files->lines($path));
 
         self::assertSame(
             vec[
