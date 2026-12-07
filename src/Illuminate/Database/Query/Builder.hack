@@ -422,15 +422,21 @@ abstract class Builder<TFields> {
         );
     }
 
-    public function anyOf((function(this): this) $group): this {
+    public function anyOf(
+        (function(this): \Illuminate\Database\Query\Builder<TFields>) $group,
+    ): this {
         return $this->condition(\Hacklar\Sql::anyOf($this->grouped($group)));
     }
 
-    protected function allOf((function(this): this) $group): this {
+    protected function allOf(
+        (function(this): \Illuminate\Database\Query\Builder<TFields>) $group,
+    ): this {
         return $this->condition(\Hacklar\Sql::allOf($this->grouped($group)));
     }
 
-    protected function negate((function(this): this) $group): this {
+    protected function negate(
+        (function(this): \Illuminate\Database\Query\Builder<TFields>) $group,
+    ): this {
         return $this->condition(
             \Hacklar\Sql::raw('NOT COALESCE(')
                 ->then(\Hacklar\Sql::allOf($this->grouped($group)))
@@ -439,7 +445,7 @@ abstract class Builder<TFields> {
     }
 
     protected function grouped(
-        (function(this): this) $group,
+        (function(this): \Illuminate\Database\Query\Builder<TFields>) $group,
     ): vec<\Hacklar\Sql> {
         $empty = clone $this;
         $empty->setConditions(vec[]);
@@ -454,7 +460,9 @@ abstract class Builder<TFields> {
     }
 
     // Adds the group's clauses as one alternative: "... or (group)".
-    private function orGroup((function(this): this) $group): this {
+    private function orGroup(
+        (function(this): \Illuminate\Database\Query\Builder<TFields>) $group,
+    ): this {
         $clauses = $this->grouped($group);
         return C\is_empty($clauses)
             ? $this
@@ -1015,7 +1023,7 @@ abstract class Builder<TFields> {
 
     // Parenthesizes the HAVING terms the callback adds.
     public function havingNested(
-        (function(this): this) $group,
+        (function(this): \Illuminate\Database\Query\Builder<TFields>) $group,
         bool $or = false,
     ): this {
         $scratch = clone $this;
@@ -1129,17 +1137,23 @@ abstract class Builder<TFields> {
         return $this->alternative($sql->parens());
     }
 
-    public function whereNested((function(this): this) $group): this {
+    public function whereNested(
+        (function(this): \Illuminate\Database\Query\Builder<TFields>) $group,
+    ): this {
         return $this->allOf($group);
     }
 
     // Rows where the group's clauses do not all hold; NULL comparisons count
     // as not holding.
-    public function whereNot((function(this): this) $group): this {
+    public function whereNot(
+        (function(this): \Illuminate\Database\Query\Builder<TFields>) $group,
+    ): this {
         return $this->negate($group);
     }
 
-    public function orWhereNot((function(this): this) $group): this {
+    public function orWhereNot(
+        (function(this): \Illuminate\Database\Query\Builder<TFields>) $group,
+    ): this {
         return $this->orGroup($q ==> $q->negate($group));
     }
 

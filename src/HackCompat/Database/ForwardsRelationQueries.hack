@@ -18,6 +18,13 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function anyOf(
+        (function(TQuery): \Illuminate\Database\Query\Builder<TFields>) $group,
+    ): this {
+        $this->getQuery()->anyOf($group);
+        return $this;
+    }
+
     public function applyAfterQueryCallbacks(
         vec<TModel> $models,
     ): Awaitable<vec<TModel>> {
@@ -292,6 +299,14 @@ trait ForwardsRelationQueries<
         T $high,
     ): this {
         $this->getQuery()->havingBetween<T>($key, $low, $high);
+        return $this;
+    }
+
+    public function havingNested(
+        (function(TQuery): \Illuminate\Database\Query\Builder<TFields>) $group,
+        bool $or = false,
+    ): this {
+        $this->getQuery()->havingNested($group, $or);
         return $this;
     }
 
@@ -798,6 +813,13 @@ trait ForwardsRelationQueries<
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         $this->getQuery()->orWhereNone<T>($keys, $value, $operator);
+        return $this;
+    }
+
+    public function orWhereNot(
+        (function(TQuery): \Illuminate\Database\Query\Builder<TFields>) $group,
+    ): this {
+        $this->getQuery()->orWhereNot($group);
         return $this;
     }
 
@@ -1528,12 +1550,26 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function whereNested(
+        (function(TQuery): \Illuminate\Database\Query\Builder<TFields>) $group,
+    ): this {
+        $this->getQuery()->whereNested($group);
+        return $this;
+    }
+
     public function whereNone<T as \HackCompat\Scalar>(
         vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $keys,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         $this->getQuery()->whereNone<T>($keys, $value, $operator);
+        return $this;
+    }
+
+    public function whereNot(
+        (function(TQuery): \Illuminate\Database\Query\Builder<TFields>) $group,
+    ): this {
+        $this->getQuery()->whereNot($group);
         return $this;
     }
 

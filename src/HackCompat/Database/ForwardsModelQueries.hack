@@ -17,6 +17,15 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function anyOf(
+        (function(
+            \Illuminate\Database\Eloquent\Builder<TFields, TModel>,
+        ): \Illuminate\Database\Query\Builder<TFields>) $group,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->anyOf($group);
+    }
+
+    <<__NeedsConcrete>>
     public static function applyAfterQueryCallbacks(
         vec<TModel> $models,
     ): Awaitable<vec<TModel>> {
@@ -342,6 +351,16 @@ trait ForwardsModelQueries<TFields, TModel> {
         T $high,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->havingBetween<T>($key, $low, $high);
+    }
+
+    <<__NeedsConcrete>>
+    public static function havingNested(
+        (function(
+            \Illuminate\Database\Eloquent\Builder<TFields, TModel>,
+        ): \Illuminate\Database\Query\Builder<TFields>) $group,
+        bool $or = false,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->havingNested($group, $or);
     }
 
     <<__NeedsConcrete>>
@@ -850,6 +869,15 @@ trait ForwardsModelQueries<TFields, TModel> {
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return
             static::forwardedQuery()->orWhereNone<T>($keys, $value, $operator);
+    }
+
+    <<__NeedsConcrete>>
+    public static function orWhereNot(
+        (function(
+            \Illuminate\Database\Eloquent\Builder<TFields, TModel>,
+        ): \Illuminate\Database\Query\Builder<TFields>) $group,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->orWhereNot($group);
     }
 
     <<__NeedsConcrete>>
@@ -1597,12 +1625,30 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function whereNested(
+        (function(
+            \Illuminate\Database\Eloquent\Builder<TFields, TModel>,
+        ): \Illuminate\Database\Query\Builder<TFields>) $group,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereNested($group);
+    }
+
+    <<__NeedsConcrete>>
     public static function whereNone<T as \HackCompat\Scalar>(
         vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $keys,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->whereNone<T>($keys, $value, $operator);
+    }
+
+    <<__NeedsConcrete>>
+    public static function whereNot(
+        (function(
+            \Illuminate\Database\Eloquent\Builder<TFields, TModel>,
+        ): \Illuminate\Database\Query\Builder<TFields>) $group,
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->whereNot($group);
     }
 
     <<__NeedsConcrete>>

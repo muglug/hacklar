@@ -1000,6 +1000,23 @@ async function query_builder_round_two(Hacklar\Executor $db): Awaitable<void> {
             ->exists(),
         'forwarded JSON where',
     );
+    $notHello = await $ada->posts()
+        ->whereNot($q ==> $q->where(#title, 'Hello'))
+        ->pluck(#id);
+    $nested = await $ada->posts()
+        ->whereNested(
+            $q ==> $q->where(#id, 1)->orWhereNot($n ==> $n->where(#id, 1)),
+        )
+        ->pluck(#id);
+    $grouped = await $ada->posts()
+        ->anyOf($q ==> $q->where(#id, 2)->where(#id, 1))
+        ->pluck(#id);
+    invariant(
+        $notHello === vec[2] &&
+            Vec\sort($nested) === vec[1, 2] &&
+            Vec\sort($grouped) === vec[1, 2],
+        'Relations forward group callbacks and keep their constraint',
+    );
 
     await $p()->truncate();
     invariant(await $p()->count() === 0, 'truncate');
