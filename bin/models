@@ -404,6 +404,19 @@ def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_ke
     return lines
 
 
+def inbound_foreign_keys(path, table):
+    """Foreign key columns of this table that has-one or has-many relations
+    on other models point at; each gets a create shape without the key."""
+    keys = set()
+    for config_path in sorted(path.parent.glob("*.json")):
+        config = json.loads(config_path.read_text())
+        for mode in ("has_many", "has_one", "has_one_of_many"):
+            for relation in config.get(mode, {}).values():
+                if ident(relation["table"]) == table:
+                    keys.add(ident(relation["foreign"]))
+    return sorted(keys)
+
+
 def render(path):
     table, fields, pk, automatic, casts = table_definition(path)
     config = options(path)
@@ -539,6 +552,9 @@ def render(path):
                 shape(camel(method) + "CreateAttributes", child_fields, create_optional)
             else:
                 emit(f"type {family}CreateAttributes = {family}Insert;", "")
+    inbound = inbound_foreign_keys(path, table) if insert else []
+    for foreign in inbound:
+        shape(camel(foreign) + "CreateAttributes", [n for n in names if n != foreign], create_optional)
     lines = unit(cls + "Fields", "use namespace Hacklar;")
     emit(f"enum class {cls}Fields: Hacklar\\NamedColumn {{")
     for name, typ, nullable, _ in fields:
@@ -880,6 +896,13 @@ def render(path):
             emit("", f"  public static function {method}Changes({parent_type} $parent): {cls}Update {{",
                  f"    list($type, $key) = self::{method}Keys($parent);",
                  f"    return shape('{kind}' => $type, '{key}' => $key);", "  }")
+    for foreign in inbound:
+        emit("", "  <<__NeedsConcrete>>",
+             f"  public static function makeFor{camel(foreign)}(Hacklar\\Executor $db, {cls}{camel(foreign)}CreateAttributes $attributes, {columns[foreign].lstrip('?')} $key): {cls} {{",
+             "    $model = new static($db);",
+             "    $model->assignAttributes($attributes);",
+             f"    $model->setAttribute(#{foreign}, $key);",
+             "    return $model;", "  }")
     relation_labels = []
     emit("", "  <<__Override>>", f"  protected function modelForRelations(): {cls} {{ return $this; }}")
     for mode in ("belongs_to", "has_many", "has_one", "has_one_of_many", "has_one_through", "has_many_through",
@@ -1041,14 +1064,28 @@ def render(path):
                 relation_class = "BelongsTo" if belongs_to else "HasMany" if mode == "has_many" else "HasOne"
                 relation_type = f"\\Illuminate\\Database\\Eloquent\\Relations\\{relation_class}"
                 related_type = ("?" if nullable_foreign else "") + key_type
-                signature = f"{relation_type}<{target_cls}Fields, {target_cls}, {cls}, {target_cls}Query, {related_type}>"
+                writable = not target_options.get("skip_insert", False)
+                create_type = f"{target_cls}{camel(foreign)}CreateAttributes" if writable else "nothing"
+                generics = f"{target_cls}Fields, {target_cls}, {cls}, {target_cls}Query, {related_type}"
+                signature = f"{relation_type}<{generics}>" if belongs_to else f"{relation_type}<{generics}, {create_type}>"
                 constrained_keys = (f"'{local}', {target_cls}Fields::{foreign}, '{method}'" if belongs_to
                                     else f"{target_cls}Fields::{foreign}, '{local}'")
                 start = "(new" if one_of_many else "new"
                 end = f"))->ofMany(#{order_key}, Hacklar\\Direction::{direction.upper()});" if one_of_many else ");"
+                writes = [] if belongs_to else [
+                    (f"      $attributes ==> {target_cls}::makeFor{camel(foreign)}($this->getConnection(), $attributes, $this->getAttribute(#{local}))," if writable else "      null,"),
+                    "      $child ==> {",
+                    "        /* HAKANA_IGNORE[StrictObjectEquality] A related write must use the same attached executor. */",
+                    "        $same = $this->getConnection() === $child->getConnection();",
+                    "        invariant($same, 'A related model must use the same connection');",
+                    f"        $child->setAttribute(#{foreign}, $this->getAttribute(#{local}));",
+                    "      },",
+                    "      $child ==> $child->save(),",
+                ]
                 emit("", f"  public function {method}(): {signature} {{",
                      f"    return {start} {signature}({related}{filter_query}{order}, $this, {constrained_keys},",
                      f"      () ==> ($this->getAttributes()['{local}'] ?? null) is null ? null : $this->getAttribute(#{local}),",
+                     *writes,
                      f"    {end}", "  }")
             if mode in {"belongs_to", "has_one", "has_one_of_many", "morph_one"}:
                 if one_of_many:

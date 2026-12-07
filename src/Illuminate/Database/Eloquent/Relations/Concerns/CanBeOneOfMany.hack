@@ -12,6 +12,7 @@ trait CanBeOneOfMany<
     TParent,
     TQuery as Builder<TFields, TModel>,
     TKey as ?arraykey,
+    TCreate,
 > {
     require extends HasOneOrMany<
         TFields,
@@ -19,6 +20,7 @@ trait CanBeOneOfMany<
         TParent,
         TQuery,
         TKey,
+        TCreate,
         ?TModel,
     >;
 

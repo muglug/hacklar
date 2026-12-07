@@ -20,7 +20,14 @@ final class MorphOne<
         TCreate,
         ?TModel,
     > {
-    use Concerns\CanBeOneOfMany<TFields, TModel, TParent, TQuery, TKey>;
+    use Concerns\CanBeOneOfMany<
+        TFields,
+        TModel,
+        TParent,
+        TQuery,
+        TKey,
+        TCreate,
+    >;
 
     <<__Override>>
     protected function oneOfManyCandidateConstraint(): Sql {

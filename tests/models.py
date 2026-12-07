@@ -384,9 +384,10 @@ class GeneratorTest(unittest.TestCase):
         model = models["render"](self.snapshot)["Notes.hack"]
         self.assertIn(
             "public function profile(): \\Illuminate\\Database\\Eloquent\\Relations\\HasOne"
-            "<ProfilesFields, Profiles, Notes, ProfilesQuery, int>",
+            "<ProfilesFields, Profiles, Notes, ProfilesQuery, int, ProfilesOwnerIdCreateAttributes>",
             model,
         )
+        self.assertIn("Profiles::makeForOwnerId($this->getConnection(), $attributes", model)
         self.assertIn("function loadProfile", model)
         self.assertIn("Awaitable<dict<int, ?Profiles>>", model)
         self.assertIn("->whereIn(#owner_id", model)

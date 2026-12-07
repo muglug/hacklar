@@ -22,3 +22,10 @@ type PostsUpdate = shape(
     ?'rating' => ?float,
     ?'metadata' => ?string,
 );
+
+type PostsUserIdCreateAttributes = shape(
+    'id' => int,
+    'title' => string,
+    ?'rating' => ?float,
+    ?'metadata' => ?string,
+);

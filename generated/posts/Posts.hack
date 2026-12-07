@@ -498,6 +498,18 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         );
     }
 
+    <<__NeedsConcrete>>
+    public static function makeForUserId(
+        Hacklar\Executor $db,
+        PostsUserIdCreateAttributes $attributes,
+        int $key,
+    ): Posts {
+        $model = new static($db);
+        $model->assignAttributes($attributes);
+        $model->setAttribute(#user_id, $key);
+        return $model;
+    }
+
     <<__Override>>
     protected function modelForRelations(): Posts {
         return $this;

@@ -508,6 +508,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         Users,
         PostsQuery,
         int,
+        PostsUserIdCreateAttributes,
     > {
         return new \Illuminate\Database\Eloquent\Relations\HasMany<
             PostsFields,
@@ -515,6 +516,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
             Users,
             PostsQuery,
             int,
+            PostsUserIdCreateAttributes,
         >(
             Posts::query($this->getConnection()),
             $this,
@@ -523,6 +525,21 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
             () ==> ($this->getAttributes()['id'] ?? null) is null
                 ? null
                 : $this->getAttribute(#id),
+            $attributes ==> Posts::makeForUserId(
+                $this->getConnection(),
+                $attributes,
+                $this->getAttribute(#id),
+            ),
+            $child ==> {
+                /* HAKANA_IGNORE[StrictObjectEquality] A related write must use the same attached executor. */
+                $same = $this->getConnection() === $child->getConnection();
+                invariant(
+                    $same,
+                    'A related model must use the same connection',
+                );
+                $child->setAttribute(#user_id, $this->getAttribute(#id));
+            },
+            $child ==> $child->save(),
         );
     }
 
@@ -598,6 +615,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         Users,
         PostsQuery,
         int,
+        PostsUserIdCreateAttributes,
     > {
         return (
             new \Illuminate\Database\Eloquent\Relations\HasOne<
@@ -606,6 +624,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
                 Users,
                 PostsQuery,
                 int,
+                PostsUserIdCreateAttributes,
             >(
                 Posts::query($this->getConnection()),
                 $this,
@@ -614,6 +633,21 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
                 () ==> ($this->getAttributes()['id'] ?? null) is null
                     ? null
                     : $this->getAttribute(#id),
+                $attributes ==> Posts::makeForUserId(
+                    $this->getConnection(),
+                    $attributes,
+                    $this->getAttribute(#id),
+                ),
+                $child ==> {
+                /* HAKANA_IGNORE[StrictObjectEquality] A related write must use the same attached executor. */
+                $same = $this->getConnection() === $child->getConnection();
+                    invariant(
+                        $same,
+                        'A related model must use the same connection',
+                    );
+                    $child->setAttribute(#user_id, $this->getAttribute(#id));
+                },
+                $child ==> $child->save(),
             )
         )->ofMany(#rating, Hacklar\Direction::DESC);
     }

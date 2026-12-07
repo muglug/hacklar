@@ -151,10 +151,60 @@ async function model_relationship_tests(): Awaitable<void> {
         await nested_instance_relationship_loads($db);
         await nested_missing_load_preserves_concurrent_cache($db);
         await polymorphic_relationship_loads($db);
+        await has_many_relation_writes($db, $owner);
         echo "model relationships ok\n";
     } finally {
         await $db->close();
     }
+}
+
+async function has_many_relation_writes(
+    Hacklar\Executor $db,
+    Models\Users $owner,
+): Awaitable<void> {
+    $relation = $owner->posts();
+    invariant(
+        $relation->getQualifiedForeignKeyName() === 'posts.user_id' &&
+            $relation->getExistenceCompareKey() === 'posts.user_id' &&
+            $relation->getQualifiedParentKeyName() === 'users.id',
+        'Has-many key names are qualified by table',
+    );
+    $made = $relation->make(shape('id' => 10, 'title' => 'Made'));
+    invariant(
+        $made->user_id === 1 && !$made->exists,
+        'Make fills the foreign key without saving',
+    );
+    $created = await $relation->create(shape('id' => 11, 'title' => 'Created'));
+    $many = await $relation->createMany(vec[
+        shape('id' => 12, 'title' => 'Many one'),
+        shape('id' => 13, 'title' => 'Many two'),
+    ]);
+    $unsaved = $relation->makeMany(vec[shape('id' => 14, 'title' => 'Later')]);
+    $saved = await $relation->saveMany($unsaved);
+    $moved = Models\Posts::makeForUserId(
+        $db,
+        shape('id' => 15, 'title' => 'Moved'),
+        99,
+    );
+    $kept = await $relation->save($moved);
+    $count = await Models\Posts::query($db)->where(#user_id, 1)->count();
+    invariant(
+        $created->exists &&
+            C\count($many) === 2 &&
+            $saved === $unsaved &&
+            $kept === $moved &&
+            $moved->user_id === 1 &&
+            $count === 7,
+        'Created and saved models belong to the parent',
+    );
+    $first = await $relation->one()->getResults();
+    invariant(
+        $first is nonnull && $first->user_id === 1,
+        'One narrows a has-many relation to a has-one',
+    );
+    $none = new Models\Users($db);
+    $nothing = await $none->posts()->getResults();
+    invariant($nothing === vec[], 'An unsaved parent has no related models');
 }
 
 async function one_of_many_relationships(

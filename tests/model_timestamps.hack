@@ -382,12 +382,18 @@ async function relation_timestamped_updates(
         TimestampedUser,
         Models\PostsQuery,
         int,
+        nothing,
     >(
         $related->newQuery(),
         $user,
         Models\PostsFields::user_id,
         'id',
         () ==> $user->getKey(),
+        null,
+        $post ==> {
+            $post->setAttribute(#user_id, $user->getKey() as nonnull);
+        },
+        $post ==> $post->save(),
     );
     $updated = await $relation->getQuery()->update(shape('title' => 'Updated'));
     $post = await Models\Posts::query($db)->findOrFail(1);
