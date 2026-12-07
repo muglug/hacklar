@@ -2,7 +2,7 @@ namespace Hacklar\Test\Laravel\Support;
 
 use type Hacklar\Test\Laravel\TestCase;
 use type HH\Lib\Ref;
-use type Illuminate\Support\{Collection, HtmlString, Str, Stringable};
+use type Illuminate\Support\{Collection, HtmlString, Str, Stringable, Uri};
 use namespace HH\Lib\Str as HStr;
 
 /**
@@ -13,7 +13,6 @@ use namespace HH\Lib\Str as HStr;
  *   and transliterate() need voku.
  * - testMarkdown, testInlineMarkdown: CommonMark is not ported.
  * - testToDate, testToDateThrowsException: toDate() needs Carbon.
- * - testToUri: toUri() needs Uri, which is not ported.
  * - testArrayAccess: Hack has no ArrayAccess.
  * - testEncryptAndDecrypt: encrypt() and decrypt() need an encrypter
  *   facade.
@@ -2969,6 +2968,17 @@ final class SupportStringableTest extends TestCase {
             '5551234567',
             $this->stringable('(555) 123-4567')->numbers()->toString(),
         );
+    }
+
+    public function testToUri(): void {
+        $sentence =
+            'Laravel is a PHP framework. You can access the docs in: {https://laravel.com/docs}';
+
+        $uri = $this->stringable($sentence)->between('{', '}')->toUri();
+
+        self::assertInstanceOf(Uri::class, $uri);
+        self::assertSame('https://laravel.com/docs', $uri->toString());
+        self::assertSame('https://laravel.com/docs', $uri->toHtml());
     }
 
     public function testToBase64(): void {

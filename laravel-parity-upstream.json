@@ -535,6 +535,10 @@
       "git_blob": "f15ce730d478d780c0ee8794ab1fd2ecf3aa2dc2",
       "sha256": "c58e7bc63232570793b1f8a2ab5278ae52325cc956a65adf220e248c2bfbff55"
     },
+    "src/Illuminate/Contracts/Support/Responsable.php": {
+      "git_blob": "1738ec064f70c0db141d7ffc8e0c7f542313e6bc",
+      "sha256": "073522621ad7f4ae90dd19765eea94a14d14cfcd90d7942d2ba1107e6a6b34c0"
+    },
     "src/Illuminate/Contracts/Support/ValidatedData.php": {
       "git_blob": "8e7a5207886e23ce484a8ec30267728ca43fb22d",
       "sha256": "df98cf7afa78bc0217aee7cbd13433c77e3119f34209f2345e0766a68006c17f"
@@ -1686,6 +1690,14 @@
     "src/Illuminate/Support/Traits/Tappable.php": {
       "git_blob": "06acd3fa7763a56ac89ed71aa7f7d5f7fc3b8618",
       "sha256": "1b70baff99bcb36dc7c06a1ce0d8c4f94a7919a4a982700f390a33b0bc995249"
+    },
+    "src/Illuminate/Support/Uri.php": {
+      "git_blob": "34848864c5deac54100130105ee41b5055f11e0e",
+      "sha256": "8889a2091cdc959d949cb332bf4ae3f116105a2fa01267e87b581e10cef670e6"
+    },
+    "src/Illuminate/Support/UriQueryString.php": {
+      "git_blob": "ccfb66fe8cf81ffc6c27167a68425aae7f9f798c",
+      "sha256": "93e51de4045fece85d20ca466f11665a4d5f90b737d5d8c95da1cf414598b64a"
     },
     "src/Illuminate/Support/ValidatedInput.php": {
       "git_blob": "9cbcbf2ddba39ee4c4882b147782fc0b14c2fe39",
@@ -29242,6 +29254,40 @@
           "return_type": "",
           "doc_return": "\\Illuminate\\Contracts\\Support\\MessageBag",
           "signature": "function getMessageBag()"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Support\\Responsable": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Support/Responsable.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "toResponse": {
+          "origin": "Illuminate\\Contracts\\Support\\Responsable",
+          "path": "src/Illuminate/Contracts/Support/Responsable.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\Response",
+          "signature": "function toResponse($request)"
         }
       }
     },
@@ -168499,6 +168545,1130 @@
           "return_type": "?string",
           "doc_return": "class-string<*>|null",
           "signature": "function resolveResourceCollectionFromAttribute(string $class): ?string"
+        }
+      }
+    },
+    "Illuminate\\Support\\Uri": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/Uri.php",
+      "line": 21,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Htmlable",
+        "JsonSerializable",
+        "Illuminate\\Contracts\\Support\\Responsable",
+        "Stringable"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Conditionable",
+        "Illuminate\\Support\\Traits\\Dumpable",
+        "Illuminate\\Support\\Traits\\Macroable",
+        "Illuminate\\Support\\Traits\\Tappable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "League\\Uri\\Contracts\\UriInterface|Stringable|string",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(UriInterface|Stringable|string $uri = '')"
+        },
+        "normalizeAuthorityBackslashes": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 46,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function normalizeAuthorityBackslashes(string $uri): string"
+        },
+        "of": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 66,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "League\\Uri\\Contracts\\UriInterface|Stringable|string",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function of(UriInterface|Stringable|string $uri = ''): static"
+        },
+        "to": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 74,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function to(string $path): static"
+        },
+        "route": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 89,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\BackedEnum|string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "absolute",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": "static",
+          "signature": "function route($name, $parameters = [], $absolute = true): static"
+        },
+        "signedRoute": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 105,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\BackedEnum|string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "expiration",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|\\DateInterval|int|null"
+            },
+            {
+              "name": "absolute",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": "static",
+          "signature": "function signedRoute($name, $parameters = [], $expiration = null, $absolute = true): static"
+        },
+        "temporarySignedRoute": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 119,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\BackedEnum|string"
+            },
+            {
+              "name": "expiration",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|\\DateInterval|int"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "absolute",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": "static",
+          "signature": "function temporarySignedRoute($name, $expiration, $parameters = [], $absolute = true): static"
+        },
+        "action": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 134,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "action",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "absolute",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": "static",
+          "signature": "function action($action, $parameters = [], $absolute = true): static"
+        },
+        "authority": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 142,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": null,
+          "signature": "function authority(): ?string"
+        },
+        "scheme": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 150,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": null,
+          "signature": "function scheme(): ?string"
+        },
+        "user": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 158,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "withPassword",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": null,
+          "signature": "function user(bool $withPassword = false): ?string"
+        },
+        "password": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 168,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": null,
+          "signature": "function password(): ?string"
+        },
+        "host": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 176,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": null,
+          "signature": "function host(): ?string"
+        },
+        "port": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 184,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "?int",
+          "doc_return": null,
+          "signature": "function port(): ?int"
+        },
+        "origin": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 194,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": null,
+          "signature": "function origin(): ?string"
+        },
+        "path": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 208,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": "non-empty-string",
+          "signature": "function path(): string"
+        },
+        "pathSegments": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 220,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Collection",
+          "doc_return": null,
+          "signature": "function pathSegments(): Collection"
+        },
+        "query": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 230,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "UriQueryString",
+          "doc_return": null,
+          "signature": "function query(): UriQueryString"
+        },
+        "fragment": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 238,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "?string",
+          "doc_return": null,
+          "signature": "function fragment(): ?string"
+        },
+        "withScheme": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 246,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "scheme",
+              "type": "Stringable|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function withScheme(Stringable|string $scheme): static"
+        },
+        "withUser": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 254,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Stringable|string|null",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "password",
+              "type": "Stringable|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function withUser(Stringable|string|null $user, #[SensitiveParameter] Stringable|string|null $password = null): static"
+        },
+        "withHost": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 262,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "host",
+              "type": "Stringable|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function withHost(Stringable|string $host): static"
+        },
+        "withPort": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 270,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "port",
+              "type": "?int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function withPort(?int $port): static"
+        },
+        "withPath": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 278,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "path",
+              "type": "Stringable|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function withPath(Stringable|string $path): static"
+        },
+        "withQuery": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 286,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "merge",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function withQuery(array $query, bool $merge = true): static"
+        },
+        "withQueryIfMissing": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 316,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function withQueryIfMissing(array $query): static"
+        },
+        "pushOntoQuery": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 332,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "value",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function pushOntoQuery(string $key, mixed $value): static"
+        },
+        "withoutQuery": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 349,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "keys",
+              "type": "array|string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function withoutQuery(array|string $keys): static"
+        },
+        "replaceQuery": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 357,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "query",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function replaceQuery(array $query): static"
+        },
+        "withFragment": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 365,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "fragment",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function withFragment(string $fragment): static"
+        },
+        "withoutFragment": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 373,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function withoutFragment(): static"
+        },
+        "redirect": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 381,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "status",
+              "type": "int",
+              "optional": true,
+              "default": "302",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "Illuminate\\Http\\RedirectResponse",
+          "doc_return": null,
+          "signature": "function redirect(int $status = 302, array $headers = []): RedirectResponse"
+        },
+        "toStringable": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 391,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Stringable",
+          "signature": "function toStringable()"
+        },
+        "toResponse": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 402,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\HttpFoundation\\Response",
+          "signature": "function toResponse($request)"
+        },
+        "toHtml": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 412,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toHtml()"
+        },
+        "decode": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 420,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function decode(): string"
+        },
+        "value": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 432,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function value(): string"
+        },
+        "toString": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 440,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function toString(): string"
+        },
+        "isEmpty": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 448,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function isEmpty(): bool"
+        },
+        "isNotEmpty": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 456,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function isNotEmpty(): bool"
+        },
+        "dump": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 467,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "args",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function dump(...$args)"
+        },
+        "setUrlGeneratorResolver": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 477,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "urlGeneratorResolver",
+              "type": "Closure",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": null,
+          "signature": "function setUrlGeneratorResolver(Closure $urlGeneratorResolver): void"
+        },
+        "getUri": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 485,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "League\\Uri\\Contracts\\UriInterface",
+          "doc_return": null,
+          "signature": "function getUri(): UriInterface"
+        },
+        "jsonSerialize": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 495,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": "string",
+          "signature": "function jsonSerialize(): string"
+        },
+        "__toString": {
+          "origin": "Illuminate\\Support\\Uri",
+          "path": "src/Illuminate/Support/Uri.php",
+          "line": 503,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function __toString(): string"
+        }
+      }
+    },
+    "Illuminate\\Support\\UriQueryString": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/UriQueryString.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Arrayable",
+        "Stringable"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\InteractsWithData"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Support\\UriQueryString",
+          "path": "src/Illuminate/Support/UriQueryString.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "uri",
+              "type": "Uri",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(protected Uri $uri)"
+        },
+        "all": {
+          "origin": "Illuminate\\Support\\UriQueryString",
+          "path": "src/Illuminate/Support/UriQueryString.php",
+          "line": 28,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "keys",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function all($keys = null)"
+        },
+        "data": {
+          "origin": "Illuminate\\Support\\UriQueryString",
+          "path": "src/Illuminate/Support/UriQueryString.php",
+          "line": 52,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function data($key = null, $default = null)"
+        },
+        "get": {
+          "origin": "Illuminate\\Support\\UriQueryString",
+          "path": "src/Illuminate/Support/UriQueryString.php",
+          "line": 60,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "default",
+              "type": "mixed",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": null,
+          "signature": "function get(?string $key = null, mixed $default = null): mixed"
+        },
+        "decode": {
+          "origin": "Illuminate\\Support\\UriQueryString",
+          "path": "src/Illuminate/Support/UriQueryString.php",
+          "line": 68,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function decode(): string"
+        },
+        "value": {
+          "origin": "Illuminate\\Support\\UriQueryString",
+          "path": "src/Illuminate/Support/UriQueryString.php",
+          "line": 76,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function value(): string"
+        },
+        "toArray": {
+          "origin": "Illuminate\\Support\\UriQueryString",
+          "path": "src/Illuminate/Support/UriQueryString.php",
+          "line": 84,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function toArray()"
+        },
+        "__toString": {
+          "origin": "Illuminate\\Support\\UriQueryString",
+          "path": "src/Illuminate/Support/UriQueryString.php",
+          "line": 92,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": null,
+          "signature": "function __toString(): string"
         }
       }
     },

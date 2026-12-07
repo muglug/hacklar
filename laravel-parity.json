@@ -587,6 +587,14 @@
       "hack": "src/Illuminate/Support/Stringable.hack",
       "php": "src/Illuminate/Support/Stringable.php"
     },
+    "Illuminate\\Support\\Uri": {
+      "hack": "src/Illuminate/Support/Uri.hack",
+      "php": "src/Illuminate/Support/Uri.php"
+    },
+    "Illuminate\\Support\\UriQueryString": {
+      "hack": "src/Illuminate/Support/UriQueryString.hack",
+      "php": "src/Illuminate/Support/UriQueryString.php"
+    },
     "Illuminate\\Support\\Pluralizer": {
       "hack": "src/Illuminate/Support/Pluralizer.hack",
       "php": "src/Illuminate/Support/Pluralizer.php"
@@ -1353,6 +1361,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "f604e0f6269043bf5bb81dbc9e4e327edcb0f15459697feec6b74138b0080050",
+  "upstream_snapshot_sha256": "a604d1f0df4905e2419fcb351a0d95fcd35dfb85ad2ac7c74b25019405e64900",
   "baseline": "laravel-parity-baseline.json"
 }

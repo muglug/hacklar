@@ -8,8 +8,8 @@ use type Illuminate\Support\Collection;
  * returns. Methods delegate to Str and return a new Stringable. Left out:
  * what Str leaves out (ascii, transliterate, markdown, inlineMarkdown),
  * what needs
- * classes not ported (toDate needs Carbon, toUri needs Uri, encrypt and
- * decrypt need an encrypter), and what
+ * classes not ported (toDate needs Carbon, encrypt and decrypt need an
+ * encrypter), and what
  * needs magic (__get, Macroable, dd and dump, and ArrayAccess, which Hack
  * does not have). Laravel's when() and unless() come from Conditionable,
  * whose callbacks change the instance in place; a Stringable never
@@ -904,6 +904,12 @@ final class Stringable implements \StringishObject, \JsonSerializable {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function toBoolean(): bool {
         return \filter_var($this->value, \FILTER_VALIDATE_BOOLEAN) === true;
+    }
+
+    // Get the underlying string value as a Uri instance.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function toUri(): Uri {
+        return Uri::of($this->value);
     }
 
     public function jsonSerialize(): string {
