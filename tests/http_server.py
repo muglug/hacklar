@@ -642,7 +642,7 @@ with tempfile.TemporaryDirectory() as directory:
                 assert len(timings[path]) == 2, path
             assert len(timings["truncated"]) == 1
             assert echo.deadline_requests == {
-                "body": 1, "headers": 1, "backoff": 1, "cumulative": 2,
+                "body": 2, "headers": 1, "backoff": 1, "cumulative": 2,
                 "retry-after": 2, "handoff": 1, "credentials": 1, "reset": 1,
                 "short-attempt": 2,
             }, echo.deadline_requests

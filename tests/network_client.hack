@@ -303,6 +303,12 @@ async function test_retry_deadline(
         $pending->totalTimeout(150)->get('/deadline/body'),
         650,
     );
+    await expect_deadline(
+        (new \Illuminate\Http\Client\PendingRequest($client, $url))
+            ->timeout(0.15)
+            ->get('/deadline/body'),
+        650,
+    );
     $trace = new \Laravel\Tracing\Trace('', 1.0);
     $traced = new \Laravel\Tracing\TracedHttpClient(
         $client,

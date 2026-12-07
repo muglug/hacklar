@@ -46,6 +46,7 @@ final class PendingRequest {
     private RetryDelay $retryDelay = 0;
     private bool $retryThrow = true;
     private ?int $totalTimeoutMs = null;
+    private ?int $attemptTimeoutMs = null;
     private ?RetryWhen $retryCondition = null;
     private ?ExceptionTruncation $truncateExceptionsAt = null;
     private dict<string, string> $defaults = dict[];
@@ -300,6 +301,15 @@ final class PendingRequest {
         $this->retryThrow = $throw;
         return $this;
     }
+    // The deadline for each attempt, in seconds. totalTimeout bounds every
+    // attempt and retry delay together; both apply when set.
+    public function timeout(num $seconds): this {
+        invariant($seconds >= 0, 'HTTP timeout must be non-negative');
+        $milliseconds = (int)Math\ceil($seconds * 1000);
+        $this->attemptTimeoutMs = $milliseconds === 0 ? null : $milliseconds;
+        return $this;
+    }
+
     public function totalTimeout(int $milliseconds): this {
         invariant(
             $milliseconds >= 0,
@@ -617,12 +627,20 @@ final class PendingRequest {
         if ($deadline is nonnull && $client is \Hacklar\DeadlineHttpClient)
             $client = $client->withDeadline($deadline);
         for ($attempt = 1; ; $attempt++) {
+            $attemptClient = $client;
+            $perAttempt = $this->attemptTimeoutMs;
+            if (
+                $perAttempt is nonnull &&
+                $attemptClient is \Hacklar\DeadlineHttpClient
+            )
+                $attemptClient =
+                    $attemptClient->withDeadline(new HttpDeadline($perAttempt));
             $middleware = $this->middleware === vec[]
                 ? null
-                : new MiddlewareHttpClient($client, $this->middleware);
+                : new MiddlewareHttpClient($attemptClient, $this->middleware);
             try {
                 $deadline?->remainingMilliseconds();
-                $reply = await $send($middleware ?? $client);
+                $reply = await $send($middleware ?? $attemptClient);
             } catch (\Exception $failure) {
                 $sentMethod = $middleware?->sentRequest()?->method() ?? $method;
                 if (!self::delayFits(0, $deadline))
