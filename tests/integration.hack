@@ -372,6 +372,50 @@ async function integration(
         await $member->following()->orderBy(#id)->pluck(#id) === vec[2, 3],
         'syncWithoutDetaching keeps existing links',
     );
+    $pivotLinks = $member->followingLinks();
+    $allIds = await $pivotLinks->allRelatedIds();
+    $onlyThree = await $member->followingLinks()
+        ->wherePivot('followed_id', Hacklar\Comparison::EQ, 3)
+        ->pluck(#id);
+    $either = await $member->followingLinks()
+        ->wherePivotIn('followed_id', vec[2])
+        ->orWherePivot('followed_id', Hacklar\Comparison::EQ, 3)
+        ->pluck(#id);
+    $notTwo = await $member->followingLinks()
+        ->wherePivotNotIn('followed_id', vec[2])
+        ->wherePivotNotNull('followed_id')
+        ->wherePivotBetween('followed_id', 1, 5)
+        ->pluck(#id);
+    $none = await $member->followingLinks()
+        ->wherePivotNull('followed_id')
+        ->pluck(#id);
+    $excluded = await $member->followingLinks()
+        ->wherePivotNotBetween('followed_id', 1, 5)
+        ->orWherePivotIn('followed_id', vec[99])
+        ->orWherePivotNotIn('followed_id', vec[2, 3])
+        ->orWherePivotNull('followed_id')
+        ->orWherePivotBetween('followed_id', 50, 60)
+        ->orWherePivotNotBetween('followed_id', 0, 2)
+        ->pluck(#id);
+    $any = await $member->followingLinks()
+        ->wherePivotNull('followed_id')
+        ->orWherePivotNotNull('followed_id')
+        ->pluck(#id);
+    check(
+        Vec\sort($allIds) === vec[2, 3] &&
+            $onlyThree === vec[3] &&
+            Vec\sort($either) === vec[2, 3] &&
+            $notTwo === vec[3] &&
+            $none === vec[] &&
+            $excluded === vec[3] &&
+            Vec\sort($any) === vec[2, 3] &&
+            $pivotLinks->getRelatedKeyName() === 'id' &&
+            $pivotLinks->getQualifiedRelatedKeyName() === 'users.id' &&
+            $pivotLinks->qualifyPivotColumn('followed_id') ===
+                'follows.followed_id' &&
+            $pivotLinks->qualifyPivotColumn('x.y') === 'x.y',
+        'Pivot filters select related rows through the pivot table',
+    );
     await $member->followingLinks()->sync($db, keyset[2]);
     $follower = await $postModel->authorFollower();
     $followers = await Models\Posts::loadAuthorFollower($db, vec[$postModel]);

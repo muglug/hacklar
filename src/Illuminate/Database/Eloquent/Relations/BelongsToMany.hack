@@ -70,6 +70,231 @@ final class BelongsToMany<
         return $this->discriminator is null ? null : $this->discriminator[1];
     }
 
+    // The related model's key, which the pivot's related column points at.
+    public function getRelatedKeyName(): string {
+        return $this->relatedKey()[1];
+    }
+
+    public function getQualifiedRelatedKeyName(): string {
+        list($table, $key) = $this->relatedKey();
+        return $table.'.'.$key;
+    }
+
+    // The related model's table and key column.
+    private function relatedKey(): (string, string) {
+        $related = $this->getRelated();
+        invariant(
+            $related is \Illuminate\Database\Eloquent\Model<_, _, _, _>,
+            'Expected a related Eloquent model',
+        );
+        return tuple($related->getTable(), $related->getKeyName());
+    }
+
+    public function qualifyPivotColumn(string $column): string {
+        return \HH\Lib\Str\contains($column, '.')
+            ? $column
+            : $this->table.'.'.$column;
+    }
+
+    private function pivotScope(): \Hacklar\Sql {
+        $where = \Hacklar\Sql::compare(
+            $this->local,
+            \Hacklar\Comparison::EQ,
+            $this->owner,
+        );
+        $discriminator = $this->discriminator;
+        if ($discriminator is nonnull)
+            $where = $where->then(\Hacklar\Sql::raw(' AND '))
+                ->then(\Hacklar\Sql::compare(
+                    $discriminator[0],
+                    \Hacklar\Comparison::EQ,
+                    $discriminator[1],
+                ));
+        return $where;
+    }
+
+    // The related ids attached to the parent, read from the pivot table.
+    public async function allRelatedIds(): Awaitable<vec<T>> {
+        $rows = (
+            await $this->query->getConnection()->execute(
+                \Hacklar\Sql::raw('SELECT ')
+                    ->then(\Hacklar\Sql::identifier($this->foreign))
+                    ->then(\Hacklar\Sql::raw(' FROM '))
+                    ->then(\Hacklar\Sql::identifier($this->table))
+                    ->then(\Hacklar\Sql::raw(' WHERE '))
+                    ->then($this->pivotScope()),
+            )
+        )['rows'];
+        return \HH\Lib\Vec\map(
+            $rows,
+            $row ==> ($this->decode)($row[$this->foreign] ?? null),
+        );
+    }
+
+    /**
+     * Laravel joins the pivot table and filters on its columns. Reads here
+     * select related rows by key, so a pivot filter becomes a key subquery
+     * over the parent's pivot rows that also match the condition.
+     */
+    private function pivotCondition(\Hacklar\Sql $condition): \Hacklar\Sql {
+        list($table, $key) = $this->relatedKey();
+        return \Hacklar\Sql::column($table, $key)
+            ->then(\Hacklar\Sql::raw(' IN (SELECT '))
+            ->then(\Hacklar\Sql::identifier($this->foreign))
+            ->then(\Hacklar\Sql::raw(' FROM '))
+            ->then(\Hacklar\Sql::identifier($this->table))
+            ->then(\Hacklar\Sql::raw(' WHERE '))
+            ->then($this->pivotScope())
+            ->then(\Hacklar\Sql::raw(' AND ('))
+            ->then($condition)
+            ->then(\Hacklar\Sql::raw('))'));
+    }
+
+    private function addPivotWhere(\Hacklar\Sql $condition, bool $or): this {
+        $sql = $this->pivotCondition($condition);
+        if ($or) $this->query->orWhereRaw($sql);
+        else $this->query->whereRaw($sql);
+        return $this;
+    }
+
+    public function wherePivot(
+        string $column,
+        \Hacklar\Comparison $operator,
+        \HackCompat\Scalar $value,
+    ): this {
+        return $this->addPivotWhere(
+            \Hacklar\Sql::compare($column, $operator, $value),
+            false,
+        );
+    }
+
+    public function orWherePivot(
+        string $column,
+        \Hacklar\Comparison $operator,
+        \HackCompat\Scalar $value,
+    ): this {
+        return $this->addPivotWhere(
+            \Hacklar\Sql::compare($column, $operator, $value),
+            true,
+        );
+    }
+
+    public function wherePivotIn(
+        string $column,
+        vec<\HackCompat\Scalar> $values,
+    ): this {
+        return
+            $this->addPivotWhere(\Hacklar\Sql::inList($column, $values), false);
+    }
+
+    public function orWherePivotIn(
+        string $column,
+        vec<\HackCompat\Scalar> $values,
+    ): this {
+        return
+            $this->addPivotWhere(\Hacklar\Sql::inList($column, $values), true);
+    }
+
+    public function wherePivotNotIn(
+        string $column,
+        vec<\HackCompat\Scalar> $values,
+    ): this {
+        return $this->addPivotWhere(
+            \Hacklar\Sql::raw('NOT ')->then(
+                \Hacklar\Sql::inList($column, $values),
+            ),
+            false,
+        );
+    }
+
+    public function orWherePivotNotIn(
+        string $column,
+        vec<\HackCompat\Scalar> $values,
+    ): this {
+        return $this->addPivotWhere(
+            \Hacklar\Sql::raw('NOT ')->then(
+                \Hacklar\Sql::inList($column, $values),
+            ),
+            true,
+        );
+    }
+
+    public function wherePivotNull(string $column): this {
+        return $this->addPivotWhere(
+            \Hacklar\Sql::compare($column, \Hacklar\Comparison::EQ, null),
+            false,
+        );
+    }
+
+    public function orWherePivotNull(string $column): this {
+        return $this->addPivotWhere(
+            \Hacklar\Sql::compare($column, \Hacklar\Comparison::EQ, null),
+            true,
+        );
+    }
+
+    public function wherePivotNotNull(string $column): this {
+        return $this->addPivotWhere(
+            \Hacklar\Sql::compare($column, \Hacklar\Comparison::NE, null),
+            false,
+        );
+    }
+
+    public function orWherePivotNotNull(string $column): this {
+        return $this->addPivotWhere(
+            \Hacklar\Sql::compare($column, \Hacklar\Comparison::NE, null),
+            true,
+        );
+    }
+
+    public function wherePivotBetween(
+        string $column,
+        num $low,
+        num $high,
+    ): this {
+        return $this->addPivotWhere(
+            \Hacklar\Sql::between($column, $low, $high),
+            false,
+        );
+    }
+
+    public function orWherePivotBetween(
+        string $column,
+        num $low,
+        num $high,
+    ): this {
+        return $this->addPivotWhere(
+            \Hacklar\Sql::between($column, $low, $high),
+            true,
+        );
+    }
+
+    public function wherePivotNotBetween(
+        string $column,
+        num $low,
+        num $high,
+    ): this {
+        return $this->addPivotWhere(
+            \Hacklar\Sql::raw('NOT ')->then(
+                \Hacklar\Sql::between($column, $low, $high),
+            ),
+            false,
+        );
+    }
+
+    public function orWherePivotNotBetween(
+        string $column,
+        num $low,
+        num $high,
+    ): this {
+        return $this->addPivotWhere(
+            \Hacklar\Sql::raw('NOT ')->then(
+                \Hacklar\Sql::between($column, $low, $high),
+            ),
+            true,
+        );
+    }
+
     // Attaches the ids without detaching the others.
     public function syncWithoutDetaching(
         \Illuminate\Database\Connection $db,
