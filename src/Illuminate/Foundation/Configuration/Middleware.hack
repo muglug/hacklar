@@ -23,6 +23,12 @@ final class Middleware {
     private vec<MiddlewareHandler> $removals = vec[];
     private vec<(MiddlewareHandler, vec<MiddlewareHandler>)> $replacements =
         vec[];
+    // Edits to named groups, applied in order when the groups are read, so
+    // they also reach a group defined later.
+    private dict<
+        string,
+        vec<(function(vec<RouteMiddleware>): vec<RouteMiddleware>)>,
+    > $groupEdits = dict[];
 
     public function __construct(
         private vec<MiddlewareHandler> $defaults = vec[],
@@ -135,7 +141,159 @@ final class Middleware {
     }
 
     public function getMiddlewareGroups(): dict<string, vec<RouteMiddleware>> {
-        return $this->groups;
+        $groups = $this->groups;
+        foreach ($this->groupEdits as $group => $edits) {
+            $middleware = $groups[$group] ?? vec[];
+            foreach ($edits as $edit)
+                $middleware = $edit($middleware);
+            $groups[$group] = $middleware;
+        }
+        return $groups;
+    }
+
+    private function editGroup(
+        string $group,
+        (function(vec<RouteMiddleware>): vec<RouteMiddleware>) $edit,
+    ): this {
+        $edits = $this->groupEdits[$group] ?? vec[];
+        $edits[] = $edit;
+        $this->groupEdits[$group] = $edits;
+        return $this;
+    }
+
+    public function appendToGroup(
+        string $group,
+        RouteMiddlewareList $middleware,
+    ): this {
+        $added = self::routeList($middleware);
+        return $this->editGroup(
+            $group,
+            $current ==> self::unique(Vec\concat($current, $added)),
+        );
+    }
+
+    public function prependToGroup(
+        string $group,
+        RouteMiddlewareList $middleware,
+    ): this {
+        $added = self::routeList($middleware);
+        return $this->editGroup(
+            $group,
+            $current ==> self::unique(Vec\concat($added, $current)),
+        );
+    }
+
+    public function removeFromGroup(
+        string $group,
+        RouteMiddlewareList $middleware,
+    ): this {
+        $removed = self::routeList($middleware);
+        return $this->editGroup(
+            $group,
+            $current ==> Vec\filter(
+                $current,
+                $entry ==> !C\any($removed, $r ==> self::same($r, $entry)),
+            ),
+        );
+    }
+
+    public function replaceInGroup(
+        string $group,
+        RouteMiddleware $search,
+        RouteMiddlewareList $replace,
+    ): this {
+        $replacement = self::routeList($replace);
+        return $this->editGroup($group, $current ==> {
+            $result = vec[];
+            foreach ($current as $entry) {
+                if (self::same($search, $entry))
+                    foreach ($replacement as $new)
+                        $result[] = $new;
+                else
+                    $result[] = $entry;
+            }
+            return self::unique($result);
+        });
+    }
+
+    public function insertBeforeInGroup(
+        string $group,
+        RouteMiddleware $search,
+        RouteMiddlewareList $middleware,
+    ): this {
+        return $this->replaceInGroup(
+            $group,
+            $search,
+            Vec\concat(self::routeList($middleware), vec[$search]),
+        );
+    }
+
+    public function insertAfterInGroup(
+        string $group,
+        RouteMiddleware $search,
+        RouteMiddlewareList $middleware,
+    ): this {
+        return $this->replaceInGroup(
+            $group,
+            $search,
+            Vec\concat(vec[$search], self::routeList($middleware)),
+        );
+    }
+
+    // Laravel's web()/api() shorthands for editing those groups.
+    public function web(
+        vec<RouteMiddleware> $append = vec[],
+        vec<RouteMiddleware> $prepend = vec[],
+        vec<RouteMiddleware> $remove = vec[],
+        vec<(RouteMiddleware, RouteMiddleware)> $replace = vec[],
+    ): this {
+        return $this->modifyGroup('web', $append, $prepend, $remove, $replace);
+    }
+
+    public function api(
+        vec<RouteMiddleware> $append = vec[],
+        vec<RouteMiddleware> $prepend = vec[],
+        vec<RouteMiddleware> $remove = vec[],
+        vec<(RouteMiddleware, RouteMiddleware)> $replace = vec[],
+    ): this {
+        return $this->modifyGroup('api', $append, $prepend, $remove, $replace);
+    }
+
+    protected function modifyGroup(
+        string $group,
+        vec<RouteMiddleware> $append,
+        vec<RouteMiddleware> $prepend,
+        vec<RouteMiddleware> $remove,
+        vec<(RouteMiddleware, RouteMiddleware)> $replace,
+    ): this {
+        if (!C\is_empty($append)) $this->appendToGroup($group, $append);
+        if (!C\is_empty($prepend)) $this->prependToGroup($group, $prepend);
+        if (!C\is_empty($remove)) $this->removeFromGroup($group, $remove);
+        foreach ($replace as list($search, $new))
+            $this->replaceInGroup($group, $search, $new);
+        return $this;
+    }
+
+    private static function routeList(
+        RouteMiddlewareList $middleware,
+    ): vec<RouteMiddleware> {
+        return $middleware is vec<_> ? $middleware : vec[$middleware];
+    }
+
+    private static function same(RouteMiddleware $a, RouteMiddleware $b): bool {
+        return $a is MiddlewareReference && $b is MiddlewareReference
+            ? $a->isGroup() === $b->isGroup() && $a->name() === $b->name()
+            : $a === $b;
+    }
+
+    private static function unique(
+        vec<RouteMiddleware> $middleware,
+    ): vec<RouteMiddleware> {
+        $result = vec[];
+        foreach ($middleware as $entry)
+            if (!C\any($result, $kept ==> self::same($kept, $entry)))
+                $result[] = $entry;
+        return $result;
     }
 
     public function getMiddlewareAliases(): dict<string, MiddlewareHandler> {
@@ -174,15 +332,7 @@ final class Middleware {
             'middleware' => $middleware,
         );
         foreach ($edits as $index => $existing) {
-            $other = $existing['middleware'];
-            $same = $middleware is MiddlewareReference &&
-                $other is MiddlewareReference
-                ? (
-                    $middleware->isGroup() === $other->isGroup() &&
-                    $middleware->name() === $other->name()
-                )
-                : $middleware === $other;
-            if ($same) {
+            if (self::same($middleware, $existing['middleware'])) {
                 $edits[$index] = $edit;
                 return $edits;
             }

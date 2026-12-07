@@ -1,6 +1,8 @@
 namespace Hacklar\Test;
 
+use namespace HH\Lib\Vec;
 use type Illuminate\Foundation\Application;
+use type Hacklar\MiddlewareReference;
 use type Illuminate\Foundation\Configuration\Middleware;
 use type Illuminate\Http\{Request, Response};
 
@@ -110,6 +112,46 @@ async function explicit_global_middleware_contract(): Awaitable<void> {
     invariant(
         $config->use(vec[])->getGlobalMiddleware() === vec[$base],
         'An empty explicit stack falls back to the configured defaults',
+    );
+
+    $auth = MiddlewareReference::alias('auth');
+    $csrf = MiddlewareReference::alias('csrf');
+    $throttle = MiddlewareReference::alias('throttle');
+    $session = MiddlewareReference::alias('session');
+    $bindings = MiddlewareReference::alias('bindings');
+    $groups = (new Middleware())
+        ->appendToGroup('web', $auth)
+        ->group('web', vec[$session, $csrf])
+        ->prependToGroup('web', vec[MiddlewareReference::alias('session')])
+        ->insertBeforeInGroup('web', $csrf, $throttle)
+        ->insertAfterInGroup('web', $csrf, $bindings)
+        ->replaceInGroup('web', $bindings, MiddlewareReference::alias('sub'))
+        ->removeFromGroup('web', MiddlewareReference::alias('throttle'))
+        ->web(
+            vec[],
+            vec[MiddlewareReference::alias('first')],
+            vec[MiddlewareReference::alias('missing')],
+            vec[tuple(
+                MiddlewareReference::alias('absent'),
+                MiddlewareReference::alias('never'),
+            )],
+        )
+        ->api(
+            vec[$throttle],
+            vec[],
+            vec[$auth],
+            vec[tuple($throttle, MiddlewareReference::alias('limited'))],
+        )
+        ->getMiddlewareGroups();
+    $names = (vec<\Illuminate\Routing\RouteMiddleware> $entries) ==> Vec\map(
+        $entries,
+        $entry ==> $entry is MiddlewareReference ? $entry->name() : '?',
+    );
+    invariant(
+        $names($groups['web'] ?? vec[]) ===
+            vec['first', 'session', 'csrf', 'sub', 'auth'] &&
+            $names($groups['api'] ?? vec[]) === vec['limited'],
+        'Group edits apply in order, deduplicate, and reach groups defined later',
     );
 
     $legacy = Application::configure()->withRouting(($router, $_services) ==> {
