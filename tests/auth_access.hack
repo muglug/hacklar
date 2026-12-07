@@ -1,5 +1,6 @@
 namespace Hacklar\Test;
 
+use namespace HH\Lib\C;
 use type Illuminate\Auth\Access\{AuthorizationException, Gate, Response};
 use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Http\FormRequest;
@@ -101,6 +102,66 @@ function typed_gate_responses(): void {
     }
 }
 
+function gate_abilities(): void {
+    $gate = new Gate<int>(($_user, $_id) ==> false);
+    $gate->define('view', ($user, $id) ==> $user === (string)$id || $id === 0)
+        ->define('edit', ($user, $id) ==> $user === (string)$id)
+        ->define(
+            'delete',
+            ($_user, $_id) ==> {
+                throw new AuthorizationException('Locked');
+            },
+        )
+        ->before(($user, $_ability, $_id) ==> $user === 'admin' ? true : null)
+        ->after(
+            ($_user, $ability, $result, $_id) ==>
+                $ability === 'archive' && $result is null ? true : null,
+        )
+        ->defaultDenialResponse(Response::denyWithStatus(418, 'Undefined'))
+        ->define('noop', ($_user, $_id) ==> true);
+    invariant(
+        $gate->has('view', 'edit') &&
+            !$gate->has('view', 'publish') &&
+            C\count($gate->abilities()) === 4 &&
+            $gate->check(vec['view', 'edit'], '7', 7) &&
+            !$gate->check(vec['view', 'edit'], '7', 0) &&
+            $gate->any(vec['edit', 'view'], '7', 0) &&
+            $gate->none(vec['edit'], '7', 8) &&
+            $gate->check(vec['edit', 'delete', 'publish'], 'admin', 8) &&
+            $gate->check(vec['archive'], '7', 8) &&
+            $gate->inspectAbility('delete', '7', 7)->message() === 'Locked' &&
+            $gate->inspectAbility('publish', '7', 7)->status() === 418,
+        'Named abilities run before callbacks, then the ability, then after callbacks',
+    );
+    invariant(
+        $gate->authorizeAbility('edit', '7', 7)->allowed() &&
+            Gate::allowIf(true)->allowed() &&
+            Gate::allowIf(() ==> Response::allow('Lazy'))->message() ===
+                'Lazy' &&
+            Gate::denyIf(false, 'Blocked', 'blocked')->allowed() &&
+            $gate->allow('ok', 'fine')->code() === 'fine' &&
+            $gate->deny('no', 'nope')->denied() &&
+            $gate->denyWithStatus(409, 'Conflict', 'c')->status() === 409 &&
+            $gate->denyAsNotFound('Missing', 'm')->status() === 404,
+        'On-demand authorization and response helpers',
+    );
+    $thrown = 0;
+    foreach (
+        vec[
+            () ==> Gate::allowIf(false, 'Nope', 'code'),
+            () ==> Gate::denyIf(true),
+            () ==> $gate->authorizeAbility('edit', '7', 8),
+        ] as $attempt
+    ) {
+        try {
+            $attempt();
+        } catch (AuthorizationException $_) {
+            $thrown++;
+        }
+    }
+    invariant($thrown === 3, 'Denied on-demand checks throw');
+}
+
 final class AccessFormRequest extends FormRequest<string> {
     <<__Override>>
     public async function authorize(Request $request): Awaitable<Response> {
@@ -154,6 +215,7 @@ async function form_request_access_response(): Awaitable<void> {
 async function test_auth_access(): Awaitable<void> {
     access_response_metadata();
     typed_gate_responses();
+    gate_abilities();
     await form_request_access_response();
     echo "Typed authorization responses passed\n";
 }
