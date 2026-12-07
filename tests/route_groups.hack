@@ -352,6 +352,44 @@ async function router_verbs_and_current_route(): Awaitable<void> {
     );
 }
 
+function route_parameter_helpers(): void {
+    $route = (
+        new \Illuminate\Routing\Route(
+            vec[Method::GET],
+            '/posts/{post}/{page?}',
+            async $_ ==> new Response(200, ''),
+            vec[],
+            '',
+            'posts.show',
+        )
+    )->defaults('page', '1')
+        ->defaults('format', 'html');
+    invariant(!$route->hasParameters(), 'An unbound route has no parameters');
+    $route->bind(dict['post' => '7']);
+    invariant(
+        $route->hasParameters() &&
+            $route->hasParameter('page') &&
+            !$route->hasParameter('missing') &&
+            $route->parameters() ===
+                dict['post' => '7', 'page' => '1', 'format' => 'html'] &&
+            $route->originalParameters() === dict['post' => '7'] &&
+            $route->getOptionalParameterNames() === vec['page'] &&
+            $route->getDefaults() === dict['page' => '1', 'format' => 'html'] &&
+            $route->named('posts.*', 'users.*') &&
+            !$route->named('users.*') &&
+            !$route->isControllerAction() &&
+            $route->getControllerMethod() === 'Closure',
+        'Defaults fill parameters the URI left out',
+    );
+    $route->setParameter('format', null);
+    $route->forgetParameter('page');
+    invariant(
+        $route->parametersWithoutNulls() === dict['post' => '7'] &&
+            $route->setDefaults(dict[])->getDefaults() === dict[],
+        'Parameters can be forgotten and nulls dropped',
+    );
+}
+
 <<__EntryPoint>>
 async function route_groups_tests(): Awaitable<void> {
     $merged = RouteGroup::merge(
@@ -381,5 +419,6 @@ async function route_groups_tests(): Awaitable<void> {
     );
     await grouped_routes();
     await router_verbs_and_current_route();
+    route_parameter_helpers();
     echo "Typed route groups passed\n";
 }

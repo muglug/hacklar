@@ -34,6 +34,7 @@ final class Route {
     private RouteMetadata $metadata = dict[];
     public bool $isFallback = false;
     public ResourceConstraints $wheres = dict[];
+    private dict<string, mixed> $defaults = dict[];
 
     public function __construct(
         private vec<\Hacklar\Method> $methods,
@@ -203,10 +204,78 @@ final class Route {
         return $this;
     }
 
+    // Defaults fill parameters the URI left out, as Laravel's
+    // RouteParameterBinder::replaceDefaults does.
     public function bind(dict<string, string> $parameters): this {
         $this->originalParameters = $parameters;
-        $this->parameters = $parameters;
+        $bound = dict[];
+        foreach ($parameters as $key => $value)
+            $bound[$key] = $value;
+        foreach ($this->defaults as $key => $value) {
+            if (($bound[$key] ?? null) is null) $bound[$key] = $value;
+        }
+        $this->parameters = $bound;
         return $this;
+    }
+
+    public function defaults(string $key, mixed $value): this {
+        $this->defaults[$key] = $value;
+        return $this;
+    }
+
+    public function setDefaults(dict<string, mixed> $defaults): this {
+        $this->defaults = $defaults;
+        return $this;
+    }
+
+    public function getDefaults(): dict<string, mixed> {
+        return $this->defaults;
+    }
+
+    public function hasParameters(): bool {
+        return $this->parameters is nonnull;
+    }
+
+    public function hasParameter(string $name): bool {
+        $parameters = $this->parameters;
+        return $parameters is nonnull && C\contains_key($parameters, $name);
+    }
+
+    public function forgetParameter(string $name): void {
+        $parameters = $this->parameters();
+        unset($parameters[$name]);
+        $this->parameters = $parameters;
+    }
+
+    public function parametersWithoutNulls(): dict<string, mixed> {
+        return Dict\filter($this->parameters(), $value ==> $value is nonnull);
+    }
+
+    public function getOptionalParameterNames(): vec<string> {
+        return Vec\filter(
+            $this->pathParameterNames(),
+            $name ==> Str\contains($this->uri, '{'.$name.'?}'),
+        );
+    }
+
+    public function named(string ...$patterns): bool {
+        $name = $this->name;
+        if ($name is null) return false;
+        foreach ($patterns as $pattern) {
+            if ($pattern === $name) return true;
+            $regex =
+                Str\replace(\preg_quote($pattern, '#') as string, '\\*', '.*');
+            if (\preg_match('#^'.$regex.'\\z#su', $name) === 1) return true;
+        }
+        return false;
+    }
+
+    public function isControllerAction(): bool {
+        return $this->action is ControllerAction;
+    }
+
+    public function getControllerMethod(): string {
+        return $this->getActionMethod();
     }
 
     public function parameterNames(): vec<string> {
