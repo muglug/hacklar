@@ -65,6 +65,57 @@ async function vite_assets_tests(): Awaitable<void> {
         ]) as string;
         \file_put_contents($root.'/.vite/manifest.json', $manifest);
 
+        $configured = (new \Illuminate\Foundation\Vite($root))
+            ->useBuildDirectory('/static/')
+            ->useIntegrityKey(null)
+            ->withEntryPoints(vec['resources/js/admin.tsx']);
+        $nonce = $configured->useCspNonce('fixed-nonce');
+        $generated = (new \Illuminate\Foundation\Vite($root))->useCspNonce();
+        $html = await $configured->toHtml();
+        $preloads = $configured->preloadedAssets();
+        $configured->flush();
+        invariant(
+            $nonce === 'fixed-nonce' &&
+                $configured->cspNonce() === 'fixed-nonce' &&
+                Str\length($generated) === 36 &&
+                Str\contains($html, 'src="/static/assets/admin.js"') &&
+                Str\contains($html, 'nonce="fixed-nonce"') &&
+                !Str\contains($html, 'integrity=') &&
+                ($preloads['/static/assets/shared.js'] ?? null) ===
+                    dict['rel' => 'modulepreload'] &&
+                ($preloads['/static/assets/deep.css'] ?? null) ===
+                    dict['rel' => 'preload', 'as' => 'style'] &&
+                C\is_empty($configured->preloadedAssets()) &&
+                $configured->asset('resources/images/Wallpaper café.svg') ===
+                    '/static/assets/Wallpaper%20caf%C3%A9.svg' &&
+                $configured->content('resources/images/Wallpaper café.svg') ===
+                    '<svg></svg>' &&
+                $configured->manifestHash() === \hash('sha256', $manifest),
+            'Vite configuration shapes URLs, nonces, integrity and preloads',
+        );
+        \file_put_contents(
+            $root.'/custom.json',
+            '{"resources/js/app.tsx":{"file":"custom.js"}}',
+        );
+        $hot = $root.'/hot';
+        $named = (new \Illuminate\Foundation\Vite($root))
+            ->useManifestFilename('custom.json')
+            ->useHotFile($hot);
+        $beforeHot = $named->url('resources/js/app.tsx');
+        $wasHot = $named->isRunningHot();
+        \file_put_contents($hot, 'http://localhost:5173');
+        invariant(
+            $beforeHot === '/build/custom.js' &&
+                !$wasHot &&
+                $named->hotFile() === $hot &&
+                $named->isRunningHot() &&
+                $named->manifestHash() is null &&
+                (new \Illuminate\Foundation\Vite($root))->hotFile() is null,
+            'A named manifest and a hot file are honoured',
+        );
+        \unlink($hot);
+        \unlink($root.'/custom.json');
+
         $assets = $vite->render(
             vec[
                 'resources/js/app.tsx',

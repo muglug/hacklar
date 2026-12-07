@@ -29,6 +29,13 @@ final class Vite {
     ];
 
     private string $developmentOrigin;
+    private string $buildDirectory = 'build';
+    private ?string $manifestFilename = null;
+    private ?string $hotFile = null;
+    private ?string $nonce = null;
+    private ?string $integrityKey = 'integrity';
+    private vec<string> $entryPoints = vec[];
+    private dict<string, dict<string, string>> $preloadedAssets = dict[];
 
     public function __construct(
         private string $assetRoot,
@@ -53,7 +60,8 @@ final class Vite {
         vec<string> $entries,
         ?string $nonce = null,
     ): \Hacklar\VitePageAssets {
-        if ($this->development)
+        $nonce ??= $this->nonce;
+        if ($this->isRunningHot())
             return shape(
                 'tags' => $this->developmentTags($entries, $nonce),
                 'version' => 'development',
@@ -80,18 +88,22 @@ final class Vite {
             if ($type === 'text/javascript') $scripts[] = $file;
         }
         $tags = vec[];
-        foreach ($css as $file)
-            $tags[] = self::link('stylesheet', $file, $build, $nonce);
+        foreach ($css as $file) {
+            $tags[] = $this->link('stylesheet', $file, $build, $nonce);
+            $this->preload('preload', $file, 'style');
+        }
         foreach ($modules as $file) {
-            if (!C\contains($scripts, $file))
-                $tags[] = self::link('modulepreload', $file, $build, $nonce);
+            if (!C\contains($scripts, $file)) {
+                $tags[] = $this->link('modulepreload', $file, $build, $nonce);
+                $this->preload('modulepreload', $file, null);
+            }
         }
         foreach ($scripts as $file) {
             $integrity = $build['integrity'][$file] ?? null;
             $tags[] =
                 <script
                     type="module"
-                    src={self::publicUrl($file)}
+                    src={$this->publicUrl($file)}
                     integrity={$integrity}
                     crossorigin={$integrity is null ? null : 'anonymous'}
                     nonce={$nonce}
@@ -102,9 +114,10 @@ final class Vite {
 
     public function url(string $source): string {
         invariant(self::relativePath($source), 'Invalid Vite source path');
-        if ($this->development)
+        if ($this->isRunningHot())
             return $this->developmentOrigin.'/'.self::encodePath($source);
-        return self::publicUrl(self::entry($this->manifest(), $source)['file']);
+        return
+            $this->publicUrl(self::entry($this->manifest(), $source)['file']);
     }
 
     public function serve(string $path): \Illuminate\Http\Response {
@@ -143,10 +156,7 @@ final class Vite {
         ];
         foreach (keyset($entries) as $entry) {
             $url = $this->url($entry);
-            $tags[] = Regex\matches(
-                $entry,
-                re'/\.(css|less|sass|scss|styl|stylus|pcss|postcss|sss)$/iD',
-            )
+            $tags[] = $this->isCssPath($entry)
                 ? <link rel="stylesheet" href={$url} nonce={$nonce} />
                 : <script type="module" src={$url} nonce={$nonce} />;
         }
@@ -179,7 +189,7 @@ final class Vite {
         if ($type === 'text/javascript') $modules[] = $file;
     }
 
-    private static function link(
+    private function link(
         string $rel,
         string $file,
         \Hacklar\ViteBuild $build,
@@ -189,15 +199,126 @@ final class Vite {
         return
             <link
                 rel={$rel}
-                href={self::publicUrl($file)}
+                href={$this->publicUrl($file)}
                 integrity={$integrity}
                 crossorigin={$integrity is null ? null : 'anonymous'}
                 nonce={$nonce}
             />;
     }
 
-    private static function publicUrl(string $file): string {
-        return '/build/'.self::encodePath($file);
+    private function publicUrl(string $file): string {
+        return '/'.$this->buildDirectory.'/'.self::encodePath($file);
+    }
+
+    private function preload(string $rel, string $file, ?string $as): void {
+        $attributes = dict['rel' => $rel];
+        if ($as is nonnull) $attributes['as'] = $as;
+        $this->preloadedAssets[$this->publicUrl($file)] = $attributes;
+    }
+
+    // The URL prefix of built assets, 'build' by default.
+    public function useBuildDirectory(string $path): this {
+        $this->buildDirectory = Str\trim($path, '/');
+        return $this;
+    }
+
+    // Looks for this manifest file name in the asset root first.
+    public function useManifestFilename(string $filename): this {
+        $this->manifestFilename = $filename;
+        return $this;
+    }
+
+    // A file whose presence switches to the development server. Unlike
+    // Laravel there is no default, as the asset root's parent is not always
+    // the public directory.
+    public function useHotFile(string $path): this {
+        $this->hotFile = $path;
+        return $this;
+    }
+
+    public function hotFile(): ?string {
+        return $this->hotFile;
+    }
+
+    public function isRunningHot(): bool {
+        $hot = $this->hotFile;
+        return $this->development || ($hot is nonnull && \is_file($hot));
+    }
+
+    // Sets the nonce added to every tag, generating one when none is given.
+    public function useCspNonce(?string $nonce = null): string {
+        $nonce ??= \Hacklar\Identifiers::uuid4();
+        $this->nonce = $nonce;
+        return $nonce;
+    }
+
+    public function cspNonce(): ?string {
+        return $this->nonce;
+    }
+
+    // The manifest key holding subresource integrity hashes; null ignores
+    // them.
+    public function useIntegrityKey(?string $key): this {
+        $this->integrityKey = $key;
+        return $this;
+    }
+
+    public function withEntryPoints(vec<string> $entryPoints): this {
+        $this->entryPoints = $entryPoints;
+        return $this;
+    }
+
+    // The tags for the configured entry points as HTML.
+    public async function toHtml(): Awaitable<string> {
+        $html = '';
+        foreach ($this->render($this->entryPoints)['tags'] as $tag)
+            $html .= await $tag->toStringAsync();
+        return $html;
+    }
+
+    // The preload hints of the rendered tags, keyed by URL.
+    public function preloadedAssets(): dict<string, dict<string, string>> {
+        return $this->preloadedAssets;
+    }
+
+    public function flush(): void {
+        $this->preloadedAssets = dict[];
+    }
+
+    // The manifest's content hash, or null before a build.
+    public function manifestHash(): ?string {
+        return $this->isRunningHot() || $this->manifestPath() is null
+            ? null
+            : $this->manifest()['version'];
+    }
+
+    // The public URL of a built entry or asset.
+    public function asset(string $asset): string {
+        return $this->url($asset);
+    }
+
+    // The built file's contents.
+    public function content(string $asset): string {
+        $file = self::entry($this->manifest(), $asset)['file'];
+        $path = $this->insideRoot($file, true);
+        invariant($path is nonnull, 'Unable to locate file from Vite manifest');
+        $contents = \file_get_contents($path);
+        invariant($contents is string, 'Cannot read %s', $file);
+        return $contents;
+    }
+
+    protected function isCssPath(string $path): bool {
+        return Regex\matches(
+            $path,
+            re'/\.(css|less|sass|scss|styl|stylus|pcss|postcss|sss)$/iD',
+        );
+    }
+
+    protected function manifestPath(): ?string {
+        $named = $this->manifestFilename;
+        return ($named is null ? null : $this->insideRoot($named)) ??
+            $this->insideRoot('manifest.json') ??
+            $this->insideRoot('.vite/manifest.json');
     }
 
     private static function encodePath(string $path): string {
@@ -278,8 +399,7 @@ final class Vite {
     }
 
     private function manifest(): \Hacklar\ViteBuild {
-        $path = $this->insideRoot('manifest.json') ??
-            $this->insideRoot('.vite/manifest.json');
+        $path = $this->manifestPath();
         if ($path is null)
             throw new \Hacklar\HttpError(
                 503,
@@ -318,7 +438,8 @@ final class Vite {
             }
             foreach (self::paths($chunk['assets'] ?? vec[], true) as $asset)
                 $files[] = $asset;
-            $hash = $chunk['integrity'] ?? null;
+            $key = $this->integrityKey;
+            $hash = $key is null ? null : ($chunk[$key] ?? null);
             if ($hash is nonnull) {
                 invariant(
                     $hash is string &&
