@@ -1,5 +1,6 @@
 namespace Illuminate\Database\Eloquent\Relations;
 
+use namespace HH\Lib\Dict;
 use type Illuminate\Database\Eloquent\Builder;
 
 abstract class Relation<
@@ -45,6 +46,86 @@ abstract class Relation<
 
     public function getRelated(): TModel {
         return $this->query->getModel();
+    }
+
+    public function getModel(): TModel {
+        return $this->query->getModel();
+    }
+
+    // The relation's query; Eloquent builders extend the base query builder
+    // here, so the base query is the same object.
+    public function getBaseQuery(): TQuery {
+        return $this->query;
+    }
+
+    public function getRelationQuery(): TQuery {
+        return $this->query;
+    }
+
+    public function toBase(): TQuery {
+        return $this->query->applyScopes();
+    }
+
+    public function getEager(): Awaitable<vec<TModel>> {
+        return $this->get();
+    }
+
+    private static int $selfJoinCount = 0;
+
+    // A unique alias for self-relation existence subqueries.
+    public static function getRelationCountHash(
+        bool $incrementJoinCount = true,
+    ): string {
+        if ($incrementJoinCount) self::$selfJoinCount++;
+        return 'laravel_reserved_'.self::$selfJoinCount;
+    }
+
+    private static dict<string, classname<nonnull>> $morphMap = dict[];
+    private static bool $requireMorphMap = false;
+
+    // Aliases stored in morph type columns, mapped to model classes.
+    // Laravel keys the map by alias, as here.
+    public static function morphMap(
+        ?dict<string, classname<nonnull>> $map = null,
+        bool $merge = true,
+    ): dict<string, classname<nonnull>> {
+        if ($map is nonnull)
+            self::$morphMap = $merge ? Dict\merge(self::$morphMap, $map) : $map;
+        return self::$morphMap;
+    }
+
+    public static function enforceMorphMap(
+        dict<string, classname<nonnull>> $map,
+        bool $merge = true,
+    ): dict<string, classname<nonnull>> {
+        self::requireMorphMap();
+        return self::morphMap($map, $merge);
+    }
+
+    public static function requireMorphMap(bool $requireMorphMap = true): void {
+        self::$requireMorphMap = $requireMorphMap;
+    }
+
+    public static function requiresMorphMap(): bool {
+        return self::$requireMorphMap;
+    }
+
+    public static function getMorphedModel(string $alias): ?classname<nonnull> {
+        return self::$morphMap[$alias] ?? null;
+    }
+
+    // The alias for a class, or the class name when it has none.
+    public static function getMorphAlias(
+        classname<nonnull> $className,
+    ): string {
+        foreach (self::$morphMap as $alias => $class) {
+            if ($class === $className) return $alias;
+        }
+        if (self::$requireMorphMap)
+            throw new \LogicException(
+                'No morph map defined for model ['.$className.'].',
+            );
+        return $className;
     }
 
     public function __clone(): void {

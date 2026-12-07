@@ -1,8 +1,9 @@
 namespace Hacklar\Test;
 
 use namespace App\Models;
-use namespace HH\Lib\{C, Vec};
+use namespace HH\Lib\{C, Str, Vec};
 use namespace Hacklar;
+use type Illuminate\Database\Eloquent\Relations\Relation;
 
 <<__EntryPoint>>
 async function model_relationship_tests(): Awaitable<void> {
@@ -151,12 +152,42 @@ async function model_relationship_tests(): Awaitable<void> {
         await nested_instance_relationship_loads($db);
         await nested_missing_load_preserves_concurrent_cache($db);
         await polymorphic_relationship_loads($db);
+        relation_morph_map();
         await has_many_relation_writes($db, $owner);
         belongs_to_relation_writes($db, $owner);
         echo "model relationships ok\n";
     } finally {
         await $db->close();
     }
+}
+
+function relation_morph_map(): void {
+    Relation::morphMap(dict['user' => Models\Users::class]);
+    $merged = Relation::morphMap(dict['post' => Models\Posts::class]);
+    invariant(
+        C\count($merged) === 2 &&
+            Relation::getMorphedModel('post') === nameof Models\Posts &&
+            Relation::getMorphedModel('none') is null &&
+            Relation::getMorphAlias(Models\Users::class) === 'user' &&
+            Relation::getMorphAlias(Models\Notes::class) ===
+                nameof Models\Notes &&
+            !Relation::requiresMorphMap(),
+        'The morph map maps aliases to classes',
+    );
+    $enforced =
+        Relation::enforceMorphMap(dict['user' => Models\Users::class], false);
+    $missing = false;
+    try {
+        Relation::getMorphAlias(Models\Posts::class);
+    } catch (\LogicException $_) {
+        $missing = true;
+    }
+    invariant(
+        Relation::requiresMorphMap() && $missing && C\count($enforced) === 1,
+        'An enforced morph map rejects unmapped classes',
+    );
+    Relation::requireMorphMap(false);
+    Relation::morphMap(dict[], false);
 }
 
 async function has_many_relation_writes(
@@ -169,6 +200,20 @@ async function has_many_relation_writes(
             $relation->getExistenceCompareKey() === 'posts.user_id' &&
             $relation->getQualifiedParentKeyName() === 'users.id',
         'Has-many key names are qualified by table',
+    );
+    $eager = await $relation->getEager();
+    $all = await $relation->get();
+    $first = Relation::getRelationCountHash();
+    $same = Relation::getRelationCountHash(false);
+    invariant(
+        !$relation->getModel()->exists &&
+            $relation->getBaseQuery() === $relation->getQuery() &&
+            $relation->getRelationQuery() === $relation->getQuery() &&
+            $relation->toBase() !== $relation->getQuery() &&
+            C\count($eager) === C\count($all) &&
+            Str\starts_with($first, 'laravel_reserved_') &&
+            $same === $first,
+        'Relation query accessors',
     );
     $made = $relation->make(shape('id' => 10, 'title' => 'Made'));
     invariant(
