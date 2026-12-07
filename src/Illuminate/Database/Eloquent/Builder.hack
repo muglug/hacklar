@@ -1374,6 +1374,17 @@ abstract class Builder<TFields, TModel>
         return static::TABLE.'.'.$this->column($key)->name();
     }
 
+    public function qualifyColumns(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+    ): vec<string> {
+        return Vec\map($columns, $column ==> static::TABLE.'.'.$column->name());
+    }
+
+    // The single model with this key; throws when none or several match.
+    public function findSole(\HackCompat\Scalar $id): Awaitable<TModel> {
+        return $this->whereKey($id)->sole();
+    }
+
     private function primaryKeyName(): string {
         invariant(
             C\count(static::PRIMARY_KEY) === 1,

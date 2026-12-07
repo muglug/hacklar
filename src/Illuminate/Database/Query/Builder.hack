@@ -2134,6 +2134,30 @@ abstract class Builder<TFields> {
 
     // The query text with its bindings inlined, for logging and debugging.
     // Never execute it: run the query itself so values stay bound.
+    // Writes the SQL and its bindings to standard output, for debugging.
+    public function dump(): this {
+        $sql = $this->toSql();
+        \var_dump($sql->text(), $sql->bindings());
+        return $this;
+    }
+
+    public function dumpRawSql(): this {
+        echo $this->toRawSql()."\n";
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Exits the process, so tests cannot call it. */
+    public function dd(): noreturn {
+        $this->dump();
+        exit(1);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Exits the process, so tests cannot call it. */
+    public function ddRawSql(): noreturn {
+        $this->dumpRawSql();
+        exit(1);
+    }
+
     public function toRawSql(): string {
         $sql = $this->toSql();
         $text = $sql->text();

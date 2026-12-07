@@ -116,6 +116,14 @@ trait ForwardsRelationQueries<
             $this->getQuery()->cursorPaginate($perPage, $cursorName, $cursor);
     }
 
+    public function dd(): noreturn {
+        return $this->getQuery()->dd();
+    }
+
+    public function ddRawSql(): noreturn {
+        return $this->getQuery()->ddRawSql();
+    }
+
     public function decrement<T as ?num>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
         num $amount = 1,
@@ -151,6 +159,16 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function dump(): this {
+        $this->getQuery()->dump();
+        return $this;
+    }
+
+    public function dumpRawSql(): this {
+        $this->getQuery()->dumpRawSql();
+        return $this;
+    }
+
     public function each(
         (function(TModel, int): Awaitable<?bool>) $callback,
         int $count = 1000,
@@ -176,6 +194,10 @@ trait ForwardsRelationQueries<
 
     public function explain(): Awaitable<vec<\HackCompat\RawRow>> {
         return $this->getQuery()->explain();
+    }
+
+    public function findSole(\HackCompat\Scalar $id): Awaitable<TModel> {
+        return $this->getQuery()->findSole($id);
     }
 
     public function firstOr(
@@ -1086,6 +1108,12 @@ trait ForwardsRelationQueries<
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
     ): string {
         return $this->getQuery()->qualifyColumn<T>($key);
+    }
+
+    public function qualifyColumns(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+    ): vec<string> {
+        return $this->getQuery()->qualifyColumns($columns);
     }
 
     public function rawValue(\Hacklar\Sql $expression): Awaitable<mixed> {

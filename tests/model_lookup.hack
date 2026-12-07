@@ -764,6 +764,19 @@ async function model_attribute_helpers(Executor $db): Awaitable<void> {
             C\contains(Users::query($db)->getColumns(), 'score'),
         'incrementEach and decrementEach adjust several columns at once',
     );
+    $sole = await Users::query($db)->findSole(700);
+    \ob_start();
+    $dumped = Users::query($db)->where(#score, 9)->dump()->dumpRawSql();
+    $output = (string)\ob_get_clean();
+    invariant(
+        $sole->score === 9 &&
+            Users::query($db)->qualifyColumns(vec[UsersFields::score]) ===
+                vec['users.score'] &&
+            Str\contains($output, 'score') &&
+            Str\contains($output, '9') &&
+            $dumped->getLimit() is null,
+        'findSole, qualifyColumns and query dumps',
+    );
     $user->setAttribute(#name, 'Renamed');
     $dirty = $user->isDirty();
     $user->syncOriginalAttribute('name')->syncOriginalAttributes(vec['bio']);

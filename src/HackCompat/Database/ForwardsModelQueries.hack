@@ -144,6 +144,16 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function dd(): noreturn {
+        return static::forwardedQuery()->dd();
+    }
+
+    <<__NeedsConcrete>>
+    public static function ddRawSql(): noreturn {
+        return static::forwardedQuery()->ddRawSql();
+    }
+
+    <<__NeedsConcrete>>
     public static function decrementEach(
         vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
     ): Awaitable<int> {
@@ -176,6 +186,18 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function dump(
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->dump();
+    }
+
+    <<__NeedsConcrete>>
+    public static function dumpRawSql(
+    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
+        return static::forwardedQuery()->dumpRawSql();
+    }
+
+    <<__NeedsConcrete>>
     public static function each(
         (function(TModel, int): Awaitable<?bool>) $callback,
         int $count = 1000,
@@ -205,6 +227,11 @@ trait ForwardsModelQueries<TFields, TModel> {
     <<__NeedsConcrete>>
     public static function explain(): Awaitable<vec<\HackCompat\RawRow>> {
         return static::forwardedQuery()->explain();
+    }
+
+    <<__NeedsConcrete>>
+    public static function findSole(\HackCompat\Scalar $id): Awaitable<TModel> {
+        return static::forwardedQuery()->findSole($id);
     }
 
     <<__NeedsConcrete>>
@@ -1157,6 +1184,13 @@ trait ForwardsModelQueries<TFields, TModel> {
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
     ): string {
         return static::forwardedQuery()->qualifyColumn<T>($key);
+    }
+
+    <<__NeedsConcrete>>
+    public static function qualifyColumns(
+        vec<\HH\MemberOf<TFields, \Hacklar\NamedColumn>> $columns,
+    ): vec<string> {
+        return static::forwardedQuery()->qualifyColumns($columns);
     }
 
     <<__NeedsConcrete>>
