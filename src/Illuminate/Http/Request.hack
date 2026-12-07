@@ -3,6 +3,7 @@ namespace Illuminate\Http;
 use namespace HH\Lib\{C, Dict, IO, Regex, Str};
 use type \Illuminate\Routing\Route;
 use type \Illuminate\Support\Traits\DataKeys;
+use type Hacklar\PrecognitiveFields;
 final class Request {
     use Concerns\InteractsWithInput;
     use Concerns\InteractsWithContentTypes;
@@ -19,6 +20,7 @@ final class Request {
     private ?nonnull $authenticatedUser = null;
     private int $sessionAuthVersion = 0;
     private bool $precognitive = false;
+    private bool $handlesPrecognition = false;
     private ?shape(
         'body' => string,
         'input' => dict<arraykey, mixed>,
@@ -197,7 +199,26 @@ final class Request {
     }
 
     public function acceptPrecognition(): void {
+        $this->handlesPrecognition = true;
         $this->precognitive = $this->isAttemptingPrecognition();
+    }
+
+    public function handlesPrecognition(): bool {
+        return $this->handlesPrecognition;
+    }
+
+    public function precognitiveFields(): ?PrecognitiveFields {
+        $header = $this->header('Precognition-Validate-Only');
+        return $header is null ? null : new PrecognitiveFields($header);
+    }
+
+    public function filterPrecognitiveRules<TRule>(
+        dict<string, TRule> $rules,
+    ): dict<string, TRule> {
+        $fields = $this->precognitiveFields();
+        return $fields is null
+            ? $rules
+            : Dict\filter_keys($rules, $key ==> $fields->includes($key));
     }
 
     public function isPrecognitive(): bool {

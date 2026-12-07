@@ -1,6 +1,7 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\Vec;
+use type Hacklar\RouteModelBinding;
 
 case type ResourceActionList = string | vec<string>;
 type RegisterPendingResource = (function(
@@ -113,6 +114,23 @@ class PendingResourceRegistration {
 
     public function shallow(bool $shallow = true): this {
         $this->options['shallow'] = $shallow;
+        return $this;
+    }
+
+    public function bindModels(
+        dict<string, RouteModelBinding> $bindings,
+    ): this {
+        $this->options['model_bindings'] = $bindings;
+        return $this;
+    }
+
+    public function scoped(dict<string, ?string> $fields = dict[]): this {
+        $this->options['binding_fields'] = $fields;
+        return $this;
+    }
+
+    public function missing(MissingRouteModelHandler $handler): this {
+        $this->options['missing'] = $handler;
         return $this;
     }
 

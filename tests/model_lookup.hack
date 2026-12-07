@@ -10,7 +10,7 @@ use type Illuminate\Database\{
 use type Illuminate\Foundation\Application;
 use type Illuminate\Foundation\Exceptions\Handler;
 use type Illuminate\Http\{Request, Response};
-use type Hacklar\{Comparison, Executor, Sql};
+use type Hacklar\{Comparison, Executor, RouteModelBinding, Sql};
 
 final class LookupUser extends Users {}
 
@@ -230,6 +230,181 @@ async function model_lookup_http(Executor $db): Awaitable<void> {
     );
 }
 
+async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
+    $users = RouteModelBinding::forModel<Users>(
+        async (string $key, ?string $field): Awaitable<?Users> ==> {
+            invariant($field is null, 'User binding uses its default field');
+            $id = \filter_var($key, \FILTER_VALIDATE_INT);
+            if (!($id is int)) return null;
+            return await Users::find($db, $id);
+        },
+    );
+    $posts = RouteModelBinding::forChild<Users, Posts>(
+        async (string $key, ?string $field): Awaitable<?Posts> ==> {
+            if ($field === 'title')
+                return await Posts::query($db)->where(#title, $key)->first();
+            $id = \filter_var($key, \FILTER_VALIDATE_INT);
+            if (!($id is int)) return null;
+            return await Posts::find($db, $id);
+        },
+        async (
+            Users $user,
+            string $key,
+            ?string $field,
+        ): Awaitable<?Posts> ==> {
+            $query = $user->posts()->getQuery();
+            if ($field === 'title')
+                return await $query->where(#title, $key)->first();
+            $id = \filter_var($key, \FILTER_VALIDATE_INT);
+            if (!($id is int)) return null;
+            return await $query->find($id);
+        },
+    );
+    // Registration order is deliberately opposite to the order in the URI.
+    $bindings = dict['post' => $posts, 'user' => $users];
+    $handler = async (Request $request): Awaitable<Response> ==> {
+        $route = $request->route() as nonnull;
+        $user = $route->parameter('user') as Users;
+        $post = $route->parameter('post') as Posts;
+        invariant(
+            $route->parentOfParameter('post') === $user &&
+                $route->parentOfParameter('user') is null &&
+                $route->originalParameter('user') === (string)$user->id,
+            'The request route retains both the parent model and original key',
+        );
+        return new Response(
+            200,
+            $post->title.':'.($route->originalParameter('post') as nonnull),
+        );
+    };
+    $missing = async (
+        Request $request,
+        ModelNotFoundException $error,
+    ): Awaitable<Response> ==> {
+        $route = $request->route() as nonnull;
+        $model = $error->getModel();
+        $parameter = $model === nameof Posts ? 'post' : 'user';
+        invariant(
+            $error->getIds() === vec[$route->originalParameter($parameter)],
+            'The missing handler receives the model class and original decoded key',
+        );
+        return new Response(410, $parameter.' missing');
+    };
+    $app = Application::configure()
+        ->withRouting(($router, $_services) ==> {
+            $router->pendingApiResource('users.posts', null, shape(
+                'index' => async ($_request) ==> new Response(200, 'index'),
+                'show' => $handler,
+            ))
+                ->only(vec['index', 'show'])
+                ->parameters(dict['users' => 'user', 'posts' => 'post'])
+                ->bindModels($bindings)
+                ->scoped(dict['post' => 'title'])
+                ->missing($missing)
+                ->middleware(async ($request, $next) ==> {
+                    if ($request->header('x-deny') === 'yes')
+                        return new Response(403, 'blocked before binding');
+                    $response = await $next($request);
+                    $response->headers['X-Resource-Middleware'] = 'visited';
+                    return $response;
+                })
+                ->register();
+            $router->get('/api/force/{user}/{post}', $handler)
+                ->bindModels($bindings)
+                ->scopeBindings()
+                ->name('route.forceBinding');
+            $router->get('/api/global/{user}/{post}', $handler)
+                ->bindModels($bindings)
+                ->setBindingFields(dict['post' => 'title'])
+                ->withoutScopedBindings()
+                ->name('route.globalBinding');
+            invariant(
+                $router->url(
+                    'route.globalBinding',
+                    dict['user' => '1', 'post' => 'Other'],
+                ) ===
+                    '/api/global/1/Other',
+                'Binding fields leave named-route parameters unchanged',
+            );
+            $router->get('/api/no-child-resolver/{user}/{post}', $handler)
+                ->bindModels(dict[
+                    'post' => RouteModelBinding::forModel<Posts>(async (
+                        string $key,
+                        ?string $_field,
+                    ) ==> {
+                        $id = \filter_var($key, \FILTER_VALIDATE_INT);
+                        if (!($id is int)) return null;
+                        return await Posts::find($db, $id);
+                    }),
+                    'user' => $users,
+                ])
+                ->scopeBindings()
+                ->name('route.unconfiguredBinding');
+            $router->get('/api/handler-failure/{user}', async ($_request) ==> {
+                throw
+                    (new ModelNotFoundException())->setModel(nameof Posts, 999);
+            })
+                ->bindModels(dict['user' => $users])
+                ->missing($missing);
+            $router->pendingApiResource('users.articles', null, shape(
+                'show' => async (Request $request) ==> {
+                    $route = $request->route() as nonnull;
+                    $post = $route->parameter('post') as Posts;
+                    invariant(
+                        $route->bindingFields() === dict['post' => null] &&
+                            $route->parentOfParameter('post') is null,
+                        'Shallow members keep only their own binding metadata',
+                    );
+                    return new Response(200, $post->title);
+                },
+            ))
+                ->only('show')
+                ->parameters(dict['users' => 'user', 'articles' => 'post'])
+                ->bindModels($bindings)
+                ->scoped()
+                ->shallow()
+                ->register();
+        })
+        ->create();
+
+    foreach (
+        vec[
+            tuple('/users/1/posts/%46irst', 200, 'First:First'),
+            tuple('/users/3/posts/Other', 200, 'Other:Other'),
+            tuple('/users/1/posts/Other', 410, 'post missing'),
+            tuple('/users/9/posts/First', 410, 'user missing'),
+            tuple('/users/9/posts', 404, null),
+            tuple('/api/force/1/11', 200, 'First:11'),
+            tuple('/api/force/1/13', 404, null),
+            tuple('/api/global/1/Other', 200, 'Other:Other'),
+            tuple('/api/no-child-resolver/1/13', 500, null),
+            tuple('/api/handler-failure/1', 404, null),
+            tuple('/articles/13', 200, 'Other'),
+        ] as list($path, $status, $body)
+    ) {
+        $result = await $app->handle(new Request('GET', $path));
+        invariant(
+            $result->status === $status &&
+                ($body is null || $result->body === $body),
+            'Model route binding mismatch at %s',
+            $path,
+        );
+        if ($status === 410)
+            invariant(
+                ($result->headers['X-Resource-Middleware'] ?? null) ===
+                    'visited',
+                'A binding failure handled by the route returns through its middleware',
+            );
+    }
+    $blocked = await $app->handle(
+        new Request('GET', '/users/9/posts/First', '', dict['X-Deny' => 'yes']),
+    );
+    invariant(
+        $blocked->status === 403 && $blocked->body === 'blocked before binding',
+        'Existing short-circuiting route middleware runs before model callbacks',
+    );
+}
+
 <<__EntryPoint>>
 async function test_model_lookup(): Awaitable<void> {
     $db = await (
@@ -267,6 +442,7 @@ async function test_model_lookup(): Awaitable<void> {
         await model_find_or_fail($db);
         await model_lookup_relations($db);
         await model_lookup_http($db);
+        await model_lookup_route_bindings($db);
         echo "Model lookup exceptions passed\n";
     } finally {
         await $db->close();

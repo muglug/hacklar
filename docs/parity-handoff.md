@@ -117,6 +117,9 @@ Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs us
 - Requests, `Fluent`, and `ValidatedInput` expose `date()` with a typed optional format and timezone. It uses native immutable dates, returns null for blank or missing data, and reports parse failures with `InvalidArgumentException`.
 - Requests, `Fluent`, and `ValidatedInput` accept Hack enum pointers in `enum()` and `enums()`. Coercion applies to integers and strings. Enum collections preserve sparse keys, and `str()` and `string()` return native strings. Scalar enum and string defaults may be lazy.
 - Generated polymorphic parent, reverse, and pivot labels support eager and lazy loading. Parent relations batch by discriminator and key. A typed `morphWith()` selector picks related models for a nested load, and array export traverses the underlying models with cycle protection.
+- Generated `MorphTo` objects query the typed target with per-alias constraints and cache explicit association changes. A nullable pair can be dissociated. The existing direct async lookup and batch labels use the same reference reader.
+- Routes and pending resources support typed model-binding callbacks, explicit child scope and key fields, original URL parameters, and missing handlers. Shallow member routes resolve their standalone child.
+- Opt-in precognitive requests run route binding, authorization and FormRequest validation before skipping the action. The field-selection header supports concrete paths and wildcards. Successful previews leave stored sessions intact.
 - Generated relationship labels support count, existence, min, max, sum, and average projections with typed constraints and aliases. SQL pagination keeps the parent rows and ordering. Attached models expose projected values through `getAggregate()` and array export, and reloads clear them. The existing row hydrators still handle ordinary reads.
 - Attached models can call `touchQuietly()` to apply their clock and refresh the row through the existing whole-row save. Model events stay suppressed for the operation, and database failures propagate.
 - `queue:work --stop-when-empty-for=SECONDS` stops an idle worker after the configured time since its last completed delivery or startup. The worker reports `QueueEmptyFor`, and a restart signal takes precedence when both conditions occur on the same poll.
@@ -130,9 +133,9 @@ All seven CI jobs passed on `81f5529` with Hakana analysis enabled. Check the la
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 182 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 292 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **10,801 unresolved structural findings**. This includes the PHP traits used by `Fluent` and `ValidatedInput` and by pending resource registrations, the inherited PHP collection surface of `SortedMiddleware`, and the remaining one-of-many helpers.
+- `laravel-parity.json` maps 186 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 296 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **11,285 unresolved structural findings**. This includes the inherited and forwarded PHP builder surface of `MorphTo`, PHP traits used by `Fluent` and `ValidatedInput`, and the remaining one-of-many helpers.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - Grouped imports resolve aliases in inheritance, trait origins and signatures. Fully qualified references and quoted shape keys retain their meaning when an import uses the same name.
@@ -154,9 +157,9 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 ## Next work
 
-1. Extend model event registration with dispatcher replacement and selective model event removal. Implement global scope extensions and remaining casts and accessors. Port direct polymorphic relation objects, per-type count and constraint options, one-of-many subquery callbacks and related helpers, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
+1. Extend model event registration with dispatcher replacement and selective model event removal. Implement global scope extensions and remaining casts and accessors. Port direct reverse polymorphic relation objects, batch per-type count and constraint options, one-of-many subquery callbacks and related helpers, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and remaining `Fluent` accessors. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration and remaining trait APIs. Sessions still need more handler adapters, blocking, middleware controls and cookie options.
-3. Extend console class discovery, command input and event controls. Port provider discovery, the deferred provider manifest, remaining maintenance behavior, the remaining container API, validation and FormRequest, and guard and provider contracts. Continue resource routing with binding metadata and controller inference.
+3. Extend console class discovery, command input and event controls. Port provider discovery, the deferred provider manifest, remaining maintenance behavior, the remaining container API, validation and FormRequest, and guard and provider contracts. Continue resource routing with inline binding fields and controller inference.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
 5. Review the other mapped services, contracts and fakes. The audit reports their missing methods and signatures. Keep non-Laravel functionality in the extension package.
 
@@ -167,7 +170,7 @@ make check-format check-hakana test-models
 make check-hh HH_BIN=../hhvm/hphp/hack/src/target/release/hh
 ```
 
-`test-models` includes 16 generator tests and 19 audit regression tests. Native Hack runs 33 shared plus six native-only negative fixtures. Hakana runs the shared fixtures. `hakana.json` ignores `StrictObjectEquality` in tests and `UnusedPublicOrProtectedMethod` in generated models and generated test fixtures. `.github/workflows/verify.yml` pins `24a1030a404722dcd545ba095a05ba758f58d634` for recursive case types and method `where` constraints inside closures.
+`test-models` includes 17 generator tests and 19 audit regression tests. Native Hack runs the shared negative fixtures plus six native-only fixtures. Hakana runs the shared fixtures. `hakana.json` ignores `StrictObjectEquality` in tests and `UnusedPublicOrProtectedMethod` in generated models and generated test fixtures. `.github/workflows/verify.yml` pins `24a1030a404722dcd545ba095a05ba758f58d634` for recursive case types and method `where` constraints inside closures.
 
 HHVM CI uses the v6 image pinned by digest in `ci/hhvm-image`. There are seven jobs: SQLite/CLI, MySQL, HTTP, Redis, native Hack, Hakana and WebSocket gateways. The local Lima runtime is described in sibling `../hhvm`; its launcher is `/Users/matthewbrown/.local/share/hhvm-arm-bench/lima/bin/limactl`, VM `hhvm-arm-bench`. The VM is reachable in the desktop session. Its cached HHVM image has a different revision, so use Actions for pinned runtime validation.
 

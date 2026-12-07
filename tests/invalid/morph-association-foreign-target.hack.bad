@@ -1,0 +1,10 @@
+namespace Hacklar\Test;
+
+use namespace App\Models;
+
+function invalid_morph_association(
+    Models\Notes $note,
+    Models\Posts $target,
+): Models\Notes {
+    return $note->subjectRelation()->associate($target);
+}

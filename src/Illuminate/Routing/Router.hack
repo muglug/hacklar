@@ -2,6 +2,8 @@ namespace Illuminate\Routing;
 
 use namespace HH\Lib\{C, Dict, Regex, Str, Vec};
 use type HH\Lib\Ref;
+use type Illuminate\Foundation\Precognition;
+use type Illuminate\Http\Exceptions\HttpResponseException;
 use type Illuminate\Pipeline\Pipeline;
 use type Illuminate\Validation\ValidationException;
 use type Hacklar\{HttpMiddlewareStack, MiddlewareReference};
@@ -515,7 +517,11 @@ final class Router {
             \Hacklar\Method::POST,
             $path,
             async $r ==> await $handler($r, await $form->validated($r)),
-        );
+        )
+            ->withPrecognitiveAction(async $r ==> {
+                await $form->validateResolved($r);
+                return Precognition::success();
+            });
     }
 
     public function getModel<T as nonnull>(
@@ -759,19 +765,22 @@ final class Router {
         \Illuminate\Http\Request $request,
         ?ValidationRedirectRenderer $renderValidationRedirect,
     ): Awaitable<\Illuminate\Http\Response> {
-        $destination = $renderValidationRedirect is null
-            ? (\Illuminate\Http\Request $r) ==> $route->run($r)
-            : async (
-                \Illuminate\Http\Request $r,
-            ): Awaitable<\Illuminate\Http\Response> ==> {
-                try {
-                    return await $route->run($r);
-                } catch (ValidationException $error) {
+        $destination = async (
+            \Illuminate\Http\Request $r,
+        ): Awaitable<\Illuminate\Http\Response> ==> {
+            try {
+                return await $route->run($r);
+            } catch (HttpResponseException $error) {
+                if ($r->isPrecognitive()) return $error->getResponse();
+                throw $error;
+            } catch (ValidationException $error) {
+                if ($renderValidationRedirect is nonnull) {
                     $response = await $renderValidationRedirect($r, $error);
                     if ($response is nonnull) return $response;
-                    throw $error;
                 }
-            };
+                throw $error;
+            }
+        };
         $middleware = $this->gatherRouteMiddleware($route);
         $request->middlewareStack->selectRoute($middleware);
         return (

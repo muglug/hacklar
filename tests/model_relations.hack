@@ -491,6 +491,184 @@ async function polymorphic_relationship_loads(
             $db->queries === 15,
         'Morph matching uses the references of an unsaved declaring model',
     );
+    await direct_morph_to_relation($db, $record, $post, $member);
+}
+
+async function direct_morph_to_relation(
+    EagerQueryCounter $db,
+    Models\Notes $note,
+    Models\Posts $post,
+    Models\Users $member,
+): Awaitable<void> {
+    $label = Models\NotesRelations::subject;
+    $relation = $note->subjectRelation();
+    $child = $relation->getChild();
+    invariant(
+        \spl_object_hash($child) === \spl_object_hash($note) &&
+            \spl_object_hash($relation->getParent()) ===
+                \spl_object_hash($note) &&
+            $relation->getRelationName() === 'subject' &&
+            $relation->getMorphType() === 'subject_type' &&
+            $relation->getForeignKeyName() === 'subject_id' &&
+            $relation->getOwnerKeyName() === 'id' &&
+            $relation->getParentKey() === 101,
+        'MorphTo exposes the declaring child and current keys',
+    );
+    $legacy = await Models\Notes::findSubject($db, 'post', 101);
+    invariant(
+        $legacy is Models\NotesSubjectPost,
+        'Static lookup keeps its typed result',
+    );
+    $scopes = Models\Posts::getAllGlobalScopes();
+    Models\Posts::addGlobalScope('hidden-morph-test', $query ==> {
+        $query->where(#title, 'Hidden');
+    });
+    try {
+        invariant(
+            (await $relation->getResults()) is null,
+            'Targets apply their normal global scopes',
+        );
+        $scoped = (clone $relation)->constrain(shape(
+            'post' => (Models\PostsQuery $query) ==>
+                $query->where(#title, 'Missing'),
+            'member' => $_query ==> invariant_violation(
+                'The member callback applies only to member targets',
+            ),
+        ));
+        $scoped = $scoped->constrain(shape(
+            'post' => (Models\PostsQuery $query) ==> $query
+                ->withoutGlobalScope('hidden-morph-test')
+                ->where(#title, 'Post')
+                ->with(Models\PostsRelations::author),
+        ));
+        $loaded = await $scoped->getResults();
+        $ordinary = await $note->subject();
+        invariant(
+            $loaded is Models\NotesSubjectPost &&
+                $loaded->model
+                    ->getRelation(Models\PostsRelations::author)
+                    ?->id ===
+                    101 &&
+                \spl_object_hash($loaded->model->getConnection()) ===
+                    \spl_object_hash($db) &&
+                $ordinary is null,
+            'Per-type callbacks receive the generated builder and honor removal of target scopes',
+        );
+    } finally {
+        Models\Posts::setAllGlobalScopes($scopes);
+    }
+
+    $before = $db->queries;
+    $target = new Models\NotesSubjectMember($member);
+    $associated = $relation->associate($target);
+    invariant(
+        $db->queries === $before &&
+            \spl_object_hash($associated) === \spl_object_hash($note) &&
+            $note->isDirty(vec['subject_type']) &&
+            !$note->isDirty('subject_id') &&
+            $note->subject_type === 'member' &&
+            $note->subject_id === 101 &&
+            \spl_object_hash($note->getRelation($label) as nonnull) ===
+                \spl_object_hash($target),
+        'Association replaces the type and caches the exact target even when IDs overlap',
+    );
+    $stored = await Models\Notes::findOrFail($db, $note->id);
+    invariant($stored->subject_type === 'post', 'Association waits for save');
+    invariant(await $note->save(), 'Saving persists the association');
+    await $stored->refresh();
+    await $stored->load($label);
+    invariant(
+        $stored->subject_type === 'member' &&
+            $stored->subject_id === 101 &&
+            $stored->getRelation($label) is Models\NotesSubjectMember,
+        'The batched loader reads the persisted discriminator and key',
+    );
+    $before = $db->queries;
+    $clear = $relation->dissociate();
+    $empty = await $relation->getResults();
+    invariant(
+        \spl_object_hash($clear) === \spl_object_hash($note) &&
+            $note->subject_type is null &&
+            $note->subject_id is null &&
+            $relation->getParentKey() is null &&
+            $relation->getOwnerKeyName() is null &&
+            $note->relationLoaded($label) &&
+            $note->getRelation($label) is null &&
+            $empty is null &&
+            $db->queries === $before,
+        'Dissociation clears both writable attributes and caches a related null without looking up a target',
+    );
+    invariant(await $note->save(), 'Saving persists dissociation');
+    await $stored->refresh();
+    invariant(
+        $stored->subject_type is null && $stored->subject_id is null,
+        'Both stored keys were cleared',
+    );
+
+    $new = new Models\Notes($db, shape('id' => 6, 'body' => 'New'));
+    $birth = $new->subjectRelation();
+    $before = $db->queries;
+    invariant(
+        (await $birth->getResults()) is null,
+        'An unsaved blank child has no target',
+    );
+    await $new->load($label);
+    invariant(
+        $db->queries === $before && $new->getRelation($label) is null,
+        'Eager loading also skips blank children',
+    );
+    $new = $birth->associate(new Models\NotesSubjectPost($post));
+    invariant(
+        await $new->save(),
+        'An inserted child persists its associated pair',
+    );
+    $loaded = await Models\Notes::findOrFail($db, 6);
+    invariant(
+        (await $loaded->subject()) is Models\NotesSubjectPost,
+        'Legacy async relation still resolves after insert',
+    );
+
+    $invalidTarget = new Models\NotesSubjectPost(new Models\Posts($db));
+    try {
+        $birth->associate($invalidTarget);
+        invariant_violation(
+            'An unset owner key must fail before changing the morph columns',
+        );
+    } catch (\HH\InvariantException $error) {
+        invariant(
+            $error->getMessage() === 'Missing database field id' &&
+                $new->subject_type === 'post' &&
+                $new->subject_id === 101,
+            'Invalid association leaves both keys intact',
+        );
+    }
+    $new = $birth->disassociate();
+    $new->subject_id = 101;
+    try {
+        await $birth->getResults();
+        invariant_violation(
+            'Partial references must fail before querying a target',
+        );
+    } catch (\HH\InvariantException $error) {
+        invariant(
+            $error->getMessage() === 'Incomplete polymorphic key',
+            'A partial reference is rejected',
+        );
+    }
+    $new->subject_type = 'unknown';
+    $before = $db->queries;
+    try {
+        await $birth->getResults();
+        invariant_violation(
+            'An unlisted discriminator must not select a target',
+        );
+    } catch (\HH\InvariantException $error) {
+        invariant(
+            $error->getMessage() === 'Unknown morph type unknown' &&
+                $db->queries === $before,
+            'A discriminator can only select a configured target',
+        );
+    }
 }
 
 async function builder_relationship_loads(

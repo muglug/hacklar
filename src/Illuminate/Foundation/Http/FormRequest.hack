@@ -6,6 +6,7 @@ use type Illuminate\Auth\Access\{
     Response,
 };
 use type Illuminate\Contracts\Validation\ValidatesWhenResolved;
+use type Illuminate\Foundation\Precognition;
 use type Illuminate\Http\Request;
 use type Illuminate\Validation\ValidatesWhenResolvedTrait;
 use type Illuminate\Validation\{
@@ -64,10 +65,18 @@ abstract class FormRequest<+T> implements ValidatesWhenResolved<T> {
     }
 
     protected function getValidatorInstance(Request $request): Validator {
-        $validator = (new Validator($this->validationData($request)))
-            ->stopOnFirstFailure($this->stopOnFirstFailure);
+        $precognitive = $request->isPrecognitive();
+        $validator = (
+            new Validator(
+                $this->validationData($request),
+                $precognitive ? $request->precognitiveFields() : null,
+            )
+        )->stopOnFirstFailure($this->stopOnFirstFailure);
         $this->withValidator($request, $validator);
-        return $validator->after($this->after($request, $validator));
+        $validator = $validator->after($this->after($request, $validator));
+        return $precognitive
+            ? $validator->after(Precognition::afterValidationHook($request))
+            : $validator;
     }
 
     protected function withValidator(

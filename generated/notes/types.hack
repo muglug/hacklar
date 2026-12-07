@@ -23,6 +23,11 @@ type NotesUpdate = shape(
 
 case type NotesSubject = NotesSubjectPost | NotesSubjectMember;
 
+type NotesSubjectConstraints = shape(
+    ?'post' => (function(PostsQuery): mixed),
+    ?'member' => (function(UsersQuery): mixed),
+);
+
 final class NotesSubjectPost implements \Hacklar\MorphTarget {
     public function __construct(public Posts $model) {}
 

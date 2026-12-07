@@ -1,0 +1,13 @@
+namespace Hacklar\Test;
+
+use namespace App\Models;
+
+async function invalid_morph_constraint(
+    Models\Notes $note,
+): Awaitable<?Models\NotesSubject> {
+    return await $note->subjectRelation()
+        ->constrain(shape(
+            'post' => (Models\UsersQuery $query) ==> $query->where(#id, 1),
+        ))
+        ->getResults();
+}

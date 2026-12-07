@@ -3,7 +3,7 @@ namespace Illuminate\Validation;
 use namespace HH\Lib\{C, Str, Vec};
 use type HH\Lib\Ref;
 use type Illuminate\Support\ValidatedInput;
-use type Hacklar\{DataPath, ValidationSelection};
+use type Hacklar\{DataPath, PrecognitiveFields, ValidationSelection};
 
 type AfterValidationCallback = (function(Validator): void);
 case type AfterValidationCallbacks = AfterValidationCallback
@@ -17,7 +17,10 @@ final class Validator {
     private ValidationSelection $selection;
     private bool $stopOnFirstFailure = false;
 
-    public function __construct(private dict<arraykey, mixed> $input) {
+    public function __construct(
+        private dict<arraykey, mixed> $input,
+        private ?PrecognitiveFields $precognitiveFields = null,
+    ) {
         $this->selection = new ValidationSelection();
     }
 
@@ -192,7 +195,10 @@ final class Validator {
         return \date_parse($value);
     }
     public function same(string $field, string $other): void {
-        if ($this->shouldStop()) return;
+        if (
+            $this->shouldStop() ||
+            !$this->validatesAttribute(Str\replace($field, '.', '\\.'))
+        ) return;
         if (
             !C\contains_key($this->input, $field) ||
             !C\contains_key($this->input, $other) ||
@@ -211,12 +217,37 @@ final class Validator {
         $this->checkedErrors = null;
         $this->walk(
             $this->input,
-            Str\split($path, '.'),
+            self::validationSegments($path),
             0,
             vec[],
             $rules,
             true,
         );
+    }
+
+    private static function validationSegments(string $path): vec<string> {
+        $segments = vec[];
+        $part = '';
+        $length = Str\length($path);
+        for ($i = 0; $i < $length; $i++) {
+            $character = $path[$i];
+            if ($character === '\\' && ($path[$i + 1] ?? '') === '.') {
+                $part .= '.';
+                $i++;
+            } else if ($character === '.') {
+                $segments[] = $part;
+                $part = '';
+            } else {
+                $part .= $character;
+            }
+        }
+        $segments[] = $part;
+        return $segments;
+    }
+
+    private function validatesAttribute(string $attribute): bool {
+        $fields = $this->precognitiveFields;
+        return $fields is null || $fields->includes($attribute);
     }
 
     private function walk(
@@ -230,6 +261,18 @@ final class Validator {
         if ($this->shouldStop()) return;
 
         if ($i === C\count($path)) {
+            $fields = $this->precognitiveFields;
+            if ($fields is nonnull) {
+                $attribute = Str\join(
+                    Vec\map(
+                        $concrete,
+                        $part ==> Str\replace((string)$part, '.', '\\.'),
+                    ),
+                    '.',
+                );
+                if (!$fields->includes($attribute)) return;
+            }
+
             $selection = $this->declare($concrete);
             $selection->selected = false;
             $nullable = C\any(
@@ -367,7 +410,7 @@ final class Validator {
         \Hacklar\Scalar $value,
         bool $mustExist,
     ): Awaitable<void> {
-        if ($this->shouldStop()) return;
+        if ($this->shouldStop() || !$this->validatesAttribute($field)) return;
         $result = await $db->execute(
             \Hacklar\Sql::raw('SELECT 1 AS present FROM ')
                 ->then(\Hacklar\Sql::identifier($table))

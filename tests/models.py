@@ -253,6 +253,37 @@ class GeneratorTest(unittest.TestCase):
         code = models["render"](self.snapshot)
         self.assertNotIn("function jobModel(", code["NotesView.hack"])
 
+    def test_morph_relation_instance_write_policy(self):
+        target = self.snapshot.with_name("posts.sql")
+        target.write_text("CREATE TABLE posts (post_key INT NOT NULL PRIMARY KEY);")
+        self.snapshot.write_text("""
+            CREATE TABLE notes (
+              id INT NOT NULL PRIMARY KEY, subject_kind VARCHAR(40) NOT NULL,
+              subject_key INT NOT NULL
+            );
+        """)
+        sidecar = self.snapshot.with_suffix(".json")
+        config = {"morph_to": {"subject": {
+            "type": "subject_kind", "key": "subject_key", "targets": {"post": "posts"},
+        }}}
+        sidecar.write_text(json.dumps(config))
+        source = models["render"](self.snapshot)
+        self.assertIn("?'post' => (function(PostsQuery): mixed)", source["types.hack"])
+        self.assertIn("dict['post' => 'post_key']", source["Notes.hack"])
+        self.assertIn("private function assignSubjectTarget(NotesSubject $target)", source["Notes.hack"])
+        self.assertNotIn("assignSubjectTarget(null)", source["Notes.hack"])
+
+        config["update_skip_fields"] = ["subject_kind"]
+        sidecar.write_text(json.dumps(config))
+        source = models["render"](self.snapshot)["Notes.hack"]
+        self.assertIn(r"if ($this->exists) throw new \LogicException", source)
+
+        config["skip_insert"] = True
+        sidecar.write_text(json.dumps(config))
+        source = models["render"](self.snapshot)["Notes.hack"]
+        self.assertIn("public function subjectRelation()", source)
+        self.assertNotIn("assignSubjectTarget(", source)
+
     def test_mass_assignment_configuration(self):
         config = self.snapshot.with_suffix(".json")
         config.write_text(json.dumps({"fillable": ["body"], "guarded": ["owner_id"]}))

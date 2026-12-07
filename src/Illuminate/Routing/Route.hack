@@ -1,14 +1,27 @@
 namespace Illuminate\Routing;
 
-use namespace HH\Lib\{C, Dict, Vec};
-use type \Illuminate\Http\{Request, Response};
+use namespace HH\Lib\{C, Dict, Str, Vec};
+use type Hacklar\RouteModelBinding;
+use type Illuminate\Database\Eloquent\ModelNotFoundException;
+use type Illuminate\Foundation\Precognition;
+use type Illuminate\Http\{Request, Response};
+
+type MissingRouteModelHandler = (function(
+    Request,
+    ModelNotFoundException,
+): Awaitable<Response>);
 
 final class Route {
     use CreatesRegularExpressionRouteConstraints;
 
+    private dict<string, RouteModelBinding> $modelBindings = dict[];
+    private dict<string, ?string> $bindingFields = dict[];
+    private ?bool $scopeBindings = null;
+    private ?MissingRouteModelHandler $missing = null;
     private ?dict<string, mixed> $parameters = null;
     private ?dict<string, string> $originalParameters = null;
     private vec<RouteMiddleware> $excludedMiddleware = vec[];
+    private ?\Hacklar\Handler $precognitiveAction = null;
     public bool $isFallback = false;
     public ResourceConstraints $wheres = dict[];
 
@@ -83,6 +96,79 @@ final class Route {
         return $this;
     }
 
+    public function parameterNames(): vec<string> {
+        $names = vec[];
+        foreach (Str\split($this->uri, '/') as $part) {
+            if (!Str\starts_with($part, '{') || !Str\ends_with($part, '}'))
+                continue;
+            $suffix = Str\ends_with($part, '...}')
+                ? 4
+                : (Str\ends_with($part, '?}') ? 2 : 1);
+            $names[] = Str\slice($part, 1, Str\length($part) - 1 - $suffix);
+        }
+        return $names;
+    }
+
+    public function bindModels(
+        dict<string, RouteModelBinding> $bindings,
+    ): this {
+        $this->modelBindings = $bindings;
+        return $this;
+    }
+
+    public function modelBindings(): dict<string, RouteModelBinding> {
+        return $this->modelBindings;
+    }
+
+    public function bindingFieldFor(string $parameter): ?string {
+        return $this->bindingFields[$parameter] ?? null;
+    }
+
+    public function bindingFields(): dict<string, ?string> {
+        return $this->bindingFields;
+    }
+
+    public function setBindingFields(dict<string, ?string> $fields): this {
+        $this->bindingFields = $fields;
+        return $this;
+    }
+
+    public function scopeBindings(): this {
+        $this->scopeBindings = true;
+        return $this;
+    }
+
+    public function withoutScopedBindings(): this {
+        $this->scopeBindings = false;
+        return $this;
+    }
+
+    public function enforcesScopedBindings(): bool {
+        return $this->scopeBindings === true;
+    }
+
+    public function preventsScopedBindings(): bool {
+        return $this->scopeBindings === false;
+    }
+
+    public function parentOfParameter(string $name): mixed {
+        $parent = null;
+        foreach ($this->parameters() as $parameter => $value) {
+            if ($parameter === $name) return $parent;
+            $parent = $value;
+        }
+        return null;
+    }
+
+    public function missing(MissingRouteModelHandler $handler): this {
+        $this->missing = $handler;
+        return $this;
+    }
+
+    public function getMissing(): ?MissingRouteModelHandler {
+        return $this->missing;
+    }
+
     public function parameters(): dict<string, mixed> {
         $parameters = $this->parameters;
         if ($parameters is null)
@@ -117,8 +203,28 @@ final class Route {
         $this->parameters = $parameters;
     }
 
-    public function run(Request $request): Awaitable<Response> {
+    public function withPrecognitiveAction(\Hacklar\Handler $action): this {
+        $this->precognitiveAction = $action;
+        return $this;
+    }
+
+    public async function run(Request $request): Awaitable<Response> {
+        if (!C\is_empty($this->modelBindings)) {
+            try {
+                await ImplicitRouteBinding::resolveForRoute($this);
+            } catch (ModelNotFoundException $error) {
+                $missing = $this->getMissing();
+                if ($missing is null) throw $error;
+                return await $missing($request, $error);
+            }
+        }
+
+        if ($request->isPrecognitive()) {
+            $preview = $this->precognitiveAction;
+            if ($preview is nonnull) return await $preview($request);
+            return Precognition::success();
+        }
         $action = $this->getAction();
-        return $action($request);
+        return await $action($request);
     }
 }

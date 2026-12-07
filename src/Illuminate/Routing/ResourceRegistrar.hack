@@ -1,7 +1,7 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\{C, Regex, Str, Vec};
-use type Hacklar\Method;
+use type Hacklar\{Method, RouteModelBinding};
 
 type ResourceActions = shape(
     ?'index' => \Hacklar\Handler,
@@ -26,6 +26,9 @@ type ResourceOptions = shape(
     ?'excluded_middleware' => vec<RouteMiddleware>,
     ?'excluded_middleware_for' => dict<string, vec<RouteMiddleware>>,
     ?'wheres' => ResourceConstraints,
+    ?'model_bindings' => dict<string, RouteModelBinding>,
+    ?'binding_fields' => dict<string, ?string>,
+    ?'missing' => MissingRouteModelHandler,
     ?'shallow' => bool,
     ?'creatable' => bool,
     ?'destroyable' => bool,
@@ -282,6 +285,9 @@ final class ResourceRegistrar {
             );
         }
 
+        $bindings = $options['model_bindings'] ?? dict[];
+        $fields = $options['binding_fields'] ?? null;
+        $missing = $options['missing'] ?? null;
         $routes = vec[];
         foreach (
             $selected as list($method, $routeName, $verbs, $uri, $action)
@@ -300,6 +306,23 @@ final class ResourceRegistrar {
                 $route = $route->withoutMiddleware(
                     Router::uniqueMiddleware($excluded),
                 );
+            if ($fields is nonnull || !C\is_empty($bindings)) {
+                $routeBindings = dict[];
+                $routeFields = dict[];
+                foreach ($route->parameterNames() as $parameter) {
+                    if (C\contains_key($bindings, $parameter))
+                        $routeBindings[$parameter] = $bindings[$parameter];
+                    if ($fields is nonnull)
+                        $routeFields[$parameter] = $fields[$parameter] ?? null;
+                }
+                $route = $route->bindModels($routeBindings)
+                    ->setBindingFields($routeFields);
+            }
+            if (
+                $missing is nonnull &&
+                !C\contains(keyset['index', 'create', 'store'], $method)
+            )
+                $route = $route->missing($missing);
             $routes[] = $route;
         }
         return $routes;

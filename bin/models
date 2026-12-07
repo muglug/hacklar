@@ -495,7 +495,10 @@ def render(path):
         variants = [family + camel(alias) for alias, _, _, _ in targets]
         if len(variants) != len(set(variants)):
             raise ValueError(f"{method} aliases must generate different names")
-        emit(f"case type {family} = {' | '.join(variants)};", "")
+        emit(f"case type {family} = {' | '.join(variants)};", "",
+             f"type {family}Constraints = shape(",
+             *(f"  ?'{alias}' => (function({model}Query): mixed)," for alias, _, model, _ in targets),
+             ");", "")
         for variant, (_, _, model, _) in zip(variants, targets):
             emit(f"final class {variant} implements \\Hacklar\\MorphTarget {{",
                  f"  public function __construct(public {model} $model) {{}}",
@@ -725,19 +728,53 @@ def render(path):
     for method, (kind, key, targets) in morphs.items():
         family, name = cls + camel(method), camel(method)
         nullable = columns[key].startswith("?")
-        emit("", f"  public static async function find{name}(Hacklar\\Executor $db, string $type, {columns[key].lstrip('?')} $id):",
+        key_type = columns[key].lstrip("?")
+        constraints = family + "Constraints"
+        instance_read_only = skip | set(pk) | {"id", "created_at", *timestamp_fields}
+        can_update = update and {kind, key}.isdisjoint(instance_read_only)
+        can_assign = insert or can_update
+        relation_class = r"\Illuminate\Database\Eloquent\Relations\MorphTo"
+        relation_type = f"{relation_class}<{cls}, {family}, {key_type}, {constraints}>"
+        emit("", f"  public static function find{name}(Hacklar\\Executor $db, string $type, {key_type} $id): Awaitable<?{family}> {{",
+             f"    return self::find{name}WithConstraints($db, $type, $id, vec[]);", "  }",
+             "", f"  private static async function find{name}WithConstraints(Hacklar\\Executor $db, string $type, {key_type} $id, vec<{constraints}> $constraints):",
              f"    Awaitable<?{family}> {{", "    switch ($type) {")
         for alias, _, model, target_key in targets:
-            emit(f"      case '{alias}':", f"        $model = await {model}::query($db)->where(#{target_key}, $id)->first();",
+            emit(f"      case '{alias}':",
+                 f"        $query = {model}::query($db)->where(#{target_key}, $id);",
+                 "        foreach ($constraints as $constraint) {",
+                 f"          $scope = $constraint['{alias}'] ?? null;",
+                 "          if ($scope is null) continue;",
+                 "          $query = $query->callScope($scope);",
+                 "          break;", "        }",
+                 "        $model = await $query->first();",
                  f"        return $model is null ? null : new {family}{camel(alias)}($model);")
         emit("      default: invariant_violation('Unknown morph type %s', $type);", "    }", "  }",
-             "", f"  public async function {method}(): Awaitable<?{family}> {{",
-             f"    $type = $this->getAttribute(#{kind}); $id = $this->getAttribute(#{key});")
-        if nullable:
-            emit("    if ($type is null && $id is null) return null;",
-                 "    invariant($type is nonnull && $id is nonnull, 'Incomplete polymorphic key');")
-        emit(f"    return await self::find{name}($this->getConnection(), $type, $id);", "  }",
-             "", f"  public static async function load{name}(Hacklar\\Executor $db, vec<{cls}> $models):",
+             "", f"  public function {method}(): Awaitable<?{family}> {{",
+             f"    return $this->{method}Relation()->getResults();", "  }",
+             "", f"  public function {method}Relation(): {relation_type} {{",
+             f"    return new {relation_type}(",
+             f"      $this, '{method}', '{kind}', '{key}',",
+             "      dict[" + ", ".join(f"'{alias}' => '{target_key}'" for alias, _, _, target_key in targets) + "],",
+             f"      () ==> $this->{method}Reference(),",
+             f"      ($type, $id, $constraints) ==> self::find{name}WithConstraints($this->getConnection(), $type, $id, $constraints),",
+             f"      $target ==> $this->assign{name}Target($target)," if can_assign else "      null,",
+             f"      () ==> $this->assign{name}Target(null)," if nullable and can_assign else "      null,",
+             "    );", "  }",
+             "", f"  private function {method}Reference(): (?string, ?{key_type}) {{",
+             "    $attributes = $this->getAttributes();",
+             f"    return tuple(($attributes['{kind}'] ?? null) is null ? null : $this->getAttribute(#{kind}),",
+             f"      ($attributes['{key}'] ?? null) is null ? null : $this->getAttribute(#{key}));", "  }")
+        if can_assign:
+            parent_type = '?' + family if nullable else family
+            emit("", f"  private function assign{name}Target({parent_type} $target): void {{")
+            if not can_update:
+                emit("    if ($this->exists) throw new \\LogicException('This polymorphic relation is read-only on a stored model');")
+            emit(f"    list($type, $id) = self::{method}Keys($target);",
+                 f"    $this->setAttribute(#{kind}, $type);",
+                 f"    $this->setAttribute(#{key}, $id);",
+                 f"    $this->setRelation({cls}Relations::{method}, $target);", "  }")
+        emit("", f"  public static async function load{name}(Hacklar\\Executor $db, vec<{cls}> $models):",
              f"    Awaitable<dict<{columns[pk[0]]}, ?{family}>> {{",
              f"    $values = await self::load{name}Values($db, $models);",
              "    $loaded = dict[];",
@@ -746,12 +783,11 @@ def render(path):
              f"  public static async function load{name}Values(Hacklar\\Executor $db, vec<{cls}> $models):",
              f"    Awaitable<vec<?{family}>> {{", "    $references = vec[]; $keys = dict[];",
              "    foreach ($models as $model) {",
-             f"      $type = $model->getAttribute(#{kind}); $id = $model->getAttribute(#{key});",
-             "      $references[] = tuple($type, $id);")
-        if nullable:
-            emit("      if ($type is null && $id is null) continue;",
-                 "      invariant($type is nonnull && $id is nonnull, 'Incomplete polymorphic key');")
-        emit("      $keys[$type] ??= keyset[]; $keys[$type][] = $id;",
+             f"      list($type, $id) = $model->{method}Reference();",
+             "      $references[] = tuple($type, $id);",
+             "      if ($type is null && $id is null) continue;",
+             "      invariant($type is nonnull && $id is nonnull, 'Incomplete polymorphic key');",
+             "      $keys[$type] ??= keyset[]; $keys[$type][] = $id;",
              "    }", "    $related = dict[];", "    foreach ($keys as $type => $ids) {", "      switch ($type) {")
         for alias, _, model, target_key in targets:
             emit(f"        case '{alias}':", f"          $matches_{alias} = dict[];",
@@ -761,9 +797,8 @@ def render(path):
                  f"          $related[$type] = $matches_{alias};", "          break;")
         emit("        default: invariant_violation('Unknown morph type %s', $type);", "      }", "    }",
              "    $loaded = vec[];", "    foreach ($references as list($type, $id)) {",
-             "      $loaded[] = " + ("$type is null || $id is null ? null : " if nullable else "") + "($related[$type][$id] ?? null);",
+             "      $loaded[] = $type is null || $id is null ? null : ($related[$type][$id] ?? null);",
              "    }", "    return $loaded;", "  }")
-        can_update = update and kind not in skip and key not in skip
         parent_type = '?' + family if nullable else family
         emit("", f"  public static function {method}Keys({parent_type} $parent): ({columns[kind]}, {columns[key]}) {{")
         if nullable:
@@ -776,7 +811,7 @@ def render(path):
             emit("", f"  public static function with{name}({family}Insert $row, {parent_type} $parent): {cls}Insert {{",
                  f"    list($type, $key) = self::{method}Keys($parent);",
                  f"    $row['{kind}'] = $type; $row['{key}'] = $key;", "    return $row;", "  }")
-        if can_update:
+        if update and kind not in skip and key not in skip:
             emit("", f"  public static function {method}Changes({parent_type} $parent): {cls}Update {{",
                  f"    list($type, $key) = self::{method}Keys($parent);",
                  f"    return shape('{kind}' => $type, '{key}' => $key);", "  }")

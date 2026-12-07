@@ -486,32 +486,97 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         );
     }
 
-    public static async function findSubject(
+    public static function findSubject(
         Hacklar\Executor $db,
         string $type,
         int $id,
     ): Awaitable<?NotesSubject> {
+        return self::findSubjectWithConstraints($db, $type, $id, vec[]);
+    }
+
+    private static async function findSubjectWithConstraints(
+        Hacklar\Executor $db,
+        string $type,
+        int $id,
+        vec<NotesSubjectConstraints> $constraints,
+    ): Awaitable<?NotesSubject> {
         switch ($type) {
             case 'post':
-                $model = await Posts::query($db)->where(#id, $id)->first();
+                $query = Posts::query($db)->where(#id, $id);
+                foreach ($constraints as $constraint) {
+                    $scope = $constraint['post'] ?? null;
+                    if ($scope is null) continue;
+                    $query = $query->callScope($scope);
+                    break;
+                }
+                $model = await $query->first();
                 return $model is null ? null : new NotesSubjectPost($model);
             case 'member':
-                $model = await Users::query($db)->where(#id, $id)->first();
+                $query = Users::query($db)->where(#id, $id);
+                foreach ($constraints as $constraint) {
+                    $scope = $constraint['member'] ?? null;
+                    if ($scope is null) continue;
+                    $query = $query->callScope($scope);
+                    break;
+                }
+                $model = await $query->first();
                 return $model is null ? null : new NotesSubjectMember($model);
             default:
                 invariant_violation('Unknown morph type %s', $type);
         }
     }
 
-    public async function subject(): Awaitable<?NotesSubject> {
-        $type = $this->getAttribute(#subject_type);
-        $id = $this->getAttribute(#subject_id);
-        if ($type is null && $id is null) return null;
-        invariant(
-            $type is nonnull && $id is nonnull,
-            'Incomplete polymorphic key',
+    public function subject(): Awaitable<?NotesSubject> {
+        return $this->subjectRelation()->getResults();
+    }
+
+    public function subjectRelation(
+    ): \Illuminate\Database\Eloquent\Relations\MorphTo<
+        Notes,
+        NotesSubject,
+        int,
+        NotesSubjectConstraints,
+    > {
+        return new \Illuminate\Database\Eloquent\Relations\MorphTo<
+            Notes,
+            NotesSubject,
+            int,
+            NotesSubjectConstraints,
+        >(
+            $this,
+            'subject',
+            'subject_type',
+            'subject_id',
+            dict['post' => 'id', 'member' => 'id'],
+            () ==> $this->subjectReference(),
+            ($type, $id, $constraints) ==> self::findSubjectWithConstraints(
+                $this->getConnection(),
+                $type,
+                $id,
+                $constraints,
+            ),
+            $target ==> $this->assignSubjectTarget($target),
+            () ==> $this->assignSubjectTarget(null),
         );
-        return await self::findSubject($this->getConnection(), $type, $id);
+    }
+
+    private function subjectReference(): (?string, ?int) {
+        $attributes = $this->getAttributes();
+        return tuple(
+            ($attributes['subject_type'] ?? null) is null
+                ? null
+                : $this->getAttribute(#subject_type),
+            ($attributes['subject_id'] ?? null) is null
+                ? null
+                : $this->getAttribute(#subject_id),
+        );
+    }
+
+    private function assignSubjectTarget(?NotesSubject $target): void {
+        list($type, $id) = self::subjectKeys($target);
+        $this->setAttribute(#subject_type, $type);
+        $this->setAttribute(#subject_id, $id);
+        $this->setRelation(NotesRelations::subject, $target);
     }
 
     public static async function loadSubject(
@@ -532,8 +597,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
         $references = vec[];
         $keys = dict[];
         foreach ($models as $model) {
-            $type = $model->getAttribute(#subject_type);
-            $id = $model->getAttribute(#subject_id);
+            list($type, $id) = $model->subjectReference();
             $references[] = tuple($type, $id);
             if ($type is null && $id is null) continue;
             invariant(

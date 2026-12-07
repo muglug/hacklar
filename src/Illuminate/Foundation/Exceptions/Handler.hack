@@ -5,6 +5,7 @@ use type Facebook\XHP\HTML\{h1, main, p};
 use type Illuminate\Auth\Access\AuthorizationException;
 use type Illuminate\Database\Eloquent\ModelNotFoundException;
 use type Illuminate\Database\RecordsNotFoundException;
+use type Illuminate\Foundation\Precognition;
 use type Illuminate\Http\Exceptions\{
     HttpResponseException,
     ThrottleRequestsException,
@@ -89,14 +90,24 @@ final class Handler {
         \Throwable $error,
     ): \Illuminate\Http\Response {
         $status = $this->report($request, $error);
-        return $this->custom($request, $error) ??
+        $response = $this->custom($request, $error) ??
             \HH\Asio\join($this->defaultResponse($request, $error, $status));
+        return Precognition::prepareResponse($request, $response);
     }
     public async function handleAsync(
         \Illuminate\Http\Request $request,
         \Throwable $error,
     ): Awaitable<\Illuminate\Http\Response> {
         $status = $this->report($request, $error);
+        $response = await $this->renderAsync($request, $error, $status);
+        return Precognition::prepareResponse($request, $response);
+    }
+
+    private async function renderAsync(
+        \Illuminate\Http\Request $request,
+        \Throwable $error,
+        int $status,
+    ): Awaitable<\Illuminate\Http\Response> {
         $custom = $this->custom($request, $error);
         if ($custom is nonnull) return $custom;
         foreach ($this->asyncRenderers as $render) {

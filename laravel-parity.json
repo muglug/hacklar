@@ -199,6 +199,14 @@
       "hack": "src/Illuminate/Validation/ValidationException.hack",
       "php": "src/Illuminate/Validation/ValidationException.php"
     },
+    "Illuminate\\Foundation\\Precognition": {
+      "hack": "src/Illuminate/Foundation/Precognition.hack",
+      "php": "src/Illuminate/Foundation/Precognition.php"
+    },
+    "Illuminate\\Foundation\\Http\\Middleware\\HandlePrecognitiveRequests": {
+      "hack": "src/Illuminate/Foundation/Http/Middleware/HandlePrecognitiveRequests.hack",
+      "php": "src/Illuminate/Foundation/Http/Middleware/HandlePrecognitiveRequests.php"
+    },
     "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery": {
       "hack": "src/Illuminate/Foundation/Http/Middleware/PreventRequestForgery.hack",
       "php": "src/Illuminate/Foundation/Http/Middleware/PreventRequestForgery.php"
@@ -611,6 +619,10 @@
       "hack": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/BelongsTo.php"
     },
+    "Illuminate\\Database\\Eloquent\\Relations\\MorphTo": {
+      "hack": "src/Illuminate/Database/Eloquent/Relations/MorphTo.hack",
+      "php": "src/Illuminate/Database/Eloquent/Relations/MorphTo.php"
+    },
     "Illuminate\\Database\\Eloquent\\Relations\\Concerns\\CanBeOneOfMany": {
       "hack": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.hack",
       "php": "src/Illuminate/Database/Eloquent/Relations/Concerns/CanBeOneOfMany.php"
@@ -695,6 +707,10 @@
       "hack": "src/Illuminate/Routing/Route.hack",
       "php": "src/Illuminate/Routing/Route.php"
     },
+    "Illuminate\\Routing\\ImplicitRouteBinding": {
+      "hack": "src/Illuminate/Routing/ImplicitRouteBinding.hack",
+      "php": "src/Illuminate/Routing/ImplicitRouteBinding.php"
+    },
     "Illuminate\\Database\\Eloquent\\Scope": {
       "hack": "src/Illuminate/Database/Eloquent/Scope.hack",
       "php": "src/Illuminate/Database/Eloquent/Scope.php"
@@ -757,6 +773,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "8619d30e5e558d0a18beaec6502d5bc2683f59bf8d413ec0981ebdadb2ef73d0",
+  "upstream_snapshot_sha256": "c4a4a5d721e233a8a41795cb215e08a2fe0de472f6460594fa5ad0f44c71062d",
   "baseline": "laravel-parity-baseline.json"
 }
