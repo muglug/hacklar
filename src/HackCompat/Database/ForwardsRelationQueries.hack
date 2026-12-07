@@ -123,6 +123,12 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->decrement<T>($key, $amount);
     }
 
+    public function decrementEach(
+        vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+    ): Awaitable<int> {
+        return $this->getQuery()->decrementEach($columns);
+    }
+
     public function distinct(): this {
         $this->getQuery()->distinct();
         return $this;
@@ -226,6 +232,10 @@ trait ForwardsRelationQueries<
 
     public function getBindings(): vec<\HackCompat\Scalar> {
         return $this->getQuery()->getBindings();
+    }
+
+    public function getColumns(): vec<string> {
+        return $this->getQuery()->getColumns();
     }
 
     public function getConnection(): \Hacklar\Executor {
@@ -374,6 +384,12 @@ trait ForwardsRelationQueries<
         num $amount = 1,
     ): Awaitable<int> {
         return $this->getQuery()->increment<T>($key, $amount);
+    }
+
+    public function incrementEach(
+        vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+    ): Awaitable<int> {
+        return $this->getQuery()->incrementEach($columns);
     }
 
     public function latest<T>(

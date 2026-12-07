@@ -1506,35 +1506,74 @@ abstract class Builder<TFields, TModel>
             yield $index => $model;
     }
 
-    private async function step<T as ?num>(
+    private function step<T as ?num>(
         Label<TFields, \Hacklar\Column<T>> $key,
         num $amount,
         \Hacklar\Sql $operator,
     ): Awaitable<int> {
-        $name = $this->column($key)->name();
-        invariant(
-            C\contains(static::UPDATE_FIELDS, $name) &&
-                !C\contains_key(static::ENCRYPTED, $name),
-            'Only writable unencrypted columns can be incremented',
+        return $this->stepEach(
+            vec[tuple($this->column($key)->name(), $amount)],
+            $operator,
         );
+    }
+
+    private async function stepEach(
+        vec<(string, num)> $steps,
+        \Hacklar\Sql $operator,
+    ): Awaitable<int> {
+        invariant(!C\is_empty($steps), 'Nothing to increment');
+        $assignments = vec[];
+        foreach ($steps as list($name, $amount)) {
+            invariant(
+                C\contains(static::UPDATE_FIELDS, $name) &&
+                    !C\contains_key(static::ENCRYPTED, $name),
+                'Only writable unencrypted columns can be incremented',
+            );
+            $field = Sql::identifier($name);
+            $assignments[] = $field->then(Sql::raw(' = '))
+                ->then($field)
+                ->then($operator)
+                ->then(Sql::value(\Hacklar\Value::scalar($amount)));
+        }
         $builder = $this->applyScopes();
-        $field = Sql::identifier($name);
-        $assignments = $field->then(Sql::raw(' = '))
-            ->then($field)
-            ->then($operator)
-            ->then(Sql::value(\Hacklar\Value::scalar($amount)));
+        $set = Sql::join($assignments, Sql::raw(', '));
         $touched = $builder->addUpdatedAtColumn(dict[]);
         if (!C\is_empty($touched))
-            $assignments = $assignments->then(Sql::raw(', '))
+            $set = $set->then(Sql::raw(', '))
                 ->then(\Hacklar\Writes::assignments($touched));
         $result = await $this->db->execute(
             Sql::raw('UPDATE ')->then(Sql::identifier(static::TABLE))
                 ->then(Sql::raw(' SET '))
-                ->then($assignments)
+                ->then($set)
                 ->then(Sql::raw(' WHERE '))
                 ->then($builder->writePredicate()),
         );
         return $result['affected'];
+    }
+
+    // Several numeric columns in one UPDATE, given as enum class members
+    // with their amounts: vec[tuple(UsersFields::score, 2)].
+    public function incrementEach(
+        vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+    ): Awaitable<int> {
+        return $this->stepEach(
+            Vec\map($columns, $c ==> tuple($c[0]->name(), $c[1])),
+            Sql::raw(' + '),
+        );
+    }
+
+    public function decrementEach(
+        vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+    ): Awaitable<int> {
+        return $this->stepEach(
+            Vec\map($columns, $c ==> tuple($c[0]->name(), $c[1])),
+            Sql::raw(' - '),
+        );
+    }
+
+    // Every column the table's rows are read with.
+    public function getColumns(): vec<string> {
+        return static::FIELDS;
     }
 
     public function increment<T as ?num>(

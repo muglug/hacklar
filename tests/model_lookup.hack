@@ -750,6 +750,20 @@ async function model_attribute_helpers(Executor $db): Awaitable<void> {
             !$user->isDirty(),
         'Model increments update the row and the instance',
     );
+    $each = await Users::query($db)
+        ->whereKey(700)
+        ->incrementEach(vec[tuple(UsersFields::score, 10)]);
+    $eachDown = await Users::query($db)
+        ->whereKey(700)
+        ->decrementEach(vec[tuple(UsersFields::score, 4)]);
+    $afterEach = await Users::query($db)->findOrFail(700);
+    invariant(
+        $each === 1 &&
+            $eachDown === 1 &&
+            $afterEach->score === 9 &&
+            C\contains(Users::query($db)->getColumns(), 'score'),
+        'incrementEach and decrementEach adjust several columns at once',
+    );
     $user->setAttribute(#name, 'Renamed');
     $dirty = $user->isDirty();
     $user->syncOriginalAttribute('name')->syncOriginalAttributes(vec['bio']);
