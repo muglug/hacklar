@@ -1,6 +1,6 @@
 namespace Illuminate\Process;
 
-use namespace HH\Lib\{C, Math, Regex, Str, Vec};
+use namespace HH\Lib\{C, Dict, Math, Regex, Str, Vec};
 // A fake answers a command, or returns null to leave it to later fakes.
 type ProcessFake = (function(
     vec<string>,
@@ -19,7 +19,9 @@ type ProcessRecord = shape(
 /**
  * Runs processes, or fakes them in tests. Laravel's fake takes a closure
  * or a pattern map; here fakes are typed callbacks tried in order, and
- * assertions take a matcher over the command and its result.
+ * assertions take a matcher over the command and its result. Laravel's
+ * pipe() and concurrently() take a callback that builds the commands; here
+ * they take the commands themselves.
  */
 final class Factory implements \Hacklar\ProcessRunner {
     private ?vec<ProcessFake> $fakes = null;
@@ -198,6 +200,43 @@ final class Factory implements \Hacklar\ProcessRunner {
     public function assertNothingRan(): this {
         $this->assertRanCount(0);
         return $this;
+    }
+
+    // Runs the commands in order, each reading the previous one's output,
+    // and returns the last result.
+    public async function pipe(
+        vec<vec<string>> $commands,
+        ?(function(bool, string): void) $output = null,
+    ): Awaitable<\Hacklar\ProcessResult> {
+        invariant(!C\is_empty($commands), 'Expected a command to pipe');
+        $result = null;
+        foreach ($commands as $command) {
+            $options = shape();
+            if ($result is nonnull) $options['input'] = $result['stdout'];
+            if ($output is nonnull) $options['output'] = $output;
+            $result = await $this->run($command, $options);
+        }
+        invariant($result is nonnull, 'Expected a piped result');
+        return $result;
+    }
+
+    // Runs the commands at the same time and returns their results by key.
+    public function concurrently<Tk as arraykey>(
+        dict<Tk, vec<string>> $commands,
+        ?(function(Tk, bool, string): void) $output = null,
+    ): Awaitable<dict<Tk, \Hacklar\ProcessResult>> {
+        return Dict\map_with_key_async(
+            $commands,
+            ($key, $command) ==> $this->run(
+                $command,
+                $output is null
+                    ? shape()
+                    : shape(
+                        'output' => (bool $error, string $chunk) ==>
+                            $output($key, $error, $chunk),
+                    ),
+            ),
+        );
     }
 
     public function start(

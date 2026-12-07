@@ -208,6 +208,28 @@ async function process_test(): Awaitable<void> {
     );
     $missing = await $done->waitUntil(($_, $_output) ==> false);
     invariant(!$missing, 'An exited process cannot produce new output');
+    $streamed = new \HH\Lib\Ref(vec[]);
+    $piped = await $runner->pipe(
+        vec[vec['printf', "b\na\n"], vec['sort']],
+        ($error, $chunk) ==> {
+            if (!$error) $streamed->value[] = $chunk;
+        },
+    );
+    $keys = new \HH\Lib\Ref(keyset[]);
+    $together = await $runner->concurrently(
+        dict['one' => vec['printf', '1'], 'two' => vec['printf', '2']],
+        ($key, $_, $_) ==> {
+            $keys->value[] = $key;
+        },
+    );
+    invariant(
+        $piped['stdout'] === "a\nb\n" &&
+            Str\join($streamed->value, '') === "b\na\na\nb\n" &&
+            \HH\Lib\Dict\map($together, $result ==> $result['stdout']) ===
+                dict['one' => '1', 'two' => '2'] &&
+            $keys->value === keyset['one', 'two'],
+        'Piped commands feed each other and concurrent commands keep their keys',
+    );
     $fake = new Hacklar\Testing\FakeProcesses(
         ($args, $opts) ==> shape(
             'code' => 0,
