@@ -4124,8 +4124,6 @@
     "missing_method:Illuminate\\Foundation\\PackageManifest::build": "416d54523c1d5d05dd20c233e568057c28d4161925dc9c3341425a3126c6fbec",
     "missing_method:Illuminate\\Foundation\\PackageManifest::config": "379a1372bcfc75621228b5d35bd7753f0a016ca05053d90359d9140fe7f61940",
     "missing_method:Illuminate\\Foundation\\PackageManifest::format": "34413c5f8a944f43ba85ce14889aae458fefd90c1fde173038b8b73ac2ef0c16",
-    "missing_method:Illuminate\\Foundation\\PackageManifest::getManifest": "2f6aab9d25ee371a019bc37bee6be038c382d40438075cb95b14f65000aa8f9b",
-    "missing_method:Illuminate\\Foundation\\PackageManifest::packagesToIgnore": "98204c49f64f3319a9f35a30cf62a1bb00e9fd74e9a7c0ba24077f46919ad4fe",
     "missing_method:Illuminate\\Foundation\\PackageManifest::write": "1f69074d8ab2c4fd19f429be949e1194e8a067df429a637f694a76357a3550c2",
     "missing_method:Illuminate\\Foundation\\Vite::__call": "e0b54082a29942c5a6fe6d16f977282e30cae30f8105b43ec1d266406e86082a",
     "missing_method:Illuminate\\Foundation\\Vite::__callStatic": "5a73219bf65b46fddc086a08a133800fee90a735b13558cbeb9f8200e5cb9c05",

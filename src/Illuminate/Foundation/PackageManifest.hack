@@ -1,9 +1,14 @@
 namespace Illuminate\Foundation;
 
-use namespace HH\Lib\{C, Vec};
+use namespace HH\Lib\{C, Dict, Vec};
 use type Illuminate\Support\ServiceProvider;
 use type Hacklar\PackageDefinition;
 
+/**
+ * Laravel builds this from Composer's installed.json and caches it; here
+ * packages are installed in code, so build(), write() and format() have
+ * no counterpart and the manifest is computed on read.
+ */
 final class PackageManifest {
     public function __construct(
         private dict<string, PackageDefinition> $packages,
@@ -11,18 +16,27 @@ final class PackageManifest {
     ) {}
 
     public function providers(): vec<class<ServiceProvider>> {
-        if (C\contains($this->dontDiscover, '*')) return vec[];
-        $ignored = $this->dontDiscover;
+        return Vec\flatten(Vec\map(
+            $this->getManifest(),
+            $package ==> $package['providers'] ?? vec[],
+        ));
+    }
+
+    // The discoverable packages, by name.
+    protected function getManifest(): dict<string, PackageDefinition> {
+        $ignore = $this->packagesToIgnore();
+        if (C\contains($ignore, '*')) return dict[];
         foreach ($this->packages as $package)
             foreach ($package['dont_discover'] ?? vec[] as $name)
-                $ignored[] = $name;
+                $ignore[] = $name;
+        return Dict\filter_with_key(
+            $this->packages,
+            ($name, $_) ==> !C\contains($ignore, $name),
+        );
+    }
 
-        $providers = vec[];
-        foreach ($this->packages as $name => $package) {
-            if (!C\contains($ignored, $name))
-                $providers =
-                    Vec\concat($providers, $package['providers'] ?? vec[]);
-        }
-        return $providers;
+    // The application's own dont-discover list; '*' ignores every package.
+    protected function packagesToIgnore(): keyset<string> {
+        return $this->dontDiscover;
     }
 }
