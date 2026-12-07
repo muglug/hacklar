@@ -589,12 +589,13 @@ async function feature_client_tests(): Awaitable<void> {
             dict['id' => 10001, 'name' => 'Example 10001'],
         );
         $cors = \Illuminate\Foundation\Application::configure()->withCors(
-            new \Illuminate\Http\Middleware\HandleCors(
-                keyset['https://app.example'],
-                keyset['GET'],
-                keyset['X-Test'],
-                true,
-            ),
+            new \Illuminate\Http\Middleware\HandleCors(shape(
+                'paths' => vec['*'],
+                'allowed_origins' => vec['https://app.example'],
+                'allowed_methods' => vec['GET'],
+                'allowed_headers' => vec['X-Test'],
+                'supports_credentials' => true,
+            )),
         )
             ->create();
         $headers = dict[
@@ -619,12 +620,10 @@ async function feature_client_tests(): Awaitable<void> {
             new \Illuminate\Http\Request('OPTIONS', '/', '', $headers),
         );
         invariant(
-            $blocked->status === 403 &&
-                !\HH\Lib\C\contains_key(
-                    $blocked->headers,
-                    'Access-Control-Allow-Origin',
-                ),
-            'Denied preflight',
+            $blocked->status === 204 &&
+                ($blocked->headers['Access-Control-Allow-Headers'] ?? '') ===
+                    'x-test',
+            'A preflight reports the allowed headers for the browser to enforce',
         );
         $missing = await $cors->handle(
             new \Illuminate\Http\Request('GET', '/', '', $headers),
@@ -635,14 +634,13 @@ async function feature_client_tests(): Awaitable<void> {
                     'https://app.example',
             'Cross-origin error response',
         );
-        $scoped = new \Illuminate\Http\Middleware\HandleCors(
-            keyset['https://app.example'],
-            keyset['GET'],
-            keyset[],
-            false,
-            vec['api/*'],
-            dict['admin.example' => vec['/']],
-        );
+        $scoped = new \Illuminate\Http\Middleware\HandleCors(shape(
+            'paths' => vec['api/*'],
+            'paths_by_host' => dict['admin.example' => vec['/']],
+            'allowed_origins' => vec['https://app.example'],
+            'allowed_methods' => vec['GET'],
+            'allowed_headers' => vec[],
+        ));
         $ok = async ($_) ==> new \Illuminate\Http\Response(200, '');
         $origin = dict['origin' => 'https://app.example'];
         $api = await $scoped->handle(

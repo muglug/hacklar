@@ -1,74 +1,62 @@
 namespace Illuminate\Http\Middleware;
 
-use namespace HH\Lib\{C, Str};
-use type Illuminate\Http\Request;
+use namespace HH\Lib\Str;
+use type HackCompat\Http\CorsService;
+use type Illuminate\Http\{Request, Response};
 
 type CorsSkipCallback = (function(Request): bool);
 
+// Laravel's `cors` config. `paths_by_host` stands in for the host keys
+// Laravel allows inside `paths`: a host listed there uses its own paths.
+type CorsOptions = shape(
+    ?'paths' => vec<string>,
+    ?'paths_by_host' => dict<string, vec<string>>,
+    ?'allowed_methods' => vec<string>,
+    ?'allowed_origins' => vec<string>,
+    ?'allowed_origins_patterns' => vec<string>,
+    ?'allowed_headers' => vec<string>,
+    ?'exposed_headers' => vec<string>,
+    ?'max_age' => ?int,
+    ?'supports_credentials' => bool,
+);
+
 /**
- * Laravel reads `cors.paths` from config; here the paths are constructor
- * arguments. `$paths` applies on every host and `$hostPaths` replaces it
- * for the hosts it names.
+ * Laravel reads the options from `config('cors')` and hands them to
+ * fruitcake/php-cors's CorsService; here they are the constructor's, with
+ * the defaults of Laravel's config/cors.php, and HackCompat\Http\CorsService
+ * is the port of that service. As in fruitcake, a preflight always answers
+ * 204 and the browser enforces the allowed origin, methods and headers it
+ * reports.
  */
 final class HandleCors {
     private static vec<CorsSkipCallback> $skipCallbacks = vec[];
-    private keyset<string> $headers = keyset[];
-    public function __construct(
-        private keyset<string> $origins,
-        private keyset<string> $methods,
-        keyset<string> $headers,
-        private bool $credentials,
-        private vec<string> $paths = vec['*'],
-        private dict<string, vec<string>> $hostPaths = dict[],
-    ) {
-        foreach ($headers as $name)
-            $this->headers[] = Str\lowercase($name);
+    private vec<string> $paths;
+    private dict<string, vec<string>> $pathsByHost;
+    private CorsService $cors;
+
+    public function __construct(CorsOptions $options = shape()) {
+        $this->paths = $options['paths'] ?? vec['api/*', 'sanctum/csrf-cookie'];
+        $this->pathsByHost = $options['paths_by_host'] ?? dict[];
+        $this->cors = new CorsService($options);
     }
 
     public async function handle(
-        \Illuminate\Http\Request $request,
+        Request $request,
         \HackCompat\Handler $next,
-    ): Awaitable<\Illuminate\Http\Response> {
+    ): Awaitable<Response> {
         foreach (self::$skipCallbacks as $callback) {
             if ($callback($request)) return await $next($request);
         }
         if (!$this->hasMatchingPath($request)) return await $next($request);
-        $origin = $request->headers['origin'] ?? '';
-        $allowed = $origin !== '' && C\contains($this->origins, $origin);
-        $method = $request->headers['access-control-request-method'] ?? '';
-        $preflight =
-            $request->method === 'OPTIONS' && $origin !== '' && $method !== '';
-        if ($preflight) {
-            $allowed = $allowed && C\contains($this->methods, $method);
-            $asked = $request->headers['access-control-request-headers'] ?? '';
-            foreach (Str\split($asked, ',') as $name) {
-                $name = Str\lowercase(Str\trim($name));
-                if ($name !== '' && !C\contains($this->headers, $name))
-                    $allowed = false;
-            }
-            $response = new \Illuminate\Http\Response($allowed ? 204 : 403, '');
-            if ($allowed) {
-                $response->headers['Access-Control-Allow-Methods'] =
-                    Str\join($this->methods, ', ');
-                $response->headers['Access-Control-Allow-Headers'] =
-                    Str\join($this->headers, ', ');
-            }
-        } else {
-            $response = await $next($request);
-            $allowed = $allowed && C\contains($this->methods, $request->method);
+        if ($this->cors->isPreflightRequest($request)) {
+            $response = $this->cors->handlePreflightRequest($request);
+            $this->cors->varyHeader($response, 'Access-Control-Request-Method');
+            return $response;
         }
-        $vary = $response->headers['Vary'] ?? '';
-        $varyOn = $request->method === 'OPTIONS'
-            ? 'Origin, Access-Control-Request-Method, Access-Control-Request-Headers'
-            : 'Origin';
-        $response->headers['Vary'] =
-            $vary === '' ? $varyOn : $vary.', '.$varyOn;
-        if ($allowed) {
-            $response->headers['Access-Control-Allow-Origin'] = $origin;
-            if ($this->credentials)
-                $response->headers['Access-Control-Allow-Credentials'] = 'true';
-        }
-        return $response;
+        $response = await $next($request);
+        if ($request->method === 'OPTIONS')
+            $this->cors->varyHeader($response, 'Access-Control-Request-Method');
+        return $this->cors->addActualRequestHeaders($response, $request);
     }
 
     protected function hasMatchingPath(Request $request): bool {
@@ -80,7 +68,7 @@ final class HandleCors {
     }
 
     protected function getPathsByHost(string $host): vec<string> {
-        return $this->hostPaths[$host] ?? $this->paths;
+        return $this->pathsByHost[$host] ?? $this->paths;
     }
 
     public static function skipWhen(CorsSkipCallback $callback): void {

@@ -434,20 +434,21 @@ function application(
     $builder->withMiddleware(($r, $next) ==> $rememberLogin->handle($r, $next));
     $origins = setting('CORS_ORIGINS', '');
     if ($origins !== '') {
-        $builder->withCors(new \Illuminate\Http\Middleware\HandleCors(
-            keyset(\HH\Lib\Vec\map(
+        $builder->withCors(new \Illuminate\Http\Middleware\HandleCors(shape(
+            'paths' => vec['*'],
+            'allowed_origins' => \HH\Lib\Vec\map(
                 \HH\Lib\Str\split($origins, ','),
                 $value ==> \HH\Lib\Str\trim($value),
-            )),
-            keyset['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-            keyset[
+            ),
+            'allowed_methods' => vec['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+            'allowed_headers' => vec[
                 'Content-Type',
                 'X-CSRF-Token',
                 'X-XSRF-TOKEN',
                 'X-Lara-Login',
             ],
-            true,
-        ));
+            'supports_credentials' => true,
+        )));
     }
     $builder->withServices($services ==> {
         $services->singleton<Hacklar\Clock>(
