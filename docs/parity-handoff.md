@@ -207,6 +207,7 @@ Classes that mirror a Laravel class use its `Illuminate` namespace and live at t
 - `SessionGuard` has `setProvider` and Laravel's protected `fireAttemptEvent`, `fireValidatedEvent`, `fireFailedEvent`, `fireLoginEvent`, `fireAuthenticatedEvent` and `rehashPasswordIfRequired`, which the attempt and login flows now go through.
 - `EnsureEmailIsVerified` takes Laravel's optional notice argument and an instance `redirectTo(...)` middleware; `ResponseSequence` has `pushFile`; `MissingRateLimiterException` has `forLimiterAndUser`; the file and cache maintenance drivers expose protected `path` and `getStore`.
 - `ValidatedInput` has Laravel's `offsetExists`, `offsetGet`, `offsetSet`, `offsetUnset` and `getIterator` over the top-level input.
+- `EncryptCookies` has Laravel's protected `decryptArray`, `validateArray` (binding each value to its `key[index]` name) and `duplicate`, which re-encrypted Set-Cookie lines go through.
 - `Support\Defer\DeferredCallbackCollection` adds `first`, `invoke`, `invokeWhen` (runs and removes the callbacks a key filter accepts), `forget`, `count`, the offset methods and protected `forgetDuplicates`. That last one is a no-op, since named callbacks are unique by key.
 - `Validation\ValidationException` takes its message from protected `summarize`, which gives the first error plus "(and N more errors)", or "The given data was invalid." when there are none, as in Laravel.
 - `Cache\RateLimiter` mixes in `InteractsWithTime`; its clock-aware `currentTime` drives the delay helpers.

@@ -10,6 +10,20 @@ final class SerializedCookies extends EncryptCookies {
     public static function enableSerialization(): void {
         static::$serialize = true;
     }
+
+    public function arrayValues(
+        string $key,
+        dict<string, string> $cookie,
+    ): dict<arraykey, ?string> {
+        $plain = dict[];
+        foreach ($this->decryptArray($cookie) as $index => $value)
+            $plain[$index] = (string)$value;
+        return $this->validateArray($key, $plain);
+    }
+
+    public function replaced(string $cookie, string $value): string {
+        return $this->duplicate($cookie, $value);
+    }
 }
 
 <<__EntryPoint>>
@@ -110,6 +124,21 @@ async function cookies_test(): Awaitable<void> {
         'Flushing global exclusions preserves the instance exclusions',
     );
 
+    $arrays = new SerializedCookies($old);
+    $parts = $arrays->arrayValues('prefs', dict[
+        'a' => $old->encryptString(
+            CookieValuePrefix::create('prefs[a]', $key).'dark',
+        ),
+        'b' => $old->encryptString(
+            CookieValuePrefix::create('prefs[a]', $key).'moved',
+        ),
+    ]);
+    invariant(
+        $parts === dict['a' => 'dark', 'b' => null] &&
+            $arrays->replaced('theme=old; Path=/; HttpOnly', 'a b') ===
+                'theme=a%20b; Path=/; HttpOnly',
+        'Array cookie values bind to their indexed names and duplicates keep attributes',
+    );
     SerializedCookies::enableSerialization();
     $legacy = new SerializedCookies($crypt);
     $legacyToken =

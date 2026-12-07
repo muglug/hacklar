@@ -68,6 +68,28 @@ class EncryptCookies {
         );
     }
 
+    // Validates each value of an array cookie, which PHP names key[index].
+    protected function validateArray(
+        string $key,
+        dict<arraykey, string> $value,
+    ): dict<arraykey, ?string> {
+        $validated = dict[];
+        foreach ($value as $index => $subValue)
+            $validated[$index] =
+                $this->validateValue($key.'['.(string)$index.']', $subValue);
+        return $validated;
+    }
+
+    protected function decryptArray(
+        dict<string, string> $cookie,
+    ): dict<string, mixed> {
+        $decrypted = dict[];
+        foreach ($cookie as $key => $value)
+            $decrypted[$key] =
+                $this->encrypter->decrypt($value, static::serialized($key));
+        return $decrypted;
+    }
+
     protected function decryptCookie(string $name, string $cookie): mixed {
         return $this->encrypter
             ->decrypt(\rawurldecode($cookie), static::serialized($name));
@@ -88,12 +110,19 @@ class EncryptCookies {
         invariant(C\count($pair) === 2, 'Malformed Set-Cookie header');
         $name = $pair[0];
         if ($this->isDisabled($name)) return $line;
-        $attributes = isset($parts[1]) ? ';'.$parts[1] : '';
         $value = $this->encrypter->encrypt(
             CookieValuePrefix::create($name, $this->encrypter->getKey()).
             \rawurldecode($pair[1]),
             static::serialized($name),
         );
+        return $this->duplicate($line, $value);
+    }
+
+    // The Set-Cookie line with its value replaced and attributes kept.
+    protected function duplicate(string $cookie, string $value): string {
+        $parts = Str\split($cookie, ';', 2);
+        $name = Str\split($parts[0], '=', 2)[0];
+        $attributes = isset($parts[1]) ? ';'.$parts[1] : '';
         return $name.'='.\rawurlencode($value).$attributes;
     }
 
