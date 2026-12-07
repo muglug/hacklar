@@ -183,6 +183,48 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         return $this->provider;
     }
 
+    public function setProvider(UserProvider<TUser> $provider): void {
+        $this->provider = $provider;
+    }
+
+    protected function rehashPasswordIfRequired(
+        TUser $user,
+        dict<string, string> $credentials,
+    ): Awaitable<void> {
+        return $this->credentialsProvider()
+            ->rehashPasswordIfRequired($user, $credentials, false);
+    }
+
+    protected function fireAttemptEvent(
+        dict<string, string> $credentials,
+        bool $remember = false,
+    ): Awaitable<void> {
+        return
+            $this->emit(new Attempting($this->name, $credentials, $remember));
+    }
+
+    protected function fireValidatedEvent(TUser $user): Awaitable<void> {
+        return $this->emit(new Validated($this->name, $user));
+    }
+
+    protected function fireLoginEvent(
+        TUser $user,
+        bool $remember = false,
+    ): Awaitable<void> {
+        return $this->emit(new Login($this->name, $user, $remember));
+    }
+
+    protected function fireAuthenticatedEvent(TUser $user): Awaitable<void> {
+        return $this->emit(new Authenticated($this->name, $user));
+    }
+
+    protected function fireFailedEvent(
+        ?TUser $user,
+        dict<string, string> $credentials,
+    ): Awaitable<void> {
+        return $this->emit(new Failed($this->name, $user, $credentials));
+    }
+
     private function credentialsProvider(): UserProvider<TUser> {
         $provider = $this->getProvider();
         invariant(
@@ -212,14 +254,14 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         if ($user is nonnull) {
             $valid = await $provider->validateCredentials($user, $credentials);
             if ($valid) {
-                await $this->emit(new Validated($this->name, $user));
+                await $this->fireValidatedEvent($user);
                 if ($allow is null) return $user;
                 if (await $allow($user)) return $user;
             }
         }
 
         if ($reportFailure)
-            await $this->emit(new Failed($this->name, $user, $credentials));
+            await $this->fireFailedEvent($user, $credentials);
 
         // Apply the same minimum duration to each rejected credential lookup.
         $remaining =
@@ -269,7 +311,7 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         TUser $user,
     ): Awaitable<void> {
         await $this->rememberUser($request, $principal, $user);
-        await $this->emit(new Authenticated($this->name, $user));
+        await $this->fireAuthenticatedEvent($user);
     }
 
     public function setUser(Request $request, TUser $user): Awaitable<void> {
@@ -281,11 +323,11 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         dict<string, string> $credentials,
     ): Awaitable<bool> {
         $provider = $this->credentialsProvider();
-        await $this->emit(new Attempting($this->name, $credentials, false));
+        await $this->fireAttemptEvent($credentials, false);
         $user =
             await $this->verifyCredentials($provider, $credentials, null, true);
         if ($user is null) return false;
-        await $provider->rehashPasswordIfRequired($user, $credentials, false);
+        await $this->rehashPasswordIfRequired($user, $credentials);
         await $this->setUser($request, $user);
         return true;
     }
@@ -319,7 +361,7 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         bool $remember = false,
     ): Awaitable<?Response> {
         $provider = $this->credentialsProvider();
-        await $this->emit(new Attempting($this->name, $credentials, $remember));
+        await $this->fireAttemptEvent($credentials, $remember);
         $user = await $this->verifyCredentials(
             $provider,
             $credentials,
@@ -327,7 +369,7 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
             true,
         );
         if ($user is null) return null;
-        await $provider->rehashPasswordIfRequired($user, $credentials, false);
+        await $this->rehashPasswordIfRequired($user, $credentials);
         return await $this->login($request, $user, $remember);
     }
 
@@ -356,8 +398,8 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         // a new authentication operation on the same request.
         await $this->auth->afterCommit(async () ==> {
             if (!$published->value) return;
-            await $this->emit(new Login($this->name, $user, $remember));
-            await $this->emit(new Authenticated($this->name, $user));
+            await $this->fireLoginEvent($user, $remember);
+            await $this->fireAuthenticatedEvent($user);
         });
         return $response;
     }

@@ -1138,6 +1138,14 @@ async function stateful_guard_contract(Connection $db): Awaitable<void> {
             $request->cookies === dict[],
         'Validation and rejected credential attempts leave request and session state alone',
     );
+    $replacement = new SessionTestUserProvider();
+    $guard->setProvider($replacement);
+    $swapped = $guard->getProvider() === $replacement;
+    $guard->setProvider($provider);
+    invariant(
+        $swapped && $guard->getProvider() === $provider,
+        'The credential provider can be replaced',
+    );
 
     $once = new Request('GET', '/');
     $before = await $guard->user($once);
