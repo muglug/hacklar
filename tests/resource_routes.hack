@@ -1514,8 +1514,49 @@ async function inferred_collection_resource_routes(): Awaitable<void> {
     }
 }
 
+function resource_verbs_and_parameters(): void {
+    $router = new Router();
+    $tapped = new Ref(false);
+    $router->tap($r ==> {
+        $tapped->value = C\is_empty($r->getRoutes());
+    })
+        ->resourceParameters(dict['photos' => 'photo_id']);
+    $verbs =
+        $router->resourceVerbs(dict['create' => 'crear', 'edit' => 'editar']);
+    try {
+        $routes = $router->resource(
+            'photos',
+            null,
+            shape(
+                'create' => resource_route_action('create'),
+                'edit' => resource_route_action('edit'),
+            ),
+            shape('only' => vec['create', 'edit']),
+        );
+        $uris = Vec\map($routes, $route ==> $route->uri());
+        invariant(
+            $tapped->value &&
+                $verbs === dict['create' => 'crear', 'edit' => 'editar'] &&
+                \Illuminate\Routing\ResourceRegistrar::getParameters() ===
+                    dict['photos' => 'photo_id'] &&
+                $uris === vec['/photos/crear', '/photos/{photo_id}/editar'],
+            'Resource verbs and global parameters shape inferred URIs',
+        );
+    } finally {
+        $router->resourceVerbs(dict['create' => 'create', 'edit' => 'edit']);
+        $router->resourceParameters();
+    }
+    invariant(
+        \Illuminate\Routing\ResourceRegistrar::verbs() ===
+            dict['create' => 'create', 'edit' => 'edit'] &&
+            C\is_empty(\Illuminate\Routing\ResourceRegistrar::getParameters()),
+        'Resource verbs and parameters reset',
+    );
+}
+
 <<__EntryPoint>>
 async function resource_route_tests(): Awaitable<void> {
+    resource_verbs_and_parameters();
     $app = Application::configure()->withRouting(($router, $_services) ==> {
         $router->group(
             '/v2',

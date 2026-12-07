@@ -36,7 +36,38 @@ type ResourceOptions = shape(
 );
 
 final class ResourceRegistrar {
+    private static dict<string, string> $verbs =
+        dict['create' => 'create', 'edit' => 'edit'];
+    private static dict<string, string> $parameterMap = dict[];
+
     public function __construct(private Router $router) {}
+
+    // Merges URI words for the create and edit actions, returning them all.
+    public static function verbs(
+        dict<string, string> $verbs = dict[],
+    ): dict<string, string> {
+        foreach ($verbs as $action => $verb) {
+            invariant(
+                $action === 'create' || $action === 'edit',
+                'Unknown resource verb %s',
+                $action,
+            );
+            self::validateInferredSegment($verb);
+            self::$verbs[$action] = $verb;
+        }
+        return self::$verbs;
+    }
+
+    // Wildcard names used for resources without a parameters option.
+    public static function setParameters(
+        dict<string, string> $parameters = dict[],
+    ): void {
+        self::$parameterMap = $parameters;
+    }
+
+    public static function getParameters(): dict<string, string> {
+        return self::$parameterMap;
+    }
 
     public function register(
         string $name,
@@ -70,7 +101,7 @@ final class ResourceRegistrar {
             tuple(
                 'create',
                 vec[Method::GET],
-                $base.'/create',
+                $base.'/'.(self::$verbs['create'] ?? 'create'),
                 $actions['create'] ?? null,
             ),
             tuple(
@@ -83,7 +114,7 @@ final class ResourceRegistrar {
             tuple(
                 'edit',
                 vec[Method::GET],
-                $item.'/edit',
+                $item.'/'.(self::$verbs['edit'] ?? 'edit'),
                 $actions['edit'] ?? null,
             ),
             tuple(
@@ -136,7 +167,7 @@ final class ResourceRegistrar {
             tuple(
                 'edit',
                 vec[Method::GET],
-                $base.'/edit',
+                $base.'/'.(self::$verbs['edit'] ?? 'edit'),
                 $actions['edit'] ?? null,
             ),
             tuple(
@@ -151,7 +182,7 @@ final class ResourceRegistrar {
             $definitions[] = tuple(
                 'create',
                 vec[Method::GET],
-                $base.'/create',
+                $base.'/'.(self::$verbs['create'] ?? 'create'),
                 $actions['create'] ?? null,
             );
             $definitions[] = tuple(
@@ -341,7 +372,11 @@ final class ResourceRegistrar {
         dict<string, string> $parameters,
     ): string {
         $leaf = C\last(Str\split($resource, '.')) as nonnull;
-        $parameter = Str\replace($parameters[$leaf] ?? 'id', '-', '_');
+        $parameter = Str\replace(
+            $parameters[$leaf] ?? self::$parameterMap[$leaf] ?? 'id',
+            '-',
+            '_',
+        );
         invariant(
             Regex\matches($parameter, re'/^[A-Za-z_][A-Za-z0-9_]*$/D'),
             'Invalid resource parameter %s',

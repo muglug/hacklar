@@ -540,6 +540,23 @@ final class Router {
         $this->constraints[$route] = $rules;
     }
 
+    public function resourceVerbs(
+        dict<string, string> $verbs = dict[],
+    ): dict<string, string> {
+        return ResourceRegistrar::verbs($verbs);
+    }
+
+    public function resourceParameters(
+        dict<string, string> $parameters = dict[],
+    ): void {
+        ResourceRegistrar::setParameters($parameters);
+    }
+
+    public function tap((function(this): mixed) $callback): this {
+        $callback($this);
+        return $this;
+    }
+
     public function getRoutes(): vec<Route> {
         $result = vec[];
         $seen = keyset[];
