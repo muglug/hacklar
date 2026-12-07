@@ -439,15 +439,10 @@ final class Handler {
         ValidationException $error,
         string $url,
     ): \Illuminate\Http\Response {
-        $response = new \Illuminate\Http\Response(
-            302,
-            '',
-            dict[
-                'Location' => $url,
-                'Cache-Control' => 'no-store',
-                'X-Content-Type-Options' => 'nosniff',
-            ],
-        );
+        $response = new \Illuminate\Http\RedirectResponse($url, 302, dict[
+            'Cache-Control' => 'no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
         $session = $request->session;
         if ($session is nonnull) {
             $request->flashExcept(vec($this->dontFlash));

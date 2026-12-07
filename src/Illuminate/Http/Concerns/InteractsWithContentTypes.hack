@@ -138,7 +138,11 @@ trait InteractsWithContentTypes {
         $bestQuality = 0.0;
         $bestPosition = \PHP_INT_MAX;
         foreach ($offered as $type) {
-            $candidate = Str\lowercase($type);
+            // Preferences may name a format, as Laravel's prefers() maps
+            // them through Symfony's getMimeType().
+            $candidate = Str\lowercase(
+                $forPreference ? self::getMimeType($type) ?? $type : $type,
+            );
             $specificity = -1;
             $quality = 0.0;
             $position = 0;
@@ -201,6 +205,36 @@ trait InteractsWithContentTypes {
             if ($format is nonnull) return $format;
         }
         return $default;
+    }
+
+    // Symfony's getMimeType: the primary MIME type of a format.
+    public static function getMimeType(string $format): ?string {
+        switch ($format) {
+            case 'html':
+                return 'text/html';
+            case 'txt':
+                return 'text/plain';
+            case 'js':
+                return 'application/javascript';
+            case 'css':
+                return 'text/css';
+            case 'json':
+                return 'application/json';
+            case 'jsonld':
+                return 'application/ld+json';
+            case 'xml':
+                return 'text/xml';
+            case 'rdf':
+                return 'application/rdf+xml';
+            case 'atom':
+                return 'application/atom+xml';
+            case 'rss':
+                return 'application/rss+xml';
+            case 'form':
+                return 'application/x-www-form-urlencoded';
+            default:
+                return null;
+        }
     }
 
     private static function formatOf(string $mime): ?string {

@@ -371,19 +371,19 @@ final class Bot {
                 \Hacklar\LogLevel::ERROR,
                 'Slack interactions need a signing secret: set SLACK_SIGNING_SECRET',
             );
-            return new \Illuminate\Http\Response(500, 'Server Error');
+            return new \Illuminate\Http\Response('Server Error', 500);
         }
         if (!$this->verify($secret, $request))
             return new \Illuminate\Http\Response(
-                401,
                 "The request isn't signed by Slack.",
+                401,
             );
         try {
             $queued = $this->interaction($request->body);
         } catch (\Exception $_) {
             return new \Illuminate\Http\Response(
-                400,
                 'The Slack interaction payload is malformed.',
+                400,
             );
         }
         if ($queued is nonnull) {
@@ -403,10 +403,10 @@ final class Bot {
                         'error' => $error->getMessage(),
                     ],
                 );
-                return new \Illuminate\Http\Response(500, 'Server Error');
+                return new \Illuminate\Http\Response('Server Error', 500);
             }
         }
-        return new \Illuminate\Http\Response(200, '');
+        return new \Illuminate\Http\Response('', 200);
     }
 
     private function log(

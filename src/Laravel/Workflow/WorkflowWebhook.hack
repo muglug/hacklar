@@ -37,7 +37,7 @@ final class WorkflowWebhook {
             );
         $signed->verify($request);
         $run = $request->route()?->originalParameter('id') ?? '';
-        $token = $request->query('token');
+        $token = ($request->query('token') |> $$ is string ? $$ : '');
         if ($run === '' || $token === '')
             throw new \Hacklar\HttpError(403, 'Invalid workflow callback');
 

@@ -110,7 +110,7 @@ function manifest_packages(): Packages {
             $services->get<PackageManifestService>();
             $router->get(
                 '/package',
-                async $_request ==> new Response(200, 'package'),
+                async $_request ==> new Response('package', 200),
             );
             $router->get('/deferred', async $_request ==> {
                 $service = $services->get<ManifestServiceAlias>();
@@ -118,7 +118,7 @@ function manifest_packages(): Packages {
                     $service is ManifestDeferredService,
                     'Expected the advertised service',
                 );
-                return new Response(200, 'deferred');
+                return new Response('deferred', 200);
             });
         },
     ));

@@ -194,7 +194,7 @@ async function form_request_access_response(): Awaitable<void> {
             $router->postForm(
                 '/documents',
                 new AccessFormRequest(),
-                async ($_request, $data) ==> new HttpResponse(201, $data),
+                async ($_request, $data) ==> new HttpResponse($data, 201),
             );
         })
         ->create();

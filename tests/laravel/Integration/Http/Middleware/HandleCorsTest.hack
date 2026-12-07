@@ -356,7 +356,7 @@ final class HandleCorsTest extends TestCase {
             'POST /api/validation' => 302,
         ];
         $status = $routes[$request->method.' '.$request->path] ?? 404;
-        return new Response($status, $status === 200 ? 'PONG' : '');
+        return new Response($status === 200 ? 'PONG' : '', $status);
     }
 
     private static function header(Response $response, string $name): ?string {

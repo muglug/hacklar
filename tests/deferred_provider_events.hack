@@ -157,7 +157,7 @@ function event_provider_application(ProviderEventTrace $trace): Application {
             vec[HttpEventProvider::class, SignalEventProvider::class],
         )
         ->withRouting(($router, $_services) ==> {
-            $router->get('/probe', async $_request ==> new Response(200, 'ok'));
+            $router->get('/probe', async $_request ==> new Response('ok', 200));
         })
         ->create();
 }

@@ -86,7 +86,7 @@ async function sessions_contract(
         'Nested and list removal',
     );
     $guest->flash('success', 'Saved');
-    $response = new \Illuminate\Http\Response(200, '');
+    $response = new \Illuminate\Http\Response('', 200);
     await save_session($guest, $response);
     $r = session_request($response);
     $first = await \Illuminate\Session\Store::open($store, $r);
@@ -113,7 +113,7 @@ async function sessions_contract(
     );
     $merged->forget('left');
     await $merged->regenerate();
-    $rotated = new \Illuminate\Http\Response(200, '');
+    $rotated = new \Illuminate\Http\Response('', 200);
     await save_session($merged, $rotated);
     $next = await \Illuminate\Session\Store::open(
         $store,
@@ -139,7 +139,7 @@ async function sessions_contract(
         'Explicit destruction revokes the old session',
     );
     await $next->invalidate();
-    $fresh = new \Illuminate\Http\Response(200, '');
+    $fresh = new \Illuminate\Http\Response('', 200);
     await save_session($next, $fresh);
     $empty =
         await \Illuminate\Session\Store::open($store, session_request($fresh));
@@ -290,7 +290,7 @@ async function session_data_contract(
             $calls->value === 3,
         'Old input keeps explicit null and evaluates missing-key defaults lazily',
     );
-    $response = new \Illuminate\Http\Response(200, '');
+    $response = new \Illuminate\Http\Response('', 200);
     await save_session($session, $response);
     $request = session_request($response);
     $next = await \Illuminate\Session\Store::open($store, $request);
@@ -428,7 +428,7 @@ async function request_flash_contract(
     );
 
     $request->flashOnly('name', 'rows.1.name', 4, '08', 'absent');
-    $response = new \Illuminate\Http\Response(200, '');
+    $response = new \Illuminate\Http\Response('', 200);
     await save_session($session, $response);
 
     $next = session_request($response);
@@ -681,7 +681,8 @@ async function navigation_redirect_contract(
             $back->headers ===
                 dict[
                     'X-Context' => 'kept',
-                    'Location' => '/referral?tag=a+plus&tag=%2f#section',
+                    'location' => '/referral?tag=a+plus&tag=%2f#section',
+                    'Content-Type' => 'text/html; charset=utf-8',
                 ],
         'A same-origin referrer wins over saved navigation and produces one local Location header',
     );
@@ -812,7 +813,7 @@ async function csrf_contract(SessionHandlerInterface $store): Awaitable<void> {
         new \Illuminate\Http\Request('GET', '/form'),
         $r ==> $csrf->handle(
             $r,
-            async $_ ==> new \Illuminate\Http\Response(200, 'form'),
+            async $_ ==> new \Illuminate\Http\Response('form', 200),
         ),
     );
     $csrfCookie = $response->headers['Set-Cookie'] ?? '';
@@ -828,7 +829,7 @@ async function csrf_contract(SessionHandlerInterface $store): Awaitable<void> {
     );
     $cookies = dict[$session[0] => $session[1]];
     $ok = async (\Illuminate\Http\Request $_) ==>
-        new \Illuminate\Http\Response(204, '');
+        new \Illuminate\Http\Response('', 204);
     $withToken = new \Illuminate\Http\Request(
         'POST',
         '/form',
@@ -974,7 +975,7 @@ async function request_guard_contract(): Awaitable<void> {
                     $user?->id === $r->principal && $r->user<string>() is null,
                     'The typed user and principal agree in the handler',
                 );
-                return new \Illuminate\Http\Response(204, '');
+                return new \Illuminate\Http\Response('', 204);
             });
         })
         ->create();
@@ -1063,7 +1064,7 @@ async function typed_session_contract(
         'Typed auth resolves a session user once across concurrent readers',
     );
     $ok = async (\Illuminate\Http\Request $_) ==>
-        new \Illuminate\Http\Response(200, '');
+        new \Illuminate\Http\Response('', 200);
     $write =
         new \Illuminate\Http\Request('POST', '/settings', '', dict[], $cookie);
     try {
@@ -1326,7 +1327,7 @@ async function stateful_guard_contract(Connection $db): Awaitable<void> {
             $remembered && $restoredId === $id,
             'Remember middleware replaces the stale guest lookup and identifies recall',
         );
-        return new Response(204, '');
+        return new Response('', 204);
     });
     $renewed = session_response_cookies($recalled);
     $renewed[Hacklar\RememberLogin::COOKIE] = $secret;
@@ -1376,7 +1377,7 @@ async function stateful_guard_contract(Connection $db): Awaitable<void> {
             !await $guard->viaRemember($restored),
             'Logout prevents future recall',
         );
-        return new Response(204, '');
+        return new Response('', 204);
     });
 
     $byId = new Request('GET', '/');
@@ -1697,11 +1698,11 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
     $fallback = new \Illuminate\Auth\Middleware\Authenticate($auth);
     $guarded = await ($fallback->using('api'))(
         new Request('GET', '/private', '', dict['accept' => 'text/html']),
-        async $_ ==> new Response(200, 'unreachable'),
+        async $_ ==> new Response('unreachable', 200),
     );
     $passed = await ($fallback->using('api'))(
         new Request('GET', '/private', '', $headers),
-        async $_ ==> new Response(200, 'reached'),
+        async $_ ==> new Response('reached', 200),
     );
     $reset = $configured->redirectGuestsTo(null);
     invariant(
@@ -1715,11 +1716,11 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
         new \Illuminate\Auth\Middleware\RedirectIfAuthenticated($auth, null);
     $signedIn = await ($guestOnly->using('api', 'web'))(
         new Request('GET', '/login', '', $headers),
-        async $_ ==> new Response(200, 'unreachable'),
+        async $_ ==> new Response('unreachable', 200),
     );
     $guest = await ($guestOnly->using('api'))(
         new Request('GET', '/login', '', dict[]),
-        async $_ ==> new Response(200, 'login form'),
+        async $_ ==> new Response('login form', 200),
     );
     invariant(
         $signedIn->status === 302 &&
@@ -1728,18 +1729,18 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
         'Signed-in users are sent away from guest-only routes',
     );
     $routes = new \Illuminate\Routing\Router();
-    $routes->get('/home', async $_ ==> new Response(200, 'home'));
+    $routes->get('/home', async $_ ==> new Response('home', 200));
     $byUri =
         new \Illuminate\Auth\Middleware\RedirectIfAuthenticated($auth, $routes);
     $toHome = await ($byUri->using('api'))(
         new Request('GET', '/login', '', $headers),
-        async $_ ==> new Response(200, 'unreachable'),
+        async $_ ==> new Response('unreachable', 200),
     );
-    $routes->get('/panel', async $_ ==> new Response(200, 'panel'))
+    $routes->get('/panel', async $_ ==> new Response('panel', 200))
         ->name('dashboard');
     $toDashboard = await ($byUri->using('api'))(
         new Request('GET', '/login', '', $headers),
-        async $_ ==> new Response(200, 'unreachable'),
+        async $_ ==> new Response('unreachable', 200),
     );
     invariant(
         ($toHome->headers['Location'] ?? null) === '/home' &&
@@ -1753,16 +1754,16 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
         );
     $custom = await ($byUri->using('api'))(
         new Request('GET', '/login', '', $headers),
-        async $_ ==> new Response(200, 'unreachable'),
+        async $_ ==> new Response('unreachable', 200),
     );
     $usersOnly = $redirects->redirectUsersTo($_ ==> '/account');
     $account = await ($guestOnly->using('api'))(
         new Request('GET', '/login', '', $headers),
-        async $_ ==> new Response(200, 'unreachable'),
+        async $_ ==> new Response('unreachable', 200),
     );
     $guarded = await ($fallback->using('api'))(
         new Request('GET', '/private', '', dict['accept' => 'text/html']),
-        async $_ ==> new Response(200, 'unreachable'),
+        async $_ ==> new Response('unreachable', 200),
     );
     \Illuminate\Auth\Middleware\RedirectIfAuthenticated::redirectUsing(null);
     $configured->redirectGuestsTo(null);
@@ -1782,7 +1783,7 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
     $unverified->setRequestUser('guard-customer', null);
     $notice = await (
         $verify->redirectTo('/verify/other')
-    )($unverified, async $_ ==> new Response(200, 'unreachable'));
+    )($unverified, async $_ ==> new Response('unreachable', 200));
     invariant(
         ($notice->headers['Location'] ?? null) === '/verify/other',
         'The verified-email middleware can redirect to another notice',
@@ -2077,7 +2078,7 @@ async function auth_lifecycle_events_contract(Connection $db): Awaitable<void> {
     await $remember->handle($recall, async $request ==> {
         $restored = await $guard->viaRemember($request);
         invariant($restored, 'Remember cookie restores the session');
-        return new Response(204, '');
+        return new Response('', 204);
     });
     invariant(
         $seen->value === vec[tuple('login', $id, true)],
@@ -2218,7 +2219,7 @@ async function database_auth_provider_contract(
                             ],
                             true,
                         );
-                    return $response ?? new Response(401, '');
+                    return $response ?? new Response('', 401);
                 },
             );
             $routes->get('/profile', async $request ==> {
@@ -2627,14 +2628,14 @@ async function in_memory_session_handlers(): Awaitable<void> {
         new \Illuminate\Http\Request('GET', '/'),
         async $request ==> {
             ($request->session as nonnull)->put('volatile', 7);
-            return new \Illuminate\Http\Response(200, '');
+            return new \Illuminate\Http\Response('', 200);
         },
     );
     $second = await $middleware->handle(
         session_request($first),
         async $request ==> new \Illuminate\Http\Response(
-            200,
             (string)($request->session as nonnull)->get('volatile', 'missing'),
+            200,
         ),
     );
     invariant(
@@ -2660,7 +2661,7 @@ async function session_serialization_and_lifecycle(): Awaitable<void> {
         'A started session exposes its name, handler, ID and token',
     );
     $session->put('profile', dict['name' => 'Ada', 'roles' => vec['admin']]);
-    $first = new Response(200, '');
+    $first = new Response('', 200);
     await save_session($session, $first);
     invariant(!$session->isStarted(), 'Saving completes the session lifecycle');
 
@@ -2689,7 +2690,7 @@ async function session_serialization_and_lifecycle(): Awaitable<void> {
         'Regeneration replaces the CSRF token',
     );
     $json->put('broken', "\xff");
-    $second = new Response(200, '');
+    $second = new Response('', 200);
     await save_session($json, $second);
     $saved = await $handler->read($json->id());
     invariant(
@@ -2747,7 +2748,7 @@ async function encrypted_session_middleware(): Awaitable<void> {
                 'Session middleware uses the configured encryption service and cookie',
             );
             $session->put('message', 'confidential session data');
-            return new Response(200, '');
+            return new Response('', 200);
         },
     );
     $cookie = session_request($first);
@@ -2769,8 +2770,8 @@ async function encrypted_session_middleware(): Awaitable<void> {
         ->previousKeys(vec[$oldKey]);
     $container->instance<\Illuminate\Contracts\Encryption\Encrypter>($current);
     $read = async (Request $request) ==> new Response(
-        200,
         (string)($request->session as nonnull)->get('message', 'empty'),
+        200,
     );
     $rotated = await $middleware->handle($cookie, $read);
     $rotatedEntry = await $handler->read($id);
@@ -2916,7 +2917,7 @@ async function session_manager_application(
             $session = $request->session as nonnull;
             $count = ($session->get('count', 0) as int) + 1;
             $session->put('count', $count);
-            return new \Illuminate\Http\Response(200, (string)$count);
+            return new \Illuminate\Http\Response((string)$count, 200);
         });
     });
     $manager->setDefaultDriver('array');
@@ -2968,7 +2969,7 @@ async function session_blocking_contract(
         $current = $session->get('count', 0) as int;
         await \HH\Asio\usleep(15000);
         $session->put('count', $current + 1);
-        return new Response(200, (string)($current + 1));
+        return new Response((string)($current + 1), 200);
     };
     $router = new Router();
     $router->get('/count', $count)->middleware($middleware)->block();
@@ -3102,12 +3103,12 @@ async function cookie_session_driver_contract(): Awaitable<void> {
             'The cookie store binds to its request',
         );
         $session->put('secret', $secret);
-        return new Response(200, '');
+        return new Response('', 200);
     };
     $read = async (Request $request): Awaitable<Response> ==> {
         $session = $request->session as nonnull;
         await \HH\Asio\later();
-        return new Response(200, $session->get('secret', 'empty') as string);
+        return new Response($session->get('secret', 'empty') as string, 200);
     };
     $respond = (dict<string, string> $cookies) ==>
         new Request('GET', '/', '', dict[], $cookies);
@@ -3146,7 +3147,7 @@ async function cookie_session_driver_contract(): Awaitable<void> {
         $respond($updated),
         async $request ==> {
             await ($request->session as nonnull)->regenerate(true);
-            return new Response(200, '');
+            return new Response('', 200);
         },
     );
     $rotatedCookies = session_response_cookies($rotated);
@@ -3174,7 +3175,7 @@ async function cookie_session_driver_contract(): Awaitable<void> {
     $previewResult = await $handle($preview, async $request ==> {
         $request->acceptPrecognition();
         ($request->session as nonnull)->put('secret', 'preview');
-        return new Response(204, '');
+        return new Response('', 204);
     });
     invariant(
         $previewResult->additionalCookies === vec[],
@@ -3186,7 +3187,7 @@ async function cookie_session_driver_contract(): Awaitable<void> {
         'The rotated payload keeps the previous attributes',
     );
 
-    $response = new Response(200, '');
+    $response = new Response('', 200);
     try {
         await $handle(
             $respond(dict[]),
@@ -3228,7 +3229,7 @@ async function session_middleware_controls(
                 $r->session is null,
                 'No session is created without a configured driver',
             );
-            return new Response(200, 'plain');
+            return new Response('plain', 200);
         },
     );
     invariant(
@@ -3277,7 +3278,7 @@ async function session_middleware_controls(
     $middleware = new StartSession($manager);
     $response = await $middleware->handle(
         new Request('GET', '/account'),
-        async $_ ==> new Response(200, ''),
+        async $_ ==> new Response('', 200),
     );
     $cookie = $response->headers['Set-Cookie'] ?? '';
     invariant(
@@ -3297,7 +3298,7 @@ async function session_middleware_controls(
         'A winning collection lottery awaits SQL cleanup and keeps active sessions',
     );
 
-    $response = (new Response(200, ''))->cookie(
+    $response = (new Response('', 200))->cookie(
         new \HackCompat\Http\Cookie(
             'plain',
             'value',
@@ -3451,9 +3452,9 @@ async function database_session_metadata(Connection $db): Awaitable<void> {
             await \HH\Asio\usleep(1000);
             $request->setRequestUser('alice', new SessionMetadataUser(42));
             ($request->session as nonnull)->put('marker', 'kept');
-            return new Response(200, 'ok');
+            return new Response('ok', 200);
         });
-        await $middleware->handle($guest, async $_ ==> new Response(200, 'ok'));
+        await $middleware->handle($guest, async $_ ==> new Response('ok', 200));
     }
     $aliceId = ($alice->session as nonnull)->id();
     $guestId = ($guest->session as nonnull)->id();
@@ -3497,7 +3498,7 @@ async function database_session_metadata(Connection $db): Awaitable<void> {
             $request->session?->get('marker') === 'kept',
             'The session payload keeps its existing format on the named connection',
         );
-        return new Response(200, 'ok');
+        return new Response('ok', 200);
     });
     $updated = await $load($aliceId);
     invariant(

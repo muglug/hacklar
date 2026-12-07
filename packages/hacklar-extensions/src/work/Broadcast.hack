@@ -47,7 +47,7 @@ final class Broadcast {
             invariant($message is string, 'Invalid event');
             $body .= 'id: '.$id."\ndata: ".$message."\n\n";
         }
-        return new \Illuminate\Http\Response(200, $body, dict[
+        return new \Illuminate\Http\Response($body, 200, dict[
             'Content-Type' => 'text/event-stream',
             'Cache-Control' => 'no-store',
         ]);

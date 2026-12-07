@@ -25,7 +25,7 @@ final class TrimStringsTest extends TestCase {
             self::request($data),
             async $request ==> {
                 self::assertSame($data, $request->query);
-                return new Response(200, '');
+                return new Response('', 200);
             },
         );
     }
@@ -45,7 +45,7 @@ final class TrimStringsTest extends TestCase {
             self::assertSame('456', $request->get('xyz'));
             self::assertSame('  789  ', $request->get('foo'));
             self::assertSame('  010  ', $request->get('bar'));
-            return new Response(200, '');
+            return new Response('', 200);
         });
     }
 
@@ -69,7 +69,7 @@ final class TrimStringsTest extends TestCase {
             self::assertSame('だ', $request->get('bar'));
             self::assertSame('ム', $request->get('baz'));
             self::assertSame("\xE9", $request->get('binary'));
-            return new Response(200, '');
+            return new Response('', 200);
         });
     }
 

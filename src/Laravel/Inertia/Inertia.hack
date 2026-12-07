@@ -79,13 +79,12 @@ final class Inertia {
         string $url,
     ): \Illuminate\Http\Response {
         if (self::visit($request))
-            return new \Illuminate\Http\Response(409, '', dict[
+            return new \Illuminate\Http\Response('', 409, dict[
                 'X-Inertia-Location' => $url,
                 'Vary' => 'X-Inertia',
                 'Cache-Control' => 'private, no-store',
             ]);
-        return new \Illuminate\Http\Response(302, '', dict[
-            'Location' => $url,
+        return new \Illuminate\Http\RedirectResponse($url, 302, dict[
             'Vary' => 'X-Inertia',
             'Cache-Control' => 'private, no-store',
         ]);
@@ -261,7 +260,7 @@ final class Inertia {
         if ($visit) {
             $headers['X-Inertia'] = 'true';
             $headers['Content-Type'] = 'application/json';
-            return new \Illuminate\Http\Response($status, $json, $headers);
+            return new \Illuminate\Http\Response($json, $status, $headers);
         }
         $body =
             <frag>
@@ -309,8 +308,8 @@ final class Inertia {
             </html>;
         $headers['Content-Type'] = 'text/html; charset=utf-8';
         return new \Illuminate\Http\Response(
-            $status,
             await \Hacklar\View::document($node),
+            $status,
             $headers,
         );
     }

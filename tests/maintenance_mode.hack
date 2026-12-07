@@ -73,7 +73,7 @@ async function maintenance_requests(string $directory): Awaitable<void> {
                 )
                     $router->get(
                         $route,
-                        async $_ ==> new Response(200, 'live'),
+                        async $_ ==> new Response('live', 200),
                     );
             },
             shape('health' => '/health'),

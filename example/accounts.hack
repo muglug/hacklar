@@ -134,8 +134,8 @@ function accountRoutes(
         });
         if ($r->isForm())
             return new \Illuminate\Http\Response(
-                303,
                 '',
+                303,
                 dict['Location' => '/account', 'Cache-Control' => 'no-store'],
             );
         return \Illuminate\Http\Response::json(
@@ -149,7 +149,7 @@ function accountRoutes(
         '/account/email/confirm',
         $r ==> $browser->authenticate($r, async $r ==> {
             $email = Hacklar\Accounts::email($r->query['email'] ?? null);
-            $code = $r->query('token');
+            $code = ($r->query('token') |> $$ is string ? $$ : '');
             await $accounts->checkEmailChange(
                 $r->principal as nonnull,
                 $email,
@@ -196,8 +196,8 @@ function accountRoutes(
             await (new Hacklar\Accounts($db))->logoutOtherDevices($r, $current);
             if ($r->isForm())
                 return new \Illuminate\Http\Response(
-                    303,
                     '',
+                    303,
                     dict[
                         'Location' => '/account',
                         'Cache-Control' => 'no-store',
@@ -248,7 +248,7 @@ function accountRoutes(
         )
             $routes->get($url, async $r ==> {
                 $email = null;
-                $code = $r->query('token');
+                $code = ($r->query('token') |> $$ is string ? $$ : '');
                 $address = $r->query['email'] ?? null;
                 if (!$request && ($code !== '' || $address is nonnull)) {
                     $email = Hacklar\Accounts::email($address);
@@ -304,8 +304,8 @@ function accountRoutes(
                 }
                 if ($request->isForm())
                     return new \Illuminate\Http\Response(
-                        303,
                         '',
+                        303,
                         dict[
                             'Location' => $path,
                             'Cache-Control' => 'no-store',
@@ -330,8 +330,8 @@ function accountRoutes(
             );
             if ($request->isForm())
                 return new \Illuminate\Http\Response(
-                    303,
                     '',
+                    303,
                     dict['Location' => '/login', 'Cache-Control' => 'no-store'],
                 );
             return \Illuminate\Http\Response::json(

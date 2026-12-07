@@ -225,8 +225,7 @@ final class SocialLogin {
                 'code_challenge' => $challenge,
                 'code_challenge_method' => 'S256',
             ]));
-        return new \Illuminate\Http\Response(302, '', dict[
-            'Location' => $url,
+        return new \Illuminate\Http\RedirectResponse($url, 302, dict[
             'Cache-Control' => 'no-store',
             'Set-Cookie' => $this->cookieName().
                 '='.
@@ -434,8 +433,8 @@ final class SocialLogin {
         \Illuminate\Http\Request $request,
     ): Awaitable<\Illuminate\Http\Response> {
         $cookie = $request->cookies[$this->cookieName()] ?? '';
-        $state = $request->query('state');
-        $code = $request->query('code');
+        $state = ($request->query('state') |> $$ is string ? $$ : '');
+        $code = ($request->query('code') |> $$ is string ? $$ : '');
         if (Str\length($cookie) !== 64 || Str\length($state) !== 64)
             throw new \Hacklar\HttpError(400, 'Invalid sign-in callback');
         $id = $this->binding($state, $cookie);

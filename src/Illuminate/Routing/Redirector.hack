@@ -1,7 +1,7 @@
 namespace Illuminate\Routing;
 
 use namespace HH\Lib\{Dict, Str};
-use type Illuminate\Http\{Request, Response};
+use type Illuminate\Http\{RedirectResponse, Request};
 
 /**
  * Redirects for one request. Laravel's redirector holds the URL generator,
@@ -38,7 +38,7 @@ final class Redirector {
     public function refresh(
         int $status = 302,
         dict<string, string> $headers = dict[],
-    ): Response {
+    ): RedirectResponse {
         return $this->to(
             '/'.Str\trim_left($this->request->path(), '/'),
             $status,
@@ -51,7 +51,7 @@ final class Redirector {
         string $path,
         int $status = 302,
         dict<string, string> $headers = dict[],
-    ): Response {
+    ): RedirectResponse {
         return $this->createRedirect($path, $status, $headers);
     }
 
@@ -59,7 +59,7 @@ final class Redirector {
         string $path,
         int $status = 302,
         dict<string, string> $headers = dict[],
-    ): Response {
+    ): RedirectResponse {
         return $this->createRedirect(
             $this->getUrlGenerator()->secure($path),
             $status,
@@ -72,7 +72,7 @@ final class Redirector {
         dict<string, string> $parameters = dict[],
         int $status = 302,
         dict<string, string> $headers = dict[],
-    ): Response {
+    ): RedirectResponse {
         return $this->createRedirect(
             $this->getUrlGenerator()
                 ->route($this->router(), $route, $parameters),
@@ -87,7 +87,7 @@ final class Redirector {
         ?SignedUrlExpiration $expiration = null,
         int $status = 302,
         dict<string, string> $headers = dict[],
-    ): Response {
+    ): RedirectResponse {
         return $this->createRedirect(
             $this->getUrlGenerator()
                 ->signedRoute(
@@ -107,7 +107,7 @@ final class Redirector {
         dict<string, string> $parameters = dict[],
         int $status = 302,
         dict<string, string> $headers = dict[],
-    ): Response {
+    ): RedirectResponse {
         return $this->createRedirect(
             $this->getUrlGenerator()->temporarySignedRoute(
                 $this->router(),
@@ -125,7 +125,7 @@ final class Redirector {
         dict<string, string> $parameters = dict[],
         int $status = 302,
         dict<string, string> $headers = dict[],
-    ): Response {
+    ): RedirectResponse {
         return $this->createRedirect(
             $this->getUrlGenerator()
                 ->action($this->router(), $action, $parameters),
@@ -138,7 +138,7 @@ final class Redirector {
         int $status = 302,
         dict<string, string> $headers = dict[],
         ?string $fallback = null,
-    ): Response {
+    ): RedirectResponse {
         return $this->createRedirect(
             UrlGenerator::previous($this->request, $fallback),
             $status,
@@ -150,7 +150,7 @@ final class Redirector {
         string $path,
         int $status = 302,
         dict<string, string> $headers = dict[],
-    ): Response {
+    ): RedirectResponse {
         $response = $this->to($path, $status, $headers);
         $request = $this->request;
         $intended = $request->method === 'GET' &&
@@ -166,7 +166,7 @@ final class Redirector {
         string $default = '/',
         int $status = 302,
         dict<string, string> $headers = dict[],
-    ): Response {
+    ): RedirectResponse {
         return $this->createRedirect(
             $this->pullIntendedUrl($default),
             $status,
@@ -178,7 +178,7 @@ final class Redirector {
         string $path,
         int $status = 302,
         dict<string, string> $headers = dict[],
-    ): Response {
+    ): RedirectResponse {
         $destination = UrlGenerator::localTarget($this->request, $path);
         invariant(
             $destination is nonnull,
@@ -191,13 +191,11 @@ final class Redirector {
         string $path,
         int $status,
         dict<string, string> $headers,
-    ): Response {
-        $headers = Dict\filter_keys(
-            $headers,
-            $key ==> Str\lowercase($key) !== 'location',
-        );
-        $headers['Location'] = $path;
-        return new Response($status, '', $headers);
+    ): RedirectResponse {
+        $redirect = new RedirectResponse($path, $status, $headers);
+        $session = $this->request->session;
+        if ($session is nonnull) $redirect->setSession($session);
+        return $redirect->setRequest($this->request);
     }
 
     public function getIntendedUrl(): ?string {

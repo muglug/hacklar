@@ -1295,6 +1295,10 @@
       "git_blob": "7009f63fce74be56e76d986a673a395becbdf033",
       "sha256": "a0eb9efe65593772daaf7418147e2cf4f2045f9edd91049c11b1a41987583c07"
     },
+    "src/Illuminate/Http/JsonResponse.php": {
+      "git_blob": "686c006421409d9219fbf995041de20e9c5ed8fb",
+      "sha256": "7ef6a6e4103e03015bc002f7297f2d5b5a707780377758741f169a32e25ac6c2"
+    },
     "src/Illuminate/Http/Middleware/HandleCors.php": {
       "git_blob": "efabddeb6f5d114621aa0164326d404627a601b5",
       "sha256": "f1502dada73c1ccd26c4c8bcb2703d2320c9a000de052b26a704fa9ed59e58e4"
@@ -1307,6 +1311,10 @@
       "git_blob": "c4f334d21e21b1d605ea7a744a526db0d2b9d641",
       "sha256": "1af66e72a59841e7e4061da19ac06a090b5862b5a7cca284ab51820eaf52e350"
     },
+    "src/Illuminate/Http/RedirectResponse.php": {
+      "git_blob": "ee1e64a26472b0a2270a10f0810f9407d52efa75",
+      "sha256": "b2d66728c645762333b13cdb032ae9372b31b07abd82bb4de171fcc1ef5dd65a"
+    },
     "src/Illuminate/Http/Request.php": {
       "git_blob": "0d290e9cdcb41198f360a21c509266e98198c88e",
       "sha256": "a5375c588588da612ebd2c80c1920749dd965f1792bd69f4f720b40a1102fb22"
@@ -1318,6 +1326,18 @@
     "src/Illuminate/Http/ResponseTrait.php": {
       "git_blob": "6f98ef21e43212672b23f4d7b525e0c38d5375d2",
       "sha256": "7de67617648a40cce983080c7386562e5b4e9cc40e75b4935ec3bf9417d6912d"
+    },
+    "src/Illuminate/Http/Testing/File.php": {
+      "git_blob": "9a8cd4382a0312514afb07321dec56b69877c21b",
+      "sha256": "8b12b63a22b974fae08908528ec6cefe0bad04b834d6e17caa2fd800a8e855b9"
+    },
+    "src/Illuminate/Http/Testing/FileFactory.php": {
+      "git_blob": "aa4b0296b02557533d43ee3608dfbb9fe818720a",
+      "sha256": "0fc6292743ef7f28fe775900248fcd0d4e0429840eeeac96ccc87ed04e0c142a"
+    },
+    "src/Illuminate/Http/Testing/MimeType.php": {
+      "git_blob": "7aeaa1016a96c1496735a384aa78ad28a86ba0c7",
+      "sha256": "e984e50da7f49b4a1d2bb49459628c2e20495b331e7ed51162a29c135088e10f"
     },
     "src/Illuminate/Http/UploadedFile.php": {
       "git_blob": "679ef8f951987243aecb323cb298c7469e739d3e",
@@ -110763,6 +110783,271 @@
         }
       }
     },
+    "Illuminate\\Http\\JsonResponse": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/JsonResponse.php",
+      "line": 12,
+      "parents": [
+        "Symfony\\Component\\HttpFoundation\\JsonResponse"
+      ],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Http\\ResponseTrait",
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [
+        {
+          "trait": "Illuminate\\Support\\Traits\\Macroable",
+          "method": "__call",
+          "visibility": null,
+          "alias": "macroCall"
+        }
+      ],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\JsonResponse",
+          "path": "src/Illuminate/Http/JsonResponse.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "status",
+              "type": "",
+              "optional": true,
+              "default": "200",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "headers",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "json",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($data = null, $status = 200, $headers = [], $options = 0, $json = false)"
+        },
+        "fromJsonString": {
+          "origin": "Illuminate\\Http\\JsonResponse",
+          "path": "src/Illuminate/Http/JsonResponse.php",
+          "line": 40,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "status",
+              "type": "int",
+              "optional": true,
+              "default": "200",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "headers",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": "static",
+          "signature": "function fromJsonString(?string $data = null, int $status = 200, array $headers = []): static"
+        },
+        "withCallback": {
+          "origin": "Illuminate\\Http\\JsonResponse",
+          "path": "src/Illuminate/Http/JsonResponse.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withCallback($callback = null)"
+        },
+        "getData": {
+          "origin": "Illuminate\\Http\\JsonResponse",
+          "path": "src/Illuminate/Http/JsonResponse.php",
+          "line": 63,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "assoc",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            },
+            {
+              "name": "depth",
+              "type": "",
+              "optional": true,
+              "default": "512",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function getData($assoc = false, $depth = 512)"
+        },
+        "setData": {
+          "origin": "Illuminate\\Http\\JsonResponse",
+          "path": "src/Illuminate/Http/JsonResponse.php",
+          "line": 76,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": "static",
+          "signature": "function setData($data = []): static"
+        },
+        "hasValidJson": {
+          "origin": "Illuminate\\Http\\JsonResponse",
+          "path": "src/Illuminate/Http/JsonResponse.php",
+          "line": 103,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "jsonError",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasValidJson($jsonError)"
+        },
+        "setEncodingOptions": {
+          "origin": "Illuminate\\Http\\JsonResponse",
+          "path": "src/Illuminate/Http/JsonResponse.php",
+          "line": 123,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": "static",
+          "signature": "function setEncodingOptions($options): static"
+        },
+        "hasEncodingOption": {
+          "origin": "Illuminate\\Http\\JsonResponse",
+          "path": "src/Illuminate/Http/JsonResponse.php",
+          "line": 136,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "option",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasEncodingOption($option)"
+        }
+      }
+    },
     "Illuminate\\Http\\Middleware\\HandleCors": {
       "kind": "class",
       "path": "src/Illuminate/Http/Middleware/HandleCors.php",
@@ -111299,6 +111584,405 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function flushState()"
+        }
+      }
+    },
+    "Illuminate\\Http\\RedirectResponse": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/RedirectResponse.php",
+      "line": 18,
+      "parents": [
+        "Symfony\\Component\\HttpFoundation\\RedirectResponse"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Responsable"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\ForwardsCalls",
+        "Illuminate\\Http\\ResponseTrait",
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [
+        {
+          "trait": "Illuminate\\Support\\Traits\\Macroable",
+          "method": "__call",
+          "visibility": null,
+          "alias": "macroCall"
+        }
+      ],
+      "methods": {
+        "with": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 45,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function with($key, $value = null)"
+        },
+        "withInput": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 62,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "?array",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withInput(?array $input = null)"
+        },
+        "removeFilesFromInput": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 77,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "input",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function removeFilesFromInput(array $input)"
+        },
+        "onlyInput": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 97,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function onlyInput()"
+        },
+        "exceptInput": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 107,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function exceptInput()"
+        },
+        "withErrors": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 119,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "provider",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Support\\MessageProvider|array|string"
+            },
+            {
+              "name": "key",
+              "type": "",
+              "optional": true,
+              "default": "'default'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withErrors($provider, $key = 'default')"
+        },
+        "parseErrors": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 142,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "provider",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Support\\MessageProvider|array|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\MessageBag",
+          "signature": "function parseErrors($provider)"
+        },
+        "withFragment": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 157,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "fragment",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withFragment($fragment)"
+        },
+        "withoutFragment": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 168,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function withoutFragment()"
+        },
+        "enforceSameOrigin": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 176,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "fallback",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "validateScheme",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "validatePort",
+              "type": "bool",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": null,
+          "signature": "function enforceSameOrigin(\n        string $fallback,\n        bool $validateScheme = true,\n        bool $validatePort = true,\n    ): static"
+        },
+        "getOriginalContent": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 207,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "null",
+          "signature": "function getOriginalContent()"
+        },
+        "getRequest": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 217,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Request|null",
+          "signature": "function getRequest()"
+        },
+        "setRequest": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 228,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setRequest(Request $request)"
+        },
+        "getSession": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 240,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Session\\Store|null",
+          "signature": "function getSession()"
+        },
+        "setSession": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 251,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "session",
+              "type": "Illuminate\\Session\\Store",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Session\\Store"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function setSession(SessionStore $session)"
+        },
+        "toResponse": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 264,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Http\\Request"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "static",
+          "doc_return": "$this",
+          "signature": "function toResponse(mixed $request): static"
+        },
+        "__call": {
+          "origin": "Illuminate\\Http\\RedirectResponse",
+          "path": "src/Illuminate/Http/RedirectResponse.php",
+          "line": 278,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "method",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "parameters",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __call($method, $parameters)"
         }
       }
     },
@@ -113125,6 +113809,500 @@
           "return_type": "",
           "doc_return": "never",
           "signature": "function throwResponse()"
+        }
+      }
+    },
+    "Illuminate\\Http\\Testing\\File": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Testing/File.php",
+      "line": 7,
+      "parents": [
+        "Illuminate\\Http\\UploadedFile"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Http\\Testing\\File",
+          "path": "src/Illuminate/Http/Testing/File.php",
+          "line": 43,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "tempFile",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "resource"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($name, $tempFile)"
+        },
+        "create": {
+          "origin": "Illuminate\\Http\\Testing\\File",
+          "path": "src/Illuminate/Http/Testing/File.php",
+          "line": 61,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "kilobytes",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Testing\\File",
+          "signature": "function create($name, $kilobytes = 0)"
+        },
+        "createWithContent": {
+          "origin": "Illuminate\\Http\\Testing\\File",
+          "path": "src/Illuminate/Http/Testing/File.php",
+          "line": 73,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "content",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Testing\\File",
+          "signature": "function createWithContent($name, $content)"
+        },
+        "image": {
+          "origin": "Illuminate\\Http\\Testing\\File",
+          "path": "src/Illuminate/Http/Testing/File.php",
+          "line": 86,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "width",
+              "type": "",
+              "optional": true,
+              "default": "10",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "height",
+              "type": "",
+              "optional": true,
+              "default": "10",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Testing\\File",
+          "signature": "function image($name, $width = 10, $height = 10)"
+        },
+        "size": {
+          "origin": "Illuminate\\Http\\Testing\\File",
+          "path": "src/Illuminate/Http/Testing/File.php",
+          "line": 97,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "kilobytes",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function size($kilobytes)"
+        },
+        "getSize": {
+          "origin": "Illuminate\\Http\\Testing\\File",
+          "path": "src/Illuminate/Http/Testing/File.php",
+          "line": 109,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function getSize(): int"
+        },
+        "mimeType": {
+          "origin": "Illuminate\\Http\\Testing\\File",
+          "path": "src/Illuminate/Http/Testing/File.php",
+          "line": 120,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "mimeType",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function mimeType($mimeType)"
+        },
+        "getMimeType": {
+          "origin": "Illuminate\\Http\\Testing\\File",
+          "path": "src/Illuminate/Http/Testing/File.php",
+          "line": 132,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": "string",
+          "signature": "function getMimeType(): string"
+        },
+        "tempFilePath": {
+          "origin": "Illuminate\\Http\\Testing\\File",
+          "path": "src/Illuminate/Http/Testing/File.php",
+          "line": 142,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function tempFilePath()"
+        }
+      }
+    },
+    "Illuminate\\Http\\Testing\\FileFactory": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Testing/FileFactory.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "create": {
+          "origin": "Illuminate\\Http\\Testing\\FileFactory",
+          "path": "src/Illuminate/Http/Testing/FileFactory.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "kilobytes",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int"
+            },
+            {
+              "name": "mimeType",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Testing\\File",
+          "signature": "function create($name, $kilobytes = 0, $mimeType = null)"
+        },
+        "createWithContent": {
+          "origin": "Illuminate\\Http\\Testing\\FileFactory",
+          "path": "src/Illuminate/Http/Testing/FileFactory.php",
+          "line": 36,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "content",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Testing\\File",
+          "signature": "function createWithContent($name, $content)"
+        },
+        "image": {
+          "origin": "Illuminate\\Http\\Testing\\FileFactory",
+          "path": "src/Illuminate/Http/Testing/FileFactory.php",
+          "line": 57,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "width",
+              "type": "",
+              "optional": true,
+              "default": "10",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "height",
+              "type": "",
+              "optional": true,
+              "default": "10",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Http\\Testing\\File",
+          "signature": "function image($name, $width = 10, $height = 10)"
+        },
+        "generateImage": {
+          "origin": "Illuminate\\Http\\Testing\\FileFactory",
+          "path": "src/Illuminate/Http/Testing/FileFactory.php",
+          "line": 74,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "width",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "height",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "extension",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "resource",
+          "signature": "function generateImage($width, $height, $extension)"
+        }
+      }
+    },
+    "Illuminate\\Http\\Testing\\MimeType": {
+      "kind": "class",
+      "path": "src/Illuminate/Http/Testing/MimeType.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "getMimeTypes": {
+          "origin": "Illuminate\\Http\\Testing\\MimeType",
+          "path": "src/Illuminate/Http/Testing/MimeType.php",
+          "line": 22,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Symfony\\Component\\Mime\\MimeTypesInterface",
+          "signature": "function getMimeTypes()"
+        },
+        "from": {
+          "origin": "Illuminate\\Http\\Testing\\MimeType",
+          "path": "src/Illuminate/Http/Testing/MimeType.php",
+          "line": 37,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "filename",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function from($filename)"
+        },
+        "get": {
+          "origin": "Illuminate\\Http\\Testing\\MimeType",
+          "path": "src/Illuminate/Http/Testing/MimeType.php",
+          "line": 50,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "extension",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function get($extension)"
+        },
+        "search": {
+          "origin": "Illuminate\\Http\\Testing\\MimeType",
+          "path": "src/Illuminate/Http/Testing/MimeType.php",
+          "line": 61,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "mimeType",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function search($mimeType)"
         }
       }
     },

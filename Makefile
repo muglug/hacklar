@@ -217,6 +217,12 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheSessionStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/ClearCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/ConcurrencyLimiterTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpRequestTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpResponseTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpJsonResponseTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpRedirectResponseTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpMimeTypeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpTestingFileFactoryTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/process.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inline_queue.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_events.hack

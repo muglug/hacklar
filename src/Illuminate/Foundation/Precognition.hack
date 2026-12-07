@@ -17,7 +17,7 @@ final class Precognition {
     }
 
     public static function success(): Response {
-        return new Response(204, '', dict['Precognition-Success' => 'true']);
+        return new Response('', 204, dict['Precognition-Success' => 'true']);
     }
 
     public static function prepareResponse(

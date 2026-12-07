@@ -41,13 +41,13 @@ async function configured_encryption_provider_contract(): Awaitable<void> {
         })
         ->withProviders(vec[EncryptionServiceProvider::class])
         ->withRouting(($router, $services) ==> {
-            $router->get('/ready', async $_ ==> new Response(200, 'ready'));
+            $router->get('/ready', async $_ ==> new Response('ready', 200));
             $router->get(
                 '/decrypt',
                 async $_ ==> {
                     $encrypter = $services->get<StringEncrypter>();
                     return
-                        new Response(200, $encrypter->decryptString($payload));
+                        new Response($encrypter->decryptString($payload), 200);
                 },
             );
         })

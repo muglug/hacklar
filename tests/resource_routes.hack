@@ -54,15 +54,15 @@ final class ResourceRoutesController implements HasMiddleware {
     }
 
     public function index(): Response {
-        return new Response(200, 'list:'.$this->instance);
+        return new Response('list:'.$this->instance, 200);
     }
 
     public function show(ResourceControllerRecord $record): Response {
-        return new Response(200, $record->handle.':'.$this->instance);
+        return new Response($record->handle.':'.$this->instance, 200);
     }
 
     public function update(Request $request): Response {
-        return new Response(200, $request->method.':'.$this->instance);
+        return new Response($request->method.':'.$this->instance, 200);
     }
 }
 
@@ -114,10 +114,10 @@ async function controller_resource_routes(): Awaitable<void> {
                                 },
                             ),
                         ])
-                        ->missing(async ($_request, $_error) ==> new Response(410, 'missing'))
+                        ->missing(async ($_request, $_error) ==> new Response('missing', 410))
                         ->middleware(async (Request $request, \HackCompat\Handler $next) ==> {
                             if ($request->header('X-Deny') === 'yes')
-                                return new Response(403, 'denied');
+                                return new Response('denied', 403);
                             $response = await $next($request);
                             $response->headers['X-Singleton-Stack'] =
                                 'R'.($response->headers['X-Singleton-Stack'] ?? '');
@@ -203,7 +203,7 @@ final class NestedRoutesController implements HasMiddleware {
     }
 
     public function show(): Response {
-        return new Response(200, 'nested');
+        return new Response('nested', 200);
     }
 }
 
@@ -369,7 +369,7 @@ final class InvokableRoutesController
     public async function invoke(Request $request): Awaitable<Response> {
         $record = $request->route()?->parameter('record')
             as ResourceControllerRecord;
-        return new Response(200, $record->handle.':'.$this->instance);
+        return new Response($record->handle.':'.$this->instance, 200);
     }
 }
 
@@ -377,7 +377,7 @@ final class PlainInvokableRoutesController implements InvokableController {
     public function __construct(private int $instance) {}
 
     public async function invoke(Request $_request): Awaitable<Response> {
-        return new Response(200, 'plain:'.$this->instance);
+        return new Response('plain:'.$this->instance, 200);
     }
 }
 
@@ -413,7 +413,7 @@ async function invokable_controller_routes(): Awaitable<void> {
                             \HackCompat\Handler $next,
                         ) ==> {
                             if ($request->header('X-Deny') === 'yes')
-                                return new Response(403, 'denied');
+                                return new Response('denied', 403);
                             return await $next($request);
                         }],
                     )
@@ -597,8 +597,8 @@ function resource_route_action(
         $route = $request->route() as nonnull;
         $value = $route->originalParameter($parameter);
         return new Response(
-            200,
             $action.($value is null ? '' : ':'.$value),
+            200,
             dict[
                 'X-Route-Name' => $route->getName() ?? '',
                 'X-Route-Methods' => Str\join($route->methods(), ', '),

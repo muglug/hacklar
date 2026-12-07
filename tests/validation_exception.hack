@@ -45,8 +45,8 @@ final class ValidationResponseForm extends FormRequest<string> {
                     'field' => 'Ignored by explicit response',
                 ])->validator,
                 new Response(
-                    419,
                     'Chosen response',
+                    419,
                     dict['X-Explicit' => 'yes'],
                 ),
             );
@@ -273,7 +273,7 @@ function validation_response_application(
                         Request $_request,
                         string $_input,
                     ): Awaitable<Response> ==> {
-                        return new Response(201, 'Form action reached');
+                        return new Response('Form action reached', 201);
                     },
                 );
             }

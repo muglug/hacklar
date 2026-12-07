@@ -98,7 +98,7 @@ final class RecordingTerminableMiddleware implements TerminableMiddleware {
     ): Awaitable<Response> {
         $this->trace->value[] = 'enter '.$this->name;
         if ($request->path === $this->blockedPath)
-            return new Response(403, 'blocked');
+            return new Response('blocked', 403);
         return await $next($request);
     }
 
@@ -161,23 +161,23 @@ async function terminable_middleware_lifecycle_contract(): Awaitable<void> {
                 $request->deferred->push(async () ==> {
                     $trace->value[] = 'deferred';
                 });
-                return new Response(200, 'ready');
+                return new Response('ready', 200);
             })
                 ->middleware(vec[$last, $omit, $first, $routeLast])
                 ->withoutMiddleware($omit);
             $routes->get(
                 '/route-denied',
-                async $_ ==> new Response(200, 'unexpected'),
+                async $_ ==> new Response('unexpected', 200),
             )
                 ->middleware(vec[$routeGate, $routeEnd]);
             $routes->get(
                 '/global-denied',
-                async $_ ==> new Response(200, 'unexpected'),
+                async $_ ==> new Response('unexpected', 200),
             )
                 ->middleware($routeEnd);
             $routes->get(
                 '/unresolved',
-                async $_ ==> new Response(200, 'unexpected'),
+                async $_ ==> new Response('unexpected', 200),
             )
                 ->middleware(MiddlewareReference::alias('unknown'));
         })
@@ -319,7 +319,7 @@ async function overlapping_http_lifecycles_contract(): Awaitable<void> {
             $request->deferred->push(async () ==> {
                 $deferred->value[] = $request->path;
             });
-            return new Response(200, $request->path);
+            return new Response($request->path, 200);
         };
         foreach (vec['slow', 'fast'] as $name) {
             $router->get('/'.$name, $handle)

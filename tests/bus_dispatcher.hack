@@ -233,21 +233,21 @@ async function after_response_bus_dispatch(Connection $db): Awaitable<void> {
                 'name' => 'bus.after-response',
                 'payload' => 'queued command ran inline',
             )));
-            return new Response(200, 'first');
+            return new Response('first', 200);
         });
         $router->get('/bus-defer-b', async $_ ==> {
             await $bus->dispatchAfterResponse(async () ==> {
                 $trace->value[] =
                     'direct command saw '.(\ob_get_contents() as string);
             });
-            return new Response(200, 'second');
+            return new Response('second', 200);
         });
         $router->get('/bus-inline', async $_ ==> {
             await $bus->dispatchAfterResponse(async () ==> {
                 $trace->value[] = 'disabled deferral';
                 throw new \RuntimeException('inline failure');
             });
-            return new Response(200, 'inline');
+            return new Response('inline', 200);
         });
     });
 

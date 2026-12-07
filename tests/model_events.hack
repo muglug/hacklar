@@ -219,20 +219,20 @@ async function application_model_events(Connection $db): Awaitable<void> {
                             'Deferred write succeeds',
                         );
                     });
-                    return new Response(await $first->save() ? 201 : 409, '');
+                    return new Response('', await $first->save() ? 201 : 409);
                 },
             );
             $router->addRoute(Hacklar\Method::POST, '/quiet', async $_ ==> {
                 await \HH\Asio\later();
                 return
-                    new Response(await $quiet->saveQuietly() ? 201 : 409, '');
+                    new Response('', await $quiet->saveQuietly() ? 201 : 409);
             });
             $router->addRoute(
                 Hacklar\Method::POST,
                 '/local-veto',
                 async $_ ==> {
                     return
-                        new Response(await $localVeto->save() ? 201 : 409, '');
+                        new Response('', await $localVeto->save() ? 201 : 409);
                 },
             );
         })
@@ -240,10 +240,10 @@ async function application_model_events(Connection $db): Awaitable<void> {
     $otherApp = Application::configure()
         ->withRouting(($router, $_services) ==> {
             $router->addRoute(Hacklar\Method::POST, '/veto', async $_ ==> {
-                return new Response(await $veto->save() ? 201 : 409, '');
+                return new Response('', await $veto->save() ? 201 : 409);
             });
             $router->addRoute(Hacklar\Method::POST, '/user', async $_ ==> {
-                return new Response(await $second->save() ? 201 : 409, '');
+                return new Response('', await $second->save() ? 201 : 409);
             });
         })
         ->create();
@@ -393,7 +393,7 @@ async function model_dispatcher_overrides(Connection $db): Awaitable<void> {
     $app = Application::configure()->withRouting(($router, $_services) ==> {
         $router->addRoute(Hacklar\Method::POST, '/create', async $_ ==> {
             await \HH\Asio\later();
-            return new Response(await $requestUser->save() ? 201 : 409, '');
+            return new Response('', await $requestUser->save() ? 201 : 409);
         });
     })
         ->create();

@@ -336,7 +336,7 @@ function request_url_and_input_helpers(): void {
         () ==> new Route(
             vec[Method::GET],
             '/posts/{post}/comments',
-            async $_ ==> new Response(200, ''),
+            async $_ ==> new Response('', 200),
             vec[],
             '',
             'posts.comments',
@@ -423,7 +423,8 @@ function request_url_and_input_helpers(): void {
             $copy->toArray() === dict['page' => '5'] &&
             $copy->get('title') === 'Draft' &&
             $copy->get('missing', 'none') === 'none' &&
-            $copy->post('meta.tag') === 'news' &&
+            $copy->post('meta') === dict['tag' => 'news'] &&
+            $copy->post('meta.tag') is null &&
             $copy->post() === $request->form &&
             $copy->fluent()->get('page') === '5' &&
             $request->duplicate(dict['q' => 'x'], dict[])->toArray() ===

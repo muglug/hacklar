@@ -263,8 +263,8 @@ async function feature_client_tests(): Awaitable<void> {
         $redirect = await \Laravel\Inertia\Inertia::redirects(
             $browser,
             async $_ ==> new \Illuminate\Http\Response(
-                302,
                 'unused',
+                302,
                 dict['Location' => '/app#results'],
             ),
         );
@@ -465,8 +465,8 @@ async function feature_client_tests(): Awaitable<void> {
                     'items',
                     '/items/{key?}',
                     async $r ==> new \Illuminate\Http\Response(
-                        200,
                         $r->route()?->originalParameter('key') ?? 'all',
+                        200,
                     ),
                 );
                 $router->where('items', 'key', $key ==> $key === 'allowed');
@@ -516,7 +516,7 @@ async function feature_client_tests(): Awaitable<void> {
         $guard = $limit->throttle($r ==> 'read:'.$r->path, 1, 60);
         $request = new \Illuminate\Http\Request('GET', '/rate');
         $ok = async (\Illuminate\Http\Request $_) ==>
-            new \Illuminate\Http\Response(200, '');
+            new \Illuminate\Http\Response('', 200);
         $granted = await $guard($request, $ok);
         invariant(
             ($granted->headers['X-RateLimit-Remaining'] ?? '') === '0',
@@ -641,7 +641,7 @@ async function feature_client_tests(): Awaitable<void> {
             'allowed_methods' => vec['GET'],
             'allowed_headers' => vec[],
         ));
-        $ok = async ($_) ==> new \Illuminate\Http\Response(200, '');
+        $ok = async ($_) ==> new \Illuminate\Http\Response('', 200);
         $origin = dict['origin' => 'https://app.example'];
         $api = await $scoped->handle(
             new \Illuminate\Http\Request('GET', '/api/users', '', $origin),
@@ -699,8 +699,8 @@ async function feature_client_tests(): Awaitable<void> {
             $routes ==> {
                 $action = async (\Illuminate\Http\Request $r) ==>
                     new \Illuminate\Http\Response(
-                        200,
                         $r->route()?->originalParameter('id') ?? 'collection',
+                        200,
                     );
                 $routes->apiResource('people', '/people', shape(
                     'index' => $action,
@@ -1033,15 +1033,15 @@ async function catch_all_route_test(): Awaitable<void> {
     ) ==> {
         $routes->get(
             '/build/chunks/fixed.js',
-            async $_ ==> new \Illuminate\Http\Response(200, 'exact'),
+            async $_ ==> new \Illuminate\Http\Response('exact', 200),
         );
         $routes->named(
             Hacklar\Method::GET,
             'asset',
             '/build/{asset...}',
             async $r ==> new \Illuminate\Http\Response(
-                200,
                 $r->route()?->originalParameter('asset') ?? '',
+                200,
             ),
         );
         $routes->where(
@@ -1076,7 +1076,7 @@ async function catch_all_route_test(): Awaitable<void> {
         try {
             $routes->get(
                 '/bad/{asset...}/later',
-                async $_ ==> new \Illuminate\Http\Response(200, ''),
+                async $_ ==> new \Illuminate\Http\Response('', 200),
             );
         } catch (\HH\InvariantException $_) {
             $rejected = true;

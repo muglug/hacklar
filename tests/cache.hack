@@ -198,7 +198,7 @@ async function cache_maintenance_contract(
     $app = Application::configure()
         ->withMaintenanceMode($reader)
         ->withRouting(($router, $_services) ==> {
-            $router->get('/', async $_ ==> new Response(200, 'live'));
+            $router->get('/', async $_ ==> new Response('live', 200));
         })
         ->create();
     $processed = new \HH\Lib\Ref(0);
@@ -310,7 +310,7 @@ async function named_rate_limiter_contract(
         'Integer names normalize and none returns an unlimited global limit',
     );
 
-    $rate->for('by-user', (mixed ...$_args) ==> new Response(409, 'override'));
+    $rate->for('by-user', (mixed ...$_args) ==> new Response('override', 409));
     $replacement = $rate->limiter(NamedCacheLimiter::BY_USER) as nonnull;
     $override = $replacement();
     invariant(
@@ -343,7 +343,7 @@ async function named_rate_limiter_contract(
         ->after($response ==> $response->status === 500)
         ->response(
             ($_request, $headers) ==>
-                new Response(429, (string)($headers['Retry-After'] ?? 0)),
+                new Response((string)($headers['Retry-After'] ?? 0), 429),
         );
     $rate->for('one', (mixed ...$_args) ==> $keyed);
     $single = ($rate->limiter('one') as nonnull)();
@@ -353,7 +353,7 @@ async function named_rate_limiter_contract(
     invariant(
         $single->key === '0' &&
             $single->fallbackKey() === 'attempts:2:decay:1' &&
-            $after(new Response(500, '')) &&
+            $after(new Response('', 500)) &&
             $response(new Request('GET', '/'), dict['Retry-After' => 2])
                 ->body ===
                 '2',
@@ -375,14 +375,14 @@ async function throttle_middleware_contract(
                 ->after($response ==> $response->status >= 400)
                 ->response(
                     ($request, $headers) ==> new Response(
-                        429,
                         'blocked '.$request->path,
+                        429,
                         \HH\Lib\Dict\map($headers, $value ==> (string)$value),
                     ),
                 ),
         ],
     );
-    $rate->for('direct', (mixed ...$_args) ==> new Response(418, 'direct'));
+    $rate->for('direct', (mixed ...$_args) ==> new Response('direct', 418));
     $rate->for('unlimited', (mixed ...$_args) ==> Limit::none());
     $rate->for('outer', (mixed ...$_args) ==> Limit::perMinute(5));
     $app = Application::configure()->withRouting(($router, $_services) ==> {
@@ -390,7 +390,7 @@ async function throttle_middleware_contract(
             Hacklar\Method::GET,
             'throttle.integer',
             '/int-limit',
-            async $_request ==> new Response(200, 'ok'),
+            async $_request ==> new Response('ok', 200),
             vec[$throttle->with(1, 0.5, 'integer:')],
         );
         $router->named(
@@ -398,12 +398,12 @@ async function throttle_middleware_contract(
             'throttle.response',
             '/named-limit',
             async $request ==> new Response(
-                ($request->query['fail'] ?? null) === true ? 422 : 200,
                 (string)(
                     await $rate->attempts(
                         \hash('md5', 'responsesbefore') as string,
                     )
                 ),
+                ($request->query['fail'] ?? null) === true ? 422 : 200,
             ),
             vec[$throttle->using('responses')],
         );
@@ -411,21 +411,21 @@ async function throttle_middleware_contract(
             Hacklar\Method::GET,
             'throttle.direct',
             '/direct-limit',
-            async $_request ==> new Response(200, 'next'),
+            async $_request ==> new Response('next', 200),
             vec[$throttle->using('direct')],
         );
         $router->named(
             Hacklar\Method::GET,
             'throttle.unlimited',
             '/unlimited-limit',
-            async $_request ==> new Response(204, ''),
+            async $_request ==> new Response('', 204),
             vec[$throttle->using('unlimited')],
         );
         $router->named(
             Hacklar\Method::GET,
             'throttle.outer',
             '/outer-limit',
-            async $_request ==> new Response(200, '', dict[
+            async $_request ==> new Response('', 200, dict[
                 'x-ratelimit-limit' => '2',
                 'x-ratelimit-remaining' => '0',
             ]),
@@ -513,7 +513,7 @@ async function throttle_middleware_contract(
     try {
         await $missing(
             new Request('GET', '/'),
-            async $_request ==> new Response(200, ''),
+            async $_request ==> new Response('', 200),
         );
         invariant_violation('An unknown limiter accepted the request');
     } catch (MissingRateLimiterException $error) {

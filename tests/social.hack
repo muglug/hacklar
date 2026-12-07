@@ -625,8 +625,11 @@ async function microsoft_verified_email_tests(
         });
         $login = new \Laravel\Auth\Social\SocialLogin($db, $http, $provider);
         $request = await social_callback_request($login);
-        $nonce->value = $request->query('nonce');
-        $scopes = Str\split($request->query('scope'), ' ');
+        $nonce->value = ($request->query('nonce') |> $$ is string ? $$ : '');
+        $scopes = Str\split(
+            ($request->query('scope') |> $$ is string ? $$ : ''),
+            ' ',
+        );
         invariant(
             Str\length($nonce->value) === 64 &&
                 $nonce->value !== ($request->query['state'] ?? '') &&

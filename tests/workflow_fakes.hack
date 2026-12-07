@@ -47,7 +47,7 @@ async function fake_workflow_http_and_transactions(
                         as string;
                     $id = await $services->get<Hacklar\JobQueue>()
                         ->startWorkflow('fake.notice', $payload, null);
-                    return new \Illuminate\Http\Response(202, $id);
+                    return new \Illuminate\Http\Response($id, 202);
                 },
             );
         })

@@ -141,7 +141,7 @@ async function signed_url_tests(): Awaitable<void> {
         Hacklar\Method::GET,
         'invoice',
         '/invoices/{invoice}',
-        async $_ ==> new \Illuminate\Http\Response(200, ''),
+        async $_ ==> new \Illuminate\Http\Response('', 200),
     );
     $key = 'base64:2fl+Ktvkfl+Fuz4Qp/A75G2RTiWVA/ZoKZvp6fiiM10=';
     $old = new UrlGenerator('http://localhost', $key);
@@ -199,8 +199,8 @@ async function signed_url_tests(): Awaitable<void> {
     ];
     $echo = async (\Illuminate\Http\Request $r) ==>
         new \Illuminate\Http\Response(
-            200,
             $r->scheme.'://'.($r->headers['host'] ?? '').'/'.$r->remoteAddress,
+            200,
         );
     $proxied = await $proxies->handle(
         new \Illuminate\Http\Request(

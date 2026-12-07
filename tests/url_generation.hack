@@ -135,7 +135,7 @@ async function action_urls(UrlGenerator $urls): Awaitable<void> {
     $action = new ControllerAction(
         nameof UrlFixtureController,
         'show',
-        async $_ ==> new Response(200, 'controller'),
+        async $_ ==> new Response('controller', 200),
         vec[],
     );
     $app = Application::configure()
@@ -214,7 +214,7 @@ function signing_with_configured_root(UrlGenerator $urls): void {
         Method::GET,
         'dashboard',
         '/dashboard',
-        async $_ ==> new Response(200, 'ok'),
+        async $_ ==> new Response('ok', 200),
     );
     $urls->useOrigin('http://public.example/mount');
     $urls->forceHttps();
@@ -259,7 +259,7 @@ async function formatted_urls(): Awaitable<void> {
         new Route(
             vec[Method::GET],
             '/manual',
-            async $_ ==> new Response(200, ''),
+            async $_ ==> new Response('', 200),
         )
     )->setMetadata(dict['canonical_root' => 'https://manual.example']);
     invariant(
@@ -283,14 +283,14 @@ async function formatted_urls(): Awaitable<void> {
                 Method::GET,
                 'private.link',
                 '/pages/{page}',
-                async $_ ==> new Response(200, 'internal'),
+                async $_ ==> new Response('internal', 200),
             )
                 ->setMetadata($canonical);
             $router->named(
                 Method::GET,
                 'public.link',
                 '/public/pages/{page}',
-                async $_ ==> new Response(200, 'public'),
+                async $_ ==> new Response('public', 200),
                 vec[$validate->absolute()],
             )
                 ->setMetadata($canonical);
@@ -350,7 +350,7 @@ function route_name_fallback(): void {
         Method::GET,
         'known',
         '/registered/{item}',
-        async $_ ==> new Response(200, ''),
+        async $_ ==> new Response('', 200),
     );
     $calls = new Ref<vec<dict<string, string>>>(vec[]);
     $urls = $urls->resolveMissingNamedRoutesUsing(
@@ -431,7 +431,7 @@ function signing_key_resolvers(): void {
         Method::GET,
         'archive',
         '/archive',
-        async $_ ==> new Response(200, ''),
+        async $_ ==> new Response('', 200),
     );
     $old = $original->signedRoute($router, 'archive');
     $keys = new Ref<vec<string>>(vec['first']);
@@ -471,14 +471,14 @@ function signing_key_resolvers(): void {
 function redirector_urls(): void {
     $urls = new UrlGenerator('http://app.example', 'redirect-key');
     $router = new Router();
-    $router->get('/posts/{post}', async $_ ==> new Response(200, ''))
+    $router->get('/posts/{post}', async $_ ==> new Response('', 200))
         ->name('posts.show');
     $router->get(
         '/fixture',
         new ControllerAction(
             nameof UrlFixtureController,
             'index',
-            async $_ ==> new Response(200, ''),
+            async $_ ==> new Response('', 200),
             vec[],
         ),
     );

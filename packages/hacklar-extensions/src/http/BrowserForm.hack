@@ -67,7 +67,7 @@ final class BrowserForm {
                     'expires' => \time() + 300,
                 ]],
             );
-            return new \Illuminate\Http\Response(303, '', dict[
+            return new \Illuminate\Http\Response('', 303, dict[
                 'Location' => $this->page,
                 'Cache-Control' => 'no-store',
                 'Set-Cookie' => $this->cookie.

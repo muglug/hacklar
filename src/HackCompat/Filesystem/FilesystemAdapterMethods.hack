@@ -215,7 +215,7 @@ trait FilesystemAdapterMethods {
                 $value .= "; filename*=utf-8''".\rawurlencode($filename);
             $headers['Content-Disposition'] = $value;
         }
-        return new \Illuminate\Http\Response(200, $content, $headers);
+        return new \Illuminate\Http\Response($content, 200, $headers);
     }
 
     public function download(

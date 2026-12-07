@@ -215,6 +215,26 @@
       "hack": "src/Illuminate/Http/UploadedFile.hack",
       "php": "src/Illuminate/Http/UploadedFile.php"
     },
+    "Illuminate\\Http\\JsonResponse": {
+      "hack": "src/Illuminate/Http/JsonResponse.hack",
+      "php": "src/Illuminate/Http/JsonResponse.php"
+    },
+    "Illuminate\\Http\\RedirectResponse": {
+      "hack": "src/Illuminate/Http/RedirectResponse.hack",
+      "php": "src/Illuminate/Http/RedirectResponse.php"
+    },
+    "Illuminate\\Http\\Testing\\MimeType": {
+      "hack": "src/Illuminate/Http/Testing/MimeType.hack",
+      "php": "src/Illuminate/Http/Testing/MimeType.php"
+    },
+    "Illuminate\\Http\\Testing\\File": {
+      "hack": "src/Illuminate/Http/Testing/File.hack",
+      "php": "src/Illuminate/Http/Testing/File.php"
+    },
+    "Illuminate\\Http\\Testing\\FileFactory": {
+      "hack": "src/Illuminate/Http/Testing/FileFactory.hack",
+      "php": "src/Illuminate/Http/Testing/FileFactory.php"
+    },
     "Illuminate\\Foundation\\Http\\FormRequest": {
       "hack": "src/Illuminate/Foundation/Http/FormRequest.hack",
       "php": "src/Illuminate/Foundation/Http/FormRequest.php"
@@ -1589,6 +1609,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "382ff85a03b5b8a04a5f145b86047e8a4546a62b353ecae3fdc724f82114ee66",
+  "upstream_snapshot_sha256": "bf315d9ccc19003e7b0e3d7e01baeca9a8b1111132c397df936bc86f851c90e9",
   "baseline": "laravel-parity-baseline.json"
 }

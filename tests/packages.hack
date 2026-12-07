@@ -88,7 +88,7 @@ async function package_tests(): Awaitable<void> {
             $service = $services->get<LabelService>();
             $router->get(
                 '/package',
-                async $_ ==> new \Illuminate\Http\Response(200, $service->name),
+                async $_ ==> new \Illuminate\Http\Response($service->name, 200),
             );
         },
         'middleware' => vec[async (

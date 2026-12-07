@@ -46,8 +46,8 @@ async function telemetry_tests(): Awaitable<void> {
                             )
                         )->request('GET', 'https://example.org', dict[], null);
                         return new \Illuminate\Http\Response(
-                            $response['status'],
                             '',
+                            $response['status'],
                         );
                     } finally {
                         $span->finish(dict[], false);

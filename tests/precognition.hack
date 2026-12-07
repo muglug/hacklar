@@ -123,10 +123,10 @@ function preview_application(Ref<vec<string>> $stages): Application {
                             : new PreviewSubject($value === 'writable'),
                     ),
                 ]);
-            $router->get('/raw', async $_request ==> new Response(200, 'raw'));
+            $router->get('/raw', async $_request ==> new Response('raw', 200));
             $router->get(
                 '/previewable',
-                async $_request ==> new Response(200, 'normal'),
+                async $_request ==> new Response('normal', 200),
             )
                 ->middleware($supported);
             $router->get(
@@ -138,12 +138,12 @@ function preview_application(Ref<vec<string>> $stages): Application {
             );
             $router->get(
                 '/short-circuit',
-                async $_request ==> new Response(500, 'action'),
+                async $_request ==> new Response('action', 500),
             )
                 ->middleware(vec[
                     $supported,
                     async (Request $_request, Handler $_next) ==>
-                        new Response(204, ''),
+                        new Response('', 204),
                 ]);
         })
         ->create();

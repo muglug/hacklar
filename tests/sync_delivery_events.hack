@@ -127,7 +127,7 @@ async function application_sync_delivery_contract(
                 'name' => 'sync.delivery',
                 'payload' => 'deferred',
             )));
-            return new Response(200, 'ok');
+            return new Response('ok', 200);
         });
     });
     $request = new Request('GET', '/sync-delivery');

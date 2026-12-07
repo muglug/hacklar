@@ -51,7 +51,7 @@ async function response_trait_accessors(Request $request): Awaitable<void> {
     );
     $handleResponse->withoutBody();
 
-    $cookies = (new Response(200, ''))
+    $cookies = (new Response('', 200))
         ->header('Set-Cookie', vec['prior=one', 'prior=two'], false)
         ->header('set-cookie', 'replacement=one')
         ->header('Set-Cookie', 'replacement=two', false);
@@ -72,7 +72,7 @@ final class ArrayableProbe
 }
 
 function response_content_setters(): void {
-    $response = new Response(200, 'start');
+    $response = new Response('start', 200);
     $text = $response->getContent();
     $response->setContent(dict['a' => 1]);
     $json = $response->getContent();

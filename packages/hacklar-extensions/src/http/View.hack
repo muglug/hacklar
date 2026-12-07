@@ -19,7 +19,7 @@ final class View {
     ): Awaitable<\Illuminate\Http\Response> {
         if ($content is HTML\html) $bytes = await self::document($content);
         else $bytes = await $content->toStringAsync();
-        return new \Illuminate\Http\Response(200, $bytes, dict[
+        return new \Illuminate\Http\Response($bytes, 200, dict[
             'Content-Type' => 'text/html; charset=utf-8',
             'Content-Security-Policy' =>
                 "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",

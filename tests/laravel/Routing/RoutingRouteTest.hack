@@ -163,7 +163,7 @@ final class RoutingRouteTest extends TestCase {
                 $route->originalParameters(),
             );
 
-            return new Response(200, (string)$route->parameter('bar'));
+            return new Response((string)$route->parameter('bar'), 200);
         });
 
         self::assertSame(
@@ -184,10 +184,10 @@ final class RoutingRouteTest extends TestCase {
         return async (Request $request): Awaitable<Response> ==> {
             $value = $request->route()?->parameter('bar');
             return new Response(
-                200,
                 $value is RouteModelBindingStub
                     ? $value->value
                     : $value as string,
+                200,
             );
         };
     }
@@ -195,7 +195,7 @@ final class RoutingRouteTest extends TestCase {
     private static function handler(): (function(
         Request,
     ): Awaitable<Response>) {
-        return async $_ ==> new Response(200, 'hello');
+        return async $_ ==> new Response('hello', 200);
     }
 }
 

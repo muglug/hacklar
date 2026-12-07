@@ -32,7 +32,7 @@ async function test_health_check_response(): Awaitable<void> {
         })
         ->withRouting(
             ($routes, $_services) ==> {
-                $routes->get('/work', async $_ ==> new Response(200, 'work'));
+                $routes->get('/work', async $_ ==> new Response('work', 200));
             },
             shape('health' => '/probe'),
         )

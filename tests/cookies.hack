@@ -102,7 +102,7 @@ async function cookies_test(): Awaitable<void> {
             'Encrypted XSRF-TOKEN echoed in a header',
         );
         $jar = new CookieJar();
-        return (new Response(200, ''))
+        return (new Response('', 200))
             ->cookie($jar->make('theme', 'black; blue', 1))
             ->withCookie($jar->make('clear', 'ok'))
             ->withCookies(vec[$jar->forget('removed', '/specific')]);
@@ -160,7 +160,7 @@ async function cookies_test(): Awaitable<void> {
                 $r->cookies === dict['theme' => 'legacy'],
                 'Configured serialized cookie values are read as strings',
             );
-            return (new Response(200, ''))
+            return (new Response('', 200))
                 ->cookie((new CookieJar())->make('theme', 'serialized'));
         },
     );
@@ -231,7 +231,7 @@ async function queued_cookies(): Awaitable<void> {
         new \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse($jar);
     $response = await $middleware->handle(
         new Request('GET', '/'),
-        async $_ ==> new Response(200, 'ok'),
+        async $_ ==> new Response('ok', 200),
     );
     $jar->unqueue('theme');
     invariant(

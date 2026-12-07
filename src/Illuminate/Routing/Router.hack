@@ -821,11 +821,8 @@ final class Router {
     ): Route {
         return $this->any(
             $uri,
-            async $_ ==> new \Illuminate\Http\Response(
-                $status,
-                '',
-                dict['Location' => $destination],
-            ),
+            async $_ ==>
+                new \Illuminate\Http\RedirectResponse($destination, $status),
         );
     }
 
@@ -930,8 +927,8 @@ final class Router {
         if (C\contains($allowed, 'GET')) $allowed[] = 'HEAD';
         if ($method === 'OPTIONS')
             return new \Illuminate\Http\Response(
-                200,
                 '',
+                200,
                 dict['Allow' => Str\join($allowed, ', ')],
             );
         $r = \Illuminate\Http\Response::json(

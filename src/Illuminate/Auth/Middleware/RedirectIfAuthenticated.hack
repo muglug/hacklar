@@ -35,10 +35,9 @@ final class RedirectIfAuthenticated<TUser as nonnull> {
             $names[] = $guard;
         foreach ($names === vec[] ? vec[null] : $names as $name) {
             if (await $this->auth->guard($name, $request)->check($request))
-                return new Response(
+                return new \Illuminate\Http\RedirectResponse(
+                    $this->redirectTo($request) ?? '/',
                     302,
-                    '',
-                    dict['Location' => $this->redirectTo($request) ?? '/'],
                 );
         }
         return await $next($request);

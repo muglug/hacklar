@@ -240,7 +240,7 @@ final class FilesystemManager {
         if (!$inline) $headers['Content-Disposition'] = 'attachment';
         if ($request->method === 'HEAD') {
             $headers['Content-Length'] = (string)$meta['size'];
-            return new \Illuminate\Http\Response(200, '', $headers);
+            return new \Illuminate\Http\Response('', 200, $headers);
         }
         invariant($source is nonnull, 'Expected a mounted file handle');
         return \Illuminate\Http\Response::fromHandle($source, $headers);

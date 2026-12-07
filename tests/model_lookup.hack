@@ -211,7 +211,7 @@ async function model_lookup_http(Executor $db): Awaitable<void> {
                         ? Users::query($db)->where(#id, 99)->firstOrFail()
                         : Users::query($db)->sole();
                     $model = await $lookup;
-                    return new Response(200, $model->name);
+                    return new Response($model->name, 200);
                 },
             );
         })
@@ -289,8 +289,8 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
             'The request route retains both the parent model and original key',
         );
         return new Response(
-            200,
             $post->title.':'.($route->originalParameter('post') as nonnull),
+            200,
         );
     };
     $missing = async (
@@ -304,12 +304,12 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
             $error->getIds() === vec[$route->originalParameter($parameter)],
             'The missing handler receives the model class and original decoded key',
         );
-        return new Response(410, $parameter.' missing');
+        return new Response($parameter.' missing', 410);
     };
     $app = Application::configure()
         ->withRouting(($router, $_services) ==> {
             $router->pendingApiResource('users.posts', null, shape(
-                'index' => async ($_request) ==> new Response(200, 'index'),
+                'index' => async ($_request) ==> new Response('index', 200),
                 'show' => $handler,
             ))
                 ->only(vec['index', 'show'])
@@ -319,7 +319,7 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
                 ->missing($missing)
                 ->middleware(async ($request, $next) ==> {
                     if ($request->header('x-deny') === 'yes')
-                        return new Response(403, 'blocked before binding');
+                        return new Response('blocked before binding', 403);
                     $response = await $next($request);
                     $response->headers['X-Resource-Middleware'] = 'visited';
                     return $response;
@@ -354,8 +354,8 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
                         $user = $route->parameter('user') as Users;
                         $post = $route->parameter('post');
                         return new Response(
-                            200,
                             $user->name.':'.($post is Posts ? $post->title : 'list'),
+                            200,
                         );
                     },
                 )
@@ -363,7 +363,7 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
                 $group->where('inline.optional', 'post', $value ==> $value !== 'Second');
                 $wildcard = $group->named(Method::GET, 'files', '/files/{tail...}', async (Request $request) ==> {
                     $route = $request->route() as nonnull;
-                    return new Response(200, $route->originalParameter('tail') ?? '');
+                    return new Response($route->originalParameter('tail') ?? '', 200);
                 });
                 invariant(
                     $required->uri() === '/api/inline/{user}/posts/{post}' &&
@@ -398,13 +398,13 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
                 Method::GET,
                 'inline.replaced',
                 '/api/replace/{post}',
-                async ($_request) ==> new Response(200, 'old route'),
+                async ($_request) ==> new Response('old route', 200),
             );
             $replacement = $router->get('/api/replace/{post:title}', async (
                 Request $request,
             ) ==> {
                 $route = $request->route() as nonnull;
-                return new Response(200, ($route->parameter('post') as Posts)->title);
+                return new Response(($route->parameter('post') as Posts)->title, 200);
             })
                 ->bindModels(dict['post' => $posts]);
             invariant(
@@ -441,7 +441,7 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
                             $route->parentOfParameter('post') is null,
                         'Shallow members keep only their own binding metadata',
                     );
-                    return new Response(200, $post->title);
+                    return new Response($post->title, 200);
                 },
             ))
                 ->only('show')

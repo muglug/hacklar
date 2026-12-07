@@ -457,7 +457,7 @@ final class BrowserAuth {
     private static function logoutResponse(
         BrowserSessionCookies $prior,
     ): \Illuminate\Http\Response {
-        $response = new \Illuminate\Http\Response(204, '', dict[
+        $response = new \Illuminate\Http\Response('', 204, dict[
             'Set-Cookie' =>
                 '__Host-lara=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0',
         ]);

@@ -107,14 +107,14 @@ async function redis_throttle_contract(\Hacklar\Redis $redis): Awaitable<void> {
                 ->after($response ==> $response->status >= 400)
                 ->response(
                     ($request, $headers) ==> new Response(
-                        429,
                         'blocked '.$request->path,
+                        429,
                         Dict\map($headers, $value ==> (string)$value),
                     ),
                 ),
         ],
     );
-    $rate->for('direct', (mixed ...$_args) ==> new Response(418, 'direct'));
+    $rate->for('direct', (mixed ...$_args) ==> new Response('direct', 418));
     $rate->for('unlimited', (mixed ...$_args) ==> Limit::none());
 
     $app = Application::configure()->withRouting(($router, $_services) ==> {
@@ -124,7 +124,7 @@ async function redis_throttle_contract(\Hacklar\Redis $redis): Awaitable<void> {
             '/parallel',
             async $_request ==> {
                 await \HH\Asio\usleep(50000);
-                return new Response(200, 'admitted');
+                return new Response('admitted', 200);
             },
             vec[$throttle->with(3, 0.5, 'parallel:')],
         );
@@ -137,8 +137,8 @@ async function redis_throttle_contract(\Hacklar\Redis $redis): Awaitable<void> {
                     throw new \RuntimeException('controller failure');
                 }
                 return new Response(
-                    ($request->query['fail'] ?? null) === true ? 422 : 200,
                     'handled',
+                    ($request->query['fail'] ?? null) === true ? 422 : 200,
                 );
             },
             vec[$throttle->using('responses')],
@@ -147,14 +147,14 @@ async function redis_throttle_contract(\Hacklar\Redis $redis): Awaitable<void> {
             \Hacklar\Method::GET,
             'redis.throttle.direct',
             '/direct',
-            async $_request ==> new Response(200, 'next'),
+            async $_request ==> new Response('next', 200),
             vec[$throttle->using('direct')],
         );
         $router->named(
             \Hacklar\Method::GET,
             'redis.throttle.unlimited',
             '/unlimited',
-            async $_request ==> new Response(204, ''),
+            async $_request ==> new Response('', 204),
             vec[$throttle->using('unlimited')],
         );
     })

@@ -42,7 +42,7 @@ function frontendRoutes(
         ],
         $routes ==> {
             $routes->get('/', async $r ==> {
-                $terms = $r->query('q');
+                $terms = ($r->query('q') |> $$ is string ? $$ : '');
                 if (\HH\Lib\Str\length($terms) > 256)
                     throw new Hacklar\HttpError(
                         422,

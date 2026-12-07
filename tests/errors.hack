@@ -12,7 +12,7 @@ async function error_tests(): Awaitable<void> {
     });
     $errors->renderUsing(
         ($r, $e) ==> $r->path === '/custom' && $e is \DomainException
-            ? new \Illuminate\Http\Response(409, 'Conflict')
+            ? new \Illuminate\Http\Response('Conflict', 409)
             : null,
     );
     $app = \Illuminate\Foundation\Application::configure(null, $errors)
@@ -156,7 +156,7 @@ async function error_reporting_controls(): Awaitable<void> {
         })
         ->renderable(
             ($_, $e) ==> $e is \OverflowException
-                ? new \Illuminate\Http\Response(418, 'teapot')
+                ? new \Illuminate\Http\Response('teapot', 418)
                 : null,
         )
         ->dontReport(vec[\LengthException::class])

@@ -1,6 +1,6 @@
 namespace Illuminate\Http\Concerns;
 
-use namespace HH\Lib\{C, Str, Vec};
+use namespace HH\Lib\{C, Dict, Str, Vec};
 use type Illuminate\Http\{UploadedFile, UploadedFileTree};
 use type Illuminate\Support\Traits\DataKeys;
 use type Hacklar\DataPath;
@@ -8,14 +8,55 @@ use type Hacklar\DataPath;
 type RequestInputKeys = DataKeys;
 
 trait InteractsWithInput {
+    require class \Illuminate\Http\Request;
     use \Illuminate\Support\Traits\InteractsWithData;
 
     public dict<string, string> $headers = dict[];
     public dict<string, string> $cookies = dict[];
     private dict<arraykey, mixed> $uploads = dict[];
     private dict<arraykey, ?UploadedFileTree> $convertedFiles = dict[];
+    // Server parameters given to Request::create(); server() derives the
+    // rest from the request.
+    private dict<string, mixed> $serverParameters = dict[];
 
     abstract protected function mergedInput(): dict<arraykey, mixed>;
+
+    // Laravel's server(): one parameter, or all of them for a null key. The
+    // values are derived from the request, over any create() was given.
+    public function server(?string $key = null, mixed $default = null): mixed {
+        $server = dict[
+            'REQUEST_METHOD' => $this->method(),
+            'REQUEST_URI' =>
+                $this->path.($this->rawQuery === '' ? '' : '?'.$this->rawQuery),
+            'QUERY_STRING' => $this->rawQuery,
+            'REMOTE_ADDR' => $this->remoteAddress,
+            'SERVER_NAME' => $this->host(),
+        ];
+        if ($this->secure()) $server['HTTPS'] = 'on';
+        foreach ($this->headers as $name => $value) {
+            $server['HTTP_'.Str\uppercase(Str\replace($name, '-', '_'))] =
+                $value;
+        }
+        $server = Dict\merge($this->serverParameters, $server);
+        return $key is null ? $server : idx($server, $key, $default);
+    }
+
+    // A top-level body parameter, or all of them for a null key.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Form consumers may supply a fallback. */
+    public function post(?arraykey $key = null, mixed $default = null): mixed {
+        return $key is null ? $this->form : idx($this->form, $key, $default);
+    }
+
+    // A top-level query parameter, or all of them for a null key.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Query consumers may supply a fallback. */
+    public function query(?arraykey $key = null, mixed $default = null): mixed {
+        return $key is null ? $this->query : idx($this->query, $key, $default);
+    }
+
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Callers may scope the input to keys. */
+    public function fluent(?DataKeys $key = null): \Illuminate\Support\Fluent {
+        return new \Illuminate\Support\Fluent($this->array($key));
+    }
 
     public function input(?arraykey $key = null, mixed $default = null): mixed {
         return $this->data($key, $default);

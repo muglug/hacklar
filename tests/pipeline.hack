@@ -170,7 +170,7 @@ async function middleware_pipeline_contract(): Awaitable<void> {
         ->withMiddleware(async (Request $request, Handler $next) ==> {
             $trace->value[] = 'global before';
             if ($request->path === '/global-short') {
-                return new Response(202, 'global short circuit');
+                return new Response('global short circuit', 202);
             }
             $response = await $next($request);
             $trace->value[] = 'global after';
@@ -189,7 +189,7 @@ async function middleware_pipeline_contract(): Awaitable<void> {
                 ->middleware(vec[
                     $outer,
                     async ($_request, $_next) ==>
-                        new Response(203, 'route short circuit'),
+                        new Response('route short circuit', 203),
                 ]);
             $router->get('/throws', async $_ ==> {
                 $trace->value[] = 'action';

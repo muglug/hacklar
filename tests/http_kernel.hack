@@ -66,7 +66,7 @@ async function default_http_kernel_contract(): Awaitable<void> {
                 $request->deferred->push(async () ==> {
                     $trace->value[] = 'deferred';
                 });
-                return new Response(200, 'response body');
+                return new Response('response body', 200);
             });
             $router->get('/failure', async $_ ==> {
                 throw new HttpError(418, 'test route failure');
@@ -176,7 +176,7 @@ async function http_kernel_client_contract(): Awaitable<void> {
                 $request->deferred->push(async () ==> {
                     $deferred->value++;
                 });
-                return new Response(200, 'client response');
+                return new Response('client response', 200);
             });
         })
             ->create();

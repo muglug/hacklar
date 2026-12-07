@@ -33,7 +33,7 @@ async function global_middleware_edits_contract(): Awaitable<void> {
                 \Hacklar\Method::GET,
                 'middleware.configured',
                 '/pipeline',
-                async $_request ==> new Response(200, 'handler'),
+                async $_request ==> new Response('handler', 200),
                 vec[trace_middleware('route')],
             );
         })
@@ -90,7 +90,7 @@ async function explicit_global_middleware_contract(): Awaitable<void> {
     $app = Application::configure()->withRouting(($router, $_services) ==> {
         $router->get(
             '/pipeline',
-            async $_request ==> new Response(200, 'handler'),
+            async $_request ==> new Response('handler', 200),
         );
     })
         ->withMiddleware($base)
@@ -160,7 +160,7 @@ async function explicit_global_middleware_contract(): Awaitable<void> {
     $legacy = Application::configure()->withRouting(($router, $_services) ==> {
         $router->get(
             '/pipeline',
-            async $_request ==> new Response(200, 'handler'),
+            async $_request ==> new Response('handler', 200),
         );
     })
         ->withMiddleware($base)
@@ -232,7 +232,7 @@ async function input_transform_middleware_contract(): Awaitable<void> {
     $seen = new \HH\Lib\Ref<dict<arraykey, mixed>>(dict[]);
     $capture = async (Request $request) ==> {
         $seen->value = $request->all();
-        return new Response(204, '');
+        return new Response('', 204);
     };
     $config = new Middleware();
     $chained = $config
@@ -299,7 +299,7 @@ async function trust_hosts_contract(): Awaitable<void> {
     $app->detectEnvironment(() ==> 'production');
     $guard =
         new \Illuminate\Http\Middleware\TrustHosts($app, 'https://example.com');
-    $ok = async (Request $_) ==> new Response(204, '');
+    $ok = async (Request $_) ==> new Response('', 204);
     $status = async (string $host) ==> {
         try {
             return (

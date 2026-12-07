@@ -32,7 +32,7 @@ final class ConvertEmptyStringsToNullTest extends TestCase {
         await $middleware->handle($request, async $request ==> {
             self::assertSame('bar', $request->get('foo'));
             self::assertNull($request->get('baz'));
-            return new Response(200, '');
+            return new Response('', 200);
         });
     }
 
@@ -54,7 +54,7 @@ final class ConvertEmptyStringsToNullTest extends TestCase {
         await $middleware->handle($request, async $request ==> {
             self::assertSame('bar', $request->get('foo'));
             self::assertSame('', $request->get('baz'));
-            return new Response(200, '');
+            return new Response('', 200);
         });
     }
 }

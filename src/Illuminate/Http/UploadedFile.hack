@@ -12,7 +12,8 @@ case type UploadedFileTree = UploadedFile
 // constructor. The client's name keeps any path it sent, with backslashes
 // read as slashes, and getClientOriginalName() is its last segment. A
 // file made in test mode skips the is_uploaded_file() check.
-final class UploadedFile {
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Testing\File extends it. */
+class UploadedFile {
     private string $originalName;
     private string $originalPath;
     private int $error;
@@ -109,30 +110,6 @@ final class UploadedFile {
         return new UploadedFile($paths, $names);
     }
 
-    const dict<string, string> MIME_EXTENSIONS = dict[
-        'image/jpeg' => 'jpg',
-        'image/png' => 'png',
-        'image/gif' => 'gif',
-        'image/bmp' => 'bmp',
-        'image/x-ms-bmp' => 'bmp',
-        'image/webp' => 'webp',
-        'image/avif' => 'avif',
-        'image/heic' => 'heic',
-        'image/heif' => 'heif',
-        'image/svg+xml' => 'svg',
-        'image/svg' => 'svg',
-        'text/plain' => 'txt',
-        'text/csv' => 'csv',
-        'text/html' => 'html',
-        'application/json' => 'json',
-        'application/pdf' => 'pdf',
-        'application/zip' => 'zip',
-        'application/xml' => 'xml',
-        'text/xml' => 'xml',
-        'text/x-php' => 'php',
-        'application/x-php' => 'php',
-    ];
-
     public function getClientOriginalName(): string {
         return $this->originalName;
     }
@@ -179,9 +156,13 @@ final class UploadedFile {
         return Str\lowercase($this->getClientOriginalExtension());
     }
 
-    // The extension implied by the file's detected MIME type.
+    // The first extension Symfony's MIME table lists for the file's
+    // detected type.
     public function guessExtension(): ?string {
-        return self::MIME_EXTENSIONS[$this->getMimeType()] ?? null;
+        return C\first(
+            \HackCompat\Mime\MimeTypes::getDefault()
+                ->getExtensions($this->getMimeType()),
+        );
     }
 
     public function extension(): ?string {
@@ -235,7 +216,9 @@ final class UploadedFile {
         $_extra = null;
         return \getimagesize($this->path, inout $_extra);
     }
-    public function image(
+    // The width and height of an image within the limits; other files and
+    // larger images are rejected with a 422.
+    public function boundedDimensions(
         int $maxWidth,
         int $maxHeight,
         int $maxPixels,

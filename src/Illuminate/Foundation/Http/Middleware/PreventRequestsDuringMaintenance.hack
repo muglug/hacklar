@@ -49,13 +49,10 @@ final class PreventRequestsDuringMaintenance {
             $location = self::localRedirect($redirect);
             $target = Str\split($location, '?', 2)[0];
             if ($path !== self::normalizePath($target))
-                return new Response(
+                return new \Illuminate\Http\RedirectResponse(
+                    $location,
                     302,
-                    '',
-                    dict[
-                        'Location' => $location,
-                        'Cache-Control' => 'no-store',
-                    ],
+                    dict['Cache-Control' => 'no-store'],
                 );
         }
 
@@ -73,8 +70,8 @@ final class PreventRequestsDuringMaintenance {
             );
         } else if ($template is nonnull) {
             $response = new Response(
-                $status,
                 $template,
+                $status,
                 dict['Content-Type' => 'text/html; charset=UTF-8'],
             );
         } else {
@@ -170,10 +167,10 @@ final class PreventRequestsDuringMaintenance {
     ): Response {
         $intended = $request->session?->pull('url.intended');
         $location = $intended is string ? self::localRedirect($intended) : '/';
-        $response = new Response(
+        $response = new \Illuminate\Http\RedirectResponse(
+            $location,
             302,
-            '',
-            dict['Location' => $location, 'Cache-Control' => 'no-store'],
+            dict['Cache-Control' => 'no-store'],
         );
         return $response->withCookie(
             MaintenanceModeBypassCookie::create(

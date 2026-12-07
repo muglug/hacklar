@@ -86,8 +86,8 @@ async function form_request_parity(): Awaitable<void> {
                 '/form',
                 new ParityFormRequest(),
                 async ($request, $name) ==> new Http\Response(
-                    201,
                     (($request->form['stages'] ?? null) as string).':'.$name,
+                    201,
                 ),
             );
         })
@@ -175,8 +175,8 @@ async function service_provider_parity(): Awaitable<void> {
             $router->get(
                 '/provider',
                 async $_ ==> new Http\Response(
-                    200,
                     $services->get<ParityService>()->value,
+                    200,
                 ),
             );
         })
@@ -249,8 +249,8 @@ async function application_builder_parity(): Awaitable<void> {
             $routes->get(
                 '/configured',
                 async $_ ==> new Http\Response(
-                    200,
                     $services->get<ParityService>()->value,
+                    200,
                 ),
             );
         })
@@ -308,7 +308,7 @@ async function route_objects_parity(): Awaitable<void> {
         \Hacklar\Method::GET,
         'stacked',
         '/stacked',
-        async $_ ==> new Http\Response(200, 'action'),
+        async $_ ==> new Http\Response('action', 200),
         vec[async (Http\Request $request, \HackCompat\Handler $next) ==> {
             $response = await $next($request);
             $response->headers['X-Stack'] = 'applied';
@@ -341,8 +341,8 @@ async function route_objects_parity(): Awaitable<void> {
                 $route = $request->route() as nonnull;
                 await \HH\Asio\usleep(10000);
                 return new Http\Response(
-                    200,
                     $route->parameter('item', 'missing') as string,
+                    200,
                 );
             })
                 ->name('show');
@@ -394,7 +394,7 @@ async function route_objects_parity(): Awaitable<void> {
                     $route->originalParameter('id') === '+7',
                 'Model binding replaces the Route parameter and keeps the original path value',
             );
-            return new Http\Response(200, $model->value);
+            return new Http\Response($model->value, 200);
         },
     );
     $reply = await $router->dispatch(new Http\Request('GET', '/models/+7'));
@@ -406,8 +406,8 @@ async function route_objects_parity(): Awaitable<void> {
         $route = $request->route() as nonnull;
         invariant($route->isFallback, 'Fallback attaches its matching Route');
         return new Http\Response(
-            200,
             $route->originalParameter('fallbackPlaceholder') ?? '',
+            200,
         );
     });
     $fallback = await $router->dispatch(new Http\Request('GET', '/other/path'));
@@ -436,12 +436,12 @@ async function laravel_parity_tests(): Awaitable<void> {
     );
 
     $router = new Routing\Router();
-    $router->get('/users/create', async $_ ==> new Http\Response(200, 'get'));
+    $router->get('/users/create', async $_ ==> new Http\Response('get', 200));
     $router->addRoute(
         \Hacklar\Method::POST,
         '/users/{id}',
         async $r ==>
-            new Http\Response(201, $r->route()?->originalParameter('id') ?? ''),
+            new Http\Response($r->route()?->originalParameter('id') ?? '', 201),
     );
     $response =
         await $router->dispatch(new Http\Request('POST', '/users/create'));
@@ -457,10 +457,10 @@ async function laravel_parity_tests(): Awaitable<void> {
         'Automatic OPTIONS lists matching registered methods',
     );
     $ordered = new Routing\Router();
-    $ordered->get('/users/{id}', async $_ ==> new Http\Response(200, 'first'));
+    $ordered->get('/users/{id}', async $_ ==> new Http\Response('first', 200));
     $ordered->get(
         '/users/create',
-        async $_ ==> new Http\Response(200, 'second'),
+        async $_ ==> new Http\Response('second', 200),
     );
     invariant(
         (

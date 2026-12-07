@@ -76,7 +76,7 @@ function runtimeRoutes(
             $r,
             $session ==> $csrf->handle($session, async $request ==> {
                 await $browser->user($request);
-                return new \Illuminate\Http\Response(204, '');
+                return new \Illuminate\Http\Response('', 204);
             }),
         ),
     );
@@ -127,8 +127,8 @@ function runtimeRoutes(
                 throw new Hacklar\HttpError(409, 'Workflow is cancelled');
             }
             return new \Illuminate\Http\Response(
-                204,
                 '',
+                204,
                 dict['Cache-Control' => 'no-store'],
             );
         },
@@ -142,9 +142,9 @@ function runtimeRoutes(
             $value = $r->json()['value'] ?? null;
             if (!($value is string))
                 throw new Hacklar\HttpError(422, 'Expected a string value');
-            $token = $r->query('token');
-            $digest = $r->query('value_hash');
-            $request = $r->query('request_id');
+            $token = ($r->query('token') |> $$ is string ? $$ : '');
+            $digest = ($r->query('value_hash') |> $$ is string ? $$ : '');
+            $request = ($r->query('request_id') |> $$ is string ? $$ : '');
             if (
                 $token === '' ||
                 $digest === '' ||
@@ -167,8 +167,8 @@ function runtimeRoutes(
                     'Workflow token has no matching owner',
                 );
             return new \Illuminate\Http\Response(
-                204,
                 '',
+                204,
                 dict['Cache-Control' => 'no-store'],
             );
         },
@@ -192,8 +192,8 @@ function runtimeRoutes(
                     'Workflow token has no matching owner',
                 );
             return new \Illuminate\Http\Response(
-                202,
                 '',
+                202,
                 dict['Cache-Control' => 'no-store'],
             );
         },
@@ -212,7 +212,7 @@ function runtimeRoutes(
             '/{key}',
             async $r ==> {
                 $services->get<\Illuminate\Routing\UrlGenerator>()->verify($r);
-                $name = $r->query('disk');
+                $name = ($r->query('disk') |> $$ is string ? $$ : '');
                 $disk = $name === ''
                     ? $services->get<Hacklar\StorageDisk>()
                     : storageDisk(
@@ -231,7 +231,7 @@ function runtimeRoutes(
                     if ($declared is nonnull && (int)$declared > $limit)
                         throw new Hacklar\HttpError(413, 'File is too large');
                     await $disk->writeStream($key, $r->bodyStream(), $limit);
-                    return new \Illuminate\Http\Response(204, '');
+                    return new \Illuminate\Http\Response('', 204);
                 }
                 $source = await $disk->readStream($key);
                 if ($source is null)
@@ -254,7 +254,7 @@ function runtimeRoutes(
         if ($file->getSize() > $limit)
             throw new Hacklar\HttpError(413, 'Uploaded file is too large');
         $dimensions = \HH\Lib\Str\starts_with($file->getMimeType(), 'image/')
-            ? $file->image(4096, 4096, 12000000)
+            ? $file->boundedDimensions(4096, 4096, 12000000)
             : null;
         $key = await $file->store(
             $services->get<Hacklar\StorageDisk>(),
@@ -284,7 +284,7 @@ function runtimeRoutes(
                 300,
                 dict['name' => $user->id],
             );
-        return new \Illuminate\Http\Response(200, $url, dict[
+        return new \Illuminate\Http\Response($url, 200, dict[
             'Cache-Control' => 'private, no-store',
             'Content-Type' => 'text/plain',
         ]);
@@ -337,7 +337,10 @@ function runtimeRoutes(
                 'Hacklar',
                 true,
             ),
-            <home title={$r->query('title', 'Hacklar')} directory-url="/app" />,
+            <home
+                title={($r->query('title') |> $$ is string ? $$ : 'Hacklar')}
+                directory-url="/app"
+            />,
         ),
     );
     $routes->addRoute(

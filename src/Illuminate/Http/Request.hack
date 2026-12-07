@@ -4,7 +4,7 @@ use namespace HH\Lib\{C, Dict, IO, Regex, Str, Vec};
 use type Illuminate\Routing\Route;
 use type Illuminate\Support\Traits\DataKeys;
 use type Hacklar\PrecognitiveFields;
-final class Request {
+final class Request implements \HackCompat\Support\InteractsWithData {
     use \Illuminate\Support\Traits\Conditionable;
 
     // Trusted proxy header bits, as Symfony numbers them. TrustProxies
@@ -241,6 +241,224 @@ final class Request {
         );
     }
 
+    // Symfony's Request::create: a request for the URI with Symfony's
+    // default server parameters. Parameters are the query for GET-like
+    // methods and the body for POST, PUT, PATCH and DELETE; headers come
+    // from the HTTP_* and CONTENT_* server keys. Files may be
+    // UploadedFile values or PHP's $_FILES arrays.
+    public static function create(
+        string $uri,
+        string $method = 'GET',
+        dict<arraykey, mixed> $parameters = dict[],
+        dict<string, string> $cookies = dict[],
+        dict<arraykey, mixed> $files = dict[],
+        dict<string, mixed> $server = dict[],
+        ?string $content = null,
+    ): Request {
+        $server = Dict\merge(
+            dict[
+                'SERVER_NAME' => 'localhost',
+                'SERVER_PORT' => 80,
+                'HTTP_HOST' => 'localhost',
+                'HTTP_USER_AGENT' => 'Symfony',
+                'HTTP_ACCEPT' =>
+                    'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                'HTTP_ACCEPT_LANGUAGE' => 'en-us,en;q=0.5',
+                'HTTP_ACCEPT_CHARSET' => 'ISO-8859-1,utf-8;q=0.7,*;q=0.7',
+                'REMOTE_ADDR' => '127.0.0.1',
+                'SCRIPT_NAME' => '',
+                'SCRIPT_FILENAME' => '',
+                'SERVER_PROTOCOL' => 'HTTP/1.1',
+                'REQUEST_TIME' => \time(),
+                'REQUEST_TIME_FLOAT' => \microtime(true),
+            ],
+            $server,
+        );
+        $method = Str\uppercase($method);
+        $server['PATH_INFO'] = '';
+        $server['REQUEST_METHOD'] = $method;
+
+        $parsed = \parse_url(Regex\matches($uri, re'/[?#]/') ? $uri : $uri.'#');
+        if (!($parsed is KeyedContainer<_, _>)) {
+            throw new \UnexpectedValueException('Invalid URI.');
+        }
+        $components = dict($parsed);
+        if (Str\contains(Regex\replace($uri, re'/[?#].*$/s', ''), '\\')) {
+            throw new \UnexpectedValueException(
+                'Invalid URI: A URI cannot contain a backslash.',
+            );
+        }
+        if (Regex\matches($uri, re'/[\r\n\t]/')) {
+            throw new \UnexpectedValueException(
+                'Invalid URI: A URI cannot contain CR/LF/TAB characters.',
+            );
+        }
+        if (
+            $uri !== '' &&
+            (\ord($uri[0]) <= 32 || \ord($uri[Str\length($uri) - 1]) <= 32)
+        ) {
+            throw new \UnexpectedValueException(
+                'Invalid URI: A URI must not start nor end with ASCII control characters or spaces.',
+            );
+        }
+
+        $host = $components['host'] ?? null;
+        if ($host is string) {
+            $server['SERVER_NAME'] = $host;
+            $server['HTTP_HOST'] = $host;
+        }
+        $scheme = $components['scheme'] ?? null;
+        if ($scheme is string) {
+            if ($scheme === 'https') {
+                $server['HTTPS'] = 'on';
+                $server['SERVER_PORT'] = 443;
+            } else {
+                unset($server['HTTPS']);
+                $server['SERVER_PORT'] = 80;
+            }
+        }
+        $port = $components['port'] ?? null;
+        if ($port is int) {
+            $server['SERVER_PORT'] = $port;
+            $server['HTTP_HOST'] =
+                (string)($server['HTTP_HOST'] as ?arraykey).':'.(string)$port;
+        }
+        $user = $components['user'] ?? null;
+        if ($user is string) $server['PHP_AUTH_USER'] = $user;
+        $pass = $components['pass'] ?? null;
+        if ($pass is string) $server['PHP_AUTH_PW'] = $pass;
+        $path = $components['path'] ?? null;
+        $path = $path is string ? $path : '/';
+
+        $form = dict[];
+        $query = dict[];
+        if (C\contains(keyset['POST', 'PUT', 'DELETE', 'PATCH'], $method)) {
+            if (
+                $method !== 'PATCH' && !C\contains_key($server, 'CONTENT_TYPE')
+            ) {
+                $server['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';
+            }
+            $form = $parameters;
+        } else {
+            $query = $parameters;
+        }
+
+        $queryString = '';
+        $rawQuery = $components['query'] ?? null;
+        if ($rawQuery is string) {
+            $parsed = null;
+            \parse_str(\html_entity_decode($rawQuery), inout $parsed);
+            $parsed = dict($parsed as KeyedContainer<_, _>);
+            if (!C\is_empty($query)) {
+                foreach ($query as $key => $value) {
+                    $parsed[$key] = $value;
+                }
+                $query = $parsed;
+                $queryString = \http_build_query($query, '', '&');
+            } else {
+                $query = $parsed;
+                $queryString = $rawQuery;
+            }
+        } else if (!C\is_empty($query)) {
+            $queryString = \http_build_query($query, '', '&');
+        }
+        $server['REQUEST_URI'] =
+            $path.($queryString !== '' ? '?'.$queryString : '');
+        $server['QUERY_STRING'] = $queryString;
+
+        $headers = dict[];
+        foreach ($server as $key => $value) {
+            if ($value is null) continue;
+            if (Str\starts_with($key, 'HTTP_')) {
+                $name = Str\slice($key, 5);
+            } else if (
+                C\contains(
+                    keyset['CONTENT_TYPE', 'CONTENT_LENGTH', 'CONTENT_MD5'],
+                    $key,
+                )
+            ) {
+                $name = $key;
+            } else {
+                continue;
+            }
+            $headers[Str\lowercase(Str\replace($name, '_', '-'))] =
+                (string)($value as arraykey);
+        }
+        $authUser = $server['PHP_AUTH_USER'] ?? null;
+        if ($authUser is string && !C\contains_key($headers, 'authorization')) {
+            $headers['authorization'] = 'Basic '.
+                \base64_encode(
+                    $authUser.':'.(string)($server['PHP_AUTH_PW'] ?? ''),
+                );
+        }
+
+        $request = new Request(
+            $method,
+            $path,
+            $content ?? '',
+            $headers,
+            $cookies,
+            $query,
+            (string)($server['REMOTE_ADDR'] as ?arraykey),
+            $form,
+            $queryString,
+            ($server['HTTPS'] ?? null) === 'on' ? 'https' : 'http',
+        );
+        $request->serverParameters = $server;
+        foreach ($files as $key => $file) {
+            $request->uploads[$key] = null;
+            $request->convertedFiles[$key] = self::createFileTree($file);
+        }
+        return $request;
+    }
+
+    // Symfony's FileBag conversion: UploadedFile values stay, PHP's
+    // $_FILES arrays become UploadedFile values (none for
+    // UPLOAD_ERR_NO_FILE), and empty branches are dropped.
+    private static function createFileTree(mixed $file): ?UploadedFileTree {
+        if ($file is UploadedFile) return $file;
+        if (!($file is dict<_, _> || $file is vec<_>)) return null;
+        $fields = Vec\sort(Vec\filter(
+            Vec\map(Vec\keys($file), $key ==> (string)$key),
+            $key ==> $key !== 'full_path',
+        ));
+        if ($fields === vec['error', 'name', 'size', 'tmp_name', 'type']) {
+            $info = dict($file);
+            $names = $info['name'] ?? null;
+            if ($names is KeyedContainer<_, _>) {
+                $children = dict[];
+                foreach ($names as $index => $_name) {
+                    $child = dict[];
+                    foreach ($fields as $field) {
+                        $values = $info[$field] ?? null;
+                        $child[$field] = $values is KeyedContainer<_, _>
+                            ? idx($values, $index)
+                            : null;
+                    }
+                    $children[$index] = $child;
+                }
+                return self::createFileTree($children);
+            }
+            $error = $info['error'] ?? null;
+            $error = $error is null ? null : (int)($error as arraykey);
+            if ($error === \UPLOAD_ERR_NO_FILE) return null;
+            $type = $info['type'] ?? null;
+            return new UploadedFile(
+                (string)(($info['tmp_name'] ?? null) as ?arraykey),
+                (string)($names as ?arraykey),
+                $type is string ? $type : null,
+                $error,
+            );
+        }
+        $out = dict[];
+        foreach ($file as $key => $value) {
+            $child = self::createFileTree($value);
+            if ($child is nonnull) $out[$key] = $child;
+        }
+        if (C\is_empty($out)) return null;
+        return $file is vec<_> && \HH\is_list_like($out) ? vec($out) : $out;
+    }
+
     public function bodyStream(): IO\ReadHandle {
         return $this->rawBody ?? new IO\MemoryHandle($this->body);
     }
@@ -411,23 +629,6 @@ final class Request {
         return $this->header('user-agent');
     }
 
-    public function server(string $key, ?string $default = null): ?string {
-        $server = dict[
-            'REQUEST_METHOD' => $this->method(),
-            'REQUEST_URI' =>
-                $this->path.($this->rawQuery === '' ? '' : '?'.$this->rawQuery),
-            'QUERY_STRING' => $this->rawQuery,
-            'REMOTE_ADDR' => $this->remoteAddress,
-            'SERVER_NAME' => $this->host(),
-        ];
-        if ($this->secure()) $server['HTTPS'] = 'on';
-        foreach ($this->headers as $name => $value) {
-            $server['HTTP_'.Str\uppercase(Str\replace($name, '-', '_'))] =
-                $value;
-        }
-        return idx($server, $key, $default);
-    }
-
     public function fingerprint(): string {
         $route = $this->route();
         if ($route is null) {
@@ -456,16 +657,23 @@ final class Request {
         return $this->session is nonnull;
     }
 
+    // Symfony's SessionNotFoundException is an UnexpectedValueException.
     public function getSession(): \Illuminate\Session\Store {
         $session = $this->session;
         if ($session is null) {
-            throw new \RuntimeException('Session store not set on request.');
+            throw new \UnexpectedValueException(
+                'There is currently no session available.',
+            );
         }
         return $session;
     }
 
     public function session(): \Illuminate\Session\Store {
-        return $this->getSession();
+        $session = $this->session;
+        if ($session is null) {
+            throw new \RuntimeException('Session store not set on request.');
+        }
+        return $session;
     }
 
     public function setLaravelSession(
@@ -482,12 +690,27 @@ final class Request {
         return $this->all();
     }
 
+    // Input and files, then route parameters, as Laravel's array access.
     public function offsetExists(arraykey $offset): bool {
-        return $this->has($offset);
+        $data = $this->all();
+        $route = $this->route();
+        if ($route is nonnull && $route->hasParameters()) {
+            foreach ($route->parameters() as $key => $value) {
+                if (!C\contains_key($data, $key)) $data[$key] = $value;
+            }
+        }
+        $missing = new \stdClass();
+        return self::readInputPath($data, $offset, $missing) !== $missing;
     }
 
     public function offsetGet(arraykey $offset): mixed {
-        return $this->data($offset);
+        $missing = new \stdClass();
+        $value = self::readInputPath($this->all(), $offset, $missing);
+        if ($value !== $missing) return $value;
+        $route = $this->route();
+        return $route is nonnull && $route->hasParameters()
+            ? $route->parameter((string)$offset)
+            : null;
     }
 
     public function offsetSet(arraykey $offset, mixed $value): void {
@@ -505,18 +728,6 @@ final class Request {
     public function get(arraykey $key, mixed $default = null): mixed {
         if (C\contains_key($this->query, $key)) return $this->query[$key];
         return C\contains_key($this->form, $key) ? $this->form[$key] : $default;
-    }
-
-    /* HAKANA_IGNORE[UnusedOptionalParameter] Form consumers may supply a fallback. */
-    public function post(?arraykey $key = null, mixed $default = null): mixed {
-        return $key is null
-            ? $this->form
-            : \Hacklar\DataPath::get($this->form, $key, $default);
-    }
-
-    /* HAKANA_IGNORE[UnusedOptionalParameter] Callers may scope the input to keys. */
-    public function fluent(?DataKeys $key = null): \Illuminate\Support\Fluent {
-        return new \Illuminate\Support\Fluent($this->array($key));
     }
 
     public function setJson(dict<arraykey, mixed> $json): this {
@@ -547,6 +758,8 @@ final class Request {
         $copy->locale = $this->locale;
         $copy->defaultLocale = $this->defaultLocale;
         $copy->normalizedJson = $this->normalizedJson;
+        $copy->serverParameters = $this->serverParameters;
+        $copy->convertedFiles = $this->convertedFiles;
         return $copy;
     }
 
@@ -710,12 +923,6 @@ final class Request {
 
     private function usesQueryInput(): bool {
         return C\contains(keyset['GET', 'HEAD'], Str\uppercase($this->method));
-    }
-
-    /* HAKANA_IGNORE[UnusedOptionalParameter] Query consumers may supply a fallback. */
-    public function query(string $key, string $default = ''): string {
-        $value = $this->query[$key] ?? null;
-        return $value is string ? $value : $default;
     }
 
     public function json(): dict<arraykey, mixed> {

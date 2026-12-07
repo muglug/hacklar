@@ -58,7 +58,7 @@ final class CorsService {
 
     public function handlePreflightRequest(Request $request): Response {
         return
-            $this->addPreflightRequestHeaders(new Response(204, ''), $request);
+            $this->addPreflightRequestHeaders(new Response('', 204), $request);
     }
 
     public function addPreflightRequestHeaders(

@@ -108,7 +108,7 @@ function foundation_route_file(string $name, string $uri): RouteFileLoader {
             Method::GET,
             $name,
             $uri,
-            async $_ ==> new Response(200, $name),
+            async $_ ==> new Response($name, 200),
         );
     };
 }
@@ -236,7 +236,7 @@ async function foundation_route_files_contract(): Awaitable<void> {
     );
 
     $other = Application::configure()
-        ->withMaintenance(() ==> new Response(503, 'maintenance'))
+        ->withMaintenance(() ==> new Response('maintenance', 503))
         ->withRouting(null, shape('health' => '/other-probe'))
         ->create();
     $blocked = await $other->handle(new Request('GET', '/health'));
@@ -261,11 +261,11 @@ async function foundation_route_file_recovery_contract(): Awaitable<void> {
                 if ($state->attempts === 1) {
                     $routes->get(
                         '/partial',
-                        async $_ ==> new Response(200, 'partial'),
+                        async $_ ==> new Response('partial', 200),
                     );
                     $routes->get(
                         '/api/stable',
-                        async $_ ==> new Response(200, 'overwritten'),
+                        async $_ ==> new Response('overwritten', 200),
                     );
                     throw new \DomainException('Temporary route file failure');
                 }
@@ -617,7 +617,7 @@ async function foundation_bootstrap_tests(): Awaitable<void> {
         ->withRouting(($routes, $_services) ==> {
             $routes->get(
                 '/bootstrapped',
-                async $_ ==> new Response(200, 'ready'),
+                async $_ ==> new Response('ready', 200),
             );
         })
         ->create();
@@ -703,7 +703,7 @@ async function foundation_bootstrap_tests(): Awaitable<void> {
         ->withRouting(($routes, $_services) ==> {
             $routes->get(
                 '/bootstrapped',
-                async $_ ==> new Response(200, 'recovered'),
+                async $_ ==> new Response('recovered', 200),
             );
         })
         ->create();

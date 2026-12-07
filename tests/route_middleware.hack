@@ -59,8 +59,8 @@ async function configured_route_middleware(): Awaitable<void> {
                             async $request ==> {
                                 $trace->value[] = 'handler';
                                 return new Response(
-                                    200,
                                     $request->route()?->getName() ?? '',
+                                    200,
                                 );
                             },
                             vec[tracing_route_middleware($trace, 'named')],
@@ -86,7 +86,7 @@ async function configured_route_middleware(): Awaitable<void> {
             );
             $router->get('/outside', async $_ ==> {
                 $trace->value[] = 'outside';
-                return new Response(200, '');
+                return new Response('', 200);
             });
         })
         ->create();
@@ -159,7 +159,7 @@ async function excluded_route_middleware(): Awaitable<void> {
                                 vec[$direct, $alias, $group, $global],
                             'The bound route retains ordered exclusion declarations',
                         );
-                        return new Response(200, '');
+                        return new Response('', 200);
                     })
                         ->middleware(vec[
                             $direct,
@@ -181,7 +181,7 @@ async function excluded_route_middleware(): Awaitable<void> {
             );
             $router->get('/guarded', async $request ==> {
                 $trace->value[] = 'guarded';
-                return new Response(200, $request->principal ?? '');
+                return new Response($request->principal ?? '', 200);
             })
                 ->middleware(vec[
                     $alias,
@@ -291,7 +291,7 @@ async function prioritized_route_middleware(): Awaitable<void> {
         ->withRouting(($router, $_services) ==> {
             $route = $router->get('/priority', async $request ==> {
                 $trace->value[] = 'handler';
-                return new Response(200, $request->principal ?? '');
+                return new Response($request->principal ?? '', 200);
             })
                 ->middleware(vec[
                     $start,
@@ -400,7 +400,7 @@ async function invalid_route_middleware(): Awaitable<void> {
     ) {
         $handler = async (Request $_) ==> {
             $trace->value[] = 'handler';
-            return new Response(200, '');
+            return new Response('', 200);
         };
         $inline = tracing_route_middleware($trace, 'inline');
         $router->get($path, $handler)->middleware(vec[$inline, $entry]);

@@ -29,7 +29,7 @@ final class TransformsRequestTest extends TestCase {
         $original = $request->json();
         $before = \memory_get_usage() as int;
 
-        await $middleware->handle($request, async $_ ==> new Response(200, ''));
+        await $middleware->handle($request, async $_ ==> new Response('', 200));
 
         // Copying the 20,000 unchanged inner arrays would require several MiB.
         self::assertLessThan(
@@ -99,7 +99,7 @@ final class TransformsRequestTest extends TestCase {
             self::queryRequest(dict['foo' => dict['bar' => 'value']]),
             async $request ==> {
                 self::assertSame('foo.bar', $request->input('foo.bar'));
-                return new Response(200, '');
+                return new Response('', 200);
             },
         );
 
@@ -146,7 +146,7 @@ final class TransformsRequestTest extends TestCase {
                 self::queryRequest(dict['1234567890' => 'value']),
                 async $request ==> {
                     self::assertSame('value', $request->input('1234567890'));
-                    return new Response(200, '');
+                    return new Response('', 200);
                 },
             );
         }
@@ -154,7 +154,7 @@ final class TransformsRequestTest extends TestCase {
         try {
             await $middleware->handle(
                 self::queryRequest(dict['12345678901' => 'value']),
-                async $_ ==> new Response(200, ''),
+                async $_ ==> new Response('', 200),
             );
 
             self::fail('The key budget should be exceeded.');
@@ -166,7 +166,7 @@ final class TransformsRequestTest extends TestCase {
             self::queryRequest(dict['1234567890' => 'value']),
             async $request ==> {
                 self::assertSame('value', $request->input('1234567890'));
-                return new Response(200, '');
+                return new Response('', 200);
             },
         );
     }
@@ -179,7 +179,7 @@ final class TransformsRequestTest extends TestCase {
         await $middleware->handle($request, async $request ==> {
             self::assertSame('12', $request->get('bar'));
             self::assertSame('ab', $request->get('baz'));
-            return new Response(200, '');
+            return new Response('', 200);
         });
     }
 
@@ -201,7 +201,7 @@ final class TransformsRequestTest extends TestCase {
             self::assertSame('Damian', $request->get('name'));
             self::assertEquals(27, $request->get('age'));
             self::assertEquals(5, $request->get('beers'));
-            return new Response(200, '');
+            return new Response('', 200);
         });
     }
 
@@ -223,7 +223,7 @@ final class TransformsRequestTest extends TestCase {
             self::assertSame('Damian', $request->get('name'));
             self::assertEquals(vec[27, 55, 83], $request->get('age'));
             self::assertEquals(vec[5, 9, 13], $request->get('beers'));
-            return new Response(200, '');
+            return new Response('', 200);
         });
     }
 
@@ -243,7 +243,7 @@ final class TransformsRequestTest extends TestCase {
             self::assertSame('Damian', $request->input('name'));
             self::assertEquals(27, $request->input('age'));
             self::assertEquals(5, $request->input('beers'));
-            return new Response(200, '');
+            return new Response('', 200);
         });
     }
 
@@ -255,7 +255,7 @@ final class TransformsRequestTest extends TestCase {
         try {
             await $middleware->handle(
                 $request,
-                async $_ ==> new Response(200, ''),
+                async $_ ==> new Response('', 200),
             );
         } catch (PostTooLargeException $_) {
             return;

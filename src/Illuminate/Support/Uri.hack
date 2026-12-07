@@ -4,7 +4,7 @@ use namespace HH\Lib\{C, Regex, Str, Vec};
 use type HackCompat\Uri\ParsedUri;
 use type Hacklar\DataPath;
 use type Illuminate\Contracts\Routing\{UrlControllerAction, UrlGenerator};
-use type Illuminate\Http\Response;
+use type Illuminate\Http\RedirectResponse;
 use type Illuminate\Routing\{Router, SignedUrlExpiration};
 
 // A URI component as Laravel takes it: a string or a Stringable.
@@ -22,8 +22,8 @@ type UriUrlGeneratorResolver = (function(): (UrlGenerator, Router));
  * encoding. Laravel's static URL generator resolver is a typed closure
  * that also returns the router, which this port's UrlGenerator contract
  * takes for route(), signedRoute() and action(); route names are
- * strings, not BackedEnums. redirect() returns a redirect Response, as
- * the project has no RedirectResponse. withQuery() does not unwrap
+ * strings, not BackedEnums. redirect() returns a RedirectResponse.
+ * withQuery() does not unwrap
  * UrlRoutable values, which the project does not have.
  *
  * Left out: toResponse(), as the project has no Responsable contract;
@@ -360,13 +360,8 @@ final class Uri
     public function redirect(
         int $status = 302,
         dict<string, string> $headers = dict[],
-    ): Response {
-        $headers = \HH\Lib\Dict\filter_keys(
-            $headers,
-            $key ==> Str\lowercase($key) !== 'location',
-        );
-        $headers['Location'] = $this->value();
-        return new Response($status, '', $headers);
+    ): RedirectResponse {
+        return new RedirectResponse($this->value(), $status, $headers);
     }
 
     // Get the URI as a Stringable instance.

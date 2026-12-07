@@ -76,7 +76,7 @@ function cached_manifest_application(
         ->withRouting(($router, $_services) ==> {
             $router->get(
                 '/provider-cache',
-                async $_request ==> new Response(200, 'ok'),
+                async $_request ==> new Response('ok', 200),
             );
         })
         ->create();

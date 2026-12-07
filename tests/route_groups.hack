@@ -45,14 +45,14 @@ async function grouped_routes(): Awaitable<void> {
                 Method::GET,
                 'portable',
                 '/portable',
-                async $_ ==> new Response(200, 'portable'),
+                async $_ ==> new Response('portable', 200),
                 vec[MiddlewareReference::alias('signed-relative')],
             );
             $router->named(
                 Method::GET,
                 'public.report',
                 '/v1/reports/2026',
-                async $_ ==> new Response(200, 'public'),
+                async $_ ==> new Response('public', 200),
             );
             $pending = new Ref<?PendingResourceRegistration>(null);
             $router->groupWith(
@@ -99,7 +99,7 @@ async function grouped_routes(): Awaitable<void> {
                                             $r->bindingFieldFor('tenant') === 'slug',
                                         'The host parameter is captured before the path parameter',
                                     );
-                                    return new Response(200, 'tenant report');
+                                    return new Response('tenant report', 200);
                                 },
                             )
                                 ->metadata(dict[
@@ -130,7 +130,7 @@ async function grouped_routes(): Awaitable<void> {
                                 Method::GET,
                                 'report',
                                 '/reports/2026',
-                                async $_ ==> new Response(200, 'admin'),
+                                async $_ ==> new Response('admin', 200),
                             );
                         },
                     );
@@ -138,7 +138,7 @@ async function grouped_routes(): Awaitable<void> {
                         Method::GET,
                         'signed',
                         '/signed/{item}',
-                        async $_ ==> new Response(200, 'signed'),
+                        async $_ ==> new Response('signed', 200),
                         vec[MiddlewareReference::alias('signed')],
                     );
                     $outer->groupWith(
@@ -147,8 +147,8 @@ async function grouped_routes(): Awaitable<void> {
                             $offline->fallback(async $request ==> {
                                 $route = $request->route() as nonnull;
                                 return new Response(
-                                    200,
                                     'offline:'.($route->originalParameter('fallbackPlaceholder') ?? ''),
+                                    200,
                                 );
                             });
                         },
@@ -156,7 +156,7 @@ async function grouped_routes(): Awaitable<void> {
                     $pending->value = $outer->pendingResource(
                         'widgets',
                         null,
-                        shape('index' => async $_ ==> new Response(200, 'widgets')),
+                        shape('index' => async $_ ==> new Response('widgets', 200)),
                     )
                         ->only(vec['index']);
                 },
@@ -175,7 +175,7 @@ async function grouped_routes(): Awaitable<void> {
                     $jobs->addRoute(
                         Method::POST,
                         '/enqueue',
-                        async $_ ==> new Response(201, 'created'),
+                        async $_ ==> new Response('created', 201),
                     );
                 },
             );
@@ -335,7 +335,7 @@ async function grouped_routes(): Awaitable<void> {
 
 async function router_patterns_and_middleware_groups(): Awaitable<void> {
     $router = new Router();
-    $ok = async $_ ==> new Response(200, 'ok');
+    $ok = async $_ ==> new Response('ok', 200);
     $digits = (string $value): bool ==> \ctype_digit($value) === true;
     $router->patterns(dict['id' => $digits]);
     $router->get('/items/{id}', $ok);
@@ -420,11 +420,11 @@ async function router_patterns_and_middleware_groups(): Awaitable<void> {
 
 async function route_scheme_constraints(): Awaitable<void> {
     $router = new Router();
-    $ok = async $_ ==> new Response(200, 'ok');
+    $ok = async $_ ==> new Response('ok', 200);
     $secure = $router->get('/secure', $ok)->requireHttps();
     $plain = $router->get('/plain', $ok)->requireHttp();
     $either = $router->get('/either', $ok);
-    $fallback = $router->fallback(async $_ ==> new Response(203, 'fallback'))
+    $fallback = $router->fallback(async $_ ==> new Response('fallback', 203))
         ->setFallback(false)
         ->setFallback(true);
     $http = (string $path) ==> new Request('GET', $path);
@@ -465,7 +465,7 @@ async function route_scheme_constraints(): Awaitable<void> {
 
 async function router_verbs_and_current_route(): Awaitable<void> {
     $router = new Router();
-    $ok = async $_ ==> new Response(200, 'ok');
+    $ok = async $_ ==> new Response('ok', 200);
     $post = $router->post('/verbs', $ok);
     $put = $router->put('/verbs', $ok);
     $patch = $router->patch('/verbs', $ok);
@@ -523,7 +523,7 @@ function route_parameter_helpers(): void {
         new \Illuminate\Routing\Route(
             vec[Method::GET],
             '/posts/{post}/{page?}',
-            async $_ ==> new Response(200, ''),
+            async $_ ==> new Response('', 200),
             vec[],
             '',
             'posts.show',
@@ -573,10 +573,10 @@ async function route_groups_tests(): Awaitable<void> {
         Method::GET,
         'replace',
         '/replace',
-        async $_ ==> new Response(200, 'old'),
+        async $_ ==> new Response('old', 200),
     );
     $replacement = $router
-        ->get('/replace', async $_ ==> new Response(200, 'new'))
+        ->get('/replace', async $_ ==> new Response('new', 200))
         ->metadata(dict['version' => 2]);
     invariant(
         $replacement->getName() === 'replace' &&

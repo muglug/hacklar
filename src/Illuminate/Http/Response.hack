@@ -1,7 +1,14 @@
 namespace Illuminate\Http;
 
 use namespace HH\Lib\IO;
-final class Response {
+use type Illuminate\Contracts\Support\{Arrayable, Jsonable};
+
+// Laravel's Response over Symfony's: the constructor takes the content,
+// status and headers, and setContent turns arrays, Arrayable, Jsonable and
+// JsonSerializable values into JSON. JsonResponse and RedirectResponse
+// extend it, as Laravel's extend Symfony's subclasses.
+/* HAKANA_IGNORE[MissingFinalOrAbstract] JsonResponse and RedirectResponse extend it. */
+class Response {
     use ResponseTrait;
 
     private ?(function(): Traversable<string>) $chunks = null;
@@ -11,7 +18,7 @@ final class Response {
         IO\CloseableReadHandle $source,
         dict<string, string> $headers,
     ): \Illuminate\Http\Response {
-        $response = new \Illuminate\Http\Response(200, '', $headers);
+        $response = new \Illuminate\Http\Response('', 200, $headers);
         $response->source = $source;
         return $response;
     }
@@ -21,8 +28,8 @@ final class Response {
         (function(): Traversable<string>) $chunks,
     ): \Illuminate\Http\Response {
         $response = new \Illuminate\Http\Response(
-            200,
             '',
+            200,
             dict['Content-Type' => $type],
         );
         $response->chunks = $chunks;
@@ -68,41 +75,55 @@ final class Response {
     }
 
     public vec<string> $additionalCookies = vec[];
+    public int $status;
+    public string $body = '';
+    public dict<string, string> $headers;
+
     public function __construct(
-        public int $status,
-        public string $body,
-        public dict<string, string> $headers = dict[],
+        mixed $content = '',
+        int $status = 200,
+        dict<string, string> $headers = dict[],
     ) {
-        $this->original = $body;
+        $this->headers = $headers;
+        $this->status = $status;
+        $this->setContent($content);
     }
 
-    public static function json(
-        mixed $data,
-        int $status = 200,
-    ): \Illuminate\Http\Response {
-        $encoded = \json_encode($data);
-        invariant($encoded is string, 'Cannot encode response as JSON');
-        $response = new \Illuminate\Http\Response(
-            $status,
-            $encoded,
-            dict['Content-Type' => 'application/json'],
-        );
-        $response->original = $data;
-        return $response;
+    // Laravel's response()->json(): a JsonResponse for the data.
+    public static function json(mixed $data, int $status = 200): JsonResponse {
+        return new JsonResponse($data, $status);
+    }
+
+    public function getStatusCode(): int {
+        return $this->status;
+    }
+
+    // Symfony's setStatusCode; the reason phrase comes from the status.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent, as in Symfony. */
+    public function setStatusCode(int $code): this {
+        if ($code < 100 || $code >= 600) {
+            throw new \InvalidArgumentException(
+                'The HTTP status code "'.(string)$code.'" is not valid.',
+            );
+        }
+        $this->status = $code;
+        return $this;
     }
 
     public function getContent(): string {
         return $this->body;
     }
 
-    // Arrays, Arrayable and JsonSerializable values become a JSON body with
-    // a JSON content type; scalars become text. The value is kept as the
-    // original content.
+    // Arrays, Arrayable, Jsonable and JsonSerializable values become a JSON
+    // body with a JSON content type; scalars become text, and a response
+    // its content. The value is kept as the original content.
     public function setContent(mixed $content): this {
         $this->original = $content;
         if ($this->shouldBeJson($content)) {
-            $this->headers['Content-Type'] = 'application/json';
+            $this->header('Content-Type', 'application/json');
             $this->body = $this->morphToJson($content);
+        } else if ($content is Response) {
+            $this->body = $content->getContent();
         } else if ($content is null) {
             $this->body = '';
         } else if ($content is string || $content is num) {
@@ -121,16 +142,21 @@ final class Response {
 
     protected function shouldBeJson(mixed $content): bool {
         return $content is AnyArray<_, _> ||
-            $content is \Illuminate\Contracts\Support\Arrayable<_, _> ||
+            $content is Arrayable<_, _> ||
+            $content is Jsonable ||
             $content is \JsonSerializable;
     }
 
     protected function morphToJson(mixed $content): string {
-        $value = $content is \Illuminate\Contracts\Support\Arrayable<_, _>
-            ? $content->toArray()
-            : $content;
-        $encoded = \json_encode($value);
-        invariant($encoded is string, 'Cannot encode response as JSON');
+        if ($content is Jsonable) return $content->toJson();
+        $value = $content is Arrayable<_, _> ? $content->toArray() : $content;
+        $error = null;
+        $encoded = \json_encode_with_error($value, inout $error);
+        if (!($encoded is string)) {
+            throw new \InvalidArgumentException(
+                $error is nonnull ? $error[1] : 'Malformed JSON',
+            );
+        }
         return $encoded;
     }
 

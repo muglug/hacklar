@@ -136,7 +136,7 @@ async function rate_bucket_contract(
         $first->throttleBuckets($request ==> $prefix.$request->path, $limits);
     $request = new \Illuminate\Http\Request('GET', '/limited');
     $respond = async (\Illuminate\Http\Request $_request) ==>
-        new \Illuminate\Http\Response(204, '');
+        new \Illuminate\Http\Response('', 204);
     $response = await $guard($request, $respond);
     invariant(
         $response->status === 204 &&
