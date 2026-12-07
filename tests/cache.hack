@@ -161,6 +161,12 @@ async function cache_repository_helpers(
         $seared === 'kept' && $remembered === 'kept',
         'rememberForever keeps the first value',
     );
+    $cold = await $cache->rememberWithWarmth('warmth', 60, async () ==> 'w');
+    $warm = await $cache->rememberWithWarmth('warmth', 60, async () ==> 'x');
+    invariant(
+        $cold === tuple('w', false) && $warm === tuple('w', true),
+        'rememberWithWarmth reports cache hits',
+    );
     $deleted = await $cache->delete('seared');
     $deletedMany = await $cache->deleteMultiple(vec['many-a', 'many-b']);
     $gone = await $cache->many(vec['seared', 'many-a']);

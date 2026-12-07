@@ -67,6 +67,19 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
         await $this->put($key, $value, $ttl);
         return $value;
     }
+    // remember(), also saying whether the value came from the cache.
+    public async function rememberWithWarmth(
+        string $key,
+        ?int $ttl,
+        (function(): Awaitable<mixed>) $callback,
+    ): Awaitable<(mixed, bool)> {
+        $value = await $this->get($key);
+        if ($value is nonnull) return tuple($value, true);
+        $value = await $callback();
+        await $this->put($key, $value, $ttl);
+        return tuple($value, false);
+    }
+
     public function getPrefix(): string {
         return $this->stores[0]->getPrefix();
     }
