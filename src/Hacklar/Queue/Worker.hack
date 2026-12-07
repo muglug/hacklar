@@ -8,6 +8,8 @@ use type Hacklar\Queue\Events\{
     JobFailed,
     JobPopped,
     JobPopping,
+    JobQueued,
+    JobQueueing,
     JobProcessed,
     JobProcessing,
     JobReleased,
@@ -37,7 +39,9 @@ case type WorkerEvent = WorkerStarting
     | JobExceptionOccurred
     | JobReleasedAfterException
     | JobFailed
-    | JobAttempted;
+    | JobAttempted
+    | JobQueueing
+    | JobQueued;
 
 final class Worker {
     const int EXIT_SUCCESS = 0;

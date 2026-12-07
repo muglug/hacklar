@@ -1032,8 +1032,18 @@ final class JobQueue {
                 $delay,
             );
         $id = $this->newId($name);
-        if (!$this->intercepted(null, $id, $name, $payload, $at, $delay))
-            await $transport->publish($id, $name, $payload, $at);
+        if ($this->intercepted(null, $id, $name, $payload, $at, $delay))
+            return $id;
+        $events = $this->enqueueEvents(vec[shape(
+            'id' => $id,
+            'name' => $name,
+            'payload' => $payload,
+            'at' => $at,
+            'queued_at' => $at - $delay,
+        )]);
+        if ($events is nonnull) await $events->queueing();
+        await $transport->publish($id, $name, $payload, $at);
+        if ($events is nonnull) await $events->queued();
         return $id;
     }
 
@@ -1089,7 +1099,18 @@ final class JobQueue {
         if ($transport is nonnull && !$this->includesWorkflow($entries)) {
             $messages = $this->messages($entries);
             $live = $this->liveMessages(null, $messages);
-            if ($live !== vec[]) await $transport->publishMany($live);
+            if ($live !== vec[]) {
+                $events = $this->enqueueEvents($live);
+                if ($events is nonnull) await $events->queueing();
+                try {
+                    await $transport->publishMany($live);
+                } catch (QueueBatchFailure $failure) {
+                    if ($events is nonnull)
+                        await $events->accepted(keyset($failure->accepted));
+                    throw $failure;
+                }
+                if ($events is nonnull) await $events->queued();
+            }
             return \HH\Lib\Vec\map($messages, $message ==> $message['id']);
         }
         $db = $this->batchDatabase($entries);
@@ -1134,22 +1155,27 @@ final class JobQueue {
                 else if ($this->interceptMessage($tx, $message))
                     $ids[] = $message['id'];
                 else
-                    $ids[] = await $this->store(
+                    $ids[] = await $this->storeDispatch(
                         $tx,
                         $message['id'],
                         $name,
                         $message['payload'],
                         $message['at'],
+                        $message['at'] -
+                            ($message['queued_at'] ?? $message['at']),
                     );
             }
             return $ids;
         }
         $live = $this->liveMessages($tx, $messages);
         if ($live !== vec[]) {
+            $events = $this->enqueueEvents($live);
+            if ($events is nonnull) await $events->queueing();
             $transport = $this->transport;
             if ($transport is nonnull)
                 await $transport->outbox()->putMany($tx, $live);
             else await $this->insertJobs($tx, $live);
+            if ($events is nonnull) await $events->queued($tx);
         }
         return \HH\Lib\Vec\map($messages, $message ==> $message['id']);
     }
@@ -1557,7 +1583,50 @@ final class JobQueue {
         $tx = $db is \Hacklar\Transaction ? $db : null;
         if ($this->intercepted($tx, $id, $name, $payload, $at, $delay))
             return $id;
-        return await $this->store($db, $id, $name, $payload, $at);
+        return
+            await $this->storeDispatch($db, $id, $name, $payload, $at, $delay);
+    }
+
+    private async function storeDispatch(
+        Executor $db,
+        string $id,
+        string $name,
+        string $payload,
+        int $at,
+        int $delay,
+    ): Awaitable<string> {
+        $events = $this->enqueueEvents(vec[shape(
+            'id' => $id,
+            'name' => $name,
+            'payload' => $payload,
+            'at' => $at,
+            'queued_at' => $at - $delay,
+        )]);
+        if ($events is nonnull) await $events->queueing();
+        $stored = await $this->store($db, $id, $name, $payload, $at);
+        if ($events is nonnull) await $events->queued($db);
+        return $stored;
+    }
+
+    private function enqueueEvents(
+        vec<QueueMessage> $messages,
+    ): ?JobEnqueueEvents {
+        $events = $this->deliveryEvents;
+        if ($events is null || $this->immediate is nonnull) return null;
+        $ordinary = Vec\filter($messages, $message ==> {
+            $name = $message['name'];
+            return $name !== self::GROUP_JOB &&
+                $name !== self::DEBOUNCE_JOB &&
+                !$this->isWorkflow($name);
+        });
+        return $ordinary === vec[]
+            ? null
+            : new JobEnqueueEvents(
+                $events,
+                $this->connection,
+                $this->queue,
+                $ordinary,
+            );
     }
 
     public function startOnce(

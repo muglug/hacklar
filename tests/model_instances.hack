@@ -10,6 +10,7 @@ use type Hacklar\Database\Eloquent\Casts\Attribute;
 use type Hacklar\Database\Eloquent\Concerns\{
     AttributeAccessor,
     AttributeSetter,
+    CastColumns,
 };
 use type Hacklar\Support\ValidatedInput;
 
@@ -100,6 +101,73 @@ final class BioCast implements CastsAttributes<?string, BioValue> {
 
     public function set(BioValue $value)[]: ?string {
         return $value->text;
+    }
+}
+
+final class ProfileValue {
+    public function __construct(
+        public string $name,
+        public ?string $bio,
+        public int $score,
+    ) {}
+}
+
+final class ProfileCast
+    implements CastsAttributes<((string, ?string), int), ProfileValue> {
+    public function get(((string, ?string), int) $value): ProfileValue {
+        list(list($name, $bio), $score) = $value;
+        return new ProfileValue($name, $bio, $score);
+    }
+
+    public function set(ProfileValue $value)[]: ((string, ?string), int) {
+        return tuple(tuple($value->name, $value->bio), $value->score);
+    }
+}
+
+final class ProfileCastUser extends Models\Users {
+    private ?ProfileCast $profileCast = null;
+
+    private function profileCaster(): ProfileCast {
+        $this->profileCast ??= new ProfileCast();
+        return $this->profileCast;
+    }
+
+    private function profileColumns(
+    ): CastColumns<Models\UsersFields, ((string, ?string), int)> {
+        return $this->pairCastColumns(
+            $this->pairCastColumns(
+                $this->castColumn(#name),
+                $this->castColumn(#bio),
+            ),
+            $this->castColumn(#score),
+        );
+    }
+
+    public function profile(): ProfileValue {
+        return $this->getClassCastableAttributeValues<
+            ((string, ?string), int),
+            ProfileValue,
+        >($this->profileColumns(), $this->profileCaster());
+    }
+
+    public function setProfile(ProfileValue $profile): void {
+        $this->setClassCastableAttributes(
+            $this->profileColumns(),
+            $this->profileCaster(),
+            $profile,
+        );
+    }
+
+    public function bindOverlappingBio(): void {
+        $this->getClassCastableAttributeValue<?string, BioValue>(
+            #bio,
+            new BioCast(),
+        );
+    }
+
+    public function bindDuplicateColumns(): void {
+        $name = $this->castColumn(#name);
+        $this->pairCastColumns($name, $name);
     }
 }
 
@@ -421,6 +489,99 @@ async function model_cast_writeback(Hacklar\Executor $db): Awaitable<void> {
     await $user->delete();
 }
 
+async function model_multi_column_casts(Hacklar\Executor $db): Awaitable<void> {
+    $user = new ProfileCastUser($db, shape(
+        'id' => 1984,
+        'name' => 'Draft',
+        'email' => 'profile-cast@example.test',
+    ));
+    $initial = new ProfileValue('Ada', null, 0);
+    $user->setProfile($initial);
+    $initial->bio = 'Initial bio';
+    await $user->save();
+    invariant(
+        $user->name === 'Ada' &&
+            $user->bio === 'Initial bio' &&
+            $user->score === 0,
+        'A composed cast supplies all backing columns on insertion',
+    );
+
+    $profile = $user->profile();
+    $profile->name = 'Object name';
+    $profile->bio = 'Pending bio';
+    $profile->score = 20;
+    $user->name = 'Direct name';
+    $current = $user->profile();
+    invariant(
+        $profile !== $current &&
+            $current->name === 'Direct name' &&
+            $current->bio === 'Pending bio' &&
+            $current->score === 20 &&
+            $user->getAttribute(#bio) === 'Pending bio' &&
+            $user->isDirty('score'),
+        'An edited backing column replaces its value while the other cast edits stay pending',
+    );
+    $clone = clone $user;
+    $clone->profile()->bio = 'Separate bio';
+    invariant(
+        $clone->bio === 'Pending bio' &&
+            $clone->getAttribute(#bio) === 'Separate bio' &&
+            $user->getAttribute(#bio) === 'Pending bio',
+        'A clone carries scalar snapshots of pending writes for every bound column',
+    );
+
+    await $user->update(shape('name' => 'Selected name'));
+    $stored = await Models\Users::findOrFail($db, 1984);
+    invariant(
+        $stored->name === 'Selected name' &&
+            $stored->bio === 'Initial bio' &&
+            $stored->score === 0 &&
+            $user->isDirty('bio') &&
+            $user->isDirty('score') &&
+            $user->profile()->bio === 'Pending bio' &&
+            $user->profile()->score === 20,
+        'Updating one backing column keeps pending edits to unselected columns',
+    );
+    $user->profile()->score = 21;
+    $user->bio = 'Direct bio';
+    await $user->save();
+    invariant(
+        $user->name === 'Selected name' &&
+            $user->bio === 'Direct bio' &&
+            $user->score === 21 &&
+            $user->isClean(),
+        'Whole saves persist the merged public and cast values',
+    );
+
+    $user->profile();
+    try {
+        $user->bindOverlappingBio();
+        invariant_violation('An overlapping cast binding should fail');
+    } catch (\HH\InvariantException $error) {
+        invariant(
+            $error->getMessage() ===
+                'Value casts cannot share a backing column',
+            'Overlapping casts are rejected before they can compete for write-back',
+        );
+    }
+    try {
+        $user->bindDuplicateColumns();
+        invariant_violation('A duplicate backing column should fail');
+    } catch (\HH\InvariantException $error) {
+        invariant(
+            $error->getMessage() === 'A value cast cannot bind a column twice',
+            'One binding cannot write the same column twice',
+        );
+    }
+    $user->profile()->score = 99;
+    await $user->refresh();
+    invariant(
+        $user->profile()->score === 21 && $user->isClean(),
+        'Refresh discards pending grouped cast edits',
+    );
+    await $user->delete();
+}
+
 function model_attribute_visibility(\Hacklar\Executor $db): void {
     $user = new VisibleUser($db);
     $user->setRawAttributes(
@@ -517,6 +678,7 @@ async function model_instance_tests(): Awaitable<void> {
         await model_attribute_accessors($db);
         await model_accessor_cache($db);
         await model_cast_writeback($db);
+        await model_multi_column_casts($db);
         $post = await Models\Posts::create($db, shape(
             'id' => 1,
             'user_id' => 1,

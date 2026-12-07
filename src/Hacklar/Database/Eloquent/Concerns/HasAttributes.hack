@@ -1,6 +1,6 @@
 namespace Hacklar\Database\Eloquent\Concerns;
 
-use namespace HH\Lib\{C, Math, Str, Vec};
+use namespace HH\Lib\{C, Dict, Keyset, Math, Str, Vec};
 use type HH\EnumClass\Label;
 use type Hacklar\Contracts\Database\Eloquent\CastsAttributes;
 use type Hacklar\Contracts\Support\Arrayable;
@@ -12,12 +12,17 @@ case type AttributeSelection = null | string | vec<string>;
 case type AttributeAccessor = (function(): mixed) | Attribute<mixed>;
 newtype AttributeSetter<TFields> =
     (Label<TFields, NamedColumn>, (function(mixed): Scalar));
+newtype CastColumns<TFields, TStored> = shape(
+    'names' => keyset<string>,
+    'read' => (function(dict<string, Scalar>): TStored),
+    'write' => (function(TStored)[]: dict<string, Scalar>),
+);
 type ClassCastEntry = shape(
     'owner' => string,
-    'stored' => Scalar,
+    'stored' => dict<string, Scalar>,
     'cast' => nonnull,
     'value' => nonnull,
-    'write' => (function()[]: Scalar),
+    'write' => (function()[]: dict<string, Scalar>),
 );
 
 trait HasAttributes<TFields> {
@@ -61,7 +66,12 @@ trait HasAttributes<TFields> {
     ): T {
         $column = $this->column($key);
         $name = $column->name();
-        if (C\contains_key($this->classCastCache, $name))
+        if (
+            C\any(
+                $this->classCastCache,
+                $entry ==> C\contains_key($entry['stored'], $name),
+            )
+        )
             return $column->read($this->getAttributes());
         if (C\contains_key(static::PUBLIC_ATTRIBUTE_DEFAULTS, $name)) {
             $properties = \HH\object_prop_array($this, true);
@@ -110,28 +120,10 @@ trait HasAttributes<TFields> {
         Label<TFields, \Hacklar\Column<TStored>> $key,
         CastsAttributes<TStored, TValue> $caster,
     ): TValue {
-        $column = $this->column($key);
-        invariant(
-            !$column->hasCustomEncoder(),
-            'Value casts require a scalar storage column',
+        return $this->getClassCastableAttributeValues<TStored, TValue>(
+            $this->castColumn($key),
+            $caster,
         );
-        $name = $column->name();
-        $raw = $this->getUncastAttributes();
-        $stored = $raw[$name] ?? null;
-        $cached = $this->classCastCache[$name] ?? null;
-        $owner = \spl_object_hash($this) as string;
-        if (
-            $cached is nonnull &&
-            $cached['owner'] === $owner &&
-            C\contains_key($raw, $name) &&
-            $cached['stored'] === $stored &&
-            $cached['cast'] === $caster
-        ) return $cached['value'] as TValue;
-
-        $value = $caster->get($column->read($raw));
-        $this->classCastCache[$name] =
-            self::classCastEntry($owner, $stored, $caster, $value);
-        return $value;
     }
 
     protected function setClassCastableAttribute<
@@ -142,29 +134,117 @@ trait HasAttributes<TFields> {
         CastsAttributes<TStored, TValue> $caster,
         TValue $value,
     ): this {
+        return $this->setClassCastableAttributes(
+            $this->castColumn($key),
+            $caster,
+            $value,
+        );
+    }
+
+    protected function castColumn<TStored as Scalar>(
+        Label<TFields, \Hacklar\Column<TStored>> $key,
+    ): CastColumns<TFields, TStored> {
         $column = $this->column($key);
         invariant(
             !$column->hasCustomEncoder(),
             'Value casts require a scalar storage column',
         );
         $name = $column->name();
-        $stored = $caster->set($value);
-        $this->setRawAttribute($name, $stored);
-        $this->classCastCache[$name] = self::classCastEntry(
-            \spl_object_hash($this) as string,
-            $stored,
-            $caster,
-            $value,
+        return shape(
+            'names' => keyset[$name],
+            'read' => (dict<string, Scalar> $attributes) ==>
+                $column->read($attributes),
+            'write' => (TStored $value)[] ==> dict[$name => $value],
         );
+    }
+
+    protected function pairCastColumns<TFirst, TSecond>(
+        CastColumns<TFields, TFirst> $first,
+        CastColumns<TFields, TSecond> $second,
+    ): CastColumns<TFields, (TFirst, TSecond)> {
+        $names = Keyset\union($first['names'], $second['names']);
+        invariant(
+            C\count($names) ===
+                C\count($first['names']) + C\count($second['names']),
+            'A value cast cannot bind a column twice',
+        );
+        return shape(
+            'names' => $names,
+            'read' => (dict<string, Scalar> $raw) ==>
+                tuple(($first['read'])($raw), ($second['read'])($raw)),
+            'write' => ((TFirst, TSecond) $values)[] ==> Dict\merge(
+                ($first['write'])($values[0]),
+                ($second['write'])($values[1]),
+            ),
+        );
+    }
+
+    protected function getClassCastableAttributeValues<
+        TStored,
+        <<__Enforceable>> reify TValue as nonnull,
+    >(
+        CastColumns<TFields, TStored> $columns,
+        CastsAttributes<TStored, TValue> $caster,
+    ): TValue {
+        $raw = $this->getUncastAttributes();
+        $stored = Dict\select_keys($raw, $columns['names']);
+        $owner = \spl_object_hash($this) as string;
+        $key = $this->classCastKey($columns['names'], $owner);
+        $cached = $this->classCastCache[$key] ?? null;
+        if (
+            $cached is nonnull &&
+            $cached['owner'] === $owner &&
+            $cached['stored'] === $stored &&
+            $cached['cast'] === $caster
+        ) return $cached['value'] as TValue;
+
+        $value = $caster->get(
+            (
+                $columns['read']
+            )($this->mergeAttributesFromClassCasts($raw, $owner)),
+        );
+        $this->classCastCache[$key] =
+            self::classCastEntry($owner, $stored, $columns, $caster, $value);
+        return $value;
+    }
+
+    protected function setClassCastableAttributes<TStored, TValue as nonnull>(
+        CastColumns<TFields, TStored> $columns,
+        CastsAttributes<TStored, TValue> $caster,
+        TValue $value,
+    ): this {
+        $owner = \spl_object_hash($this) as string;
+        $key = $this->classCastKey($columns['names'], $owner);
+        $stored = ($columns['write'])($caster->set($value));
+        foreach ($stored as $name => $field)
+            $this->writeRawAttribute($name, $field);
+        $this->classCastCache[$key] =
+            self::classCastEntry($owner, $stored, $columns, $caster, $value);
         return $this;
     }
 
-    private static function classCastEntry<
-        TStored as Scalar,
-        TValue as nonnull,
-    >(
+    private function classCastKey(
+        keyset<string> $names,
         string $owner,
-        Scalar $stored,
+    ): string {
+        $key = Str\join($names, "\0");
+        foreach ($this->classCastCache as $existing => $entry) {
+            if ($existing === $key || $entry['owner'] !== $owner) continue;
+            invariant(
+                !C\any(
+                    $names,
+                    $name ==> C\contains_key($entry['stored'], $name),
+                ),
+                'Value casts cannot share a backing column',
+            );
+        }
+        return $key;
+    }
+
+    private static function classCastEntry<TStored, TValue as nonnull>(
+        string $owner,
+        dict<string, Scalar> $stored,
+        CastColumns<TFields, TStored> $columns,
         CastsAttributes<TStored, TValue> $caster,
         TValue $value,
     ): ClassCastEntry {
@@ -173,7 +253,7 @@ trait HasAttributes<TFields> {
             'stored' => $stored,
             'cast' => $caster,
             'value' => $value,
-            'write' => ()[] ==> $caster->set($value),
+            'write' => ()[] ==> ($columns['write'])($caster->set($value)),
         );
     }
 
@@ -181,13 +261,37 @@ trait HasAttributes<TFields> {
         string $name,
         \Hacklar\Scalar $value,
     )[write_props]: void {
+        foreach ($this->classCastCache as $key => $entry) {
+            if (!C\contains_key($entry['stored'], $name)) continue;
+            if (
+                C\count($entry['stored']) > 1 &&
+                $entry['owner'] === (\spl_object_hash($this) as string)
+            ) {
+                // Preserve pending writes on the other backing columns before replacing this one.
+                $raw = $this->getUncastAttributes();
+                foreach (
+                    self::pendingClassCastValues($entry, $raw) as
+                        $column => $field
+                ) {
+                    if ($column !== $name && $field !== $raw[$column])
+                        $this->writeRawAttribute($column, $field);
+                }
+            }
+            unset($this->classCastCache[$key]);
+        }
+        $this->writeRawAttribute($name, $value);
+    }
+
+    private function writeRawAttribute(
+        string $name,
+        Scalar $value,
+    )[write_props]: void {
         if (C\contains_key(static::PUBLIC_ATTRIBUTE_DEFAULTS, $name))
             $this->decodedPublicAttributes[$name] =
                 $this->writePublicAttribute($name, dict[$name => $value]);
         $this->attributes[$name] = $value;
         unset($this->resetPublicAttributes[$name]);
         unset($this->attributeCastCache[$name]);
-        unset($this->classCastCache[$name]);
     }
 
     public function getAttributes()[]: dict<string, \Hacklar\Scalar> {
@@ -204,10 +308,9 @@ trait HasAttributes<TFields> {
             // Capture pending values as scalar columns before dropping shared objects.
             $uncast = $this->getUncastAttributes();
             $attributes = $this->mergeAttributesFromClassCasts($uncast, null);
-            foreach ($this->classCastCache as $name => $_) {
-                $value = $attributes[$name] ?? null;
+            foreach ($attributes as $name => $value) {
                 if ($value !== ($uncast[$name] ?? null))
-                    $this->setRawAttribute($name, $value);
+                    $this->writeRawAttribute($name, $value);
             }
         }
         $this->classCastCache = dict[];
@@ -219,15 +322,29 @@ trait HasAttributes<TFields> {
         dict<string, Scalar> $attributes,
         ?string $owner,
     )[]: dict<string, Scalar> {
-        foreach ($this->classCastCache as $name => $entry) {
-            if (
-                ($owner is nonnull && $entry['owner'] !== $owner) ||
-                !C\contains_key($attributes, $name) ||
-                $entry['stored'] !== $attributes[$name]
-            ) continue;
-            $attributes[$name] = ($entry['write'])();
+        foreach ($this->classCastCache as $entry) {
+            if ($owner is nonnull && $entry['owner'] !== $owner) continue;
+            foreach (
+                self::pendingClassCastValues($entry, $attributes) as
+                    $name => $value
+            )
+                $attributes[$name] = $value;
         }
         return $attributes;
+    }
+
+    private static function pendingClassCastValues(
+        ClassCastEntry $entry,
+        dict<string, Scalar> $attributes,
+    )[]: dict<string, Scalar> {
+        $eligible = Dict\filter_with_key(
+            $entry['stored'],
+            ($name, $stored)[] ==> C\contains_key($attributes, $name) &&
+                $stored === $attributes[$name],
+        );
+        return C\is_empty($eligible)
+            ? dict[]
+            : Dict\select_keys(($entry['write'])(), Vec\keys($eligible));
     }
 
     private function getUncastAttributes()[]: dict<string, \Hacklar\Scalar> {

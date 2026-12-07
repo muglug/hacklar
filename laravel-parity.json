@@ -938,6 +938,38 @@
     "Illuminate\\Contracts\\Database\\Eloquent\\CastsAttributes": {
       "hack": "src/Hacklar/Contracts/Database/Eloquent/CastsAttributes.hack",
       "php": "src/Illuminate/Contracts/Database/Eloquent/CastsAttributes.php"
+    },
+    "Illuminate\\Auth\\Events\\Attempting": {
+      "hack": "src/Hacklar/Auth/Events/Attempting.hack",
+      "php": "src/Illuminate/Auth/Events/Attempting.php"
+    },
+    "Illuminate\\Auth\\Events\\Authenticated": {
+      "hack": "src/Hacklar/Auth/Events/Authenticated.hack",
+      "php": "src/Illuminate/Auth/Events/Authenticated.php"
+    },
+    "Illuminate\\Auth\\Events\\Failed": {
+      "hack": "src/Hacklar/Auth/Events/Failed.hack",
+      "php": "src/Illuminate/Auth/Events/Failed.php"
+    },
+    "Illuminate\\Auth\\Events\\Login": {
+      "hack": "src/Hacklar/Auth/Events/Login.hack",
+      "php": "src/Illuminate/Auth/Events/Login.php"
+    },
+    "Illuminate\\Auth\\Events\\Logout": {
+      "hack": "src/Hacklar/Auth/Events/Logout.hack",
+      "php": "src/Illuminate/Auth/Events/Logout.php"
+    },
+    "Illuminate\\Auth\\Events\\Validated": {
+      "hack": "src/Hacklar/Auth/Events/Validated.hack",
+      "php": "src/Illuminate/Auth/Events/Validated.php"
+    },
+    "Illuminate\\Queue\\Events\\JobQueued": {
+      "hack": "src/Hacklar/Queue/Events/JobQueued.hack",
+      "php": "src/Illuminate/Queue/Events/JobQueued.php"
+    },
+    "Illuminate\\Queue\\Events\\JobQueueing": {
+      "hack": "src/Hacklar/Queue/Events/JobQueueing.hack",
+      "php": "src/Illuminate/Queue/Events/JobQueueing.php"
     }
   },
   "php_dependency_paths": {
@@ -961,6 +993,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "5d05dbe4467606639c22119633e8580f46c5692dd1c793d6565451108b25581c",
+  "upstream_snapshot_sha256": "5a801868447d7467129d2b0e52010bbb2677455aeac0b819e5b835c2c0b21947",
   "baseline": "laravel-parity-baseline.json"
 }

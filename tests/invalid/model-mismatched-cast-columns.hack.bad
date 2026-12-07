@@ -1,0 +1,16 @@
+namespace Hacklar\Test;
+
+use namespace App\Models;
+
+final class WrongProfileCast extends Models\Users {
+    public function invalid(BioValue $value): void {
+        $this->setClassCastableAttributes(
+            $this->pairCastColumns(
+                $this->castColumn(#name),
+                $this->castColumn(#bio),
+            ),
+            new BioCast(),
+            $value,
+        );
+    }
+}

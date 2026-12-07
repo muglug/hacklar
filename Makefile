@@ -150,6 +150,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_worker_events.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_delivery_events.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/sync_delivery_events.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_enqueue_events.hack
 	python3 tests/console.py
 	python3 tests/ticks.py
 	python3 tests/aws_credentials.py
@@ -176,6 +177,7 @@ test-mysql: hhbc
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_worker_events.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_delivery_events.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/sync_delivery_events.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_enqueue_events.hack
 	DB_CONNECTION=mysql APP_KEY=0123456789abcdef0123456789abcdef APP_PREVIOUS_KEYS=fedcba9876543210fedcba9876543210 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/encrypted_models.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/session.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/integration.hack
@@ -187,6 +189,7 @@ test-mysql: hhbc
 test-redis: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/redis.hack
 	DB_CONNECTION=sqlite TEST_QUEUE_DELIVERY_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_delivery_events.hack
+	DB_CONNECTION=sqlite TEST_QUEUE_ENQUEUE_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_enqueue_events.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/redis_throttle.hack
 	TEST_RATE_BUCKETS_REDIS=1 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/rate_buckets.hack
 	DB_CONNECTION=sqlite LARA_GROUP_ROUTE_TRANSPORT=redis "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_group_routes.hack

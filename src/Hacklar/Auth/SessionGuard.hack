@@ -7,22 +7,44 @@ use type Hacklar\{
     HttpError,
     Identifiers,
 };
+use type Hacklar\Auth\Events\{
+    Attempting,
+    Authenticated,
+    Failed,
+    Login,
+    Logout,
+    Validated,
+};
+use type Hacklar\Events\Dispatcher;
 use type Hacklar\Contracts\Auth\{StatefulGuard, UserProvider};
 use type Hacklar\Http\{Request, Response};
 
-type SessionGuardIdentity =
-    shape('principal' => string, 'user' => nonnull, 'csrf' => ?string);
+case type SessionGuardEvent<TUser as nonnull> = Attempting
+    | Authenticated<TUser>
+    | Failed<TUser>
+    | Login<TUser>
+    | Logout<TUser>
+    | Validated<TUser>;
+
+type SessionGuardIdentity = shape(
+    'principal' => string,
+    'user' => nonnull,
+    'csrf' => ?string,
+    'observed' => bool,
+);
 
 final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
     implements StatefulGuard<TUser> {
     private string $memo;
     private ?UserProvider<TUser> $provider = null;
     private ?(function(TUser): string) $principal = null;
+    private ?Dispatcher<SessionGuardEvent<TUser>> $events = null;
 
     public function __construct(
         private BrowserAuth $auth,
         private (function(string): Awaitable<?TUser>) $findUser,
         private ?string $login = '/login',
+        private string $name = 'web',
     ) {
         $this->memo = 'auth.session.'.Identifiers::uuid4();
     }
@@ -34,15 +56,34 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         UserProvider<TModel> $provider,
         (function(TModel): string) $principal,
         ?string $login = '/login',
+        string $name = 'web',
     ): SessionGuard<TModel> {
         $guard = new SessionGuard<TModel>(
             $auth,
             $id ==> $provider->retrieveById($id),
             $login,
+            $name,
         );
         $guard->provider = $provider;
         $guard->principal = $principal;
         return $guard;
+    }
+
+    public function getDispatcher(): ?Dispatcher<SessionGuardEvent<TUser>> {
+        return $this->events;
+    }
+
+    public function setDispatcher(
+        Dispatcher<SessionGuardEvent<TUser>> $events,
+    ): void {
+        $this->events = $events;
+    }
+
+    private async function emit(
+        SessionGuardEvent<TUser> $event,
+    ): Awaitable<void> {
+        $events = $this->getDispatcher();
+        if ($events is nonnull) await $events->dispatch($event);
     }
 
     private function key(int $version): string {
@@ -67,6 +108,7 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
                     'principal' => $identity['principal'],
                     'user' => $user,
                     'csrf' => $identity['csrf'],
+                    'observed' => true,
                 );
             },
         );
@@ -81,7 +123,20 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
                 $result['user'],
             );
         }
-        return $result;
+        $user = $result['user'];
+        if ($result['observed'] && $this->events is nonnull && $user is TUser) {
+            // Mark first, so listeners can ask this guard for the current user.
+            $eventKey = $this->key($version).':observed';
+            if ($request->context->get($eventKey) !== true) {
+                $request->context->set($eventKey, true, true);
+                if ($request->sessionWasRecalled()) {
+                    await $this->emit(new Login($this->name, $user, true));
+                } else {
+                    await $this->emit(new Authenticated($this->name, $user));
+                }
+            }
+        }
+        return $request->sessionAuthVersion() === $version ? $result : null;
     }
 
     public async function user(Request $request): Awaitable<?TUser> {
@@ -151,20 +206,25 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         return $principal($user);
     }
 
-    private async function verifiedUser(
+    private async function verifyCredentials(
         UserProvider<TUser> $provider,
         dict<string, string> $credentials,
         ?(function(TUser): Awaitable<bool>) $allow = null,
+        bool $reportFailure = false,
     ): Awaitable<?TUser> {
         $started = (float)\microtime(true);
         $user = await $provider->retrieveByCredentials($credentials);
         if ($user is nonnull) {
             $valid = await $provider->validateCredentials($user, $credentials);
             if ($valid) {
+                await $this->emit(new Validated($this->name, $user));
                 if ($allow is null) return $user;
                 if (await $allow($user)) return $user;
             }
         }
+
+        if ($reportFailure)
+            await $this->emit(new Failed($this->name, $user, $credentials));
 
         // Apply the same minimum duration to each rejected credential lookup.
         $remaining =
@@ -177,7 +237,7 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         dict<string, string> $credentials,
     ): Awaitable<bool> {
         return (
-            await $this->verifiedUser(
+            await $this->verifyCredentials(
                 $this->credentialsProvider(),
                 $credentials,
             )
@@ -203,12 +263,22 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
                 'principal' => $principal,
                 'user' => $user,
                 'csrf' => $identity['csrf'] ?? null,
+                'observed' => false,
             ),
         );
     }
 
+    private async function assignUser(
+        Request $request,
+        string $principal,
+        TUser $user,
+    ): Awaitable<void> {
+        await $this->rememberUser($request, $principal, $user);
+        await $this->emit(new Authenticated($this->name, $user));
+    }
+
     public function setUser(Request $request, TUser $user): Awaitable<void> {
-        return $this->rememberUser($request, $this->identifier($user), $user);
+        return $this->assignUser($request, $this->identifier($user), $user);
     }
 
     public async function once(
@@ -216,7 +286,9 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         dict<string, string> $credentials,
     ): Awaitable<bool> {
         $provider = $this->credentialsProvider();
-        $user = await $this->verifiedUser($provider, $credentials);
+        await $this->emit(new Attempting($this->name, $credentials, false));
+        $user =
+            await $this->verifyCredentials($provider, $credentials, null, true);
         if ($user is null) return false;
         await $provider->rehashPasswordIfRequired($user, $credentials, false);
         await $this->setUser($request, $user);
@@ -229,7 +301,7 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
     ): Awaitable<?TUser> {
         $user = await ($this->findUser)($id);
         if ($user is nonnull)
-            await $this->rememberUser(
+            await $this->assignUser(
                 $request,
                 $this->principal is null ? $id : $this->identifier($user),
                 $user,
@@ -252,25 +324,47 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         bool $remember = false,
     ): Awaitable<?Response> {
         $provider = $this->credentialsProvider();
-        $user = await $this->verifiedUser($provider, $credentials, $allow);
+        await $this->emit(new Attempting($this->name, $credentials, $remember));
+        $user = await $this->verifyCredentials(
+            $provider,
+            $credentials,
+            $allow,
+            true,
+        );
         if ($user is null) return null;
         await $provider->rehashPasswordIfRequired($user, $credentials, false);
         return await $this->login($request, $user, $remember);
     }
 
-    private function loginUser(
+    private async function loginUser(
         Request $request,
         string $principal,
         TUser $user,
         bool $remember,
     ): Awaitable<Response> {
-        return $this->auth->loginWithIdentity(
+        $published = new \HH\Lib\Ref(false);
+        $response = await $this->auth->loginWithIdentity(
             $request,
             $principal,
             $remember,
-            $identity ==>
-                $this->rememberUser($request, $principal, $user, $identity),
+            async $identity ==> {
+                await $this->rememberUser(
+                    $request,
+                    $principal,
+                    $user,
+                    $identity,
+                );
+                $published->value = true;
+            },
         );
+        // Dispatch outside the browser operation queue so listeners can start
+        // a new authentication operation on the same request.
+        await $this->auth->afterCommit(async () ==> {
+            if (!$published->value) return;
+            await $this->emit(new Login($this->name, $user, $remember));
+            await $this->emit(new Authenticated($this->name, $user));
+        });
+        return $response;
     }
 
     public function login(
@@ -306,7 +400,18 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         return $hasUser && $request->sessionWasRecalled();
     }
 
-    public function logout(Request $request): Awaitable<Response> {
-        return $this->auth->logout($request, false);
+    public async function logout(Request $request): Awaitable<Response> {
+        if ($this->events is null)
+            return await $this->auth->logout($request, false);
+        $user = await $this->user($request);
+        $published = new \HH\Lib\Ref(false);
+        $response = await $this->auth->logout($request, false, async () ==> {
+            $published->value = true;
+        });
+        await $this->auth->afterCommit(async () ==> {
+            if ($published->value)
+                await $this->emit(new Logout($this->name, $user));
+        });
+        return $response;
     }
 }

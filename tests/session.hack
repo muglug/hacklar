@@ -1657,6 +1657,242 @@ async function auth_manager_contract(Connection $db): Awaitable<void> {
     );
 }
 
+async function auth_lifecycle_events_contract(Connection $db): Awaitable<void> {
+    $guard = \Hacklar\Auth\SessionGuard::withProvider<SessionTestUser>(
+        new Hacklar\BrowserAuth($db),
+        new SessionTestUserProvider(),
+        $user ==> $user->id,
+        '/sign-in',
+        'members',
+    );
+    $events = new \Hacklar\Events\Dispatcher<
+        \Hacklar\Auth\SessionGuardEvent<SessionTestUser>,
+    >();
+    $seen = new \HH\Lib\Ref(vec[]);
+    $observed = new \HH\Lib\Ref<?Request>(null);
+    $guard->setDispatcher($events);
+    $events->listen(async $event ==> {
+        if ($event is \Hacklar\Auth\Events\Attempting) {
+            invariant(
+                $event->guard === 'members',
+                'Listeners receive the configured guard name',
+            );
+            $id = $event->credentials['id'] ?? '';
+            $seen->value[] = tuple('attempt', $id, $event->remember);
+        } else if ($event is \Hacklar\Auth\Events\Validated<_>) {
+            invariant(
+                $event->guard === 'members',
+                'Listeners receive the configured guard name',
+            );
+            $seen->value[] = tuple('validated', $event->user->id, false);
+        } else if ($event is \Hacklar\Auth\Events\Failed<_>) {
+            invariant(
+                $event->guard === 'members',
+                'Listeners receive the configured guard name',
+            );
+            invariant(
+                isset($event->credentials['password']),
+                'Failed carries the attempted credentials',
+            );
+            $seen->value[] = tuple('failed', $event->user?->id, false);
+        } else if ($event is \Hacklar\Auth\Events\Login<_>) {
+            invariant(
+                $event->guard === 'members',
+                'Listeners receive the configured guard name',
+            );
+            $request = $observed->value;
+            if ($request is nonnull)
+                invariant(
+                    $request->user<SessionTestUser>()?->id ===
+                        $event->user->id &&
+                        $request->csrfToken is nonnull,
+                    'Login listeners see the published browser user and CSRF token',
+                );
+            $seen->value[] = tuple('login', $event->user->id, $event->remember);
+        } else if ($event is \Hacklar\Auth\Events\Authenticated<_>) {
+            invariant(
+                $event->guard === 'members',
+                'Listeners receive the configured guard name',
+            );
+            $request = $observed->value;
+            if ($request is nonnull) {
+                $resolved = await $guard->user($request);
+                invariant(
+                    $resolved?->id === $event->user->id,
+                    'Authenticated listeners can resolve the current user without deadlocking',
+                );
+            }
+            $seen->value[] = tuple('authenticated', $event->user->id, false);
+        } else {
+            invariant(
+                $event->guard === 'members',
+                'Logout uses the configured guard',
+            );
+            $request = $observed->value;
+            if ($request is nonnull)
+                invariant(
+                    $request->user<SessionTestUser>() is null &&
+                        $request->csrfToken is null,
+                    'Logout listeners see cleared request auth',
+                );
+            $seen->value[] = tuple('logout', $event->user?->id, false);
+        }
+    });
+
+    $id = 'guard-customer';
+    $valid = dict['id' => $id, 'password' => 'test-password'];
+    $invalid = dict['id' => $id, 'password' => 'wrong'];
+    $validated = await $guard->validate($valid);
+    invariant(
+        $validated && $seen->value === vec[tuple('validated', $id, false)],
+        'Password validation emits Validated without an authentication attempt',
+    );
+    $seen->value = vec[];
+    $request = new Request('GET', '/auth');
+    $failed = await $guard->attempt($request, $invalid, true);
+    $missing = await $guard->attempt(
+        $request,
+        dict['id' => 'missing', 'password' => 'wrong'],
+    );
+    $denied = await $guard->attemptWhen(
+        $request,
+        $valid,
+        async $user ==> {
+            $seen->value[] = tuple('condition', $user->id, false);
+            return false;
+        },
+    );
+    invariant(
+        $failed is null &&
+            $missing is null &&
+            $denied is null &&
+            $seen->value ===
+                vec[
+                    tuple('attempt', $id, true),
+                    tuple('failed', $id, false),
+                    tuple('attempt', 'missing', false),
+                    tuple('failed', null, false),
+                    tuple('attempt', $id, false),
+                    tuple('validated', $id, false),
+                    tuple('condition', $id, false),
+                    tuple('failed', $id, false),
+                ],
+        'Failed events use the attempted user and keep their order relative to validation',
+    );
+
+    $seen->value = vec[];
+    $once = await $guard->once($request, $valid);
+    $onceUser = await $guard->user($request);
+    invariant(
+        $once &&
+            $onceUser?->id === $id &&
+            $seen->value ===
+                vec[
+                    tuple('attempt', $id, false),
+                    tuple('validated', $id, false),
+                    tuple('authenticated', $id, false),
+                ],
+        'One-shot login emits Authenticated without a persistent Login event',
+    );
+
+    $seen->value = vec[];
+    $browser = new Request('GET', '/auth');
+    $observed->value = $browser;
+    try {
+        await $db->transaction(async $_ ==> {
+            await $guard->login($browser, new SessionTestUser($id), true);
+            invariant(
+                $seen->value === vec[],
+                'Persistent events are deferred inside a transaction',
+            );
+            throw new \RuntimeException('rollback auth events');
+        });
+    } catch (\RuntimeException $error) {
+        invariant(
+            $error->getMessage() === 'rollback auth events',
+            'Test aborted the transaction',
+        );
+    }
+    invariant(
+        $seen->value === vec[] &&
+            $browser->cookies === dict[] &&
+            $browser->user<SessionTestUser>() is null,
+        'Rolled-back login emits no persistent events',
+    );
+
+    $response = await $db->transaction(async $_ ==> {
+        await $guard->login($browser, new SessionTestUser('guard-next'));
+        $latest = await $guard->login($browser, new SessionTestUser($id), true);
+        invariant(
+            $seen->value === vec[],
+            'Superseded state stays private until commit',
+        );
+        return $latest;
+    });
+    invariant(
+        $seen->value ===
+            vec[tuple('login', $id, true), tuple('authenticated', $id, false)],
+        'Only the final committed rotation emits Login and Authenticated',
+    );
+
+    $seen->value = vec[];
+    $cookies = session_response_cookies($response);
+    $read = new Request('GET', '/auth', '', dict[], $cookies);
+    $observed->value = $read;
+    concurrent {
+        $first = await $guard->user($read);
+        $second = await $guard->user($read);
+    }
+    invariant(
+        $first?->id === $id &&
+            $second?->id === $id &&
+            $seen->value === vec[tuple('authenticated', $id, false)],
+        'Concurrent reads of a browser session emit Authenticated once',
+    );
+
+    $seen->value = vec[];
+    try {
+        await $db->transaction(async $_ ==> {
+            await $guard->logout($read);
+            invariant($seen->value === vec[], 'Logout waits for outer commit');
+            throw new \RuntimeException('rollback logout event');
+        });
+    } catch (\RuntimeException $error) {
+        invariant(
+            $error->getMessage() === 'rollback logout event',
+            'Test rejected the logout',
+        );
+    }
+    invariant(
+        $seen->value === vec[] && $read->user<SessionTestUser>()?->id === $id,
+        'A rolled-back logout leaves the request user and emits no Logout',
+    );
+
+    $token = $cookies['__Host-lara'] ?? '';
+    await $db->execute(
+        Hacklar\Sql::raw('UPDATE lara_sessions SET expires = 1 WHERE id = ')
+            ->then(Hacklar\Sql::value(\hash('sha256', $token) as string)),
+    );
+    $recall = new Request('GET', '/auth', '', dict[], $cookies);
+    $observed->value = $recall;
+    $remember = new Hacklar\RememberLogin($db);
+    await $remember->handle($recall, async $request ==> {
+        $restored = await $guard->viaRemember($request);
+        invariant($restored, 'Remember cookie restores the session');
+        return new Response(204, '');
+    });
+    invariant(
+        $seen->value === vec[tuple('login', $id, true)],
+        'Remember restoration emits a remembered Login without a second Authenticated event',
+    );
+    await $guard->logout($recall);
+    invariant(
+        $seen->value ===
+            vec[tuple('login', $id, true), tuple('logout', $id, false)],
+        'Committed logout dispatches the previous typed user',
+    );
+}
+
 async function in_memory_session_handlers(): Awaitable<void> {
     $clock = new Hacklar\Clock('UTC', 100);
     $array = new \Hacklar\Session\ArraySessionHandler($clock);
@@ -2653,6 +2889,7 @@ async function session_tests(): Awaitable<void> {
         await stateful_guard_contract($db);
         await stateful_guard_transaction_contract($db);
         await auth_manager_contract($db);
+        await auth_lifecycle_events_contract($db);
         $store = new \Hacklar\Session\DatabaseSessionHandler($db);
         await sessions_contract($store);
         await session_data_contract($store);

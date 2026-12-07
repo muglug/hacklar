@@ -27,6 +27,30 @@
       "git_blob": "0c95d71441b9ba679079ba85bff5e843c43271ac",
       "sha256": "1b7f7a1bf26126093d55d26f385663fd567c9292f8c25a80de78dc84c0a22ff0"
     },
+    "src/Illuminate/Auth/Events/Attempting.php": {
+      "git_blob": "567d7e6e9f66bfe4307af98a1a402e3d00f9f85a",
+      "sha256": "2c12538aa8ee4d27d9f077c8cea346aa8f58661f6f1b896a4b7227cbf583ac53"
+    },
+    "src/Illuminate/Auth/Events/Authenticated.php": {
+      "git_blob": "33c537a6128ce0568a0d2d78a9349e9142b908f2",
+      "sha256": "915e8e97e8d2d324c9311d2155b7bf5c5770a0df22d5973496be06ea2b9b95e8"
+    },
+    "src/Illuminate/Auth/Events/Failed.php": {
+      "git_blob": "4b8800762f5049ab52dae6feed2c724d985d14e5",
+      "sha256": "2a7dd6d6ea1b9da88297fe6757a1aad1d501b14e9ae738241cf093a0deff02ad"
+    },
+    "src/Illuminate/Auth/Events/Login.php": {
+      "git_blob": "a403e1efad320d4765e1ab41f29a14a7792d6aa7",
+      "sha256": "80da50ff8a6cf0160bb614b00f1bf9bb6ed68ca17306f1c187a82e2b14e25a63"
+    },
+    "src/Illuminate/Auth/Events/Logout.php": {
+      "git_blob": "3b7787ed38d5dac49eb51d292b467cb6d86445e4",
+      "sha256": "69295e27b61fe8549fbe7f11f522ade41c4ea6b8b601e01af6cd20fc671a49db"
+    },
+    "src/Illuminate/Auth/Events/Validated.php": {
+      "git_blob": "034016161182d915b82bae25e7c0e7f5cd30d83f",
+      "sha256": "73924347fa7abbf265233ee7d2c04ae71da10d253d192ff113c308cfd7d9f7dc"
+    },
     "src/Illuminate/Auth/GuardHelpers.php": {
       "git_blob": "41d98c2984efe3567c2f11dcbf8caa7fb3bf8602",
       "sha256": "449dc7fdef866e571d65ce9847c69a6686b059865ae763ef9970e0e7b128a063"
@@ -1050,6 +1074,14 @@
     "src/Illuminate/Queue/Events/JobProcessing.php": {
       "git_blob": "4c1bf8bbee8f86b85d13c9dcb33d36daceb50956",
       "sha256": "6129431a8a8420907069b555e1e8b03b2ee914797eb3fc8a11bdd6a825af63a1"
+    },
+    "src/Illuminate/Queue/Events/JobQueued.php": {
+      "git_blob": "a99ee4159961713376e14a80d179782aa055d35f",
+      "sha256": "2042d9814730e7ca52701861df3cd2e188c38a3e416d83c9e44f52667afdae77"
+    },
+    "src/Illuminate/Queue/Events/JobQueueing.php": {
+      "git_blob": "7faf7aff9e8b0a3f0b4522213048485481208cf4",
+      "sha256": "5384243b994b564711861688d1aa9129e71bb08d3fb14c4287c3142faaa86110"
     },
     "src/Illuminate/Queue/Events/JobReleased.php": {
       "git_blob": "7998d190740ac5ff19355ed19fc773a0ed0be0b8",
@@ -4077,6 +4109,299 @@
           "return_type": "",
           "doc_return": "string",
           "signature": "function getDefaultUserProvider()"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Events\\Attempting": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Events/Attempting.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Events\\Attempting",
+          "path": "src/Illuminate/Auth/Events/Attempting.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "guard",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "credentials",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "remember",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $guard,\n        #[\\SensitiveParameter] public $credentials,\n        public $remember,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Events\\Authenticated": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Events/Authenticated.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Queue\\SerializesModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Events\\Authenticated",
+          "path": "src/Illuminate/Auth/Events/Authenticated.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "guard",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "user",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Authenticatable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $guard,\n        public $user,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Events\\Failed": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Events/Failed.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Events\\Failed",
+          "path": "src/Illuminate/Auth/Events/Failed.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "guard",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "user",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Authenticatable|null"
+            },
+            {
+              "name": "credentials",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $guard,\n        public $user,\n        #[\\SensitiveParameter] public $credentials,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Events\\Login": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Events/Login.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Queue\\SerializesModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Events\\Login",
+          "path": "src/Illuminate/Auth/Events/Login.php",
+          "line": 18,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "guard",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "user",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Authenticatable"
+            },
+            {
+              "name": "remember",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $guard,\n        public $user,\n        public $remember,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Events\\Logout": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Events/Logout.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Queue\\SerializesModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Events\\Logout",
+          "path": "src/Illuminate/Auth/Events/Logout.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "guard",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "user",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Authenticatable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $guard,\n        public $user,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Auth\\Events\\Validated": {
+      "kind": "class",
+      "path": "src/Illuminate/Auth/Events/Validated.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Queue\\SerializesModels"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Auth\\Events\\Validated",
+          "path": "src/Illuminate/Auth/Events/Validated.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "guard",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "user",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Authenticatable"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $guard,\n        public $user,\n    )"
         }
       }
     },
@@ -103594,6 +103919,181 @@
           "return_type": "",
           "doc_return": null,
           "signature": "function __construct(\n        public $connectionName,\n        public $job,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\JobQueued": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/JobQueued.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\JobQueued",
+          "path": "src/Illuminate/Queue/Events/JobQueued.php",
+          "line": 17,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "id",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int|null"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure|string|object"
+            },
+            {
+              "name": "payload",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "delay",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 6,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connectionName,\n        public $queue,\n        public $id,\n        public $job,\n        public $payload,\n        public $delay,\n    )"
+        },
+        "payload": {
+          "origin": "Illuminate\\Queue\\Events\\JobQueued",
+          "path": "src/Illuminate/Queue/Events/JobQueued.php",
+          "line": 34,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function payload()"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\JobQueueing": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/JobQueueing.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\JobQueueing",
+          "path": "src/Illuminate/Queue/Events/JobQueueing.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionName",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "job",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Closure|string|object"
+            },
+            {
+              "name": "payload",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "delay",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 5,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connectionName,\n        public $queue,\n        public $job,\n        public $payload,\n        public $delay,\n    )"
+        },
+        "payload": {
+          "origin": "Illuminate\\Queue\\Events\\JobQueueing",
+          "path": "src/Illuminate/Queue/Events/JobQueueing.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function payload()"
         }
       }
     },

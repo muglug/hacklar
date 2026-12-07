@@ -68,6 +68,14 @@ final class BrowserAuth {
             : null;
     }
 
+    public async function afterCommit(
+        (function(): Awaitable<void>) $work,
+    ): Awaitable<void> {
+        $transaction = $this->transaction();
+        if ($transaction is nonnull) $transaction->afterCommit($work);
+        else await $work();
+    }
+
     private static function stateKey(\Hacklar\Http\Request $request): string {
         return 'auth.browser:'.\spl_object_hash($request);
     }
@@ -422,6 +430,7 @@ final class BrowserAuth {
     public function logout(
         \Hacklar\Http\Request $request,
         bool $requireSession = true,
+        ?(function(): Awaitable<void>) $onPublished = null,
     ): Awaitable<\Hacklar\Http\Response> {
         return $this->mutateSession($request, async $browser ==> {
             $state = $browser->pendingChange($request);
@@ -446,6 +455,7 @@ final class BrowserAuth {
                     'previous' => $state['previous'],
                     'invalidate' => true,
                 ),
+                $onPublished,
             );
             return $response;
         });
