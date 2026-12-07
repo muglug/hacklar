@@ -735,6 +735,103 @@ async function query_builder_round_two(Hacklar\Executor $db): Awaitable<void> {
         'decrement subtracts',
     );
 
+    // Grouped reads: user 1 has posts 1 and 2, user 2 has post 3.
+    $grouped = () ==> $p()->groupBy(#user_id)->orderBy(#user_id);
+    $authors = async (Models\PostsQuery $query) ==>
+        await $query->pluck(#user_id);
+    invariant(await $authors($grouped()) === vec[1, 2], 'groupBy');
+    invariant(
+        await $authors(
+            $p()->groupByRaw(Hacklar\Sql::identifier('user_id'))
+                ->orderBy(#user_id),
+        ) ===
+            vec[1, 2],
+        'groupByRaw',
+    );
+    invariant(
+        await $authors(
+            $grouped()->havingRaw(Hacklar\Sql::raw('COUNT(*) > 1')),
+        ) ===
+            vec[1],
+        'havingRaw',
+    );
+    invariant(
+        await $authors(
+            $grouped()->havingRaw(Hacklar\Sql::raw('COUNT(*) > 5'))
+                ->orHavingRaw(Hacklar\Sql::raw('COUNT(*) = 1')),
+        ) ===
+            vec[2],
+        'orHavingRaw',
+    );
+    invariant(
+        await $authors($grouped()->having(#user_id, 2)) === vec[2],
+        'having',
+    );
+    invariant(
+        await $authors(
+            $grouped()->having(#user_id, 2, Comparison::GT)
+                ->orHaving(#user_id, 1, Comparison::EQ),
+        ) ===
+            vec[1],
+        'orHaving',
+    );
+    invariant(
+        await $authors($grouped()->havingBetween(#user_id, 2, 5)) === vec[2],
+        'havingBetween',
+    );
+    invariant(
+        await $authors($grouped()->havingNotBetween(#user_id, 2, 5)) === vec[1],
+        'havingNotBetween',
+    );
+    invariant(
+        await $authors(
+            $grouped()->having(#user_id, 9)->orHavingBetween(#user_id, 1, 1),
+        ) ===
+            vec[1],
+        'orHavingBetween',
+    );
+    invariant(
+        await $authors(
+            $grouped()->having(#user_id, 9)
+                ->orHavingNotBetween(#user_id, 1, 1),
+        ) ===
+            vec[2],
+        'orHavingNotBetween',
+    );
+    invariant(
+        await $authors($grouped()->havingNull(#user_id)) === vec[],
+        'havingNull',
+    );
+    invariant(
+        await $authors($grouped()->havingNotNull(#user_id)) === vec[1, 2],
+        'havingNotNull',
+    );
+    invariant(
+        await $authors(
+            $grouped()->having(#user_id, 1)->orHavingNull(#user_id),
+        ) ===
+            vec[1],
+        'orHavingNull',
+    );
+    invariant(
+        await $authors(
+            $grouped()->having(#user_id, 9)->orHavingNotNull(#user_id),
+        ) ===
+            vec[1, 2],
+        'orHavingNotNull',
+    );
+    invariant(
+        await $authors(
+            $grouped()->having(#user_id, 9)
+                ->havingNested(
+                    $n ==> $n->having(#user_id, 1)->orHaving(#user_id, 2),
+                    true,
+                ),
+        ) ===
+            vec[1, 2],
+        'havingNested',
+    );
+
     // Relations forward typed builder methods and keep their own constraint.
     $ada = (await $q()->firstWhere(#id, 1, Comparison::EQ)) as nonnull;
     invariant(

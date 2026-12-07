@@ -231,6 +231,18 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->getOffset();
     }
 
+    public function groupBy<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        $this->getQuery()->groupBy<T>($key);
+        return $this;
+    }
+
+    public function groupByRaw(\Hacklar\Sql $sql): this {
+        $this->getQuery()->groupByRaw($sql);
+        return $this;
+    }
+
     public function has(
         \Hacklar\AggregateRelation<TModel> $relation,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::GTE,
@@ -246,6 +258,52 @@ trait ForwardsRelationQueries<
 
     public function hasNamedScope(string $name): bool {
         return $this->getQuery()->hasNamedScope($name);
+    }
+
+    public function having<T as \HackCompat\Scalar>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        $this->getQuery()->having<T>($key, $value, $operator);
+        return $this;
+    }
+
+    public function havingBetween<T as ?num>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        T $low,
+        T $high,
+    ): this {
+        $this->getQuery()->havingBetween<T>($key, $low, $high);
+        return $this;
+    }
+
+    public function havingNotBetween<T as ?num>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        T $low,
+        T $high,
+    ): this {
+        $this->getQuery()->havingNotBetween<T>($key, $low, $high);
+        return $this;
+    }
+
+    public function havingNotNull<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        $this->getQuery()->havingNotNull<T>($key);
+        return $this;
+    }
+
+    public function havingNull<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        $this->getQuery()->havingNull<T>($key);
+        return $this;
+    }
+
+    public function havingRaw(\Hacklar\Sql $sql): this {
+        $this->getQuery()->havingRaw($sql);
+        return $this;
     }
 
     public function hydrate(
@@ -358,6 +416,52 @@ trait ForwardsRelationQueries<
         int $count = 1,
     ): this {
         $this->getQuery()->orHas($relation, $operator, $count);
+        return $this;
+    }
+
+    public function orHaving<T as \HackCompat\Scalar>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        $this->getQuery()->orHaving<T>($key, $value, $operator);
+        return $this;
+    }
+
+    public function orHavingBetween<T as ?num>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        T $low,
+        T $high,
+    ): this {
+        $this->getQuery()->orHavingBetween<T>($key, $low, $high);
+        return $this;
+    }
+
+    public function orHavingNotBetween<T as ?num>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        T $low,
+        T $high,
+    ): this {
+        $this->getQuery()->orHavingNotBetween<T>($key, $low, $high);
+        return $this;
+    }
+
+    public function orHavingNotNull<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        $this->getQuery()->orHavingNotNull<T>($key);
+        return $this;
+    }
+
+    public function orHavingNull<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        $this->getQuery()->orHavingNull<T>($key);
+        return $this;
+    }
+
+    public function orHavingRaw(\Hacklar\Sql $sql): this {
+        $this->getQuery()->orHavingRaw($sql);
         return $this;
     }
 

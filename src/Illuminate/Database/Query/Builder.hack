@@ -27,6 +27,10 @@ abstract class Builder<TFields> {
     protected vec<\Hacklar\Sql> $rawOrders = vec[];
     protected bool $sharedLocking = false;
     protected bool $distinct = false;
+    protected vec<\Hacklar\Sql> $groups = vec[];
+    // HAVING terms in order, each with whether it joins with OR, as Laravel
+    // compiles them: no precedence grouping beyond havingNested.
+    protected vec<(bool, \Hacklar\Sql)> $havings = vec[];
     private vec<(function(this): mixed)> $beforeQueryCallbacks = vec[];
 
     public function __construct(protected \Hacklar\Executor $db) {}
@@ -350,7 +354,8 @@ abstract class Builder<TFields> {
                 : \Hacklar\Sql::raw('SELECT ')
         )
             ->then($columns)
-            ->then($this->fromWhere());
+            ->then($this->fromWhere())
+            ->then($this->groupingSql());
         if (!C\is_empty($this->orders) || !C\is_empty($this->rawOrders)) {
             $sql = $sql->then(\Hacklar\Sql::raw(' ORDER BY '))
                 ->then($this->orderSql());
@@ -404,9 +409,9 @@ abstract class Builder<TFields> {
     public async function count(): Awaitable<int> {
         $builder = $this->applyBeforeQueryCallbacks();
         $r = await $builder->read(
-            \Hacklar\Sql::raw('SELECT COUNT(*) AS n')->then(
-                $builder->fromWhere(),
-            ),
+            \Hacklar\Sql::raw('SELECT COUNT(*) AS n')
+                ->then($builder->fromWhere())
+                ->then($builder->groupingSql()),
         );
         return \Hacklar\Value::integer($r['rows'][0]['n'] ?? null);
     }
@@ -488,7 +493,8 @@ abstract class Builder<TFields> {
         $result = await $builder->read(
             \Hacklar\Sql::raw('SELECT ')->then($expression)
                 ->then(\Hacklar\Sql::raw(' AS stat_value'))
-                ->then($builder->fromWhere()),
+                ->then($builder->fromWhere())
+                ->then($builder->groupingSql()),
         );
         return $result['rows'][0]['stat_value'] ?? null;
     }
@@ -611,6 +617,199 @@ abstract class Builder<TFields> {
     public function distinct(): this {
         $this->distinct = true;
         return $this;
+    }
+
+    public function groupBy<T>(Label<TFields, \Hacklar\Column<T>> $key): this {
+        $this->groups[] = $this->field($key);
+        return $this;
+    }
+
+    public function groupByRaw(\Hacklar\Sql $sql): this {
+        $this->groups[] = $sql;
+        return $this;
+    }
+
+    public function having<T as \HackCompat\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->addHaving(
+            false,
+            $this->havingComparison($key, $value, $operator),
+        );
+    }
+
+    public function orHaving<T as \HackCompat\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->addHaving(
+            true,
+            $this->havingComparison($key, $value, $operator),
+        );
+    }
+
+    public function havingRaw(\Hacklar\Sql $sql): this {
+        return $this->addHaving(false, $sql);
+    }
+
+    public function orHavingRaw(\Hacklar\Sql $sql): this {
+        return $this->addHaving(true, $sql);
+    }
+
+    public function havingNull<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->addHaving(
+            false,
+            $this->field($key)->then(\Hacklar\Sql::raw(' IS NULL')),
+        );
+    }
+
+    public function orHavingNull<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->addHaving(
+            true,
+            $this->field($key)->then(\Hacklar\Sql::raw(' IS NULL')),
+        );
+    }
+
+    public function havingNotNull<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->addHaving(
+            false,
+            $this->field($key)->then(\Hacklar\Sql::raw(' IS NOT NULL')),
+        );
+    }
+
+    public function orHavingNotNull<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->addHaving(
+            true,
+            $this->field($key)->then(\Hacklar\Sql::raw(' IS NOT NULL')),
+        );
+    }
+
+    public function havingBetween<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $low,
+        T $high,
+    ): this {
+        return $this->addHaving(
+            false,
+            $this->havingRange($key, $low, $high, false),
+        );
+    }
+
+    public function orHavingBetween<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $low,
+        T $high,
+    ): this {
+        return $this->addHaving(
+            true,
+            $this->havingRange($key, $low, $high, false),
+        );
+    }
+
+    public function havingNotBetween<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $low,
+        T $high,
+    ): this {
+        return $this->addHaving(
+            false,
+            $this->havingRange($key, $low, $high, true),
+        );
+    }
+
+    public function orHavingNotBetween<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $low,
+        T $high,
+    ): this {
+        return
+            $this->addHaving(true, $this->havingRange($key, $low, $high, true));
+    }
+
+    // Parenthesizes the HAVING terms the callback adds.
+    public function havingNested(
+        (function(this): this) $group,
+        bool $or = false,
+    ): this {
+        $scratch = clone $this;
+        $scratch->havings = vec[];
+        $nested = $group($scratch)->havingClause();
+        if ($nested is null) return $this;
+        return $this->addHaving($or, $nested->parens());
+    }
+
+    private function addHaving(bool $or, \Hacklar\Sql $clause): this {
+        $this->havings[] = tuple($or, $clause);
+        return $this;
+    }
+
+    private function havingComparison<T as \HackCompat\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $value,
+        \Hacklar\Comparison $operator,
+    ): \Hacklar\Sql {
+        return \Hacklar\Sql::compare($this->name($key), $operator, $value);
+    }
+
+    private function havingRange<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $low,
+        T $high,
+        bool $not,
+    ): \Hacklar\Sql {
+        invariant(
+            $low is nonnull && $high is nonnull,
+            'BETWEEN needs two bounds',
+        );
+        return $this->field($key)
+            ->then(
+                $not
+                    ? \Hacklar\Sql::raw(' NOT BETWEEN ')
+                    : \Hacklar\Sql::raw(' BETWEEN '),
+            )
+            ->then(\Hacklar\Sql::value(\Hacklar\Value::scalar($low)))
+            ->then(\Hacklar\Sql::raw(' AND '))
+            ->then(\Hacklar\Sql::value(\Hacklar\Value::scalar($high)));
+    }
+
+    private function havingClause(): ?\Hacklar\Sql {
+        $sql = null;
+        foreach ($this->havings as list($or, $clause)) {
+            $sql = $sql is null
+                ? $clause
+                : $sql->then(
+                    $or
+                        ? \Hacklar\Sql::raw(' OR ')
+                        : \Hacklar\Sql::raw(' AND '),
+                )
+                    ->then($clause);
+        }
+        return $sql;
+    }
+
+    // The GROUP BY and HAVING clauses, or nothing.
+    protected function groupingSql(): \Hacklar\Sql {
+        $sql = \Hacklar\Sql::raw('');
+        if (!C\is_empty($this->groups))
+            $sql = $sql->then(\Hacklar\Sql::raw(' GROUP BY '))
+                ->then(
+                    \Hacklar\Sql::join($this->groups, \Hacklar\Sql::raw(', ')),
+                );
+        $having = $this->havingClause();
+        if ($having is nonnull)
+            $sql = $sql->then(\Hacklar\Sql::raw(' HAVING '))->then($having);
+        return $sql;
     }
 
     private function name<T>(Label<TFields, \Hacklar\Column<T>> $key): string {
