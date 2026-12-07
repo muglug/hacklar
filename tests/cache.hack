@@ -86,6 +86,15 @@ async function cache_repository_helpers(
             $cache->setDefaultCacheTime(null)->getDefaultCacheTime() is null,
         'Store and default cache time accessors',
     );
+    await $cache->offsetSet('offset', 'stored');
+    $offsetExists = await $cache->offsetExists('offset');
+    $offsetValue = await $cache->offsetGet('offset');
+    await $cache->offsetUnset('offset');
+    $offsetGone = await $cache->offsetExists('offset');
+    invariant(
+        $offsetExists && $offsetValue === 'stored' && !$offsetGone,
+        'Cache array access reads, writes and forgets',
+    );
     $stored = await $cache->putMany(dict['many-a' => 'A', 'many-b' => 'B'], 60);
     $many = await $cache->many(vec['many-a', 'many-c'], 'none');
     $multiple = await $cache->getMultiple(vec['many-b'], 'none');

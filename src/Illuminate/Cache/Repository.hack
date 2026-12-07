@@ -88,6 +88,26 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
         return $this;
     }
 
+    // Laravel's array access, awaited: writes use the default cache time.
+    public function offsetExists(string $key): Awaitable<bool> {
+        return $this->has($key);
+    }
+
+    public function offsetGet(string $key): Awaitable<mixed> {
+        return $this->get($key);
+    }
+
+    public async function offsetSet(
+        string $key,
+        mixed $value,
+    ): Awaitable<void> {
+        await $this->put($key, $value, $this->defaultCacheTime);
+    }
+
+    public async function offsetUnset(string $key): Awaitable<void> {
+        await $this->forget($key);
+    }
+
     // Stale-while-revalidate: values younger than $ttl[0] seconds are
     // fresh; until $ttl[1] the stale value is returned and one refresh is
     // queued on $defer, or run before returning when there is none.
