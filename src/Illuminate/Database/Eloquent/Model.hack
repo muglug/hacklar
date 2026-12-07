@@ -670,6 +670,56 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
         return $affected;
     }
 
+    // Adjusts several numeric columns in one UPDATE, as Laravel's
+    // incrementEach does, then the raw attributes.
+    public function incrementEach(
+        vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+    ): Awaitable<int> {
+        return $this->incrementOrDecrementEach($columns, 1);
+    }
+
+    public function decrementEach(
+        vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+    ): Awaitable<int> {
+        return $this->incrementOrDecrementEach($columns, -1);
+    }
+
+    public function incrementEachQuietly(
+        vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+    ): Awaitable<int> {
+        return static::withoutEvents(() ==> $this->incrementEach($columns));
+    }
+
+    public function decrementEachQuietly(
+        vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+    ): Awaitable<int> {
+        return static::withoutEvents(() ==> $this->decrementEach($columns));
+    }
+
+    protected async function incrementOrDecrementEach(
+        vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+        int $sign,
+    ): Awaitable<int> {
+        invariant($this->exists, 'Only a stored model can be incremented');
+        if (!await $this->dispatchModelEvent('updating')) return 0;
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        if ($sign > 0) {
+            $affected = await $query->incrementEach($columns);
+        } else {
+            $affected = await $query->decrementEach($columns);
+        }
+        foreach ($columns as list($column, $amount)) {
+            $name = $column->name();
+            $current = $this->getAttributes()[$name] ?? null;
+            $next = ($current is num ? $current : 0) + $sign * $amount;
+            $this->setRawAttribute($name, $next is int ? $next : (float)$next);
+            $this->syncOriginalAttribute($name);
+        }
+        await $this->dispatchModelEvent('updated', false);
+        return $affected;
+    }
+
     public function updateQuietly(TUpdate $attributes): Awaitable<bool> {
         return static::withoutEvents(() ==> $this->update($attributes));
     }

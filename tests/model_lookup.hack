@@ -764,6 +764,22 @@ async function model_attribute_helpers(Executor $db): Awaitable<void> {
             C\contains(Users::query($db)->getColumns(), 'score'),
         'incrementEach and decrementEach adjust several columns at once',
     );
+    $stored = await Users::query($db)->findOrFail(700);
+    $up = await $stored->incrementEach(vec[tuple(UsersFields::score, 5)]);
+    $down = await $stored->decrementEach(vec[tuple(UsersFields::score, 2)]);
+    $quietUp =
+        await $stored->incrementEachQuietly(vec[tuple(UsersFields::score, 1)]);
+    $quietDown =
+        await $stored->decrementEachQuietly(vec[tuple(UsersFields::score, 4)]);
+    invariant(
+        $up === 1 &&
+            $down === 1 &&
+            $quietUp === 1 &&
+            $quietDown === 1 &&
+            $stored->score === 9 &&
+            !$stored->isDirty(),
+        'Model incrementEach updates the row and the instance',
+    );
     $sole = await Users::query($db)->findSole(700);
     \ob_start();
     $dumped = Users::query($db)->where(#score, 9)->dump()->dumpRawSql();

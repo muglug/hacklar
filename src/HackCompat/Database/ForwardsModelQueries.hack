@@ -154,13 +154,6 @@ trait ForwardsModelQueries<TFields, TModel> {
     }
 
     <<__NeedsConcrete>>
-    public static function decrementEach(
-        vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
-    ): Awaitable<int> {
-        return static::forwardedQuery()->decrementEach($columns);
-    }
-
-    <<__NeedsConcrete>>
     public static function distinct(
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->distinct();
@@ -467,13 +460,6 @@ trait ForwardsModelQueries<TFields, TModel> {
         ?int $seed = null,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->inRandomOrder($seed);
-    }
-
-    <<__NeedsConcrete>>
-    public static function incrementEach(
-        vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
-    ): Awaitable<int> {
-        return static::forwardedQuery()->incrementEach($columns);
     }
 
     <<__NeedsConcrete>>
