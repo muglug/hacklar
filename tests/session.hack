@@ -1893,6 +1893,244 @@ async function auth_lifecycle_events_contract(Connection $db): Awaitable<void> {
     );
 }
 
+async function database_auth_provider_contract(
+    Connection $db,
+): Awaitable<void> {
+    await $db->execute(Hacklar\Sql::raw(
+        'CREATE TEMPORARY TABLE fixture_auth_users ('.
+        'account_id INTEGER PRIMARY KEY, login VARCHAR(100) NOT NULL, '.
+        'tenant VARCHAR(100) NOT NULL, password_digest VARCHAR(255) NULL)',
+    ));
+    $previousHasher = new \Hacklar\Hashing\BcryptHasher(dict['rounds' => 4]);
+    $hasher = new \Hacklar\Hashing\BcryptHasher(dict['rounds' => 5]);
+    $oldHash = $previousHasher->make('test-password');
+    await Hacklar\Writes::insert($db, 'fixture_auth_users', vec[
+        dict[
+            'account_id' => 42,
+            'login' => 'ada',
+            'tenant' => 'alpha',
+            'password_digest' => $oldHash,
+        ],
+        dict[
+            'account_id' => 43,
+            'login' => 'ada',
+            'tenant' => 'beta',
+            'password_digest' => $previousHasher->make('other-password'),
+        ],
+        dict[
+            'account_id' => 44,
+            'login' => 'unlinked',
+            'tenant' => 'alpha',
+            'password_digest' => null,
+        ],
+    ]);
+    $events = new \Hacklar\Events\Dispatcher<
+        \Hacklar\Auth\SessionGuardEvent<\Hacklar\Auth\GenericUser>,
+    >();
+    $loggedIn = new \HH\Lib\Ref(vec[]);
+    $events->listen(async $event ==> {
+        if ($event is \Hacklar\Auth\Events\Login<_>)
+            $loggedIn->value[] = tuple(
+                $event->guard,
+                $event->user->getAuthIdentifier(),
+                $event->remember,
+            );
+    });
+    $auth = \Hacklar\Auth\AuthManager::database(
+        $db,
+        $hasher,
+        'members',
+        dict[
+            'members' => shape('driver' => 'session', 'login' => null),
+            'unknown-provider' =>
+                shape('driver' => 'session', 'provider' => 'missing'),
+        ],
+        dict[
+            'accounts' => shape(
+                'table' => 'fixture_auth_users',
+                'identifier' => 'account_id',
+                'password' => 'password_digest',
+                'lookup' => keyset['account_id', 'login', 'tenant'],
+            ),
+        ],
+        'accounts',
+        $events,
+    );
+    $provider = $auth->createUserProvider() as nonnull;
+    $oldUser = await $provider->retrieveById('42');
+    $noncanonical = await $provider->retrieveById('042');
+    $unknown = await $provider->retrieveByCredentials(
+        dict['login' => 'ada', 'tenant' => 'alpha', 'unsupported' => 'present'],
+    );
+    $ambiguous = await $provider->retrieveByCredentials(dict['login' => 'ada']);
+    $passwordOnly = await $provider->retrieveByCredentials(
+        dict['password' => 'test-password'],
+    );
+    $passless = await $provider->retrieveById('44');
+    invariant(
+        $oldUser is nonnull &&
+            $oldUser->getAuthIdentifierName() === 'account_id' &&
+            $oldUser->getAuthPasswordName() === 'password_digest' &&
+            $oldUser->getAuthPassword() === $oldHash &&
+            $oldUser->getAttribute('tenant') === 'alpha' &&
+            $noncanonical is null &&
+            $unknown is null &&
+            $ambiguous is null &&
+            $passwordOnly is null &&
+            $passless is nonnull,
+        'The database provider maps configured columns and rejects unsafe or ambiguous lookup criteria',
+    );
+    $valid = dict[
+        'login' => 'ada',
+        'tenant' => 'alpha',
+        'password' => 'test-password',
+    ];
+    $unlinked = await $provider->validateCredentials($passless, $valid);
+    invariant(
+        !$unlinked,
+        'A user with no password hash cannot validate a password',
+    );
+    try {
+        $auth->sessionGuard('unknown-provider');
+        invariant_violation(
+            'The built-in session guard requires a configured provider',
+        );
+    } catch (\InvalidArgumentException $error) {
+        invariant(
+            Str\contains($error->getMessage(), 'requires a user provider'),
+            'Missing guard provider is reported',
+        );
+    }
+
+    $app = \Hacklar\Foundation\Application::configure()
+        ->withRouting(($routes, $_) ==> {
+            $routes->addRoute(
+                Hacklar\Method::POST,
+                '/session',
+                async $request ==> {
+                    $body = $request->input();
+                    $response = await $auth->sessionGuard('members', $request)
+                        ->attempt(
+                            $request,
+                            dict[
+                                'login' => ($body['login'] ?? '') as string,
+                                'tenant' => ($body['tenant'] ?? '') as string,
+                                'password' => ($body['password'] ?? '')
+                                    as string,
+                            ],
+                            true,
+                        );
+                    return $response ?? new Response(401, '');
+                },
+            );
+            $routes->get('/profile', async $request ==> {
+                $user = $request->user<\Hacklar\Auth\GenericUser>() as nonnull;
+                return Response::json(shape(
+                    'id' => $user->getAuthIdentifier(),
+                    'tenant' => $user->getAttribute('tenant'),
+                ));
+            })
+                ->middleware(
+                    ($request, $next) ==>
+                        $auth->sessionGuard()->authenticate($request, $next),
+                );
+            $routes->addRoute(
+                Hacklar\Method::POST,
+                '/session/logout',
+                $request ==> $auth->sessionGuard()->logout($request),
+            );
+        })
+        ->create();
+
+    $send = ($tenant, $password) ==> $app->handle(new Request(
+        'POST',
+        '/session',
+        \json_encode(dict[
+            'login' => 'ada',
+            'tenant' => $tenant,
+            'password' => $password,
+        ]) as string,
+        dict['Content-Type' => 'application/json'],
+    ));
+    $wrongTenant = await $send('beta', 'test-password');
+    $wrongPassword = await $send('alpha', 'wrong');
+    invariant(
+        $wrongTenant->status === 401 &&
+            $wrongPassword->status === 401 &&
+            !isset($wrongTenant->headers['Set-Cookie']) &&
+            $loggedIn->value === vec[],
+        'Invalid tenant or password cannot issue a browser session',
+    );
+    $login = await $send('alpha', 'test-password');
+    invariant(
+        $login->status === 200,
+        'The built-in session driver accepts valid credentials',
+    );
+    $cookies = session_response_cookies($login);
+    $csrf = (Hacklar\Testing\Client::jsonObject($login)['csrf'] ?? null)
+        as string;
+    invariant(
+        isset(
+            $cookies['__Host-lara'],
+            $cookies[Hacklar\RememberLogin::COOKIE]
+        ) &&
+            $loggedIn->value === vec[tuple('members', '42', true)],
+        'Login uses the existing browser cookies and the configured named-guard dispatcher',
+    );
+    $profile = await $app->handle(
+        new Request('GET', '/profile', '', dict[], $cookies),
+    );
+    invariant(
+        Hacklar\Testing\Client::jsonObject($profile) ===
+            dict['id' => '42', 'tenant' => 'alpha'],
+        'The next HTTP request restores a typed user through the configured database provider',
+    );
+    $updated = await $provider->retrieveById('42');
+    $newHash = $updated?->getAuthPassword();
+    invariant(
+        $newHash is nonnull &&
+            $newHash !== $oldHash &&
+            $hasher->check('test-password', $newHash) &&
+            !$hasher->needsRehash($newHash),
+        'The typed provider upgrades the stored password hash on a successful login',
+    );
+    try {
+        await $provider->rehashPasswordIfRequired($oldUser, $valid, true);
+        invariant_violation('A stale password rehash must fail closed');
+    } catch (Hacklar\HttpError $error) {
+        invariant(
+            $error->status === 401,
+            'A concurrent password change rejects the stale update',
+        );
+    }
+    $after = await $provider->retrieveById('42');
+    invariant(
+        $after?->getAuthPassword() === $newHash,
+        'Stale rehash cannot overwrite a newer hash',
+    );
+
+    $logout = await $app->handle(new Request(
+        'POST',
+        '/session/logout',
+        '',
+        dict['x-csrf-token' => $csrf],
+        $cookies,
+    ));
+    $guest = await $app->handle(new Request(
+        'GET',
+        '/profile',
+        '',
+        dict['accept' => 'text/html'],
+        $cookies,
+    ));
+    invariant(
+        $logout->status === 204 &&
+            $guest->status === 401 &&
+            !isset($guest->headers['Location']),
+        'Logout revokes the database-backed session and the guard can disable HTML redirects',
+    );
+}
+
 async function in_memory_session_handlers(): Awaitable<void> {
     $clock = new Hacklar\Clock('UTC', 100);
     $array = new \Hacklar\Session\ArraySessionHandler($clock);
@@ -2890,6 +3128,7 @@ async function session_tests(): Awaitable<void> {
         await stateful_guard_transaction_contract($db);
         await auth_manager_contract($db);
         await auth_lifecycle_events_contract($db);
+        await database_auth_provider_contract($db);
         $store = new \Hacklar\Session\DatabaseSessionHandler($db);
         await sessions_contract($store);
         await session_data_contract($store);

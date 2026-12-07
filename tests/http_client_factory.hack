@@ -1,0 +1,277 @@
+namespace Hacklar\Test;
+
+use namespace HH\Lib\{C, Str};
+use type HH\Lib\Ref;
+use type Hacklar\Http\Client\{
+    ConnectionException,
+    Factory,
+    Request,
+    Response,
+    StrayRequestException,
+};
+use type Hacklar\Testing\FakeHttpClient;
+
+<<__EntryPoint>>
+async function http_client_factory_tests(): Awaitable<void> {
+    $transport = new FakeHttpClient(
+        $request ==> shape(
+            'status' => 200,
+            'body' => $request['method'].':'.$request['url'],
+        ),
+    );
+    $http = new Factory($transport);
+    $http->record()
+        ->preventStrayRequests()
+        ->allowStrayRequests(vec['https://wire.test/*'])
+        ->assertNothingSent();
+    try {
+        await $http->get('https://blocked.test/api');
+        invariant_violation('Expected to reject a stray request');
+    } catch (StrayRequestException $error) {
+        invariant(
+            Str\contains($error->getMessage(), 'https://blocked.test/api'),
+            'The exception identifies the unmatched URL',
+        );
+    }
+    $http->assertNothingSent();
+    foreach (
+        vec[
+            '//wire.test/api',
+            'file:///etc/passwd',
+            'https://who@wire.test/api',
+        ] as $url
+    ) {
+        try {
+            await $http->get($url);
+            invariant_violation('Expected to reject an invalid URL');
+        } catch (\HH\InvariantException $error) {
+            invariant(
+                $error->getMessage() === 'Expected an absolute HTTP URL',
+                'Invalid absolute URL rejected before dispatch',
+            );
+        }
+    }
+    $configured = new Ref(0);
+    $http->globalOptions(() ==> {
+        $configured->value++;
+        return shape(
+            'base_uri' => 'https://wire.test/v1',
+            'headers' => dict['X-Client' => 'default'],
+            'timeout_ms' => 1000,
+        );
+    });
+    $first = await $http->withHeaders(dict['x-client' => 'override'])
+        ->get('/status', dict['note' => 'two words']);
+    $second = await $http->head('/ready', dict['wait' => '1']);
+    $third = await $http->get('/health', dict['probe' => 'yes']);
+    invariant(
+        $first->body() === 'GET:https://wire.test/v1/status?note=two%20words' &&
+            $second->body() === 'HEAD:https://wire.test/v1/ready?wait=1' &&
+            $third->body() === 'GET:https://wire.test/v1/health?probe=yes' &&
+            $configured->value === 3 &&
+            ($transport->sent()[0]['headers']['x-client'] ?? null) ===
+                'override' &&
+            ($transport->sent()[1]['headers']['x-client'] ?? null) ===
+                'default',
+        'Defaults resolve on each fresh pending request and overrides stay local',
+    );
+    $http->assertSent(
+        ($request, $_reply) ==> $request->method() === 'GET' &&
+            $request->data() === dict['note' => 'two words'],
+    );
+    try {
+        await $http->baseUrl('https://wire.test')
+            ->get('https://blocked.test/api');
+        invariant_violation('Expected bound requests to reject absolute paths');
+    } catch (\HH\InvariantException $error) {
+        invariant(
+            $error->getMessage() === 'Expected a local HTTP resource path',
+            'A bound request preserves its origin',
+        );
+    }
+
+    $http->globalOptions(shape())
+        ->fake(dict[
+            'https://api.test/posts*' => Factory::response(
+                dict['saved' => true],
+                201,
+                dict['X-Version' => vec['1', '2']],
+            ),
+            'https://api.test/form' => 202,
+            'https://api.test/upload' => 'received',
+            'https://api.test/echo' => async (Request $request) ==>
+                Factory::response($request->body()),
+        ]);
+    $post = await $http->post(
+        'https://api.test/posts',
+        dict['title' => 'Release notes'],
+    );
+    $form = await $http->createPendingRequest()
+        ->asForm()
+        ->post('https://api.test/form', dict['name' => 'Ada']);
+    $upload = await $http->createPendingRequest()
+        ->attach('file', 'contents', 'notes.txt')
+        ->post('https://api.test/upload');
+    $echo = await $http->send('PUT', 'https://api.test/echo', 'message');
+    $put =
+        await $http->put('https://api.test/posts/1', dict['title' => 'Edited']);
+    $patch = await $http->patch(
+        'https://api.test/posts/1',
+        dict['title' => 'Updated'],
+    );
+    $delete =
+        await $http->delete('https://api.test/posts/1', dict['force' => true]);
+    invariant(
+        $post->status() === 201 &&
+            $post->json('saved') === true &&
+            $post->header('x-version') === '1, 2' &&
+            $form->status() === 202 &&
+            $upload->body() === 'received' &&
+            $echo->body() === 'message' &&
+            $put->status() === 201 &&
+            $patch->status() === 201 &&
+            $delete->status() === 201,
+        'HTTP response fakes support typed bodies, status codes, headers, and callbacks',
+    );
+    $http->assertSent(
+        ($request, $response) ==> $request->method() === 'POST' &&
+            $request->isJson() &&
+            $request->hasHeader('Content-Type') &&
+            $request->hasHeaders(
+                dict['CONTENT-TYPE' => vec['application/json']],
+            ) &&
+            ($request->headers()['content-type'] ?? null) ===
+                vec['application/json'] &&
+            $request->data() === dict['title' => 'Release notes'] &&
+            $response?->status() === 201,
+    );
+    $http->assertSent(
+        ($request, $_response) ==>
+            $request->isForm() && $request->data() === dict['name' => 'Ada'],
+    );
+    $http->assertSent(
+        ($request, $_response) ==> $request->isMultipart() &&
+            Str\contains($request->body(), 'notes.txt'),
+    );
+    $http->assertNotSent(
+        ($request, $_response) ==> $request->method() === 'GET',
+    );
+    $http->assertSentCount(7);
+    invariant(
+        C\count($transport->sent()) === 3,
+        'Fakes never call the configured transport',
+    );
+
+    $retry = new Factory($transport);
+    $retry->fakeSequence('https://api.test/retry')
+        ->pushFailedConnection('connection lost')
+        ->pushStatus(503, dict['Retry-After' => '0'])
+        ->push('ready', 200, dict['X-Ready' => 'yes'])
+        ->whenEmpty(Factory::response('fallback', 204));
+    $reply = await $retry->createPendingRequest()
+        ->retry(3)
+        ->get('https://api.test/retry');
+    $retry->assertSequencesAreEmpty();
+    $retry->assertSentInOrder(vec[
+        (Request $request, ?Response $response) ==>
+            $request->method() === 'GET' && $response is null,
+        (Request $_request, ?Response $response) ==>
+            $response?->status() === 503,
+        'https://api.test/retry',
+    ]);
+    invariant(
+        $reply->body() === 'ready' && $reply->header('x-ready') === 'yes',
+        'Retry consumes fake responses one at a time',
+    );
+    $fallback = await $retry->get('https://api.test/retry');
+    invariant(
+        $fallback->status() === 204,
+        'An exhausted sequence uses its fallback',
+    );
+
+    $exhaust = new Factory($transport);
+    $sequence = $exhaust->sequence(vec[Factory::failedConnection()]);
+    $exhaust->stubUrl('api.test/failure', $sequence);
+    try {
+        await $exhaust->get('https://api.test/failure');
+        invariant_violation('Expected a fake transport failure');
+    } catch (ConnectionException $error) {
+        invariant(
+            $error->getMessage() === 'HTTP fake connection failed.',
+            'Default fake failure propagates',
+        );
+    }
+    try {
+        await $exhaust->get('https://api.test/failure');
+        invariant_violation('Expected sequence exhaustion');
+    } catch (\OutOfBoundsException $_error) {
+        $exhaust->assertSequencesAreEmpty();
+    }
+    invariant(
+        $sequence->dontFailWhenEmpty()->isEmpty(),
+        'A fallback leaves the queue empty',
+    );
+    $empty = await $exhaust->get('https://api.test/failure');
+    invariant(
+        $empty->status() === 200,
+        'An exhausted sequence can return an empty success',
+    );
+
+    $streams = new Factory($transport);
+    $streams->stubUrl('api.test/stream', Factory::response('fake stream'))
+        ->allowStrayRequests();
+    $stream = await $streams->createPendingRequest()
+        ->open('GET', 'https://api.test/stream');
+    $live = await $streams->createPendingRequest()
+        ->open('GET', 'https://wire.test/stream');
+    try {
+        $fakeBody = await $stream['body']->readAllAsync();
+        $liveBody = await $live['body']->readAllAsync();
+        invariant(
+            $fakeBody === 'fake stream' &&
+                $liveBody === 'GET:https://wire.test/stream',
+            'Faked and passed-through streams retain readable bodies',
+        );
+        $streams->assertSentInOrder(
+            vec['https://api.test/stream', 'https://wire.test/stream'],
+        );
+        invariant(
+            $streams->recorded()[1][1]?->body() === '',
+            'Recording leaves live streams undrained',
+        );
+    } finally {
+        $stream['body']->close();
+        $live['body']->close();
+    }
+    $all = (new Factory())->fake();
+    invariant(
+        (await $all->get('https://any.test'))->status() === 200,
+        'Default fake handles any HTTP URL',
+    );
+    $late = new Factory($transport);
+    $pending = $late->createPendingRequest();
+    $late->record()->assertNothingSent();
+    await $pending->get('https://wire.test/late');
+    $late->assertSentInOrder(vec['https://wire.test/late']);
+
+    $metadata = new Factory($transport);
+    $metadata->stubUrl('https://api.test/metadata', new Response(shape(
+        'status' => 202,
+        'body' => '',
+        'reason' => 'Background work accepted',
+        'protocol_version' => '2',
+        'handler_stats' => dict['url' => 'https://api.test/effective'],
+    )));
+    $reply = await $metadata->get('https://api.test/metadata');
+    invariant(
+        $reply->reason() === 'Background work accepted' &&
+            $reply->getProtocolVersion() === '2' &&
+            $reply->effectiveUri() === 'https://api.test/effective',
+        'A fake preserves the supplied response metadata',
+    );
+    $metadata->assertSent(
+        ($_request, $recorded) ==> $recorded?->reason() === $reply->reason() &&
+            $recorded?->getProtocolVersion() === $reply->getProtocolVersion() &&
+            $recorded?->effectiveUri() === $reply->effectiveUri(),
+    );
+}

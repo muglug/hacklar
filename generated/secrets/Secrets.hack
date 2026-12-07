@@ -49,7 +49,8 @@ class Secrets extends \Hacklar\Database\Eloquent\Model<SecretsFields, SecretsIns
         return SecretsFields::valueOf($key);
     }
 
-    public function getCasts(): dict<string, string> {
+    <<__Override>>
+    protected function schemaCasts(): dict<string, string> {
         return dict[
             'secret_key' => 'string',
             'contents' => 'encrypted',
@@ -58,13 +59,12 @@ class Secrets extends \Hacklar\Database\Eloquent\Model<SecretsFields, SecretsIns
         ];
     }
 
-    protected function castAttribute(string $key, mixed $value): mixed {
-        if ($value is null) return null;
+    <<__Override>>
+    protected function castEncryptedAttribute(
+        string $key,
+        mixed $value,
+    ): mixed {
         switch ($key) {
-            case 'secret_key':
-                return SecretsFields::secret_key->read(
-                    dict['secret_key' => $value],
-                );
             case 'contents':
                 return
                     SecretsFields::contents->read(dict['contents' => $value]);
@@ -74,7 +74,7 @@ class Secrets extends \Hacklar\Database\Eloquent\Model<SecretsFields, SecretsIns
                 return
                     SecretsFields::metadata->read(dict['metadata' => $value]);
             default:
-                return $value;
+                return parent::castEncryptedAttribute($key, $value);
         }
     }
 

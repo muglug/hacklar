@@ -55,27 +55,12 @@ class Follows extends \Hacklar\Database\Eloquent\Model<FollowsFields, FollowsIns
         return FollowsFields::valueOf($key);
     }
 
-    public function getCasts(): dict<string, string> {
+    <<__Override>>
+    protected function schemaCasts(): dict<string, string> {
         return dict[
             'follower_id' => 'int',
             'followed_id' => 'int',
         ];
-    }
-
-    protected function castAttribute(string $key, mixed $value): mixed {
-        if ($value is null) return null;
-        switch ($key) {
-            case 'follower_id':
-                return FollowsFields::follower_id->read(
-                    dict['follower_id' => $value],
-                );
-            case 'followed_id':
-                return FollowsFields::followed_id->read(
-                    dict['followed_id' => $value],
-                );
-            default:
-                return $value;
-        }
     }
 
     const bool TIMESTAMPS = false;

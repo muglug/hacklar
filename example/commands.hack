@@ -423,6 +423,8 @@ function commands(
         null,
         $workflow,
     )->withDeliveryEvents($queueEvents);
+    $selectedFailures = (\Hacklar\Console\CommandInput $input) ==>
+        $selectedQueue($input)->failedJobs();
     $filter = (?string $text) ==> {
         if ($text is null) return dict[];
         $pair = Str\split($text, '=', 2);
@@ -1064,11 +1066,8 @@ function commands(
         0,
         $queueOptions,
         async $input ==> {
-            await $input->io
-                ->line(
-                    \json_encode(await $selectedQueue($input)->failed())
-                        as string,
-                );
+            $rows = await $selectedFailures($input)->summaries();
+            await $input->io->line(\json_encode($rows) as string);
         },
     );
     $console->options(
@@ -1077,14 +1076,8 @@ function commands(
         1,
         $queueOptions,
         async $input ==> {
-            invariant(
-                await $selectedQueue($input)->forgetFailed(
-                    $input->arguments[0],
-                    \time(),
-                ) ===
-                    1,
-                'No failed job with that ID',
-            );
+            if (!await $selectedFailures($input)->forget($input->arguments[0]))
+                throw new Hacklar\CommandFailed('No failed job with that ID');
         },
     );
     $console->options(
@@ -1097,30 +1090,44 @@ function commands(
         ),
         async $input ==> {
             $age = $input->integer('hours', 0, 0, 2147483647);
-            await $input->io->line((string)(
-                await $selectedQueue($input)->forgetFailed(
-                    null,
-                    \time() - $age * 3600,
-                )
-            ));
+            $count = await $selectedFailures($input)->flush($age);
+            await $input->io->line((string)$count);
         },
     );
     $console->options(
-        'queue:retry ID [--queue=NAME] [--connection=DRIVER]',
-        1,
-        1,
+        'queue:prune-failed [--hours=N] [--queue=NAME] [--connection=DRIVER]',
+        0,
+        0,
+        \HH\Lib\Dict\merge(
+            $queueOptions,
+            dict['hours' => Hacklar\OptionType::VALUE],
+        ),
+        async $input ==> {
+            $age = $input->integer('hours', 24, 0, 2147483647);
+            $count = await (new \Hacklar\Queue\Console\PruneFailedJobsCommand())
+                ->handle($selectedFailures($input), $age);
+            await $input->io->line((string)$count.' entries deleted.');
+        },
+    );
+    $console->options(
+        'queue:retry [ID...] [--queue=NAME] [--connection=DRIVER]',
+        0,
+        \PHP_INT_MAX,
         $queueOptions,
         async $input ==> {
-            $id = $input->arguments[0];
-            $queue = $selectedQueue($input);
-            if ($id === 'all') {
-                foreach (await $queue->failed() as $row)
-                    await $queue->retry(($row['id'] ?? null) as string);
-                return;
+            $jobs = $selectedFailures($input);
+            $ids = $input->arguments;
+            $queue = $input->option('queue');
+            if ($ids === vec['all'] || ($ids === vec[] && $queue is nonnull))
+                $ids = await $jobs->ids($queue);
+            if ($ids === vec[])
+                await $input->io->line('No retryable jobs found.');
+            foreach (keyset($ids) as $id) {
+                if (!await $jobs->retry($id)) {
+                    $message = 'Unable to find failed job with ID ['.$id.'].';
+                    await $input->io->error($message);
+                }
             }
-            if (!await $queue->retry($id))
-                throw
-                    new \InvalidArgumentException('No failed job with that ID');
         },
     );
     $console->command(

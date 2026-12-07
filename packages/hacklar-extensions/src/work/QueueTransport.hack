@@ -305,5 +305,22 @@ abstract class QueueTransport {
 
     abstract public function status(): Awaitable<\Hacklar\QueueStatus>;
     abstract public function failed(): Awaitable<vec<\Hacklar\RawRow>>;
+
+    public async function failedData(
+        ?string $id,
+    ): Awaitable<vec<FailedJobData>> {
+        $rows = await $this->failed();
+        $jobs = vec[];
+        foreach ($rows as $row) {
+            if ($id is null || ($row['id'] ?? null) === $id)
+                $jobs[] = FailedJob::data($row);
+        }
+        return $jobs;
+    }
+
+    public async function failedCount(): Awaitable<int> {
+        return \HH\Lib\C\count(await $this->failed());
+    }
+
     abstract public function retry(string $id): Awaitable<bool>;
 }

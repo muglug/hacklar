@@ -970,6 +970,54 @@
     "Illuminate\\Queue\\Events\\JobQueueing": {
       "hack": "src/Hacklar/Queue/Events/JobQueueing.hack",
       "php": "src/Illuminate/Queue/Events/JobQueueing.php"
+    },
+    "Illuminate\\Http\\Client\\Factory": {
+      "hack": "src/Hacklar/Http/Client/Factory.hack",
+      "php": "src/Illuminate/Http/Client/Factory.php"
+    },
+    "Illuminate\\Http\\Client\\Request": {
+      "hack": "src/Hacklar/Http/Client/Request.hack",
+      "php": "src/Illuminate/Http/Client/Request.php"
+    },
+    "Illuminate\\Http\\Client\\ResponseSequence": {
+      "hack": "src/Hacklar/Http/Client/ResponseSequence.hack",
+      "php": "src/Illuminate/Http/Client/ResponseSequence.php"
+    },
+    "Illuminate\\Http\\Client\\StrayRequestException": {
+      "hack": "src/Hacklar/Http/Client/StrayRequestException.hack",
+      "php": "src/Illuminate/Http/Client/StrayRequestException.php"
+    },
+    "Illuminate\\Auth\\DatabaseUserProvider": {
+      "hack": "src/Hacklar/Auth/DatabaseUserProvider.hack",
+      "php": "src/Illuminate/Auth/DatabaseUserProvider.php"
+    },
+    "Illuminate\\Auth\\GenericUser": {
+      "hack": "src/Hacklar/Auth/GenericUser.hack",
+      "php": "src/Illuminate/Auth/GenericUser.php"
+    },
+    "Illuminate\\Contracts\\Auth\\Authenticatable": {
+      "hack": "src/Hacklar/Contracts/Auth/Authenticatable.hack",
+      "php": "src/Illuminate/Contracts/Auth/Authenticatable.php"
+    },
+    "Illuminate\\Queue\\Events\\JobRetryRequested": {
+      "hack": "src/Hacklar/Queue/Events/JobRetryRequested.hack",
+      "php": "src/Illuminate/Queue/Events/JobRetryRequested.php"
+    },
+    "Illuminate\\Queue\\Failed\\FailedJobProviderInterface": {
+      "hack": "src/Hacklar/Queue/Failed/FailedJobProviderInterface.hack",
+      "php": "src/Illuminate/Queue/Failed/FailedJobProviderInterface.php"
+    },
+    "Illuminate\\Queue\\Failed\\CountableFailedJobProvider": {
+      "hack": "src/Hacklar/Queue/Failed/CountableFailedJobProvider.hack",
+      "php": "src/Illuminate/Queue/Failed/CountableFailedJobProvider.php"
+    },
+    "Illuminate\\Queue\\Failed\\PrunableFailedJobProvider": {
+      "hack": "src/Hacklar/Queue/Failed/PrunableFailedJobProvider.hack",
+      "php": "src/Illuminate/Queue/Failed/PrunableFailedJobProvider.php"
+    },
+    "Illuminate\\Queue\\Console\\PruneFailedJobsCommand": {
+      "hack": "src/Hacklar/Queue/Console/PruneFailedJobsCommand.hack",
+      "php": "src/Illuminate/Queue/Console/PruneFailedJobsCommand.php"
     }
   },
   "php_dependency_paths": {
@@ -993,6 +1041,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "5a801868447d7467129d2b0e52010bbb2677455aeac0b819e5b835c2c0b21947",
+  "upstream_snapshot_sha256": "f844883b5cee1600de19d07a9b526cc2ed62f1bb7302cf75595d879d05b27fa7",
   "baseline": "laravel-parity-baseline.json"
 }

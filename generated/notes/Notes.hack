@@ -80,32 +80,14 @@ class Notes extends \Hacklar\Database\Eloquent\Model<NotesFields, NotesInsert, N
         return NotesFields::valueOf($key);
     }
 
-    public function getCasts(): dict<string, string> {
+    <<__Override>>
+    protected function schemaCasts(): dict<string, string> {
         return dict[
             'id' => 'int',
             'body' => 'string',
             'subject_type' => 'string',
             'subject_id' => 'int',
         ];
-    }
-
-    protected function castAttribute(string $key, mixed $value): mixed {
-        if ($value is null) return null;
-        switch ($key) {
-            case 'id':
-                return NotesFields::id->read(dict['id' => $value]);
-            case 'body':
-                return NotesFields::body->read(dict['body' => $value]);
-            case 'subject_type':
-                return NotesFields::subject_type->read(
-                    dict['subject_type' => $value],
-                );
-            case 'subject_id':
-                return
-                    NotesFields::subject_id->read(dict['subject_id' => $value]);
-            default:
-                return $value;
-        }
     }
 
     const bool TIMESTAMPS = false;

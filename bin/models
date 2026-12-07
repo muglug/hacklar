@@ -18,7 +18,7 @@ IDENT = r"[A-Za-z_][A-Za-z_0-9]*"
 # defaults, quoted identifiers and nested type parameters remain intact.
 TOKEN = re.compile(r"""'(?:''|[^'])*'|"(?:""|[^"])*"|`(?:``|[^`])*`|--[^\n]*|/\*.*?\*/|\s+|[A-Za-z_0-9]+|.""", re.S)
 KINDS = {
-    **dict.fromkeys("tinyint smallint mediumint int integer bigint".split(), "int"),
+    **dict.fromkeys("tinyint smallint mediumint int integer bigint bool boolean".split(), "int"),
     **dict.fromkeys("float double real".split(), "float"),
     **dict.fromkeys(("char varchar tinytext text mediumtext longtext binary varbinary tinyblob "
                      "blob mediumblob longblob decimal numeric date datetime timestamp time json enum set").split(), "string"),
@@ -65,7 +65,7 @@ def table_definition(path):
 
     # Let SQLite's DDL parser resolve defaults, compound keys and nullability.
     # Translate MySQL storage/index annotations only for this in-memory inspection.
-    definitions, types, automatic = [], {}, set()
+    definitions, types, casts, automatic = [], {}, {}, set()
     for item in items:
         kind = item[0].upper()
         if kind in {"KEY", "INDEX", "FULLTEXT", "UNIQUE", "FOREIGN", "CHECK", "CONSTRAINT"}:
@@ -79,9 +79,19 @@ def table_definition(path):
         if sqltype not in KINDS:
             raise ValueError(f"unsupported SQL type {sqltype} on {name}")
         types[name] = KINDS[sqltype]
+        casts[name] = {"bool": "boolean", "boolean": "boolean", "date": "date",
+                       "datetime": "datetime", "timestamp": "datetime",
+                       "json": "array"}.get(sqltype, types[name])
         body = item[2:]
+        arguments = []
         if body and body[0] == "(":
-            body = body[body.index(")") + 1:]
+            close = body.index(")")
+            arguments, body = body[1:close], body[close + 1:]
+        if sqltype in {"decimal", "numeric"}:
+            scale = arguments[2] if len(arguments) == 3 and arguments[1] == "," else "0"
+            if not re.fullmatch(r"[0-9]+", scale):
+                raise ValueError(f"invalid decimal scale on {name}")
+            casts[name] = f"decimal:{int(scale)}"
         if any(t.upper() in {"AUTO_INCREMENT", "AUTOINCREMENT"} for t in body):
             automatic.add(name)
         body = [t for t in body if t.upper() not in {"UNSIGNED", "ZEROFILL", "AUTO_INCREMENT", "AUTOINCREMENT"}]
@@ -91,11 +101,11 @@ def table_definition(path):
         fields = list(db.execute(f'PRAGMA table_info(`{table}`)'))
     keys = [f[1] for f in sorted(fields, key=lambda f: f[5]) if f[5]]
     return table, [(name, types[name], not (nn or pk), default is not None or name in automatic)
-                   for _, name, _, nn, default, pk in fields], keys, automatic
+                   for _, name, _, nn, default, pk in fields], keys, automatic, casts
 
 
 def schema(path):
-    table, fields, keys, _ = table_definition(path)
+    table, fields, keys, _, _ = table_definition(path)
     return table, fields, keys
 
 
@@ -157,7 +167,7 @@ def scalar_decode(typ):
             "float": "Hacklar\\Value::decimalFloat($v)"}[typ]
 
 
-def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encrypted, insert, update, skip,
+def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_key, encrypted, insert, update, skip,
                  timestamps, timestamp_fields, fillable, guarded, create_type, deleted_at):
     """Generate the typed implementation behind Laravel's instance model API."""
     lines = []
@@ -167,7 +177,7 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
         "this", "connection", "exists", "timestamps", "wasRecentlyCreated", "perPage", "attributes",
         "original", "changes", "previous", "resetPublicAttributes", "decodedPublicAttributes", "fillable", "guarded", "unguarded",
         "hidden", "visible", "snakeAttributes", "appends", "declaredAppends",
-        "attributeCastCache", "attributeCastSnapshot", "classCastCache",
+        "attributeCastCache", "attributeCastSnapshot", "classCastCache", "attributeCasts",
         "globalScopes", "modelsShouldPreventSilentlyDiscardingAttributes", "discardedAttributeViolationCallback",
     }
     public_attributes = [name for name in columns if name not in encrypted and name not in reserved_properties]
@@ -221,20 +231,24 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
              f"    return new {scope_type}(#{deleted_at}, $model ==> $model->softDeleteColumns());", "  }", "")
     emit(f"  protected function column<T>(\\HH\\EnumClass\\Label<{cls}Fields, Hacklar\\Column<T>> $key): Hacklar\\Column<T> {{",
          f"    return {cls}Fields::valueOf($key);", "  }", "",
-         "  public function getCasts(): dict<string, string> {",
+         "  <<__Override>>",
+         "  protected function schemaCasts(): dict<string, string> {",
          "    return dict[")
     for name in columns:
-        cast = {"int": "int", "float": "float", "string": "string"}.get(columns[name].lstrip("?"), "array")
-        if name == deleted_at:
+        cast = casts[name]
+        if name == deleted_at or (timestamps and name in timestamp_fields):
             cast = "datetime"
         if name in encrypted:
             cast = "encrypted" if encrypted[name] == "string" else "encrypted:" + ("object" if encrypted[name] == "object" else "array")
         emit(f"      '{name}' => '{cast}',")
-    emit("    ];", "  }", "", "  protected function castAttribute(string $key, mixed $value): mixed {",
-         "    if ($value is null) return null;", "    switch ($key) {")
-    for name in columns:
-        emit(f"      case '{name}': return {cls}Fields::{name}->read(dict['{name}' => $value]);")
-    emit("      default: return $value;", "    }", "  }")
+    emit("    ];", "  }")
+    if encrypted:
+        emit("", "  <<__Override>>",
+             "  protected function castEncryptedAttribute(string $key, mixed $value): mixed {",
+             "    switch ($key) {")
+        for name in encrypted:
+            emit(f"      case '{name}': return {cls}Fields::{name}->read(dict['{name}' => $value]);")
+        emit("      default: return parent::castEncryptedAttribute($key, $value);", "    }", "  }")
     if not timestamps:
         emit("", "  const bool TIMESTAMPS = false;")
     for constant, default, name in zip(("CREATED_AT", "UPDATED_AT"), ("created_at", "updated_at"), timestamp_fields):
@@ -382,7 +396,7 @@ def instance_api(cls, table, fields, columns, pk, automatic, generated_key, encr
 
 
 def render(path):
-    table, fields, pk, automatic = table_definition(path)
+    table, fields, pk, automatic, casts = table_definition(path)
     config = options(path)
     unknown = config.keys() - {
         "class_name", "skip_insert", "skip_update", "update_skip_fields", "column_sets",
@@ -658,7 +672,7 @@ def render(path):
          f"class {cls} extends \\Hacklar\\Database\\Eloquent\\Model<{cls}Fields, {insert_type}, {update_type}, {cls}> {{")
     if deleted_at:
         emit(rf"  use \Hacklar\Database\Eloquent\SoftDeletes<{cls}Fields, {insert_type}, {update_type}, {cls}>;", "")
-    emit(*instance_api(cls, table, fields, columns, pk, automatic, generated_key, encrypted, insert, update, skip,
+    emit(*instance_api(cls, table, fields, columns, casts, pk, automatic, generated_key, encrypted, insert, update, skip,
                        timestamps, timestamp_fields, fillable, guarded, create_type, deleted_at))
     emit("  <<__NeedsConcrete>>",
          f"  public static function query(Hacklar\\Executor $db): {cls}Query {{",

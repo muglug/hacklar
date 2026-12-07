@@ -2763,18 +2763,34 @@ final class JobQueue {
         );
     }
 
+    public function failedJobs(): QueueFailedJobProvider {
+        return new QueueFailedJobProvider(
+            $this,
+            $this->connection,
+            $this->queue,
+            $this->deliveryEvents,
+        );
+    }
+
+    private function failedQuery(Sql $columns, ?string $id = null): Sql {
+        $query = Sql::raw('SELECT ')->then($columns)
+            ->then(Sql::raw(' FROM lara_jobs WHERE failed_at <= '))
+            ->then(Sql::value(\time()))
+            ->then(Sql::raw(' AND '))
+            ->then($this->partition());
+        if ($id is nonnull)
+            $query =
+                $query->then(Sql::raw(' AND id = '))->then(Sql::value($id));
+        return $query;
+    }
+
     public async function failed(): Awaitable<vec<\Hacklar\RawRow>> {
         if ($this->immediate is nonnull) return vec[];
         $transport = $this->transport;
         if ($transport is nonnull) return await $transport->failed();
         $result = await $this->db->execute(
-            \Hacklar\Sql::raw(
-                'SELECT id, name, attempts FROM lara_jobs WHERE failed_at <= ',
-            )
-                ->then(\Hacklar\Sql::value(\time()))
-                ->then(\Hacklar\Sql::raw(' AND '))
-                ->then($this->partition())
-                ->then(\Hacklar\Sql::raw(' ORDER BY available, id')),
+            $this->failedQuery(Sql::raw('id, name, attempts'))
+                ->then(Sql::raw(' ORDER BY available, id')),
         );
         $failed = vec[];
         foreach ($result['rows'] as $row) {
@@ -2783,6 +2799,36 @@ final class JobQueue {
             $failed[] = $row;
         }
         return $failed;
+    }
+
+    public async function failedData(
+        ?string $id = null,
+    ): Awaitable<vec<FailedJobData>> {
+        if ($this->immediate is nonnull) return vec[];
+        $transport = $this->transport;
+        if ($transport is nonnull) return await $transport->failedData($id);
+        $query = $this
+            ->failedQuery(
+                Sql::raw('id, name, attempts, payload, failed_at'),
+                $id,
+            )
+            ->then(Sql::raw(' ORDER BY available, id'));
+        return Vec\map(
+            (await $this->db->execute($query))['rows'],
+            FailedJob::data<>,
+        );
+    }
+
+    public async function failedCount(): Awaitable<int> {
+        if ($this->immediate is nonnull) return 0;
+        $transport = $this->transport;
+        if ($transport is nonnull) return await $transport->failedCount();
+        $row = (
+            await $this->db
+                ->execute($this->failedQuery(Sql::raw('COUNT(*) AS total')))
+        )['rows'][0] ??
+            null;
+        return Value::integer($row['total'] ?? 0);
     }
 
     public async function forgetFailed(

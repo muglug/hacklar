@@ -43,10 +43,20 @@ final class PendingRequest {
     private ?HttpClientCookieJar $cookieJar = null;
     public function __construct(
         private \Hacklar\HttpClient $client,
-        private string $base,
+        private ?string $base = null,
     ) {
+        if ($base is nonnull) self::validateBaseUrl($base);
+    }
+
+    public function baseUrl(string $url): this {
+        self::validateBaseUrl($url);
+        $this->base = $url;
+        return $this;
+    }
+
+    private static function validateBaseUrl(string $base): void {
         invariant(
-            Regex\matches($base, re'/^https?:\/\/[^\s?#]+$/D'),
+            self::isHttpUrl($base) && !Str\contains($base, '?'),
             'Invalid base URL',
         );
     }
@@ -161,14 +171,32 @@ final class PendingRequest {
         return $this;
     }
 
+    private static function isHttpUrl(string $url): bool {
+        if (Regex\matches($url, re'/[\x00-\x20\x7f\\\\#]/')) return false;
+        $parsed = \parse_url($url);
+        $parts = $parsed is dict<_, _> ? $parsed : dict[];
+        $scheme = $parts['scheme'] ?? null;
+        $host = $parts['host'] ?? null;
+        return ($scheme === 'http' || $scheme === 'https') &&
+            $host is string &&
+            $host !== '' &&
+            !C\contains_key($parts, 'user') &&
+            !C\contains_key($parts, 'pass');
+    }
+
     private function url(string $path): string {
+        $base = $this->base;
+        if ($base is null) {
+            invariant(self::isHttpUrl($path), 'Expected an absolute HTTP URL');
+            return $path;
+        }
         invariant(
             Str\starts_with($path, '/') &&
                 !Str\starts_with($path, '//') &&
                 !Regex\matches($path, re'/[\x00-\x20\x7f\\\\#]/'),
             'Expected a local HTTP resource path',
         );
-        return Str\trim_right($this->base, '/').$path;
+        return Str\trim_right($base, '/').$path;
     }
 
     public async function open(

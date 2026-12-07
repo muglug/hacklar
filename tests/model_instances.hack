@@ -582,6 +582,110 @@ async function model_multi_column_casts(Hacklar\Executor $db): Awaitable<void> {
     await $user->delete();
 }
 
+final class StandardCastUser extends Models\Users {
+    <<__Override>>
+    protected function casts(): dict<string, string> {
+        return dict[
+            'name' => 'decimal:2',
+            'bio' => 'immutable_datetime:Y-m-d H:i:s.uP',
+            'score' => 'boolean',
+        ];
+    }
+}
+
+async function model_standard_casts(Hacklar\Executor $db): Awaitable<void> {
+    $user = new StandardCastUser($db, shape(
+        'id' => 1985,
+        'name' => '9007199254740993.995',
+        'email' => 'standard-cast@example.test',
+        'bio' => '2026-04-05T01:02:03.123456+01:00',
+        'score' => 1,
+    ));
+    await $user->save();
+    $array = $user->attributesToArray();
+    invariant(
+        $user->hasCast('name', 'decimal') &&
+            $user->hasCast('bio', vec['immutable_custom_datetime']) &&
+            !$user->hasCast('email', 'boolean') &&
+            ($array['name'] ?? null) === '9007199254740994.00' &&
+            ($array['bio'] ?? null) === '2026-04-05 01:02:03.123456+01:00' &&
+            ($array['score'] ?? null) === true &&
+            $user->name === '9007199254740993.995' &&
+            $user->getAttribute(#score) === 1,
+        'Model declarations apply built-in export casts and leave typed storage fields available',
+    );
+
+    $user->name = '9007199254740994.004';
+    $user->bio = '2026-04-05T00:02:03.123456Z';
+    invariant(
+        $user->isClean('name', 'bio'),
+        'Equivalent scaled decimals and instants compare clean',
+    );
+    await $user->update(shape('score' => 0));
+    $stored = await Models\Users::findOrFail($db, 1985);
+    invariant(
+        ($user->toArray()['score'] ?? null) === false &&
+            $stored->name === '9007199254740993.995' &&
+            $stored->bio === '2026-04-05T01:02:03.123456+01:00' &&
+            $user->name === '9007199254740994.004',
+        'Partial updates do not persist other raw property edits',
+    );
+
+    $clone = clone $user;
+    $clone->name = '-0.004';
+    $clone->bio = '2026-04-05T01:02:03.123456+01:00';
+    $date = $clone->mergeCasts(dict['bio' => 'date'])->attributesToArray();
+    invariant(
+        ($date['name'] ?? null) === '0.00' &&
+            ($date['bio'] ?? null) === '2026-04-04T23:00:00.000000Z' &&
+            $user->hasCast('bio', 'immutable_custom_datetime'),
+        'Instance casts are independent and default dates serialize at the start of their day',
+    );
+    $clone->name = '-9.995e1';
+    $clone->bio = '1700000000.125';
+    $epoch =
+        $clone->mergeCasts(dict['bio' => 'timestamp'])->attributesToArray();
+    invariant(
+        ($epoch['name'] ?? null) === '-99.95' &&
+            ($epoch['bio'] ?? null) === 1700000000,
+        'Scientific notation scales as decimal and numeric dates can export Unix seconds',
+    );
+    $clone->name = '-Infinity';
+    $float = $clone->mergeCasts(dict['name' => 'double'])->attributesToArray();
+    invariant(
+        ($float['name'] ?? null) === -\INF,
+        'Floating casts preserve negative infinity',
+    );
+
+    $source = '{"visible":true,"items":[1,null]}';
+    $post = await Models\Posts::create($db, shape(
+        'id' => 1985,
+        'user_id' => 1985,
+        'title' => 'Schema JSON cast',
+        'metadata' => $source,
+    ));
+    invariant(
+        $post->hasCast('metadata', 'array') &&
+            ($post->toArray()['metadata'] ?? null) ===
+                dict['visible' => true, 'items' => vec[1, null]] &&
+            $post->toRow()['metadata'] === $source,
+        'The generated JSON cast decodes nested containers on ordinary model export',
+    );
+    $object = $post->mergeCasts(dict['metadata' => 'object'])->toArray();
+    invariant(
+        ($object['metadata'] ?? null) is \stdClass,
+        'An explicit object cast preserves the JSON object representation',
+    );
+    $post->metadata = null;
+    $missing = $post->toArray();
+    invariant(
+        C\contains_key($missing, 'metadata') && $missing['metadata'] is null,
+        'Null values survive primitive casts',
+    );
+    await $post->delete();
+    await $user->delete();
+}
+
 function model_attribute_visibility(\Hacklar\Executor $db): void {
     $user = new VisibleUser($db);
     $user->setRawAttributes(
@@ -679,6 +783,7 @@ async function model_instance_tests(): Awaitable<void> {
         await model_accessor_cache($db);
         await model_cast_writeback($db);
         await model_multi_column_casts($db);
+        await model_standard_casts($db);
         $post = await Models\Posts::create($db, shape(
             'id' => 1,
             'user_id' => 1,

@@ -81,6 +81,8 @@ Generated models extend `Hacklar\Database\Eloquent\Model`. Ordinary reads, inclu
 
 Use `attributesToArray()` for a cast-aware projection of model attributes. A subclass can define `HIDDEN` and `VISIBLE` defaults, and `makeHidden()` and `makeVisible()` adjust the individual instance. A hidden field takes precedence over the visible list. The projection filters hidden columns before casting them, including encrypted columns. Use `toArray()` to include loaded relationships or `relationsToArray()` for the relationships alone. Visibility uses the relation’s declared name. Relationship keys in the result use snake case by default. Circular references contribute the repeated model’s attributes.
 
+Generated models discover export casts from SQL types. `JSON` decodes to Hack containers, `BOOLEAN` exports a bool, decimal columns preserve their declared scale, and date and datetime columns export ISO timestamps. Public properties, column labels, and writes use the typed storage values. Override `casts()` for model defaults or call `mergeCasts()` for a single instance. Built-ins include `object`, `decimal:2`, `date`, `datetime`, `immutable_datetime`, and `timestamp`. Specify a date format after the colon to customize date serialization. Encrypted columns keep their configured storage codec.
+
 Override `attributeAccessors()` in a model subclass to bind export names to typed methods. An accessor for a stored column takes precedence over its export cast. Use `<<Appends('display_name')>>` from `Hacklar\Database\Eloquent\Attributes` or call `append('display_name')` on an instance to include a computed field. Use `setAppends()` to replace the list and `withoutAppends()` to clear it. Visibility applies before accessors run. Read computed values directly through the typed methods when working with a model, and use column labels or public properties for persisted fields.
 
 Return `Attribute::get(() ==> $this->displayName())->shouldCache()` from `attributeAccessors()` to cache a scalar or nullable export value. `Hacklar\Database\Eloquent\Casts\Attribute` caches objects by default and supports `withoutObjectCaching()`. The cache belongs to the model instance and refreshes when its stored attributes change or its row is reloaded. Use cached accessors for values derived from model columns.
@@ -600,7 +602,21 @@ Resolve `EventBroadcasts` to attach broadcasts to typed events with `listen` or 
 
 `PendingRequest` wraps an `HttpClient` with a base URL, reusable headers or bearer token, query encoding, JSON, form and multipart requests. Configuration mutates the pending request. Configure `retry(attempts, delayMs)` to retry HTTP errors and transport failures, including for POST and PATCH. Buffered requests return an `Hacklar\Http\Client\Response` with `status()`, `body()`, `headers()`, and JSON access. `RequestException::$response` carries the same response object. Use `Hacklar\HttpResponses::toShape()` when passing a buffered response to code that accepts a transport response shape.
 
-Use `asJson()` or `asForm()` with `post()`, `put()`, `patch()`, `delete()`, and `query()`. Use `acceptJson()` to request a JSON response and `contentType()` to set an explicit request content type. `withBody()` supplies buffered bytes for one send and reuses those bytes on each retry. Pass a relative path to each request method.
+`Hacklar\Http\Client\Factory` creates a fresh pending request for each verb and accepts typed global options for the base URL, headers, and total timeout. Pass an absolute HTTP URL to an unbound factory. With `baseUrl()` configured, pass a local path starting with `/`. The example application registers the factory as a shared service.
+
+```hack
+$http = new \Hacklar\Http\Client\Factory();
+$http->preventStrayRequests()->fake(dict[
+    'https://api.example.test/posts' =>
+        \Hacklar\Http\Client\Factory::response(dict['saved' => true], 201),
+]);
+$response = await $http->post('https://api.example.test/posts', dict['title' => 'Release notes']);
+$http->assertSent(($request, $reply) ==> $request->method() === 'POST' && $reply?->status() === 201);
+```
+
+Use `fakeSequence()` to script retries and transport failures. `recorded()` exposes outgoing requests and their responses, including a null response for a connection failure. For a passed-through stream, recording captures status and headers and leaves the body available to the caller.
+
+Use `asJson()` or `asForm()` with `post()`, `put()`, `patch()`, `delete()`, and `query()`. Use `acceptJson()` to request a JSON response and `contentType()` to set an explicit request content type. `withBody()` supplies buffered bytes for one send and reuses those bytes on each retry.
 
 Use `asMultipart()` for multipart form fields, or call `attach($name, $contents, $filename, $headers)` to add a file and select multipart encoding. The next request combines its form fields with the queued attachments and sets the request's `Content-Type` to match the generated boundary. An attachment can be a byte string or a caller-owned HSL read handle. Hacklar reads the remaining bytes once within the request's total timeout and buffers the encoded body for retries. `open()` also accepts queued attachments and streams the response.
 
@@ -674,6 +690,8 @@ To handle credentials through the guard, call `SessionGuard::withProvider()` wit
 
 Use `AuthManager<TUser>` for applications with multiple named guards. Register driver and provider factories with `extend()` and `provider()`. Use `viaRequest()` for a callback that resolves a user from the request. `Authenticate::handle()` checks the configured guards in the supplied order and selects the first authenticated guard for that request. Use `guard(null, $request)` to resolve that selection in a downstream handler. Typed callback guards expose `validateRequest()` to check a request's credentials.
 
+`AuthManager::database()` configures a session guard with a database user provider and a typed `GenericUser`. Set the lookup columns, identifier, and password column for each provider. Use `sessionGuard()` for credential login and logout. Password upgrades use the injected hasher and update the stored hash only when it still matches the one verified at login.
+
 Attach a `Dispatcher<SessionGuardEvent<TUser>>` with `SessionGuard::setDispatcher()` to observe credential attempts, validation, rejection, authentication, login, and logout. Login and logout listeners see the final state after the outer database transaction commits. A restored remember cookie emits a remembered login, and a session read emits at most one authentication event for that request's session version.
 
 The CLI uses HSL request handles for stdin, stdout, and stderr. Register a command with `Console::interactive` to receive a `ConsoleIO`. Await `ask`, `choice`, or `confirm` for prompts. Use `select` and `multiSelect` for numbered menus with typed values, labels, and optional hints. Piped input and `-n` use prompt defaults. Commands that process piped data directly can await `readLine` until EOF. Use `line` or `out` for normal output and `error` for diagnostics. Use `progressEach` for collections, `progress` for manual updates, or `spin` for work with no known total. Piped output receives only the final progress message. `-q` suppresses normal output and `-v` through `-vvv` enable increasing verbosity. Tests can inject HSL memory handles.
@@ -711,6 +729,8 @@ Each chain or batch member uses its own policy, including its retry budget, dela
 Use `JobQueue::dispatchSync` to run one attempt in the calling process and receive its error. Pass an open SQL transaction to make it available as `JobAttempt::$transaction`. The handler can read uncommitted rows through that transaction and its writes roll back with the caller.
 
 Use `queue:work --concurrency=4` for overlapping jobs and `--max-time=SECONDS` or `--max-jobs=N` to stop after in-flight work finishes. `--sleep=SECONDS` controls idle polling. Inspect exhausted deliveries with `queue:failed`, retry them with `queue:retry all`, or remove them with `queue:forget ID` and `queue:flush --hours=N`. Cloud failures are managed in the Cloud dashboard.
+
+`queue:retry ID...` accepts multiple delivery IDs. Use `queue:retry --queue=NAME` to retry every failed delivery on that lane. `queue:prune-failed --hours=N` removes records older than the cutoff and defaults to 24 hours. These commands accept the same connection and queue filters. `JobQueue::failedJobs()` provides typed lookup, counts, and retention operations for the selected lane. Artisan emits `JobRetryRequested` with the failed record before requeueing it.
 
 `--rest=SECONDS` waits after each batch with a completed delivery. `--force` permits deliveries during maintenance and still respects paused queues. The daemon exits with status 12 after a batch or poll that exceeds `--memory`. The default is 128 MiB. Use `--memory=75%` for a percentage of the configured HHVM memory limit, or `--memory=0` to disable this worker limit.
 

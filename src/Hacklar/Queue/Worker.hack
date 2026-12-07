@@ -14,6 +14,7 @@ use type Hacklar\Queue\Events\{
     JobProcessing,
     JobReleased,
     JobReleasedAfterException,
+    JobRetryRequested,
     Looping,
     WorkerIdle,
     WorkerQueuePaused,
@@ -41,7 +42,8 @@ case type WorkerEvent = WorkerStarting
     | JobFailed
     | JobAttempted
     | JobQueueing
-    | JobQueued;
+    | JobQueued
+    | JobRetryRequested;
 
 final class Worker {
     const int EXIT_SUCCESS = 0;

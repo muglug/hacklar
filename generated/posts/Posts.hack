@@ -90,32 +90,15 @@ class Posts extends \Hacklar\Database\Eloquent\Model<PostsFields, PostsInsert, P
         return PostsFields::valueOf($key);
     }
 
-    public function getCasts(): dict<string, string> {
+    <<__Override>>
+    protected function schemaCasts(): dict<string, string> {
         return dict[
             'id' => 'int',
             'user_id' => 'int',
             'title' => 'string',
             'rating' => 'float',
-            'metadata' => 'string',
+            'metadata' => 'array',
         ];
-    }
-
-    protected function castAttribute(string $key, mixed $value): mixed {
-        if ($value is null) return null;
-        switch ($key) {
-            case 'id':
-                return PostsFields::id->read(dict['id' => $value]);
-            case 'user_id':
-                return PostsFields::user_id->read(dict['user_id' => $value]);
-            case 'title':
-                return PostsFields::title->read(dict['title' => $value]);
-            case 'rating':
-                return PostsFields::rating->read(dict['rating' => $value]);
-            case 'metadata':
-                return PostsFields::metadata->read(dict['metadata' => $value]);
-            default:
-                return $value;
-        }
     }
 
     const bool TIMESTAMPS = false;

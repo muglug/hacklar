@@ -1,6 +1,7 @@
 namespace Hacklar\Queue;
 
-use namespace HH\Lib\{C, Math, SecureRandom, Str};
+use namespace HH\Lib\{C, Math, SecureRandom, Str, Vec};
+use type Hacklar\{FailedJob, FailedJobData, Sql, Value};
 final class SqsQueue extends \Hacklar\QueueTransport {
     private string $scope;
     private ?string $resolvedUrl = null;
@@ -375,10 +376,7 @@ final class SqsQueue extends \Hacklar\QueueTransport {
             ],
         ]);
         $values = ($reply['Attributes'] ?? dict[]) as dict<_, _>;
-        $query = \Hacklar\Sql::raw(
-            'SELECT COUNT(*) AS total FROM lara_sqs_jobs WHERE attempts >= 3 AND scope = ',
-        )->then(\Hacklar\Sql::value($this->scope));
-        $row = (await $this->db->execute($query))['rows'][0] ?? null;
+        $failed = await $this->failedCount();
         return shape(
             'ready' => \Hacklar\Value::integer(
                 $values['ApproximateNumberOfMessages'] ?? 0,
@@ -389,18 +387,62 @@ final class SqsQueue extends \Hacklar\QueueTransport {
             'reserved' => \Hacklar\Value::integer(
                 $values['ApproximateNumberOfMessagesNotVisible'] ?? 0,
             ),
-            'failed' => \Hacklar\Value::integer($row['total'] ?? 0),
+            'failed' => $failed,
         );
+    }
+
+    private function failedQuery(Sql $columns, ?string $id = null): Sql {
+        $query = Sql::raw('SELECT ')->then($columns)
+            ->then(Sql::raw(
+                ' FROM lara_sqs_jobs WHERE attempts >= 3 AND scope = ',
+            ))
+            ->then(Sql::value($this->scope));
+        if ($id is nonnull)
+            $query =
+                $query->then(Sql::raw(' AND id = '))->then(Sql::value($id));
+        return $query;
     }
 
     public async function failed(): Awaitable<vec<\Hacklar\RawRow>> {
         $result = await $this->db->execute(
-            \Hacklar\Sql::raw(
-                'SELECT id, name, COALESCE(reported_attempts, attempts) AS attempts FROM lara_sqs_jobs WHERE attempts >= 3 AND scope = ',
-            )->then(\Hacklar\Sql::value($this->scope))
-                ->then(\Hacklar\Sql::raw(' ORDER BY available, id')),
+            $this->failedQuery(
+                Sql::raw(
+                    'id, name, COALESCE(reported_attempts, attempts) AS attempts',
+                ),
+            )
+                ->then(Sql::raw(' ORDER BY available, id')),
         );
         return $result['rows'];
+    }
+
+    <<__Override>>
+    public async function failedData(
+        ?string $id,
+    ): Awaitable<vec<FailedJobData>> {
+        $query = $this->failedQuery(
+            Sql::raw(
+                'id, name, COALESCE(reported_attempts, attempts) AS attempts, payload, available AS failed_at',
+            ),
+            $id,
+        )
+            ->then(Sql::raw(' ORDER BY available, id'));
+        $rows = (await $this->db->execute($query))['rows'];
+        return Vec\map($rows, $row ==> {
+            $payload =
+                \base64_decode(($row['payload'] ?? null) as string, true);
+            $row['payload'] = $payload is string ? $payload : null;
+            return FailedJob::data($row);
+        });
+    }
+
+    <<__Override>>
+    public async function failedCount(): Awaitable<int> {
+        $row = (
+            await $this->db
+                ->execute($this->failedQuery(Sql::raw('COUNT(*) AS total')))
+        )['rows'][0] ??
+            null;
+        return Value::integer($row['total'] ?? 0);
     }
     <<__Override>>
     public async function forgetFailed(

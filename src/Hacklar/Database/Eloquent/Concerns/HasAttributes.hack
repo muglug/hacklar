@@ -1,6 +1,6 @@
 namespace Hacklar\Database\Eloquent\Concerns;
 
-use namespace HH\Lib\{C, Dict, Keyset, Math, Str, Vec};
+use namespace HH\Lib\{C, Dict, Keyset, Math, Regex, Str, Vec};
 use type HH\EnumClass\Label;
 use type Hacklar\Contracts\Database\Eloquent\CastsAttributes;
 use type Hacklar\Contracts\Support\Arrayable;
@@ -38,6 +38,7 @@ trait HasAttributes<TFields> {
     private keyset<string> $resetPublicAttributes = keyset[];
     private dict<string, mixed> $attributeCastCache = dict[];
     private dict<string, ClassCastEntry> $classCastCache = dict[];
+    private dict<string, string> $attributeCasts = dict[];
     private ?shape(
         'owner' => string,
         'raw' => dict<string, \Hacklar\Scalar>,
@@ -49,8 +50,6 @@ trait HasAttributes<TFields> {
     abstract protected function column<T>(
         Label<TFields, \Hacklar\Column<T>> $key,
     ): \Hacklar\Column<T>;
-    abstract public function getCasts(): dict<string, string>;
-    abstract protected function castAttribute(string $key, mixed $value): mixed;
     abstract public function getHidden()[]: vec<string>;
     abstract public function getVisible()[]: vec<string>;
 
@@ -378,7 +377,8 @@ trait HasAttributes<TFields> {
                 $attributes[$key] =
                     $this->serializeAttributeAccessor($key, $accessor);
             } else if (C\contains_key($casts, $key)) {
-                $attributes[$key] = $this->castAttribute($key, $value);
+                $attributes[$key] =
+                    $this->serializeCastAttribute($key, $value, $casts[$key]);
             }
         }
         foreach (
@@ -397,6 +397,225 @@ trait HasAttributes<TFields> {
                 $this->serializeAttributeAccessor($key, $accessor);
         }
         return $attributes;
+    }
+
+    public function getCasts(): dict<string, string> {
+        $schema = $this->schemaCasts();
+        $encrypted =
+            Dict\filter($schema, $cast ==> Str\starts_with($cast, 'encrypted'));
+        return Dict\merge(
+            $schema,
+            $this->casts(),
+            $this->attributeCasts,
+            $encrypted,
+        );
+    }
+
+    protected function schemaCasts(): dict<string, string> {
+        return dict[];
+    }
+
+    protected function casts(): dict<string, string> {
+        return dict[];
+    }
+
+    public function mergeCasts(dict<string, string> $casts)[write_props]: this {
+        $this->attributeCasts = Dict\merge($this->attributeCasts, $casts);
+        return $this;
+    }
+
+    public function hasCast(
+        string $key,
+        AttributeSelection $types = null,
+    ): bool {
+        if (!C\contains_key($this->getCasts(), $key)) return false;
+        if ($types is null || $types === vec[]) return true;
+        $type = $this->getCastType($key);
+        return $types is string ? $type === $types : C\contains($types, $type);
+    }
+
+    protected function getCastType(string $key): string {
+        $cast = Str\trim($this->getCasts()[$key] ?? '');
+        $parts = Str\split($cast, ':', 2);
+        $type = Str\lowercase($parts[0]);
+        if (!C\contains_key($parts, 1)) return $type;
+        switch ($type) {
+            case 'date':
+            case 'datetime':
+                return 'custom_datetime';
+            case 'immutable_date':
+            case 'immutable_datetime':
+                return 'immutable_custom_datetime';
+            case 'decimal':
+                return 'decimal';
+            default:
+                return Str\lowercase($cast);
+        }
+    }
+
+    protected function castAttribute(string $key, mixed $value): mixed {
+        if ($value is null) return null;
+        $type = $this->getCastType($key);
+        if (Str\starts_with($type, 'encrypted'))
+            return $this->castEncryptedAttribute($key, $value);
+        switch ($type) {
+            case 'int':
+            case 'integer':
+                return (int)$value;
+            case 'real':
+            case 'float':
+            case 'double':
+                return $this->fromFloat($value);
+            case 'decimal':
+                return $this->asDecimal($value, $this->decimalScale($key));
+            case 'string':
+                return (string)$value;
+            case 'bool':
+            case 'boolean':
+                return self::toBoolean($value);
+            case 'object':
+                return $this->fromJson($value as string, true);
+            case 'array':
+            case 'json':
+            case 'json:unicode':
+                return $this->fromJson($value as string);
+            case 'date':
+            case 'immutable_date':
+                return $this->asDate($value);
+            case 'datetime':
+            case 'immutable_datetime':
+            case 'custom_datetime':
+            case 'immutable_custom_datetime':
+                return $this->asDateTime($value);
+            case 'timestamp':
+                return $this->asDateTime($value)->getTimestamp();
+            default:
+                return $value;
+        }
+    }
+
+    protected function castEncryptedAttribute(
+        string $key,
+        mixed $_value,
+    ): mixed {
+        throw new \InvalidArgumentException(
+            'No encrypted column declared for '.$key,
+        );
+    }
+
+    private function serializeCastAttribute(
+        string $key,
+        mixed $value,
+        string $cast,
+    ): mixed {
+        $result = $this->castAttribute($key, $value);
+        if ($result is \DateTimeInterface) {
+            $format = Str\split(Str\trim($cast), ':', 2)[1] ?? null;
+            return $format is null
+                ? $this->serializeDate($result)
+                : $result->format($format) as string;
+        }
+        return $result is Arrayable<_, _> ? $result->toArray() : $result;
+    }
+
+    protected function fromFloat(mixed $value): float {
+        if ($value === 'Infinity') return \INF;
+        if ($value === '-Infinity') return -\INF;
+        if ($value === 'NaN') return \NAN;
+        return (float)$value;
+    }
+
+    private static function toBoolean(mixed $value): bool {
+        if ($value is bool) return $value;
+        if ($value is int) return $value !== 0;
+        if ($value is float) return $value !== 0.0;
+        if ($value is string) return $value !== '' && $value !== '0';
+        if ($value is Container<_>) return !C\is_empty($value);
+        return $value is nonnull;
+    }
+
+    public function fromJson(?string $value, bool $asObject = false): mixed {
+        if ($value is null || $value === '') return null;
+        return \json_decode($value, !$asObject, 512, \JSON_FB_HACK_ARRAYS);
+    }
+
+    protected function asDate(mixed $value): \DateTimeImmutable {
+        return $this->asDateTime($value)->modify('00:00:00.000000');
+    }
+
+    protected function asDateTime(mixed $value): \DateTimeImmutable {
+        if ($value is \DateTimeImmutable) return $value;
+        if ($value is \DateTime)
+            return \DateTimeImmutable::createFromMutable($value)
+                as \DateTimeImmutable;
+        if (\is_numeric($value)) {
+            return (new \DateTimeImmutable('@'.$this->asDecimal($value, 6)))
+                ->setTimezone(new \DateTimeZone(\date_default_timezone_get()));
+        }
+        $date = $value as string;
+        if (Regex\matches($date, re'/^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$/D'))
+            return (new \DateTimeImmutable($date))->setTime(0, 0);
+        $parsed =
+            \DateTimeImmutable::createFromFormat($this->getDateFormat(), $date);
+        return $parsed is \DateTimeImmutable
+            ? $parsed
+            : new \DateTimeImmutable($date);
+    }
+
+    private function decimalScale(string $key): int {
+        $scale = Str\split($this->getCasts()[$key], ':', 2)[1] ?? '';
+        invariant(
+            Regex\matches($scale, re'/^[0-9]+$/D'),
+            'Invalid decimal cast scale',
+        );
+        return (int)$scale;
+    }
+
+    protected function asDecimal(mixed $value, int $decimals): string {
+        $match = Regex\first_match(
+            (string)$value,
+            re'/^([+-]?)([0-9]+(?:\.[0-9]*)?|\.[0-9]+)((?:[Ee][+-]?[0-9]+)?)$/D',
+        );
+        invariant($match is nonnull, 'Unable to cast value to a decimal');
+        $exponent = (int)Str\trim_left($match[3], 'Ee');
+        invariant(
+            $exponent >= -1000 && $exponent <= 1000,
+            'Unable to cast value to a decimal',
+        );
+        $parts = Str\split($match[2], '.', 2);
+        $point = Str\length($parts[0]) + $exponent;
+        $digits = $parts[0].($parts[1] ?? '');
+        if ($point < 1) {
+            $digits = Str\repeat('0', 1 - $point).$digits;
+            $point = 1;
+        }
+        $cut = $point + $decimals;
+        $length = Str\length($digits);
+        $fixed = $cut < $length
+            ? Str\slice($digits, 0, $cut)
+            : $digits.Str\repeat('0', $cut - $length);
+        if ($cut < $length && (int)$digits[$cut] >= 5)
+            $fixed = self::incrementDecimalDigits($fixed);
+
+        $wholeLength = Str\length($fixed) - $decimals;
+        $whole = Str\trim_left(Str\slice($fixed, 0, $wholeLength), '0');
+        $sign =
+            $match[1] === '-' && Str\trim_left($fixed, '0') !== '' ? '-' : '';
+        $integer = $sign.($whole === '' ? '0' : $whole);
+        return $decimals === 0
+            ? $integer
+            : $integer.'.'.Str\slice($fixed, $wholeLength);
+    }
+
+    private static function incrementDecimalDigits(string $digits): string {
+        $length = Str\length($digits);
+        $position = $length;
+        while ($position > 0 && $digits[$position - 1] === '9')
+            $position--;
+        if ($position === 0) return '1'.Str\repeat('0', $length);
+        return Str\slice($digits, 0, $position - 1).
+            (string)((int)$digits[$position - 1] + 1).
+            Str\repeat('0', $length - $position);
     }
 
     protected function attributeAccessors(): dict<string, AttributeAccessor> {
@@ -630,7 +849,10 @@ trait HasAttributes<TFields> {
         if ($attribute === $original) return true;
         if ($attribute is null || $original is null) return false;
         $cast = $this->getCasts()[$key] ?? null;
-        if ($cast === 'float') {
+        if (
+            $cast is nonnull &&
+            C\contains(keyset['real', 'float', 'double'], Str\lowercase($cast))
+        ) {
             return Math\abs(
                 (float)$this->castAttribute($key, $attribute) -
                     (float)$this->castAttribute($key, $original),
@@ -644,9 +866,17 @@ trait HasAttributes<TFields> {
                 \Hacklar\EncryptionConfig::configured()->getPreviousKeys(),
             )
         ) return false;
-        if ($cast is nonnull)
-            return $this->castAttribute($key, $attribute) ===
-                $this->castAttribute($key, $original);
+        if ($cast is nonnull) {
+            $current = $this->castAttribute($key, $attribute);
+            $previous = $this->castAttribute($key, $original);
+            if (
+                $current is \DateTimeInterface &&
+                $previous is \DateTimeInterface
+            )
+                return $this->serializeDate($current) ===
+                    $this->serializeDate($previous);
+            return $current === $previous;
+        }
         return \is_numeric($attribute) &&
             \is_numeric($original) &&
             (string)$attribute === (string)$original;

@@ -89,7 +89,8 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
         return UsersFields::valueOf($key);
     }
 
-    public function getCasts(): dict<string, string> {
+    <<__Override>>
+    protected function schemaCasts(): dict<string, string> {
         return dict[
             'id' => 'int',
             'name' => 'string',
@@ -97,24 +98,6 @@ class Users extends \Hacklar\Database\Eloquent\Model<UsersFields, UsersInsert, U
             'bio' => 'string',
             'score' => 'int',
         ];
-    }
-
-    protected function castAttribute(string $key, mixed $value): mixed {
-        if ($value is null) return null;
-        switch ($key) {
-            case 'id':
-                return UsersFields::id->read(dict['id' => $value]);
-            case 'name':
-                return UsersFields::name->read(dict['name' => $value]);
-            case 'email':
-                return UsersFields::email->read(dict['email' => $value]);
-            case 'bio':
-                return UsersFields::bio->read(dict['bio' => $value]);
-            case 'score':
-                return UsersFields::score->read(dict['score' => $value]);
-            default:
-                return $value;
-        }
     }
 
     const bool TIMESTAMPS = false;

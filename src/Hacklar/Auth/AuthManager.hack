@@ -1,10 +1,14 @@
 namespace Hacklar\Auth;
 
-use type Hacklar\{Identifiers, RequestUserGuard};
+use namespace HH\Lib\Dict;
+use type Hacklar\{BrowserAuth, Executor, Identifiers, RequestUserGuard};
 use type Hacklar\Contracts\Auth\{Factory, Guard, UserProvider};
+use type Hacklar\Contracts\Hashing\Hasher;
+use type Hacklar\Events\Dispatcher;
 use type Hacklar\Http\Request;
 
-type AuthGuardConfig = shape('driver' => string, ?'provider' => string);
+type AuthGuardConfig =
+    shape('driver' => string, ?'provider' => string, ?'login' => ?string);
 
 final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
     implements Factory<TUser> {
@@ -15,6 +19,11 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
         $providerDrivers = dict[];
     private string $selectionKey;
     private ?(function(Request, ?string): Awaitable<?TUser>) $resolver = null;
+    private ?shape(
+        'browser' => BrowserAuth,
+        'principal' => (function(TUser): string),
+        'events' => ?Dispatcher<SessionGuardEvent<TUser>>,
+    ) $session = null;
 
     public function __construct(
         private string $default,
@@ -24,6 +33,86 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
     ) {
         $this->configuredGuard($default);
         $this->selectionKey = 'auth.guard.'.Identifiers::uuid4();
+    }
+
+    public static function database(
+        Executor $connection,
+        Hasher $hasher,
+        string $default,
+        dict<string, AuthGuardConfig> $guards,
+        dict<string, DatabaseUserProviderConfig> $providers,
+        ?string $defaultProvider = null,
+        ?Dispatcher<SessionGuardEvent<GenericUser>> $events = null,
+    ): AuthManager<GenericUser> {
+        $manager = new AuthManager<GenericUser>(
+            $default,
+            $guards,
+            Dict\map($providers, $_ ==> 'database'),
+            $defaultProvider,
+        );
+        return $manager
+            ->withSessionDriver(
+                new BrowserAuth($connection),
+                /* HAKANA_IGNORE[PossiblyInvalidArgument] The new manager has GenericUser as its explicit type argument. */
+                (GenericUser $user) ==> $user->getAuthIdentifier(),
+                $events,
+            )
+            ->provider('database', $name ==> {
+                $config = $providers[$name] ?? null;
+                invariant(
+                    $config is nonnull,
+                    'Missing database auth provider configuration',
+                );
+                return new DatabaseUserProvider(
+                    $connection,
+                    $hasher,
+                    $config['table'],
+                    $config['identifier'] ?? 'id',
+                    $config['password'] ?? 'password',
+                    $config['lookup'] ?? null,
+                );
+            });
+    }
+
+    public function withSessionDriver(
+        BrowserAuth $browser,
+        (function(TUser): string) $principal,
+        ?Dispatcher<SessionGuardEvent<TUser>> $events = null,
+    ): this {
+        $this->session = shape(
+            'browser' => $browser,
+            'principal' => $principal,
+            'events' => $events,
+        );
+        return $this;
+    }
+
+    public function createSessionDriver(
+        string $name,
+        AuthGuardConfig $config,
+    ): SessionGuard<TUser> {
+        $settings = $this->session;
+        if ($settings is null)
+            throw new \InvalidArgumentException(
+                'The session auth driver requires a browser session store.',
+            );
+        $provider = $this->createUserProvider($config['provider'] ?? null);
+        if ($provider is null)
+            throw new \InvalidArgumentException(
+                'Auth guard ['.$name.'] requires a user provider.',
+            );
+        $login =
+            Shapes::keyExists($config, 'login') ? $config['login'] : '/login';
+        $guard = SessionGuard::withProvider<TUser>(
+            $settings['browser'],
+            $provider,
+            $settings['principal'],
+            $login,
+            $name,
+        );
+        $events = $settings['events'];
+        if ($events is nonnull) $guard->setDispatcher($events);
+        return $guard;
     }
 
     private function configuredGuard(string $name): AuthGuardConfig {
@@ -44,21 +133,31 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
         return $this->guards[$resolved];
     }
 
+    public function sessionGuard(
+        ?string $name = null,
+        ?Request $request = null,
+    ): SessionGuard<TUser> {
+        $guard = $this->guard($name, $request);
+        invariant(
+            $guard is SessionGuard<TUser>,
+            'The selected auth guard is not a session guard',
+        );
+        return $guard;
+    }
+
     private function resolve(string $name): Guard<TUser> {
         $config = $this->configuredGuard($name);
         $driver = $config['driver'];
         $create = $this->drivers[$driver] ?? null;
-        if ($create is null)
-            throw new \InvalidArgumentException(
-                'Auth driver ['.
-                $driver.
-                '] for guard ['.
-                $name.
-                '] is not defined.',
+        if ($create is nonnull)
+            return $create(
+                $name,
+                $this->createUserProvider($config['provider'] ?? null),
             );
-        return $create(
-            $name,
-            $this->createUserProvider($config['provider'] ?? null),
+        if ($driver === 'session')
+            return $this->createSessionDriver($name, $config);
+        throw new \InvalidArgumentException(
+            'Auth driver ['.$driver.'] for guard ['.$name.'] is not defined.',
         );
     }
 

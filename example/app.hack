@@ -522,6 +522,7 @@ function application(
             ),
         );
         $services->singleton<Hacklar\ProcessRunner>($_ ==> new \Hacklar\Process\Factory());
+        $services->singleton<\Hacklar\Http\Client\Factory>($_ ==> new \Hacklar\Http\Client\Factory());
         $services->singleton<\Hacklar\Log\Logger>($_ ==> $logger);
         $services->singleton<\Hacklar\Routing\UrlGenerator>($s ==> {
             $previous = setting('APP_PREVIOUS_KEYS', '');

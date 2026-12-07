@@ -1,7 +1,6 @@
 namespace Hacklar\Contracts\Auth;
 
 // Remember tokens are managed by the browser session store.
-/* HAKANA_IGNORE[InterfaceSingleImplementor] Framework contract for application user stores. */
 interface UserProvider<TUser as nonnull> {
     public function retrieveById(string $identifier): Awaitable<?TUser>;
 

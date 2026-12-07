@@ -65,31 +65,13 @@ class NoteLinks extends \Hacklar\Database\Eloquent\Model<NoteLinksFields, NoteLi
         return NoteLinksFields::valueOf($key);
     }
 
-    public function getCasts(): dict<string, string> {
+    <<__Override>>
+    protected function schemaCasts(): dict<string, string> {
         return dict[
             'note_id' => 'int',
             'linked_type' => 'string',
             'linked_id' => 'int',
         ];
-    }
-
-    protected function castAttribute(string $key, mixed $value): mixed {
-        if ($value is null) return null;
-        switch ($key) {
-            case 'note_id':
-                return
-                    NoteLinksFields::note_id->read(dict['note_id' => $value]);
-            case 'linked_type':
-                return NoteLinksFields::linked_type->read(
-                    dict['linked_type' => $value],
-                );
-            case 'linked_id':
-                return NoteLinksFields::linked_id->read(
-                    dict['linked_id' => $value],
-                );
-            default:
-                return $value;
-        }
     }
 
     const bool TIMESTAMPS = false;

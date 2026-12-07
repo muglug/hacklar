@@ -100,34 +100,14 @@ class SoftDeleteRecord extends \Hacklar\Database\Eloquent\Model<SoftDeleteRecord
         return SoftDeleteRecordFields::valueOf($key);
     }
 
-    public function getCasts(): dict<string, string> {
+    <<__Override>>
+    protected function schemaCasts(): dict<string, string> {
         return dict[
             'id' => 'int',
             'name' => 'string',
             'archived_at' => 'datetime',
-            'updated_at' => 'string',
+            'updated_at' => 'datetime',
         ];
-    }
-
-    protected function castAttribute(string $key, mixed $value): mixed {
-        if ($value is null) return null;
-        switch ($key) {
-            case 'id':
-                return SoftDeleteRecordFields::id->read(dict['id' => $value]);
-            case 'name':
-                return
-                    SoftDeleteRecordFields::name->read(dict['name' => $value]);
-            case 'archived_at':
-                return SoftDeleteRecordFields::archived_at->read(
-                    dict['archived_at' => $value],
-                );
-            case 'updated_at':
-                return SoftDeleteRecordFields::updated_at->read(
-                    dict['updated_at' => $value],
-                );
-            default:
-                return $value;
-        }
     }
     const ?string CREATED_AT = null;
 

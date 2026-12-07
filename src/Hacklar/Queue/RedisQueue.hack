@@ -1,6 +1,7 @@
 namespace Hacklar\Queue;
 
 use namespace HH\Lib\{C, SecureRandom, Vec};
+use type Hacklar\FailedJobData;
 // Each script atomically updates the job data and the time-ordered indexes.
 final class RedisQueue extends \Hacklar\QueueTransport {
     const string OUTBOX = 'lara_queue_outbox';
@@ -297,6 +298,57 @@ final class RedisQueue extends \Hacklar\QueueTransport {
             ];
         }
         return $result;
+    }
+
+    <<__Override>>
+    public async function failedData(
+        ?string $id,
+    ): Awaitable<vec<FailedJobData>> {
+        if ($id === '') return vec[];
+        $reply = await $this->script(
+            "local now = tonumber(redis.call('TIME')[1])
+       local ids = ARGV[1] == '' and redis.call('ZRANGEBYSCORE',KEYS[3],'-inf',now) or {ARGV[1]}
+       local rows = {}
+       for _,id in ipairs(ids) do
+         local score = tonumber(redis.call('ZSCORE',KEYS[3],id))
+         local data = redis.call('HGET',KEYS[1],id)
+         if score and score <= now and data then
+           local job = cjson.decode(data)
+           rows[#rows+1] = {id=id,name=job.name,attempts=job.attempts,payload=job.payload,failed_at=score}
+         end
+       end
+       if #rows == 0 then return '[]' end
+       return cjson.encode(rows)",
+            vec[$id ?? ''],
+        );
+        return Vec\map(
+            self::items($reply as string),
+            $row ==> {
+                $fields = $row as dict<_, _>;
+                $encoded = $fields['payload'] ?? null;
+                $payload = null;
+                if ($encoded is string) {
+                    $decoded = \base64_decode($encoded, true);
+                    if ($decoded is string) $payload = $decoded;
+                }
+                return shape(
+                    'id' => ($fields['id'] ?? null) as string,
+                    'name' => ($fields['name'] ?? null) as string,
+                    'attempts' => ($fields['attempts'] ?? null) as int,
+                    'payload' => $payload,
+                    'failed_at' => ($fields['failed_at'] ?? null) as int,
+                );
+            },
+        );
+    }
+
+    <<__Override>>
+    public async function failedCount(): Awaitable<int> {
+        $count = await $this->script(
+            "return redis.call('ZCOUNT',KEYS[3],'-inf',redis.call('TIME')[1])",
+            vec[],
+        );
+        return $count as int;
     }
 
     <<__Override>>

@@ -62,12 +62,22 @@ class GeneratorTest(unittest.TestCase):
         self.snapshot.write_text("""
             CREATE TABLE notes (
               id INT NOT NULL, label VARCHAR(20) NOT NULL, point DOUBLE NOT NULL,
+              preferences JSON, enabled BOOLEAN, price DECIMAL(24, 3),
+              birthday DATE, last_seen TIMESTAMP,
               PRIMARY KEY (label, point, id)
             );
         """)
         model = models["render"](self.snapshot)["Notes.hack"]
         self.assertIn("Hacklar\\JobModel<Notes, (string, float, int)>", model)
         self.assertIn("tuple($value[0] as string, $value[1] as float, $value[2] as int)", model)
+        self.assertIn("protected function schemaCasts()", model)
+        for field, cast, storage in [
+            ("preferences", "array", "string"), ("enabled", "boolean", "int"),
+            ("price", "decimal:3", "string"), ("birthday", "date", "string"),
+            ("last_seen", "datetime", "string"),
+        ]:
+            self.assertIn(f"'{field}' => '{cast}'", model)
+            self.assertIn(f"public ?{storage} ${field}", model)
 
     def test_find_or_fail_uses_exact_primary_key_types(self):
         self.snapshot.write_text("""
