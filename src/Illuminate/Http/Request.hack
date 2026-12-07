@@ -7,6 +7,16 @@ use type Hacklar\PrecognitiveFields;
 final class Request {
     use \Illuminate\Support\Traits\Conditionable;
 
+    // Trusted proxy header bits, as Symfony numbers them. TrustProxies
+    // honours FOR, HOST, PORT and PROTO; FORWARDED and PREFIX are unused.
+    const int HEADER_FORWARDED = 0b000001;
+    const int HEADER_X_FORWARDED_FOR = 0b000010;
+    const int HEADER_X_FORWARDED_HOST = 0b000100;
+    const int HEADER_X_FORWARDED_PROTO = 0b001000;
+    const int HEADER_X_FORWARDED_PORT = 0b010000;
+    const int HEADER_X_FORWARDED_PREFIX = 0b100000;
+    const int HEADER_X_FORWARDED_AWS_ELB = 0b0011010;
+
     use Concerns\InteractsWithInput;
     use Concerns\InteractsWithContentTypes;
 

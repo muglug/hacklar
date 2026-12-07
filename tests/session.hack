@@ -871,7 +871,7 @@ async function csrf_contract(Hacklar\SessionStore $store): Awaitable<void> {
     $configuration = new \Illuminate\Foundation\Configuration\Middleware();
     $chained = $configuration->validateCsrfTokens(vec['/hooks/*'])
         ->preventRequestForgery(vec[], true)
-        ->trustProxies(null);
+        ->trustProxies(null, null);
     $hooked = await $plain->handle(
         new \Illuminate\Http\Request('POST', '/hooks/a'),
         $ok,

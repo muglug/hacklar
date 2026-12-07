@@ -257,4 +257,34 @@ async function signed_url_tests(): Awaitable<void> {
             $peerOnly->body === 'https://public.example/2001:db8::1',
         'at() replaces every instance\'s proxies until flushed, and * trusts only the peer',
     );
+    $forOnly = new \Illuminate\Http\Middleware\TrustProxies(
+        vec['REMOTE_ADDR'],
+        \Illuminate\Http\Request::HEADER_X_FORWARDED_FOR,
+    );
+    $addressOnly = await $forOnly->handle($request('203.0.113.9'), $echo);
+    $ported = $request('192.0.2.100');
+    $ported->headers['x-forwarded-port'] = '8443';
+    $withPort = await $proxies->handle($ported, $echo);
+    $defaultPort = $request('192.0.2.100');
+    $defaultPort->headers['x-forwarded-port'] = '443';
+    $withDefaultPort = await $proxies->handle($defaultPort, $echo);
+    $configuration = new \Illuminate\Foundation\Configuration\Middleware();
+    $configured = $configuration->trustProxies(
+        vec['192.0.2.100'],
+        \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO,
+    );
+    $protoOnly = await $proxies->handle($request('192.0.2.100'), $echo);
+    \Illuminate\Http\Middleware\TrustProxies::flushState();
+    \Illuminate\Http\Middleware\TrustProxies::withHeaders(0);
+    $zeroFallsBack = await $proxies->handle($request('192.0.2.100'), $echo);
+    \Illuminate\Http\Middleware\TrustProxies::flushState();
+    invariant(
+        $addressOnly->body === 'http://backend/2001:db8::1' &&
+            $withPort->body === 'https://public.example:8443/198.51.100.7' &&
+            $withDefaultPort->body === 'https://public.example/198.51.100.7' &&
+            $configured === $configuration &&
+            $protoOnly->body === 'https://backend/192.0.2.100' &&
+            $zeroFallsBack->body === 'https://public.example/198.51.100.7',
+        'Trusted header bits select which forwarded headers apply',
+    );
 }

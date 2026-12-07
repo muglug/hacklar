@@ -378,8 +378,13 @@ final class Middleware {
     }
 
     // Proxies every TrustProxies instance trusts in place of its own.
-    public function trustProxies(?vec<string> $at = null): this {
+    public function trustProxies(
+        ?vec<string> $at = null,
+        ?int $headers = null,
+    ): this {
         if ($at is nonnull) \Illuminate\Http\Middleware\TrustProxies::at($at);
+        if ($headers is nonnull)
+            \Illuminate\Http\Middleware\TrustProxies::withHeaders($headers);
         return $this;
     }
 
