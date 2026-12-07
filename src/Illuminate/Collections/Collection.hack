@@ -244,7 +244,7 @@ class Collection<Tk as arraykey, Tv>
         mixed $value = true,
         string $operator = '=',
     ): ?Tv {
-        return $this->first(self::operatorForWhere($key, $operator, $value));
+        return $this->first($this->operatorForWhere($key, $operator, $value));
     }
 
     public function firstOrFail(
@@ -334,7 +334,7 @@ class Collection<Tk as arraykey, Tv>
     }
 
     public function containsStrict(mixed $value): bool {
-        return C\any($this->items, $item ==> $item === $value);
+        return C\any($this->items, $this->equality($value));
     }
 
     public function doesntContain(mixed $value): bool {
@@ -377,7 +377,7 @@ class Collection<Tk as arraykey, Tv>
     public function reject(
         (function(Tv, Tk): bool) $callback,
     ): \Illuminate\Support\Collection<Tk, Tv> {
-        return $this->filter(($value, $key) ==> !$callback($value, $key));
+        return $this->filter($this->negate($callback));
     }
 
     public function where(
@@ -385,7 +385,7 @@ class Collection<Tk as arraykey, Tv>
         mixed $value = true,
         string $operator = '=',
     ): \Illuminate\Support\Collection<Tk, Tv> {
-        return $this->filter(self::operatorForWhere($key, $operator, $value));
+        return $this->filter($this->operatorForWhere($key, $operator, $value));
     }
 
     public function whereStrict(
@@ -537,11 +537,13 @@ class Collection<Tk as arraykey, Tv>
         ?(function(Tv): mixed) $callback = null,
         bool $strict = false,
     ): \Illuminate\Support\Collection<Tk, Tv> {
+        $callback ??= $this->identity<Tv>();
+        $same = $this->duplicateComparator($strict);
         $seen = vec[];
         $duplicates = dict[];
         foreach ($this->items as $key => $value) {
-            $id = $callback is null ? $value : $callback($value);
-            if (self::inValues($id, $seen, $strict)) {
+            $id = $callback($value);
+            if (C\any($seen, $other ==> $same($other, $id))) {
                 $duplicates[$key] = $value;
             } else {
                 $seen[] = $id;
@@ -1398,15 +1400,31 @@ class Collection<Tk as arraykey, Tv>
         (function(Tv, Tk): mixed) $callback,
         bool $descending = false,
     ): \Illuminate\Support\Collection<Tk, Tv> {
+        return $this->sortByMany(vec[tuple($callback, !$descending)]);
+    }
+
+    // Sorts by each (accessor, ascending) pair in turn, falling through to
+    // the next pair on ties. Laravel also accepts comparison callbacks and
+    // property names here.
+    protected function sortByMany(
+        vec<((function(Tv, Tk): mixed), bool)> $comparisons = vec[],
+    ): \Illuminate\Support\Collection<Tk, Tv> {
         $sortKeys = Dict\map_with_key(
             $this->items,
-            ($key, $value) ==> $callback($value, $key),
+            ($key, $value) ==> Vec\map(
+                $comparisons,
+                $comparison ==> $comparison[0]($value, $key),
+            ),
         );
-        $ordered = Dict\sort(
-            $sortKeys,
-            ($a, $b) ==>
-                $descending ? self::spaceship($b, $a) : self::spaceship($a, $b),
-        );
+        $ordered = Dict\sort($sortKeys, ($a, $b) ==> {
+            foreach ($comparisons as $index => list($_, $ascending)) {
+                $result = $ascending
+                    ? self::spaceship($a[$index], $b[$index])
+                    : self::spaceship($b[$index], $a[$index]);
+                if ($result !== 0) return $result;
+            }
+            return 0;
+        });
         return new \Illuminate\Support\Collection(
             Dict\map_with_key($ordered, ($key, $_) ==> $this->items[$key]),
         );
@@ -1677,7 +1695,7 @@ class Collection<Tk as arraykey, Tv>
     }
 
     // Laravel's operatorForWhere over an accessor.
-    private static function operatorForWhere<T>(
+    protected function operatorForWhere<T>(
         (function(T): mixed) $key,
         string $operator,
         mixed $value,
@@ -1706,6 +1724,31 @@ class Collection<Tk as arraykey, Tv>
                     return self::loose($retrieved, $value);
             }
         };
+    }
+
+    // A callback inverting the given one.
+    protected function negate<T1, T2>(
+        (function(T1, T2): bool) $callback,
+    ): (function(T1, T2): bool) {
+        return ($first, $second) ==> !$callback($first, $second);
+    }
+
+    // A callback that strictly compares items with the value.
+    protected function equality(mixed $value): (function(mixed): bool) {
+        return $item ==> $item === $value;
+    }
+
+    protected function identity<T>(): (function(T): T) {
+        return $value ==> $value;
+    }
+
+    // Strict (===) or loose (PHP ==) comparison for duplicate detection.
+    protected function duplicateComparator(bool $strict): (function(
+        mixed,
+        mixed,
+    ): bool) {
+        return
+            $strict ? ($a, $b) ==> $a === $b : ($a, $b) ==> self::loose($a, $b);
     }
 
     private static function inValues(
