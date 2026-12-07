@@ -1039,6 +1039,10 @@
       "git_blob": "b48f24cbb89a25a11f952cab194078dded9636d8",
       "sha256": "d8a2edbac91c7ab70e705c5d2ace67b5833fb58336d42c47d85a4d59e2116079"
     },
+    "src/Illuminate/Session/EncryptedStore.php": {
+      "git_blob": "a3a3e9abd89751d2a61219bbacb7d9f39daa3d02",
+      "sha256": "75cd78daff05208413fe4d6fc7a678888010181dc44226e908c777966663a6fa"
+    },
     "src/Illuminate/Session/ExistenceAwareInterface.php": {
       "git_blob": "4a6bd984e2e48dbc18f22d6f563bdbb9c2858245",
       "sha256": "2939f91837684ae61643467b01ca8deaa1fe136c59726cecfe9ebaed80ab2248"
@@ -114916,6 +114920,137 @@
           "return_type": "",
           "doc_return": "$this",
           "signature": "function setExists($value)"
+        }
+      }
+    },
+    "Illuminate\\Session\\EncryptedStore": {
+      "kind": "class",
+      "path": "src/Illuminate/Session/EncryptedStore.php",
+      "line": 9,
+      "parents": [
+        "Illuminate\\Session\\Store"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Session\\EncryptedStore",
+          "path": "src/Illuminate/Session/EncryptedStore.php",
+          "line": 27,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "handler",
+              "type": "SessionHandlerInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "SessionHandlerInterface"
+            },
+            {
+              "name": "encrypter",
+              "type": "Illuminate\\Contracts\\Encryption\\Encrypter",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Encryption\\Encrypter"
+            },
+            {
+              "name": "id",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "serialization",
+              "type": "",
+              "optional": true,
+              "default": "'php'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($name, SessionHandlerInterface $handler, EncrypterContract $encrypter, $id = null, $serialization = 'php')"
+        },
+        "prepareForUnserialize": {
+          "origin": "Illuminate\\Session\\EncryptedStore",
+          "path": "src/Illuminate/Session/EncryptedStore.php",
+          "line": 40,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function prepareForUnserialize($data)"
+        },
+        "prepareForStorage": {
+          "origin": "Illuminate\\Session\\EncryptedStore",
+          "path": "src/Illuminate/Session/EncryptedStore.php",
+          "line": 55,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "data",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function prepareForStorage($data)"
+        },
+        "getEncrypter": {
+          "origin": "Illuminate\\Session\\EncryptedStore",
+          "path": "src/Illuminate/Session/EncryptedStore.php",
+          "line": 65,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Encryption\\Encrypter",
+          "signature": "function getEncrypter()"
         }
       }
     },

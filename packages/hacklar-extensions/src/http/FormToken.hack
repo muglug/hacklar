@@ -2,16 +2,15 @@ namespace Hacklar;
 abstract final class FormToken {
     public static function issue(\Illuminate\Http\Request $request): string {
         $session = $request->session as nonnull;
-        $token = self::current($request);
+        $token = $session->token();
         if ($token is null) {
-            $token = \bin2hex(\HH\Lib\SecureRandom\string(32)) as string;
-            $session->put('_token', $token);
+            $session->regenerateToken();
+            $token = $session->token() as nonnull;
         }
         return $token;
     }
     public static function current(\Illuminate\Http\Request $request): ?string {
-        $token = $request->session?->get('_token');
-        return $token is string ? $token : null;
+        return $request->session?->token();
     }
     public static function clear(\Illuminate\Http\Request $request): void {
         $request->session?->regenerateToken();

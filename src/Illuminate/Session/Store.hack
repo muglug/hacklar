@@ -1,25 +1,115 @@
 namespace Illuminate\Session;
 
 use namespace HH\Lib\{C, Dict, Regex, SecureRandom, Str, Vec};
+use type Illuminate\Contracts\Encryption\Encrypter;
+use type Illuminate\Cookie\CookieJar;
+use type Illuminate\Http\{Request, Response};
+use type Hacklar\{
+    SessionEntry,
+    SessionSerialization,
+    SessionStore,
+    SessionValues,
+};
+
 case type SessionKeys = string | vec<string>;
 case type SessionEntries = string | \Hacklar\SessionValues;
 case type SessionInput = vec<mixed> | dict<arraykey, mixed>;
 
-final class Store {
+/* HAKANA_IGNORE[MissingFinalOrAbstract] The encrypted store specializes serialization hooks. */
+class Store {
     const string COOKIE = '__Host-lara-data';
-    private ?string $destroyed = null;
-    private function __construct(
-        private \Hacklar\SessionStore $store,
-        private int $ttl,
-        private string $token,
-        private \Hacklar\SessionValues $attributes,
-    ) {}
-    private static function token(): string {
-        return \bin2hex(SecureRandom\string(32)) as string;
+    private keyset<string> $destroyed = keyset[];
+    private SessionValues $attributes = dict[];
+    private bool $started = false;
+    private string $name = self::COOKIE;
+    private string $sessionId = '';
+
+    public function __construct(
+        string $name,
+        private SessionStore $handler,
+        ?string $id = null,
+        private SessionSerialization $serialization = SessionSerialization::PHP,
+        private int $ttl = 7200,
+    ) {
+        invariant($ttl > 0, 'Session TTL must be positive');
+        $this->setName($name);
+        $this->setId($id);
     }
-    private static function id(string $token): string {
+
+    public static async function open(
+        SessionStore $store,
+        int $ttl,
+        Request $request,
+        string $name = self::COOKIE,
+        SessionSerialization $serialization = SessionSerialization::PHP,
+        ?Encrypter $encrypter = null,
+    ): Awaitable<Store> {
+        $id = $request->cookies[$name] ?? null;
+        $session = $encrypter is null
+            ? new Store($name, $store, $id, $serialization, $ttl)
+            : new EncryptedStore(
+                $name,
+                $store,
+                $encrypter,
+                $id,
+                $serialization,
+                $ttl,
+            );
+        if ($session->isValidId($id)) await $session->start(true);
+        else $session->finishStarting();
+        return $session;
+    }
+
+    public async function start(
+        bool $requireExistingId = false,
+    ): Awaitable<bool> {
+        await $this->loadSession($requireExistingId);
+        $this->finishStarting();
+        return true;
+    }
+
+    private function finishStarting(): void {
+        if ($this->token() is null) $this->regenerateToken();
+        $this->started = true;
+    }
+
+    public function isStarted(): bool {
+        return $this->started;
+    }
+
+    protected async function loadSession(
+        bool $requireExistingId,
+    ): Awaitable<void> {
+        $stored = await $this->readFromHandler();
+        if ($stored is null) {
+            if ($requireExistingId) $this->setId(null);
+            return;
+        }
+        $previous = $this->attributes;
+        $this->attributes = $stored;
+        $this->restoreLegacyFlash($stored);
+        $this->attributes = Dict\merge($previous, $this->attributes);
+    }
+
+    protected async function readFromHandler(): Awaitable<?SessionValues> {
+        $entry = await $this->handler->read(self::storageId($this->sessionId));
+        if ($entry is null) return null;
+        $contents = $this->prepareForUnserialize($entry['contents']);
+        return self::values(self::decode($contents));
+    }
+
+    protected function prepareForUnserialize(string $data): string {
+        return $data;
+    }
+
+    protected function prepareForStorage(string $data): string {
+        return $data;
+    }
+
+    private static function storageId(string $token): string {
         return \hash('sha256', $token) as string;
     }
+
     private static function values(mixed $source): \Hacklar\SessionValues {
         $result = dict[];
         if ($source is dict<_, _> || $source is vec<_>) {
@@ -29,43 +119,29 @@ final class Store {
         return $result;
     }
     private static function decode(string $contents): mixed {
-        return Str\starts_with($contents, '{')
-            ? \json_decode($contents, true, 512, \JSON_FB_HACK_ARRAYS)
-            : \unserialize($contents);
+        return
+            Str\starts_with($contents, '{') || Str\starts_with($contents, '[')
+                ? \json_decode($contents, true, 512, \JSON_FB_HACK_ARRAYS)
+                : \unserialize($contents);
     }
-    private static function pack(
-        \Hacklar\SessionValues $attributes,
-    ): \Hacklar\SessionEntry {
+
+    private function pack(): SessionEntry {
         return shape(
             'revision' => \bin2hex(SecureRandom\string(16)) as string,
-            'contents' => \serialize($attributes),
+            'contents' => $this->prepareForStorage($this->encodeAttributes()),
         );
     }
-    public static async function open(
-        \Hacklar\SessionStore $store,
-        int $ttl,
-        \Illuminate\Http\Request $request,
-    ): Awaitable<\Illuminate\Session\Store> {
-        invariant($ttl > 0, 'Session TTL must be positive');
-        $token = $request->cookies[self::COOKIE] ?? '';
-        $session = null;
-        if (Regex\matches($token, re'/^[a-f0-9]{64}$/D')) {
-            $entry = await $store->read(self::id($token));
-            if ($entry is nonnull) {
-                $attributes = self::values(self::decode($entry['contents']));
-                $session = new \Illuminate\Session\Store(
-                    $store,
-                    $ttl,
-                    $token,
-                    $attributes,
-                );
-                $session->restoreLegacyFlash($attributes);
-            }
-        }
-        $session ??=
-            new \Illuminate\Session\Store($store, $ttl, self::token(), dict[]);
-        if (!($session->get('_token') is string)) $session->regenerateToken();
-        return $session;
+
+    private function encodeAttributes(): string {
+        if ($this->serialization === SessionSerialization::PHP)
+            return \serialize($this->attributes);
+        $error = null;
+        $contents = \json_encode_with_error($this->attributes, inout $error);
+        if ($error is nonnull || !($contents is string))
+            throw new \UnexpectedValueException(
+                'Unable to encode session attributes',
+            );
+        return $contents;
     }
 
     private function restoreLegacyFlash(\Hacklar\SessionValues $stored): void {
@@ -449,50 +525,105 @@ final class Store {
         $this->put('_flash.old', $this->flashKeys('_flash.new'));
         $this->put('_flash.new', vec[]);
     }
-    public function regenerateToken(): void {
-        $this->put('_token', self::token());
+    public function getHandler(): SessionStore {
+        return $this->handler;
     }
+
+    public function getName(): string {
+        return $this->name;
+    }
+
+    public function setName(string $name): void {
+        invariant(
+            Regex\matches($name, re'/^[A-Za-z0-9!#$%&\x27*+.^_\x60|~-]+$/D'),
+            'Invalid session cookie name',
+        );
+        $this->name = $name;
+    }
+
+    public function id(): string {
+        return $this->getId();
+    }
+
+    public function getId(): string {
+        return $this->sessionId;
+    }
+
+    public function setId(?string $id): void {
+        $this->sessionId = $id is nonnull && $this->isValidId($id)
+            ? $id
+            : $this->generateSessionId();
+    }
+
+    public function isValidId(?string $id): bool {
+        return $id is nonnull && Regex\matches($id, re'/^[a-f0-9]{64}$/D');
+    }
+
+    protected function generateSessionId(): string {
+        return \bin2hex(SecureRandom\string(32)) as string;
+    }
+
+    public function token(): ?string {
+        $token = $this->get('_token');
+        return $token is string ? $token : null;
+    }
+
+    public function regenerateToken(): void {
+        $this->put('_token', $this->generateSessionId());
+    }
+
+    public function migrate(bool $destroy = false): bool {
+        if ($destroy) $this->destroyed[] = self::storageId($this->sessionId);
+        $this->setId(null);
+        return true;
+    }
+
     /* HAKANA_IGNORE[UnusedOptionalParameter] Callers may destroy the previous session. */
     public function regenerate(bool $destroy = false): void {
-        if ($destroy) $this->destroyed = self::id($this->token);
-        $this->token = self::token();
+        $this->migrate($destroy);
         $this->regenerateToken();
     }
-    public function invalidate(): void {
+
+    public function flush(): void {
         $this->attributes = dict[];
-        $this->destroyed = self::id($this->token);
-        $this->token = self::token();
     }
+
+    public function invalidate(): void {
+        $this->flush();
+        $this->migrate(true);
+    }
+
     public async function save(
-        \Illuminate\Http\Response $response,
+        ?Response $response = null,
         bool $persist = true,
     ): Awaitable<void> {
+        $name = $this->name;
+        $id = $this->sessionId;
         if ($persist) await $this->saveAttributes($response);
-        $response->cookie(
-            self::COOKIE.
-            '='.
-            $this->token.
-            '; Path=/; Secure; HttpOnly; SameSite=Lax',
-        );
+        if ($response is null) return;
+        CookieJar::set($response, $name, $id);
         $response->headers['Cache-Control'] = 'private, no-store';
     }
 
     private async function saveAttributes(
-        \Illuminate\Http\Response $response,
+        ?Response $response,
     ): Awaitable<void> {
         $saved = clone $this;
         if (
+            $response is nonnull &&
             $response->status === 409 &&
             ($response->headers['X-Inertia-Location'] ?? null) is nonnull
         ) $saved->reflash();
         $saved->ageFlashData();
-        if ($this->destroyed is nonnull)
-            await $this->store->destroy($this->destroyed);
-        await $this->store->write(
-            self::id($this->token),
-            self::pack($saved->attributes),
-            $this->ttl,
-        );
+        $entry = $saved->pack();
+        $written = self::storageId($saved->sessionId);
+        foreach ($saved->destroyed as $id) {
+            if ($id !== $written) await $this->handler->destroy($id);
+        }
+        await $this->handler->write($written, $entry, $this->ttl);
+        foreach ($saved->destroyed as $id)
+            unset($this->destroyed[$id]);
         $this->attributes = $saved->attributes;
+        $this->started = false;
     }
 }

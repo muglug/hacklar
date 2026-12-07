@@ -231,6 +231,10 @@
       "hack": "src/Illuminate/Session/Store.hack",
       "php": "src/Illuminate/Session/Store.php"
     },
+    "Illuminate\\Session\\EncryptedStore": {
+      "hack": "src/Illuminate/Session/EncryptedStore.hack",
+      "php": "src/Illuminate/Session/EncryptedStore.php"
+    },
     "Illuminate\\Session\\SessionManager": {
       "hack": "src/Illuminate/Session/SessionManager.hack",
       "php": "src/Illuminate/Session/SessionManager.php"
@@ -753,6 +757,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "97be823e9c0ca2f62fc8495541823d228bbaec1c9fc0046642b435f1fac1a25d",
+  "upstream_snapshot_sha256": "8619d30e5e558d0a18beaec6502d5bc2683f59bf8d413ec0981ebdadb2ef73d0",
   "baseline": "laravel-parity-baseline.json"
 }

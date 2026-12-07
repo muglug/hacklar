@@ -1,9 +1,10 @@
 namespace Illuminate\Session\Middleware;
 
 use namespace HH\Lib\Str;
+use type Illuminate\Contracts\Encryption\Encrypter;
 use type Illuminate\Http\Request;
 use type Illuminate\Session\{SessionManager, Store};
-use type Hacklar\SessionStore;
+use type Hacklar\{SessionSerialization, SessionStore};
 
 case type SessionSource = SessionStore | SessionManager;
 
@@ -18,7 +19,19 @@ final class StartSession {
     ): Awaitable<\Illuminate\Http\Response> {
         $source = $this->store;
         $handler = $source is SessionManager ? $source->driver() : $source;
-        $session = await Store::open($handler, $this->ttl, $request);
+        $config =
+            $source is SessionManager ? $source->getSessionConfig() : shape();
+        $encrypter = $source is SessionManager && ($config['encrypt'] ?? false)
+            ? $source->getContainer()->get<Encrypter>()
+            : null;
+        $session = await Store::open(
+            $handler,
+            $this->ttl,
+            $request,
+            $config['cookie'] ?? Store::COOKIE,
+            $config['serialization'] ?? SessionSerialization::PHP,
+            $encrypter,
+        );
         $request->session = $session;
         $response = await $next($request);
         $this->storeCurrentUrl($request, $session);

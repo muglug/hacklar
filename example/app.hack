@@ -465,6 +465,11 @@ function application(
                     $s,
                     setting('SESSION_DRIVER', 'database'),
                     $s->get<Hacklar\Clock>(),
+                    shape(
+                        'cookie' => setting('SESSION_COOKIE', \Illuminate\Session\Store::COOKIE),
+                        'serialization' => Hacklar\SessionSerialization::assert(setting('SESSION_SERIALIZATION', 'php')),
+                        'encrypt' => \Illuminate\Support\Env::flag('SESSION_ENCRYPT', false),
+                    ),
                 )
             )
                 ->extend(
@@ -505,6 +510,9 @@ function application(
             );
         });
         $services->singleton<\Illuminate\Encryption\Encrypter>($_ ==> \Hacklar\EncryptionConfig::configured());
+        $services->bind<\Illuminate\Contracts\Encryption\Encrypter>(
+            $s ==> $s->get<\Illuminate\Encryption\Encrypter>(),
+        );
         $services->singleton<\Illuminate\Filesystem\FilesystemManager>($_ ==> storageDisks());
         $services->singleton<Hacklar\StorageDisk>($s ==> storageDisk($s->get<\Illuminate\Filesystem\FilesystemManager>()));
         $services->singleton<Hacklar\Mailer>($_ ==> mailer());
@@ -662,6 +670,10 @@ function application(
         });
     $app = $builder->create();
     $sessions = $app->service<\Illuminate\Session\Middleware\StartSession>();
+    $sessionConfig =
+        $app->service<\Illuminate\Session\SessionManager>()->getSessionConfig();
+    $sessionCookie =
+        $sessionConfig['cookie'] ?? \Illuminate\Session\Store::COOKIE;
     $builder->withMiddleware(async ($request, $next) ==> {
         if (
             \HH\Lib\Str\starts_with($request->path, '/account/') &&
@@ -684,8 +696,7 @@ function application(
         )
             return await $sessions->handle($request, $next);
         if (
-            ($request->cookies[\Illuminate\Session\Store::COOKIE] ?? '') !==
-                '' &&
+            ($request->cookies[$sessionCookie] ?? '') !== '' &&
             (
                 $request->path === '/login' ||
                 $request->path === '/logout' ||

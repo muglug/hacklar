@@ -318,11 +318,13 @@ Configure `OTEL_SERVICE_NAME` and a `TRACE_SAMPLE_RATE` from zero to one. Incomi
 
 ## Browser session data
 
-Attach `Sessions::handle` as route middleware to use `$request->session`. The directory uses it to show a confirmation on the first page after a successful browser submission. `put`, `get`, and `forget` work with JSON-encodable values. `flash` makes a value available for the next session-enabled request. `regenerate` rotates the cookie while retaining data. `invalidate` rotates it and clears the stored values.
+Attach `StartSession::handle` as route middleware to use `$request->session`. The directory uses it to show a confirmation on the first page after a successful browser submission. `flash` makes a value available for the next session-enabled request. `regenerate` rotates the cookie and CSRF token while retaining data. `migrate` rotates the cookie and preserves the token. `invalidate` rotates the cookie and clears the stored values.
 
 Use `put` with a dictionary to apply several dotted values at once. `exists` includes keys whose value is null, while `has` and `hasAny` check for non-null values. `remember` runs its callback when the current value is missing or null. `flashInput` stores submitted values for the next request, where `getOldInput` reads a dotted value or the whole input.
 
 `SESSION_DRIVER` defaults to `database` and also accepts `redis`, `file`, `array`, and `null`. Set `SESSION_TTL` in seconds (default 7200). Run migrations for the SQL store. Array sessions retain data for the lifetime of one application instance. The null driver discards it. Use `SessionManager::extend()` to register another `SessionStore` factory.
+
+Set `SESSION_COOKIE` to customize the secure cookie name. `SESSION_SERIALIZATION` defaults to `php` and accepts `json` for JSON-encodable session values. Both serializers can read existing PHP and JSON sessions. Set `SESSION_ENCRYPT=true` to authenticate and encrypt stored values using `APP_KEY`. Keep earlier keys in `APP_PREVIOUS_KEYS` when rotating the encryption key. Enabling encryption starts a fresh session for anyone with previously unencrypted session data.
 
 For `SESSION_DRIVER=file`, set `SESSION_DIRECTORY` to an existing readable and writable directory outside the public root. Restrict access to the application account or its trusted service group. Separate workers share the files and can reopen existing sessions. Call `FileSessionHandler::gc($lifetime)` from a scheduled task to remove expired entries using a lifetime in seconds. Session middleware leaves cleanup to that schedule.
 

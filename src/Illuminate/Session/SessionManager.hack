@@ -2,7 +2,7 @@ namespace Illuminate\Session;
 
 use namespace HH\Lib\C;
 use type Illuminate\Container\Container;
-use type Hacklar\{Clock, SessionStore};
+use type Hacklar\{Clock, SessionConfig, SessionStore};
 
 final class SessionManager {
     private dict<string, (function(Container): SessionStore)> $creators =
@@ -14,6 +14,7 @@ final class SessionManager {
         private Container $container,
         private ?string $defaultDriver = null,
         private ?Clock $clock = null,
+        private SessionConfig $config = shape(),
     ) {}
 
     public function getDefaultDriver(): ?string {
@@ -102,6 +103,10 @@ final class SessionManager {
 
     public function getContainer(): Container {
         return $this->container;
+    }
+
+    public function getSessionConfig(): SessionConfig {
+        return $this->config;
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Preserve Laravel's fluent manager API. */

@@ -1108,6 +1108,169 @@ async function in_memory_session_handlers(): Awaitable<void> {
     );
 }
 
+async function session_serialization_and_lifecycle(): Awaitable<void> {
+    $handler = new \Illuminate\Session\ArraySessionHandler();
+    $session = new Store('browser_session', $handler);
+    invariant(!$session->isStarted(), 'A constructed session has not started');
+    invariant(await $session->start(), 'Starting a session loads its state');
+    $id = $session->getId();
+    $token = $session->token();
+    invariant(
+        $session->isStarted() &&
+            $session->getName() === 'browser_session' &&
+            $session->getHandler() === $handler &&
+            $token is string &&
+            $session->isValidId($id) &&
+            !$session->isValidId('short'),
+        'A started session exposes its name, handler, ID and token',
+    );
+    $session->put('profile', dict['name' => 'Ada', 'roles' => vec['admin']]);
+    $first = new Response(200, '');
+    await $session->save($first);
+    invariant(!$session->isStarted(), 'Saving completes the session lifecycle');
+
+    $request = session_request($first);
+    $json = await Store::open(
+        $handler,
+        60,
+        $request,
+        'browser_session',
+        Hacklar\SessionSerialization::JSON,
+    );
+    invariant(
+        $json->id() === $id &&
+            $json->token() === $token &&
+            $json->get('profile.roles.0') === 'admin',
+        'Changing the serializer retains an existing PHP session',
+    );
+    invariant($json->migrate(true), 'Migration succeeds');
+    $intermediate = $json->id();
+    invariant(
+        $intermediate !== $id && $json->token() === $token,
+        'Migration preserves the CSRF token',
+    );
+    $json->regenerate(true);
+    invariant(
+        $json->id() !== $intermediate && $json->token() !== $token,
+        'Regeneration replaces the CSRF token',
+    );
+    $json->put('broken', "\xff");
+    $oldKey = \hash('sha256', $id) as string;
+    try {
+        await $json->save();
+        invariant_violation('The JSON serializer accepted invalid UTF-8');
+    } catch (\UnexpectedValueException $_) {
+        invariant(
+            $handler->validateId($oldKey),
+            'Encoding failure preserves the previous session',
+        );
+    }
+    $json->forget('broken');
+    $second = new Response(200, '');
+    await $json->save($second);
+    $saved = await $handler->read(\hash('sha256', $json->id()) as string);
+    invariant(
+        !$handler->validateId($oldKey) &&
+            Str\starts_with($saved['contents'] ?? '', '{'),
+        'Saving JSON revokes the original session after multiple migrations',
+    );
+    $php = await Store::open(
+        $handler,
+        60,
+        session_request($second),
+        'browser_session',
+    );
+    invariant(
+        $php->get('profile.name') === 'Ada',
+        'The PHP serializer also reads saved JSON',
+    );
+    $php->invalidate();
+    invariant(
+        $php->all() === dict[] && $php->token() is null,
+        'Invalidation flushes all values',
+    );
+
+    $revoked = await Store::open($handler, 60, $request, 'browser_session');
+    invariant(
+        $revoked->id() !== $id && $revoked->token() is nonnull,
+        'An unissued client ID is replaced and receives a new token',
+    );
+}
+
+async function encrypted_session_middleware(): Awaitable<void> {
+    $container = new \Illuminate\Container\Container();
+    $oldKey = Str\repeat('o', 32);
+    $old = new \Illuminate\Encryption\Encrypter($oldKey, 'aes-256-cbc');
+    $container->instance<\Illuminate\Contracts\Encryption\Encrypter>($old);
+    $manager = new \Illuminate\Session\SessionManager(
+        $container,
+        'array',
+        null,
+        shape(
+            'cookie' => '__Host-test-session',
+            'serialization' => Hacklar\SessionSerialization::JSON,
+            'encrypt' => true,
+        ),
+    );
+    $middleware = new StartSession($manager, 60);
+    $first = await $middleware->handle(
+        new Request('GET', '/'),
+        async $request ==> {
+            $session = (
+                $request->session as \Illuminate\Session\EncryptedStore
+            );
+            invariant(
+                $session->getEncrypter() === $old &&
+                    $session->getName() === '__Host-test-session',
+                'Session middleware uses the configured encryption service and cookie',
+            );
+            $session->put('message', 'confidential session data');
+            return new Response(200, '');
+        },
+    );
+    $cookie = session_request($first);
+    $id = ($cookie->cookies['__Host-test-session'] ?? null) as nonnull;
+    $key = \hash('sha256', $id) as string;
+    $handler = $manager->driver();
+    $entry = (await $handler->read($key)) as nonnull;
+    $oldPlaintext = $old->decrypt($entry['contents']) as string;
+    invariant(
+        !Str\contains($entry['contents'], 'confidential') &&
+            Str\contains(
+                $oldPlaintext,
+                '"message":"confidential session data"',
+            ),
+        'The handler stores authenticated ciphertext of the selected wire format',
+    );
+    $current = (
+        new \Illuminate\Encryption\Encrypter(Str\repeat('n', 32), 'aes-256-cbc')
+    )
+        ->previousKeys(vec[$oldKey]);
+    $container->instance<\Illuminate\Contracts\Encryption\Encrypter>($current);
+    $read = async (Request $request) ==> new Response(
+        200,
+        (string)($request->session as nonnull)->get('message', 'empty'),
+    );
+    $rotated = await $middleware->handle($cookie, $read);
+    $rotatedEntry = (await $handler->read($key)) as nonnull;
+    $currentOnly = new \Illuminate\Encryption\Encrypter(
+        Str\repeat('n', 32),
+        'aes-256-cbc',
+    );
+    invariant(
+        $rotated->body === 'confidential session data' &&
+            $currentOnly->decrypt($rotatedEntry['contents']) === $oldPlaintext,
+        'The encrypted store reads earlier keys and saves with the current key',
+    );
+    $rotatedEntry['contents'] .= 'tampered';
+    await $handler->write($key, $rotatedEntry, 60);
+    $empty = await $middleware->handle(session_request($rotated), $read);
+    invariant(
+        $empty->body === 'empty',
+        'Tampered ciphertext starts with empty data',
+    );
+}
+
 function session_manager_selection(): void {
     $original = new \Illuminate\Container\Container();
     $replacement = new \Illuminate\Container\Container();
@@ -1361,6 +1524,8 @@ async function session_tests(): Awaitable<void> {
     await request_guard_contract();
     session_manager_selection();
     await in_memory_session_handlers();
+    await session_serialization_and_lifecycle();
+    await encrypted_session_middleware();
     await file_session_handler_contract();
     $mysql = \App\setting('DB_CONNECTION', 'sqlite') === 'mysql';
     $connection = $mysql
