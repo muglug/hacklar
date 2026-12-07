@@ -20,7 +20,8 @@
       "third-party/xhp-lib/**"
     ],
     "UnusedPrivateMethod": [
-      "third-party/xhp-lib/**"
+      "third-party/xhp-lib/**",
+      "tests/**"
     ],
     "UnusedPrivateProperty": [
       "third-party/xhp-lib/**"
@@ -31,7 +32,8 @@
       "src/HackCompat/Database/ForwardsRelationQueries.hack",
       "src/HackCompat/Foundation/ForwardsContainerCalls.hack",
       "tests/fixtures/**/generated/**",
-      "third-party/xhp-lib/**"
+      "third-party/xhp-lib/**",
+      "tests/**"
     ],
     "UnusedPublicOrProtectedProperty": [
       "third-party/xhp-lib/**"

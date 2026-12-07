@@ -1119,6 +1119,14 @@
       "hack": "src/Illuminate/Queue/Events/WorkerResuming.hack",
       "php": "src/Illuminate/Queue/Events/WorkerResuming.php"
     },
+    "Illuminate\\Config\\Repository": {
+      "hack": "src/Illuminate/Config/Repository.hack",
+      "php": "src/Illuminate/Config/Repository.php"
+    },
+    "Illuminate\\Contracts\\Config\\Repository": {
+      "hack": "src/Illuminate/Contracts/Config/Repository.hack",
+      "php": "src/Illuminate/Contracts/Config/Repository.php"
+    },
     "Illuminate\\Support\\Traits\\Tappable": {
       "hack": "src/Illuminate/Support/Traits/Tappable.hack",
       "php": "src/Illuminate/Support/Traits/Tappable.php"
@@ -1201,6 +1209,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "9dc460a886c160e60397256032a5bbed4414014916ef87d4112569ab95a178c1",
+  "upstream_snapshot_sha256": "e46dd4f6a5686becfa9603d55f7389f12d0c5890caa040c178a17398176b2ba7",
   "baseline": "laravel-parity-baseline.json"
 }

@@ -163,6 +163,10 @@
       "git_blob": "5e3194bbcb6a759a70fae1abc9300976f4e5a82d",
       "sha256": "5697fdba0acb78ca0b4e122e5c459cd5d97d000ed9b14fed31271cb7ffd44225"
     },
+    "src/Illuminate/Config/Repository.php": {
+      "git_blob": "7339d06f78938c445a41f114d23cb98d85c6880c",
+      "sha256": "d8c36414838206b72976ab6a67e4e962bc0dece8afd1ba11c37be879d3a3ae2a"
+    },
     "src/Illuminate/Console/Application.php": {
       "git_blob": "bd9a6ab31c1e76c7ce51b4c77fd515691f126e52",
       "sha256": "93b0139168da8817ffd730513ad4ef625b5cb0c3abd1b4cdfe8bd1a5ed0d9f3c"
@@ -294,6 +298,10 @@
     "src/Illuminate/Contracts/Cache/Store.php": {
       "git_blob": "a9a8756aaf7c7a815725db0c97829c122aa51de0",
       "sha256": "9363f1afd4c51475f0b8015eebeea2c2cdc11941adedb8b4ae53ca8aaea41ef5"
+    },
+    "src/Illuminate/Contracts/Config/Repository.php": {
+      "git_blob": "0f940683b5417bea059aa5b31f8c8930c61e4f54",
+      "sha256": "ebdd53f5559d72454b3194fa2e94767a96389a32da1eb4266800bddd669f7c1e"
     },
     "src/Illuminate/Contracts/Console/Application.php": {
       "git_blob": "ba628c9f215d2976cc74d6beaf100071fc25bce7",
@@ -12121,6 +12129,525 @@
         "Illuminate\\Contracts\\Cache\\Store"
       ]
     },
+    "Illuminate\\Config\\Repository": {
+      "kind": "class",
+      "path": "src/Illuminate/Config/Repository.php",
+      "line": 12,
+      "parents": [],
+      "interfaces": [
+        "ArrayAccess",
+        "Illuminate\\Contracts\\Config\\Repository"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 28,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "items",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array $items = [])"
+        },
+        "has": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function has($key)"
+        },
+        "get": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 51,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function get($key, $default = null)"
+        },
+        "getMany": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 66,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "keys",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string|int,mixed>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string,mixed>",
+          "signature": "function getMany($keys)"
+        },
+        "string": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 90,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(\\Closure():(string|null))|string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": "string",
+          "signature": "function string(string $key, $default = null): string"
+        },
+        "integer": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 112,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(\\Closure():(int|null))|int|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "int",
+          "doc_return": "int",
+          "signature": "function integer(string $key, $default = null): int"
+        },
+        "float": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 134,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(\\Closure():(float|null))|float|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "float",
+          "doc_return": "float",
+          "signature": "function float(string $key, $default = null): float"
+        },
+        "boolean": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 156,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(\\Closure():(bool|null))|bool|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function boolean(string $key, $default = null): bool"
+        },
+        "array": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 178,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(\\Closure():(array<array-key, mixed>|null))|array<array-key, mixed>|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "array",
+          "doc_return": "array<array-key, mixed>",
+          "signature": "function array(string $key, $default = null): array"
+        },
+        "collection": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 198,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "(\\Closure():(array<array-key, mixed>|null))|array<array-key, mixed>|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "Illuminate\\Support\\Collection",
+          "doc_return": "Illuminate\\Support\\Collection<array-key, mixed>",
+          "signature": "function collection(string $key, $default = null): Collection"
+        },
+        "set": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 210,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function set($key, $value = null)"
+        },
+        "prepend": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 226,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function prepend($key, $value)"
+        },
+        "push": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 242,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function push($key, $value)"
+        },
+        "all": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 256,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, mixed>",
+          "signature": "function all()"
+        },
+        "offsetExists": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 267,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function offsetExists($offset): bool"
+        },
+        "offsetGet": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 278,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "mixed",
+          "doc_return": "mixed",
+          "signature": "function offsetGet($offset): mixed"
+        },
+        "offsetSet": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 290,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetSet($offset, $value): void"
+        },
+        "offsetUnset": {
+          "origin": "Illuminate\\Config\\Repository",
+          "path": "src/Illuminate/Config/Repository.php",
+          "line": 301,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetUnset($offset): void"
+        }
+      }
+    },
     "Illuminate\\Console\\Application": {
       "kind": "class",
       "path": "src/Illuminate/Console/Application.php",
@@ -20194,6 +20721,181 @@
           "return_type": "",
           "doc_return": "string",
           "signature": "function getPrefix()"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Config\\Repository": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Config/Repository.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "has": {
+          "origin": "Illuminate\\Contracts\\Config\\Repository",
+          "path": "src/Illuminate/Contracts/Config/Repository.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function has($key)"
+        },
+        "get": {
+          "origin": "Illuminate\\Contracts\\Config\\Repository",
+          "path": "src/Illuminate/Contracts/Config/Repository.php",
+          "line": 22,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function get($key, $default = null)"
+        },
+        "all": {
+          "origin": "Illuminate\\Contracts\\Config\\Repository",
+          "path": "src/Illuminate/Contracts/Config/Repository.php",
+          "line": 29,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<string, mixed>",
+          "signature": "function all()"
+        },
+        "set": {
+          "origin": "Illuminate\\Contracts\\Config\\Repository",
+          "path": "src/Illuminate/Contracts/Config/Repository.php",
+          "line": 38,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function set($key, $value = null)"
+        },
+        "prepend": {
+          "origin": "Illuminate\\Contracts\\Config\\Repository",
+          "path": "src/Illuminate/Contracts/Config/Repository.php",
+          "line": 47,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function prepend($key, $value)"
+        },
+        "push": {
+          "origin": "Illuminate\\Contracts\\Config\\Repository",
+          "path": "src/Illuminate/Contracts/Config/Repository.php",
+          "line": 56,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function push($key, $value)"
         }
       }
     },
