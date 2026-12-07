@@ -639,31 +639,31 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     }
 
     public function increment<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
     ): Awaitable<int> {
-        return $this->incrementOrDecrement($key, $amount);
+        return $this->incrementOrDecrement($column, $amount);
     }
 
     public function decrement<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
     ): Awaitable<int> {
-        return $this->incrementOrDecrement($key, -$amount);
+        return $this->incrementOrDecrement($column, -$amount);
     }
 
     public function incrementQuietly<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
     ): Awaitable<int> {
-        return static::withoutEvents(() ==> $this->increment($key, $amount));
+        return static::withoutEvents(() ==> $this->increment($column, $amount));
     }
 
     public function decrementQuietly<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
     ): Awaitable<int> {
-        return static::withoutEvents(() ==> $this->decrement($key, $amount));
+        return static::withoutEvents(() ==> $this->decrement($column, $amount));
     }
 
     // Updates the stored row's column, then this instance's value, as

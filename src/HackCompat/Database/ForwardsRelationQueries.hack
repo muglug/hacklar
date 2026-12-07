@@ -145,10 +145,10 @@ trait ForwardsRelationQueries<
     }
 
     public function decrement<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
     ): Awaitable<int> {
-        return $this->getQuery()->decrement<T>($key, $amount);
+        return $this->getQuery()->decrement<T>($column, $amount);
     }
 
     public function decrementEach(
@@ -382,16 +382,16 @@ trait ForwardsRelationQueries<
     }
 
     public function havingNotNull<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->havingNotNull<T>($key);
+        $this->getQuery()->havingNotNull<T>($columns);
         return $this;
     }
 
     public function havingNull<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->havingNull<T>($key);
+        $this->getQuery()->havingNull<T>($columns);
         return $this;
     }
 
@@ -432,10 +432,10 @@ trait ForwardsRelationQueries<
     }
 
     public function increment<T as ?num>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
     ): Awaitable<int> {
-        return $this->getQuery()->increment<T>($key, $amount);
+        return $this->getQuery()->increment<T>($column, $amount);
     }
 
     public function incrementEach(
@@ -473,8 +473,8 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->lazyByIdDesc<T>($chunkSize, $column, $alias);
     }
 
-    public function limit(int $limit, int $offset = 0): this {
-        $this->getQuery()->limit($limit, $offset);
+    public function limit(int $value, int $offset = 0): this {
+        $this->getQuery()->limit($value, $offset);
         return $this;
     }
 
@@ -733,9 +733,9 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereExists<TOther>(
-        \Illuminate\Database\Query\Builder<TOther> $query,
+        \Illuminate\Database\Query\Builder<TOther> $callback,
     ): this {
-        $this->getQuery()->orWhereExists<TOther>($query);
+        $this->getQuery()->orWhereExists<TOther>($callback);
         return $this;
     }
 
@@ -811,10 +811,10 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereJsonContainsKey<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
     ): this {
-        $this->getQuery()->orWhereJsonContainsKey<T>($key, $path);
+        $this->getQuery()->orWhereJsonContainsKey<T>($column, $path);
         return $this;
     }
 
@@ -828,10 +828,10 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereJsonDoesntContainKey<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
     ): this {
-        $this->getQuery()->orWhereJsonDoesntContainKey<T>($key, $path);
+        $this->getQuery()->orWhereJsonDoesntContainKey<T>($column, $path);
         return $this;
     }
 
@@ -1382,10 +1382,10 @@ trait ForwardsRelationQueries<
     }
 
     public function whereBinary<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $value,
     ): this {
-        $this->getQuery()->whereBinary<T>($key, $value);
+        $this->getQuery()->whereBinary<T>($column, $value);
         return $this;
     }
 
@@ -1461,9 +1461,9 @@ trait ForwardsRelationQueries<
     }
 
     public function whereExists<TOther>(
-        \Illuminate\Database\Query\Builder<TOther> $query,
+        \Illuminate\Database\Query\Builder<TOther> $callback,
     ): this {
-        $this->getQuery()->whereExists<TOther>($query);
+        $this->getQuery()->whereExists<TOther>($callback);
         return $this;
     }
 
@@ -1506,10 +1506,10 @@ trait ForwardsRelationQueries<
     }
 
     public function whereIn<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<T> $values,
     ): this {
-        $this->getQuery()->whereIn<T>($key, $values);
+        $this->getQuery()->whereIn<T>($column, $values);
         return $this;
     }
 
@@ -1522,18 +1522,18 @@ trait ForwardsRelationQueries<
     }
 
     public function whereIntegerInRaw<T as ?int>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<int> $values,
     ): this {
-        $this->getQuery()->whereIntegerInRaw<T>($key, $values);
+        $this->getQuery()->whereIntegerInRaw<T>($column, $values);
         return $this;
     }
 
     public function whereIntegerNotInRaw<T as ?int>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<int> $values,
     ): this {
-        $this->getQuery()->whereIntegerNotInRaw<T>($key, $values);
+        $this->getQuery()->whereIntegerNotInRaw<T>($column, $values);
         return $this;
     }
 
@@ -1657,9 +1657,11 @@ trait ForwardsRelationQueries<
     }
 
     public function whereNested(
-        (function(TQuery): \Illuminate\Database\Query\Builder<TFields>) $group,
+        (function(
+            TQuery,
+        ): \Illuminate\Database\Query\Builder<TFields>) $callback,
     ): this {
-        $this->getQuery()->whereNested($group);
+        $this->getQuery()->whereNested($callback);
         return $this;
     }
 
@@ -1698,25 +1700,25 @@ trait ForwardsRelationQueries<
     }
 
     public function whereNotBinary<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $value,
     ): this {
-        $this->getQuery()->whereNotBinary<T>($key, $value);
+        $this->getQuery()->whereNotBinary<T>($column, $value);
         return $this;
     }
 
     public function whereNotExists<TOther>(
-        \Illuminate\Database\Query\Builder<TOther> $query,
+        \Illuminate\Database\Query\Builder<TOther> $callback,
     ): this {
-        $this->getQuery()->whereNotExists<TOther>($query);
+        $this->getQuery()->whereNotExists<TOther>($callback);
         return $this;
     }
 
     public function whereNotIn<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<T> $values,
     ): this {
-        $this->getQuery()->whereNotIn<T>($key, $values);
+        $this->getQuery()->whereNotIn<T>($column, $values);
         return $this;
     }
 
@@ -1729,9 +1731,9 @@ trait ForwardsRelationQueries<
     }
 
     public function whereNotNull<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->whereNotNull<T>($key);
+        $this->getQuery()->whereNotNull<T>($columns);
         return $this;
     }
 
@@ -1750,17 +1752,17 @@ trait ForwardsRelationQueries<
     }
 
     public function whereNull<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->whereNull<T>($key);
+        $this->getQuery()->whereNull<T>($columns);
         return $this;
     }
 
     public function whereNullSafeEquals<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
     ): this {
-        $this->getQuery()->whereNullSafeEquals<T>($key, $value);
+        $this->getQuery()->whereNullSafeEquals<T>($column, $value);
         return $this;
     }
 
@@ -1858,9 +1860,9 @@ trait ForwardsRelationQueries<
     }
 
     public function whereToday<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        $this->getQuery()->whereToday<T>($key);
+        $this->getQuery()->whereToday<T>($columns);
         return $this;
     }
 

@@ -19,7 +19,7 @@ class JsonEncodingException extends \RuntimeException {
     }
 
     public static function forAttribute(
-        string $class,
+        string $model,
         string $key,
         string $message,
     ): JsonEncodingException {
@@ -27,7 +27,7 @@ class JsonEncodingException extends \RuntimeException {
             'Unable to encode attribute ['.
             $key.
             '] for model ['.
-            $class.
+            $model.
             '] to JSON: '.
             $message.
             '.',

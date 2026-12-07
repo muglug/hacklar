@@ -14,7 +14,7 @@ interface Store {
     public function pull(string $key): Awaitable<mixed>;
     public function increment(
         string $key,
-        int $delta = 1,
+        int $value = 1,
         ?int $ttl = null,
     ): Awaitable<\Hacklar\CacheCounter>;
     public function decrement(

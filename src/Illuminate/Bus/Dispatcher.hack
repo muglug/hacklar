@@ -54,10 +54,10 @@ final class Dispatcher implements QueueingDispatcher {
     }
 
     public async function bulk(
-        Traversable<Command<mixed>> $commands,
+        Traversable<Command<mixed>> $jobs,
     ): Awaitable<void> {
         $groups = dict[];
-        foreach ($commands as $command) {
+        foreach ($jobs as $command) {
             if ($command is QueuedCommand) {
                 $route = $this->routeFor($command);
                 $key = \serialize($route);

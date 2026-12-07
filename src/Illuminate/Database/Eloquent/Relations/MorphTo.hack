@@ -74,11 +74,11 @@ final class MorphTo<TChild, TTarget, TKey as arraykey, TConstraints> {
         )($type, $key, Vec\reverse($this->constraints));
     }
 
-    public function associate(TTarget $target): TChild {
+    public function associate(TTarget $model): TChild {
         $assign = $this->assign;
         if ($assign is null)
             throw new \LogicException('This polymorphic relation is read-only');
-        $assign($target);
+        $assign($model);
         return $this->child;
     }
 

@@ -22,8 +22,8 @@ final class PusherBroadcaster {
     public static function validChannel(string $name): bool {
         return Regex\matches($name, re'/^[A-Za-z0-9_=@,.;-]{1,164}$/D');
     }
-    private static function channel(string $name): void {
-        if (!self::validChannel($name))
+    private static function channel(string $channel): void {
+        if (!self::validChannel($channel))
             throw new \Hacklar\HttpError(422, 'Invalid channel name');
     }
     public static function validSocket(string $id): bool {

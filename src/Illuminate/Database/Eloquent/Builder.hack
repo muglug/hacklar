@@ -1737,16 +1737,16 @@ abstract class Builder<TFields, TModel>
     }
 
     public function increment<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
     ): Awaitable<int> {
-        return $this->step($key, $amount, Sql::raw(' + '));
+        return $this->step($column, $amount, Sql::raw(' + '));
     }
 
     public function decrement<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
     ): Awaitable<int> {
-        return $this->step($key, $amount, Sql::raw(' - '));
+        return $this->step($column, $amount, Sql::raw(' - '));
     }
 }

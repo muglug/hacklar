@@ -277,10 +277,11 @@ abstract class Builder<TFields> {
 
     // MySQL's case- and padding-sensitive "= binary" comparison.
     public function whereBinary<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         string $value,
     ): this {
-        return $this->condition($this->binaryComparison($key, $value, false));
+        return
+            $this->condition($this->binaryComparison($column, $value, false));
     }
 
     public function orWhereBinary<T as ?string>(
@@ -292,10 +293,10 @@ abstract class Builder<TFields> {
     }
 
     public function whereNotBinary<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         string $value,
     ): this {
-        return $this->condition($this->binaryComparison($key, $value, true));
+        return $this->condition($this->binaryComparison($column, $value, true));
     }
 
     public function orWhereNotBinary<T as ?string>(
@@ -405,11 +406,11 @@ abstract class Builder<TFields> {
     }
 
     public function whereIn<T as \HackCompat\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<T> $values,
     ): this {
         return $this->condition(
-            \Hacklar\Sql::inList($this->column($key)->name(), $values),
+            \Hacklar\Sql::inList($this->column($column)->name(), $values),
         );
     }
 
@@ -510,10 +511,10 @@ abstract class Builder<TFields> {
             : $page->where($key, $cursor, \Hacklar\Comparison::GT);
     }
 
-    public function limit(int $limit, int $offset = 0): this {
-        invariant($limit >= 0 && $offset >= 0, 'Negative limit or offset');
+    public function limit(int $value, int $offset = 0): this {
+        invariant($value >= 0 && $offset >= 0, 'Negative limit or offset');
         $next = $this;
-        $next->take = $limit;
+        $next->take = $value;
         $next->skip = $offset;
         return $next;
     }
@@ -946,11 +947,11 @@ abstract class Builder<TFields> {
     }
 
     public function havingNull<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
         return $this->addHaving(
             false,
-            $this->field($key)->then(\Hacklar\Sql::raw(' IS NULL')),
+            $this->field($columns)->then(\Hacklar\Sql::raw(' IS NULL')),
         );
     }
 
@@ -964,11 +965,11 @@ abstract class Builder<TFields> {
     }
 
     public function havingNotNull<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
         return $this->addHaving(
             false,
-            $this->field($key)->then(\Hacklar\Sql::raw(' IS NOT NULL')),
+            $this->field($columns)->then(\Hacklar\Sql::raw(' IS NOT NULL')),
         );
     }
 
@@ -1140,9 +1141,9 @@ abstract class Builder<TFields> {
     }
 
     public function whereNested(
-        (function(this): \Illuminate\Database\Query\Builder<TFields>) $group,
+        (function(this): \Illuminate\Database\Query\Builder<TFields>) $callback,
     ): this {
-        return $this->allOf($group);
+        return $this->allOf($callback);
     }
 
     // Rows where the group's clauses do not all hold; NULL comparisons count
@@ -1160,10 +1161,10 @@ abstract class Builder<TFields> {
     }
 
     public function whereNull<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
         return $this->condition(
-            $this->field($key)->then(\Hacklar\Sql::raw(' IS NULL')),
+            $this->field($columns)->then(\Hacklar\Sql::raw(' IS NULL')),
         );
     }
 
@@ -1174,10 +1175,10 @@ abstract class Builder<TFields> {
     }
 
     public function whereNotNull<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
         return $this->condition(
-            $this->field($key)->then(\Hacklar\Sql::raw(' IS NOT NULL')),
+            $this->field($columns)->then(\Hacklar\Sql::raw(' IS NOT NULL')),
         );
     }
 
@@ -1196,14 +1197,15 @@ abstract class Builder<TFields> {
 
     // An empty list excludes nothing.
     public function whereNotIn<T as \HackCompat\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<T> $values,
     ): this {
         return $this->condition(
             C\is_empty($values)
                 ? \Hacklar\Sql::raw('1 = 1')
                 : \Hacklar\Sql::raw('NOT ')->then(
-                    \Hacklar\Sql::inList($this->name($key), $values)->parens(),
+                    \Hacklar\Sql::inList($this->name($column), $values)
+                        ->parens(),
                 ),
         );
     }
@@ -1402,11 +1404,11 @@ abstract class Builder<TFields> {
 
     // Equality that treats two NULLs as equal.
     public function whereNullSafeEquals<T as \HackCompat\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
     ): this {
         return $this->condition(
-            $this->field($key)
+            $this->field($column)
                 ->then(
                     $this->db->dialect() === \Hacklar\Dialect::MYSQL
                         ? \Hacklar\Sql::raw(' <=> ')
@@ -1498,19 +1500,21 @@ abstract class Builder<TFields> {
         return $this->orGroup($q ==> $q->whereNone($keys, $value, $operator));
     }
 
-    public function whereExists<TOther>(Builder<TOther> $query): this {
+    public function whereExists<TOther>(Builder<TOther> $callback): this {
         return $this->condition(
-            \Hacklar\Sql::raw('EXISTS ')->then($query->toSql()->parens()),
+            \Hacklar\Sql::raw('EXISTS ')->then($callback->toSql()->parens()),
         );
     }
 
-    public function orWhereExists<TOther>(Builder<TOther> $query): this {
-        return $this->orGroup($q ==> $q->whereExists($query));
+    public function orWhereExists<TOther>(Builder<TOther> $callback): this {
+        return $this->orGroup($q ==> $q->whereExists($callback));
     }
 
-    public function whereNotExists<TOther>(Builder<TOther> $query): this {
+    public function whereNotExists<TOther>(Builder<TOther> $callback): this {
         return $this->condition(
-            \Hacklar\Sql::raw('NOT EXISTS ')->then($query->toSql()->parens()),
+            \Hacklar\Sql::raw('NOT EXISTS ')->then(
+                $callback->toSql()->parens(),
+            ),
         );
     }
 
@@ -1778,9 +1782,9 @@ abstract class Builder<TFields> {
     }
 
     public function whereToday<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $columns,
     ): this {
-        return $this->relativeToToday($key, \Hacklar\Comparison::EQ);
+        return $this->relativeToToday($columns, \Hacklar\Comparison::EQ);
     }
 
     public function orWhereToday<T as ?string>(
@@ -2023,10 +2027,10 @@ abstract class Builder<TFields> {
     }
 
     public function orWhereJsonContainsKey<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
     ): this {
-        return $this->orGroup($q ==> $q->whereJsonContainsKey($key, $path));
+        return $this->orGroup($q ==> $q->whereJsonContainsKey($column, $path));
     }
 
     public function whereJsonDoesntContainKey<T as ?string>(
@@ -2037,11 +2041,12 @@ abstract class Builder<TFields> {
     }
 
     public function orWhereJsonDoesntContainKey<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
     ): this {
-        return
-            $this->orGroup($q ==> $q->whereJsonDoesntContainKey($key, $path));
+        return $this->orGroup(
+            $q ==> $q->whereJsonDoesntContainKey($column, $path),
+        );
     }
 
     public function orWhereJsonLength<T as ?string>(
@@ -2057,11 +2062,12 @@ abstract class Builder<TFields> {
 
     // Laravel inlines integer lists; bound placeholders are equally safe.
     public function whereIntegerInRaw<T as ?int>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<int> $values,
     ): this {
-        return
-            $this->condition(\Hacklar\Sql::inList($this->name($key), $values));
+        return $this->condition(
+            \Hacklar\Sql::inList($this->name($column), $values),
+        );
     }
 
     public function orWhereIntegerInRaw<T as ?int>(
@@ -2072,14 +2078,15 @@ abstract class Builder<TFields> {
     }
 
     public function whereIntegerNotInRaw<T as ?int>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<int> $values,
     ): this {
         return $this->condition(
             C\is_empty($values)
                 ? \Hacklar\Sql::raw('1 = 1')
                 : \Hacklar\Sql::raw('NOT ')->then(
-                    \Hacklar\Sql::inList($this->name($key), $values)->parens(),
+                    \Hacklar\Sql::inList($this->name($column), $values)
+                        ->parens(),
                 ),
         );
     }

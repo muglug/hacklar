@@ -104,8 +104,8 @@ final class ReadThroughFilesystemAdapter implements \Hacklar\StorageDisk {
     ): Awaitable<void> {
         return $this->primary->writeStream($key, $source, $limit);
     }
-    public function write(string $key, string $contents): Awaitable<void> {
-        return $this->primary->write($key, $contents);
+    public function write(string $path, string $contents): Awaitable<void> {
+        return $this->primary->write($path, $contents);
     }
     public async function delete(string $path): Awaitable<void> {
         await $this->fallback->delete($path);

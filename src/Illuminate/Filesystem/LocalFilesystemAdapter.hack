@@ -16,9 +16,9 @@ final class LocalFilesystemAdapter implements \Hacklar\ConditionalDisk {
             if (!self::validSegment($part)) return false;
         return true;
     }
-    private function path(string $key, bool $create = false): string {
-        invariant(self::validKey($key), 'Invalid storage key');
-        $parts = Str\split($key, '/');
+    private function path(string $path, bool $create = false): string {
+        invariant(self::validKey($path), 'Invalid storage key');
+        $parts = Str\split($path, '/');
         $directory = $this->root;
         foreach (Vec\take($parts, C\count($parts) - 1) as $part) {
             $directory .= '/'.$part;
@@ -33,8 +33,8 @@ final class LocalFilesystemAdapter implements \Hacklar\ConditionalDisk {
         }
         return $directory.'/'.C\lastx($parts);
     }
-    public function put(string $key, string $contents): void {
-        $this->writeBytes($key, $contents, false);
+    public function put(string $path, string $contents): void {
+        $this->writeBytes($path, $contents, false);
     }
     public async function writeMissing(
         string $key,
@@ -240,8 +240,8 @@ final class LocalFilesystemAdapter implements \Hacklar\ConditionalDisk {
         $path = $this->path($key);
         return !\is_link($path) && \is_dir($path);
     }
-    public async function deleteDirectory(string $key): Awaitable<void> {
-        $path = $this->path($key);
+    public async function deleteDirectory(string $directory): Awaitable<void> {
+        $path = $this->path($directory);
         if (\is_link($path) || !\is_dir($path)) return;
         self::removeTree($path);
     }

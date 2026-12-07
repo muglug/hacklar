@@ -189,13 +189,12 @@ class Collection<Tk as arraykey, Tv>
     }
 
     public function countBy(
-        ?(function(Tv, Tk): arraykey) $callback = null,
+        ?(function(Tv, Tk): arraykey) $countBy = null,
     ): \Illuminate\Support\Collection<arraykey, int> {
         $counts = dict[];
         foreach ($this->items as $key => $value) {
-            $group = $callback is null
-                ? $value as arraykey
-                : $callback($value, $key);
+            $group =
+                $countBy is null ? $value as arraykey : $countBy($value, $key);
             $counts[$group] = ($counts[$group] ?? 0) + 1;
         }
         return new \Illuminate\Support\Collection($counts);
@@ -1208,7 +1207,7 @@ class Collection<Tk as arraykey, Tv>
     }
 
     public function groupBy(
-        (function(Tv, Tk): arraykey) $callback,
+        (function(Tv, Tk): arraykey) $groupBy,
         bool $preserveKeys = false,
     ): \Illuminate\Support\Collection<
         arraykey,
@@ -1216,7 +1215,7 @@ class Collection<Tk as arraykey, Tv>
     > {
         $groups = dict[];
         foreach ($this->items as $key => $value) {
-            $group = $callback($value, $key);
+            $group = $groupBy($value, $key);
             $groups[$group] ??= dict[];
             if ($preserveKeys) {
                 $groups[$group][$key] = $value;

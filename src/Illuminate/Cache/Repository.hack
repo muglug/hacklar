@@ -47,10 +47,10 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
     }
     public function increment(
         string $key,
-        int $delta = 1,
+        int $value = 1,
         ?int $ttl = null,
     ): Awaitable<\Hacklar\CacheCounter> {
-        return $this->through($s ==> $s->increment($key, $delta, $ttl));
+        return $this->through($s ==> $s->increment($key, $value, $ttl));
     }
     public async function forget(string $key): Awaitable<bool> {
         return await $this->through($s ==> $s->forget($key));
@@ -248,10 +248,10 @@ final class Repository implements \Illuminate\Contracts\Cache\Store {
 
     public function decrement(
         string $key,
-        int $delta = 1,
+        int $value = 1,
         ?int $ttl = null,
     ): Awaitable<\Hacklar\CacheCounter> {
-        return $this->increment($key, -$delta, $ttl);
+        return $this->increment($key, -$value, $ttl);
     }
 
     public async function touch(

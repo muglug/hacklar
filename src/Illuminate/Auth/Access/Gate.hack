@@ -182,14 +182,14 @@ final class Gate<T> {
         GateCondition $condition,
         ?string $message,
         mixed $code,
-        bool $allowWhen,
+        bool $allowWhenResponseIs,
     ): Response {
         $decision = $condition is Response || $condition is bool
             ? $condition
             : $condition();
         if ($decision is Response) return $decision->authorize();
         return (
-            $decision === $allowWhen
+            $decision === $allowWhenResponseIs
                 ? Response::allow()
                 : Response::deny($message, $code)
         )->authorize();

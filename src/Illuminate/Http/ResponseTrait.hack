@@ -92,8 +92,8 @@ trait ResponseTrait {
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Public cookie additions support fluent responses. */
-    public function cookie(string $value): this {
-        return $this->withCookie($value);
+    public function cookie(string $cookie): this {
+        return $this->withCookie($cookie);
     }
 
     public function withCookie(string $cookie): this {

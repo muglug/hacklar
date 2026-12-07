@@ -177,7 +177,7 @@ final class Logger {
     public function log(
         \Hacklar\LogLevel $level,
         string $message,
-        dict<string, mixed> $fields = dict[],
+        dict<string, mixed> $context = dict[],
     ): void {
         $record = shape(
             'time' => \gmdate('c') as string,
@@ -186,7 +186,7 @@ final class Logger {
             'context' => Dict\merge(
                 $this->scope?->fields() ?? dict[],
                 $this->context,
-                $fields,
+                $context,
             ),
         );
         foreach ($this->channels as $channel) {

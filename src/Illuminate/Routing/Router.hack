@@ -129,8 +129,8 @@ final class Router {
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Alias registration supports fluent route configuration. */
-    public function aliasMiddleware(string $name, \HackCompat\MiddlewareEntry $middleware): this {
-        $this->middleware[$name] = $middleware;
+    public function aliasMiddleware(string $name, \HackCompat\MiddlewareEntry $class): this {
+        $this->middleware[$name] = $class;
         return $this;
     }
 

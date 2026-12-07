@@ -451,16 +451,16 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function havingNotNull<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->havingNotNull<T>($key);
+        return static::forwardedQuery()->havingNotNull<T>($columns);
     }
 
     <<__NeedsConcrete>>
     public static function havingNull<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->havingNull<T>($key);
+        return static::forwardedQuery()->havingNull<T>($columns);
     }
 
     <<__NeedsConcrete>>
@@ -546,10 +546,10 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function limit(
-        int $limit,
+        int $value,
         int $offset = 0,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->limit($limit, $offset);
+        return static::forwardedQuery()->limit($value, $offset);
     }
 
     <<__NeedsConcrete>>
@@ -793,9 +793,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function orWhereExists<TOther>(
-        \Illuminate\Database\Query\Builder<TOther> $query,
+        \Illuminate\Database\Query\Builder<TOther> $callback,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereExists<TOther>($query);
+        return static::forwardedQuery()->orWhereExists<TOther>($callback);
     }
 
     <<__NeedsConcrete>>
@@ -861,10 +861,11 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function orWhereJsonContainsKey<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->orWhereJsonContainsKey<T>($key, $path);
+        return
+            static::forwardedQuery()->orWhereJsonContainsKey<T>($column, $path);
     }
 
     <<__NeedsConcrete>>
@@ -882,11 +883,11 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function orWhereJsonDoesntContainKey<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
         return static::forwardedQuery()->orWhereJsonDoesntContainKey<T>(
-            $key,
+            $column,
             $path,
         );
     }
@@ -1509,10 +1510,10 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function whereBinary<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $value,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereBinary<T>($key, $value);
+        return static::forwardedQuery()->whereBinary<T>($column, $value);
     }
 
     <<__NeedsConcrete>>
@@ -1548,9 +1549,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function whereExists<TOther>(
-        \Illuminate\Database\Query\Builder<TOther> $query,
+        \Illuminate\Database\Query\Builder<TOther> $callback,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereExists<TOther>($query);
+        return static::forwardedQuery()->whereExists<TOther>($callback);
     }
 
     <<__NeedsConcrete>>
@@ -1575,10 +1576,10 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function whereIn<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<T> $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereIn<T>($key, $values);
+        return static::forwardedQuery()->whereIn<T>($column, $values);
     }
 
     <<__NeedsConcrete>>
@@ -1591,18 +1592,19 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function whereIntegerInRaw<T as ?int>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<int> $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereIntegerInRaw<T>($key, $values);
+        return static::forwardedQuery()->whereIntegerInRaw<T>($column, $values);
     }
 
     <<__NeedsConcrete>>
     public static function whereIntegerNotInRaw<T as ?int>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<int> $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereIntegerNotInRaw<T>($key, $values);
+        return
+            static::forwardedQuery()->whereIntegerNotInRaw<T>($column, $values);
     }
 
     <<__NeedsConcrete>>
@@ -1756,9 +1758,9 @@ trait ForwardsModelQueries<TFields, TModel> {
     public static function whereNested(
         (function(
             \Illuminate\Database\Eloquent\Builder<TFields, TModel>,
-        ): \Illuminate\Database\Query\Builder<TFields>) $group,
+        ): \Illuminate\Database\Query\Builder<TFields>) $callback,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereNested($group);
+        return static::forwardedQuery()->whereNested($callback);
     }
 
     <<__NeedsConcrete>>
@@ -1803,25 +1805,25 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function whereNotBinary<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $value,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereNotBinary<T>($key, $value);
+        return static::forwardedQuery()->whereNotBinary<T>($column, $value);
     }
 
     <<__NeedsConcrete>>
     public static function whereNotExists<TOther>(
-        \Illuminate\Database\Query\Builder<TOther> $query,
+        \Illuminate\Database\Query\Builder<TOther> $callback,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereNotExists<TOther>($query);
+        return static::forwardedQuery()->whereNotExists<TOther>($callback);
     }
 
     <<__NeedsConcrete>>
     public static function whereNotIn<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<T> $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereNotIn<T>($key, $values);
+        return static::forwardedQuery()->whereNotIn<T>($column, $values);
     }
 
     <<__NeedsConcrete>>
@@ -1834,9 +1836,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function whereNotNull<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereNotNull<T>($key);
+        return static::forwardedQuery()->whereNotNull<T>($columns);
     }
 
     <<__NeedsConcrete>>
@@ -1855,17 +1857,18 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function whereNull<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereNull<T>($key);
+        return static::forwardedQuery()->whereNull<T>($columns);
     }
 
     <<__NeedsConcrete>>
     public static function whereNullSafeEquals<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereNullSafeEquals<T>($key, $value);
+        return
+            static::forwardedQuery()->whereNullSafeEquals<T>($column, $value);
     }
 
     <<__NeedsConcrete>>
@@ -1947,9 +1950,9 @@ trait ForwardsModelQueries<TFields, TModel> {
 
     <<__NeedsConcrete>>
     public static function whereToday<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $columns,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel> {
-        return static::forwardedQuery()->whereToday<T>($key);
+        return static::forwardedQuery()->whereToday<T>($columns);
     }
 
     <<__NeedsConcrete>>

@@ -56,11 +56,11 @@ final class MemoizedStore implements \Illuminate\Contracts\Cache\Store {
     }
     public async function increment(
         string $key,
-        int $delta = 1,
+        int $value = 1,
         ?int $ttl = null,
     ): Awaitable<\Hacklar\CacheCounter> {
         try {
-            return await $this->store->increment($key, $delta, $ttl);
+            return await $this->store->increment($key, $value, $ttl);
         } finally {
             unset($this->reads[$key]);
         }
