@@ -189,7 +189,6 @@ async function feature_client_tests(): Awaitable<void> {
         );
         $browser->session = await \Illuminate\Session\Store::open(
             new \Illuminate\Session\DatabaseSessionHandler($client->db),
-            30,
             $browser,
         );
         \Laravel\Inertia\Inertia::flash($browser, 'notice', 'Queued');

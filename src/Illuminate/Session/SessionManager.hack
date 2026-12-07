@@ -2,15 +2,24 @@ namespace Illuminate\Session;
 
 use namespace HH\Lib\C;
 use type Illuminate\Container\Container;
+use type HackCompat\Session\SessionHandlerInterface;
 use type Illuminate\Contracts\Encryption\Encrypter;
 use type Illuminate\Database\{Connection, DatabaseManager};
+use type Illuminate\Filesystem\Filesystem;
 use type Illuminate\Redis\RedisManager;
-use type Hacklar\{Clock, SessionConfig, SessionStore};
+use type Hacklar\{Clock, Executor, SessionConfig, SessionSerialization};
 
+/**
+ * Laravel's driver() returns a Store wrapping the handler. The process
+ * here serves concurrent requests, so driver() returns the shared handler
+ * and each request gets its own Store from buildSession. The config is a
+ * typed shape rather than the config repository, and the default driver
+ * is held on the manager.
+ */
 final class SessionManager {
-    private dict<string, (function(Container): SessionStore)> $creators =
-        dict[];
-    private dict<string, SessionStore> $drivers = dict[];
+    private dict<string, (function(Container): SessionHandlerInterface)>
+        $creators = dict[];
+    private dict<string, SessionHandlerInterface> $drivers = dict[];
     private keyset<string> $resolving = keyset[];
 
     public function __construct(
@@ -24,11 +33,13 @@ final class SessionManager {
         return $this->defaultDriver;
     }
 
+    // Laravel takes a backed enum too; a Hack enum declared `as string`
+    // passes as its string value.
     public function setDefaultDriver(?string $name): void {
         $this->defaultDriver = $name;
     }
 
-    public function driver(?string $driver = null): SessionStore {
+    public function driver(?string $driver = null): SessionHandlerInterface {
         $name = $driver is null || $driver === '' || $driver === '0'
             ? $this->getDefaultDriver()
             : $driver;
@@ -52,7 +63,7 @@ final class SessionManager {
         }
     }
 
-    protected function createDriver(string $driver): SessionStore {
+    protected function createDriver(string $driver): SessionHandlerInterface {
         $creator = $this->creators[$driver] ?? null;
         if ($creator is nonnull) return $creator($this->container);
 
@@ -77,43 +88,91 @@ final class SessionManager {
     }
 
     protected function createArrayDriver(): ArraySessionHandler {
-        return new ArraySessionHandler($this->clock);
+        return new ArraySessionHandler($this->lifetime(), $this->clock);
     }
 
     protected function createFileDriver(): FileSessionHandler {
-        if (!$this->container->bound<FileSessionHandler>())
+        $path = $this->config['files'] ?? null;
+        if ($path is null || $path === '')
             throw new \InvalidArgumentException(
-                'File sessions require a FileSessionHandler binding.',
+                'File sessions require the files session path.',
             );
-        return $this->container->get<FileSessionHandler>();
+        return new FileSessionHandler(
+            $this->container->bound<Filesystem>()
+                ? $this->container->get<Filesystem>()
+                : new Filesystem(),
+            $path,
+            $this->lifetime(),
+            $this->clock,
+        );
     }
 
     protected function createCookieDriver(): CookieSessionHandler {
         return new CookieSessionHandler(
             $this->container->get<Encrypter>(),
+            $this->lifetime(),
+            $this->config['expire_on_close'] ?? false,
             $this->clock,
         );
     }
 
     protected function createDatabaseDriver(): DatabaseSessionHandler {
-        $connection = $this->config['database_connection'] ?? null;
-        $database = $connection is null
-            ? $this->container->get<Connection>()
-            : $this->container->get<DatabaseManager>()->connection($connection);
         return new DatabaseSessionHandler(
-            $database,
+            $this->getDatabaseConnection(),
             $this->config['database_table'] ?? DatabaseSessionHandler::TABLE,
+            $this->lifetime(),
             $this->config['database_metadata'] ?? false,
             $this->config['database_user_id'] ?? null,
             $this->clock,
         );
     }
 
+    // Get the database connection for the database driver.
+    protected function getDatabaseConnection(): Executor {
+        $connection = $this->config['database_connection'] ?? null;
+        return $connection is null
+            ? $this->container->get<Connection>()
+            : $this->container->get<DatabaseManager>()->connection($connection);
+    }
+
     protected function createRedisDriver(): CacheBasedSessionHandler {
         $redis = $this->container->get<RedisManager>();
         return new CacheBasedSessionHandler(
             $redis->connection($this->config['redis_connection'] ?? 'default'),
+            $this->lifetime(),
         );
+    }
+
+    // Build the session instance for a request, encrypted when the config
+    // asks for it. The cookie handler encrypts its own payload.
+    public function buildSession(SessionHandlerInterface $handler): Store {
+        return ($this->config['encrypt'] ?? false) &&
+            !($handler is CookieSessionHandler)
+            ? $this->buildEncryptedSession($handler)
+            : new Store(
+                $this->config['cookie'] ?? Store::COOKIE,
+                $handler,
+                null,
+                $this->config['serialization'] ?? SessionSerialization::PHP,
+            );
+    }
+
+    // Build the encrypted session instance.
+    protected function buildEncryptedSession(
+        SessionHandlerInterface $handler,
+    ): EncryptedStore {
+        return new EncryptedStore(
+            $this->config['cookie'] ?? Store::COOKIE,
+            $handler,
+            $this->container->get<Encrypter>(),
+            null,
+            $this->config['serialization'] ?? SessionSerialization::PHP,
+        );
+    }
+
+    // The session lifetime in minutes, as Laravel's session.lifetime.
+    private function lifetime(): int {
+        return $this->config['lifetime'] ?? 120;
     }
 
     protected function createNullDriver(): NullSessionHandler {
@@ -122,13 +181,13 @@ final class SessionManager {
 
     public function extend(
         string $driver,
-        (function(Container): SessionStore) $callback,
+        (function(Container): SessionHandlerInterface) $callback,
     ): this {
         $this->creators[$driver] = $callback;
         return $this;
     }
 
-    public function getDrivers(): dict<string, SessionStore> {
+    public function getDrivers(): dict<string, SessionHandlerInterface> {
         return $this->drivers;
     }
 

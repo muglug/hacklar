@@ -114,7 +114,6 @@ function inertia_testing_application(
     $auth = new Hacklar\BrowserAuth($db);
     $sessions = new \Illuminate\Session\Middleware\StartSession(
         new \Illuminate\Session\DatabaseSessionHandler($db),
-        60,
     );
     $inertia = new \Laravel\Inertia\Inertia(
         __DIR__,

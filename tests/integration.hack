@@ -31,7 +31,7 @@ async function integration(
         'CREATE TEMPORARY TABLE lara_api_tokens (id CHAR(32) PRIMARY KEY, principal TEXT NOT NULL)',
     ));
     await $db->execute(Hacklar\Sql::raw(
-        'CREATE TEMPORARY TABLE lara_session_data (id CHAR(64) PRIMARY KEY, revision CHAR(32) NOT NULL, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
+        'CREATE TEMPORARY TABLE lara_session_data (id VARCHAR(255) PRIMARY KEY, user_id VARCHAR(255), ip_address VARCHAR(45), user_agent TEXT, payload TEXT NOT NULL, last_activity BIGINT NOT NULL)',
     ));
     $accounts = new Hacklar\Accounts($db);
     $email = 'new@example.org';

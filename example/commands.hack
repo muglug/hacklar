@@ -1259,7 +1259,6 @@ function commands(
                 'lara_oauth_states',
                 'lara_api_tokens',
                 'lara_form_flash',
-                'lara_session_data',
             ] as $table
         ) {
             await $db->execute(

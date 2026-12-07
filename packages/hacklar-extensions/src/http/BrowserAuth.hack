@@ -118,7 +118,9 @@ final class BrowserAuth {
                 $request->cookies[RememberLogin::COOKIE] = $secret;
             else unset($request->cookies[RememberLogin::COOKIE]);
 
-            if ($change['invalidate']) $request->session?->invalidate();
+            $session = $request->session;
+            if ($change['invalidate'] && $session is nonnull)
+                await $session->invalidate();
             if ($bind is nonnull) await $bind();
         };
         $transaction = $this->transaction();
@@ -154,7 +156,8 @@ final class BrowserAuth {
                     'invalidate' => $state['invalidate'],
                 ),
                 async () ==> {
-                    $request->session?->regenerate(true);
+                    $store = $request->session;
+                    if ($store is nonnull) await $store->regenerate(true);
                     \Hacklar\FormToken::clear($request);
                     if ($bindUser is nonnull)
                         await $bindUser(shape(

@@ -1,17 +1,13 @@
 namespace Illuminate\Session;
 
-use namespace HH\Lib\{C, Dict, Regex, SecureRandom, Str, Vec};
-use type Illuminate\Contracts\Encryption\Encrypter;
-use type HackCompat\Http\Cookie;
-use type Illuminate\Http\{Request, Response};
-use type Hacklar\{
-    RequestAwareSessionStore,
-    SessionCookieOptions,
-    SessionEntry,
-    SessionSerialization,
-    SessionStore,
-    SessionValues,
+use namespace HH\Lib\{C, Dict, Regex, Str, Vec};
+use type HackCompat\Session\{
+    RequestAwareSessionHandler,
+    SessionHandlerInterface,
 };
+use type Illuminate\Http\Request;
+use type Illuminate\Support\{MessageBag, Uri, ViewErrorBag};
+use type Hacklar\{SessionSerialization, SessionValues};
 
 case type SessionKeys = string | vec<string>;
 case type SessionEntries = string | \Hacklar\SessionValues;
@@ -19,127 +15,144 @@ case type SessionInput = vec<mixed> | dict<arraykey, mixed>;
 
 /* HAKANA_IGNORE[MissingFinalOrAbstract] The encrypted store specializes serialization hooks. */
 class Store {
+    // The session cookie's default name; Laravel's comes from config.
     const string COOKIE = '__Host-lara-data';
-    private keyset<string> $destroyed = keyset[];
-    private SessionValues $attributes = dict[];
-    private bool $started = false;
-    private string $name = self::COOKIE;
-    private string $sessionId = '';
+    // The number of characters in a session ID.
+    const int SESSION_ID_LENGTH = 40;
+    protected SessionValues $attributes = dict[];
+    protected bool $started = false;
+    protected string $name = self::COOKIE;
+    protected string $id = '';
+    // Whether the last read found stored data.
+    private bool $loaded = false;
 
     public function __construct(
         string $name,
-        private SessionStore $handler,
+        protected SessionHandlerInterface $handler,
         ?string $id = null,
-        private SessionSerialization $serialization = SessionSerialization::PHP,
-        private int $ttl = 7200,
+        protected SessionSerialization $serialization =
+            SessionSerialization::PHP,
     ) {
-        invariant($ttl > 0, 'Session TTL must be positive');
         $this->setName($name);
         $this->setId($id);
     }
 
+    // Opens the session the request's cookie names, as Laravel's
+    // StartSession::getSession and startSession do together.
     public static async function open(
-        SessionStore $store,
-        int $ttl,
+        SessionHandlerInterface $handler,
         Request $request,
         string $name = self::COOKIE,
         SessionSerialization $serialization = SessionSerialization::PHP,
-        ?Encrypter $encrypter = null,
     ): Awaitable<Store> {
-        $id = $request->cookies[$name] ?? null;
-        $session = $encrypter is null
-            ? new Store($name, $store, $id, $serialization, $ttl)
-            : new EncryptedStore(
-                $name,
-                $store,
-                $encrypter,
-                $id,
-                $serialization,
-                $ttl,
-            );
-        $session->setRequestOnHandler($request);
-        if ($session->isValidId($id)) await $session->start(true);
-        else $session->finishStarting();
+        $session = new Store($name, $handler, null, $serialization);
+        $session->setId($request->cookies[$name] ?? null);
+        await $session->startForRequest($request);
         return $session;
     }
 
-    public async function start(
-        bool $requireExistingId = false,
-    ): Awaitable<bool> {
-        await $this->loadSession($requireExistingId);
-        $this->finishStarting();
+    // Binds the handler to the request and starts the session. Unlike
+    // Laravel, an ID the handler has no data for is replaced, so a client
+    // cannot choose the ID of a new session.
+    public async function startForRequest(Request $request): Awaitable<void> {
+        $this->setRequestOnHandler($request);
+        $id = $request->cookies[$this->name] ?? null;
+        if ($id !== $this->id) {
+            $this->finishStarting();
+            return;
+        }
+        await $this->start();
+        if (!$this->loaded) {
+            $this->setExists(false);
+            $this->setId(null);
+        }
+    }
+
+    // Start the session, reading the data from a handler.
+    public async function start(): Awaitable<bool> {
+        await $this->loadSession();
+        return $this->finishStarting();
+    }
+
+    private function finishStarting(): bool {
+        if (!$this->has('_token')) $this->regenerateToken();
+        $this->started = true;
         return true;
     }
 
-    private function finishStarting(): void {
-        if ($this->token() is null) $this->regenerateToken();
-        $this->started = true;
+    // Load the session data from the handler.
+    protected async function loadSession(): Awaitable<void> {
+        $this->attributes =
+            Dict\merge($this->attributes, await $this->readFromHandler());
+        $this->marshalErrorBag();
     }
 
-    public function isStarted(): bool {
-        return $this->started;
+    // Read the session data from the handler. Both serialization modes
+    // read data stored in either format.
+    protected async function readFromHandler(): Awaitable<SessionValues> {
+        $data = await $this->handler->read($this->getId());
+        $this->loaded = $data !== '';
+        if ($data === '') return dict[];
+        $contents = $this->prepareForUnserialize($data);
+        $decoded =
+            Str\starts_with($contents, '{') || Str\starts_with($contents, '[')
+                ? \json_decode($contents, true, 512, \JSON_FB_HACK_ARRAYS)
+                : \unserialize($contents);
+        return self::values($decoded);
     }
 
-    protected async function loadSession(
-        bool $requireExistingId,
-    ): Awaitable<void> {
-        $stored = await $this->readFromHandler();
-        if ($stored is null) {
-            if ($requireExistingId) $this->setId(null);
-            return;
-        }
-        $previous = $this->attributes;
-        $this->attributes = $stored;
-        $this->restoreLegacyFlash($stored);
-        $this->attributes = Dict\merge($previous, $this->attributes);
-    }
-
-    protected async function readFromHandler(): Awaitable<?SessionValues> {
-        $entry = await $this->handler->read(self::storageId($this->sessionId));
-        if ($entry is null) return null;
-        $contents = $this->prepareForUnserialize($entry['contents']);
-        return self::values(self::decode($contents));
-    }
-
+    // Prepare the raw string data from the session for unserialization.
     protected function prepareForUnserialize(string $data): string {
         return $data;
     }
 
-    protected function prepareForStorage(string $data): string {
-        return $data;
-    }
-
-    private static function storageId(string $token): string {
-        return \hash('sha256', $token) as string;
-    }
-
-    private static function values(mixed $source): \Hacklar\SessionValues {
-        $result = dict[];
-        if ($source is dict<_, _> || $source is vec<_>) {
-            foreach ($source as $key => $value)
-                $result[(string)$key] = $value;
+    // Turn the JSON-serialized error bag into a ViewErrorBag.
+    protected function marshalErrorBag(): void {
+        if (
+            $this->serialization !== SessionSerialization::JSON ||
+            $this->missing('errors')
+        ) return;
+        $errors = $this->get('errors');
+        if (!($errors is dict<_, _> || $errors is vec<_>)) return;
+        $errorBag = new ViewErrorBag();
+        foreach ($errors as $key => $value) {
+            if (!($value is dict<_, _>)) continue;
+            $messages = $value['messages'] ?? dict[];
+            $messageBag = new MessageBag(
+                $messages is dict<_, _> || $messages is vec<_>
+                    ? dict($messages)
+                    : dict[],
+            );
+            $format = $value['format'] ?? null;
+            if ($format is string) $messageBag->setFormat($format);
+            $errorBag->put((string)$key, $messageBag);
         }
-        return $result;
-    }
-    private static function decode(string $contents): mixed {
-        return
-            Str\starts_with($contents, '{') || Str\starts_with($contents, '[')
-                ? \json_decode($contents, true, 512, \JSON_FB_HACK_ARRAYS)
-                : \unserialize($contents);
+        $this->put('errors', $errorBag);
     }
 
-    private function pack(): SessionEntry {
-        return shape(
-            'revision' => \bin2hex(SecureRandom\string(16)) as string,
-            'contents' => $this->prepareForStorage($this->encodeAttributes()),
+    // Save the session data to storage.
+    public async function save(): Awaitable<void> {
+        $this->ageFlashData();
+        $this->prepareErrorBagForSerialization();
+        $this->loaded = true;
+        await $this->handler->write(
+            $this->getId(),
+            $this->prepareForStorage($this->serializeAttributes()),
         );
+        $this->started = false;
     }
 
-    private function encodeAttributes(): string {
+    // Laravel encodes JSON with JSON_INVALID_UTF8_SUBSTITUTE, which HHVM
+    // lacks, so invalid UTF-8 is replaced before encoding. Other encoding
+    // errors throw instead of writing an empty session.
+    private function serializeAttributes(): string {
         if ($this->serialization === SessionSerialization::PHP)
             return \serialize($this->attributes);
         $error = null;
-        $contents = \json_encode_with_error($this->attributes, inout $error);
+        $contents = \json_encode_with_error(
+            self::substituteInvalidUtf8($this->attributes),
+            inout $error,
+        );
         if ($error is nonnull || !($contents is string))
             throw new \UnexpectedValueException(
                 'Unable to encode session attributes',
@@ -147,22 +160,60 @@ class Store {
         return $contents;
     }
 
-    private function restoreLegacyFlash(\Hacklar\SessionValues $stored): void {
-        // Earlier sessions stored an envelope containing exactly data and flash.
-        $data = $stored['data'] ?? null;
-        $flash = $stored['flash'] ?? null;
-        if (
-            C\count($stored) !== 2 ||
-            !($data is dict<_, _> || $data is vec<_>) ||
-            !($flash is dict<_, _> || $flash is vec<_>)
-        ) return;
-        $this->attributes = self::values($data);
-        $old = vec[];
-        foreach (self::values($flash) as $key => $value) {
-            $this->put($key, $value);
-            $old[] = $key;
+    private static function substituteInvalidUtf8(mixed $value): mixed {
+        if ($value is string) {
+            if (\mb_check_encoding($value, 'UTF-8')) return $value;
+            return Regex\replace_with(
+                $value,
+                re'/(?:[\x00-\x7F]|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2})|./s',
+                $match ==> \mb_check_encoding($match[0], 'UTF-8')
+                    ? $match[0]
+                    : "\u{FFFD}",
+            );
         }
-        $this->put('_flash.old', $old);
+        if (
+            $value is vec<_>
+        ) return Vec\map($value, $item ==> self::substituteInvalidUtf8($item));
+        if ($value is dict<_, _>) {
+            $result = dict[];
+            foreach ($value as $key => $item)
+                $result[
+                    $key is string
+                        ? self::substituteInvalidUtf8($key) as string
+                        : $key
+                ] = self::substituteInvalidUtf8($item);
+            return $result;
+        }
+        return $value;
+    }
+
+    // Prepare the ViewErrorBag instance for JSON serialization.
+    protected function prepareErrorBagForSerialization(): void {
+        if ($this->serialization !== SessionSerialization::JSON) return;
+        $bag = $this->attributes['errors'] ?? null;
+        if (!($bag is ViewErrorBag)) return;
+        $errors = dict[];
+        foreach ($bag->getBags() as $key => $value) {
+            $errors[$key] = dict[
+                'format' => $value->getFormat(),
+                'messages' => $value->getMessages(),
+            ];
+        }
+        $this->attributes['errors'] = $errors;
+    }
+
+    // Prepare the serialized session data for storage.
+    protected function prepareForStorage(string $data): string {
+        return $data;
+    }
+
+    private static function values(mixed $source): SessionValues {
+        $result = dict[];
+        if ($source is dict<_, _> || $source is vec<_>) {
+            foreach ($source as $key => $value)
+                $result[(string)$key] = $value;
+        }
+        return $result;
     }
 
     public function all(): \Hacklar\SessionValues {
@@ -256,32 +307,6 @@ class Store {
         mixed $default = null,
     ): mixed {
         return self::read($this->get('_old_input', dict[]), $key, $default);
-    }
-
-    public function hasPreviousUri(): bool {
-        return $this->previousUrl() is nonnull;
-    }
-
-    public function previousUrl(): ?string {
-        $url = $this->get('_previous.url');
-        return $url is string ? $url : null;
-    }
-
-    public function setPreviousUrl(string $url): void {
-        $this->put('_previous.url', $url);
-    }
-
-    public function previousRoute(): ?string {
-        $route = $this->get('_previous.route');
-        return $route is string ? $route : null;
-    }
-
-    public function setPreviousRoute(?string $route): void {
-        $this->put('_previous.route', $route);
-    }
-
-    public function passwordConfirmed(): void {
-        $this->put('auth.password_confirmed_at', \time());
     }
 
     public function hasOldInput(?string $key = null): bool {
@@ -528,30 +553,40 @@ class Store {
         $this->put('_flash.old', $this->flashKeys('_flash.new'));
         $this->put('_flash.new', vec[]);
     }
-    public function getHandler(): SessionStore {
-        return $this->handler;
+    public function flush(): void {
+        $this->attributes = dict[];
     }
 
-    /* HAKANA_IGNORE[UnusedReturnValue] Laravel's setter returns the installed handler. */
-    public function setHandler(SessionStore $handler): SessionStore {
-        $this->handler = $handler;
-        return $handler;
+    public function invalidate(): Awaitable<bool> {
+        $this->flush();
+        return $this->migrate(true);
     }
 
-    public function handlerNeedsRequest(): bool {
-        return $this->handler is RequestAwareSessionStore;
+    // Generate a new session identifier. Destroying the old session goes
+    // through the async handler, so this returns an awaitable.
+    public async function regenerate(bool $destroy = false): Awaitable<bool> {
+        $migrated = await $this->migrate($destroy);
+        $this->regenerateToken();
+        return $migrated;
     }
 
-    public function setRequestOnHandler(Request $request): void {
-        $handler = $this->handler;
-        if ($handler is RequestAwareSessionStore)
-            $this->setHandler($handler->forRequest($request));
+    // Generate a new session ID for the session.
+    public async function migrate(bool $destroy = false): Awaitable<bool> {
+        if ($destroy) await $this->handler->destroy($this->getId());
+        $this->setExists(false);
+        $this->setId($this->generateSessionId());
+        return true;
+    }
+
+    public function isStarted(): bool {
+        return $this->started;
     }
 
     public function getName(): string {
         return $this->name;
     }
 
+    // Laravel accepts any name; here it must be a valid cookie name.
     public function setName(string $name): void {
         invariant(
             Regex\matches($name, re'/^[A-Za-z0-9!#$%&\x27*+.^_\x60|~-]+$/D'),
@@ -565,25 +600,37 @@ class Store {
     }
 
     public function getId(): string {
-        return $this->sessionId;
+        return $this->id;
     }
 
     public function setId(?string $id): void {
-        $this->sessionId = $id is nonnull && $this->isValidId($id)
-            ? $id
+        $this->id = $this->isValidId($id)
+            ? ($id as nonnull)
             : $this->generateSessionId();
     }
 
+    // Determine if this is a valid session ID.
     public function isValidId(?string $id): bool {
         return self::acceptsCookieId($id);
     }
 
+    // Whether $id has the shape of a session ID, for callers that check a
+    // cookie before opening its session.
     public static function acceptsCookieId(?string $id): bool {
-        return $id is nonnull && Regex\matches($id, re'/^[a-f0-9]{64}$/D');
+        return $id is nonnull &&
+            Str\length($id) === self::SESSION_ID_LENGTH &&
+            \ctype_alnum($id);
     }
 
+    // Get a new, random session ID.
     protected function generateSessionId(): string {
-        return \bin2hex(SecureRandom\string(32)) as string;
+        return \Illuminate\Support\Str::random(self::SESSION_ID_LENGTH);
+    }
+
+    // Set the existence of the session on the handler if applicable.
+    public function setExists(bool $value): void {
+        $handler = $this->handler;
+        if ($handler is ExistenceAwareInterface) $handler->setExists($value);
     }
 
     public function token(): ?string {
@@ -592,98 +639,69 @@ class Store {
     }
 
     public function regenerateToken(): void {
-        $this->put('_token', $this->generateSessionId());
+        $this->put('_token', \Illuminate\Support\Str::random(40));
     }
 
-    public function migrate(bool $destroy = false): bool {
-        if ($destroy) $this->destroyed[] = self::storageId($this->sessionId);
-        $this->setId(null);
-        return true;
+    public function hasPreviousUri(): bool {
+        return $this->previousUrl() is nonnull;
     }
 
-    /* HAKANA_IGNORE[UnusedOptionalParameter] Callers may destroy the previous session. */
-    public function regenerate(bool $destroy = false): void {
-        $this->migrate($destroy);
-        $this->regenerateToken();
-    }
-
-    public function flush(): void {
-        $this->attributes = dict[];
-    }
-
-    public function invalidate(): void {
-        $this->flush();
-        $this->migrate(true);
-    }
-
-    // The cookies go out with the configured scope; $expires is the session
-    // cookie's Expires time, or 0 for a browser-session cookie.
-    public async function save(
-        ?Response $response = null,
-        bool $persist = true,
-        SessionCookieOptions $options = shape(),
-        int $expires = 0,
-    ): Awaitable<void> {
-        $name = $this->name;
-        $id = $this->sessionId;
-        if ($persist) await $this->saveAttributes($response);
-        if ($response is null) return;
-        $make = (string $name, ?string $value) ==> self::cookie(
-            $name,
-            $value,
-            $value is null ? 1 : $expires,
-            $options,
+    // Get the previous URL from the session as a URI instance.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function previousUri(): Uri {
+        $previousUrl = $this->previousUrl();
+        if ($previousUrl is nonnull && $previousUrl !== '')
+            return Uri::of($previousUrl);
+        throw new \RuntimeException(
+            'Unable to generate URI instance for previous URL. No previous URL detected.',
         );
-        $cookie = $make($name, $id);
+    }
+
+    public function previousUrl(): ?string {
+        $url = $this->get('_previous.url');
+        return $url is string ? $url : null;
+    }
+
+    public function setPreviousUrl(string $url): void {
+        $this->put('_previous.url', $url);
+    }
+
+    public function previousRoute(): ?string {
+        $route = $this->get('_previous.route');
+        return $route is string ? $route : null;
+    }
+
+    public function setPreviousRoute(?string $route): void {
+        $this->put('_previous.route', $route);
+    }
+
+    public function passwordConfirmed(): void {
+        $this->put('auth.password_confirmed_at', \time());
+    }
+
+    public function getHandler(): SessionHandlerInterface {
+        return $this->handler;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel's setter returns the installed handler. */
+    public function setHandler(
+        SessionHandlerInterface $handler,
+    ): SessionHandlerInterface {
+        $this->handler = $handler;
+        return $handler;
+    }
+
+    // Determine if the session handler needs a request.
+    public function handlerNeedsRequest(): bool {
+        return $this->handler is CookieSessionHandler;
+    }
+
+    // Laravel sets the request on the cookie handler; here every
+    // request-aware handler is replaced by a copy bound to the request,
+    // as the manager shares handlers between concurrent requests.
+    public function setRequestOnHandler(Request $request): void {
         $handler = $this->handler;
-        $payloads = $persist && $handler is CookieSessionHandler
-            ? $handler->takeCookies($make)
-            : vec[];
-        $response->withCookies(Vec\concat(vec[$cookie], $payloads));
-        $response->headers['Cache-Control'] = 'private, no-store';
-    }
-
-    private static function cookie(
-        string $name,
-        ?string $value,
-        int $expires,
-        SessionCookieOptions $options,
-    ): Cookie {
-        return new Cookie(
-            $name,
-            $value,
-            $expires,
-            $options['path'] ?? '/',
-            $options['domain'] ?? null,
-            $options['secure'] ?? null,
-            $options['http_only'] ?? true,
-            false,
-            Shapes::keyExists($options, 'same_site')
-                ? $options['same_site']
-                : Cookie::SAMESITE_LAX,
-            $options['partitioned'] ?? false,
-        );
-    }
-
-    private async function saveAttributes(
-        ?Response $response,
-    ): Awaitable<void> {
-        $saved = clone $this;
-        if (
-            $response is nonnull &&
-            $response->status === 409 &&
-            ($response->headers['X-Inertia-Location'] ?? null) is nonnull
-        ) $saved->reflash();
-        $saved->ageFlashData();
-        $entry = $saved->pack();
-        $written = self::storageId($saved->sessionId);
-        foreach ($saved->destroyed as $id) {
-            if ($id !== $written) await $this->handler->destroy($id);
-        }
-        await $this->handler->write($written, $entry, $this->ttl);
-        foreach ($saved->destroyed as $id)
-            unset($this->destroyed[$id]);
-        $this->attributes = $saved->attributes;
-        $this->started = false;
+        if ($handler is RequestAwareSessionHandler)
+            $this->setHandler($handler->forRequest($request));
     }
 }

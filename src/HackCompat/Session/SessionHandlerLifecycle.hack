@@ -1,7 +1,5 @@
 namespace HackCompat\Session;
 
-use namespace HH\Lib\SecureRandom;
-
 /**
  * PHP's session handler hooks. Session stores here are driven by the
  * session middleware, so opening and closing need no setup or teardown.
@@ -15,8 +13,11 @@ trait SessionHandlerLifecycle {
         return true;
     }
 
-    // A fresh session id in the format the session middleware accepts.
+    // A fresh session ID. PHP's session_create_id is not used by the
+    // Store, so the ID has the Store's format.
     public function create_sid(): string {
-        return \bin2hex(SecureRandom\string(32)) as string;
+        return \Illuminate\Support\Str::random(
+            \Illuminate\Session\Store::SESSION_ID_LENGTH,
+        );
     }
 }

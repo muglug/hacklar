@@ -454,19 +454,22 @@ function application(
         $services->singleton<Hacklar\Clock>(
             $_ ==> new Hacklar\Clock(setting('APP_TIMEZONE', 'UTC')),
         );
-        $services->bind<\Illuminate\Session\FileSessionHandler>($s ==> {
+        // The file driver's directory must exist outside the public root.
+        $sessionFiles = () ==> {
             $configured = setting('SESSION_DIRECTORY', '');
-            $directory = $configured === '' ? null : \realpath($configured);
+            if ($configured === '') return null;
+            $directory = \realpath($configured);
             $public = \realpath(__DIR__.'/public');
             invariant(
                 $directory is string &&
                     $public is string &&
+                    \is_dir($directory) &&
                     $directory !== $public &&
                     !\HH\Lib\Str\starts_with($directory, $public.'/'),
                 'SESSION_DIRECTORY must be an existing directory outside the public root',
             );
-            return new \Illuminate\Session\FileSessionHandler($directory, $s->get<Hacklar\Clock>());
-        });
+            return $directory;
+        };
         $sessionLockStore = setting('SESSION_BLOCK_STORE', '');
         $sessionSameSite = setting('SESSION_SAME_SITE', 'lax');
         $services->singleton<\Illuminate\Session\SessionManager>(
@@ -475,6 +478,8 @@ function application(
                 $sessionDriver,
                 $s->get<Hacklar\Clock>(),
                 shape(
+                    'lifetime' => \Illuminate\Support\Env::integer('SESSION_LIFETIME', 120),
+                    'files' => $sessionFiles() ?? '',
                     'cookie' => setting('SESSION_COOKIE', \Illuminate\Session\Store::COOKIE),
                     'serialization' => Hacklar\SessionSerialization::assert(setting('SESSION_SERIALIZATION', 'php')),
                     'encrypt' => \Illuminate\Support\Env::flag('SESSION_ENCRYPT', false),
@@ -505,7 +510,6 @@ function application(
         $services->singleton<\Illuminate\Session\Middleware\StartSession>(
             $s ==> new \Illuminate\Session\Middleware\StartSession(
                 $s->get<\Illuminate\Session\SessionManager>(),
-                \Illuminate\Support\Env::integer('SESSION_TTL', 7200),
                 $driver ==> {
                     $store = $driver ?? setting('CACHE_STORE', 'database');
                     invariant(

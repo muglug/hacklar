@@ -331,6 +331,10 @@
       "hack": "src/Illuminate/Session/CacheBasedSessionHandler.hack",
       "php": "src/Illuminate/Session/CacheBasedSessionHandler.php"
     },
+    "Illuminate\\Session\\ExistenceAwareInterface": {
+      "hack": "src/Illuminate/Session/ExistenceAwareInterface.hack",
+      "php": "src/Illuminate/Session/ExistenceAwareInterface.php"
+    },
     "Illuminate\\Cache\\Repository": {
       "hack": "src/Illuminate/Cache/Repository.hack",
       "php": "src/Illuminate/Cache/Repository.php"

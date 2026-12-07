@@ -197,6 +197,12 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportLazyCollectionTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportLazyCollectionIsLazyTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportUriTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/ArraySessionHandlerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/CacheBasedSessionHandlerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/EncryptedSessionStoreTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/FileSessionHandlerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/SessionManagerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Session/SessionStoreTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/process.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/inline_queue.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/workflow_events.hack

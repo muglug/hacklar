@@ -139,8 +139,28 @@ abstract class TestCase {
             );
     }
 
+    // PHP's loose != comparison.
+    final protected static function assertNotEquals(
+        mixed $expected,
+        mixed $actual,
+    ): void {
+        if (\HH\Lib\Legacy_FIXME\eq($expected, $actual))
+            self::fail(
+                'Failed asserting that '.
+                self::export($actual).
+                ' is not equal to '.
+                self::export($expected).
+                '.',
+            );
+    }
+
     final protected static function assertNull(mixed $actual): void {
         self::assertSame(null, $actual);
+    }
+
+    final protected static function assertNotNull(mixed $actual): void {
+        if ($actual is null)
+            self::fail('Failed asserting that null is not null.');
     }
 
     final protected static function assertTrue(mixed $actual): void {
@@ -280,6 +300,23 @@ abstract class TestCase {
             self::export($needle).
             '.',
         );
+    }
+
+    // PHPUnit's assertNotContains: no identical value among the haystack's.
+    final protected static function assertNotContains(
+        mixed $needle,
+        Traversable<mixed> $haystack,
+    ): void {
+        foreach ($haystack as $value) {
+            if ($value === $needle)
+                self::fail(
+                    'Failed asserting that '.
+                    self::export($haystack).
+                    ' does not contain '.
+                    self::export($needle).
+                    '.',
+                );
+        }
     }
 
     // PHPUnit's assertArrayHasKey.

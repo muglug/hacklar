@@ -1,26 +1,30 @@
 namespace Illuminate\Session;
 
-use type Hacklar\{SessionEntry, SessionStore};
+use type HackCompat\Session\SessionHandlerInterface;
 
-final class NullSessionHandler implements SessionStore {
+final class NullSessionHandler implements SessionHandlerInterface {
     use \HackCompat\Session\SessionHandlerLifecycle;
+
     public function validateId(string $_id): bool {
         return true;
     }
 
-    public async function read(string $sessionId): Awaitable<?SessionEntry> {
-        return null;
+    public async function read(string $sessionId): Awaitable<string> {
+        return '';
     }
 
     public async function write(
-        string $_id,
-        SessionEntry $_entry,
-        int $_ttl,
-    ): Awaitable<void> {}
+        string $sessionId,
+        string $data,
+    ): Awaitable<bool> {
+        return true;
+    }
 
-    public async function destroy(string $sessionId): Awaitable<void> {}
+    public async function destroy(string $sessionId): Awaitable<bool> {
+        return true;
+    }
 
-    public function gc(int $_lifetime): int {
+    public async function gc(int $_lifetime): Awaitable<int> {
         return 0;
     }
 }

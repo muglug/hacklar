@@ -5,15 +5,19 @@ use type Illuminate\Contracts\Encryption\{DecryptException, Encrypter};
 use type HackCompat\Http\Cookie;
 use type Illuminate\Cookie\CookieValuePrefix;
 use type Illuminate\Http\Request;
-use type Hacklar\{
-    Clock,
-    RequestAwareSessionStore,
-    SessionEntry,
-    SessionGarbageCollector,
-};
+use type HackCompat\Session\RequestAwareSessionHandler;
+use type Hacklar\Clock;
 
-final class CookieSessionHandler
-    implements RequestAwareSessionStore, SessionGarbageCollector {
+/**
+ * Laravel's handler queues the payload on the request's CookieJar and
+ * leaves encryption to the EncryptCookies middleware. The manager shares
+ * one handler between concurrent requests here, so the handler encrypts
+ * the payload itself and StartSession collects the queued cookies with
+ * takeCookies. The payload cookie is named after the session ID with a
+ * prefix, and its data is base64 encoded so binary session data survives
+ * the JSON envelope.
+ */
+final class CookieSessionHandler implements RequestAwareSessionHandler {
     use \HackCompat\Session\SessionHandlerLifecycle;
     use \Illuminate\Support\InteractsWithTime;
     const string PREFIX = 'hacklar_session_';
@@ -23,6 +27,8 @@ final class CookieSessionHandler
 
     public function __construct(
         private Encrypter $encrypter,
+        protected int $minutes,
+        protected bool $expireOnClose = false,
         ?Clock $clock = null,
     ) {
         $this->clock = $clock ?? new Clock();
@@ -49,90 +55,91 @@ final class CookieSessionHandler
         return self::PREFIX.$id;
     }
 
-    private function readEntry(string $id): ?SessionEntry {
-        $name = self::cookieName($id);
+    private function readPayload(string $sessionId): string {
+        $name = self::cookieName($sessionId);
         $payload = C\contains_key($this->queued, $name)
             ? $this->queued[$name]
             : ($this->incoming[$name] ?? null);
-        if ($payload is null || $payload === '') return null;
+        if ($payload is null || $payload === '') return '';
         try {
             $value = $this->encrypter->decrypt(\rawurldecode($payload), false);
         } catch (DecryptException $_) {
-            return null;
+            return '';
         }
-        if (!($value is string)) return null;
+        if (!($value is string)) return '';
         $envelope = CookieValuePrefix::validate(
             $name,
             $value,
             $this->encrypter->getAllKeys(),
         );
-        if ($envelope is null) return null;
-        return $this->decodeEntry(
-            \json_decode($envelope, true, 512, \JSON_FB_HACK_ARRAYS),
-        );
+        if ($envelope is null) return '';
+        $decoded = self::decodeJson($envelope);
+        if (!($decoded is dict<_, _>)) return '';
+        $expires = $decoded['expires'] ?? null;
+        $data = $decoded['data'] ?? null;
+        if (
+            !($expires is int && $data is string) ||
+            $this->currentTime() > $expires
+        ) return '';
+        $bytes = \base64_decode($data, true);
+        return $bytes is string ? $bytes : '';
     }
 
-    private function decodeEntry(mixed $data): ?SessionEntry {
-        if (!($data is dict<_, _>)) return null;
-        $expires = $data['expires'] ?? null;
-        $revision = $data['revision'] ?? null;
-        $contents = $data['data'] ?? null;
-        if (
-            !($expires is int && $revision is string && $contents is string) ||
-            $expires < $this->clock->timestamp()
-        ) return null;
-        $decoded = \base64_decode($contents, true);
-        $version = \base64_decode($revision, true);
-        return $decoded is string && $version is string
-            ? shape('revision' => $version, 'contents' => $decoded)
-            : null;
+    private static function decodeJson(string $json): mixed {
+        return \json_decode($json, true, 512, \JSON_FB_HACK_ARRAYS);
     }
 
     public function validateId(string $id): bool {
-        return $this->readEntry($id) is nonnull;
+        $name = self::PREFIX.$id;
+        return C\contains_key($this->queued, $name)
+            ? $this->queued[$name] is nonnull
+            : C\contains_key($this->incoming, $name);
     }
 
-    public async function read(string $sessionId): Awaitable<?SessionEntry> {
-        return $this->readEntry($sessionId);
+    public async function read(string $sessionId): Awaitable<string> {
+        return $this->readPayload($sessionId);
     }
 
     public async function write(
-        string $id,
-        SessionEntry $entry,
-        int $ttl,
-    ): Awaitable<void> {
-        $now = $this->clock->timestamp();
-        invariant(
-            $ttl > 0 && $now <= \PHP_INT_MAX - $ttl,
-            'Invalid session cookie lifetime',
-        );
-        $name = self::cookieName($id);
+        string $sessionId,
+        string $data,
+    ): Awaitable<bool> {
+        $name = self::cookieName($sessionId);
         $encoded = \json_encode(dict[
-            'data' => \base64_encode($entry['contents']),
-            'expires' => $now + $ttl,
-            'revision' => \base64_encode($entry['revision']),
+            'data' => \base64_encode($data),
+            'expires' => $this->availableAt($this->minutes * 60),
         ]) as string;
         $prefix = CookieValuePrefix::create($name, $this->encrypter->getKey());
         $this->queued[$name] =
             $this->encrypter->encrypt($prefix.$encoded, false);
+        return true;
     }
 
-    public async function destroy(string $sessionId): Awaitable<void> {
+    public async function destroy(string $sessionId): Awaitable<bool> {
         $this->queued[self::cookieName($sessionId)] = null;
+        return true;
     }
 
-    public function gc(int $_lifetime): int {
+    public async function gc(int $_lifetime): Awaitable<int> {
         return 0;
     }
 
-    // The queued payload cookies, made by $make with a null value for the
-    // ones to expire.
+    protected function currentTime(): int {
+        return $this->clock->timestamp();
+    }
+
+    // The queued payload cookies, made by $make from the name, the value
+    // (null for the ones to expire) and the Expires time: 0 for a browser
+    // session cookie when the session expires on close, as Laravel queues
+    // them.
     public function takeCookies(
-        (function(string, ?string): Cookie) $make,
+        (function(string, ?string, int): Cookie) $make,
     ): vec<Cookie> {
         $cookies = vec[];
+        $expires =
+            $this->expireOnClose ? 0 : $this->availableAt($this->minutes * 60);
         foreach ($this->queued as $name => $payload) {
-            $cookie = $make($name, $payload);
+            $cookie = $make($name, $payload, $payload is null ? 1 : $expires);
             if (Str\length($cookie->__toString()) > 4096)
                 throw new \LengthException(
                     'Session data exceeds the browser cookie size limit',

@@ -804,7 +804,7 @@ with tempfile.TemporaryDirectory() as directory:
             assert visit("GET", "/me", accept="Application/Vnd.Example+JSON, text/html;q=0.5")[0] == 401
             assert visit("GET", "/me", accept="text/*;q=0.9, text/html;q=0, application/json;q=0.5")[0] == 401
             status, _, html = visit("GET", "/login")
-            token = re.search(rb'name="_token" value="([a-f0-9]{64})"', html)[1].decode()
+            token = re.search(rb'name="_token" value="([A-Za-z0-9]{40})"', html)[1].decode()
             assert visit("POST", "/login", "password=fixture-password&_token=wrong")[0] == 403
             status, headers, _ = visit("POST", "/login", "password=fixture-password&_token=" + token)
             assert status == 303 and headers["Location"] == "/me?from=mail"
@@ -1033,7 +1033,7 @@ with tempfile.TemporaryDirectory() as directory:
                 assert "old" not in json.load(response)["props"]
             with sqlite3.connect(env["DB_DATABASE"]) as db:
                 assert db.execute(
-                    "SELECT user_id, ip_address, expires > last_activity FROM lara_session_data WHERE user_agent = ?",
+                    "SELECT user_id, ip_address, last_activity > 0 FROM lara_session_data WHERE user_agent = ?",
                     ("session-fixture",),
                 ).fetchall() == [(None, "127.0.0.1", 1)]
             with urlopen(base + "/app") as response:

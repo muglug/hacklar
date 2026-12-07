@@ -1,26 +1,22 @@
 namespace Illuminate\Session\Middleware;
 
-use namespace HH\Lib\Str;
+use namespace HH\Lib\{Str, Vec};
+use type HackCompat\Http\Cookie;
+use type HackCompat\Session\SessionHandlerInterface;
 use type Illuminate\Cache\Lock;
-use type Illuminate\Contracts\Encryption\Encrypter;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Session\{CookieSessionHandler, SessionManager, Store};
 use type Illuminate\Support\Lottery;
-use type Hacklar\{
-    LockBackend,
-    SessionConfig,
-    SessionGarbageCollector,
-    SessionSerialization,
-    SessionStore,
-};
+use type Hacklar\{LockBackend, SessionConfig};
 use type HackCompat\{Handler};
 
-case type SessionSource = SessionStore | SessionManager;
+// Laravel's middleware takes the session manager. A bare handler is also
+// accepted here, for a session with the default cookie and settings.
+case type SessionSource = SessionHandlerInterface | SessionManager;
 
 final class StartSession {
     public function __construct(
         private SessionSource $store,
-        private int $ttl,
         private ?(function(?string): LockBackend) $cacheFactoryResolver = null,
     ) {}
 
@@ -81,53 +77,89 @@ final class StartSession {
         Handler $next,
     ): Awaitable<Response> {
         $session =
-            $this->startSession($request, await $this->getSession($request));
-        await $this->collectGarbage($session->getHandler(), $this->config());
+            await $this->startSession($request, $this->getSession($request));
+        await $this->collectGarbage($session);
         $response = await $next($request);
         $this->storeCurrentUrl($request, $session);
+        // Laravel adds the cookie before saving and lets the cookie jar
+        // send the cookie handler's payload later; here the payload is
+        // written by the save, so the cookies are added after it.
         await $this->saveSession($request, $response, $session);
+        $this->addCookieToResponse($response, $session);
         return $response;
     }
 
-    // Opens the session the request's cookie names, reading its data.
-    public async function getSession(Request $request): Awaitable<Store> {
+    // Get the session implementation from the manager, with the ID the
+    // request's cookie names. The manager builds a fresh Store for each
+    // request.
+    public function getSession(Request $request): Store {
         $source = $this->store;
-        $handler = $source is SessionManager ? $source->driver() : $source;
-        $config = $this->config();
-        $encrypter = $source is SessionManager &&
-            !($handler is CookieSessionHandler) &&
-            ($config['encrypt'] ?? false)
-            ? $source->getContainer()->get<Encrypter>()
-            : null;
-        return await Store::open(
-            $handler,
-            $this->ttl,
-            $request,
-            $config['cookie'] ?? Store::COOKIE,
-            $config['serialization'] ?? SessionSerialization::PHP,
-            $encrypter,
-        );
+        $session = $source is SessionManager
+            ? $source->buildSession($source->driver())
+            : new Store(Store::COOKIE, $source);
+        $session->setId($request->cookies[$session->getName()] ?? null);
+        return $session;
     }
 
-    protected function startSession(Request $request, Store $session): Store {
+    // Start the session for the given request and attach it.
+    protected async function startSession(
+        Request $request,
+        Store $session,
+    ): Awaitable<Store> {
+        await $session->startForRequest($request);
         $request->session = $session;
         return $session;
     }
 
-    // Laravel adds the cookie in addCookieToResponse before saving; here
-    // Store::save writes the data and the cookie together, so the cookie
-    // handler's payload cookies come out in the same step.
-    protected function saveSession(
+    // Add the session cookie, and the cookie handler's payload cookies, to
+    // the application response.
+    protected function addCookieToResponse(
+        Response $response,
+        Store $session,
+    ): void {
+        if (!$this->sessionIsPersistent()) return;
+        $options = $this->config()['cookie_options'] ?? shape();
+        $make = (string $name, ?string $value, int $expires) ==> new Cookie(
+            $name,
+            $value,
+            $expires,
+            $options['path'] ?? '/',
+            $options['domain'] ?? null,
+            $options['secure'] ?? null,
+            $options['http_only'] ?? true,
+            false,
+            Shapes::keyExists($options, 'same_site')
+                ? $options['same_site']
+                : Cookie::SAMESITE_LAX,
+            $options['partitioned'] ?? false,
+        );
+        $cookie = $make(
+            $session->getName(),
+            $session->getId(),
+            $this->getCookieExpirationDate() ?? 0,
+        );
+        $handler = $session->getHandler();
+        $payloads = $handler is CookieSessionHandler
+            ? $handler->takeCookies($make)
+            : vec[];
+        $response->withCookies(Vec\concat(vec[$cookie], $payloads));
+        $response->headers['Cache-Control'] = 'private, no-store';
+    }
+
+    // Save the session data to storage. A precognitive request keeps the
+    // stored session as it was. An Inertia external redirect keeps the
+    // flashed data for the page it loads, as Inertia's middleware does.
+    protected async function saveSession(
         Request $request,
         Response $response,
         Store $session,
     ): Awaitable<void> {
-        return $session->save(
-            $response,
-            !$request->isPrecognitive(),
-            $this->config()['cookie_options'] ?? shape(),
-            $this->getCookieExpirationDate() ?? 0,
-        );
+        if ($request->isPrecognitive()) return;
+        if (
+            $response->status === 409 &&
+            ($response->headers['X-Inertia-Location'] ?? null) is nonnull
+        ) $session->reflash();
+        await $session->save();
     }
 
     protected function cache(?string $driver): LockBackend {
@@ -140,7 +172,7 @@ final class StartSession {
     }
 
     protected function getSessionLifetimeInSeconds(): int {
-        return $this->ttl;
+        return ($this->config()['lifetime'] ?? 120) * 60;
     }
 
     // The cookie's Expires timestamp, or null for a browser-session cookie.
@@ -148,6 +180,12 @@ final class StartSession {
         return ($this->config()['expire_on_close'] ?? true)
             ? null
             : \time() + $this->getSessionLifetimeInSeconds();
+    }
+
+    // Determine if the configured session driver is persistent. A bare
+    // handler always is.
+    protected function sessionIsPersistent(): bool {
+        return $this->sessionConfigured();
     }
 
     protected function sessionConfigured(): bool {
@@ -162,17 +200,11 @@ final class StartSession {
             $source is SessionManager ? $source->getSessionConfig() : shape();
     }
 
-    protected async function collectGarbage(
-        SessionStore $handler,
-        SessionConfig $config,
-    ): Awaitable<void> {
-        if (
-            !$this->configHitsLottery($config) ||
-            !($handler is SessionGarbageCollector)
-        )
-            return;
-        $removed = $handler->gc($this->getSessionLifetimeInSeconds());
-        if ($removed is Awaitable<_>) await $removed;
+    // Remove the garbage from the session if necessary.
+    protected async function collectGarbage(Store $session): Awaitable<void> {
+        if ($this->configHitsLottery($this->config()))
+            await $session->getHandler()
+                ->gc($this->getSessionLifetimeInSeconds());
     }
 
     protected function configHitsLottery(SessionConfig $config): bool {

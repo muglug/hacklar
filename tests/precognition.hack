@@ -90,7 +90,7 @@ final class PreviewForm extends FormRequest<PrecognitionInput> {
 
 function preview_application(Ref<vec<string>> $stages): Application {
     $preview = new HandlePrecognitiveRequests();
-    $sessions = new StartSession(new ArraySessionHandler(), 60);
+    $sessions = new StartSession(new ArraySessionHandler(1));
     return Application::configure()->withMiddleware(
         ($request, $next) ==> $sessions->handle($request, $next),
     )

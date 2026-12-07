@@ -1,19 +1,21 @@
 namespace Illuminate\Session;
 
 use namespace HH\Lib\C;
-use type Hacklar\{Clock, SessionEntry, SessionGarbageCollector};
+use type HackCompat\Session\SessionHandlerInterface;
+use type Hacklar\Clock;
 
-final class ArraySessionHandler implements SessionGarbageCollector {
+final class ArraySessionHandler implements SessionHandlerInterface {
     use \HackCompat\Session\SessionHandlerLifecycle;
     use \Illuminate\Support\InteractsWithTime;
-    private dict<string, shape(
-        'entry' => SessionEntry,
-        'written' => int,
-        'expires' => int,
-    )> $storage = dict[];
+
+    // The session data and the time it was written, by session ID.
+    protected dict<string, shape('data' => string, 'time' => int)> $storage =
+        dict[];
     private Clock $clock;
 
-    public function __construct(?Clock $clock = null) {
+    // Laravel reads the time from Carbon's global test clock; here the
+    // handler takes the clock it reads.
+    public function __construct(protected int $minutes, ?Clock $clock = null) {
         $this->clock = $clock ?? new Clock();
     }
 
@@ -21,46 +23,45 @@ final class ArraySessionHandler implements SessionGarbageCollector {
         return C\contains_key($this->storage, $id);
     }
 
-    public async function read(string $sessionId): Awaitable<?SessionEntry> {
+    public async function read(string $sessionId): Awaitable<string> {
         $session = $this->storage[$sessionId] ?? null;
-        return $session is nonnull &&
-            $session['expires'] >= $this->clock->timestamp()
-            ? $session['entry']
-            : null;
+        if ($session is null) return '';
+        $expiration = $this->calculateExpiration($this->minutes * 60);
+        return $session['time'] >= $expiration ? $session['data'] : '';
     }
 
     public async function write(
-        string $id,
-        SessionEntry $entry,
-        int $ttl,
-    ): Awaitable<void> {
-        $now = $this->clock->timestamp();
-        $this->storage[$id] = shape(
-            'entry' => $entry,
-            'written' => $now,
-            'expires' => $now + $ttl,
-        );
+        string $sessionId,
+        string $data,
+    ): Awaitable<bool> {
+        $this->storage[$sessionId] =
+            shape('data' => $data, 'time' => $this->currentTime());
+        return true;
     }
 
-    public async function destroy(string $sessionId): Awaitable<void> {
+    public async function destroy(string $sessionId): Awaitable<bool> {
         unset($this->storage[$sessionId]);
+        return true;
     }
 
-    public function gc(int $lifetime): int {
-        $now = $this->clock->timestamp();
-        $cutoff = $this->calculateExpiration($lifetime);
-        $deleted = 0;
-        foreach ($this->storage as $id => $session) {
-            if ($session['written'] < $cutoff || $session['expires'] < $now) {
-                unset($this->storage[$id]);
-                $deleted++;
+    public async function gc(int $lifetime): Awaitable<int> {
+        $expiration = $this->calculateExpiration($lifetime);
+        $deletedSessions = 0;
+        foreach ($this->storage as $sessionId => $session) {
+            if ($session['time'] < $expiration) {
+                unset($this->storage[$sessionId]);
+                $deletedSessions++;
             }
         }
-        return $deleted;
+        return $deletedSessions;
     }
 
-    // The write time before which a session of this lifetime has expired.
+    // Get the expiration time of the session.
     protected function calculateExpiration(int $seconds): int {
-        return $this->clock->timestamp() - $seconds;
+        return $this->currentTime() - $seconds;
+    }
+
+    protected function currentTime(): int {
+        return $this->clock->timestamp();
     }
 }

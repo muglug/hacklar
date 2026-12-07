@@ -2,24 +2,14 @@ namespace App\Migrations;
 
 use namespace Hacklar;
 
-function m_051_session_metadata(Hacklar\Dialect $dialect): vec<Hacklar\Sql> {
-    if ($dialect === Hacklar\Dialect::MYSQL) {
-        return vec[Hacklar\Sql::raw(
-            'ALTER TABLE lara_session_data ADD COLUMN last_activity BIGINT, ADD COLUMN user_id VARCHAR(255), ADD COLUMN ip_address VARCHAR(45), ADD COLUMN user_agent TEXT',
-        )];
-    }
+// The indexes Laravel's sessions migration adds.
+function m_051_session_metadata(Hacklar\Dialect $_dialect): vec<Hacklar\Sql> {
     return vec[
         Hacklar\Sql::raw(
-            'ALTER TABLE lara_session_data ADD COLUMN last_activity BIGINT',
+            'CREATE INDEX lara_session_data_user_id_index ON lara_session_data (user_id)',
         ),
         Hacklar\Sql::raw(
-            'ALTER TABLE lara_session_data ADD COLUMN user_id VARCHAR(255)',
-        ),
-        Hacklar\Sql::raw(
-            'ALTER TABLE lara_session_data ADD COLUMN ip_address VARCHAR(45)',
-        ),
-        Hacklar\Sql::raw(
-            'ALTER TABLE lara_session_data ADD COLUMN user_agent TEXT',
+            'CREATE INDEX lara_session_data_last_activity_index ON lara_session_data (last_activity)',
         ),
     ];
 }

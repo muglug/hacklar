@@ -2,7 +2,8 @@ namespace Hacklar\Test;
 
 use namespace Hacklar;
 use namespace HH\Lib\{Str, Vec};
-use type Hacklar\{Clock, LockBackend, Method, SessionStore, Sql};
+use type Hacklar\{Clock, LockBackend, Method, Sql};
+use type HackCompat\Session\SessionHandlerInterface;
 use type HackCompat\{Handler};
 use type Illuminate\Cache\Lock;
 use type Illuminate\Container\Container;
@@ -36,6 +37,18 @@ function session_request(
     );
 }
 
+// Saves the session and adds its cookie to the response, as StartSession
+// does after the request.
+async function save_session(
+    Store $session,
+    Response $response,
+): Awaitable<void> {
+    await $session->save();
+    $response->withCookies(vec[
+        new \HackCompat\Http\Cookie($session->getName(), $session->getId()),
+    ]);
+}
+
 function session_response_cookies(Response $response): dict<string, string> {
     $primary = ($response->headers['Set-Cookie'] ?? null) as nonnull;
     $cookies = dict[];
@@ -45,10 +58,11 @@ function session_response_cookies(Response $response): dict<string, string> {
     }
     return $cookies;
 }
-async function sessions_contract(Hacklar\SessionStore $store): Awaitable<void> {
+async function sessions_contract(
+    SessionHandlerInterface $store,
+): Awaitable<void> {
     $guest = await \Illuminate\Session\Store::open(
         $store,
-        60,
         new \Illuminate\Http\Request('GET', '/'),
     );
     $guest->put('cart', vec['one']);
@@ -74,15 +88,15 @@ async function sessions_contract(Hacklar\SessionStore $store): Awaitable<void> {
     );
     $guest->flash('success', 'Saved');
     $response = new \Illuminate\Http\Response(200, '');
-    await $guest->save($response);
+    await save_session($guest, $response);
     $r = session_request($response);
-    $first = await \Illuminate\Session\Store::open($store, 60, $r);
+    $first = await \Illuminate\Session\Store::open($store, $r);
     invariant(
         $first->get('success') === 'Saved' &&
             $first->get('cart') === vec['one'],
         'Session and flash',
     );
-    $other = await \Illuminate\Session\Store::open($store, 60, $r);
+    $other = await \Illuminate\Session\Store::open($store, $r);
     invariant(
         $other->get('success') === 'Saved',
         'Opening a session does not age flash data',
@@ -90,21 +104,20 @@ async function sessions_contract(Hacklar\SessionStore $store): Awaitable<void> {
     $first->put('left', 1);
     $other->put('right', 2);
     concurrent {
-        await $first->save(new \Illuminate\Http\Response(200, ''));
-        await $other->save(new \Illuminate\Http\Response(200, ''));
+        await $first->save();
+        await $other->save();
     }
-    $merged = await \Illuminate\Session\Store::open($store, 60, $r);
+    $merged = await \Illuminate\Session\Store::open($store, $r);
     invariant(
         $merged->get('left') is null && $merged->get('right') === 2,
         'The last session writer wins',
     );
     $merged->forget('left');
-    $merged->regenerate();
+    await $merged->regenerate();
     $rotated = new \Illuminate\Http\Response(200, '');
-    await $merged->save($rotated);
+    await save_session($merged, $rotated);
     $next = await \Illuminate\Session\Store::open(
         $store,
-        60,
         session_request($rotated),
     );
     invariant(
@@ -112,37 +125,33 @@ async function sessions_contract(Hacklar\SessionStore $store): Awaitable<void> {
         'Rotation preserves values',
     );
     $other->put('outdated', 'request');
-    await $other->save(new \Illuminate\Http\Response(200, ''));
-    $retained = await \Illuminate\Session\Store::open($store, 60, $r);
+    await $other->save();
+    $retained = await \Illuminate\Session\Store::open($store, $r);
     invariant(
         $retained->get('cart') === vec['one'] &&
             $retained->get('outdated') === 'request',
         'Regenerate retains the old session unless destruction is requested',
     );
-    $retained->regenerate(true);
-    await $retained->save(new \Illuminate\Http\Response(200, ''));
-    $revoked = await \Illuminate\Session\Store::open($store, 60, $r);
+    await $retained->regenerate(true);
+    await $retained->save();
+    $revoked = await \Illuminate\Session\Store::open($store, $r);
     invariant(
         $revoked->get('cart') is null,
         'Explicit destruction revokes the old session',
     );
-    $next->invalidate();
+    await $next->invalidate();
     $fresh = new \Illuminate\Http\Response(200, '');
-    await $next->save($fresh);
-    $empty = await \Illuminate\Session\Store::open(
-        $store,
-        60,
-        session_request($fresh),
-    );
+    await save_session($next, $fresh);
+    $empty =
+        await \Illuminate\Session\Store::open($store, session_request($fresh));
     invariant($empty->get('cart') is null, 'Invalidation clears data');
 }
 
 async function session_data_contract(
-    Hacklar\SessionStore $store,
+    SessionHandlerInterface $store,
 ): Awaitable<void> {
     $session = await \Illuminate\Session\Store::open(
         $store,
-        60,
         new \Illuminate\Http\Request('GET', '/'),
     );
     $session->put(dict[
@@ -283,15 +292,15 @@ async function session_data_contract(
         'Old input keeps explicit null and evaluates missing-key defaults lazily',
     );
     $response = new \Illuminate\Http\Response(200, '');
-    await $session->save($response);
+    await save_session($session, $response);
     $request = session_request($response);
-    $next = await \Illuminate\Session\Store::open($store, 60, $request);
+    $next = await \Illuminate\Session\Store::open($store, $request);
     invariant(
         $next->getOldInput() === $input && $next->get('counter.missing') === -3,
         'Old input survives one save and session counter values persist',
     );
-    await $next->save(new \Illuminate\Http\Response(200, ''));
-    $last = await \Illuminate\Session\Store::open($store, 60, $request);
+    await $next->save();
+    $last = await \Illuminate\Session\Store::open($store, $request);
     invariant(
         !$last->hasOldInput() && $last->get('counter.missing') === -3,
         'Old input expires on the next save and leaves ordinary values in place',
@@ -299,9 +308,9 @@ async function session_data_contract(
 }
 
 async function session_flash_contract(
-    Hacklar\SessionStore $store,
+    SessionHandlerInterface $store,
 ): Awaitable<void> {
-    $token = Str\repeat('b', 64);
+    $token = Str\repeat('b', 40);
     $request = new \Illuminate\Http\Request(
         'GET',
         '/',
@@ -310,25 +319,22 @@ async function session_flash_contract(
         dict[\Illuminate\Session\Store::COOKIE => $token],
     );
     await $store->write(
-        \hash('sha256', $token) as string,
-        shape(
-            'revision' => Str\repeat('b', 32),
-            'contents' => \serialize(shape(
-                'data' => dict[
-                    'notice' =>
-                        dict['sibling' => 'persisted', 'literal' => 'nested'],
-                    'notice.literal' => 'exact',
-                ],
-                'flash' => dict['notice.legacy' => 'from the previous format'],
-            )),
-        ),
-        60,
+        $token,
+        \serialize(dict[
+            'notice' => dict[
+                'sibling' => 'persisted',
+                'literal' => 'nested',
+                'legacy' => 'from the previous format',
+            ],
+            'notice.literal' => 'exact',
+            '_flash' => dict['new' => vec[], 'old' => vec['notice.legacy']],
+        ]),
     );
-    $first = await \Illuminate\Session\Store::open($store, 60, $request);
+    $first = await \Illuminate\Session\Store::open($store, $request);
     invariant(
         $first->get('notice.legacy') === 'from the previous format' &&
             $first->get('notice.sibling') === 'persisted',
-        'Earlier flash records load as nested values alongside regular data',
+        'Stored flash records load as nested values alongside regular data',
     );
     $withoutLiteral = $first->except(vec['notice.literal']);
     invariant(
@@ -365,8 +371,8 @@ async function session_flash_contract(
         $first->get('notice.current') === 'only this request',
         'Now exposes its value immediately',
     );
-    await $first->save(new \Illuminate\Http\Response(200, ''));
-    $second = await \Illuminate\Session\Store::open($store, 60, $request);
+    await $first->save();
+    $second = await \Illuminate\Session\Store::open($store, $request);
     invariant(
         $second->get('notice.current') is null &&
             $second->get('notice.next') === 'edited' &&
@@ -374,8 +380,8 @@ async function session_flash_contract(
         'Save keeps the latest new and retained values and expires current-only flash',
     );
     $second->flash('notice.legacy', 'flashed again');
-    await $second->save(new \Illuminate\Http\Response(200, ''));
-    $third = await \Illuminate\Session\Store::open($store, 60, $request);
+    await $second->save();
+    $third = await \Illuminate\Session\Store::open($store, $request);
     invariant(
         $third->get('notice.next') is null &&
             $third->get('notice.legacy') === 'flashed again' &&
@@ -383,8 +389,8 @@ async function session_flash_contract(
         'Old dotted flash keys expire independently and flashing again renews a key',
     );
     $third->reflash();
-    await $third->save(new \Illuminate\Http\Response(200, ''));
-    $fourth = await \Illuminate\Session\Store::open($store, 60, $request);
+    await $third->save();
+    $fourth = await \Illuminate\Session\Store::open($store, $request);
     invariant(
         $fourth->get('notice.legacy') === 'flashed again',
         'Reflash retains all old flash values for another request',
@@ -392,7 +398,7 @@ async function session_flash_contract(
 }
 
 async function request_flash_contract(
-    Hacklar\SessionStore $store,
+    SessionHandlerInterface $store,
 ): Awaitable<void> {
     $request = new \Illuminate\Http\Request('POST', '/');
     $request->query = dict['name' => 'query', 'page' => 2];
@@ -403,7 +409,7 @@ async function request_flash_contract(
         4 => 'integer key',
         '08' => 'string key',
     ];
-    $session = await \Illuminate\Session\Store::open($store, 60, $request);
+    $session = await \Illuminate\Session\Store::open($store, $request);
     $request->session = $session;
     $session->put('cart', 'keep');
     $request->flash();
@@ -424,10 +430,10 @@ async function request_flash_contract(
 
     $request->flashOnly('name', 'rows.1.name', 4, '08', 'absent');
     $response = new \Illuminate\Http\Response(200, '');
-    await $session->save($response);
+    await save_session($session, $response);
 
     $next = session_request($response);
-    $nextSession = await \Illuminate\Session\Store::open($store, 60, $next);
+    $nextSession = await \Illuminate\Session\Store::open($store, $next);
     $next->session = $nextSession;
     invariant(
         $next->old() ===
@@ -441,10 +447,10 @@ async function request_flash_contract(
             $next->old('absent', 'fallback') === 'fallback',
         'Selecting old input persists only present fields and preserves indexes',
     );
-    await $nextSession->save(new \Illuminate\Http\Response(200, ''));
+    await $nextSession->save();
 
     $after = session_request($response);
-    $afterSession = await \Illuminate\Session\Store::open($store, 60, $after);
+    $afterSession = await \Illuminate\Session\Store::open($store, $after);
     $after->session = $afterSession;
     invariant($after->old() === dict[], 'Old input expires after one request');
     $after->query = dict['new' => 'value'];
@@ -457,10 +463,10 @@ async function request_flash_contract(
             $afterSession->get('cart') === 'keep',
         'Flushing old input keeps other flashed and persistent data',
     );
-    await $afterSession->save(new \Illuminate\Http\Response(200, ''));
+    await $afterSession->save();
 
     $last = session_request($response);
-    $lastSession = await \Illuminate\Session\Store::open($store, 60, $last);
+    $lastSession = await \Illuminate\Session\Store::open($store, $last);
     $last->session = $lastSession;
     invariant(
         $last->old('new', 'fallback') === 'fallback' &&
@@ -517,15 +523,15 @@ function session_navigation_urls(): void {
 }
 
 async function session_navigation_contract(
-    Hacklar\SessionStore $store,
+    SessionHandlerInterface $store,
 ): Awaitable<void> {
     $router = new Router();
-    $sessions = new StartSession($store, 60);
+    $sessions = new StartSession($store);
     $unattached = new Request('GET', '/page');
-    $opened = await $sessions->getSession($unattached);
+    $opened = $sessions->getSession($unattached);
     invariant(
         $unattached->session is null && $opened->getHandler() === $store,
-        'getSession opens a session without attaching it to the request',
+        'getSession builds a session without attaching it to the request',
     );
     $stack = vec[
         (Request $request, Handler $next) ==>
@@ -574,7 +580,7 @@ async function session_navigation_contract(
         $current ==> $router->dispatch($current),
     );
     $cookie = session_request($first)->cookies;
-    $saved = await Store::open($store, 60, session_request($first));
+    $saved = await Store::open($store, session_request($first));
     $stamp = $saved->get('auth.password_confirmed_at');
     $public = 'https://public.example:8443/page?z=2&a=first+item&a=%2f';
     invariant(
@@ -597,7 +603,7 @@ async function session_navigation_contract(
     );
     $attempt->rawQuery = 'step=attempt';
     $attempted = await $router->dispatch($attempt);
-    $saved = await Store::open($store, 60, session_request($attempted));
+    $saved = await Store::open($store, session_request($attempted));
     invariant(
         $attempt->isAttemptingPrecognition() &&
             !$attempt->isPrecognitive() &&
@@ -619,7 +625,7 @@ async function session_navigation_contract(
         $ignored = new Request($method, $pathName, '', $headers, $cookie);
         $ignored->rawQuery = 'step=ignored';
         $reply = await $router->dispatch($ignored);
-        $saved = await Store::open($store, 60, session_request($reply));
+        $saved = await Store::open($store, session_request($reply));
         invariant(
             $ignored->isPrecognitive() === ($pathName === '/accepted') &&
                 $saved->previousUrl() === '/page?step=attempt' &&
@@ -634,7 +640,7 @@ async function session_navigation_contract(
         new Request('GET', '/unmatched', '', dict[], $cookie),
         $previous,
     );
-    $saved = await Store::open($store, 60, session_request($unmatched));
+    $saved = await Store::open($store, session_request($unmatched));
     invariant(
         $saved->previousUrl() === '/page?step=attempt',
         'A route-less request preserves the saved URL',
@@ -643,7 +649,7 @@ async function session_navigation_contract(
     $unnamed = await $router->dispatch(
         new Request('GET', '/unnamed', '', dict[], $cookie),
     );
-    $saved = await Store::open($store, 60, session_request($unnamed));
+    $saved = await Store::open($store, session_request($unnamed));
     invariant(
         $saved->previousUrl() === '/unnamed' &&
             $saved->previousRoute() is null &&
@@ -654,7 +660,7 @@ async function session_navigation_contract(
 }
 
 async function navigation_redirect_contract(
-    Hacklar\SessionStore $store,
+    SessionHandlerInterface $store,
 ): Awaitable<void> {
     $request = new Request('GET', '/welcome', '', dict[
         'Host' => 'EXAMPLE.test',
@@ -662,7 +668,7 @@ async function navigation_redirect_contract(
             'HTTPS://example.test:443/referral?tag=a+plus&tag=%2f#section',
     ]);
     $request->scheme = 'https';
-    $session = await Store::open($store, 60, $request);
+    $session = await Store::open($store, $request);
     $request->session = $session;
     $session->setPreviousUrl('https://example.test/history?raw=%2f');
     $redirector = new Redirector($request);
@@ -726,12 +732,12 @@ async function navigation_redirect_contract(
             $session->get('url.intended') === '/private?tab=security&sort=%2f',
         'A matched ordinary GET stores the current destination for the guest redirect',
     );
-    await $session->save($guest);
+    await save_session($session, $guest);
 
     $signedIn = session_request($guest);
     $signedIn->scheme = 'https';
     $signedIn->headers['Host'] = 'example.test';
-    $reopened = await Store::open($store, 60, $signedIn);
+    $reopened = await Store::open($store, $signedIn);
     $signedIn->session = $reopened;
     $after = new Redirector($signedIn);
     invariant(
@@ -797,8 +803,8 @@ async function navigation_redirect_contract(
     );
 }
 
-async function csrf_contract(Hacklar\SessionStore $store): Awaitable<void> {
-    $sessions = new \Illuminate\Session\Middleware\StartSession($store, 60);
+async function csrf_contract(SessionHandlerInterface $store): Awaitable<void> {
+    $sessions = new \Illuminate\Session\Middleware\StartSession($store);
     $csrf = new \Illuminate\Foundation\Http\Middleware\PreventRequestForgery(
         vec['/signed/*'],
         true,
@@ -1082,7 +1088,6 @@ async function typed_session_contract(
     $guest->rawQuery = 'tab=security';
     $guest->session = await \Illuminate\Session\Store::open(
         new \Illuminate\Session\DatabaseSessionHandler($db),
-        60,
         $guest,
     );
     $response = await $guard->authenticate($guest, $ok);
@@ -1416,8 +1421,7 @@ async function stateful_guard_transaction_contract(
     );
     $request = new Request('GET', '/');
     $store = await Store::open(
-        new \Illuminate\Session\ArraySessionHandler(),
-        60,
+        new \Illuminate\Session\ArraySessionHandler(120),
         $request,
     );
     $request->session = $store;
@@ -2581,40 +2585,45 @@ async function eloquent_auth_provider_contract(
 
 async function in_memory_session_handlers(): Awaitable<void> {
     $clock = new Hacklar\Clock('UTC', 100);
-    $array = new \Illuminate\Session\ArraySessionHandler($clock);
-    $entry = shape('revision' => 'revision', 'contents' => "bytes\x00value");
-    await $array->write('short', $entry, 5);
-    await $array->write('long', $entry, 20);
-    $clock->advance(5);
+    $array = new \Illuminate\Session\ArraySessionHandler(1, $clock);
+    $data = "bytes\x00value";
+    await $array->write('short', $data);
+    $clock->advance(30);
+    await $array->write('long', $data);
+    $clock->advance(30);
     invariant(
-        await $array->read('short') === $entry && $array->validateId('short'),
-        'Array sessions retain the complete entry through the expiration second',
+        await $array->read('short') === $data && $array->validateId('short'),
+        'Array sessions retain the data through the expiration second',
     );
     $clock->advance(1);
     $expired = await $array->read('short');
     $retained = await $array->read('long');
+    $collected = await $array->gc(60);
     invariant(
-        $expired is null &&
-            $array->gc(20) === 1 &&
+        $expired === '' &&
+            $collected === 1 &&
             !$array->validateId('short') &&
-            $retained === $entry,
+            $retained === $data,
         'Array session collection removes only expired entries',
     );
     await $array->destroy('long');
     invariant(!$array->validateId('long'), 'Destroy removes an array session');
-    await sessions_contract($array);
-    await session_flash_contract($array);
+    await sessions_contract(new \Illuminate\Session\ArraySessionHandler(120));
+    await session_flash_contract(
+        new \Illuminate\Session\ArraySessionHandler(120),
+    );
 
     $null = new \Illuminate\Session\NullSessionHandler();
-    await $null->write('ignored', $entry, 20);
+    await $null->write('ignored', $data);
     await $null->destroy('ignored');
     $ignored = await $null->read('ignored');
+    $nullCollected = await $null->gc(20);
     invariant(
-        $null->validateId('ignored') && $ignored is null && $null->gc(20) === 0,
+        $null->validateId('ignored') && $ignored === '' && $nullCollected === 0,
         'The null handler accepts writes and retains no entries',
     );
 
-    $middleware = new \Illuminate\Session\Middleware\StartSession($null, 60);
+    $middleware = new \Illuminate\Session\Middleware\StartSession($null);
     $first = await $middleware->handle(
         new \Illuminate\Http\Request('GET', '/'),
         async $request ==> {
@@ -2636,7 +2645,7 @@ async function in_memory_session_handlers(): Awaitable<void> {
 }
 
 async function session_serialization_and_lifecycle(): Awaitable<void> {
-    $handler = new \Illuminate\Session\ArraySessionHandler();
+    $handler = new \Illuminate\Session\ArraySessionHandler(120);
     $session = new Store('browser_session', $handler);
     invariant(!$session->isStarted(), 'A constructed session has not started');
     invariant(await $session->start(), 'Starting a session loads its state');
@@ -2653,13 +2662,12 @@ async function session_serialization_and_lifecycle(): Awaitable<void> {
     );
     $session->put('profile', dict['name' => 'Ada', 'roles' => vec['admin']]);
     $first = new Response(200, '');
-    await $session->save($first);
+    await save_session($session, $first);
     invariant(!$session->isStarted(), 'Saving completes the session lifecycle');
 
     $request = session_request($first);
     $json = await Store::open(
         $handler,
-        60,
         $request,
         'browser_session',
         Hacklar\SessionSerialization::JSON,
@@ -2670,54 +2678,42 @@ async function session_serialization_and_lifecycle(): Awaitable<void> {
             $json->get('profile.roles.0') === 'admin',
         'Changing the serializer retains an existing PHP session',
     );
-    invariant($json->migrate(true), 'Migration succeeds');
+    invariant(await $json->migrate(true), 'Migration succeeds');
     $intermediate = $json->id();
     invariant(
         $intermediate !== $id && $json->token() === $token,
         'Migration preserves the CSRF token',
     );
-    $json->regenerate(true);
+    await $json->regenerate(true);
     invariant(
         $json->id() !== $intermediate && $json->token() !== $token,
         'Regeneration replaces the CSRF token',
     );
     $json->put('broken', "\xff");
-    $oldKey = \hash('sha256', $id) as string;
-    try {
-        await $json->save();
-        invariant_violation('The JSON serializer accepted invalid UTF-8');
-    } catch (\UnexpectedValueException $_) {
-        invariant(
-            $handler->validateId($oldKey),
-            'Encoding failure preserves the previous session',
-        );
-    }
-    $json->forget('broken');
     $second = new Response(200, '');
-    await $json->save($second);
-    $saved = await $handler->read(\hash('sha256', $json->id()) as string);
+    await save_session($json, $second);
+    $saved = await $handler->read($json->id());
     invariant(
-        !$handler->validateId($oldKey) &&
-            Str\starts_with($saved['contents'] ?? '', '{'),
-        'Saving JSON revokes the original session after multiple migrations',
+        !$handler->validateId($id) && Str\starts_with($saved, '{'),
+        'Saving JSON after migrations leaves the original session destroyed',
     );
     $php = await Store::open(
         $handler,
-        60,
         session_request($second),
         'browser_session',
     );
     invariant(
-        $php->get('profile.name') === 'Ada',
-        'The PHP serializer also reads saved JSON',
+        $php->get('profile.name') === 'Ada' &&
+            $php->get('broken') === "\u{FFFD}",
+        'The PHP serializer also reads saved JSON, which substitutes invalid UTF-8',
     );
-    $php->invalidate();
+    await $php->invalidate();
     invariant(
         $php->all() === dict[] && $php->token() is null,
         'Invalidation flushes all values',
     );
 
-    $revoked = await Store::open($handler, 60, $request, 'browser_session');
+    $revoked = await Store::open($handler, $request, 'browser_session');
     invariant(
         $revoked->id() !== $id && $revoked->token() is nonnull,
         'An unissued client ID is replaced and receives a new token',
@@ -2739,7 +2735,7 @@ async function encrypted_session_middleware(): Awaitable<void> {
             'encrypt' => true,
         ),
     );
-    $middleware = new StartSession($manager, 60);
+    $middleware = new StartSession($manager);
     $first = await $middleware->handle(
         new Request('GET', '/'),
         async $request ==> {
@@ -2757,12 +2753,11 @@ async function encrypted_session_middleware(): Awaitable<void> {
     );
     $cookie = session_request($first);
     $id = ($cookie->cookies['__Host-test-session'] ?? null) as nonnull;
-    $key = \hash('sha256', $id) as string;
     $handler = $manager->driver();
-    $entry = (await $handler->read($key)) as nonnull;
-    $oldPlaintext = $old->decrypt($entry['contents']) as string;
+    $entry = await $handler->read($id);
+    $oldPlaintext = $old->decrypt($entry) as string;
     invariant(
-        !Str\contains($entry['contents'], 'confidential') &&
+        !Str\contains($entry, 'confidential') &&
             Str\contains(
                 $oldPlaintext,
                 '"message":"confidential session data"',
@@ -2779,18 +2774,17 @@ async function encrypted_session_middleware(): Awaitable<void> {
         (string)($request->session as nonnull)->get('message', 'empty'),
     );
     $rotated = await $middleware->handle($cookie, $read);
-    $rotatedEntry = (await $handler->read($key)) as nonnull;
+    $rotatedEntry = await $handler->read($id);
     $currentOnly = new \Illuminate\Encryption\Encrypter(
         Str\repeat('n', 32),
         'aes-256-cbc',
     );
     invariant(
         $rotated->body === 'confidential session data' &&
-            $currentOnly->decrypt($rotatedEntry['contents']) === $oldPlaintext,
+            $currentOnly->decrypt($rotatedEntry) === $oldPlaintext,
         'The encrypted store reads earlier keys and saves with the current key',
     );
-    $rotatedEntry['contents'] .= 'tampered';
-    await $handler->write($key, $rotatedEntry, 60);
+    await $handler->write($id, $rotatedEntry.'tampered');
     $empty = await $middleware->handle(session_request($rotated), $read);
     invariant(
         $empty->body === 'empty',
@@ -2802,15 +2796,15 @@ function session_manager_selection(): void {
     $original = new \Illuminate\Container\Container();
     $replacement = new \Illuminate\Container\Container();
     $originalHandler = new \Illuminate\Session\NullSessionHandler();
-    $replacementHandler = new \Illuminate\Session\ArraySessionHandler();
-    $original->instance<Hacklar\SessionStore>($originalHandler);
-    $replacement->instance<Hacklar\SessionStore>($replacementHandler);
+    $replacementHandler = new \Illuminate\Session\ArraySessionHandler(120);
+    $original->instance<SessionHandlerInterface>($originalHandler);
+    $replacement->instance<SessionHandlerInterface>($replacementHandler);
 
     $manager = new \Illuminate\Session\SessionManager($original, 'array');
     $calls = new \HH\Lib\Ref(0);
     $manager->extend('custom', $services ==> {
         $calls->value++;
-        return $services->get<Hacklar\SessionStore>();
+        return $services->get<SessionHandlerInterface>();
     });
     invariant(
         $manager->getDrivers() === dict[] &&
@@ -2954,7 +2948,7 @@ async function session_manager_application(
 
 async function session_blocking_contract(
     LockBackend $backend,
-    SessionStore $handler,
+    SessionHandlerInterface $handler,
 ): Awaitable<void> {
     $manager = (
         new \Illuminate\Session\SessionManager(
@@ -2968,7 +2962,7 @@ async function session_blocking_contract(
         invariant($store === 'test-locks', 'Use the configured lock store');
         return $backend;
     };
-    $sessions = new StartSession($manager, 60, $resolve);
+    $sessions = new StartSession($manager, $resolve);
     $middleware = (Request $r, Handler $next) ==> $sessions->handle($r, $next);
     $count = async (Request $request): Awaitable<Response> ==> {
         $session = $request->session as nonnull;
@@ -3045,7 +3039,7 @@ async function session_blocking_contract(
                 ),
             )
         )->extend('fixture', $_ ==> $handler);
-        $global = new StartSession($globalManager, 60, $resolve);
+        $global = new StartSession($globalManager, $resolve);
         invariant(
             $globalManager->defaultRouteBlockLockSeconds() === 7,
             'The global duration is configured independently of route metadata',
@@ -3088,14 +3082,14 @@ async function cookie_session_driver_contract(): Awaitable<void> {
             $services,
             'cookie',
             $clock,
-            shape('encrypt' => true),
+            shape('encrypt' => true, 'lifetime' => 1),
         );
         $cookies = new EncryptCookies(
             $crypt,
             keyset[],
             CookieSessionHandler::isPayloadCookieName<>,
         );
-        $sessions = new StartSession($manager, 60);
+        $sessions = new StartSession($manager);
         return (Request $request, Handler $next): Awaitable<Response> ==>
             $cookies->handle($request, $r ==> $sessions->handle($r, $next));
     };
@@ -3122,7 +3116,7 @@ async function cookie_session_driver_contract(): Awaitable<void> {
     $issued = session_response_cookies($seed);
     $payloadName = (\HH\Lib\Vec\keys($issued)[1] ?? null) as nonnull;
     $sealed = ($issued[$payloadName] ?? null) as nonnull;
-    $cookieStore = (new CookieSessionHandler($former, $clock))
+    $cookieStore = (new CookieSessionHandler($former, 1, false, $clock))
         ->forRequest($respond($issued));
     invariant(
         CookieSessionHandler::isPayloadCookieName($payloadName) &&
@@ -3152,7 +3146,7 @@ async function cookie_session_driver_contract(): Awaitable<void> {
     $rotated = await $handle(
         $respond($updated),
         async $request ==> {
-            ($request->session as nonnull)->regenerate(true);
+            await ($request->session as nonnull)->regenerate(true);
             return new Response(200, '');
         },
     );
@@ -3226,10 +3220,8 @@ async function session_middleware_controls(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $container = new \Illuminate\Container\Container();
-    $disabled = new StartSession(
-        new \Illuminate\Session\SessionManager($container),
-        60,
-    );
+    $disabled =
+        new StartSession(new \Illuminate\Session\SessionManager($container));
     $plain = await $disabled->handle(
         new Request('GET', '/'),
         async $r ==> {
@@ -3247,15 +3239,13 @@ async function session_middleware_controls(
     );
 
     $store = new \Illuminate\Session\DatabaseSessionHandler($db);
-    $expired = Str\repeat('e', 64);
-    $current = Str\repeat('f', 64);
-    $entry = shape('revision' => Str\repeat('a', 32), 'contents' => '[]');
-    await $store->write($current, $entry, 360);
+    $expired = Str\repeat('e', 40);
+    $current = Str\repeat('f', 40);
+    await $store->write($current, '[]');
     await Hacklar\Writes::insert($db, 'lara_session_data', vec[dict[
         'id' => $expired,
-        'revision' => $entry['revision'],
-        'contents' => $entry['contents'],
-        'expires' => \time() - 1,
+        'payload' => \base64_encode('[]'),
+        'last_activity' => \time() - 61,
     ]]);
     $query = Hacklar\Sql::raw('SELECT id FROM lara_session_data WHERE id = ')
         ->then(Hacklar\Sql::value($expired));
@@ -3281,10 +3271,11 @@ async function session_middleware_controls(
                 ),
                 'expire_on_close' => false,
                 'lottery' => tuple(1, 1),
+                'lifetime' => 1,
             ),
         )
     )->extend('fixture', $_ ==> $store);
-    $middleware = new StartSession($manager, 60);
+    $middleware = new StartSession($manager);
     $response = await $middleware->handle(
         new Request('GET', '/account'),
         async $_ ==> new Response(200, ''),
@@ -3303,7 +3294,7 @@ async function session_middleware_controls(
     $after = await $db->execute($query);
     $retained = await $store->read($current);
     invariant(
-        $after['rows'] === vec[] && $retained === $entry,
+        $after['rows'] === vec[] && $retained === '[]',
         'A winning collection lottery awaits SQL cleanup and keeps active sessions',
     );
 
@@ -3331,25 +3322,21 @@ async function cache_session_driver_contract(
     \Illuminate\Database\Connection $db,
 ): Awaitable<void> {
     $cache = new \Illuminate\Cache\Repository($db);
-    $store = new \Illuminate\Session\CacheBasedSessionHandler($cache);
-    $entry = shape('revision' => "\x00\xff", 'contents' => "binary\x00data");
-    invariant(
-        await $cache->put('fixture', 'unrelated cache item', 60),
-        'Create an ordinary cache item',
-    );
-    await $store->write('fixture', $entry, 60);
+    $store = new \Illuminate\Session\CacheBasedSessionHandler($cache, 1);
+    $data = "binary\x00data";
+    await $store->write('fixture', $data);
     $valid = await $store->validateId('fixture');
     $stored = await $store->read('fixture');
     invariant(
-        $valid && $stored === $entry,
-        'A cache store preserves the complete session entry',
+        $valid && $stored === $data && $store->getCache() === $cache,
+        'A cache store preserves binary session data',
     );
     await $store->destroy('fixture');
     $valid = await $store->validateId('fixture');
-    $unrelated = await $cache->get('fixture');
+    $destroyed = await $store->read('fixture');
     invariant(
-        !$valid && $unrelated === 'unrelated cache item',
-        'Session keys use their own namespace',
+        !$valid && $destroyed === '',
+        'Destroy removes the cached session',
     );
     await sessions_contract($store);
 }
@@ -3357,78 +3344,56 @@ async function cache_session_driver_contract(
 async function file_session_handler_contract(): Awaitable<void> {
     $root = \HH\Lib\OS\mkdtemp(\sys_get_temp_dir().'/larahack-session.XXXXXX');
     try {
-        $clock = new Hacklar\Clock('UTC', 100);
+        $now = 1000000;
+        $clock = new Hacklar\Clock('UTC', $now);
         $services = new \Illuminate\Container\Container();
-        $services->bind<\Illuminate\Session\FileSessionHandler>(
-            $_ ==> new \Illuminate\Session\FileSessionHandler($root, $clock),
+        $manager = new \Illuminate\Session\SessionManager(
+            $services,
+            'file',
+            $clock,
+            shape('files' => $root, 'lifetime' => 1),
         );
-        $manager = new \Illuminate\Session\SessionManager($services, 'file');
         $writer = $manager->driver() as \Illuminate\Session\FileSessionHandler;
-        $reader = new \Illuminate\Session\FileSessionHandler($root, $clock);
+        $reader = new \Illuminate\Session\FileSessionHandler(
+            new \Illuminate\Filesystem\Filesystem(),
+            $root,
+            1,
+            $clock,
+        );
         invariant(
             \spl_object_hash($writer) === \spl_object_hash($manager->driver()),
             'The manager caches its configured file handler',
         );
 
-        $entry =
-            shape('revision' => "\x00v\n", 'contents' => "bytes\n\x00\xff");
-        $id = '../opaque/session';
-        await $writer->write($id, $entry, 5);
-        await $writer->write('old', $entry, 100);
-        await $writer->write('rewrite', $entry, 5);
-        $empty = shape('revision' => '', 'contents' => '');
-        await $writer->write('empty', $empty, 5);
+        $data = "bytes\n\x00\xff";
+        await $writer->write('session', $data);
+        \touch($root.'/session', $now - 60);
         invariant(
-            (await $reader->read('empty')) === $empty,
-            'An entry can be empty',
+            (await $reader->read('session')) === $data &&
+                $reader->validateId('session'),
+            'Separate handlers reopen binary data through the expiration second',
         );
-        await $reader->destroy('empty');
+        \touch($root.'/session', $now - 61);
         invariant(
-            (await $reader->read($id)) === $entry &&
-                $reader->validateId($id) &&
-                !\file_exists($root.'/opaque'),
-            'Separate handlers reopen binary entries without using IDs as paths',
-        );
-        $clock->advance(5);
-        invariant(
-            (await $reader->read($id)) === $entry,
-            'File sessions retain data through the expiration second',
-        );
-        $clock->advance(1);
-        invariant(
-            (await $reader->read($id)) is null && $reader->validateId($id),
+            (await $reader->read('session')) === '' &&
+                $reader->validateId('session'),
             'An expired file stays registered until it is collected',
         );
-
-        await $writer->write('rewrite', $entry, 100);
-        \file_put_contents($root.'/unrelated', 'keep');
-        $corrupt = $root.'/session-'.\hash('sha256', 'corrupt');
-        \file_put_contents($corrupt, "LARA1\n100\n200\n99\nshort");
-        $linked = $root.'/session-'.\hash('sha256', 'linked');
+        await $writer->write('fresh', $data);
+        \touch($root.'/fresh', $now);
+        \file_put_contents($root.'/.hidden', 'keep');
+        \touch($root.'/.hidden', $now - 600);
+        $deleted = await $reader->gc(60);
         invariant(
-            \symlink($root.'/unrelated', $linked),
-            'Expected a symlink fixture',
+            $deleted === 1 &&
+                !$reader->validateId('session') &&
+                $reader->validateId('fresh') &&
+                \file_get_contents($root.'/.hidden') === 'keep',
+            'Collection removes files older than the lifetime and skips dot files',
         );
-        await $reader->destroy('linked');
-        $deleted = $reader->gc(4);
-        $fresh = await $reader->read('rewrite');
-        $malformed = await $reader->read('corrupt');
-        $symlink = await $reader->read('linked');
+        await $reader->destroy('fresh');
         invariant(
-            $deleted === 2 &&
-                !$reader->validateId($id) &&
-                !$reader->validateId('old') &&
-                $reader->validateId('rewrite') &&
-                $fresh === $entry &&
-                $malformed is null &&
-                $symlink is null &&
-                \is_link($linked) &&
-                \file_get_contents($root.'/unrelated') === 'keep',
-            'Collection removes expired or old entries, preserves rewrites, and ignores other files',
-        );
-        await $reader->destroy('rewrite');
-        invariant(
-            !$writer->validateId('rewrite'),
+            !$writer->validateId('fresh'),
             'Destroy removes a shared entry',
         );
         await sessions_contract($writer);
@@ -3453,7 +3418,7 @@ final class SessionMetadataUser {
 
 async function database_session_metadata(Connection $db): Awaitable<void> {
     await $db->execute(Sql::raw(
-        'CREATE TEMPORARY TABLE session_metadata (id CHAR(64) PRIMARY KEY, revision CHAR(32) NOT NULL, contents TEXT NOT NULL, expires BIGINT NOT NULL, last_activity BIGINT, user_id VARCHAR(255), ip_address VARCHAR(45), user_agent TEXT)',
+        'CREATE TEMPORARY TABLE session_metadata (id VARCHAR(255) PRIMARY KEY, user_id VARCHAR(255), ip_address VARCHAR(45), user_agent TEXT, payload TEXT NOT NULL, last_activity BIGINT NOT NULL)',
     ));
     $connections = new DatabaseManager();
     $connections->add('sessions', $db, null);
@@ -3467,7 +3432,7 @@ async function database_session_metadata(Connection $db): Awaitable<void> {
         'database_user_id' => (Request $request) ==>
             $request->user<SessionMetadataUser>()?->id,
     ));
-    $middleware = new StartSession($manager, 60);
+    $middleware = new StartSession($manager);
     $agent = Str\repeat('é', 504);
     $alice = new Request(
         'GET',
@@ -3494,9 +3459,9 @@ async function database_session_metadata(Connection $db): Awaitable<void> {
     $load = async (string $token) ==> {
         $result = await $db->execute(
             Sql::raw(
-                'SELECT user_id, ip_address, user_agent, last_activity, expires FROM session_metadata WHERE id = ',
+                'SELECT user_id, ip_address, user_agent, last_activity FROM session_metadata WHERE id = ',
             )
-                ->then(Sql::value(\hash('sha256', $token) as string)),
+                ->then(Sql::value($token)),
         );
         return $result['rows'][0];
     };
@@ -3506,9 +3471,8 @@ async function database_session_metadata(Connection $db): Awaitable<void> {
         ($aliceRow['user_id'] ?? null) === '42' &&
             ($aliceRow['ip_address'] ?? null) === '2001:db8::7' &&
             ($aliceRow['user_agent'] ?? null) === Str\repeat('é', 500) &&
-            (int)($aliceRow['last_activity'] ?? 0) === 1000 &&
-            (int)($aliceRow['expires'] ?? 0) === 1060,
-        'A save records the typed user and request data at the same instant as expiry',
+            (int)($aliceRow['last_activity'] ?? 0) === 1000,
+        'A save records the typed user and request data with the last activity',
     );
     invariant(
         ($guestRow['user_id'] ?? null) is null &&
@@ -3542,8 +3506,7 @@ async function database_session_metadata(Connection $db): Awaitable<void> {
                 ($updated['user_agent'] ?? '') as string,
                 'UTF-8',
             ) &&
-            (int)($updated['last_activity'] ?? 0) === 1015 &&
-            (int)($updated['expires'] ?? 0) === 1075,
+            (int)($updated['last_activity'] ?? 0) === 1015,
         'A new request replaces metadata and clears a previous user when anonymous',
     );
     $clock->advance(45);
@@ -3556,7 +3519,7 @@ async function database_session_metadata(Connection $db): Awaitable<void> {
 }
 
 function session_handler_lifecycle(): void {
-    $array = new \Illuminate\Session\ArraySessionHandler();
+    $array = new \Illuminate\Session\ArraySessionHandler(120);
     $null = new \Illuminate\Session\NullSessionHandler();
     $id = $array->create_sid();
     invariant(
@@ -3595,7 +3558,7 @@ async function session_tests(): Awaitable<void> {
                 'CREATE TEMPORARY TABLE lara_remember (id CHAR(64) PRIMARY KEY, session_id CHAR(64) NOT NULL UNIQUE, salt CHAR(32) NOT NULL, identity_hash CHAR(64) NOT NULL, principal TEXT NOT NULL, expires BIGINT NOT NULL)',
             ));
             await $db->execute(Hacklar\Sql::raw(
-                'CREATE TEMPORARY TABLE lara_session_data (id CHAR(64) PRIMARY KEY, revision CHAR(32) NOT NULL, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
+                'CREATE TEMPORARY TABLE lara_session_data (id VARCHAR(255) PRIMARY KEY, user_id VARCHAR(255), ip_address VARCHAR(45), user_agent TEXT, payload TEXT NOT NULL, last_activity BIGINT NOT NULL)',
             ));
             await $db->execute(Hacklar\Sql::raw(
                 'CREATE TEMPORARY TABLE lara_locks (id CHAR(64) PRIMARY KEY, owner CHAR(48), expires BIGINT NOT NULL)',

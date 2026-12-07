@@ -477,7 +477,7 @@ function request_url_and_input_helpers(): void {
 
     $session = new \Illuminate\Session\Store(
         'browser_session',
-        new \Illuminate\Session\ArraySessionHandler(),
+        new \Illuminate\Session\ArraySessionHandler(1),
     );
     $bare->setLaravelSession($session);
     invariant(

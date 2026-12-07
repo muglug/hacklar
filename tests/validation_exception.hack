@@ -247,7 +247,7 @@ function validation_response_application(
     Ref<int> $renders,
     bool $routeSession,
 ): Application {
-    $session = new StartSession(new ArraySessionHandler(), 60);
+    $session = new StartSession(new ArraySessionHandler(1));
     $cookies = new EncryptCookies($encrypter);
     $startSession = (Request $request, MiddlewareNext $next) ==>
         $session->handle($request, $next);

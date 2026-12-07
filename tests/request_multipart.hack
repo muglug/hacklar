@@ -141,8 +141,8 @@ async function test_request_multipart(): Awaitable<void> {
             ),
         'File rules check uploads, MIME types, extensions and dimensions',
     );
-    $store = new ArraySessionHandler();
-    $session = await Store::open($store, 60, $request);
+    $store = new ArraySessionHandler(1);
+    $session = await Store::open($store, $request);
     $request->session = $session;
     $request->merge(dict['embedded' => vec[$list, 'retained']]);
     $request->flash();
@@ -153,16 +153,15 @@ async function test_request_multipart(): Awaitable<void> {
         'Flashing raw input includes query values and drops uploaded files',
     );
     $request->flashOnly(vec['rows.kept', 'rows.blank', 'list.0', 'embedded']);
-    $saved = new Response(200, '');
-    await $session->save($saved);
-    $cookie = \HH\Lib\Str\split(
-        \HH\Lib\Str\split($saved->headers['Set-Cookie'] ?? '', ';', 2)[0],
-        '=',
-        2,
+    await $session->save();
+    $reloaded = new Request(
+        'GET',
+        '/',
+        '',
+        dict[],
+        dict[Store::COOKIE => $session->getId()],
     );
-    $reloaded =
-        new Request('GET', '/', '', dict[], dict[Store::COOKIE => $cookie[1]]);
-    $reloaded->session = await Store::open($store, 60, $reloaded);
+    $reloaded->session = await Store::open($store, $reloaded);
     invariant(
         $reloaded->old('rows.kept') === 'typed value' &&
             $reloaded->old('rows.blank') === '  ' &&

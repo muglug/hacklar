@@ -1,18 +1,18 @@
 namespace Illuminate\Session;
 
 use type Illuminate\Contracts\Encryption\{DecryptException, Encrypter};
-use type Hacklar\{SessionSerialization, SessionStore};
+use type HackCompat\Session\SessionHandlerInterface;
+use type Hacklar\SessionSerialization;
 
 final class EncryptedStore extends Store {
     public function __construct(
         string $name,
-        SessionStore $handler,
-        private Encrypter $encrypter,
+        SessionHandlerInterface $handler,
+        protected Encrypter $encrypter,
         ?string $id = null,
         SessionSerialization $serialization = SessionSerialization::PHP,
-        int $ttl = 7200,
     ) {
-        parent::__construct($name, $handler, $id, $serialization, $ttl);
+        parent::__construct($name, $handler, $id, $serialization);
     }
 
     <<__Override>>

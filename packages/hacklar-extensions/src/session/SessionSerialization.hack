@@ -21,6 +21,10 @@ type SessionCookieOptions = shape(
 );
 
 type SessionConfig = shape(
+    // Minutes a session lives without activity (Laravel's session.lifetime).
+    ?'lifetime' => int,
+    // The file driver's directory (Laravel's session.files).
+    ?'files' => string,
     ?'cookie' => string,
     ?'serialization' => SessionSerialization,
     ?'encrypt' => bool,
