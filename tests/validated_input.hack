@@ -224,7 +224,7 @@ function reject_invalid_projection(): void {
         invariant_violation('Expected the validated projection to throw');
     } catch (ValidationException $failure) {
         invariant(
-            $failure->errors === $errors,
+            $failure->errors() === $errors,
             'Validated reports every accumulated error on concrete paths',
         );
     }
@@ -233,7 +233,7 @@ function reject_invalid_projection(): void {
         invariant_violation('Expected safe input to throw');
     } catch (ValidationException $failure) {
         invariant(
-            $failure->errors === $errors,
+            $failure->errors() === $errors,
             'Safe input propagates the same validation failures',
         );
     }

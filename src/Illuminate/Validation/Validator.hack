@@ -23,9 +23,7 @@ case type RuleNames = string | vec<string>;
 case type AfterValidationCallbacks = AfterValidationCallback
     | vec<AfterValidationCallback>;
 
-type ValidationExceptionFactory = (function(
-    dict<string, vec<string>>,
-): ValidationException);
+type ValidationExceptionFactory = (function(Validator): ValidationException);
 
 final class Validator {
     private ?ValidationExceptionFactory $exception = null;
@@ -542,7 +540,9 @@ final class Validator {
             return;
         }
 
+        // A MessageBag keeps each message once per key.
         $messages = $this->errors[$field] ?? vec[];
+        if (C\contains($messages, $message)) return;
         $messages[] = $message;
         $this->errors[$field] = $messages;
         $this->checkedErrors = null;
@@ -694,16 +694,15 @@ final class Validator {
     }
 
     public function check(): void {
-        $errors = $this->errors();
-        if (C\is_empty($errors)) return;
+        if (C\is_empty($this->errors())) return;
         $exception = $this->exception;
         throw $exception is null
-            ? new \Illuminate\Validation\ValidationException($errors)
-            : $exception($errors);
+            ? new \Illuminate\Validation\ValidationException($this)
+            : $exception($this);
     }
 
     // Laravel takes a ValidationException subclass name; here a factory
-    // builds the exception from the errors.
+    // builds the exception from the validator.
     public function getException(): ?ValidationExceptionFactory {
         return $this->exception;
     }

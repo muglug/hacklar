@@ -41,7 +41,9 @@ final class ValidationResponseForm extends FormRequest<string> {
     public function validate(Request $request): string {
         if ($request->input('response') === true) {
             throw new ValidationException(
-                dict['field' => vec['Ignored by explicit response']],
+                ValidationException::withMessages(dict[
+                    'field' => 'Ignored by explicit response',
+                ])->validator,
                 new Response(
                     419,
                     'Chosen response',

@@ -5,23 +5,35 @@ use type Illuminate\Http\Response;
 
 case type ValidationMessage = string | vec<string>;
 
+// Laravel's ValidationException wraps the validator that failed; its
+// errors are the validator's messages. There is no translator, so the
+// summary is in English.
 final class ValidationException extends \RuntimeException {
     public int $status = 422;
     public ?string $redirectTo = null;
 
     public function __construct(
-        public dict<string, vec<string>> $errors,
+        public Validator $validator,
         public ?Response $response = null,
         public string $errorBag = 'default',
     ) {
-        parent::__construct(self::summarize($errors));
+        parent::__construct(self::summarize($validator));
+    }
+
+    public static function withMessages(
+        dict<string, ValidationMessage> $messages,
+    ): this {
+        $validator = new Validator(dict[]);
+        foreach ($messages as $key => $value) {
+            foreach ($value is string ? vec[$value] : $value as $message)
+                $validator->add($key, $message);
+        }
+        return new static($validator);
     }
 
     // The first message, noting how many more follow.
-    protected static function summarize(
-        dict<string, vec<string>> $errors,
-    ): string {
-        $messages = Vec\flatten(vec($errors));
+    protected static function summarize(Validator $validator): string {
+        $messages = Vec\flatten(vec($validator->errors()));
         if (C\is_empty($messages)) return 'The given data was invalid.';
         $count = C\count($messages) - 1;
         return $count === 0
@@ -34,19 +46,8 @@ final class ValidationException extends \RuntimeException {
             ')';
     }
 
-    public static function withMessages(
-        dict<string, ValidationMessage> $messages,
-    ): ValidationException {
-        $errors = dict[];
-        foreach ($messages as $field => $value) {
-            $list = $value is string ? vec[$value] : Vec\unique($value);
-            if (!C\is_empty($list)) $errors[$field] = $list;
-        }
-        return new ValidationException($errors);
-    }
-
     public function errors(): dict<string, vec<string>> {
-        return $this->errors;
+        return $this->validator->errors();
     }
 
     public function status(int $status): this {

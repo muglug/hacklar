@@ -1025,7 +1025,7 @@ function validator_controls(): void {
         invariant($e->errorBag === 'profile', 'the error bag is set');
     }
     $custom = $validator->setException(
-        $errors ==> new ValidationException($errors, null, 'custom'),
+        $failed ==> new ValidationException($failed, null, 'custom'),
     );
     try {
         $custom->check();

@@ -453,8 +453,8 @@ async function feature_client_tests(): Awaitable<void> {
             invariant_violation('Expected invalid date and duplicate values');
         } catch (\Illuminate\Validation\ValidationException $invalidFields) {
             invariant(
-                \HH\Lib\C\count($invalidFields->errors) === 2 &&
-                    \HH\Lib\C\contains_key($invalidFields->errors, 'dates.0'),
+                \HH\Lib\C\count($invalidFields->errors()) === 2 &&
+                    \HH\Lib\C\contains_key($invalidFields->errors(), 'dates.0'),
                 'Nested validation errors',
             );
         }

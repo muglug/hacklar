@@ -53,8 +53,8 @@ final class ParityFormRequest extends Foundation\Http\FormRequest<string> {
         $request->form['stages'] = 'validated';
         $name = $request->form['name'] ?? null;
         if (!($name is string)) {
-            throw new Validation\ValidationException(
-                dict['name' => vec['required']],
+            throw Validation\ValidationException::withMessages(
+                dict['name' => 'required'],
             );
         }
         return $name;

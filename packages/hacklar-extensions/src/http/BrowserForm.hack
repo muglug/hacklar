@@ -52,7 +52,7 @@ final class BrowserForm {
                     $old[$name] = (string)$value;
             }
             $errors = dict[];
-            foreach ($error->errors as $name => $messages)
+            foreach ($error->errors() as $name => $messages)
                 $errors[$name] = $messages[0];
             $token = SecureRandom\string(64, '0123456789abcdef');
             $json = \json_encode(shape('errors' => $errors, 'old' => $old))
