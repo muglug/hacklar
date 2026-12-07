@@ -33,6 +33,10 @@ final class Worker {
             ?string,
         ): Awaitable<mixed>) $restartGeneration,
         private ?Dispatcher<WorkerEvent> $events = null,
+        private ?(function(
+            string,
+            vec<string>,
+        ): Awaitable<vec<string>>) $getPausedQueues = null,
     ) {}
 
     public async function daemon(
@@ -311,11 +315,20 @@ final class Worker {
         dict<string, ProcessQueuedJob> $queues,
         keyset<string> $previouslyPaused,
     ): Awaitable<(vec<ProcessQueuedJob>, keyset<string>)> {
+        $batch = $this->getPausedQueues;
+        $pausedNames = null;
+        if ($batch is nonnull)
+            $pausedNames =
+                keyset(await $batch($connectionName, Vec\keys($queues)));
         $ready = vec[];
         $paused = keyset[];
         foreach ($queues as $name => $process) {
             $wasPaused = C\contains($previouslyPaused, $name);
-            if (await ($this->isPaused)($connectionName, $name)) {
+            if ($pausedNames is null)
+                $isPaused = await ($this->isPaused)($connectionName, $name);
+            else
+                $isPaused = C\contains($pausedNames, $name);
+            if ($isPaused) {
                 $paused[] = $name;
                 if (!$wasPaused) {
                     await $this->dispatch(

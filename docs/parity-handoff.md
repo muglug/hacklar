@@ -121,16 +121,17 @@ Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs us
 - `queue:work --stop-when-empty-for=SECONDS` stops an idle worker after the configured time since its last completed delivery or startup. The worker reports `QueueEmptyFor`, and a restart signal takes precedence when both conditions occur on the same poll.
 - Queue daemons support a memory threshold, forced processing during maintenance, and rest intervals between completed waves. Memory, restart, empty, run time, and delivery limits follow Laravel's precedence once concurrent work has settled. Memory-limit stops report `MaxMemoryExceeded` with exit status 12 through Artisan.
 - `Worker::runNextJob()` runs one delivery in queue order. Artisan uses it for `queue:work --once` and waits for the idle interval when no job is available. Daemons dispatch `Looping` before reserving work and accept an `EventDecision` veto for that cycle.
+- `QueueManager` manages permanent, timed, and global pauses. The worker and Artisan commands read the same state, and typed pause events follow successful writes or transaction commits. Existing permanent pause keys stay valid. Timed pauses use a separate durable deadline and require updated workers.
 
-All seven CI jobs passed on `e9fe6ab` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
+All seven CI jobs passed on `531655b` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
 
 ## Source audit
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`.
 
-- `laravel-parity.json` maps 177 core declarations and pins the upstream snapshot checksum.
-- `laravel-parity-upstream.json` records 287 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **10,748 unresolved structural findings**. This includes the PHP traits used by `Fluent` and `ValidatedInput` and by pending resource registrations, the inherited PHP collection surface of `SortedMiddleware`, and the remaining one-of-many helpers.
+- `laravel-parity.json` maps 181 core declarations and pins the upstream snapshot checksum.
+- `laravel-parity-upstream.json` records 291 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
+- `laravel-parity-baseline.json` records **10,751 unresolved structural findings**. This includes the PHP traits used by `Fluent` and `ValidatedInput` and by pending resource registrations, the inherited PHP collection surface of `SortedMiddleware`, and the remaining one-of-many helpers.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - Grouped imports resolve aliases in inheritance, trait origins and signatures. Fully qualified references and quoted shape keys retain their meaning when an import uses the same name.

@@ -3,6 +3,8 @@ namespace Hacklar\Test;
 use namespace HH\Lib\{C, Str, Vec};
 use type HH\Lib\Ref;
 use type Illuminate\Queue\{
+    QueueManager,
+    QueuePauseEvent,
     Worker,
     WorkerEvent,
     WorkerOptions,
@@ -10,13 +12,27 @@ use type Illuminate\Queue\{
 };
 use type Illuminate\Queue\Events\{
     Looping,
+    QueuePaused,
+    QueueResumed,
+    QueuesPaused,
+    QueuesResumed,
     WorkerIdle,
     WorkerQueuePaused,
     WorkerQueueResumed,
     WorkerStarting,
     WorkerStopping,
 };
-use type Hacklar\{EventDecision, TaskCancelled, WorkerEvents};
+use type Hacklar\{
+    Clock,
+    EventDecision,
+    FeatureFlags,
+    QueueConnections,
+    QueuePauseEvents,
+    QueuePauseState,
+    Sql,
+    TaskCancelled,
+    WorkerEvents,
+};
 
 <<__EntryPoint>>
 async function queue_worker_events_test(): Awaitable<void> {
@@ -29,7 +45,167 @@ async function queue_worker_events_test(): Awaitable<void> {
     await worker_idle_limit_resets_on_delivery();
     await worker_operating_limits_contract();
     await worker_memory_cli_contract();
+    await queue_pause_manager_contract();
     echo "Queue worker lifecycle events OK\n";
+}
+
+async function queue_pause_manager_contract(): Awaitable<void> {
+    $db = await (
+        \App\setting('DB_CONNECTION', 'sqlite') === 'mysql'
+            ? \App\connect()
+            : \Illuminate\Database\Connectors\SQLiteConnector::connect(
+                ':memory:',
+            )
+    );
+    try {
+        await $db->execute(Sql::raw(
+            'CREATE TEMPORARY TABLE lara_features (id CHAR(64) PRIMARY KEY, enabled INTEGER NOT NULL, contents TEXT)',
+        ));
+        $clock = new Clock('UTC', 100);
+        $app = \App\application($db);
+        $registry = $app->service<QueueConnections>();
+        $manager = $app->service<QueueManager>();
+        invariant(
+            \spl_object_hash($manager) ===
+                \spl_object_hash($registry->manager()),
+            'The application configures the same queue manager used by transport selection',
+        );
+        $signals = $app->service<QueuePauseEvents>();
+        $observed = new Ref<vec<QueuePauseEvent>>(vec[]);
+        $signals->dispatcher->listen(async $event ==> {
+            $observed->value[] = $event;
+        });
+        $manager = $manager->usePauseState(
+            new QueuePauseState($db, $clock),
+            $signals->dispatcher,
+        );
+        $legacy = new FeatureFlags($db);
+        await $legacy->set('system.queue.paused', true, 'database:legacy');
+
+        await $manager->pauseFor('database', 'legacy', 5);
+        $legacyPaused =
+            await $legacy->enabled('system.queue.paused', 'database:legacy');
+        $timedPaused = await $manager->isPaused('database', 'legacy');
+        $otherConnection = await $manager->isPaused('redis', 'legacy');
+        invariant(
+            !$legacyPaused && $timedPaused && !$otherConnection,
+            'A timed replacement is scoped and legacy workers do not treat the deadline as permanent',
+        );
+        $timed = $observed->value[0] as QueuePaused;
+        invariant(
+            $timed->connection === 'database' &&
+                $timed->queue === 'legacy' &&
+                $timed->ttl === 5,
+            'The pause event preserves the requested connection, queue and duration',
+        );
+
+        $clock->advance(5);
+        $expired = await $manager->isPaused('database', 'legacy');
+        await $manager->pauseFor('database', 'fast', new \DateInterval('PT4S'));
+        await $manager->pause('database', 'slow');
+        $legacySlow =
+            await $legacy->enabled('system.queue.paused', 'database:slow');
+        $queues = vec['slow', 'untouched', 'fast', 'slow'];
+        $selected = await $manager->getPausedQueues('database', $queues);
+        invariant(
+            !$expired &&
+                $legacySlow &&
+                $selected === vec['slow', 'fast', 'slow'],
+            'Expiry uses the exact boundary, permanent signals stay compatible, and batch selection preserves order',
+        );
+
+        await $manager->pauseAll();
+        $all = await $manager->getPausedQueues('database', $queues);
+        await $manager->resume('database', 'fast');
+        $stillGlobal = await $manager->isPaused('database', 'fast');
+        await $manager->resumeAll();
+        $local = await $manager->getPausedQueues('database', $queues);
+        $recorded = $observed->value;
+        $resumed = $recorded[4] as QueueResumed;
+        invariant(
+            $all === $queues &&
+                $stillGlobal &&
+                $local === vec['slow', 'slow'] &&
+                $recorded[3] is QueuesPaused &&
+                $resumed->connection === 'database' &&
+                $resumed->queue === 'fast' &&
+                $recorded[5] is QueuesResumed,
+            'Global pause overrides lanes and global resume keeps individual pauses',
+        );
+
+        await $manager->pauseFor('database', 'rolling', 10);
+        await $legacy->forget('system.queue.paused', 'database:rolling');
+        $legacyResumed = await $manager->isPaused('database', 'rolling');
+        invariant(
+            !$legacyResumed,
+            'A legacy resume also clears a timed pause for new workers',
+        );
+
+        $total = C\count($observed->value);
+        try {
+            await $db->transaction(async $_tx ==> {
+                await $manager->pause('database', 'rollback');
+                throw new \RuntimeException('Drained test transaction');
+            });
+            invariant_violation('Expected the pause transaction to roll back');
+        } catch (\RuntimeException $error) {
+            invariant(
+                $error->getMessage() === 'Drained test transaction',
+                'The original transaction exception propagates',
+            );
+        }
+        $rolledBack = await $manager->isPaused('database', 'rollback');
+        invariant(
+            !$rolledBack && C\count($observed->value) === $total,
+            'Rolled-back pauses leave neither state nor events',
+        );
+        await $db->transaction($_tx ==> $manager->pause('database', 'commit'));
+        $committed = await $manager->isPaused('database', 'commit');
+        invariant(
+            $committed && C\count($observed->value) === $total + 1,
+            'Committed pauses emit their event after the database commits',
+        );
+
+        $preserved = $clock->now()->add(new \DateInterval('PT3S'));
+        await $manager->pauseFor('database', 'worker', $preserved);
+        $lifecycle = new Ref<vec<WorkerEvent>>(vec[]);
+        $events = (new WorkerEvents())->dispatcher;
+        $events->listen(async $event ==> {
+            if ($event is WorkerQueuePaused || $event is WorkerQueueResumed)
+                $lifecycle->value[] = $event;
+        });
+        $worker = new Worker(
+            () ==> false,
+            ($connection, $queue) ==> $manager->isPaused($connection, $queue),
+            async ($_, $_lane) ==> null,
+            $events,
+            ($connection, $lanes) ==>
+                $manager->getPausedQueues($connection, $lanes),
+        );
+        $work = new Ref(0);
+        await $worker->daemon(
+            'database',
+            dict[
+                'worker' => async () ==> {
+                    $work->value++;
+                    return true;
+                },
+            ],
+            new WorkerOptions(0, false, 1),
+            () ==> true,
+            async $_milliseconds ==> $clock->advance(3),
+        );
+        $transitions = $lifecycle->value;
+        invariant(
+            $work->value === 1 &&
+                C\count($transitions) === 2 &&
+                $transitions[0] is WorkerQueuePaused &&
+                $transitions[1] is WorkerQueueResumed,
+            'The worker observes both transitions as a timed pause expires',
+        );
+    } finally {
+        await $db->close();
+    }
 }
 
 async function worker_operating_limits_contract(): Awaitable<void> {

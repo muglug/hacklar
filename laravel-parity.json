@@ -383,6 +383,22 @@
       "hack": "src/Illuminate/Queue/Events/Looping.hack",
       "php": "src/Illuminate/Queue/Events/Looping.php"
     },
+    "Illuminate\\Queue\\Events\\QueuePaused": {
+      "hack": "src/Illuminate/Queue/Events/QueuePaused.hack",
+      "php": "src/Illuminate/Queue/Events/QueuePaused.php"
+    },
+    "Illuminate\\Queue\\Events\\QueueResumed": {
+      "hack": "src/Illuminate/Queue/Events/QueueResumed.hack",
+      "php": "src/Illuminate/Queue/Events/QueueResumed.php"
+    },
+    "Illuminate\\Queue\\Events\\QueuesPaused": {
+      "hack": "src/Illuminate/Queue/Events/QueuesPaused.hack",
+      "php": "src/Illuminate/Queue/Events/QueuesPaused.php"
+    },
+    "Illuminate\\Queue\\Events\\QueuesResumed": {
+      "hack": "src/Illuminate/Queue/Events/QueuesResumed.hack",
+      "php": "src/Illuminate/Queue/Events/QueuesResumed.php"
+    },
     "Illuminate\\Queue\\Events\\WorkerIdle": {
       "hack": "src/Illuminate/Queue/Events/WorkerIdle.hack",
       "php": "src/Illuminate/Queue/Events/WorkerIdle.php"
@@ -737,6 +753,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "2988aa330294fa0acbabb688189db7c17d08fb3e9f817b4dff036ab684e52b07",
+  "upstream_snapshot_sha256": "97be823e9c0ca2f62fc8495541823d228bbaec1c9fc0046642b435f1fac1a25d",
   "baseline": "laravel-parity-baseline.json"
 }

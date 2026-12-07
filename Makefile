@@ -163,6 +163,7 @@ test-mysql: hhbc
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/schedule_lifecycle.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_groups.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/job_models.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/queue_worker_events.hack
 	DB_CONNECTION=mysql APP_KEY=0123456789abcdef0123456789abcdef APP_PREVIOUS_KEYS=fedcba9876543210fedcba9876543210 "$(HHVM_BIN)" $(HHBC_FLAGS) tests/encrypted_models.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/session.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/integration.hack

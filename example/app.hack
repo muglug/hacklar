@@ -524,8 +524,16 @@ function application(
         $services->singleton<\Hacklar\QueueConnections>(
             $_ ==> $workflow['connections'] ?? queueConnections(),
         );
+        $services->singleton<Hacklar\QueuePauseEvents>(
+            $_ ==> new Hacklar\QueuePauseEvents(),
+        );
         $services->singleton<\Illuminate\Queue\QueueManager>(
-            $s ==> $s->get<\Hacklar\QueueConnections>()->manager(),
+            $s ==> $s->get<\Hacklar\QueueConnections>()
+                ->manager()
+                ->usePauseState(
+                    new Hacklar\QueuePauseState($db, $s->get<Hacklar\Clock>()),
+                    $s->get<Hacklar\QueuePauseEvents>()->dispatcher,
+                ),
         );
         $services->singleton<Hacklar\WorkflowEvents>(
             $_ ==> workflowEvents($packages, $logger),

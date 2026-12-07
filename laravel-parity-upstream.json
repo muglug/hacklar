@@ -875,6 +875,22 @@
       "git_blob": "efe2295bd38ab4d645072feb133e0cfa1c3d9fc0",
       "sha256": "cd0cbafc752639b6864103545e1bf2d1b5b3b4f0c042433b60db309beacf6606"
     },
+    "src/Illuminate/Queue/Events/QueuePaused.php": {
+      "git_blob": "3d95b121a172177a4d901df36ed89a1863cb66d2",
+      "sha256": "186b914e10a6dde62b4aeea7df5c6b382e3dea641e7dc2d8718f21d6b3138a5f"
+    },
+    "src/Illuminate/Queue/Events/QueueResumed.php": {
+      "git_blob": "d4b34aa2f1f5281a60227f6701d28d50d78207e0",
+      "sha256": "4d9ae79c52931b08b62089892e0e73f4e254307a187f3a87aca9941afafdc1e7"
+    },
+    "src/Illuminate/Queue/Events/QueuesPaused.php": {
+      "git_blob": "70288f0e7fb6071abd31e2b3ca55b9e3da4363bf",
+      "sha256": "42836664b6d6d8c48578e2d5ae99ac0c3581761b91bcb7c3c1cf03db51150fba"
+    },
+    "src/Illuminate/Queue/Events/QueuesResumed.php": {
+      "git_blob": "c9bfe4c306b90d51878b067b5320c27150cc52a3",
+      "sha256": "0ed7c470a360f48cd928f7be027e8065c29aaeaf701f3c836c5823225f0c6d3b"
+    },
     "src/Illuminate/Queue/Events/WorkerIdle.php": {
       "git_blob": "29a64de3290ef066ce9e76ad964f0095c92c9b55",
       "sha256": "ad7d1e0a265654217182b7fc4722059051018606deb3fb90669672404c65091b"
@@ -96807,6 +96823,121 @@
           "signature": "function __construct(\n        public $connectionName,\n        public $queue,\n        public $workerOptions = null,\n    )"
         }
       }
+    },
+    "Illuminate\\Queue\\Events\\QueuePaused": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/QueuePaused.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\QueuePaused",
+          "path": "src/Illuminate/Queue/Events/QueuePaused.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connection",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "ttl",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\DateTimeInterface|\\DateInterval|int|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connection,\n        public $queue,\n        public $ttl = null,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\QueueResumed": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/QueueResumed.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Queue\\Events\\QueueResumed",
+          "path": "src/Illuminate/Queue/Events/QueueResumed.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connection",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "queue",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        public $connection,\n        public $queue,\n    )"
+        }
+      }
+    },
+    "Illuminate\\Queue\\Events\\QueuesPaused": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/QueuesPaused.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
+    },
+    "Illuminate\\Queue\\Events\\QueuesResumed": {
+      "kind": "class",
+      "path": "src/Illuminate/Queue/Events/QueuesResumed.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Queue\\Events\\WorkerIdle": {
       "kind": "class",

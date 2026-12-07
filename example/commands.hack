@@ -130,13 +130,21 @@ function commands(
     bool $includeRouteFiles = true,
 ): \Illuminate\Console\Application {
     $log = logger();
+    $clock = new Hacklar\Clock(setting('APP_TIMEZONE', 'UTC'));
     $queueRegistry = $workflow['connections'] ?? queueConnections();
+    $pauseEvents = new Hacklar\QueuePauseEvents();
+    $queueManager = $queueRegistry->manager()->usePauseState(
+        new Hacklar\QueuePauseState($db, $clock),
+        $pauseEvents->dispatcher,
+    );
     $defaultJobs = () ==>
         jobs($db, null, null, false, $queueRegistry, null, null, $workflow);
     $services = new \Illuminate\Container\Container();
     $services->instance<\Illuminate\Database\Connection>($db);
     $services->instance<\Illuminate\Log\Logger>($log);
     $services->instance<Hacklar\WorkerEvents>(new Hacklar\WorkerEvents());
+    $services->instance<Hacklar\QueuePauseEvents>($pauseEvents);
+    $services->instance<\Illuminate\Queue\QueueManager>($queueManager);
     $ticks = new Hacklar\Ticks($services, $log);
     $packages = packages();
     $packages->ticks($ticks);
@@ -332,7 +340,6 @@ function commands(
     $console->interactive('schedule:list', 0, 0, async ($_, $io) ==> {
         await $io->out((\json_encode($schedule->listing()) as string)."\n");
     });
-    $clock = new Hacklar\Clock(setting('APP_TIMEZONE', 'UTC'));
     $runner = new Hacklar\ScheduleRunner(
         $clock,
         new \Illuminate\Cache\Repository($db),
@@ -841,24 +848,55 @@ function commands(
         list($resolved, $lane) = $queueRegistry->select($connection, $name);
         return $scope($resolved, $lane);
     };
-    $console->options(
-        'queue:pause [--queue=NAME] [--connection=DRIVER]',
-        0,
-        0,
+    $pauseOptions = \HH\Lib\Dict\merge(
         $queueOptions,
-        $input ==> $controls->set(
-            'system.queue.paused',
-            true,
-            $operatingScope($input),
-        ),
+        dict['all' => Hacklar\OptionType::FLAG],
+    );
+    $pauseTarget = (\Illuminate\Console\CommandInput $input) ==> {
+        if ($input->flag('all')) return null;
+        $target = $input->arguments[0] ?? null;
+        $name = $input->option('queue');
+        $connection = $input->option('connection');
+        if ($target is nonnull) {
+            if ($name is nonnull)
+                throw new Hacklar\CommandUsageError(
+                    'Specify the queue as an argument or with --queue',
+                );
+            $parts = Str\split($target, ':', 2);
+            $name = $parts[1] ?? $parts[0];
+            if (C\count($parts) === 2) {
+                if ($connection is nonnull)
+                    throw new Hacklar\CommandUsageError(
+                        'The queue argument already declares a connection',
+                    );
+                $connection = $parts[0];
+            }
+        }
+        return $name is null && $connection is null
+            ? null
+            : $queueRegistry->select($connection, $name);
+    };
+    $console->options(
+        'queue:pause [CONNECTION:QUEUE] [--queue=NAME] [--connection=DRIVER] [--all]',
+        0,
+        1,
+        $pauseOptions,
+        async $input ==> {
+            $target = $pauseTarget($input);
+            if ($target is null) await $queueManager->pauseAll();
+            else await $queueManager->pause($target[0], $target[1]);
+        },
     );
     $console->options(
-        'queue:resume [--queue=NAME] [--connection=DRIVER]',
+        'queue:resume [CONNECTION:QUEUE] [--queue=NAME] [--connection=DRIVER] [--all]',
         0,
-        0,
-        $queueOptions,
-        $input ==>
-            $controls->forget('system.queue.paused', $operatingScope($input)),
+        1,
+        $pauseOptions,
+        async $input ==> {
+            $target = $pauseTarget($input);
+            if ($target is null) await $queueManager->resumeAll();
+            else await $queueManager->resume($target[0], $target[1]);
+        },
     );
     $console->options(
         'queue:restart [--queue=NAME] [--connection=DRIVER]',
@@ -943,21 +981,21 @@ function commands(
             }
             $worker = new Worker(
                 () ==> maintenance()->response() is nonnull,
-                ($driver, $lane) ==> $controls->enabled(
-                    'system.queue.paused',
-                    $lane is null ? null : $scope($driver, $lane),
-                ),
+                ($driver, $lane) ==> $queueManager->isPaused($driver, $lane),
                 ($driver, $lane) ==> $controls->value(
                     'system.queue.restart',
                     $lane is null ? null : $scope($driver, $lane),
                 ),
                 $services->get<Hacklar\WorkerEvents>()->dispatcher,
+                ($driver, $names) ==>
+                    $queueManager->getPausedQueues($driver, $names),
             );
             await $ticks->run(
                 Hacklar\TickHost::worker($connection, $names),
                 async $tickScope ==> {
                     $running = () ==> $tickScope->running();
-                    $pause = (int $milliseconds) ==> $tickScope->pause($milliseconds);
+                    $pause = (int $milliseconds) ==>
+                        $tickScope->pause($milliseconds);
                     if ($once) {
                         await $worker->runNextJob(
                             $connection,

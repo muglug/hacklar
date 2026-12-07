@@ -502,6 +502,8 @@ Workers support `queue:pause`, `queue:resume`, and `queue:restart` through the s
 
 CLI packages can resolve `Hacklar\WorkerEvents` to listen for worker startup, idle polling, lane pause and resume, and shutdown. `WorkerStopping` includes the reason, exit status, delivery count and last delivery time.
 
+Resolve `Illuminate\Queue\QueueManager` to pause a lane permanently with `pause()` or temporarily with `pauseFor()`. `getPausedQueues()` filters the supplied lanes in order. Use `pauseAll()` and `resumeAll()` to change the global pause, while individual pauses keep their own state. The commands accept a `connection:queue` argument, the existing queue and connection flags, or `--all`. With no arguments they still change the global pause. Listen to changes through `Hacklar\QueuePauseEvents`. Workers running code from before timed pauses need an upgrade to see those pauses.
+
 Resolve the bus dispatcher from the application container. Pass an async callable to `dispatchNow()` to keep its result type, or pass a named payload from `TypedJob::command()` to `dispatchToQueue()` for a delivery ID. `dispatchSync()` runs a queued command through the existing job middleware and accepts an optional transaction.
 
 

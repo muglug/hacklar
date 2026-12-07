@@ -25,7 +25,24 @@ final class SqlFeatureStore implements \Hacklar\FeatureStore {
                 ->then(\Hacklar\Sql::raw(' THEN 0 ELSE 1 END LIMIT 1')),
         );
         $row = $result['rows'][0] ?? null;
-        if ($row is null) return null;
+        return $row is null ? null : self::contents($row);
+    }
+
+    public async function readExact(
+        vec<string> $ids,
+    ): Awaitable<dict<string, string>> {
+        if (C\is_empty($ids)) return dict[];
+        $result = await $this->db->execute(
+            Sql::raw('SELECT id,enabled,contents FROM lara_features WHERE ')
+                ->then(Sql::inList('id', $ids)),
+        );
+        $stored = dict[];
+        foreach ($result['rows'] as $row)
+            $stored[($row['id'] ?? null) as string] = self::contents($row);
+        return $stored;
+    }
+
+    private static function contents(RawRow $row): string {
         $json = $row['contents'] ?? null;
         return $json is string
             ? $json
@@ -90,7 +107,7 @@ final class FeatureFlags {
     ) {
         $this->store = $store ?? new \Hacklar\SqlFeatureStore($db as nonnull);
     }
-    private static function id(string $name, ?string $scope): string {
+    public static function storageKey(string $name, ?string $scope): string {
         return \hash('sha256', \json_encode(vec[$name, $scope]) as string)
             as string;
     }
@@ -138,7 +155,7 @@ final class FeatureFlags {
         ?string $scope = null,
     ): Awaitable<void> {
         await $this->store->write(
-            self::id($name, $scope),
+            self::storageKey($name, $scope),
             self::encode($value),
             self::active($value),
             true,
@@ -148,7 +165,7 @@ final class FeatureFlags {
         string $name,
         ?string $scope = null,
     ): Awaitable<void> {
-        await $this->store->forget(self::id($name, $scope));
+        await $this->store->forget(self::storageKey($name, $scope));
     }
     public async function value(
         string $name,
@@ -159,8 +176,8 @@ final class FeatureFlags {
             $forced = $before($scope);
             if ($forced is nonnull) return $forced['value'];
         }
-        $id = self::id($name, $scope);
-        $global = self::id($name, null);
+        $id = self::storageKey($name, $scope);
+        $global = self::storageKey($name, null);
         $stored = await $this->store->read($global, $id);
         if ($stored is null) {
             $resolve = $this->resolve[$name] ?? null;

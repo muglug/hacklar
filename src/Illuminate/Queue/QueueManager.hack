@@ -1,7 +1,27 @@
 namespace Illuminate\Queue;
 
 use namespace HH\Lib\{C, Regex};
+use type Illuminate\Events\Dispatcher;
+use type Illuminate\Queue\Events\{
+    QueuePaused,
+    QueueResumed,
+    QueuesPaused,
+    QueuesResumed,
+};
+use type Hacklar\QueuePauseState;
+
+case type QueuePauseDuration = int
+    | \DateTime
+    | \DateTimeImmutable
+    | \DateInterval;
+case type QueuePauseEvent = QueuePaused
+    | QueueResumed
+    | QueuesPaused
+    | QueuesResumed;
+
 final class QueueManager {
+    private ?QueuePauseState $pauseState = null;
+    private ?Dispatcher<QueuePauseEvent> $pauseEvents = null;
     private dict<string, (?\Hacklar\QueueTransportFactory, ?string)>
         $connections = dict[
             'database' => tuple(null, null),
@@ -12,6 +32,111 @@ final class QueueManager {
         private string $defaultConnection = 'database',
         private string $defaultQueue = 'default',
     ) {}
+
+    public function usePauseState(
+        QueuePauseState $state,
+        ?Dispatcher<QueuePauseEvent> $events = null,
+    ): this {
+        $this->pauseState = $state;
+        $this->pauseEvents = $events;
+        return $this;
+    }
+
+    public async function pause(
+        string $connection,
+        string $queue,
+    ): Awaitable<void> {
+        $state = $this->requirePauseState();
+        await $state->pause(self::pauseScope($connection, $queue));
+        await $this->dispatchPauseEvent(
+            $state,
+            new QueuePaused($connection, $queue),
+        );
+    }
+
+    public async function pauseFor(
+        string $connection,
+        string $queue,
+        QueuePauseDuration $ttl,
+    ): Awaitable<void> {
+        $state = $this->requirePauseState();
+        await $state->pause(self::pauseScope($connection, $queue), $ttl);
+        await $this->dispatchPauseEvent(
+            $state,
+            new QueuePaused($connection, $queue, $ttl),
+        );
+    }
+
+    public async function pauseAll(): Awaitable<void> {
+        $state = $this->requirePauseState();
+        await $state->pause(null);
+        await $this->dispatchPauseEvent($state, new QueuesPaused());
+    }
+
+    public async function resume(
+        string $connection,
+        string $queue,
+    ): Awaitable<void> {
+        $state = $this->requirePauseState();
+        await $state->resume(self::pauseScope($connection, $queue));
+        await $this->dispatchPauseEvent(
+            $state,
+            new QueueResumed($connection, $queue),
+        );
+    }
+
+    public async function resumeAll(): Awaitable<void> {
+        $state = $this->requirePauseState();
+        await $state->resume(null);
+        await $this->dispatchPauseEvent($state, new QueuesResumed());
+    }
+
+    public async function isPaused(
+        string $connection,
+        ?string $queue,
+    ): Awaitable<bool> {
+        if ($queue is null)
+            return await $this->requirePauseState()->globallyPaused();
+        return
+            !C\is_empty(await $this->getPausedQueues($connection, vec[$queue]));
+    }
+
+    public function getPausedQueues(
+        string $connection,
+        vec<string> $queues,
+    ): Awaitable<vec<string>> {
+        self::validateName($connection);
+        foreach ($queues as $queue)
+            self::validateQueueName($queue);
+        return
+            $this->requirePauseState()->getPausedQueues($connection, $queues);
+    }
+
+    private static function pauseScope(
+        string $connection,
+        string $queue,
+    ): string {
+        self::validateName($connection);
+        self::validateQueueName($queue);
+        return $connection.':'.$queue;
+    }
+
+    private function requirePauseState(): QueuePauseState {
+        $state = $this->pauseState;
+        invariant($state is nonnull, 'Queue pause state is not configured');
+        return $state;
+    }
+
+    private async function dispatchPauseEvent(
+        QueuePauseState $state,
+        QueuePauseEvent $event,
+    ): Awaitable<void> {
+        $events = $this->pauseEvents;
+        if ($events is null) return;
+        $tx = $state->currentTransaction();
+        if ($tx is null) await $events->dispatch($event);
+        else $events->afterCommit($tx, $event);
+    }
 
     public function add(
         string $name,

@@ -217,6 +217,7 @@ with tempfile.TemporaryDirectory() as directory:
     job_id = artisan("announce", "test announcement").decode().strip()
     assert len(job_id) == 48
     artisan("queue:pause")
+    artisan("queue:pause", "--all", "database:default")
     artisan("queue:work", "--once")
     with sqlite3.connect(env["DB_DATABASE"]) as db:
         assert db.execute("SELECT COUNT(*) FROM lara_jobs").fetchone() == (1,)
@@ -282,7 +283,7 @@ with tempfile.TemporaryDirectory() as directory:
     with sqlite3.connect(env["DB_DATABASE"]) as db:
         assert db.execute("SELECT id FROM lara_jobs WHERE queue_name='high'").fetchone() == (high,)
         assert db.execute("SELECT id FROM lara_jobs WHERE queue_name='default'").fetchone() is None
-    artisan("queue:resume", "--queue=high")
+    artisan("queue:resume", "database:high")
     normal = artisan("announce", "normal lane").decode().strip()
     artisan("queue:work", "--queue=high,default", "--once")
     with sqlite3.connect(env["DB_DATABASE"]) as db:
