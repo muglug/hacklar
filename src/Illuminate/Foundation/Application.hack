@@ -94,6 +94,9 @@ final class Application {
     private ?bool $isRunningInConsole = null;
     private string $locale = 'en';
     private string $fallbackLocale = 'en';
+    private ?string $appNamespace = null;
+    private vec<string> $absoluteCachePathPrefixes = vec['/', '\\'];
+
     public function __construct(
         ?string $basePath = null,
         ?\Illuminate\Foundation\Exceptions\Handler $errors = null,
@@ -375,6 +378,121 @@ final class Application {
             $this->isRunningInConsole = $running;
         }
         return $running;
+    }
+
+    // Laravel reads config('app.debug'); configuration here is typed per
+    // service, so the application reads APP_DEBUG.
+    public function hasDebugModeEnabled(): bool {
+        $debug = \getenv('APP_DEBUG');
+        return $debug is string &&
+            \filter_var($debug, \FILTER_VALIDATE_BOOLEAN) === true;
+    }
+
+    public function runningConsoleCommand(string ...$commands): bool {
+        if (!$this->runningInConsole()) return false;
+        $argv = \HH\global_get('argv');
+        $command =
+            $argv is vec<_> || $argv is dict<_, _> ? \HH\idx($argv, 1) : null;
+        return $command is string && C\contains($commands, $command);
+    }
+
+    public function abort(
+        int $code,
+        string $message = '',
+        dict<string, string> $headers = dict[],
+    ): noreturn {
+        throw new \Hacklar\HttpError($code, $message, $headers);
+    }
+
+    // The application namespace from composer.json's PSR-4 map.
+    public function getNamespace(): string {
+        $namespace = $this->appNamespace;
+        if ($namespace is nonnull) return $namespace;
+        $contents = \file_get_contents($this->basePath('composer.json'));
+        $composer = $contents is string
+            ? \json_decode($contents, true, 512, \JSON_FB_HACK_ARRAYS)
+            : null;
+        $autoload =
+            $composer is dict<_, _> ? $composer['autoload'] ?? null : null;
+        $map = $autoload is dict<_, _> ? $autoload['psr-4'] ?? null : null;
+        $app = \realpath($this->path());
+        if ($map is dict<_, _>) {
+            foreach ($map as $prefix => $paths) {
+                foreach ($paths is vec<_> ? $paths : vec[$paths] as $path) {
+                    if (!($path is string) || !($prefix is string)) continue;
+                    if (
+                        $app is string &&
+                        \realpath($this->basePath($path)) === $app
+                    ) {
+                        $this->appNamespace = $prefix;
+                        return $prefix;
+                    }
+                }
+            }
+        }
+        throw new \RuntimeException('Unable to detect application namespace.');
+    }
+
+    public function getCachedConfigPath(): string {
+        return
+            $this->normalizeCachePath('APP_CONFIG_CACHE', 'cache/config.php');
+    }
+
+    public function configurationIsCached(): bool {
+        return \is_file($this->getCachedConfigPath());
+    }
+
+    public function getCachedRoutesPath(): string {
+        return $this->normalizeCachePath(
+            'APP_ROUTES_CACHE',
+            'cache/routes-v7.php',
+        );
+    }
+
+    public function routesAreCached(): bool {
+        return \is_file($this->getCachedRoutesPath());
+    }
+
+    public function getCachedEventsPath(): string {
+        return
+            $this->normalizeCachePath('APP_EVENTS_CACHE', 'cache/events.php');
+    }
+
+    public function eventsAreCached(): bool {
+        return \is_file($this->getCachedEventsPath());
+    }
+
+    public function getCachedPackagesPath(): string {
+        return $this->normalizeCachePath(
+            'APP_PACKAGES_CACHE',
+            'cache/packages.php',
+        );
+    }
+
+    public function getBootstrapProvidersPath(): string {
+        return $this->bootstrapPath('providers.php');
+    }
+
+    public function addAbsoluteCachePathPrefix(string $prefix): this {
+        $this->absoluteCachePathPrefixes[] = $prefix;
+        return $this;
+    }
+
+    // An environment override, absolute or under the base path, or the
+    // default under the bootstrap path.
+    protected function normalizeCachePath(
+        string $key,
+        string $default,
+    ): string {
+        $configured = \getenv($key);
+        if (!($configured is string) || $configured === '')
+            return $this->bootstrapPath($default);
+        return C\any(
+            $this->absoluteCachePathPrefixes,
+            $prefix ==> Str\starts_with($configured, $prefix),
+        )
+            ? $configured
+            : $this->basePath($configured);
     }
 
     public function getLocale(): string {

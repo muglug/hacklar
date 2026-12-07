@@ -397,6 +397,62 @@ function application_container_forwarding(): void {
         'Tests run in the console',
     );
 
+    $boot = '/boot'.$sep;
+    \putenv('APP_ROUTES_CACHE=custom/routes.php');
+    \putenv('APP_EVENTS_CACHE=/var/cache/events.php');
+    \putenv('APP_DEBUG=true');
+    $routesPath = $app->getCachedRoutesPath();
+    $eventsPath = $app->getCachedEventsPath();
+    $debug = $app->hasDebugModeEnabled();
+    \putenv('APP_ROUTES_CACHE');
+    \putenv('APP_EVENTS_CACHE');
+    \putenv('APP_DEBUG');
+    \putenv('APP_PACKAGES_CACHE=~/packages.php');
+    $prefixed = $app->addAbsoluteCachePathPrefix('~')->getCachedPackagesPath();
+    \putenv('APP_PACKAGES_CACHE');
+    invariant(
+        $app->getCachedConfigPath() === $boot.'cache'.$sep.'config.php' &&
+            $app->getCachedPackagesPath() ===
+                $boot.'cache'.$sep.'packages.php' &&
+            $app->getBootstrapProvidersPath() === $boot.'providers.php' &&
+            $routesPath === '/srv/app'.$sep.'custom/routes.php' &&
+            $eventsPath === '/var/cache/events.php' &&
+            $prefixed === '~/packages.php' &&
+            $debug &&
+            !$app->hasDebugModeEnabled() &&
+            !$app->configurationIsCached() &&
+            !$app->routesAreCached() &&
+            !$app->eventsAreCached() &&
+            !$app->runningConsoleCommand('definitely-not-running'),
+        'Cache paths default under bootstrap/cache and honor overrides',
+    );
+    try {
+        $app->abort(403, 'Nope', dict['X-Reason' => 'test']);
+    } catch (\Hacklar\HttpError $error) {
+        invariant(
+            $error->status === 403 &&
+                $error->getMessage() === 'Nope' &&
+                $error->headers === dict['X-Reason' => 'test'],
+            'abort throws an HTTP error',
+        );
+    }
+    $root = \sys_get_temp_dir().'/app-namespace-'.\bin2hex(\random_bytes(4));
+    \mkdir($root.'/src', 0700, true);
+    \file_put_contents(
+        $root.'/composer.json',
+        '{"autoload":{"psr-4":{"Acme\\\\":"src/"}}}',
+    );
+    $located = (new Application())->setBasePath($root)
+        ->useAppPath($root.'/src');
+    $namespace = $located->getNamespace();
+    \unlink($root.'/composer.json');
+    \rmdir($root.'/src');
+    \rmdir($root);
+    invariant(
+        $namespace === 'Acme\\' && $located->getNamespace() === 'Acme\\',
+        'The application namespace comes from composer.json',
+    );
+
     $app->setLocale('fr');
     $app->setFallbackLocale('de');
     invariant(
