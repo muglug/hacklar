@@ -36,6 +36,11 @@ final class ApplicationBuilder {
         return $this;
     }
 
+    public function withProviderManifestCache(string $path): this {
+        $this->app->configureProviderManifestCache($path);
+        return $this;
+    }
+
     public function withPackageManifest(PackageManifest $manifest): this {
         $this->app->configurePackageProviders($manifest->providers());
         return $this;

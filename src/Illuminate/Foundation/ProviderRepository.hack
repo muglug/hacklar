@@ -1,27 +1,50 @@
 namespace Illuminate\Foundation;
 
-use namespace HH\Lib\C;
+use namespace HH\Lib\{C, Vec};
 use type Illuminate\Contracts\Support\DeferrableProvider;
 use type Illuminate\Support\ServiceProvider;
+use type Hacklar\{ProviderClassName, ProviderManifestCache};
 
 type ProviderManifest = shape(
     'providers' => vec<class<ServiceProvider>>,
     'eager' => vec<class<ServiceProvider>>,
-    'deferred' => dict<string, (class<nonnull>, class<ServiceProvider>)>,
-    'when' => vec<(class<ServiceProvider>, vec<class<nonnull>>)>,
+    'deferred' => dict<ProviderClassName, class<ServiceProvider>>,
+    'when' => vec<(class<ServiceProvider>, vec<ProviderClassName>)>,
 );
 
 final class ProviderRepository {
     private ?ProviderManifest $manifest = null;
+    private ?ProviderManifestCache $cache;
 
-    public function __construct(private Application $app) {}
+    public function __construct(
+        private Application $app,
+        ?string $manifestPath = null,
+    ) {
+        $this->cache = $manifestPath is null
+            ? null
+            : new ProviderManifestCache($manifestPath);
+    }
 
-    public function load(vec<class<ServiceProvider>> $providers): void {
+    public function load(
+        vec<class<ServiceProvider>> $providers,
+        bool $persistent = true,
+    ): void {
         $manifest = $this->loadManifest();
         if (
             $manifest is null || $this->shouldRecompile($manifest, $providers)
         ) {
-            $manifest = $this->compileManifest($providers);
+            $cache = $persistent ? $this->cache : null;
+            if (
+                $cache is nonnull &&
+                C\any(
+                    $providers,
+                    $provider ==> $this->app->getProvider($provider) is nonnull,
+                )
+            ) $cache = null;
+            $cached = $cache?->load($providers);
+            $manifest = $cached ?? $this->compileManifest($providers);
+            if ($cached is null && $cache is nonnull)
+                $manifest = $this->writeManifest($manifest);
             $this->manifest = $manifest;
         }
 
@@ -29,14 +52,21 @@ final class ProviderRepository {
             $this->registerLoadEvents($provider, $events);
         foreach ($manifest['eager'] as $provider)
             $this->app->register($provider);
-        foreach ($manifest['deferred'] as list($service, $provider)) {
+        foreach ($manifest['deferred'] as $service => $provider) {
             if ($this->app->getProvider($provider) is null)
-                $this->app->addDeferredServices($provider, vec[$service]);
+                $this->app->addDeferredServiceName($provider, $service);
         }
     }
 
     public function loadManifest(): ?ProviderManifest {
         return $this->manifest;
+    }
+
+    public function writeManifest(
+        ProviderManifest $manifest,
+    ): ProviderManifest {
+        $this->cache?->store($manifest);
+        return $manifest;
     }
 
     public function shouldRecompile(
@@ -48,10 +78,10 @@ final class ProviderRepository {
 
     protected function registerLoadEvents(
         class<ServiceProvider> $provider,
-        vec<class<nonnull>> $events,
+        vec<ProviderClassName> $events,
     ): void {
         if (!C\is_empty($events) && $this->app->getProvider($provider) is null)
-            $this->app->addDeferredProviderEvents($provider, $events);
+            $this->app->addDeferredProviderEventNames($provider, $events);
     }
 
     private function compileManifest(
@@ -82,10 +112,14 @@ final class ProviderRepository {
             }
             $deferrable = $instance as DeferrableProvider;
             foreach ($deferrable->provides() as $service) {
-                $key = (string)\HH\class_to_classname($service);
-                $deferred[$key] = tuple($service, $provider);
+                $deferred[ProviderManifestCache::className($service)] =
+                    $provider;
             }
-            $when[] = tuple($provider, $instance->when());
+            $events = Vec\map(
+                $instance->when(),
+                $event ==> ProviderManifestCache::className($event),
+            );
+            $when[] = tuple($provider, $events);
         }
         return shape(
             'providers' => $providers,

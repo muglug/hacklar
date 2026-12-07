@@ -22,6 +22,8 @@ use type Hacklar\{
     HttpLifecycleEvents,
     ModelEventDispatcherContext,
     ModelEvents,
+    ProviderClassName,
+    ProviderManifestCache,
 };
 
 case type Provider = ServiceProvider | class<ServiceProvider>;
@@ -40,6 +42,7 @@ final class Application {
     private dict<string, ServiceProvider> $serviceProviders = dict[];
     private vec<string> $providerOrder = vec[];
     private ?ProviderRepository $providerRepository = null;
+    private ?string $providerManifestCachePath = null;
     private vec<class<ServiceProvider>> $configuredProviders = vec[];
     private vec<class<ServiceProvider>> $packageProviders = vec[];
     private int $nextConfiguredProvider = 0;
@@ -196,6 +199,20 @@ final class Application {
         return $this->hasBeenBootstrapped;
     }
 
+    public function configureProviderManifestCache(string $path): void {
+        invariant(
+            $this->providerRepository is null,
+            'Configure the provider manifest cache before registering providers',
+        );
+        invariant($path !== '', 'Provider manifest cache path is empty');
+        $this->providerManifestCachePath =
+            Str\starts_with($path, '/') ? $path : $this->basePath($path);
+    }
+
+    public function getCachedServicesPath(): ?string {
+        return $this->providerManifestCachePath;
+    }
+
     public function configureProviders(
         vec<class<ServiceProvider>> $providers,
     ): void {
@@ -215,21 +232,42 @@ final class Application {
         vec<class<nonnull>> $services,
     ): void {
         foreach ($services as $service) {
-            $key = (string)\HH\class_to_classname($service);
-            $this->deferredServices[$key] = $provider;
+            $this->addDeferredServiceName(
+                $provider,
+                ProviderManifestCache::className($service),
+            );
         }
+    }
+
+    public function addDeferredServiceName(
+        class<ServiceProvider> $provider,
+        ProviderClassName $service,
+    ): void {
+        $this->deferredServices[$service] = $provider;
     }
 
     public function addDeferredProviderEvents(
         class<ServiceProvider> $provider,
         vec<class<nonnull>> $events,
     ): void {
+        $this->addDeferredProviderEventNames(
+            $provider,
+            Vec\map(
+                $events,
+                $event ==> ProviderManifestCache::className($event),
+            ),
+        );
+    }
+
+    public function addDeferredProviderEventNames(
+        class<ServiceProvider> $provider,
+        vec<ProviderClassName> $events,
+    ): void {
         $providerName = (string)\HH\class_to_classname($provider);
         $position = DeferredProviderEventContext::reservePosition();
         foreach ($events as $event) {
-            $name = (string)\HH\class_to_classname($event);
-            $this->deferredEventProviders[$name] ??= dict[];
-            $this->deferredEventProviders[$name][$providerName] ??=
+            $this->deferredEventProviders[$event] ??= dict[];
+            $this->deferredEventProviders[$event][$providerName] ??=
                 tuple($position, $provider);
         }
     }
@@ -329,6 +367,7 @@ final class Application {
         $bootingCallbacks = $this->bootingCallbacks;
         $bootedCallbacks = $this->bootedCallbacks;
         $configuredProviders = $this->configuredProviders;
+        $providerManifestCachePath = $this->providerManifestCachePath;
         $nextConfiguredProvider = $this->nextConfiguredProvider;
         $packageProviders = $this->packageProviders;
         $nextPackageProvider = $this->nextPackageProvider;
@@ -362,6 +401,7 @@ final class Application {
             $this->bootingCallbacks = $bootingCallbacks;
             $this->bootedCallbacks = $bootedCallbacks;
             $this->configuredProviders = $configuredProviders;
+            $this->providerManifestCachePath = $providerManifestCachePath;
             $this->nextConfiguredProvider = $nextConfiguredProvider;
             $this->packageProviders = $packageProviders;
             $this->nextPackageProvider = $nextPackageProvider;
@@ -435,9 +475,14 @@ final class Application {
                 'Illuminate\\',
             ),
         );
-        $this->providerRepository ??= new ProviderRepository($this);
+        $this->providerRepository ??=
+            new ProviderRepository($this, $this->getCachedServicesPath());
         $repository = $this->providerRepository;
-        $repository->load(Vec\concat($framework, $packages, $application));
+        $repository->load(
+            Vec\concat($framework, $packages, $application),
+            $this->nextConfiguredProvider === 0 &&
+                $this->nextPackageProvider === 0,
+        );
         $this->nextConfiguredProvider += C\count($configured);
         $this->nextPackageProvider += C\count($packages);
     }
