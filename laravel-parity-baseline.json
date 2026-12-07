@@ -4156,8 +4156,6 @@
     "missing_method:Illuminate\\Foundation\\Http\\Kernel::syncMiddlewareToRouter": "769f05aeb19910995c20732a6dffb6cebc851ea1dd15dccdc3d0569eef86444f",
     "missing_method:Illuminate\\Foundation\\Http\\Kernel::whenRequestLifecycleIsLongerThan": "07cc83f1154be341ced5eb860b38b2b313310f0ecebf4f1cb03d80888c925308",
     "missing_method:Illuminate\\Foundation\\Http\\Middleware\\HandlePrecognitiveRequests::__construct": "5a970ee97b3ee208cde95b093f6f99dff889afc3db2bf3137abe5aa5d91babe1",
-    "missing_method:Illuminate\\Foundation\\Http\\Middleware\\HandlePrecognitiveRequests::appendVaryHeader": "95bf671a23e8cca90413e866703e3324dc7074e255fbbc9ed3588ab86acf339b",
-    "missing_method:Illuminate\\Foundation\\Http\\Middleware\\HandlePrecognitiveRequests::prepareForPrecognition": "66580c562faffc8097e2e8e26b7b561fc003005b2e3d0b3ffc1a5eba574481db",
     "missing_method:Illuminate\\Foundation\\Http\\Middleware\\HandlePrecognitiveRequests::restoreDispatchers": "2d0327588eabb75594f30e64a2ee34c6c7543fe3b616c0e4e94e42bfb16fa368",
     "missing_method:Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery::addCookieToResponse": "2039815890ec8d082fa6ce4172e4e82f3907a42aac03fcfea3eea7c195199681",
     "missing_method:Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery::allowSameSite": "abd7fcb123b0c96708877ba6c360a9aec111590656729a7dca30e2356d8ea9e9",
