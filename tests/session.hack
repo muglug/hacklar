@@ -1,8 +1,10 @@
 namespace Hacklar\Test;
 
 use namespace Hacklar;
-use namespace HH\Lib\Str;
-use type Hacklar\{Handler, Method};
+use namespace HH\Lib\{Str, Vec};
+use type Hacklar\{Handler, LockBackend, Method, SessionStore};
+use type Illuminate\Cache\Lock;
+use type Illuminate\Contracts\Cache\LockTimeoutException;
 use type Illuminate\Http\{Request, Response};
 use type Illuminate\Http\Middleware\TrustProxies;
 use type Illuminate\Routing\{Redirector, Router, UrlGenerator};
@@ -1425,6 +1427,123 @@ async function session_manager_application(
     );
 }
 
+async function session_blocking_contract(
+    LockBackend $backend,
+    SessionStore $handler,
+): Awaitable<void> {
+    $manager = (
+        new \Illuminate\Session\SessionManager(
+            new \Illuminate\Container\Container(),
+            'fixture',
+            null,
+            shape('block_store' => 'test-locks'),
+        )
+    )->extend('fixture', $_ ==> $handler);
+    $resolve = (?string $store): LockBackend ==> {
+        invariant($store === 'test-locks', 'Use the configured lock store');
+        return $backend;
+    };
+    $sessions = new StartSession($manager, 60, $resolve);
+    $middleware = (Request $r, Handler $next) ==> $sessions->handle($r, $next);
+    $count = async (Request $request): Awaitable<Response> ==> {
+        $session = $request->session as nonnull;
+        $current = $session->get('count', 0) as int;
+        await \HH\Asio\usleep(15000);
+        $session->put('count', $current + 1);
+        return new Response(200, (string)($current + 1));
+    };
+    $router = new Router();
+    $router->get('/count', $count)->middleware($middleware)->block();
+    $router->get('/immediate', $count)->middleware($middleware)->block(5, 0);
+    $unblocked = $router->get('/unblocked', $count)
+        ->middleware($middleware)
+        ->block(8, 1)
+        ->withoutBlocking();
+    invariant(
+        $unblocked->locksFor() is null && $unblocked->waitsFor() is null,
+        'Clearing a route block removes its explicit settings',
+    );
+    $router->get('/exception', async $_ ==> {
+        throw new \DomainException('Fixture handler failed');
+    })
+        ->middleware($middleware)
+        ->block(5, 0);
+
+    $seed = await $router->dispatch(new Request('GET', '/count'));
+    $cookies = session_request($seed)->cookies;
+    $id = ($cookies[Store::COOKIE] ?? null) as nonnull;
+    $request = (string $path) ==>
+        new Request('GET', $path, '', dict[], $cookies);
+    concurrent {
+        $one = await $router->dispatch($request('/count'));
+        $two = await $router->dispatch($request('/count'));
+    }
+    invariant(
+        $seed->body === '1' &&
+            Vec\sort(vec[$one->body, $two->body]) === vec['2', '3'],
+        'Blocked requests load and commit the same session in separate turns',
+    );
+
+    $key = 'session:'.(\hash('sha256', $id) as string);
+    $held = (await Lock::acquire($backend, $key, 20)) as nonnull;
+    try {
+        $blocked = $request('/immediate');
+        try {
+            await $router->dispatch($blocked);
+            invariant_violation(
+                'A zero-wait request acquired a held session lock',
+            );
+        } catch (LockTimeoutException $_) {
+            invariant(
+                $blocked->session is null,
+                'Timeout precedes session handling',
+            );
+        }
+        $different = await $router->dispatch(new Request('GET', '/immediate'));
+        $allowed = await $router->dispatch($request('/unblocked'));
+        invariant(
+            $different->body === '1' && $allowed->body === '4',
+            'Independent sessions and unblocked routes keep their own behavior',
+        );
+
+        $globalManager = (
+            new \Illuminate\Session\SessionManager(
+                new \Illuminate\Container\Container(),
+                'fixture',
+                null,
+                shape(
+                    'block' => true,
+                    'block_store' => 'test-locks',
+                    'block_lock_seconds' => 7,
+                    'block_wait_seconds' => 0,
+                ),
+            )
+        )->extend('fixture', $_ ==> $handler);
+        $global = new StartSession($globalManager, 60, $resolve);
+        invariant(
+            $globalManager->defaultRouteBlockLockSeconds() === 7,
+            'The global duration is configured independently of route metadata',
+        );
+        try {
+            await $global->handle($request('/'), $count);
+            invariant_violation('Global blocking allowed a held session lock');
+        } catch (LockTimeoutException $_) {
+        }
+    } finally {
+        invariant(await $held->release(), 'Only the existing owner releases');
+    }
+    try {
+        await $router->dispatch($request('/exception'));
+        invariant_violation('The fixture handler was expected to fail');
+    } catch (\DomainException $_) {
+        $again = await Lock::block($backend, $key, 5, 0);
+        invariant(
+            await $again->release(),
+            'The middleware releases after failure',
+        );
+    }
+}
+
 async function file_session_handler_contract(): Awaitable<void> {
     $root = \HH\Lib\OS\mkdtemp(\sys_get_temp_dir().'/larahack-session.XXXXXX');
     try {
@@ -1537,6 +1656,9 @@ async function session_tests(): Awaitable<void> {
             await $db->execute(Hacklar\Sql::raw(
                 'CREATE TEMPORARY TABLE lara_session_data (id CHAR(64) PRIMARY KEY, revision CHAR(32) NOT NULL, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
             ));
+            await $db->execute(Hacklar\Sql::raw(
+                'CREATE TEMPORARY TABLE lara_locks (id CHAR(64) PRIMARY KEY, owner CHAR(48), expires BIGINT NOT NULL)',
+            ));
         } else {
             await \Illuminate\Database\Migrations\Migrator::run(
                 $db,
@@ -1553,6 +1675,7 @@ async function session_tests(): Awaitable<void> {
         await navigation_redirect_contract($store);
         await csrf_contract($store);
         await session_manager_application($db);
+        await session_blocking_contract($db, $store);
     } finally {
         await $db->close();
     }

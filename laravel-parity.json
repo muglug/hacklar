@@ -291,6 +291,10 @@
       "hack": "src/Illuminate/Contracts/Cache/Store.hack",
       "php": "src/Illuminate/Contracts/Cache/Store.php"
     },
+    "Illuminate\\Contracts\\Cache\\LockTimeoutException": {
+      "hack": "src/Illuminate/Contracts/Cache/LockTimeoutException.hack",
+      "php": "src/Illuminate/Contracts/Cache/LockTimeoutException.php"
+    },
     "Illuminate\\Database\\Connection": {
       "hack": "src/Illuminate/Database/Connection.hack",
       "php": "src/Illuminate/Database/Connection.php"
@@ -773,6 +777,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "c4a4a5d721e233a8a41795cb215e08a2fe0de472f6460594fa5ad0f44c71062d",
+  "upstream_snapshot_sha256": "ea882a4810624fb49b7717bb8ab440d73287ea6a0503b8c750d3c39134736890",
   "baseline": "laravel-parity-baseline.json"
 }

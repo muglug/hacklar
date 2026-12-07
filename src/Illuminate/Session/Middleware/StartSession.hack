@@ -1,10 +1,11 @@
 namespace Illuminate\Session\Middleware;
 
 use namespace HH\Lib\Str;
+use type Illuminate\Cache\Lock;
 use type Illuminate\Contracts\Encryption\Encrypter;
-use type Illuminate\Http\Request;
+use type Illuminate\Http\{Request, Response};
 use type Illuminate\Session\{SessionManager, Store};
-use type Hacklar\{SessionSerialization, SessionStore};
+use type Hacklar\{Handler, LockBackend, SessionSerialization, SessionStore};
 
 case type SessionSource = SessionStore | SessionManager;
 
@@ -12,11 +13,62 @@ final class StartSession {
     public function __construct(
         private SessionSource $store,
         private int $ttl,
+        private ?(function(?string): LockBackend) $cacheFactoryResolver = null,
     ) {}
+
     public async function handle(
         Request $request,
-        \Hacklar\Handler $next,
-    ): Awaitable<\Illuminate\Http\Response> {
+        Handler $next,
+    ): Awaitable<Response> {
+        $source = $this->store;
+        $manager = $source is SessionManager ? $source : null;
+        $route = $request->route();
+        $duration = $route?->locksFor();
+        if ($duration is null && !($manager?->shouldBlock() ?? false))
+            return await $this->handleStatefulRequest($request, $next);
+
+        $config = $manager?->getSessionConfig() ?? shape();
+        $id = $request->cookies[$config['cookie'] ?? Store::COOKIE] ?? null;
+        if ($id is null || !Store::acceptsCookieId($id))
+            return await $this->handleStatefulRequest($request, $next);
+
+        $resolve = $this->cacheFactoryResolver;
+        if ($resolve is null)
+            throw new \LogicException(
+                'Session blocking requires a cache lock backend',
+            );
+        return await $this->handleRequestWhileBlocking(
+            $request,
+            $next,
+            $resolve($manager?->blockDriver()),
+            'session:'.(\hash('sha256', $id) as string),
+            $duration ?? $manager?->defaultRouteBlockLockSeconds() ?? 10,
+            $route?->waitsFor() ??
+                $manager?->defaultRouteBlockWaitSeconds() ??
+                10,
+        );
+    }
+
+    protected async function handleRequestWhileBlocking(
+        Request $request,
+        Handler $next,
+        LockBackend $backend,
+        string $key,
+        int $duration,
+        int $wait,
+    ): Awaitable<Response> {
+        $lock = await Lock::block($backend, $key, $duration, $wait, 50);
+        try {
+            return await $this->handleStatefulRequest($request, $next);
+        } finally {
+            await $lock->release();
+        }
+    }
+
+    protected async function handleStatefulRequest(
+        Request $request,
+        Handler $next,
+    ): Awaitable<Response> {
         $source = $this->store;
         $handler = $source is SessionManager ? $source->driver() : $source;
         $config =

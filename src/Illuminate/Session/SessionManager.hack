@@ -109,6 +109,22 @@ final class SessionManager {
         return $this->config;
     }
 
+    public function shouldBlock(): bool {
+        return $this->config['block'] ?? false;
+    }
+
+    public function blockDriver(): ?string {
+        return $this->config['block_store'] ?? null;
+    }
+
+    public function defaultRouteBlockLockSeconds(): int {
+        return $this->config['block_lock_seconds'] ?? 10;
+    }
+
+    public function defaultRouteBlockWaitSeconds(): int {
+        return $this->config['block_wait_seconds'] ?? 10;
+    }
+
     /* HAKANA_IGNORE[UnusedReturnValue] Preserve Laravel's fluent manager API. */
     public function setContainer(Container $container): this {
         $this->container = $container;

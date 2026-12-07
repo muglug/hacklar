@@ -1,6 +1,8 @@
 namespace Illuminate\Cache;
 
-use namespace HH\Lib\SecureRandom;
+use namespace HH\Lib\{Math, SecureRandom};
+use type Illuminate\Contracts\Cache\LockTimeoutException;
+
 final class Lock {
     private function __construct(
         private \Hacklar\LockBackend $db,
@@ -60,6 +62,34 @@ final class Lock {
             $db->dialect() === \Hacklar\Dialect::SQLITE,
         );
         return $acquired ? new \Illuminate\Cache\Lock($db, $id, $owner) : null;
+    }
+
+    public static async function block(
+        \Hacklar\LockBackend $db,
+        string $key,
+        int $ttl,
+        int $seconds,
+        int $sleepMilliseconds = 250,
+    ): Awaitable<Lock> {
+        invariant(
+            $seconds >= 0 &&
+                $seconds <= Math\int_div(\PHP_INT_MAX, 1000000000) &&
+                $sleepMilliseconds > 0 &&
+                $sleepMilliseconds <= Math\int_div(\PHP_INT_MAX, 1000000),
+            'Invalid lock wait or retry interval',
+        );
+        $timeout = $seconds * 1000000000;
+        $sleep = $sleepMilliseconds * 1000000;
+        $started = \clock_gettime_ns(\CLOCK_MONOTONIC);
+        do {
+            $lock = await self::acquire($db, $key, $ttl);
+            if ($lock is nonnull) return $lock;
+            $elapsed = \clock_gettime_ns(\CLOCK_MONOTONIC) - $started;
+            if ($sleep >= $timeout - $elapsed) break;
+            await \HH\Asio\usleep($sleepMilliseconds * 1000);
+        } while (\clock_gettime_ns(\CLOCK_MONOTONIC) - $started < $timeout);
+
+        throw new LockTimeoutException('Timed out waiting for a cache lock');
     }
 
     public function owner(): string {

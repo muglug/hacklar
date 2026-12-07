@@ -459,6 +459,7 @@ function application(
             );
             return new \Illuminate\Session\FileSessionHandler($directory, $s->get<Hacklar\Clock>());
         });
+        $sessionLockStore = setting('SESSION_BLOCK_STORE', '');
         $services->singleton<\Illuminate\Session\SessionManager>(
             $s ==> (
                 new \Illuminate\Session\SessionManager(
@@ -469,6 +470,10 @@ function application(
                         'cookie' => setting('SESSION_COOKIE', \Illuminate\Session\Store::COOKIE),
                         'serialization' => Hacklar\SessionSerialization::assert(setting('SESSION_SERIALIZATION', 'php')),
                         'encrypt' => \Illuminate\Support\Env::flag('SESSION_ENCRYPT', false),
+                        'block' => \Illuminate\Support\Env::flag('SESSION_BLOCK', false),
+                        'block_store' => $sessionLockStore === '' ? null : $sessionLockStore,
+                        'block_lock_seconds' => \Illuminate\Support\Env::integer('SESSION_BLOCK_LOCK_SECONDS', 10),
+                        'block_wait_seconds' => \Illuminate\Support\Env::integer('SESSION_BLOCK_WAIT_SECONDS', 10),
                     ),
                 )
             )
@@ -485,6 +490,16 @@ function application(
             $s ==> new \Illuminate\Session\Middleware\StartSession(
                 $s->get<\Illuminate\Session\SessionManager>(),
                 \Illuminate\Support\Env::integer('SESSION_TTL', 7200),
+                $driver ==> {
+                    $store = $driver ?? setting('CACHE_STORE', 'database');
+                    invariant(
+                        $store === 'database' || $store === 'redis',
+                        'Session blocking needs a database or Redis lock store',
+                    );
+                    return $store === 'database'
+                        ? $db
+                        : $s->get<\Illuminate\Redis\RedisManager>()->connection('cache');
+                },
             ),
         );
         $services->singleton<\Hacklar\RateLimiter>($s ==> {

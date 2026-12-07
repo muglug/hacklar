@@ -556,6 +556,10 @@ class Store {
     }
 
     public function isValidId(?string $id): bool {
+        return self::acceptsCookieId($id);
+    }
+
+    public static function acceptsCookieId(?string $id): bool {
         return $id is nonnull && Regex\matches($id, re'/^[a-f0-9]{64}$/D');
     }
 

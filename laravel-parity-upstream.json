@@ -175,6 +175,10 @@
       "git_blob": "37d4ef68a5d62f8703abb13c1d9c672ca6ea1292",
       "sha256": "d3c3d0cb9516e509d9a94ebda3e18a101671fec0361a8508d883ad259db47d23"
     },
+    "src/Illuminate/Contracts/Cache/LockTimeoutException.php": {
+      "git_blob": "53327e2d62131d395396bd844400b54393069c70",
+      "sha256": "f9a8b6e708000c4c89266927e63e706fde1b58765e0850a36d6d5d5f018a7ba9"
+    },
     "src/Illuminate/Contracts/Cache/Repository.php": {
       "git_blob": "cdbbdb1ace9277c323224f6d6ed2457298bc8571",
       "sha256": "21b8931d64a35b02f995b3833a267aaa91922afa7eb7ebf6ab93519b270fa4b8"
@@ -14526,6 +14530,18 @@
           "signature": "function restoreLock($name, $owner)"
         }
       }
+    },
+    "Illuminate\\Contracts\\Cache\\LockTimeoutException": {
+      "kind": "class",
+      "path": "src/Illuminate/Contracts/Cache/LockTimeoutException.php",
+      "line": 7,
+      "parents": [
+        "Exception"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Contracts\\Cache\\Repository": {
       "kind": "interface",

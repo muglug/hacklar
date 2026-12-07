@@ -22,6 +22,8 @@ final class Route {
     private ?dict<string, string> $originalParameters = null;
     private vec<RouteMiddleware> $excludedMiddleware = vec[];
     private ?\Hacklar\Handler $precognitiveAction = null;
+    private ?int $lockSeconds = null;
+    private ?int $waitSeconds = null;
     public bool $isFallback = false;
     public ResourceConstraints $wheres = dict[];
 
@@ -167,6 +169,35 @@ final class Route {
 
     public function getMissing(): ?MissingRouteModelHandler {
         return $this->missing;
+    }
+
+    public function block(
+        ?int $lockSeconds = 10,
+        ?int $waitSeconds = 10,
+    ): this {
+        invariant(
+            $lockSeconds is null || $lockSeconds > 0,
+            'Expected a positive session lock lifetime',
+        );
+        invariant(
+            $waitSeconds is null || $waitSeconds >= 0,
+            'Expected a nonnegative session lock wait',
+        );
+        $this->lockSeconds = $lockSeconds;
+        $this->waitSeconds = $waitSeconds;
+        return $this;
+    }
+
+    public function withoutBlocking(): this {
+        return $this->block(null, null);
+    }
+
+    public function locksFor(): ?int {
+        return $this->lockSeconds;
+    }
+
+    public function waitsFor(): ?int {
+        return $this->waitSeconds;
     }
 
     public function parameters(): dict<string, mixed> {
