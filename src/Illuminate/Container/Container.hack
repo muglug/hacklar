@@ -103,10 +103,17 @@ final class Container {
 
     private function getContextualConcrete(string $key): ?ContextualFactory {
         if (C\is_empty($this->contextual)) return null;
+        return $this->findInContextualBindings($key);
+    }
+
+    // The contextual factory the class being built declared for a service.
+    protected function findInContextualBindings(
+        string $abstract,
+    ): ?ContextualFactory {
         $context = C\last($this->buildStack);
         return $context is null
             ? null
-            : ($this->contextual[$context][$key] ?? null);
+            : ($this->contextual[$context][$abstract] ?? null);
     }
 
     public function alias<

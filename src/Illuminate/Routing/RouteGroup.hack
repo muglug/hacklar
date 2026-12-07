@@ -84,14 +84,19 @@ abstract final class RouteGroup {
             if (
                 $previous is dict<_, _> &&
                 $value is dict<_, _> &&
-                self::isAssociative($previous) &&
-                self::isAssociative($value)
-            ) {
-                $value = self::mergeMetadata($previous, $value);
-            }
+                self::mergableMetadata($previous, $value)
+            ) $value = self::mergeMetadata($previous, $value);
             $old[$key] = $value;
         }
         return $old;
+    }
+
+    // Two associative dicts merge key by key; anything else is replaced.
+    protected static function mergableMetadata(mixed $old, mixed $new): bool {
+        return $old is dict<_, _> &&
+            $new is dict<_, _> &&
+            self::isAssociative($old) &&
+            self::isAssociative($new);
     }
 
     private static function isAssociative(RouteMetadata $metadata): bool {
