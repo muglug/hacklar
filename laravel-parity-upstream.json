@@ -543,6 +543,10 @@
       "git_blob": "360d1cd1654e7a963089a286ab40f271f4573a88",
       "sha256": "6bf0e1d521cbb0decaebdd24fee0fe7afd67c9dbb5206818d98ccc08c5cb6372"
     },
+    "src/Illuminate/Database/ConnectionResolver.php": {
+      "git_blob": "b7b6279e1fc5c50f4bf5df080fd73a75d6486d81",
+      "sha256": "b3e472984409804ab81b2e809641a37d460f7d32d41f60ed7df393c9e8ef0959"
+    },
     "src/Illuminate/Database/ConnectionResolverInterface.php": {
       "git_blob": "47161d37d69fed915d7737bf22c0ac75f7cc7562",
       "sha256": "05e764edae3ec80a4db69f3fd2769b0baad8cb08472b6c86b6b01e33db642feb"
@@ -33964,6 +33968,156 @@
           "return_type": "",
           "doc_return": "string",
           "signature": "function getDatabaseName()"
+        }
+      }
+    },
+    "Illuminate\\Database\\ConnectionResolver": {
+      "kind": "class",
+      "path": "src/Illuminate/Database/ConnectionResolver.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Database\\ConnectionResolverInterface"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Database\\ConnectionResolver",
+          "path": "src/Illuminate/Database/ConnectionResolver.php",
+          "line": 26,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connections",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, \\Illuminate\\Database\\ConnectionInterface>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(array $connections = [])"
+        },
+        "connection": {
+          "origin": "Illuminate\\Database\\ConnectionResolver",
+          "path": "src/Illuminate/Database/ConnectionResolver.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Database\\ConnectionInterface",
+          "signature": "function connection($name = null)"
+        },
+        "addConnection": {
+          "origin": "Illuminate\\Database\\ConnectionResolver",
+          "path": "src/Illuminate/Database/ConnectionResolver.php",
+          "line": 55,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "connection",
+              "type": "ConnectionInterface",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Database\\ConnectionInterface"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function addConnection($name, ConnectionInterface $connection)"
+        },
+        "hasConnection": {
+          "origin": "Illuminate\\Database\\ConnectionResolver",
+          "path": "src/Illuminate/Database/ConnectionResolver.php",
+          "line": 66,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function hasConnection($name)"
+        },
+        "getDefaultConnection": {
+          "origin": "Illuminate\\Database\\ConnectionResolver",
+          "path": "src/Illuminate/Database/ConnectionResolver.php",
+          "line": 76,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getDefaultConnection()"
+        },
+        "setDefaultConnection": {
+          "origin": "Illuminate\\Database\\ConnectionResolver",
+          "path": "src/Illuminate/Database/ConnectionResolver.php",
+          "line": 87,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setDefaultConnection($name)"
         }
       }
     },

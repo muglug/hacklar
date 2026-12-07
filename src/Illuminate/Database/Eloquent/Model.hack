@@ -14,6 +14,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
     use \Illuminate\Database\Eloquent\Concerns\HasRelationships<TModel>;
     use \Illuminate\Database\Eloquent\Concerns\HasTimestamps;
     use \Illuminate\Database\Eloquent\Concerns\HidesAttributes;
+    use \HackCompat\Database\ForwardsModelQueries<TFields, TModel>;
 
     protected static bool $modelsShouldPreventSilentlyDiscardingAttributes =
         false;
@@ -206,6 +207,56 @@ abstract class Model<TFields, TInsert, TUpdate, TModel>
 
     public function getConnection(): \Hacklar\Executor {
         return $this->connection;
+    }
+
+    // The connection name a model class reads from when it has no executor,
+    // as Laravel's $connection property; null means the resolver's default.
+    const ?string CONNECTION = null;
+    protected static ?\Illuminate\Database\ConnectionResolverInterface
+        $resolver = null;
+    protected ?string $connectionName = null;
+
+    public function getConnectionName(): ?string {
+        return $this->connectionName ?? static::CONNECTION;
+    }
+
+    // Switches the model to the named connection from the resolver.
+    public function setConnection(?string $name): this {
+        $this->connectionName = $name;
+        $this->connection = static::resolveConnection($name);
+        return $this;
+    }
+
+    public static function resolveConnection(
+        ?string $connection = null,
+    ): \Hacklar\Executor {
+        $resolver = static::$resolver;
+        if ($resolver is null)
+            throw new \LogicException('No database connection resolver is set');
+        return $resolver->connection($connection);
+    }
+
+    public static function getConnectionResolver(
+    ): ?\Illuminate\Database\ConnectionResolverInterface {
+        return static::$resolver;
+    }
+
+    public static function setConnectionResolver(
+        \Illuminate\Database\ConnectionResolverInterface $resolver,
+    ): void {
+        static::$resolver = $resolver;
+    }
+
+    public static function unsetConnectionResolver(): void {
+        static::$resolver = null;
+    }
+
+    // A new query on the class's resolved connection, for the static builder
+    // calls Laravel forwards through __callStatic.
+    <<__NeedsConcrete>>
+    protected static function forwardedQuery(): Builder<TFields, TModel> {
+        return (new static(static::resolveConnection(static::CONNECTION)))
+            ->newQuery();
     }
 
     public function toArray(): dict<string, mixed> {

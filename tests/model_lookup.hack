@@ -10,6 +10,8 @@ use type Illuminate\Database\Eloquent\{
     ModelNotFoundException,
 };
 use type Illuminate\Database\{
+    ConnectionResolver,
+    DatabaseManager,
     MultipleRecordsFoundException,
     RecordsNotFoundException,
 };
@@ -513,6 +515,65 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
     );
 }
 
+async function model_static_queries(Executor $db): Awaitable<void> {
+    $resolver = new ConnectionResolver(dict['primary' => $db]);
+    $resolver->setDefaultConnection('primary');
+    invariant(
+        $resolver->hasConnection('primary') &&
+            !$resolver->hasConnection('other') &&
+            $resolver->getDefaultConnection() === 'primary',
+        'The resolver names its connections',
+    );
+    $resolver->addConnection('other', $db);
+    invariant($resolver->hasConnection('other'), 'addConnection');
+    $missing = false;
+    try {
+        $resolver->connection('absent');
+    } catch (\InvalidArgumentException $_) {
+        $missing = true;
+    }
+    invariant($missing, 'Unknown connections are rejected');
+
+    $manager = new DatabaseManager();
+    invariant($manager->getDefaultConnection() === '', 'No default yet');
+    $manager->setDefaultConnection('mysql');
+    invariant(
+        $manager->getDefaultConnection() === 'mysql',
+        'setDefaultConnection',
+    );
+
+    Users::setConnectionResolver($resolver);
+    try {
+        invariant(
+            Users::getConnectionResolver() is nonnull,
+            'getConnectionResolver',
+        );
+        invariant(
+            await Users::where(#score, 10)->orderBy(#id)->pluck(#id) ===
+                vec[2, 3],
+            'Static where starts a query on the resolved connection',
+        );
+        invariant(await Users::count() === 4, 'Static count');
+        $last = await Users::orderByDesc(#id)->first();
+        invariant($last?->getKey() === 4, 'Static orderByDesc');
+        $user = await Users::findOrFail($db, 1);
+        invariant($user->getConnectionName() === null, 'No connection name');
+        invariant(
+            $user->setConnection('other')->getConnectionName() === 'other',
+            'setConnection names the connection',
+        );
+    } finally {
+        Users::unsetConnectionResolver();
+    }
+    $unresolved = false;
+    try {
+        await Users::count();
+    } catch (\LogicException $_) {
+        $unresolved = true;
+    }
+    invariant($unresolved, 'Static queries need a resolver');
+}
+
 async function model_identity(Executor $db): Awaitable<void> {
     $user = await Users::findOrFail($db, 1);
     $again = await Users::findOrFail($db, 1);
@@ -638,6 +699,7 @@ async function test_model_lookup(): Awaitable<void> {
         await model_lookup_relations($db);
         await model_lookup_http($db);
         await model_lookup_route_bindings($db);
+        await model_static_queries($db);
         await model_identity($db);
         echo "Model lookup exceptions passed\n";
     } finally {

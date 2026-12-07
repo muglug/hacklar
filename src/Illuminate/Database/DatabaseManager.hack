@@ -1,8 +1,9 @@
 namespace Illuminate\Database;
 
 use namespace HH\Lib\C;
-final class DatabaseManager {
+final class DatabaseManager implements ConnectionResolverInterface {
     private dict<string, \Hacklar\ReadWriteConnection> $connections = dict[];
+    private ?string $default = null;
     public function add(
         string $name,
         \Illuminate\Database\Connection $writer,
@@ -20,12 +21,24 @@ final class DatabaseManager {
         $this->connections[$name] =
             new \Hacklar\ReadWriteConnection($writer, $reader, $sticky);
     }
-    public function connection(string $name): \Hacklar\ReadWriteConnection {
+    // The named connection, or the default (the first added unless set).
+    public function connection(
+        ?string $name = null,
+    ): \Hacklar\ReadWriteConnection {
+        $name = $name ?? $this->getDefaultConnection();
         $connection = $this->connections[$name] ?? null;
         if ($connection is null)
             throw new \InvalidArgumentException(
                 'Unknown database connection: '.$name,
             );
         return $connection;
+    }
+
+    public function getDefaultConnection(): string {
+        return $this->default ?? (C\first_key($this->connections) ?? '');
+    }
+
+    public function setDefaultConnection(string $name): void {
+        $this->default = $name;
     }
 }

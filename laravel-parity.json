@@ -327,6 +327,14 @@
       "hack": "src/Illuminate/Database/Connection.hack",
       "php": "src/Illuminate/Database/Connection.php"
     },
+    "Illuminate\\Database\\ConnectionResolver": {
+      "hack": "src/Illuminate/Database/ConnectionResolver.hack",
+      "php": "src/Illuminate/Database/ConnectionResolver.php"
+    },
+    "Illuminate\\Database\\ConnectionResolverInterface": {
+      "hack": "src/Illuminate/Database/ConnectionResolverInterface.hack",
+      "php": "src/Illuminate/Database/ConnectionResolverInterface.php"
+    },
     "Illuminate\\Database\\DatabaseManager": {
       "hack": "src/Illuminate/Database/DatabaseManager.hack",
       "php": "src/Illuminate/Database/DatabaseManager.php"
@@ -1101,6 +1109,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "6c88fc638325f70a7658a9abe619b19c6c5d829eaba7ae7040410aeb33440527",
+  "upstream_snapshot_sha256": "0affd91cdcbb104ecf9763e4046cdd5f0b57067ccb67759fec0de983d7d6638e",
   "baseline": "laravel-parity-baseline.json"
 }
