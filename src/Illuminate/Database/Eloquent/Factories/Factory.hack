@@ -1,5 +1,7 @@
 namespace Illuminate\Database\Eloquent\Factories;
 final class Factory<TInput, TRow> {
+    use \Illuminate\Support\Traits\Conditionable;
+
     public function __construct(
         private (function(int): TInput) $definition,
         private (function(

@@ -5,6 +5,8 @@ use type Illuminate\Routing\Route;
 use type Illuminate\Support\Traits\DataKeys;
 use type Hacklar\PrecognitiveFields;
 final class Request {
+    use \Illuminate\Support\Traits\Conditionable;
+
     use Concerns\InteractsWithInput;
     use Concerns\InteractsWithContentTypes;
 

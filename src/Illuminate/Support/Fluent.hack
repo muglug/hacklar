@@ -5,6 +5,8 @@ use type Illuminate\Support\Traits\DataKeys;
 use type Hacklar\DataPath;
 
 final class Fluent implements \JsonSerializable {
+    use \Illuminate\Support\Traits\Conditionable;
+
     use \Illuminate\Support\Traits\InteractsWithData;
 
     private dict<arraykey, mixed> $attributes;

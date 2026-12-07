@@ -15,6 +15,8 @@ type MissingRouteModelHandler = (function(
 ): Awaitable<Response>);
 
 final class Route {
+    use \Illuminate\Support\Traits\Conditionable;
+
     use CreatesRegularExpressionRouteConstraints;
     use FiltersControllerMiddleware;
 

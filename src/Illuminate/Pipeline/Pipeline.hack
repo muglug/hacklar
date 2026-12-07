@@ -6,6 +6,8 @@ use type Illuminate\Contracts\Pipeline\Pipeline as PipelineContract;
 
 final class Pipeline<TPassable, TResult>
     implements PipelineContract<TPassable, TResult> {
+    use \Illuminate\Support\Traits\Conditionable;
+
     private ?shape('value' => TPassable) $passable = null;
     private vec<Pipe<TPassable, TResult>> $pipes = vec[];
     private ?(function(TPassable): Awaitable<void>) $finally = null;

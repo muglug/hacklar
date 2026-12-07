@@ -1,5 +1,7 @@
 namespace Illuminate\Log\Context;
 final class Repository {
+    use \Illuminate\Support\Traits\Conditionable;
+
     private dict<string, \Hacklar\ContextValue> $visible = dict[];
     private dict<string, \Hacklar\ContextValue> $hidden = dict[];
     private dict<string, Awaitable<mixed>> $memo = dict[];

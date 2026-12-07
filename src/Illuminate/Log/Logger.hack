@@ -2,6 +2,8 @@ namespace Illuminate\Log;
 
 use namespace HH\Lib\{C, Dict, Str};
 final class Logger {
+    use \Illuminate\Support\Traits\Conditionable;
+
     const dict<string, int> PRIORITY =
         dict['debug' => 10, 'info' => 20, 'warning' => 30, 'error' => 40];
     private ?\Illuminate\Log\Context\Repository $scope = null;

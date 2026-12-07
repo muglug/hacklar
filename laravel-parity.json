@@ -1050,6 +1050,10 @@
     "Illuminate\\Queue\\Events\\WorkerResuming": {
       "hack": "src/Illuminate/Queue/Events/WorkerResuming.hack",
       "php": "src/Illuminate/Queue/Events/WorkerResuming.php"
+    },
+    "Illuminate\\Support\\Traits\\Conditionable": {
+      "hack": "src/Illuminate/Conditionable/Traits/Conditionable.hack",
+      "php": "src/Illuminate/Conditionable/Traits/Conditionable.php"
     }
   },
   "php_dependency_paths": {

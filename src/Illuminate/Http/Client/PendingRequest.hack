@@ -35,6 +35,8 @@ type PreparedRequestBody = shape(
 );
 
 final class PendingRequest {
+    use \Illuminate\Support\Traits\Conditionable;
+
     private bool $successOnly = false;
     private int $attempts = 1;
     private vec<int> $backoff = vec[];

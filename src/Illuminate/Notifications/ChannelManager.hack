@@ -2,6 +2,8 @@ namespace Illuminate\Notifications;
 
 use namespace HH\Lib\{C, Regex, Vec};
 final class ChannelManager {
+    use \Illuminate\Support\Traits\Conditionable;
+
     const string JOB = 'notification.send';
     private dict<string, (function(): \Hacklar\NotificationChannel)> $channels =
         dict[];
