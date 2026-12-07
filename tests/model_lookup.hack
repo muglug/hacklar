@@ -626,9 +626,19 @@ async function model_identity(Executor $db): Awaitable<void> {
         'JSON attribute encoding errors name the attribute and model',
     );
 
-    $copy = await $user->replicate(vec['bio']);
+    $replicated = new \HH\Lib\Ref(0);
+    Users::replicating($_model ==> {
+        $replicated->value++;
+        return null;
+    });
+    try {
+        $copy = await $user->replicate(vec['bio']);
+    } finally {
+        Users::forgetModelEventListeners('replicating');
+    }
     invariant(
-        $copy->getKey() === null &&
+        $replicated->value === 1 &&
+            $copy->getKey() === null &&
             !$copy->exists &&
             $copy->getAttribute(#name) === 'User 1',
         'replicate() copies attributes without the key',

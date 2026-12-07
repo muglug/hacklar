@@ -324,6 +324,13 @@ trait HasEvents<TModel> {
     }
 
     <<__NeedsConcrete>>
+    public static function replicating(
+        ModelEventListener<TModel> $callback,
+    ): void {
+        static::registerModelEvent('replicating', $callback);
+    }
+
+    <<__NeedsConcrete>>
     public static function deleting(
         ModelEventListener<TModel> $callback,
     ): void {

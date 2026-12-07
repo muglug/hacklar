@@ -31,6 +31,15 @@ class Dispatcher<T> {
         $this->listenAtDispatch(($event, $_tx) ==> $listener($event));
     }
 
+    /**
+     * Laravel subscribers are objects with a subscribe($events) method. A
+     * Hack subscriber is that method as a function: it receives the
+     * dispatcher and registers its listeners.
+     */
+    public function subscribe((function(this): void) $subscriber): void {
+        $subscriber($this);
+    }
+
     public function listenForResponse(
         (function(T): Awaitable<mixed>) $listener,
     ): void {

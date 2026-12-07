@@ -67,5 +67,17 @@ async function event_dispatcher_test(): Awaitable<void> {
             \HH\Lib\Vec\drop($seen->value, 4) === vec['lost', 'after'],
         'A failed callback still dispatches its deferred events',
     );
+    $subscribed = new Dispatcher<string>();
+    $heard = new Ref(vec[]);
+    $subscribed->subscribe($dispatcher ==> {
+        $dispatcher->listen(async $event ==> {
+            $heard->value[] = 'subscriber '.$event;
+        });
+    });
+    await $subscribed->dispatch('ping');
+    invariant(
+        $heard->value === vec['subscriber ping'],
+        'Subscribers register listeners on the dispatcher',
+    );
     echo "Event dispatcher passed\n";
 }
