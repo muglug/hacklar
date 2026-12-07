@@ -1539,6 +1539,10 @@
       "git_blob": "88d32bbf68bf3a628576e9f2bbde8aeaef0a908c",
       "sha256": "285f8f08a661f94471adbbf247712ea9a587ae6995062ba940117f3e46a40cc3"
     },
+    "src/Illuminate/Support/HtmlString.php": {
+      "git_blob": "6b8d98ccb063a27a2c34339397bd9f9c3b4e8dcb",
+      "sha256": "ca1ff21d8afc607b72e832e9a828b453db6f9c67b3519a35d103d5f292165d83"
+    },
     "src/Illuminate/Support/InteractsWithTime.php": {
       "git_blob": "43a747cb2e4e5e736afdc32c8a6ebf6dfa362d99",
       "sha256": "ee4ef3a2e714fa539b223287a3a62b618b1d3a9e44f2e1f92981f2c3e2773ad5"
@@ -1554,6 +1558,10 @@
     "src/Illuminate/Support/MessageBag.php": {
       "git_blob": "c2ec05d197b3eaf4799912cc5151c3935707cd3c",
       "sha256": "3366a8074a2862131a9c605de470209da088fd0c7d08ef3dc92c8ed5c52c2868"
+    },
+    "src/Illuminate/Support/Number.php": {
+      "git_blob": "f6ad184bd876be0133a736716c970045d51fa26d",
+      "sha256": "112707e0e12e44f07ffda66ce389fe4a7774ff6fd049ad1222d2b353346474df"
     },
     "src/Illuminate/Support/Pluralizer.php": {
       "git_blob": "66aa27cd61a8c2c375fdca7c3e68218c6ba42a04",
@@ -144417,6 +144425,95 @@
       "documented_methods": {},
       "mixins": []
     },
+    "Illuminate\\Support\\HtmlString": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/HtmlString.php",
+      "line": 8,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Support\\Htmlable",
+        "Stringable"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Support\\HtmlString",
+          "path": "src/Illuminate/Support/HtmlString.php",
+          "line": 22,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "html",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($html = '')"
+        },
+        "toHtml": {
+          "origin": "Illuminate\\Support\\HtmlString",
+          "path": "src/Illuminate/Support/HtmlString.php",
+          "line": 32,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toHtml()"
+        },
+        "isEmpty": {
+          "origin": "Illuminate\\Support\\HtmlString",
+          "path": "src/Illuminate/Support/HtmlString.php",
+          "line": 42,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isEmpty()"
+        },
+        "isNotEmpty": {
+          "origin": "Illuminate\\Support\\HtmlString",
+          "path": "src/Illuminate/Support/HtmlString.php",
+          "line": 52,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isNotEmpty()"
+        },
+        "__toString": {
+          "origin": "Illuminate\\Support\\HtmlString",
+          "path": "src/Illuminate/Support/HtmlString.php",
+          "line": 62,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function __toString()"
+        }
+      }
+    },
     "Illuminate\\Support\\InteractsWithTime": {
       "kind": "trait",
       "path": "src/Illuminate/Support/InteractsWithTime.php",
@@ -145925,6 +146022,865 @@
           "return_type": "",
           "doc_return": "int",
           "signature": "function getCount()"
+        }
+      }
+    },
+    "Illuminate\\Support\\Number": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/Number.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Macroable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "format": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 36,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "number",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "precision",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "maxPrecision",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "locale",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|false",
+          "signature": "function format(int|float $number, ?int $precision = null, ?int $maxPrecision = null, ?string $locale = null)"
+        },
+        "parse": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 59,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "type",
+              "type": "?int",
+              "optional": true,
+              "default": "NumberFormatter::TYPE_DOUBLE",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "locale",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "int|float|false",
+          "doc_return": "int|float|false",
+          "signature": "function parse(string $string, ?int $type = NumberFormatter::TYPE_DOUBLE, ?string $locale = null): int|float|false"
+        },
+        "parseInt": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 75,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "locale",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "int|false",
+          "doc_return": "int|false",
+          "signature": "function parseInt(string $string, ?string $locale = null): int|false"
+        },
+        "parseFloat": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 87,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "string",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "locale",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "float|false",
+          "doc_return": "float|false",
+          "signature": "function parseFloat(string $string, ?string $locale = null): float|false"
+        },
+        "spell": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 101,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "number",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "locale",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "after",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "until",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|false",
+          "signature": "function spell(int|float $number, ?string $locale = null, ?int $after = null, ?int $until = null)"
+        },
+        "ordinal": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 125,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "number",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "locale",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|false",
+          "signature": "function ordinal(int|float $number, ?string $locale = null)"
+        },
+        "spellOrdinal": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 141,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "number",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "locale",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|false",
+          "signature": "function spellOrdinal(int|float $number, ?string $locale = null)"
+        },
+        "percentage": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 161,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "number",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "precision",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "maxPrecision",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "locale",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|false",
+          "signature": "function percentage(int|float $number, int $precision = 0, ?int $maxPrecision = null, ?string $locale = null)"
+        },
+        "currency": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 185,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "number",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "in",
+              "type": "string",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "locale",
+              "type": "?string",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "precision",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|false",
+          "signature": "function currency(int|float $number, string $in = '', ?string $locale = null, ?int $precision = null)"
+        },
+        "fileSize": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 211,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "bytes",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "precision",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "maxPrecision",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function fileSize(int|float $bytes, int $precision = 0, ?int $maxPrecision = null)"
+        },
+        "abbreviate": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 236,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "number",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "precision",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "maxPrecision",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|false",
+          "signature": "function abbreviate(int|float $number, int $precision = 0, ?int $maxPrecision = null)"
+        },
+        "forHumans": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 250,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "number",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "precision",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "maxPrecision",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "abbreviate",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|false",
+          "signature": "function forHumans(int|float $number, int $precision = 0, ?int $maxPrecision = null, bool $abbreviate = false)"
+        },
+        "summarize": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 278,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "number",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "precision",
+              "type": "int",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "maxPrecision",
+              "type": "?int",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "units",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<int, string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|false",
+          "signature": "function summarize(int|float $number, int $precision = 0, ?int $maxPrecision = null, array $units = [])"
+        },
+        "clamp": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 331,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "number",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "min",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "max",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|float",
+          "signature": "function clamp(int|float $number, int|float $min, int|float $max)"
+        },
+        "pairs": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 345,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "to",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "by",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "start",
+              "type": "int|float",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "offset",
+              "type": "int|float",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "list<array{int|float, int|float}>",
+          "signature": "function pairs(int|float $to, int|float $by, int|float $start = 0, int|float $offset = 1)"
+        },
+        "trim": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 378,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "number",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|float",
+          "signature": "function trim(int|float $number)"
+        },
+        "withLocale": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 396,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "locale",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable(): TReturn"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TReturn",
+          "signature": "function withLocale(string $locale, callable $callback)"
+        },
+        "withCurrency": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 418,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "currency",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable(): TReturn"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "TReturn",
+          "signature": "function withCurrency(string $currency, callable $callback)"
+        },
+        "useLocale": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 437,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "locale",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function useLocale(string $locale)"
+        },
+        "useCurrency": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 448,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "currency",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function useCurrency(string $currency)"
+        },
+        "defaultLocale": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 458,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function defaultLocale()"
+        },
+        "defaultCurrency": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 468,
+          "visibility": "public",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function defaultCurrency()"
+        },
+        "ensureIntlExtensionIsInstalled": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 480,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function ensureIntlExtensionIsInstalled()"
+        },
+        "withoutNegativeZero": {
+          "origin": "Illuminate\\Support\\Number",
+          "path": "src/Illuminate/Support/Number.php",
+          "line": 496,
+          "visibility": "protected",
+          "static": true,
+          "parameters": [
+            {
+              "name": "number",
+              "type": "int|float",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|float"
+            },
+            {
+              "name": "format",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable(int|float): (string|false)"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|float",
+          "signature": "function withoutNegativeZero(int|float $number, callable $format)"
         }
       }
     },

@@ -2,7 +2,7 @@ namespace Hacklar\Test\Laravel\Support;
 
 use type Hacklar\Test\Laravel\TestCase;
 use type HH\Lib\Ref;
-use type Illuminate\Support\{Collection, Str, Stringable};
+use type Illuminate\Support\{Collection, HtmlString, Str, Stringable};
 use namespace HH\Lib\Str as HStr;
 
 /**
@@ -12,7 +12,6 @@ use namespace HH\Lib\Str as HStr;
  * - testAscii, testTransliterate, testAsciiWithSpecificLocale: ascii()
  *   and transliterate() need voku.
  * - testMarkdown, testInlineMarkdown: CommonMark is not ported.
- * - testToHtmlString: there is no HtmlString.
  * - testToDate, testToDateThrowsException: toDate() needs Carbon.
  * - testToUri: toUri() needs Uri, which is not ported.
  * - testArrayAccess: Hack has no ArrayAccess.
@@ -2831,6 +2830,13 @@ final class SupportStringableTest extends TestCase {
         self::assertSame(
             'some: "json"',
             $this->stringable('{some: "json"}')->unwrap('{', '}')->toString(),
+        );
+    }
+
+    public function testToHtmlString(): void {
+        self::assertEquals(
+            new HtmlString('<h1>Test String</h1>'),
+            $this->stringable('<h1>Test String</h1>')->toHtmlString(),
         );
     }
 

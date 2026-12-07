@@ -575,6 +575,18 @@
       "hack": "src/Illuminate/Support/Pluralizer.hack",
       "php": "src/Illuminate/Support/Pluralizer.php"
     },
+    "Illuminate\\Support\\Number": {
+      "hack": "src/Illuminate/Support/Number.hack",
+      "php": "src/Illuminate/Support/Number.php"
+    },
+    "Illuminate\\Support\\HtmlString": {
+      "hack": "src/Illuminate/Support/HtmlString.hack",
+      "php": "src/Illuminate/Support/HtmlString.php"
+    },
+    "Illuminate\\Contracts\\Support\\Htmlable": {
+      "hack": "src/Illuminate/Contracts/Support/Htmlable.hack",
+      "php": "src/Illuminate/Contracts/Support/Htmlable.php"
+    },
     "Illuminate\\Support\\Env": {
       "hack": "src/Illuminate/Support/Env.hack",
       "php": "src/Illuminate/Support/Env.php"
@@ -1253,6 +1265,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "011b887432f240793dee5c2541303063c97ee15345237d39b7a178cd99e16c48",
+  "upstream_snapshot_sha256": "d877dfd0b773c0245734322bdbaaae752738488096d768523bfe308ad4a6dfbe",
   "baseline": "laravel-parity-baseline.json"
 }

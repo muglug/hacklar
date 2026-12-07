@@ -39,8 +39,7 @@ case type MatchReplacement = string
  * Ulid (ulid and its factories) or a translator (trans) are not ported,
  * nor is Macroable. The pluralizing methods (plural, singular, counted,
  * pluralStudly, pluralPascal) use Pluralizer, and plural()'s prepended
- * count is formatted with HH\Lib\Str\format_number (1,000), as Laravel's
- * intl-based Number::format formats it in the en locale. Without ascii(),
+ * count is formatted with Number::format. Without ascii(),
  * slug() keeps letters outside
  * ASCII. Where Laravel returns false (charAt, position,
  * fromBase64) these return null, and PHP's ValueError is an
@@ -1440,7 +1439,7 @@ final class Str {
     ): string {
         $count = self::countOf($count);
 
-        return ($prependCount ? Str\format_number($count).' ' : '').
+        return ($prependCount ? Number::format($count).' ' : '').
             Pluralizer::plural($value, $count);
     }
 
