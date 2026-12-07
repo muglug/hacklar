@@ -724,6 +724,7 @@ final class Router {
                 $domain,
             )
         )->where($this->group['where'] ?? dict[])
+            ->withGroupPrefix($this->group['prefix'] ?? '')
             ->setMetadata($this->group['metadata'] ?? dict[]);
     }
 

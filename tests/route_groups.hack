@@ -344,8 +344,9 @@ async function router_patterns_and_middleware_groups(): Awaitable<void> {
             $routes->getLastGroupPrefix(),
             \HH\Lib\C\count($routes->getGroupStack()),
         );
-        $routes->get('/users/{id}', $ok);
+        $routes->get('/users/{id}', $ok)->name('admin.user');
     });
+    $user = $router->getRouteByName('admin.user');
     $numeric = await $router->dispatch(new Request('GET', '/items/12'));
     $text = await $router->dispatch(new Request('GET', '/items/abc'));
     $admin = await $router->dispatch(new Request('GET', '/admin/users/3'));
@@ -354,6 +355,9 @@ async function router_patterns_and_middleware_groups(): Awaitable<void> {
             $text->status === 404 &&
             $admin->status === 200 &&
             $inside->value === tuple(true, '/admin', 1) &&
+            $user->setWheres(dict['id' => $digits])->getPrefix() === '/admin' &&
+            $router->getRouteByName('admin.user')->wheres ===
+                dict['id' => $digits] &&
             !$router->hasGroupStack() &&
             $router->getGroupStack() === vec[] &&
             \HH\Lib\C\contains_key($router->getPatterns(), 'id'),

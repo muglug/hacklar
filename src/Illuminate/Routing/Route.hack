@@ -35,6 +35,7 @@ final class Route {
     public bool $isFallback = false;
     public ResourceConstraints $wheres = dict[];
     private dict<string, mixed> $defaults = dict[];
+    private string $prefix = '';
 
     public function __construct(
         private vec<\Hacklar\Method> $methods,
@@ -167,6 +168,22 @@ final class Route {
     <<__Override>>
     public function where(ResourceConstraints $wheres): this {
         $this->wheres = Dict\merge($this->wheres, $wheres);
+        return $this;
+    }
+
+    public function setWheres(ResourceConstraints $wheres): this {
+        $this->wheres = $wheres;
+        return $this;
+    }
+
+    // The group prefix the route was registered under; its URI already
+    // includes it.
+    public function getPrefix(): string {
+        return $this->prefix;
+    }
+
+    public function withGroupPrefix(string $prefix): this {
+        $this->prefix = $prefix;
         return $this;
     }
 
