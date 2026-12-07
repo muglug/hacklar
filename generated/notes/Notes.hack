@@ -720,7 +720,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
 
     public function linkedPosts(): PostsQuery {
         $ids = (
-            new \Illuminate\Database\Query\Builder(
+            new \HackCompat\Database\ReportQuery(
                 'note_links',
                 vec[Hacklar\Sql::identifier('linked_id')],
             )
@@ -792,7 +792,7 @@ class Notes extends \Illuminate\Database\Eloquent\Model<NotesFields, NotesInsert
 
     public function linkedMembers(): UsersQuery {
         $ids = (
-            new \Illuminate\Database\Query\Builder(
+            new \HackCompat\Database\ReportQuery(
                 'note_links',
                 vec[Hacklar\Sql::identifier('linked_id')],
             )

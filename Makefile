@@ -72,6 +72,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_aggregates.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_whole_writes.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_scopes.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/query_builder.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/pagination_links.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_lookup.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_soft_deletes.hack
@@ -171,6 +172,7 @@ test-mysql: hhbc
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_relations.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_aggregates.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_scopes.hack
+	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/query_builder.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_soft_deletes.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_events.hack
 	DB_CONNECTION=mysql "$(HHVM_BIN)" $(HHBC_FLAGS) tests/model_timestamps.hack

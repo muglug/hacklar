@@ -1,6 +1,6 @@
 # Hacklar extensions
 
-This package contains `Hacklar\…` APIs that have no Laravel counterpart, plus helpers for areas whose `laravel/framework` port is still in progress. Workflows, search, feature flags, Inertia, head tags, Slack actions, tracing, tasks, and social login moved to `../../src/Laravel`.
+This package contains transitional `Hacklar\…` APIs: runtime bridges and helpers for areas whose `laravel/framework` port is still in progress. Permanent Hack-only APIs belong in `../../src/HackCompat`. Workflows, search, feature flags, Inertia, head tags, Slack actions, tracing, tasks, and social login moved to `../../src/Laravel`.
 
 The framework port lives at `../../src/Illuminate` in the `Illuminate` namespace; this package holds the Hack-only `Hacklar` APIs. Its PHP reference and source inventory are pinned in `../../laravel-parity.json`. Extensions are compiled alongside that port by the root Makefile and watched by the development server.
 

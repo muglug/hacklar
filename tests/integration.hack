@@ -264,9 +264,9 @@ async function integration(
         'rating' => 1.25,
     );
     check(await Models\Posts::insert($db, $post) === 1, 'Post insert');
-    $owner = \Illuminate\Database\Query\Builder::column('users', 'id');
+    $owner = \Hacklar\Sql::column('users', 'id');
     $report = (
-        new \Illuminate\Database\Query\Builder(
+        new \HackCompat\Database\ReportQuery(
             'users',
             vec[$owner, Hacklar\Sql::raw('COUNT(posts.id) AS post_count')],
         )
@@ -274,12 +274,7 @@ async function integration(
         ->join(
             'posts',
             $owner->then(Hacklar\Sql::raw(' = '))
-                ->then(
-                    \Illuminate\Database\Query\Builder::column(
-                        'posts',
-                        'user_id',
-                    ),
-                ),
+                ->then(\Hacklar\Sql::column('posts', 'user_id')),
             true,
         )
         ->groupBy($owner)
@@ -291,7 +286,7 @@ async function integration(
         Hacklar\Sql::raw('INSERT INTO archived_users VALUES (2)'),
     );
     $extra = (
-        new \Illuminate\Database\Query\Builder(
+        new \HackCompat\Database\ReportQuery(
             'archived_users',
             vec[
                 Hacklar\Sql::identifier('id'),

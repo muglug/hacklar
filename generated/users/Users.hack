@@ -556,7 +556,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
         if (\HH\Lib\C\is_empty($counts)) return $counts;
         $foreign = Hacklar\Sql::identifier('user_id');
         $query = (
-            new \Illuminate\Database\Query\Builder('posts', vec[
+            new \HackCompat\Database\ReportQuery('posts', vec[
                 $foreign->then(Hacklar\Sql::raw(' AS relation_key')),
                 Hacklar\Sql::raw('COUNT(*) AS total'),
             ])
@@ -645,7 +645,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
 
     public function followingPosts(): PostsQuery {
         $ids = (
-            new \Illuminate\Database\Query\Builder(
+            new \HackCompat\Database\ReportQuery(
                 'follows',
                 vec[Hacklar\Sql::identifier('followed_id')],
             )
@@ -697,7 +697,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
 
     public function following(): UsersQuery {
         $ids = (
-            new \Illuminate\Database\Query\Builder(
+            new \HackCompat\Database\ReportQuery(
                 'follows',
                 vec[Hacklar\Sql::identifier('followed_id')],
             )
@@ -840,7 +840,7 @@ class Users extends \Illuminate\Database\Eloquent\Model<UsersFields, UsersInsert
 
     public function linkedNotes(): NotesQuery {
         $ids = (
-            new \Illuminate\Database\Query\Builder(
+            new \HackCompat\Database\ReportQuery(
                 'note_links',
                 vec[Hacklar\Sql::identifier('note_id')],
             )

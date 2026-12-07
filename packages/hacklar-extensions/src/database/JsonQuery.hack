@@ -174,14 +174,8 @@ abstract final class JsonQuery {
                     vec[$document, $path],
                 );
                 $match = self::sqliteEquals(
-                    \Illuminate\Database\Query\Builder::column(
-                        'lara_member',
-                        'type',
-                    ),
-                    \Illuminate\Database\Query\Builder::column(
-                        'lara_member',
-                        'value',
-                    ),
+                    \Hacklar\Sql::column('lara_member', 'type'),
+                    \Hacklar\Sql::column('lara_member', 'value'),
                     $value,
                 );
                 $checks[] = \Hacklar\Sql::raw('EXISTS (SELECT 1 FROM ')
@@ -218,6 +212,8 @@ abstract final class JsonQuery {
             \Hacklar\Comparison::NE => \Hacklar\Sql::raw(' <> '),
             \Hacklar\Comparison::GT => \Hacklar\Sql::raw(' > '),
             \Hacklar\Comparison::LT => \Hacklar\Sql::raw(' < '),
+            \Hacklar\Comparison::GTE => \Hacklar\Sql::raw(' >= '),
+            \Hacklar\Comparison::LTE => \Hacklar\Sql::raw(' <= '),
         ];
         return \Hacklar\Sql::allOf(vec[
             self::type($dialect, $document, $path)

@@ -4,4 +4,6 @@ enum Comparison: string {
     NE = '<>';
     GT = '>';
     LT = '<';
+    GTE = '>=';
+    LTE = '<=';
 }

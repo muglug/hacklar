@@ -5,7 +5,6 @@ use namespace HH\Lib\{C, Str, Vec};
 use type HH\EnumClass\Label;
 use type HH\MemberOf;
 use type Illuminate\Database\MultipleRecordsFoundException;
-use type Illuminate\Database\Query\Builder as QueryBuilder;
 use type Hacklar\{
     AggregateRelation,
     AggregateRelationLabel,
@@ -39,15 +38,11 @@ type AfterQueryCallback<TModel> = (function(
     vec<TModel>,
 ): AfterQueryResult<TModel>);
 
-abstract class Builder<TFields, TModel> {
-    abstract const string TABLE;
-    abstract const vec<string> FIELDS;
+abstract class Builder<TFields, TModel>
+    extends \Illuminate\Database\Query\Builder<TFields> {
     abstract const vec<string> PRIMARY_KEY;
     const vec<string> UPDATE_FIELDS = vec[];
     const dict<string, string> ENCRYPTED = dict[];
-    abstract protected function column<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-    ): \Hacklar\Column<T>;
     abstract protected function newModelFromBuilder(
         \Hacklar\RawRow $row,
     ): Awaitable<TModel>;
@@ -76,17 +71,7 @@ abstract class Builder<TFields, TModel> {
     private vec<AfterQueryCallback<TModel>> $afterQueryCallbacks = vec[];
     private ?(function(Builder<TFields, TModel>): Awaitable<int>) $onDelete =
         null;
-    private vec<\Hacklar\Sql> $clauses = vec[];
     private ?OneOfManyConstraint $oneOfMany = null;
-    private dict<string, \Hacklar\Direction> $orders = dict[];
-    private dict<string, \Hacklar\Sql> $orderExpressions = dict[];
-    private ?int $take = null;
-    private ?int $skip = null;
-    private bool $locking = false;
-
-    private bool $useWritePdo = false;
-
-    public function __construct(protected \Hacklar\Executor $db) {}
 
     public function with(\Hacklar\EagerLoad<TModel> ...$relations): this {
         foreach ($relations as $relation) {
@@ -290,194 +275,54 @@ abstract class Builder<TFields, TModel> {
         return $this;
     }
 
+    // Groups the scope's clauses, so an OR inside a scope stays inside it.
     public function callScope((function(this): mixed) $scope): this {
-        $whereCount = C\count($this->clauses);
+        $original = $this->conditions();
+        $this->setConditions(vec[]);
         $scope($this);
-
-        $added = Vec\drop($this->clauses, $whereCount);
+        $added = $this->conditions();
+        $this->setConditions($original);
         if (C\is_empty($added)) return $this;
-
-        $this->clauses = Vec\take($this->clauses, $whereCount);
         return $this->condition(\Hacklar\Sql::allOf($added)->parens());
     }
 
+    <<__Override>>
+    public function applyBeforeQueryCallbacks(): this {
+        return $this->applyScopes();
+    }
+
     public function applyScopes(): this {
-        if ($this->applyingScopes || C\is_empty($this->scopes)) return $this;
-        $builder = clone $this;
+        $self = parent::applyBeforeQueryCallbacks();
+        if ($self->applyingScopes || C\is_empty($self->scopes)) return $self;
+        $builder = clone $self;
         $builder->applyingScopes = true;
-        $whereCount = C\count($builder->clauses);
-        foreach ($this->scopes as $identifier => $scope) {
+        $original = $builder->conditions();
+        $builder->setConditions(vec[]);
+        foreach ($self->scopes as $identifier => $scope) {
             if (!C\contains_key($builder->scopes, $identifier)) continue;
             if ($scope is Scope<_, _>) {
-                $scope->apply($builder, $this->getModel());
+                $scope->apply($builder, $self->getModel());
             } else {
                 $scope($builder);
             }
         }
+        $added = $builder->conditions();
+        $builder->setConditions($original);
         // Global scopes constrain the candidates before the winner is selected.
         $winner = $builder->oneOfMany;
-        if ($winner is nonnull) {
-            $added = Vec\drop($builder->clauses, $whereCount);
-            if (!C\is_empty($added)) {
-                $winner['predicates'][] = \Hacklar\Sql::allOf($added)->parens();
+        if (!C\is_empty($added)) {
+            $scoped = \Hacklar\Sql::allOf($added)->parens();
+            if ($winner is nonnull) {
+                $winner['predicates'][] = $scoped;
                 $builder->oneOfMany = $winner;
-                $builder->clauses = Vec\take($builder->clauses, $whereCount);
+            } else {
+                $builder->setConditions(Vec\concat($original, vec[$scoped]));
             }
         }
         // The clone already contains these conditions.
         $builder->scopes = dict[];
         $builder->applyingScopes = false;
         return $builder;
-    }
-
-    public function withSavepointIfNeeded<T>(
-        (function(): Awaitable<T>) $work,
-    ): Awaitable<T> {
-        $db = $this->db;
-        return $db is \Hacklar\SavepointExecutor
-            ? $db->withSavepointIfNeeded($work)
-            : $work();
-    }
-
-    public function useWritePdo(): this {
-        $this->useWritePdo = true;
-        return $this;
-    }
-
-    private function read(\Hacklar\Sql $sql): Awaitable<\Hacklar\QueryResult> {
-        return \Hacklar\ReadWriteConnection::read(
-            $this->db,
-            $sql,
-            $this->useWritePdo,
-        );
-    }
-
-    private function condition(\Hacklar\Sql $clause): this {
-        $next = $this;
-        $next->clauses[] = $clause;
-        return $next;
-    }
-
-    public function where<T as \Hacklar\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        T $value,
-        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
-    ): this {
-        return $this->condition(
-            \Hacklar\Sql::compare(
-                $this->column($key)->name(),
-                $operator,
-                $value,
-            ),
-        );
-    }
-
-    public function whereRaw(\Hacklar\Sql $sql): this {
-        return $this->condition($sql);
-    }
-
-    public function whereBetween<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        T $low,
-        T $high,
-    ): this {
-        invariant(
-            $low is nonnull && $high is nonnull,
-            'BETWEEN needs two bounds',
-        );
-        return $this->condition(
-            \Hacklar\Sql::between($this->column($key)->name(), $low, $high),
-        );
-    }
-
-    public function whereLike<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        string $pattern,
-    ): this {
-        return $this->condition(
-            \Hacklar\Sql::like($this->column($key)->name(), $pattern),
-        );
-    }
-
-    private function document<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-    ): \Hacklar\Sql {
-        return \Illuminate\Database\Query\Builder::column(
-            static::TABLE,
-            $this->column($key)->name(),
-        );
-    }
-
-    public function whereJsonEq<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        vec<arraykey> $path,
-        \Hacklar\JsonScalar $expected,
-    ): this {
-        return $this->condition(\Hacklar\JsonQuery::eq(
-            $this->db->dialect(),
-            $this->document($key),
-            $path,
-            $expected,
-        ));
-    }
-
-    public function whereJsonIn<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        vec<arraykey> $path,
-        vec<\Hacklar\JsonScalar> $values,
-    ): this {
-        $document = $this->document($key);
-        $dialect = $this->db->dialect();
-        return $this->condition(\Hacklar\Sql::anyOf(
-            \HH\Lib\Vec\map(
-                $values,
-                $value ==>
-                    \Hacklar\JsonQuery::eq($dialect, $document, $path, $value),
-            ),
-        ));
-    }
-
-    public function whereJsonHasKey<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        vec<arraykey> $path,
-        bool $present = true,
-    ): this {
-        return $this->condition(\Hacklar\JsonQuery::hasKey(
-            $this->db->dialect(),
-            $this->document($key),
-            $path,
-            $present,
-        ));
-    }
-
-    public function whereJsonContains<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        vec<arraykey> $path,
-        vec<\Hacklar\JsonScalar> $values,
-        bool $present = true,
-    ): this {
-        return $this->condition(\Hacklar\JsonQuery::contains(
-            $this->db->dialect(),
-            $this->document($key),
-            $path,
-            $values,
-            $present,
-        ));
-    }
-
-    public function whereJsonLength<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        vec<arraykey> $path,
-        \Hacklar\Comparison $comparison,
-        int $length,
-    ): this {
-        return $this->condition(\Hacklar\JsonQuery::length(
-            $this->db->dialect(),
-            $this->document($key),
-            $path,
-            $comparison,
-            $length,
-        ));
     }
 
     public async function pluckJson<T as ?string>(
@@ -507,54 +352,11 @@ abstract class Builder<TFields, TModel> {
         return $values;
     }
 
-    protected function searchColumns(
-        vec<string> $columns,
-        string $terms,
-    ): this {
-        $query = $this;
-        foreach (Str\split(Str\trim($terms), ' ') as $term) {
-            if ($term === '') continue;
-            $escaped = Str\replace(
-                Str\replace(Str\replace($term, '!', '!!'), '%', '!%'),
-                '_',
-                '!_',
-            );
-            $matches = vec[];
-            foreach ($columns as $column) {
-                $matches[] = \Hacklar\Sql::like($column, '%'.$escaped.'%')
-                    ->then(\Hacklar\Sql::raw(' ESCAPE '))
-                    ->then(\Hacklar\Sql::value('!'));
-            }
-            $query = $query->condition(\Hacklar\Sql::anyOf($matches));
-        }
-        return $query;
-    }
-
-    public function whereIn<T as \Hacklar\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        vec<T> $values,
-    ): this {
-        return $this->condition(
-            \Hacklar\Sql::inList($this->column($key)->name(), $values),
-        );
-    }
-
     public function whereInQuery<T as \Hacklar\Scalar>(
         Label<TFields, \Hacklar\Column<T>> $key,
-        \Illuminate\Database\Query\Builder $query,
+        \HackCompat\Database\ReportQuery $query,
     ): this {
         return $this->whereInSubquery($key, $query->toSql());
-    }
-
-    protected function whereInSubquery<T as \Hacklar\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        \Hacklar\Sql $query,
-    ): this {
-        return $this->condition(
-            \Hacklar\Sql::identifier($this->column($key)->name())
-                ->then(\Hacklar\Sql::raw(' IN '))
-                ->then($query->parens()),
-        );
     }
 
     public function relatedKeys<T as \Hacklar\Scalar>(
@@ -573,86 +375,6 @@ abstract class Builder<TFields, TModel> {
             ? $selected
             : \Hacklar\Sql::raw('SELECT * FROM ')->then($selected->parens())
                 ->then(\Hacklar\Sql::raw(' AS related_keys'));
-    }
-
-    public function anyOf((function(this): this) $group): this {
-        return $this->condition(\Hacklar\Sql::anyOf($this->grouped($group)));
-    }
-
-    protected function allOf((function(this): this) $group): this {
-        return $this->condition(\Hacklar\Sql::allOf($this->grouped($group)));
-    }
-
-    protected function negate((function(this): this) $group): this {
-        return $this->condition(
-            \Hacklar\Sql::raw('NOT COALESCE(')
-                ->then(\Hacklar\Sql::allOf($this->grouped($group)))
-                ->then(\Hacklar\Sql::raw(', 0)')),
-        );
-    }
-
-    private function grouped((function(this): this) $group): vec<\Hacklar\Sql> {
-        $empty = clone $this;
-        $empty->clauses = vec[];
-        return $group($empty)->clauses;
-    }
-
-    public function orderBy<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        \Hacklar\Direction $direction = \Hacklar\Direction::ASC,
-    ): this {
-        $next = $this;
-        $name = $this->column($key)->name();
-        $next->orders[$name] = $direction;
-        return $next;
-    }
-
-    public function orderByJson<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        vec<arraykey> $path,
-        \Hacklar\Direction $direction = \Hacklar\Direction::ASC,
-    ): this {
-        $next = $this;
-        $name =
-            $this->column($key)->name().'->'.(\json_encode($path) as string);
-        $next->orders[$name] = $direction;
-        $next->orderExpressions[$name] =
-            \Hacklar\JsonQuery::scalar($this->document($key), $path);
-        return $next;
-    }
-
-    protected function pageBy<T as arraykey>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        ?T $cursor,
-        int $size,
-    ): this {
-        invariant($size > 0, 'Page size must be positive');
-        $page = clone $this;
-        $page->orders = dict[];
-        $page->orderExpressions = dict[];
-        $page = $page->orderBy($key)->limit($size);
-        return $cursor is null
-            ? $page
-            : $page->where($key, $cursor, \Hacklar\Comparison::GT);
-    }
-
-    public function limit(int $limit, int $offset = 0): this {
-        invariant($limit >= 0 && $offset >= 0, 'Negative limit or offset');
-        $next = $this;
-        $next->take = $limit;
-        $next->skip = $offset;
-        return $next;
-    }
-
-    public function lockForUpdate(): this {
-        invariant(
-            $this->db is \Hacklar\Transaction &&
-                $this->db->dialect() === \Hacklar\Dialect::MYSQL,
-            'FOR UPDATE requires a MySQL transaction',
-        );
-        $next = $this;
-        $next->locking = $this->db->dialect() === \Hacklar\Dialect::MYSQL;
-        return $next;
     }
 
     public function whereOneOfMany<
@@ -785,8 +507,10 @@ abstract class Builder<TFields, TModel> {
         return $this;
     }
 
-    private function predicate(): \Hacklar\Sql {
-        $predicate = \Hacklar\Sql::allOf($this->clauses);
+    <<__Override>>
+    protected function predicate(): \Hacklar\Sql {
+        $conditions = $this->conditions();
+        $predicate = \Hacklar\Sql::allOf($conditions);
         $winner = $this->oneOfMany;
         if ($winner is null) return $predicate;
         $primary = \Hacklar\Sql::join(
@@ -798,12 +522,13 @@ abstract class Builder<TFields, TModel> {
             C\count(static::PRIMARY_KEY) === 1 ? $primary : $primary->parens()
         )->then(\Hacklar\Sql::raw(' IN '))
             ->then($selected->parens());
-        return C\is_empty($this->clauses)
+        return C\is_empty($conditions)
             ? $matches
             : \Hacklar\Sql::allOf(vec[$matches, $predicate->parens()]);
     }
 
-    private function fromWhere(): \Hacklar\Sql {
+    <<__Override>>
+    protected function fromWhere(): \Hacklar\Sql {
         $winner = $this->oneOfMany;
         if ($winner is null || $this->locking)
             return $this->fromPredicate($this->predicate());
@@ -814,7 +539,7 @@ abstract class Builder<TFields, TModel> {
             ->then(\Hacklar\Sql::raw(' AS '))
             ->then(\Hacklar\Sql::identifier(static::TABLE))
             ->then(\Hacklar\Sql::raw(' WHERE '))
-            ->then(\Hacklar\Sql::allOf($this->clauses));
+            ->then(\Hacklar\Sql::allOf($this->conditions()));
     }
 
     private function oneOfManyRows(
@@ -828,13 +553,6 @@ abstract class Builder<TFields, TModel> {
             $this->fromPredicate(\Hacklar\Sql::allOf($winner['predicates'])),
             $winner['winnerPredicate'],
         );
-    }
-
-    private function fromPredicate(\Hacklar\Sql $predicate): \Hacklar\Sql {
-        return \Hacklar\Sql::raw(' FROM ')
-            ->then(\Hacklar\Sql::identifier(static::TABLE))
-            ->then(\Hacklar\Sql::raw(' WHERE '))
-            ->then($predicate);
     }
 
     public function relationAggregateSql(
@@ -868,7 +586,7 @@ abstract class Builder<TFields, TModel> {
         $from = Sql::raw(' FROM ')->then($relatedRows->parens())
             ->then(Sql::raw(' AS '))
             ->then(Sql::identifier($related));
-        $match = QueryBuilder::column($related, $relatedKey);
+        $match = \Hacklar\Sql::column($related, $relatedKey);
         $filters = vec[];
         if ($join is nonnull) {
             $from = $from->then(Sql::raw(' INNER JOIN '))
@@ -878,18 +596,18 @@ abstract class Builder<TFields, TModel> {
                 ->then(Sql::raw(' ON '))
                 ->then($match)
                 ->then(Sql::raw(' = '))
-                ->then(QueryBuilder::column($pivot, $join['foreign']));
-            $match = QueryBuilder::column($pivot, $join['local']);
+                ->then(\Hacklar\Sql::column($pivot, $join['foreign']));
+            $match = \Hacklar\Sql::column($pivot, $join['local']);
             $discriminator = $join['discriminator'] ?? null;
             if ($discriminator is nonnull) {
                 list($column, $value) = $discriminator;
-                $filters[] = QueryBuilder::column($pivot, $column)
+                $filters[] = \Hacklar\Sql::column($pivot, $column)
                     ->then(Sql::raw(' = '))
                     ->then(Sql::value($value));
             }
         }
         $filters[] = $match->then(Sql::raw(' = '))
-            ->then(QueryBuilder::column($parentTable, $parentKey));
+            ->then(\Hacklar\Sql::column($parentTable, $parentKey));
         $expression = Sql::raw('1');
         if ($function !== RelationAggregateFunction::Exists) {
             switch ($function) {
@@ -913,7 +631,7 @@ abstract class Builder<TFields, TModel> {
             }
             $column = $field is null
                 ? Sql::raw('*')
-                : QueryBuilder::column($related, $field);
+                : \Hacklar\Sql::column($related, $field);
             $expression = $operation->then($column->parens());
         }
         $subquery = Sql::raw('SELECT ')->then($expression)
@@ -932,37 +650,6 @@ abstract class Builder<TFields, TModel> {
         return $function === RelationAggregateFunction::Exists
             ? Sql::raw('EXISTS ')->then($subquery->parens())
             : $subquery->parens();
-    }
-
-    private function select(\Hacklar\Sql $columns): \Hacklar\Sql {
-        $sql = \Hacklar\Sql::raw('SELECT ')->then($columns)
-            ->then($this->fromWhere());
-        if (!C\is_empty($this->orders)) {
-            $sql = $sql->then(\Hacklar\Sql::raw(' ORDER BY '))
-                ->then($this->orderSql());
-        }
-        if ($this->take is nonnull)
-            $sql = $sql->then(\Hacklar\Sql::raw(' LIMIT '))
-                ->then(\Hacklar\Sql::value($this->take));
-        if ($this->skip is nonnull && $this->skip > 0)
-            $sql = $sql->then(\Hacklar\Sql::raw(' OFFSET '))
-                ->then(\Hacklar\Sql::value($this->skip));
-        if ($this->locking) $sql = $sql->then(\Hacklar\Sql::raw(' FOR UPDATE'));
-        return $sql;
-    }
-
-    private function orderSql(): \Hacklar\Sql {
-        $orders = vec[];
-        foreach ($this->orders as $column => $direction)
-            $orders[] = (
-                $this->orderExpressions[$column] ??
-                \Hacklar\Sql::identifier($column)
-            )->then(
-                $direction === \Hacklar\Direction::ASC
-                    ? \Hacklar\Sql::raw(' ASC')
-                    : \Hacklar\Sql::raw(' DESC'),
-            );
-        return \Hacklar\Sql::join($orders, \Hacklar\Sql::raw(', '));
     }
 
     protected async function selectFields(
@@ -1294,180 +981,6 @@ abstract class Builder<TFields, TModel> {
                     $builder->getModelAttributes($model),
             ),
         );
-    }
-
-    public async function count(): Awaitable<int> {
-        $builder = $this->applyScopes();
-        $r = await $builder->read(
-            \Hacklar\Sql::raw('SELECT COUNT(*) AS n')->then(
-                $builder->fromWhere(),
-            ),
-        );
-        return \Hacklar\Value::integer($r['rows'][0]['n'] ?? null);
-    }
-
-    public async function countDistinct<T as \Hacklar\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-    ): Awaitable<int> {
-        $field = \Hacklar\Sql::identifier($this->column($key)->name());
-        $value = await $this->aggregate(
-            \Hacklar\Sql::raw('COUNT(DISTINCT ')->then($field)
-                ->then(\Hacklar\Sql::raw(')')),
-        );
-        return \Hacklar\Value::integer($value);
-    }
-
-    public async function exists(): Awaitable<bool> {
-        $builder = $this->applyScopes();
-        if ($builder->take === 0) return false;
-        $result = await $builder->read(
-            $builder->limit(1, $builder->skip ?? 0)
-                ->select(\Hacklar\Sql::raw('1')),
-        );
-        return !C\is_empty($result['rows']);
-    }
-
-    public async function sum<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-    ): Awaitable<num> {
-        $value = await $this->aggregate(
-            $this->aggregateField($key, \Hacklar\Sql::raw('SUM')),
-        );
-        return $value is null ? 0 : \Hacklar\Value::number($value);
-    }
-
-    public async function average<T as ?num>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-    ): Awaitable<?float> {
-        $value = await $this->aggregate(
-            $this->aggregateField($key, \Hacklar\Sql::raw('AVG')),
-        );
-        return $value is null ? null : \Hacklar\Value::decimalFloat($value);
-    }
-
-    public function min<T as \Hacklar\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-    ): Awaitable<?T> {
-        return $this->extreme($key, \Hacklar\Sql::raw('MIN'));
-    }
-
-    public function max<T as \Hacklar\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-    ): Awaitable<?T> {
-        return $this->extreme($key, \Hacklar\Sql::raw('MAX'));
-    }
-
-    private async function extreme<T as \Hacklar\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        \Hacklar\Sql $function,
-    ): Awaitable<?T> {
-        $value = await $this->aggregate($this->aggregateField($key, $function));
-        if ($value is null) return null;
-        $column = $this->column($key);
-        return $column->read(dict[$column->name() => $value]);
-    }
-
-    private function aggregateField<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        \Hacklar\Sql $function,
-    ): \Hacklar\Sql {
-        return $function->then(
-            \Hacklar\Sql::identifier($this->column($key)->name())->parens(),
-        );
-    }
-
-    private async function aggregate(
-        \Hacklar\Sql $expression,
-    ): Awaitable<mixed> {
-        $builder = $this->applyScopes();
-        $result = await $builder->read(
-            \Hacklar\Sql::raw('SELECT ')->then($expression)
-                ->then(\Hacklar\Sql::raw(' AS stat_value'))
-                ->then($builder->fromWhere()),
-        );
-        return $result['rows'][0]['stat_value'] ?? null;
-    }
-
-    public static function emptyStats(): \Hacklar\NumericStats {
-        return shape(
-            'count' => 0,
-            'count_values' => 0,
-            'sum' => 0,
-            'average' => null,
-            'min' => null,
-            'max' => null,
-        );
-    }
-
-    public async function numericStats<TGroup as ?arraykey, T as ?num>(
-        Label<TFields, \Hacklar\Column<TGroup>> $groupKey,
-        Label<TFields, \Hacklar\Column<T>> $valueKey,
-    ): Awaitable<dict<arraykey, \Hacklar\NumericStats>> {
-        $group = $this->column($groupKey);
-        $groupField = \Hacklar\Sql::identifier($group->name());
-        $valueField = \Hacklar\Sql::identifier($this->column($valueKey)->name())
-            ->parens();
-        $projection = \Hacklar\Sql::join(
-            vec[
-                $groupField->then(\Hacklar\Sql::raw(' AS lara_group')),
-                \Hacklar\Sql::raw('COUNT(*) AS lara_count'),
-                \Hacklar\Sql::raw('COUNT')->then($valueField)
-                    ->then(\Hacklar\Sql::raw(' AS lara_count_values')),
-                \Hacklar\Sql::raw('SUM')->then($valueField)
-                    ->then(\Hacklar\Sql::raw(' AS lara_sum')),
-                \Hacklar\Sql::raw('AVG')->then($valueField)
-                    ->then(\Hacklar\Sql::raw(' AS lara_avg')),
-                \Hacklar\Sql::raw('MIN')->then($valueField)
-                    ->then(\Hacklar\Sql::raw(' AS lara_min')),
-                \Hacklar\Sql::raw('MAX')->then($valueField)
-                    ->then(\Hacklar\Sql::raw(' AS lara_max')),
-            ],
-            \Hacklar\Sql::raw(', '),
-        );
-        $builder = $this->applyScopes();
-        $sql = \Hacklar\Sql::raw('SELECT ')->then($projection)
-            ->then($builder->fromWhere())
-            ->then(\Hacklar\Sql::raw(' GROUP BY '))
-            ->then($groupField);
-        $result = await $builder->read($sql);
-        $stats = dict[];
-        foreach ($result['rows'] as $row) {
-            $key = $group->read(
-                dict[$group->name() => $row['lara_group'] ?? null],
-            );
-            if ($key is null) continue;
-            $average = $row['lara_avg'] ?? null;
-            $minimum = $row['lara_min'] ?? null;
-            $maximum = $row['lara_max'] ?? null;
-            $stats[$key] = shape(
-                'count' => \Hacklar\Value::integer($row['lara_count'] ?? null),
-                'count_values' =>
-                    \Hacklar\Value::integer($row['lara_count_values'] ?? null),
-                'sum' => \Hacklar\Value::number($row['lara_sum'] ?? 0),
-                'average' => $average is null
-                    ? null
-                    : \Hacklar\Value::decimalFloat($average),
-                'min' =>
-                    $minimum is null ? null : \Hacklar\Value::number($minimum),
-                'max' =>
-                    $maximum is null ? null : \Hacklar\Value::number($maximum),
-            );
-        }
-        return $stats;
-    }
-
-    public async function pluck<T>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-    ): Awaitable<vec<T>> {
-        $column = $this->column($key);
-        $builder = $this->applyScopes();
-        $result = await $builder->read(
-            $builder->select(\Hacklar\Sql::identifier($column->name())),
-        );
-        $values = vec[];
-        foreach ($result['rows'] as $row)
-            $values[] = $column->read($row);
-        return $values;
     }
 
     private function writePredicate(): \Hacklar\Sql {

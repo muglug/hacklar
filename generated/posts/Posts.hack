@@ -549,7 +549,7 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
 
     public function authorFollower(): Awaitable<?Users> {
         $ids = (
-            new \Illuminate\Database\Query\Builder(
+            new \HackCompat\Database\ReportQuery(
                 'follows',
                 vec[Hacklar\Sql::identifier('follower_id')],
             )
@@ -685,7 +685,7 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
         if (\HH\Lib\C\is_empty($counts)) return $counts;
         $foreign = Hacklar\Sql::identifier('subject_id');
         $query = (
-            new \Illuminate\Database\Query\Builder('notes', vec[
+            new \HackCompat\Database\ReportQuery('notes', vec[
                 $foreign->then(Hacklar\Sql::raw(' AS relation_key')),
                 Hacklar\Sql::raw('COUNT(*) AS total'),
             ])
@@ -708,7 +708,7 @@ class Posts extends \Illuminate\Database\Eloquent\Model<PostsFields, PostsInsert
 
     public function linkedNotes(): NotesQuery {
         $ids = (
-            new \Illuminate\Database\Query\Builder(
+            new \HackCompat\Database\ReportQuery(
                 'note_links',
                 vec[Hacklar\Sql::identifier('note_id')],
             )

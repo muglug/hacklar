@@ -1,6 +1,6 @@
 # PHP Laravel parity migration
 
-The PHP framework is the behavioral and naming reference. Approved adaptations include native async MySQL, PDO SQLite, XHP views, typed model attributes, and whole-row `save()` for existing models. Components without an upstream counterpart belong in `packages/hacklar-extensions`.
+The PHP framework is the behavioral and naming reference. Approved adaptations include native async MySQL, PDO SQLite, XHP views, typed model attributes, and whole-row `save()` for existing models. Components without an upstream counterpart belong in `src/HackCompat`, or in `packages/hacklar-extensions` while their area's port is in progress.
 
 The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca23712a`. `laravel-parity.json` pairs 261 Hacklar declarations with their PHP source paths. The snapshot in `laravel-parity-upstream.json` covers 378 PHP source files, including required parents, interfaces and traits. It records verified Git blob hashes, signatures, documented contracts, trait aliases and source locations. The manifest pins its checksum.
 
@@ -22,7 +22,7 @@ The tokenizer uses PHP's native lexer during snapshot refresh. Ordinary audits a
 
 ## Changes implemented
 
-- Ported framework classes use Laravel's `Illuminate` names at the mirrored `src/Illuminate` paths, and the audit compares them with the pinned sources by identical name. Features from Laravel Go/Rust with no framework counterpart use `Laravel\<Package>` under `src/Laravel`. `Hacklar` is reserved for Hack-only APIs in the extension package.
+- Ported framework classes use Laravel's `Illuminate` names at the mirrored `src/Illuminate` paths, and the audit compares them with the pinned sources by identical name. Features from Laravel Go/Rust with no framework counterpart use `Laravel\<Package>` under `src/Laravel`. Hack-only APIs use `HackCompat` under `src/HackCompat` when permanent, and `Hacklar` in the extension package while transitional.
 - 140 custom feature and runtime helper files moved into the extension package. Build, format and development watch targets include it.
 - Routing respects the requested method and registration order before returning 405. Automatic OPTIONS uses status 200 and registered allowed methods.
 - Requests expose bound typed routes. Each request gets its own parameter values, and the CLI retains the route-list row format through an extension projection.

@@ -27,6 +27,12 @@ final class Sql {
             new \Hacklar\Sql(Str\replace($literal, '%%', '%'), vec[], $query);
     }
 
+    // A table-qualified column.
+    public static function column(string $table, string $column): \Hacklar\Sql {
+        return self::identifier($table)->then(self::raw('.'))
+            ->then(self::identifier($column));
+    }
+
     private static function quotedIdentifier(string $name): string {
         invariant(
             Regex\matches($name, re'/^[A-Za-z_][A-Za-z0-9_]*$/D'),
@@ -99,6 +105,20 @@ final class Sql {
             case \Hacklar\Comparison::LT:
                 $query =
                     new SQL\Query('%C < %Q', $column, self::mysqlValue($value));
+                break;
+            case \Hacklar\Comparison::GTE:
+                $query = new SQL\Query(
+                    '%C >= %Q',
+                    $column,
+                    self::mysqlValue($value),
+                );
+                break;
+            case \Hacklar\Comparison::LTE:
+                $query = new SQL\Query(
+                    '%C <= %Q',
+                    $column,
+                    self::mysqlValue($value),
+                );
                 break;
         }
         return

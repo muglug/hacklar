@@ -962,7 +962,7 @@ def render(path):
                 result_type = f"Awaitable<?{target_cls}>" if one else f"{target_cls}Query"
                 finish = "->first()" if one else ""
                 emit("", f"  public function {method}(): {result_type} {{",
-                     f"    $ids = (new \\Illuminate\\Database\\Query\\Builder('{pivot}', vec[Hacklar\\Sql::identifier('{pivot_foreign}')]))",
+                     f"    $ids = (new \\HackCompat\\Database\\ReportQuery('{pivot}', vec[Hacklar\\Sql::identifier('{pivot_foreign}')]))",
                      f"      ->where(Hacklar\\Sql::compare('{pivot_local}', Hacklar\\Comparison::EQ, $this->getAttribute(#{local}))){filter_sql};",
                      f"    return {target_cls}::query($this->getConnection())->whereInQuery(#{foreign}, $ids){finish};", "  }")
                 pivot_cls = ident(pivot_options.get("class_name", camel(pivot)))
@@ -1085,7 +1085,7 @@ def render(path):
                      "    }",
                      "    if (\\HH\\Lib\\C\\is_empty($counts)) return $counts;",
                      f"    $foreign = Hacklar\\Sql::identifier('{foreign}');",
-                     f"    $query = (new \\Illuminate\\Database\\Query\\Builder('{target}', vec[$foreign->then(Hacklar\\Sql::raw(' AS relation_key')), Hacklar\\Sql::raw('COUNT(*) AS total')]))",
+                     f"    $query = (new \\HackCompat\\Database\\ReportQuery('{target}', vec[$foreign->then(Hacklar\\Sql::raw(' AS relation_key')), Hacklar\\Sql::raw('COUNT(*) AS total')]))",
                      f"      ->where(Hacklar\\Sql::inList('{foreign}', \\HH\\Lib\\Vec\\keys($counts))){filter_sql}->groupBy($foreign);",
                      "    foreach (await $query->get($db) as $item) {",
                      f"      $counts[{key_value}] = Hacklar\\Value::integer($item['total'] ?? null);",

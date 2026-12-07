@@ -1,107 +1,1474 @@
 namespace Illuminate\Database\Query;
 
-use namespace HH\Lib\C;
-// Report queries can project fields from several tables into raw result rows.
-final class Builder {
-    private vec<\Hacklar\Sql> $joins = vec[];
-    private vec<\Hacklar\Sql> $where = vec[];
-    private vec<\Hacklar\Sql> $group = vec[];
-    private vec<\Hacklar\Sql> $having = vec[];
-    private vec<\Hacklar\Sql> $unions = vec[];
-    private vec<\Hacklar\Sql> $order = vec[];
+use namespace HH\Lib\{C, Str};
+use type HH\EnumClass\Label;
 
-    public function __construct(
-        private string $table,
-        private vec<\Hacklar\Sql> $columns,
-    ) {
-        invariant(!C\is_empty($columns), 'Select at least one column');
+// Builds queries against one table. Columns are enum class labels on the
+// table's generated fields class, so the typechecker rejects unknown columns
+// and mismatched values; raw fragments go through \Hacklar\Sql.
+abstract class Builder<TFields> {
+    abstract const string TABLE;
+    abstract const vec<string> FIELDS;
+    abstract protected function column<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): \Hacklar\Column<T>;
+
+    protected vec<\Hacklar\Sql> $clauses = vec[];
+    protected dict<string, \Hacklar\Direction> $orders = dict[];
+    protected dict<string, \Hacklar\Sql> $orderExpressions = dict[];
+    protected ?int $take = null;
+    protected ?int $skip = null;
+    protected bool $locking = false;
+    protected bool $useWritePdo = false;
+    // OR-joined groups that precede the current AND-joined clauses.
+    protected vec<\Hacklar\Sql> $disjuncts = vec[];
+    protected vec<\Hacklar\Sql> $rawOrders = vec[];
+    protected bool $sharedLocking = false;
+    protected bool $distinct = false;
+    private vec<(function(this): mixed)> $beforeQueryCallbacks = vec[];
+
+    public function __construct(protected \Hacklar\Executor $db) {}
+
+    protected function predicate(): \Hacklar\Sql {
+        return \Hacklar\Sql::allOf($this->conditions());
     }
-    public static function column(string $table, string $column): \Hacklar\Sql {
-        return \Hacklar\Sql::identifier($table)->then(\Hacklar\Sql::raw('.'))
-            ->then(\Hacklar\Sql::identifier($column));
+
+    // The where clauses as AND-joined terms, with OR alternatives grouped
+    // the way SQL precedence reads "a and b or c".
+    protected function conditions(): vec<\Hacklar\Sql> {
+        if (C\is_empty($this->disjuncts)) return $this->clauses;
+        $alternatives = $this->disjuncts;
+        $alternatives[] = \Hacklar\Sql::allOf($this->clauses)->parens();
+        return vec[\Hacklar\Sql::anyOf($alternatives)];
     }
-    public function join(
-        string $table,
-        \Hacklar\Sql $on,
-        bool $left = false,
+
+    // Replaces the where clauses with one AND-joined vec of terms.
+    protected function setConditions(vec<\Hacklar\Sql> $conditions): void {
+        $this->clauses = $conditions;
+        $this->disjuncts = vec[];
+    }
+
+    protected function fromWhere(): \Hacklar\Sql {
+        return $this->fromPredicate($this->predicate());
+    }
+
+    public function withSavepointIfNeeded<T>(
+        (function(): Awaitable<T>) $work,
+    ): Awaitable<T> {
+        $db = $this->db;
+        return $db is \Hacklar\SavepointExecutor
+            ? $db->withSavepointIfNeeded($work)
+            : $work();
+    }
+
+    public function useWritePdo(): this {
+        $this->useWritePdo = true;
+        return $this;
+    }
+
+    protected function read(
+        \Hacklar\Sql $sql,
+    ): Awaitable<\Hacklar\QueryResult> {
+        return \Hacklar\ReadWriteConnection::read(
+            $this->db,
+            $sql,
+            $this->useWritePdo,
+        );
+    }
+
+    protected function condition(\Hacklar\Sql $clause): this {
+        $next = $this;
+        $next->clauses[] = $clause;
+        return $next;
+    }
+
+    public function where<T as \Hacklar\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $copy = $this;
-        $copy->joins[] = (
-            $left
-                ? \Hacklar\Sql::raw(' LEFT JOIN ')
-                : \Hacklar\Sql::raw(' INNER JOIN ')
-        )
-            ->then(\Hacklar\Sql::identifier($table))
-            ->then(\Hacklar\Sql::raw(' ON '))
-            ->then($on);
-        return $copy;
+        return $this->condition(
+            \Hacklar\Sql::compare(
+                $this->column($key)->name(),
+                $operator,
+                $value,
+            ),
+        );
     }
-    public function where(\Hacklar\Sql $predicate): this {
-        $copy = $this;
-        $copy->where[] = $predicate->parens();
-        return $copy;
+
+    public function whereRaw(\Hacklar\Sql $sql): this {
+        return $this->condition($sql);
     }
-    public function groupBy(\Hacklar\Sql $column): this {
-        $copy = $this;
-        $copy->group[] = $column;
-        return $copy;
-    }
-    public function having(\Hacklar\Sql $predicate): this {
-        $copy = $this;
-        $copy->having[] = $predicate->parens();
-        return $copy;
-    }
-    public function union(
-        \Illuminate\Database\Query\Builder $other,
-        bool $all = false,
+
+    public function whereBetween<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $low,
+        T $high,
     ): this {
-        $copy = $this;
-        // A derived table preserves ordering and compound operations in the right operand.
-        $copy->unions[] = (
-            $all
-                ? \Hacklar\Sql::raw(' UNION ALL SELECT * FROM ')
-                : \Hacklar\Sql::raw(' UNION SELECT * FROM ')
+        invariant(
+            $low is nonnull && $high is nonnull,
+            'BETWEEN needs two bounds',
+        );
+        return $this->condition(
+            \Hacklar\Sql::between($this->column($key)->name(), $low, $high),
+        );
+    }
+
+    public function whereLike<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        string $pattern,
+    ): this {
+        return $this->condition(
+            \Hacklar\Sql::like($this->column($key)->name(), $pattern),
+        );
+    }
+
+    protected function document<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): \Hacklar\Sql {
+        return \Hacklar\Sql::column(static::TABLE, $this->column($key)->name());
+    }
+
+    public function whereJsonEq<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        \Hacklar\JsonScalar $expected,
+    ): this {
+        return $this->condition(\Hacklar\JsonQuery::eq(
+            $this->db->dialect(),
+            $this->document($key),
+            $path,
+            $expected,
+        ));
+    }
+
+    public function whereJsonIn<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): this {
+        $document = $this->document($key);
+        $dialect = $this->db->dialect();
+        return $this->condition(\Hacklar\Sql::anyOf(
+            \HH\Lib\Vec\map(
+                $values,
+                $value ==>
+                    \Hacklar\JsonQuery::eq($dialect, $document, $path, $value),
+            ),
+        ));
+    }
+
+    public function whereJsonHasKey<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        bool $present = true,
+    ): this {
+        return $this->condition(\Hacklar\JsonQuery::hasKey(
+            $this->db->dialect(),
+            $this->document($key),
+            $path,
+            $present,
+        ));
+    }
+
+    public function whereJsonContains<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+        bool $present = true,
+    ): this {
+        return $this->condition(\Hacklar\JsonQuery::contains(
+            $this->db->dialect(),
+            $this->document($key),
+            $path,
+            $values,
+            $present,
+        ));
+    }
+
+    public function whereJsonLength<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        \Hacklar\Comparison $comparison,
+        int $length,
+    ): this {
+        return $this->condition(\Hacklar\JsonQuery::length(
+            $this->db->dialect(),
+            $this->document($key),
+            $path,
+            $comparison,
+            $length,
+        ));
+    }
+
+    protected function searchColumns(
+        vec<string> $columns,
+        string $terms,
+    ): this {
+        $query = $this;
+        foreach (Str\split(Str\trim($terms), ' ') as $term) {
+            if ($term === '') continue;
+            $escaped = Str\replace(
+                Str\replace(Str\replace($term, '!', '!!'), '%', '!%'),
+                '_',
+                '!_',
+            );
+            $matches = vec[];
+            foreach ($columns as $column) {
+                $matches[] = \Hacklar\Sql::like($column, '%'.$escaped.'%')
+                    ->then(\Hacklar\Sql::raw(' ESCAPE '))
+                    ->then(\Hacklar\Sql::value('!'));
+            }
+            $query = $query->condition(\Hacklar\Sql::anyOf($matches));
+        }
+        return $query;
+    }
+
+    public function whereIn<T as \Hacklar\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<T> $values,
+    ): this {
+        return $this->condition(
+            \Hacklar\Sql::inList($this->column($key)->name(), $values),
+        );
+    }
+
+    protected function whereInSubquery<T as \Hacklar\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        \Hacklar\Sql $query,
+    ): this {
+        return $this->condition(
+            \Hacklar\Sql::identifier($this->column($key)->name())
+                ->then(\Hacklar\Sql::raw(' IN '))
+                ->then($query->parens()),
+        );
+    }
+
+    public function anyOf((function(this): this) $group): this {
+        return $this->condition(\Hacklar\Sql::anyOf($this->grouped($group)));
+    }
+
+    protected function allOf((function(this): this) $group): this {
+        return $this->condition(\Hacklar\Sql::allOf($this->grouped($group)));
+    }
+
+    protected function negate((function(this): this) $group): this {
+        return $this->condition(
+            \Hacklar\Sql::raw('NOT COALESCE(')
+                ->then(\Hacklar\Sql::allOf($this->grouped($group)))
+                ->then(\Hacklar\Sql::raw(', 0)')),
+        );
+    }
+
+    protected function grouped(
+        (function(this): this) $group,
+    ): vec<\Hacklar\Sql> {
+        $empty = clone $this;
+        $empty->setConditions(vec[]);
+        return $group($empty)->conditions();
+    }
+
+    private function alternative(\Hacklar\Sql $clause): this {
+        if (C\is_empty($this->clauses)) return $this->condition($clause);
+        $this->disjuncts[] = \Hacklar\Sql::allOf($this->clauses)->parens();
+        $this->clauses = vec[$clause];
+        return $this;
+    }
+
+    // Adds the group's clauses as one alternative: "... or (group)".
+    private function orGroup((function(this): this) $group): this {
+        $clauses = $this->grouped($group);
+        return C\is_empty($clauses)
+            ? $this
+            : $this->alternative(\Hacklar\Sql::allOf($clauses)->parens());
+    }
+
+    public function orderBy<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        \Hacklar\Direction $direction = \Hacklar\Direction::ASC,
+    ): this {
+        $next = $this;
+        $name = $this->column($key)->name();
+        $next->orders[$name] = $direction;
+        return $next;
+    }
+
+    public function orderByJson<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<arraykey> $path,
+        \Hacklar\Direction $direction = \Hacklar\Direction::ASC,
+    ): this {
+        $next = $this;
+        $name =
+            $this->column($key)->name().'->'.(\json_encode($path) as string);
+        $next->orders[$name] = $direction;
+        $next->orderExpressions[$name] =
+            \Hacklar\JsonQuery::scalar($this->document($key), $path);
+        return $next;
+    }
+
+    protected function pageBy<T as arraykey>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        ?T $cursor,
+        int $size,
+    ): this {
+        invariant($size > 0, 'Page size must be positive');
+        $page = clone $this;
+        $page->orders = dict[];
+        $page->orderExpressions = dict[];
+        $page = $page->orderBy($key)->limit($size);
+        return $cursor is null
+            ? $page
+            : $page->where($key, $cursor, \Hacklar\Comparison::GT);
+    }
+
+    public function limit(int $limit, int $offset = 0): this {
+        invariant($limit >= 0 && $offset >= 0, 'Negative limit or offset');
+        $next = $this;
+        $next->take = $limit;
+        $next->skip = $offset;
+        return $next;
+    }
+
+    public function lockForUpdate(): this {
+        invariant(
+            $this->db is \Hacklar\Transaction &&
+                $this->db->dialect() === \Hacklar\Dialect::MYSQL,
+            'FOR UPDATE requires a MySQL transaction',
+        );
+        $next = $this;
+        $next->locking = $this->db->dialect() === \Hacklar\Dialect::MYSQL;
+        return $next;
+    }
+
+    protected function select(\Hacklar\Sql $columns): \Hacklar\Sql {
+        $sql = (
+            $this->distinct
+                ? \Hacklar\Sql::raw('SELECT DISTINCT ')
+                : \Hacklar\Sql::raw('SELECT ')
         )
-            ->then($other->toSql()->parens())
-            ->then(\Hacklar\Sql::raw(' AS union_rows'));
-        return $copy;
-    }
-    public function orderBy(\Hacklar\Sql $expression): this {
-        $copy = $this;
-        $copy->order[] = $expression;
-        return $copy;
-    }
-    public function toSql(): \Hacklar\Sql {
-        $sql = \Hacklar\Sql::raw('SELECT ')
-            ->then(\Hacklar\Sql::join($this->columns, \Hacklar\Sql::raw(', ')))
-            ->then(\Hacklar\Sql::raw(' FROM '))
-            ->then(\Hacklar\Sql::identifier($this->table));
-        foreach ($this->joins as $join)
-            $sql = $sql->then($join);
-        if (!C\is_empty($this->where))
-            $sql = $sql->then(\Hacklar\Sql::raw(' WHERE '))
-                ->then(\Hacklar\Sql::allOf($this->where));
-        if (!C\is_empty($this->group))
-            $sql = $sql->then(\Hacklar\Sql::raw(' GROUP BY '))
-                ->then(
-                    \Hacklar\Sql::join($this->group, \Hacklar\Sql::raw(', ')),
-                );
-        if (!C\is_empty($this->having))
-            $sql = $sql->then(\Hacklar\Sql::raw(' HAVING '))
-                ->then(\Hacklar\Sql::allOf($this->having));
-        foreach ($this->unions as $union)
-            $sql = $sql->then($union);
-        if (!C\is_empty($this->order))
+            ->then($columns)
+            ->then($this->fromWhere());
+        if (!C\is_empty($this->orders) || !C\is_empty($this->rawOrders)) {
             $sql = $sql->then(\Hacklar\Sql::raw(' ORDER BY '))
-                ->then(
-                    \Hacklar\Sql::join($this->order, \Hacklar\Sql::raw(', ')),
-                );
+                ->then($this->orderSql());
+        }
+        $offset = $this->skip ?? 0;
+        if ($this->take is nonnull) {
+            $sql = $sql->then(\Hacklar\Sql::raw(' LIMIT '))
+                ->then(\Hacklar\Sql::value($this->take));
+        } else if ($offset > 0) {
+            // Both engines need a LIMIT before an OFFSET.
+            $sql = $sql->then(
+                $this->db->dialect() === \Hacklar\Dialect::MYSQL
+                    ? \Hacklar\Sql::raw(' LIMIT 18446744073709551615')
+                    : \Hacklar\Sql::raw(' LIMIT -1'),
+            );
+        }
+        if ($offset > 0)
+            $sql = $sql->then(\Hacklar\Sql::raw(' OFFSET '))
+                ->then(\Hacklar\Sql::value($offset));
+        if ($this->locking) {
+            $sql = $sql->then(\Hacklar\Sql::raw(' FOR UPDATE'));
+        } else if ($this->sharedLocking) {
+            $sql = $sql->then(\Hacklar\Sql::raw(' LOCK IN SHARE MODE'));
+        }
         return $sql;
     }
-    public async function get(
-        \Hacklar\Executor $db,
-    ): Awaitable<vec<\Hacklar\RawRow>> {
-        $result = await \Hacklar\ReadWriteConnection::read($db, $this->toSql());
-        return $result['rows'];
+
+    protected function orderSql(): \Hacklar\Sql {
+        $orders = vec[];
+        foreach ($this->orders as $column => $direction)
+            $orders[] = (
+                $this->orderExpressions[$column] ??
+                \Hacklar\Sql::identifier($column)
+            )->then(
+                $direction === \Hacklar\Direction::ASC
+                    ? \Hacklar\Sql::raw(' ASC')
+                    : \Hacklar\Sql::raw(' DESC'),
+            );
+        foreach ($this->rawOrders as $order)
+            $orders[] = $order;
+        return \Hacklar\Sql::join($orders, \Hacklar\Sql::raw(', '));
+    }
+
+    protected function fromPredicate(\Hacklar\Sql $predicate): \Hacklar\Sql {
+        return \Hacklar\Sql::raw(' FROM ')
+            ->then(\Hacklar\Sql::identifier(static::TABLE))
+            ->then(\Hacklar\Sql::raw(' WHERE '))
+            ->then($predicate);
+    }
+
+    public async function count(): Awaitable<int> {
+        $builder = $this->applyBeforeQueryCallbacks();
+        $r = await $builder->read(
+            \Hacklar\Sql::raw('SELECT COUNT(*) AS n')->then(
+                $builder->fromWhere(),
+            ),
+        );
+        return \Hacklar\Value::integer($r['rows'][0]['n'] ?? null);
+    }
+
+    public async function countDistinct<T as \Hacklar\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): Awaitable<int> {
+        $field = \Hacklar\Sql::identifier($this->column($key)->name());
+        $value = await $this->aggregate(
+            \Hacklar\Sql::raw('COUNT(DISTINCT ')->then($field)
+                ->then(\Hacklar\Sql::raw(')')),
+        );
+        return \Hacklar\Value::integer($value);
+    }
+
+    public async function exists(): Awaitable<bool> {
+        $builder = $this->applyBeforeQueryCallbacks();
+        if ($builder->take === 0) return false;
+        $result = await $builder->read(
+            $builder->limit(1, $builder->skip ?? 0)
+                ->select(\Hacklar\Sql::raw('1')),
+        );
+        return !C\is_empty($result['rows']);
+    }
+
+    public async function sum<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): Awaitable<num> {
+        $value = await $this->aggregate(
+            $this->aggregateField($key, \Hacklar\Sql::raw('SUM')),
+        );
+        return $value is null ? 0 : \Hacklar\Value::number($value);
+    }
+
+    public async function average<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): Awaitable<?float> {
+        $value = await $this->aggregate(
+            $this->aggregateField($key, \Hacklar\Sql::raw('AVG')),
+        );
+        return $value is null ? null : \Hacklar\Value::decimalFloat($value);
+    }
+
+    public function min<T as \Hacklar\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): Awaitable<?T> {
+        return $this->extreme($key, \Hacklar\Sql::raw('MIN'));
+    }
+
+    public function max<T as \Hacklar\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): Awaitable<?T> {
+        return $this->extreme($key, \Hacklar\Sql::raw('MAX'));
+    }
+
+    protected async function extreme<T as \Hacklar\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        \Hacklar\Sql $function,
+    ): Awaitable<?T> {
+        $value = await $this->aggregate($this->aggregateField($key, $function));
+        if ($value is null) return null;
+        $column = $this->column($key);
+        return $column->read(dict[$column->name() => $value]);
+    }
+
+    protected function aggregateField<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        \Hacklar\Sql $function,
+    ): \Hacklar\Sql {
+        return $function->then(
+            \Hacklar\Sql::identifier($this->column($key)->name())->parens(),
+        );
+    }
+
+    protected async function aggregate(
+        \Hacklar\Sql $expression,
+    ): Awaitable<mixed> {
+        $builder = $this->applyBeforeQueryCallbacks();
+        $result = await $builder->read(
+            \Hacklar\Sql::raw('SELECT ')->then($expression)
+                ->then(\Hacklar\Sql::raw(' AS stat_value'))
+                ->then($builder->fromWhere()),
+        );
+        return $result['rows'][0]['stat_value'] ?? null;
+    }
+
+    public static function emptyStats(): \Hacklar\NumericStats {
+        return shape(
+            'count' => 0,
+            'count_values' => 0,
+            'sum' => 0,
+            'average' => null,
+            'min' => null,
+            'max' => null,
+        );
+    }
+
+    public async function numericStats<TGroup as ?arraykey, T as ?num>(
+        Label<TFields, \Hacklar\Column<TGroup>> $groupKey,
+        Label<TFields, \Hacklar\Column<T>> $valueKey,
+    ): Awaitable<dict<arraykey, \Hacklar\NumericStats>> {
+        $group = $this->column($groupKey);
+        $groupField = \Hacklar\Sql::identifier($group->name());
+        $valueField = \Hacklar\Sql::identifier($this->column($valueKey)->name())
+            ->parens();
+        $projection = \Hacklar\Sql::join(
+            vec[
+                $groupField->then(\Hacklar\Sql::raw(' AS lara_group')),
+                \Hacklar\Sql::raw('COUNT(*) AS lara_count'),
+                \Hacklar\Sql::raw('COUNT')->then($valueField)
+                    ->then(\Hacklar\Sql::raw(' AS lara_count_values')),
+                \Hacklar\Sql::raw('SUM')->then($valueField)
+                    ->then(\Hacklar\Sql::raw(' AS lara_sum')),
+                \Hacklar\Sql::raw('AVG')->then($valueField)
+                    ->then(\Hacklar\Sql::raw(' AS lara_avg')),
+                \Hacklar\Sql::raw('MIN')->then($valueField)
+                    ->then(\Hacklar\Sql::raw(' AS lara_min')),
+                \Hacklar\Sql::raw('MAX')->then($valueField)
+                    ->then(\Hacklar\Sql::raw(' AS lara_max')),
+            ],
+            \Hacklar\Sql::raw(', '),
+        );
+        $builder = $this->applyBeforeQueryCallbacks();
+        $sql = \Hacklar\Sql::raw('SELECT ')->then($projection)
+            ->then($builder->fromWhere())
+            ->then(\Hacklar\Sql::raw(' GROUP BY '))
+            ->then($groupField);
+        $result = await $builder->read($sql);
+        $stats = dict[];
+        foreach ($result['rows'] as $row) {
+            $key = $group->read(
+                dict[$group->name() => $row['lara_group'] ?? null],
+            );
+            if ($key is null) continue;
+            $average = $row['lara_avg'] ?? null;
+            $minimum = $row['lara_min'] ?? null;
+            $maximum = $row['lara_max'] ?? null;
+            $stats[$key] = shape(
+                'count' => \Hacklar\Value::integer($row['lara_count'] ?? null),
+                'count_values' =>
+                    \Hacklar\Value::integer($row['lara_count_values'] ?? null),
+                'sum' => \Hacklar\Value::number($row['lara_sum'] ?? 0),
+                'average' => $average is null
+                    ? null
+                    : \Hacklar\Value::decimalFloat($average),
+                'min' =>
+                    $minimum is null ? null : \Hacklar\Value::number($minimum),
+                'max' =>
+                    $maximum is null ? null : \Hacklar\Value::number($maximum),
+            );
+        }
+        return $stats;
+    }
+
+    public async function pluck<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): Awaitable<vec<T>> {
+        $column = $this->column($key);
+        $builder = $this->applyBeforeQueryCallbacks();
+        $result = await $builder->read(
+            $builder->select(\Hacklar\Sql::identifier($column->name())),
+        );
+        $values = vec[];
+        foreach ($result['rows'] as $row)
+            $values[] = $column->read($row);
+        return $values;
+    }
+
+    public function getConnection(): \Hacklar\Executor {
+        return $this->db;
+    }
+
+    // Registers a callback that adjusts a copy of the query before it runs.
+    public function beforeQuery((function(this): mixed) $callback): this {
+        $this->beforeQueryCallbacks[] = $callback;
+        return $this;
+    }
+
+    // Returns a copy with the before-query callbacks applied, leaving this
+    // builder reusable.
+    public function applyBeforeQueryCallbacks(): this {
+        if (C\is_empty($this->beforeQueryCallbacks)) return $this;
+        $builder = clone $this;
+        $builder->beforeQueryCallbacks = vec[];
+        foreach ($this->beforeQueryCallbacks as $callback)
+            $callback($builder);
+        return $builder;
+    }
+
+    public function toSql(): \Hacklar\Sql {
+        $fields = vec[];
+        foreach (static::FIELDS as $name)
+            $fields[] = \Hacklar\Sql::identifier($name);
+        return $this->applyBeforeQueryCallbacks()
+            ->select(\Hacklar\Sql::join($fields, \Hacklar\Sql::raw(', ')));
+    }
+
+    public function getBindings(): vec<\Hacklar\Scalar> {
+        return $this->toSql()->bindings();
+    }
+
+    public function distinct(): this {
+        $this->distinct = true;
+        return $this;
+    }
+
+    private function name<T>(Label<TFields, \Hacklar\Column<T>> $key): string {
+        return $this->column($key)->name();
+    }
+
+    private function field<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): \Hacklar\Sql {
+        return \Hacklar\Sql::identifier($this->name($key));
+    }
+
+    private static function operator(
+        \Hacklar\Comparison $operator,
+    ): \Hacklar\Sql {
+        switch ($operator) {
+            case \Hacklar\Comparison::EQ:
+                return \Hacklar\Sql::raw(' = ');
+            case \Hacklar\Comparison::NE:
+                return \Hacklar\Sql::raw(' <> ');
+            case \Hacklar\Comparison::GT:
+                return \Hacklar\Sql::raw(' > ');
+            case \Hacklar\Comparison::LT:
+                return \Hacklar\Sql::raw(' < ');
+            case \Hacklar\Comparison::GTE:
+                return \Hacklar\Sql::raw(' >= ');
+            case \Hacklar\Comparison::LTE:
+                return \Hacklar\Sql::raw(' <= ');
+        }
+    }
+
+    public function orWhere<T as \Hacklar\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->orGroup($q ==> $q->where($key, $value, $operator));
+    }
+
+    public function orWhereRaw(\Hacklar\Sql $sql): this {
+        return $this->alternative($sql->parens());
+    }
+
+    public function whereNested((function(this): this) $group): this {
+        return $this->allOf($group);
+    }
+
+    // Rows where the group's clauses do not all hold; NULL comparisons count
+    // as not holding.
+    public function whereNot((function(this): this) $group): this {
+        return $this->negate($group);
+    }
+
+    public function orWhereNot((function(this): this) $group): this {
+        return $this->orGroup($q ==> $q->negate($group));
+    }
+
+    public function whereNull<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->condition(
+            $this->field($key)->then(\Hacklar\Sql::raw(' IS NULL')),
+        );
+    }
+
+    public function orWhereNull<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->orGroup($q ==> $q->whereNull($key));
+    }
+
+    public function whereNotNull<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->condition(
+            $this->field($key)->then(\Hacklar\Sql::raw(' IS NOT NULL')),
+        );
+    }
+
+    public function orWhereNotNull<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->orGroup($q ==> $q->whereNotNull($key));
+    }
+
+    public function orWhereIn<T as \Hacklar\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<T> $values,
+    ): this {
+        return $this->orGroup($q ==> $q->whereIn($key, $values));
+    }
+
+    // An empty list excludes nothing.
+    public function whereNotIn<T as \Hacklar\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<T> $values,
+    ): this {
+        return $this->condition(
+            C\is_empty($values)
+                ? \Hacklar\Sql::raw('1 = 1')
+                : \Hacklar\Sql::raw('NOT ')->then(
+                    \Hacklar\Sql::inList($this->name($key), $values)->parens(),
+                ),
+        );
+    }
+
+    public function orWhereNotIn<T as \Hacklar\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        vec<T> $values,
+    ): this {
+        return $this->orGroup($q ==> $q->whereNotIn($key, $values));
+    }
+
+    public function orWhereBetween<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $low,
+        T $high,
+    ): this {
+        return $this->orGroup($q ==> $q->whereBetween($key, $low, $high));
+    }
+
+    public function whereNotBetween<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $low,
+        T $high,
+    ): this {
+        invariant(
+            $low is nonnull && $high is nonnull,
+            'BETWEEN needs two bounds',
+        );
+        return $this->condition(
+            $this->field($key)
+                ->then(\Hacklar\Sql::raw(' NOT BETWEEN '))
+                ->then(\Hacklar\Sql::value(\Hacklar\Value::scalar($low)))
+                ->then(\Hacklar\Sql::raw(' AND '))
+                ->then(\Hacklar\Sql::value(\Hacklar\Value::scalar($high))),
+        );
+    }
+
+    public function orWhereNotBetween<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $low,
+        T $high,
+    ): this {
+        return $this->orGroup($q ==> $q->whereNotBetween($key, $low, $high));
+    }
+
+    private function betweenColumns<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $low,
+        Label<TFields, \Hacklar\Column<T>> $high,
+        bool $not,
+    ): \Hacklar\Sql {
+        return $this->field($key)
+            ->then(
+                $not
+                    ? \Hacklar\Sql::raw(' NOT BETWEEN ')
+                    : \Hacklar\Sql::raw(' BETWEEN '),
+            )
+            ->then($this->field($low))
+            ->then(\Hacklar\Sql::raw(' AND '))
+            ->then($this->field($high));
+    }
+
+    public function whereBetweenColumns<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $low,
+        Label<TFields, \Hacklar\Column<T>> $high,
+    ): this {
+        return
+            $this->condition($this->betweenColumns($key, $low, $high, false));
+    }
+
+    public function orWhereBetweenColumns<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $low,
+        Label<TFields, \Hacklar\Column<T>> $high,
+    ): this {
+        return
+            $this->orGroup($q ==> $q->whereBetweenColumns($key, $low, $high));
+    }
+
+    public function whereNotBetweenColumns<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $low,
+        Label<TFields, \Hacklar\Column<T>> $high,
+    ): this {
+        return $this->condition($this->betweenColumns($key, $low, $high, true));
+    }
+
+    public function orWhereNotBetweenColumns<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $low,
+        Label<TFields, \Hacklar\Column<T>> $high,
+    ): this {
+        return $this->orGroup(
+            $q ==> $q->whereNotBetweenColumns($key, $low, $high),
+        );
+    }
+
+    private function valueBetween<T as \Hacklar\Scalar>(
+        T $value,
+        Label<TFields, \Hacklar\Column<T>> $low,
+        Label<TFields, \Hacklar\Column<T>> $high,
+        bool $not,
+    ): \Hacklar\Sql {
+        return \Hacklar\Sql::value($value)->then(
+            $not
+                ? \Hacklar\Sql::raw(' NOT BETWEEN ')
+                : \Hacklar\Sql::raw(' BETWEEN '),
+        )
+            ->then($this->field($low))
+            ->then(\Hacklar\Sql::raw(' AND '))
+            ->then($this->field($high));
+    }
+
+    public function whereValueBetween<T as \Hacklar\Scalar>(
+        T $value,
+        Label<TFields, \Hacklar\Column<T>> $low,
+        Label<TFields, \Hacklar\Column<T>> $high,
+    ): this {
+        return
+            $this->condition($this->valueBetween($value, $low, $high, false));
+    }
+
+    public function orWhereValueBetween<T as \Hacklar\Scalar>(
+        T $value,
+        Label<TFields, \Hacklar\Column<T>> $low,
+        Label<TFields, \Hacklar\Column<T>> $high,
+    ): this {
+        return
+            $this->orGroup($q ==> $q->whereValueBetween($value, $low, $high));
+    }
+
+    public function whereValueNotBetween<T as \Hacklar\Scalar>(
+        T $value,
+        Label<TFields, \Hacklar\Column<T>> $low,
+        Label<TFields, \Hacklar\Column<T>> $high,
+    ): this {
+        return $this->condition($this->valueBetween($value, $low, $high, true));
+    }
+
+    public function orWhereValueNotBetween<T as \Hacklar\Scalar>(
+        T $value,
+        Label<TFields, \Hacklar\Column<T>> $low,
+        Label<TFields, \Hacklar\Column<T>> $high,
+    ): this {
+        return $this->orGroup(
+            $q ==> $q->whereValueNotBetween($value, $low, $high),
+        );
+    }
+
+    public function orWhereLike<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        string $pattern,
+    ): this {
+        return $this->orGroup($q ==> $q->whereLike($key, $pattern));
+    }
+
+    public function whereNotLike<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        string $pattern,
+    ): this {
+        return $this->condition(
+            $this->field($key)
+                ->then(\Hacklar\Sql::raw(' NOT LIKE '))
+                ->then(\Hacklar\Sql::value($pattern)),
+        );
+    }
+
+    public function orWhereNotLike<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        string $pattern,
+    ): this {
+        return $this->orGroup($q ==> $q->whereNotLike($key, $pattern));
+    }
+
+    public function whereColumn<T>(
+        Label<TFields, \Hacklar\Column<T>> $first,
+        Label<TFields, \Hacklar\Column<T>> $second,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->condition(
+            $this->field($first)
+                ->then(self::operator($operator))
+                ->then($this->field($second)),
+        );
+    }
+
+    public function orWhereColumn<T>(
+        Label<TFields, \Hacklar\Column<T>> $first,
+        Label<TFields, \Hacklar\Column<T>> $second,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return
+            $this->orGroup($q ==> $q->whereColumn($first, $second, $operator));
+    }
+
+    // Equality that treats two NULLs as equal.
+    public function whereNullSafeEquals<T as \Hacklar\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $value,
+    ): this {
+        return $this->condition(
+            $this->field($key)
+                ->then(
+                    $this->db->dialect() === \Hacklar\Dialect::MYSQL
+                        ? \Hacklar\Sql::raw(' <=> ')
+                        : \Hacklar\Sql::raw(' IS '),
+                )
+                ->then(\Hacklar\Sql::value($value)),
+        );
+    }
+
+    public function orWhereNullSafeEquals<T as \Hacklar\Scalar>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        T $value,
+    ): this {
+        return $this->orGroup($q ==> $q->whereNullSafeEquals($key, $value));
+    }
+
+    private function comparisons<T as \Hacklar\Scalar>(
+        vec<Label<TFields, \Hacklar\Column<T>>> $keys,
+        T $value,
+        \Hacklar\Comparison $operator,
+    ): vec<\Hacklar\Sql> {
+        invariant(!C\is_empty($keys), 'Compare at least one column');
+        $clauses = vec[];
+        foreach ($keys as $key)
+            $clauses[] =
+                \Hacklar\Sql::compare($this->name($key), $operator, $value);
+        return $clauses;
+    }
+
+    // Any of the columns matches the value.
+    public function whereAny<T as \Hacklar\Scalar>(
+        vec<Label<TFields, \Hacklar\Column<T>>> $keys,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->condition(
+            \Hacklar\Sql::anyOf($this->comparisons($keys, $value, $operator)),
+        );
+    }
+
+    public function orWhereAny<T as \Hacklar\Scalar>(
+        vec<Label<TFields, \Hacklar\Column<T>>> $keys,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->orGroup($q ==> $q->whereAny($keys, $value, $operator));
+    }
+
+    // Every column matches the value.
+    public function whereAll<T as \Hacklar\Scalar>(
+        vec<Label<TFields, \Hacklar\Column<T>>> $keys,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->condition(
+            \Hacklar\Sql::allOf($this->comparisons($keys, $value, $operator))
+                ->parens(),
+        );
+    }
+
+    public function orWhereAll<T as \Hacklar\Scalar>(
+        vec<Label<TFields, \Hacklar\Column<T>>> $keys,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->orGroup($q ==> $q->whereAll($keys, $value, $operator));
+    }
+
+    // None of the columns matches the value.
+    public function whereNone<T as \Hacklar\Scalar>(
+        vec<Label<TFields, \Hacklar\Column<T>>> $keys,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->condition(
+            \Hacklar\Sql::raw('NOT ')->then(
+                \Hacklar\Sql::anyOf(
+                    $this->comparisons($keys, $value, $operator),
+                ),
+            ),
+        );
+    }
+
+    public function orWhereNone<T as \Hacklar\Scalar>(
+        vec<Label<TFields, \Hacklar\Column<T>>> $keys,
+        T $value,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->orGroup($q ==> $q->whereNone($keys, $value, $operator));
+    }
+
+    public function whereExists<TOther>(Builder<TOther> $query): this {
+        return $this->condition(
+            \Hacklar\Sql::raw('EXISTS ')->then($query->toSql()->parens()),
+        );
+    }
+
+    public function orWhereExists<TOther>(Builder<TOther> $query): this {
+        return $this->orGroup($q ==> $q->whereExists($query));
+    }
+
+    public function whereNotExists<TOther>(Builder<TOther> $query): this {
+        return $this->condition(
+            \Hacklar\Sql::raw('NOT EXISTS ')->then($query->toSql()->parens()),
+        );
+    }
+
+    public function orWhereNotExists<TOther>(Builder<TOther> $query): this {
+        return $this->orGroup($q ==> $q->whereNotExists($query));
+    }
+
+    // One part of a stored date or time, formatted the way both engines
+    // compare it as text.
+    private function datePart<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        \HackCompat\Database\DatePart $part,
+    ): \Hacklar\Sql {
+        $field = $this->field($key)->parens();
+        if ($this->db->dialect() === \Hacklar\Dialect::MYSQL) {
+            switch ($part) {
+                case \HackCompat\Database\DatePart::Date:
+                    return \Hacklar\Sql::raw('DATE')->then($field);
+                case \HackCompat\Database\DatePart::Time:
+                    return \Hacklar\Sql::raw('TIME')->then($field);
+                case \HackCompat\Database\DatePart::Day:
+                    return \Hacklar\Sql::raw('DAY')->then($field);
+                case \HackCompat\Database\DatePart::Month:
+                    return \Hacklar\Sql::raw('MONTH')->then($field);
+                case \HackCompat\Database\DatePart::Year:
+                    return \Hacklar\Sql::raw('YEAR')->then($field);
+            }
+        }
+        switch ($part) {
+            case \HackCompat\Database\DatePart::Date:
+                $format = \Hacklar\Sql::raw("strftime('%%Y-%%m-%%d', ");
+                break;
+            case \HackCompat\Database\DatePart::Time:
+                $format = \Hacklar\Sql::raw("strftime('%%H:%%M:%%S', ");
+                break;
+            case \HackCompat\Database\DatePart::Day:
+                $format = \Hacklar\Sql::raw("strftime('%%d', ");
+                break;
+            case \HackCompat\Database\DatePart::Month:
+                $format = \Hacklar\Sql::raw("strftime('%%m', ");
+                break;
+            case \HackCompat\Database\DatePart::Year:
+                $format = \Hacklar\Sql::raw("strftime('%%Y', ");
+                break;
+        }
+        return $format->then($this->field($key))
+            ->then(\Hacklar\Sql::raw(')'));
+    }
+
+    private function compareDatePart<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        \HackCompat\Database\DatePart $part,
+        string $value,
+        \Hacklar\Comparison $operator,
+    ): this {
+        return $this->condition(
+            $this->datePart($key, $part)
+                ->then(self::operator($operator))
+                ->then(\Hacklar\Sql::value($value)),
+        );
+    }
+
+    private static function datePartValue(
+        \HackCompat\Database\DatePart $part,
+        string $value,
+    ): string {
+        return (
+            $part === \HackCompat\Database\DatePart::Day ||
+            $part === \HackCompat\Database\DatePart::Month
+        ) &&
+            Str\length($value) === 1
+            ? '0'.$value
+            : $value;
+    }
+
+    public function whereDate<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        string $date,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->compareDatePart(
+            $key,
+            \HackCompat\Database\DatePart::Date,
+            $date,
+            $operator,
+        );
+    }
+
+    public function orWhereDate<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        string $date,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->orGroup($q ==> $q->whereDate($key, $date, $operator));
+    }
+
+    public function whereTime<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        string $time,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->compareDatePart(
+            $key,
+            \HackCompat\Database\DatePart::Time,
+            $time,
+            $operator,
+        );
+    }
+
+    public function orWhereTime<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        string $time,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->orGroup($q ==> $q->whereTime($key, $time, $operator));
+    }
+
+    public function whereDay<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        int $day,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->compareDatePart(
+            $key,
+            \HackCompat\Database\DatePart::Day,
+            self::datePartValue(
+                \HackCompat\Database\DatePart::Day,
+                (string)$day,
+            ),
+            $operator,
+        );
+    }
+
+    public function orWhereDay<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        int $day,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->orGroup($q ==> $q->whereDay($key, $day, $operator));
+    }
+
+    public function whereMonth<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        int $month,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->compareDatePart(
+            $key,
+            \HackCompat\Database\DatePart::Month,
+            self::datePartValue(
+                \HackCompat\Database\DatePart::Month,
+                (string)$month,
+            ),
+            $operator,
+        );
+    }
+
+    public function orWhereMonth<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        int $month,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->orGroup($q ==> $q->whereMonth($key, $month, $operator));
+    }
+
+    public function whereYear<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        int $year,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->compareDatePart(
+            $key,
+            \HackCompat\Database\DatePart::Year,
+            (string)$year,
+            $operator,
+        );
+    }
+
+    public function orWhereYear<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        int $year,
+        \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
+    ): this {
+        return $this->orGroup($q ==> $q->whereYear($key, $year, $operator));
+    }
+
+    private static function currentTime(): \DateTimeImmutable {
+        return new \DateTimeImmutable();
+    }
+
+    private function relativeToNow<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        \Hacklar\Comparison $operator,
+    ): this {
+        return $this->condition(\Hacklar\Sql::compare(
+            $this->name($key),
+            $operator,
+            self::currentTime()->format('Y-m-d H:i:s') as string,
+        ));
+    }
+
+    private function relativeToToday<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+        \Hacklar\Comparison $operator,
+    ): this {
+        return $this->whereDate(
+            $key,
+            self::currentTime()->format('Y-m-d') as string,
+            $operator,
+        );
+    }
+
+    public function wherePast<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->relativeToNow($key, \Hacklar\Comparison::LT);
+    }
+
+    public function orWherePast<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->orGroup($q ==> $q->wherePast($key));
+    }
+
+    public function whereNowOrPast<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->relativeToNow($key, \Hacklar\Comparison::LTE);
+    }
+
+    public function orWhereNowOrPast<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->orGroup($q ==> $q->whereNowOrPast($key));
+    }
+
+    public function whereFuture<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->relativeToNow($key, \Hacklar\Comparison::GT);
+    }
+
+    public function orWhereFuture<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->orGroup($q ==> $q->whereFuture($key));
+    }
+
+    public function whereNowOrFuture<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->relativeToNow($key, \Hacklar\Comparison::GTE);
+    }
+
+    public function orWhereNowOrFuture<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->orGroup($q ==> $q->whereNowOrFuture($key));
+    }
+
+    public function whereToday<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->relativeToToday($key, \Hacklar\Comparison::EQ);
+    }
+
+    public function orWhereToday<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->orGroup($q ==> $q->whereToday($key));
+    }
+
+    public function whereBeforeToday<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->relativeToToday($key, \Hacklar\Comparison::LT);
+    }
+
+    public function orWhereBeforeToday<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->orGroup($q ==> $q->whereBeforeToday($key));
+    }
+
+    public function whereAfterToday<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->relativeToToday($key, \Hacklar\Comparison::GT);
+    }
+
+    public function orWhereAfterToday<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->orGroup($q ==> $q->whereAfterToday($key));
+    }
+
+    public function whereTodayOrBefore<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->relativeToToday($key, \Hacklar\Comparison::LTE);
+    }
+
+    public function orWhereTodayOrBefore<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->orGroup($q ==> $q->whereTodayOrBefore($key));
+    }
+
+    public function whereTodayOrAfter<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->relativeToToday($key, \Hacklar\Comparison::GTE);
+    }
+
+    public function orWhereTodayOrAfter<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->orGroup($q ==> $q->whereTodayOrAfter($key));
+    }
+
+    public function orderByDesc<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->orderBy($key, \Hacklar\Direction::DESC);
+    }
+
+    public function orderByRaw(\Hacklar\Sql $sql): this {
+        $this->rawOrders[] = $sql;
+        return $this;
+    }
+
+    public function latest<T>(Label<TFields, \Hacklar\Column<T>> $key): this {
+        return $this->orderBy($key, \Hacklar\Direction::DESC);
+    }
+
+    public function oldest<T>(Label<TFields, \Hacklar\Column<T>> $key): this {
+        return $this->orderBy($key, \Hacklar\Direction::ASC);
+    }
+
+    public function inRandomOrder(?int $seed = null): this {
+        if ($this->db->dialect() !== \Hacklar\Dialect::MYSQL) {
+            invariant($seed is null, 'SQLite cannot seed a random order');
+            return $this->orderByRaw(\Hacklar\Sql::raw('RANDOM()'));
+        }
+        return $this->orderByRaw(
+            $seed is null
+                ? \Hacklar\Sql::raw('RAND()')
+                : \Hacklar\Sql::raw('RAND(')->then(\Hacklar\Sql::value($seed))
+                    ->then(\Hacklar\Sql::raw(')')),
+        );
+    }
+
+    // Drops every order, then orders by the column when one is given.
+    public function reorder<T>(
+        ?Label<TFields, \Hacklar\Column<T>> $key = null,
+        \Hacklar\Direction $direction = \Hacklar\Direction::ASC,
+    ): this {
+        $this->orders = dict[];
+        $this->orderExpressions = dict[];
+        $this->rawOrders = vec[];
+        return $key is null ? $this : $this->orderBy($key, $direction);
+    }
+
+    public function reorderDesc<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        return $this->reorder($key, \Hacklar\Direction::DESC);
+    }
+
+    public function take(int $value): this {
+        invariant($value >= 0, 'Negative limit');
+        $this->take = $value;
+        return $this;
+    }
+
+    public function skip(int $value): this {
+        invariant($value >= 0, 'Negative offset');
+        $this->skip = $value;
+        return $this;
+    }
+
+    public function offset(int $value): this {
+        return $this->skip($value);
+    }
+
+    public function getLimit(): ?int {
+        return $this->take;
+    }
+
+    public function getOffset(): ?int {
+        return $this->skip;
+    }
+
+    public function forPage(int $page, int $perPage = 15): this {
+        invariant($page >= 1 && $perPage >= 0, 'Invalid page');
+        return $this->skip(($page - 1) * $perPage)->take($perPage);
+    }
+
+    public function forPageAfterId<T as arraykey>(
+        int $perPage,
+        ?T $lastId,
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        $page = $this->reorder($key)->take($perPage);
+        return $lastId is null
+            ? $page
+            : $page->where($key, $lastId, \Hacklar\Comparison::GT);
+    }
+
+    public function forPageBeforeId<T as arraykey>(
+        int $perPage,
+        ?T $lastId,
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): this {
+        $page = $this->reorderDesc($key)->take($perPage);
+        return $lastId is null
+            ? $page
+            : $page->where($key, $lastId, \Hacklar\Comparison::LT);
+    }
+
+    // A shared lock on MySQL; SQLite locks the whole database instead.
+    public function sharedLock(): this {
+        $this->sharedLocking = $this->db->dialect() === \Hacklar\Dialect::MYSQL;
+        return $this;
+    }
+
+    public function lock(bool $value = true): this {
+        return $value ? $this->lockForUpdate() : $this->sharedLock();
+    }
+
+    public async function doesntExist(): Awaitable<bool> {
+        return !(await $this->exists());
+    }
+
+    public function avg<T as ?num>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): Awaitable<?float> {
+        return $this->average($key);
+    }
+
+    // The column's value on the first matching row.
+    public async function value<T>(
+        Label<TFields, \Hacklar\Column<T>> $key,
+    ): Awaitable<?T> {
+        $column = $this->column($key);
+        $builder = $this->applyBeforeQueryCallbacks();
+        $result = await $builder->read(
+            (clone $builder)->take(1)
+                ->select(\Hacklar\Sql::identifier($column->name())),
+        );
+        $row = C\first($result['rows']);
+        return $row is null ? null : $column->read($row);
     }
 }
