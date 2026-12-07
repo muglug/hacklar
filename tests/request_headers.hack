@@ -2,7 +2,10 @@ namespace Hacklar\Test;
 
 use type Illuminate\Auth\TokenGuard;
 use type Illuminate\Foundation\Application;
+use namespace HH\Lib\Str;
+use type Hacklar\Method;
 use type Illuminate\Http\{Request, Response};
+use type Illuminate\Routing\Route;
 
 function request_headers_and_cookies(): void {
     $request = new Request(
@@ -243,11 +246,185 @@ async function token_guard_header_lookup(): Awaitable<void> {
     );
 }
 
+function request_url_and_input_helpers(): void {
+    $request = new Request(
+        'get',
+        '/posts/hello%20world/comments',
+        '',
+        dict[
+            'host' => 'Example.COM:8443',
+            'user-agent' => 'Agent/1.0',
+            'accept' => 'text/markdown;q=0.4, application/json, text/plain;q=0',
+        ],
+        dict[],
+        dict['page' => '2', 'sort' => 'new'],
+        '203.0.113.9',
+        dict['title' => 'Draft', 'meta' => dict['tag' => 'news']],
+        'page=2&sort=new',
+        'https',
+    );
+    $request->setRouteResolver(
+        () ==> new Route(
+            vec[Method::GET],
+            '/posts/{post}/comments',
+            async $_ ==> new Response(200, ''),
+            vec[],
+            '',
+            'posts.comments',
+        ),
+    );
+    invariant(
+        $request->method() === 'GET' &&
+            $request->path() === 'posts/hello%20world/comments' &&
+            $request->decodedPath() === 'posts/hello world/comments' &&
+            $request->segments() === vec['posts', 'hello world', 'comments'] &&
+            $request->segment(2) === 'hello world' &&
+            $request->segment(9, 'none') === 'none' &&
+            $request->is('posts/*', 'admin') &&
+            !$request->is('admin/*') &&
+            $request->routeIs('posts.*') &&
+            !$request->routeIs('users.*') &&
+            $request->fullUrlIs('https://example.com:8443/posts/*'),
+        'Paths, segments and patterns follow the request target',
+    );
+    invariant(
+        $request->host() === 'example.com' &&
+            $request->httpHost() === 'example.com:8443' &&
+            $request->root() === 'https://example.com:8443' &&
+            $request->secure() &&
+            $request->ip() === '203.0.113.9' &&
+            $request->ips() === vec['203.0.113.9'] &&
+            $request->userAgent() === 'Agent/1.0' &&
+            $request->server('HTTP_USER_AGENT') === 'Agent/1.0' &&
+            $request->server('REQUEST_URI') ===
+                '/posts/hello%20world/comments?page=2&sort=new' &&
+            $request->server('HTTPS') === 'on' &&
+            $request->server('MISSING', 'fallback') === 'fallback',
+        'Host and client details come from the headers and connection',
+    );
+    invariant(
+        $request->fullUrlWithQuery(dict['page' => '3']) ===
+            'https://example.com:8443/posts/hello%20world/comments?page=3&sort=new' &&
+            $request->fullUrlWithoutQuery('page') ===
+                'https://example.com:8443/posts/hello%20world/comments?sort=new' &&
+            $request->fullUrlWithoutQuery(vec['page', 'sort']) ===
+                'https://example.com:8443/posts/hello%20world/comments',
+        'Query string helpers rebuild the full URL',
+    );
+    $bare = new Request('GET', '/', '', dict['host' => 'example.com']);
+    invariant(
+        $bare->path() === '/' &&
+            $bare->segments() === vec[] &&
+            $bare->ip() is null &&
+            $bare->ips() === vec[] &&
+            !$bare->secure() &&
+            $bare->fullUrlWithQuery(dict['a' => '1']) ===
+                'http://example.com/?a=1' &&
+            $bare->format() === 'html' &&
+            $bare->format('json') === 'json' &&
+            !$bare->hasSession() &&
+            ($bare->getRouteResolver())() is null,
+        'A bare request uses defaults',
+    );
+    invariant(
+        $request->getAcceptableContentTypes() ===
+            vec['application/json', 'text/markdown'] &&
+            $request->format() === 'json' &&
+            !$request->wantsMarkdown() &&
+            $request->acceptsMarkdown() &&
+            (new Request('GET', '/', '', dict['accept' => 'text/markdown']))
+                ->wantsMarkdown(),
+        'Content types are ordered by quality',
+    );
+    invariant(
+        Str\length($request->fingerprint()) === 40 &&
+            $request->getRouteResolver()()?->getName() === 'posts.comments',
+        'The fingerprint hashes the route and client',
+    );
+
+    $copy = Request::createFrom($request)->instance();
+    $copy->offsetSet('page', '5');
+    $copy->offsetUnset('sort');
+    invariant(
+        $copy !== $request &&
+            $copy->offsetGet('page') === '5' &&
+            $copy->offsetExists('page') &&
+            !$copy->offsetExists('sort') &&
+            idx($request->query, 'sort') === 'new' &&
+            $copy->toArray() === dict['page' => '5'] &&
+            $copy->get('title') === 'Draft' &&
+            $copy->get('missing', 'none') === 'none' &&
+            $copy->post('meta.tag') === 'news' &&
+            $copy->post() === $request->form &&
+            $copy->fluent()->get('page') === '5' &&
+            $request->duplicate(dict['q' => 'x'], dict[])->toArray() ===
+                dict['q' => 'x'],
+        'Duplicated requests own their input',
+    );
+
+    $seen = new \HH\Lib\Ref(vec[]);
+    $copy
+        ->whenHas('page', $value ==> {
+            $seen->value[] = 'has:'.(string)$value;
+        })
+        ->whenHas('nope', $_ ==> {}, () ==> {
+            $seen->value[] = 'has-default';
+        })
+        ->whenFilled('page', $value ==> {
+            $seen->value[] = 'filled:'.(string)$value;
+        })
+        ->whenFilled('nope', $_ ==> {}, () ==> {
+            $seen->value[] = 'filled-default';
+        })
+        ->whenMissing('nope', () ==> {
+            $seen->value[] = 'missing';
+        })
+        ->whenMissing('page', () ==> {}, () ==> {
+            $seen->value[] = 'missing-default';
+        });
+    invariant(
+        $seen->value ===
+            vec[
+                'has:5',
+                'has-default',
+                'filled:5',
+                'filled-default',
+                'missing',
+                'missing-default',
+            ],
+        'Conditional input callbacks run for the matching branch',
+    );
+
+    $json = new Request(
+        'POST',
+        '/',
+        '{"a":1}',
+        dict['content-type' => 'application/json'],
+    );
+    invariant(
+        $json->setJson(dict['b' => 2])->input() === dict['b' => 2],
+        'Replacing the JSON payload changes the input',
+    );
+
+    $session = new \Illuminate\Session\Store(
+        'browser_session',
+        new \Illuminate\Session\ArraySessionHandler(),
+    );
+    $bare->setLaravelSession($session);
+    invariant(
+        $bare->hasSession() &&
+            $bare->getSession() === $session &&
+            $bare->session() === $session,
+        'The session store can be attached to a request',
+    );
+}
+
 <<__EntryPoint>>
 async function test_request_headers(): Awaitable<void> {
     request_headers_and_cookies();
     request_content_negotiation();
     request_bearer_tokens();
+    request_url_and_input_helpers();
     await token_guard_header_lookup();
     echo "Request header and cookie lookup passed\n";
 }

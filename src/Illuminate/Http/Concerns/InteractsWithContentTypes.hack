@@ -176,6 +176,79 @@ trait InteractsWithContentTypes {
         return $best;
     }
 
+    public function getAcceptableContentTypes(): vec<string> {
+        $ranges = $this->acceptMediaRanges() ?? vec[];
+        $indexed = Vec\map_with_key(
+            $ranges,
+            ($index, $range) ==> tuple($index, $range),
+        );
+        $sorted = Vec\sort(
+            $indexed,
+            ($a, $b) ==> {
+                $order = $b[1]['quality'] <=> $a[1]['quality'];
+                return $order !== 0 ? $order : $a[0] <=> $b[0];
+            },
+        );
+        return Vec\map(
+            Vec\filter($sorted, $entry ==> $entry[1]['quality'] > 0.0),
+            $entry ==> $entry[1]['media'],
+        );
+    }
+
+    public function format(string $default = 'html'): string {
+        foreach ($this->getAcceptableContentTypes() as $type) {
+            $format = self::formatOf($type);
+            if ($format is nonnull) return $format;
+        }
+        return $default;
+    }
+
+    private static function formatOf(string $mime): ?string {
+        $mime = Str\trim(Str\split($mime, ';', 2)[0]);
+        switch ($mime) {
+            case 'text/html':
+            case 'application/xhtml+xml':
+                return 'html';
+            case 'text/plain':
+                return 'txt';
+            case 'application/javascript':
+            case 'application/x-javascript':
+            case 'text/javascript':
+                return 'js';
+            case 'text/css':
+                return 'css';
+            case 'application/json':
+            case 'application/x-json':
+                return 'json';
+            case 'application/ld+json':
+                return 'jsonld';
+            case 'text/xml':
+            case 'application/xml':
+            case 'application/x-xml':
+                return 'xml';
+            case 'application/rdf+xml':
+                return 'rdf';
+            case 'application/atom+xml':
+                return 'atom';
+            case 'application/rss+xml':
+                return 'rss';
+            case 'application/x-www-form-urlencoded':
+            case 'multipart/form-data':
+                return 'form';
+            default:
+                return null;
+        }
+    }
+
+    public function wantsMarkdown(): bool {
+        $first = C\first($this->getAcceptableContentTypes());
+        return $first is nonnull && Str\starts_with($first, 'text/markdown');
+    }
+
+    public function acceptsMarkdown(): bool {
+        return $this->accepts('text/markdown');
+    }
+
     private function acceptMediaRanges(): ?vec<AcceptMediaRange> {
         $accept = Str\trim($this->header('accept') ?? '');
         if ($accept === '') return null;

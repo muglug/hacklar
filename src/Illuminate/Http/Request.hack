@@ -1,6 +1,6 @@
 namespace Illuminate\Http;
 
-use namespace HH\Lib\{C, Dict, IO, Regex, Str};
+use namespace HH\Lib\{C, Dict, IO, Regex, Str, Vec};
 use type Illuminate\Routing\Route;
 use type Illuminate\Support\Traits\DataKeys;
 use type Hacklar\PrecognitiveFields;
@@ -173,11 +173,31 @@ final class Request {
     public function schemeAndHttpHost(): string {
         $scheme = $this->scheme;
         if ($scheme !== 'http' && $scheme !== 'https') return '';
+        $host = $this->httpHost();
+        return $host === '' ? '' : $scheme.'://'.$host;
+    }
+
+    public function httpHost(): string {
+        $authority = $this->authority();
+        if ($authority is null) return '';
+        list($host, $port) = $authority;
+        $default = $this->scheme === 'https' ? 443 : 80;
+        return $port is null || $port === $default
+            ? $host
+            : $host.':'.(string)$port;
+    }
+
+    public function host(): string {
+        $authority = $this->authority();
+        return $authority is null ? '' : $authority[0];
+    }
+
+    private function authority(): ?(string, ?int) {
         $authority = Regex\first_match(
             $this->header('host') ?? '',
             re'/^(\[[A-Fa-f0-9:.]+\]|[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.?)((?::[0-9]{1,5})?)$/D',
         );
-        if ($authority is null) return '';
+        if ($authority is null) return null;
         $host = Str\lowercase($authority[1]);
         if (Str\starts_with($host, '[')) {
             $address = Str\slice($host, 1, Str\length($host) - 2);
@@ -190,16 +210,290 @@ final class Request {
                     ) is string
                 )
             ) {
-                return '';
+                return null;
             }
         }
-        $origin = $scheme.'://'.$host;
         $port = Str\strip_prefix($authority[2], ':');
-        if ($port === '') return $origin;
+        if ($port === '') return tuple($host, null);
         $number = (int)$port;
-        if ($number < 1 || $number > 65535) return '';
-        $default = $scheme === 'https' ? 443 : 80;
-        return $number === $default ? $origin : $origin.':'.(string)$number;
+        if ($number < 1 || $number > 65535) return null;
+        return tuple($host, $number);
+    }
+
+    public function root(): string {
+        return $this->schemeAndHttpHost();
+    }
+
+    public function method(): string {
+        return Str\uppercase($this->method);
+    }
+
+    public function path(): string {
+        $path = Str\trim(Str\split($this->path, '?', 2)[0], '/');
+        return $path === '' ? '/' : $path;
+    }
+
+    public function decodedPath(): string {
+        return \rawurldecode($this->path());
+    }
+
+    public function segment(int $index, ?string $default = null): ?string {
+        $segments = $this->segments();
+        $position = $index - 1;
+        return $position >= 0 && $position < C\count($segments)
+            ? $segments[$position]
+            : $default;
+    }
+
+    public function segments(): vec<string> {
+        return Vec\filter(
+            Str\split($this->decodedPath(), '/'),
+            $segment ==> $segment !== '',
+        );
+    }
+
+    public function is(string ...$patterns): bool {
+        $path = $this->decodedPath();
+        return C\any($patterns, $pattern ==> self::matches($pattern, $path));
+    }
+
+    public function routeIs(string ...$patterns): bool {
+        $name = $this->route()?->getName();
+        return $name is nonnull &&
+            C\any($patterns, $pattern ==> self::matches($pattern, $name));
+    }
+
+    public function fullUrlIs(string ...$patterns): bool {
+        $url = $this->fullUrl();
+        return C\any($patterns, $pattern ==> self::matches($pattern, $url));
+    }
+
+    private static function matches(string $pattern, string $value): bool {
+        if ($pattern === $value) return true;
+        $regex = Str\replace(\preg_quote($pattern, '#') as string, '\\*', '.*');
+        return \preg_match('#^'.$regex.'\\z#su', $value) === 1;
+    }
+
+    public function fullUrlWithQuery(dict<arraykey, mixed> $query): string {
+        $question = $this->path() === '/' ? '/?' : '?';
+        if (C\is_empty($this->query)) {
+            return $this->fullUrl().$question.self::buildQuery($query);
+        }
+        $merged = $this->query;
+        foreach ($query as $key => $value)
+            $merged[$key] = $value;
+        return $this->url().$question.self::buildQuery($merged);
+    }
+
+    public function fullUrlWithoutQuery(DataKeys $keys): string {
+        $query = $this->query;
+        foreach ($keys is vec<_> ? $keys : vec[$keys] as $key) {
+            unset($query[$key]);
+        }
+        if (C\is_empty($query)) return $this->url();
+        return $this->url().
+            ($this->path() === '/' ? '/?' : '?').
+            self::buildQuery($query);
+    }
+
+    private static function buildQuery(dict<arraykey, mixed> $query): string {
+        return \http_build_query($query, '', '&', \PHP_QUERY_RFC3986);
+    }
+
+    public function secure(): bool {
+        return $this->scheme === 'https';
+    }
+
+    public function ip(): ?string {
+        return $this->remoteAddress === '' ? null : $this->remoteAddress;
+    }
+
+    public function ips(): vec<string> {
+        $ip = $this->ip();
+        return $ip is null ? vec[] : vec[$ip];
+    }
+
+    public function userAgent(): ?string {
+        return $this->header('user-agent');
+    }
+
+    public function server(string $key, ?string $default = null): ?string {
+        $server = dict[
+            'REQUEST_METHOD' => $this->method(),
+            'REQUEST_URI' =>
+                $this->path.($this->rawQuery === '' ? '' : '?'.$this->rawQuery),
+            'QUERY_STRING' => $this->rawQuery,
+            'REMOTE_ADDR' => $this->remoteAddress,
+            'SERVER_NAME' => $this->host(),
+        ];
+        if ($this->secure()) $server['HTTPS'] = 'on';
+        foreach ($this->headers as $name => $value) {
+            $server['HTTP_'.Str\uppercase(Str\replace($name, '-', '_'))] =
+                $value;
+        }
+        return idx($server, $key, $default);
+    }
+
+    public function fingerprint(): string {
+        $route = $this->route();
+        if ($route is null) {
+            throw new \RuntimeException(
+                'Unable to generate fingerprint. Route unavailable.',
+            );
+        }
+        return \hash('sha1', Str\join(
+            Vec\concat(
+                Vec\map($route->methods(), $method ==> (string)$method),
+                vec[
+                    $route->getDomain() ?? '',
+                    $route->uri(),
+                    $this->ip() ?? '',
+                ],
+            ),
+            '|',
+        )) as string;
+    }
+
+    public function getRouteResolver(): (function(): ?Route) {
+        return $this->routeResolver ?? () ==> null;
+    }
+
+    public function hasSession(): bool {
+        return $this->session is nonnull;
+    }
+
+    public function getSession(): \Illuminate\Session\Store {
+        $session = $this->session;
+        if ($session is null) {
+            throw new \RuntimeException('Session store not set on request.');
+        }
+        return $session;
+    }
+
+    public function session(): \Illuminate\Session\Store {
+        return $this->getSession();
+    }
+
+    public function setLaravelSession(
+        \Illuminate\Session\Store $session,
+    ): void {
+        $this->session = $session;
+    }
+
+    public function instance(): this {
+        return $this;
+    }
+
+    public function toArray(): dict<arraykey, mixed> {
+        return $this->all();
+    }
+
+    public function offsetExists(arraykey $key): bool {
+        return $this->has($key);
+    }
+
+    public function offsetGet(arraykey $key): mixed {
+        return $this->data($key);
+    }
+
+    public function offsetSet(arraykey $key, mixed $value): void {
+        $source = $this->getInputSource();
+        $source[$key] = $value;
+        $this->replace($source);
+    }
+
+    public function offsetUnset(arraykey $key): void {
+        $source = $this->getInputSource();
+        unset($source[$key]);
+        $this->replace($source);
+    }
+
+    public function get(arraykey $key, mixed $default = null): mixed {
+        if (C\contains_key($this->query, $key)) return $this->query[$key];
+        return C\contains_key($this->form, $key) ? $this->form[$key] : $default;
+    }
+
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Form consumers may supply a fallback. */
+    public function post(?arraykey $key = null, mixed $default = null): mixed {
+        return $key is null
+            ? $this->form
+            : \Hacklar\DataPath::get($this->form, $key, $default);
+    }
+
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Callers may scope the input to keys. */
+    public function fluent(?DataKeys $key = null): \Illuminate\Support\Fluent {
+        return new \Illuminate\Support\Fluent($this->array($key));
+    }
+
+    public function whenHas(
+        arraykey $key,
+        (function(mixed): void) $callback,
+        ?(function(): void) $default = null,
+    ): this {
+        if ($this->has($key)) {
+            $callback($this->data($key));
+        } else if ($default is nonnull) {
+            $default();
+        }
+        return $this;
+    }
+
+    public function whenFilled(
+        arraykey $key,
+        (function(mixed): void) $callback,
+        ?(function(): void) $default = null,
+    ): this {
+        if ($this->filled($key)) {
+            $callback($this->data($key));
+        } else if ($default is nonnull) {
+            $default();
+        }
+        return $this;
+    }
+
+    public function whenMissing(
+        arraykey $key,
+        (function(): void) $callback,
+        ?(function(): void) $default = null,
+    ): this {
+        if ($this->missing($key)) {
+            $callback();
+        } else if ($default is nonnull) {
+            $default();
+        }
+        return $this;
+    }
+
+    public function setJson(dict<arraykey, mixed> $input): this {
+        $this->normalizedJson = shape('body' => $this->body, 'input' => $input);
+        return $this;
+    }
+
+    public function duplicate(
+        ?dict<arraykey, mixed> $query = null,
+        ?dict<arraykey, mixed> $form = null,
+    ): Request {
+        $copy = new Request(
+            $this->method,
+            $this->path,
+            $this->body,
+            $this->headers,
+            $this->cookies,
+            $query ?? $this->query,
+            $this->remoteAddress,
+            $form ?? $this->form,
+            $this->rawQuery,
+            $this->scheme,
+            $this->uploads,
+        );
+        $copy->session = $this->session;
+        $copy->routeResolver = $this->routeResolver;
+        $copy->normalizedJson = $this->normalizedJson;
+        return $copy;
+    }
+
+    public static function createFrom(Request $from): Request {
+        return $from->duplicate();
     }
 
     public function prefetch(): bool {
