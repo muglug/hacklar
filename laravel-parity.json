@@ -567,6 +567,10 @@
       "hack": "src/Illuminate/Support/Str.hack",
       "php": "src/Illuminate/Support/Str.php"
     },
+    "Illuminate\\Support\\Stringable": {
+      "hack": "src/Illuminate/Support/Stringable.hack",
+      "php": "src/Illuminate/Support/Stringable.php"
+    },
     "Illuminate\\Support\\Env": {
       "hack": "src/Illuminate/Support/Env.hack",
       "php": "src/Illuminate/Support/Env.php"
@@ -1245,6 +1249,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "8e2d92f6c8d2be22ca60c370715c13a780b85ef35809c807fae8f44fb148302f",
+  "upstream_snapshot_sha256": "54a896b3fc3b65960741f616c232ea5740cfedbef48d98b95e062470277b8f66",
   "baseline": "laravel-parity-baseline.json"
 }

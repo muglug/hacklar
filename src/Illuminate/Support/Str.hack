@@ -37,7 +37,7 @@ case type MatchReplacement = string
  * transliterate),
  * ramsey/uuid (uuid, uuid7, orderedUuid and their factories), Symfony's
  * Ulid (ulid and its factories), Doctrine's inflector (plural, singular,
- * counted, pluralStudly, pluralPascal) or Stringable (of, trans) are not
+ * counted, pluralStudly, pluralPascal) or a translator (trans) are not
  * ported, nor is Macroable. Without ascii(), slug() keeps letters outside
  * ASCII. Where Laravel returns false (charAt, position,
  * fromBase64) these return null, and PHP's ValueError is an
@@ -56,6 +56,12 @@ final class Str {
     private static dict<string, string> $camelCache = dict[];
     private static dict<string, string> $studlyCache = dict[];
     private static ?(function(int): string) $randomStringFactory = null;
+
+    // Get a new stringable object from the given string.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public static function of(string $string): Stringable {
+        return new Stringable($string);
+    }
 
     // Return the remainder of a string after the first occurrence of a
     // given value.

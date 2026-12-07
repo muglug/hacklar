@@ -1571,6 +1571,10 @@
       "git_blob": "dab65aaafbae4357d34b21c0711d14067f77a17f",
       "sha256": "4b66dbc1fa0f7dbf44a452e31c0433e10ac731df3a190d45c5dd28fa8b827c79"
     },
+    "src/Illuminate/Support/Stringable.php": {
+      "git_blob": "51d55bc93aae44df6285ee173f4b2194b5a12b9c",
+      "sha256": "5c99d4bfc5f356704a381ed84af9ae6000cfa51c289afc99411b5cf085d08114"
+    },
     "src/Illuminate/Support/Testing/Fakes/EventFake.php": {
       "git_blob": "30f24b2a3f1a6eb7718d2f6f49e0077930ed085b",
       "sha256": "db59bf9d0edb164ed1f2422264fe41360d31ff2ad247fa153d66dbe4943401b1"
@@ -150626,6 +150630,3653 @@
           "return_type": "",
           "doc_return": "void",
           "signature": "function resetFactoryState()"
+        }
+      }
+    },
+    "Illuminate\\Support\\Stringable": {
+      "kind": "class",
+      "path": "src/Illuminate/Support/Stringable.php",
+      "line": 15,
+      "parents": [],
+      "interfaces": [
+        "JsonSerializable",
+        "ArrayAccess",
+        "Stringable"
+      ],
+      "traits": [
+        "Illuminate\\Support\\Traits\\Conditionable",
+        "Illuminate\\Support\\Traits\\Dumpable",
+        "Illuminate\\Support\\Traits\\Macroable",
+        "Illuminate\\Support\\Traits\\Tappable"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($value = '')"
+        },
+        "after": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 42,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function after($search)"
+        },
+        "afterLast": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 53,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function afterLast($search)"
+        },
+        "append": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 64,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "values",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function append(...$values)"
+        },
+        "newLine": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 75,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "count",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function newLine($count = 1)"
+        },
+        "ascii": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 86,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "language",
+              "type": "",
+              "optional": true,
+              "default": "'en'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function ascii($language = 'en')"
+        },
+        "basename": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 97,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "suffix",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function basename($suffix = '')"
+        },
+        "charAt": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 108,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "index",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|false",
+          "signature": "function charAt($index)"
+        },
+        "chopStart": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 119,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needle",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function chopStart($needle)"
+        },
+        "chopEnd": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 130,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needle",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function chopEnd($needle)"
+        },
+        "classBasename": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 140,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function classBasename()"
+        },
+        "before": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 151,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function before($search)"
+        },
+        "beforeLast": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 162,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function beforeLast($search)"
+        },
+        "between": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 174,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "from",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "to",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function between($from, $to)"
+        },
+        "betweenFirst": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 186,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "from",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "to",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function betweenFirst($from, $to)"
+        },
+        "camel": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 196,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function camel()"
+        },
+        "contains": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 208,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "ignoreCase",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function contains($needles, $ignoreCase = false)"
+        },
+        "containsAll": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 220,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable<string>"
+            },
+            {
+              "name": "ignoreCase",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function containsAll($needles, $ignoreCase = false)"
+        },
+        "doesntContain": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 232,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "ignoreCase",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function doesntContain($needles, $ignoreCase = false)"
+        },
+        "convertCase": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 244,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "mode",
+              "type": "int",
+              "optional": true,
+              "default": "MB_CASE_FOLD",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "encoding",
+              "type": "?string",
+              "optional": true,
+              "default": "'UTF-8'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function convertCase(int $mode = MB_CASE_FOLD, ?string $encoding = 'UTF-8')"
+        },
+        "counted": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 255,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "count",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|array|\\Countable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function counted($count)"
+        },
+        "deduplicate": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 266,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "characters",
+              "type": "array|string",
+              "optional": true,
+              "default": "' '",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string>|string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function deduplicate(array|string $characters = ' ')"
+        },
+        "dirname": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 277,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "levels",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function dirname($levels = 1)"
+        },
+        "endsWith": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 288,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function endsWith($needles)"
+        },
+        "doesntEndWith": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 299,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function doesntEndWith($needles)"
+        },
+        "exactly": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 310,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Support\\Stringable|string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function exactly($value)"
+        },
+        "excerpt": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 326,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "phrase",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "options",
+              "type": "",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string|null",
+          "signature": "function excerpt($phrase = '', $options = [])"
+        },
+        "explode": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 338,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "delimiter",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "limit",
+              "type": "",
+              "optional": true,
+              "default": "PHP_INT_MAX",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection<int, string>",
+          "signature": "function explode($delimiter, $limit = PHP_INT_MAX)"
+        },
+        "split": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 351,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pattern",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|int"
+            },
+            {
+              "name": "limit",
+              "type": "",
+              "optional": true,
+              "default": "-1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "flags",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection<int, string>",
+          "signature": "function split($pattern, $limit = -1, $flags = 0)"
+        },
+        "finish": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 368,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "cap",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function finish($cap)"
+        },
+        "is": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 380,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pattern",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "ignoreCase",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function is($pattern, $ignoreCase = false)"
+        },
+        "isAscii": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 390,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isAscii()"
+        },
+        "isJson": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 400,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isJson()"
+        },
+        "isUrl": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 411,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "protocols",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isUrl(array $protocols = [])"
+        },
+        "isUuid": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 422,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "version",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int<0, 8>|'max'|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isUuid($version = null)"
+        },
+        "isUlid": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 432,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isUlid()"
+        },
+        "isEmpty": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 442,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isEmpty()"
+        },
+        "isNotEmpty": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 452,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isNotEmpty()"
+        },
+        "isBlank": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 462,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isBlank()"
+        },
+        "isNotBlank": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 472,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isNotBlank()"
+        },
+        "kebab": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 482,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function kebab()"
+        },
+        "length": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 493,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "encoding",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function length($encoding = null)"
+        },
+        "limit": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 506,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "limit",
+              "type": "",
+              "optional": true,
+              "default": "100",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "end",
+              "type": "",
+              "optional": true,
+              "default": "'...'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "preserveWords",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function limit($limit = 100, $end = '...', $preserveWords = false)"
+        },
+        "lower": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 516,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function lower()"
+        },
+        "markdown": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 528,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "extensions",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function markdown(array $options = [], array $extensions = [])"
+        },
+        "inlineMarkdown": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 540,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "extensions",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function inlineMarkdown(array $options = [], array $extensions = [])"
+        },
+        "mask": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 554,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "character",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "index",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "length",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "encoding",
+              "type": "",
+              "optional": true,
+              "default": "'UTF-8'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function mask($character, $index, $length = null, $encoding = 'UTF-8')"
+        },
+        "match": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 565,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pattern",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function match($pattern)"
+        },
+        "isMatch": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 576,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pattern",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function isMatch($pattern)"
+        },
+        "matchAll": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 587,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pattern",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function matchAll($pattern)"
+        },
+        "test": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 598,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pattern",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function test($pattern)"
+        },
+        "numbers": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 608,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function numbers()"
+        },
+        "padBoth": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 620,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "length",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "pad",
+              "type": "",
+              "optional": true,
+              "default": "' '",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function padBoth($length, $pad = ' ')"
+        },
+        "padLeft": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 632,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "length",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "pad",
+              "type": "",
+              "optional": true,
+              "default": "' '",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function padLeft($length, $pad = ' ')"
+        },
+        "padRight": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 644,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "length",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "pad",
+              "type": "",
+              "optional": true,
+              "default": "' '",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function padRight($length, $pad = ' ')"
+        },
+        "parseCallback": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 655,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array<int, string|null>",
+          "signature": "function parseCallback($default = null)"
+        },
+        "pipe": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 666,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "callable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function pipe(callable $callback)"
+        },
+        "plural": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 678,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "count",
+              "type": "",
+              "optional": true,
+              "default": "2",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|array|\\Countable"
+            },
+            {
+              "name": "prependCount",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function plural($count = 2, $prependCount = false)"
+        },
+        "pluralStudly": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 689,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "count",
+              "type": "",
+              "optional": true,
+              "default": "2",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|array|\\Countable"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function pluralStudly($count = 2)"
+        },
+        "pluralPascal": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 700,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "count",
+              "type": "",
+              "optional": true,
+              "default": "2",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|array|\\Countable"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function pluralPascal($count = 2)"
+        },
+        "position": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 713,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needle",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "offset",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "encoding",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|false",
+          "signature": "function position($needle, $offset = 0, $encoding = null)"
+        },
+        "prepend": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 724,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "values",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function prepend(...$values)"
+        },
+        "remove": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 736,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "caseSensitive",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function remove($search, $caseSensitive = true)"
+        },
+        "reverse": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 746,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function reverse()"
+        },
+        "repeat": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 757,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "times",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function repeat(int $times)"
+        },
+        "replace": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 770,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "caseSensitive",
+              "type": "",
+              "optional": true,
+              "default": "true",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function replace($search, $replace, $caseSensitive = true)"
+        },
+        "replaceArray": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 782,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "iterable<string>"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function replaceArray($search, $replace)"
+        },
+        "replaceFirst": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 794,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function replaceFirst($search, $replace)"
+        },
+        "replaceStart": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 806,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function replaceStart($search, $replace)"
+        },
+        "replaceLast": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 818,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function replaceLast($search, $replace)"
+        },
+        "replaceEnd": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 830,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "search",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function replaceEnd($search, $replace)"
+        },
+        "replaceMatches": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 843,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pattern",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array|string"
+            },
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "Closure|string[]|string"
+            },
+            {
+              "name": "limit",
+              "type": "",
+              "optional": true,
+              "default": "-1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function replaceMatches($pattern, $replace, $limit = -1)"
+        },
+        "scan": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 858,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "format",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection",
+          "signature": "function scan($format)"
+        },
+        "squish": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 868,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function squish()"
+        },
+        "start": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 879,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "prefix",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function start($prefix)"
+        },
+        "stripTags": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 890,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "allowedTags",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string[]|string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function stripTags($allowedTags = null)"
+        },
+        "upper": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 900,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function upper()"
+        },
+        "title": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 910,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function title()"
+        },
+        "headline": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 920,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function headline()"
+        },
+        "initials": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 931,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "capitalize",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function initials($capitalize = false)"
+        },
+        "apa": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 941,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function apa()"
+        },
+        "transliterate": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 953,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "unknown",
+              "type": "",
+              "optional": true,
+              "default": "'?'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "strict",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function transliterate($unknown = '?', $strict = false)"
+        },
+        "singular": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 963,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function singular()"
+        },
+        "slug": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 976,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "separator",
+              "type": "",
+              "optional": true,
+              "default": "'-'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "language",
+              "type": "",
+              "optional": true,
+              "default": "'en'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "dictionary",
+              "type": "",
+              "optional": true,
+              "default": "['@'=>'at']",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string, string>"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function slug($separator = '-', $language = 'en', $dictionary = ['@' => 'at'])"
+        },
+        "snake": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 987,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "delimiter",
+              "type": "",
+              "optional": true,
+              "default": "'_'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function snake($delimiter = '_')"
+        },
+        "startsWith": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 998,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function startsWith($needles)"
+        },
+        "doesntStartWith": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1009,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function doesntStartWith($needles)"
+        },
+        "studly": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1020,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "normalize",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function studly(bool $normalize = false)"
+        },
+        "pascal": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1031,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "normalize",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function pascal(bool $normalize = false)"
+        },
+        "substr": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1044,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "start",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "length",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            },
+            {
+              "name": "encoding",
+              "type": "",
+              "optional": true,
+              "default": "'UTF-8'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function substr($start, $length = null, $encoding = 'UTF-8')"
+        },
+        "substrCount": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1057,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needle",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "offset",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "length",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function substrCount($needle, $offset = 0, $length = null)"
+        },
+        "substrReplace": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1070,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "replace",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|string[]"
+            },
+            {
+              "name": "offset",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|int[]"
+            },
+            {
+              "name": "length",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|int[]|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function substrReplace($replace, $offset = 0, $length = null)"
+        },
+        "swap": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1081,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "map",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function swap(array $map)"
+        },
+        "take": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1092,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "limit",
+              "type": "int",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function take(int $limit)"
+        },
+        "trim": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1107,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "characters",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function trim($characters = null)"
+        },
+        "ltrim": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1118,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "characters",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function ltrim($characters = null)"
+        },
+        "rtrim": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1129,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "characters",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function rtrim($characters = null)"
+        },
+        "lcfirst": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1139,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function lcfirst()"
+        },
+        "ucfirst": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1149,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function ucfirst()"
+        },
+        "ucwords": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1160,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "separators",
+              "type": "",
+              "optional": true,
+              "default": "\" \\t\\r\\n\\f\\v\"",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function ucwords($separators = \" \\t\\r\\n\\f\\v\")"
+        },
+        "ucsplit": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1170,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Collection<int, string>",
+          "signature": "function ucsplit()"
+        },
+        "whenContains": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1183,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function whenContains($needles, $callback, $default = null)"
+        },
+        "whenContainsAll": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1196,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needles",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array<string>"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function whenContainsAll(array $needles, $callback, $default = null)"
+        },
+        "whenEmpty": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1208,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function whenEmpty($callback, $default = null)"
+        },
+        "whenNotEmpty": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1220,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function whenNotEmpty($callback, $default = null)"
+        },
+        "whenEndsWith": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1233,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function whenEndsWith($needles, $callback, $default = null)"
+        },
+        "whenDoesntEndWith": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1246,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function whenDoesntEndWith($needles, $callback, $default = null)"
+        },
+        "whenExactly": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1259,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function whenExactly($value, $callback, $default = null)"
+        },
+        "whenNotExactly": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1272,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function whenNotExactly($value, $callback, $default = null)"
+        },
+        "whenIs": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1285,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pattern",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function whenIs($pattern, $callback, $default = null)"
+        },
+        "whenIsAscii": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1297,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function whenIsAscii($callback, $default = null)"
+        },
+        "whenIsUuid": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1309,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function whenIsUuid($callback, $default = null)"
+        },
+        "whenIsUlid": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1321,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function whenIsUlid($callback, $default = null)"
+        },
+        "whenStartsWith": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1334,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function whenStartsWith($needles, $callback, $default = null)"
+        },
+        "whenDoesntStartWith": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1347,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "needles",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|iterable<string>"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function whenDoesntStartWith($needles, $callback, $default = null)"
+        },
+        "whenTest": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1360,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "pattern",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "callback",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable"
+            },
+            {
+              "name": "default",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "callable|null"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function whenTest($pattern, $callback, $default = null)"
+        },
+        "words": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1372,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "words",
+              "type": "",
+              "optional": true,
+              "default": "100",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "end",
+              "type": "",
+              "optional": true,
+              "default": "'...'",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function words($words = 100, $end = '...')"
+        },
+        "wordCount": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1383,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "characters",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function wordCount($characters = null)"
+        },
+        "wordWrap": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1396,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "characters",
+              "type": "",
+              "optional": true,
+              "default": "75",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "break",
+              "type": "",
+              "optional": true,
+              "default": "\"\\n\"",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "cutLongWords",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function wordWrap($characters = 75, $break = \"\\n\", $cutLongWords = false)"
+        },
+        "wrap": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1408,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "before",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "after",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function wrap($before, $after = null)"
+        },
+        "unwrap": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1420,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "before",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "after",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function unwrap($before, $after = null)"
+        },
+        "toHtmlString": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1430,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\HtmlString",
+          "signature": "function toHtmlString()"
+        },
+        "toBase64": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1440,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function toBase64()"
+        },
+        "fromBase64": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1451,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "strict",
+              "type": "",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function fromBase64($strict = false)"
+        },
+        "hash": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1462,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "algorithm",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function hash(string $algorithm)"
+        },
+        "encrypt": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1473,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "serialize",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function encrypt(bool $serialize = false)"
+        },
+        "decrypt": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1484,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "serialize",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "static",
+          "signature": "function decrypt(bool $serialize = false)"
+        },
+        "dump": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1495,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "args",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": true,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": true,
+          "return_type": "",
+          "doc_return": "$this",
+          "signature": "function dump(...$args)"
+        },
+        "value": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1507,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function value()"
+        },
+        "toString": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1517,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function toString()"
+        },
+        "toInteger": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1528,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "base",
+              "type": "",
+              "optional": true,
+              "default": "10",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function toInteger($base = 10)"
+        },
+        "toFloat": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1538,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "float",
+          "signature": "function toFloat()"
+        },
+        "toBoolean": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1550,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function toBoolean()"
+        },
+        "toDate": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1564,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "format",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "tz",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Carbon",
+          "signature": "function toDate($format = null, $tz = null)"
+        },
+        "toUri": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1578,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Support\\Uri",
+          "signature": "function toUri()"
+        },
+        "jsonSerialize": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1588,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": "string",
+          "signature": "function jsonSerialize(): string"
+        },
+        "offsetExists": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1599,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": "bool",
+          "signature": "function offsetExists(mixed $offset): bool"
+        },
+        "offsetGet": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1610,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "string",
+          "doc_return": "string",
+          "signature": "function offsetGet(mixed $offset): string"
+        },
+        "offsetSet": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1621,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "value",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetSet(mixed $offset, mixed $value): void"
+        },
+        "offsetUnset": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1632,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "mixed",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "void",
+          "doc_return": "void",
+          "signature": "function offsetUnset(mixed $offset): void"
+        },
+        "__get": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1643,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function __get($key)"
+        },
+        "__toString": {
+          "origin": "Illuminate\\Support\\Stringable",
+          "path": "src/Illuminate/Support/Stringable.php",
+          "line": 1653,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function __toString()"
         }
       }
     },

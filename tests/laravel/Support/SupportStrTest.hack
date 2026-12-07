@@ -12,7 +12,7 @@ use namespace HH\Lib\Str;
  *   testTransliterateOverrideUnknown, testTransliterateStrict: ascii() and
  *   transliterate() need voku (iconv's //TRANSLIT gives '?' for 'ü' in
  *   HHVM's C locale).
- * - testTransReturnsStringable: trans() and of() need Stringable.
+ * - testTransReturnsStringable: trans() needs the container's translator.
  * - testMarkdown, testInlineMarkdown: CommonMark is not ported.
  * - testUuid and the five UUID factory tests (testItCanFreezeUuids,
  *   testItCanFreezeUuidsInAClosure,
