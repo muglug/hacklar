@@ -1,6 +1,7 @@
 namespace Illuminate\Database\Eloquent\Relations;
 
 use type Illuminate\Database\Eloquent\Builder;
+use type Hacklar\Sql;
 
 final class MorphOne<
     TFields,
@@ -19,6 +20,14 @@ final class MorphOne<
         TCreate,
         ?TModel,
     > {
+    use Concerns\CanBeOneOfMany<TFields, TModel, TParent, TQuery, TKey>;
+
+    <<__Override>>
+    protected function oneOfManyCandidateConstraint(): Sql {
+        // The rank is local to the declared type, even when foreign keys overlap.
+        return $this->morphTypePredicate();
+    }
+
     public async function getResults(): Awaitable<?TModel> {
         if ($this->getParentKey() is null) return null;
         return await $this->first();

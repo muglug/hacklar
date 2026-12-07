@@ -1,0 +1,13 @@
+namespace Hacklar\Test;
+
+use namespace App\Models;
+
+function invalid_foreign_query_macro(Hacklar\Executor $db): Awaitable<int> {
+    $macro = Hacklar\QueryMacro::make<
+        Models\UsersFields,
+        Models\Users,
+        int,
+        int,
+    >('countFromId');
+    return Models\Posts::query($db)->callMacro($macro, 1);
+}

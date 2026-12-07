@@ -493,6 +493,176 @@ async function polymorphic_relationship_loads(
     );
     await direct_morph_to_relation($db, $record, $post, $member);
     await reverse_morph_relations($db, $post, $member);
+    await polymorphic_one_of_many($db);
+}
+
+async function polymorphic_one_of_many(EagerQueryCounter $db): Awaitable<void> {
+    $post = await Models\Posts::create(
+        $db,
+        shape('id' => 170, 'user_id' => 101, 'title' => 'Ranked morph'),
+    );
+    $member = await Models\Users::create($db, shape(
+        'id' => 170,
+        'name' => 'Ranked morph',
+        'email' => 'ranked-morph@example.test',
+    ));
+    await Models\Notes::insertMany($db, vec[
+        shape(
+            'id' => 319,
+            'body' => 'aaa-foreign',
+            'subject_type' => 'member',
+            'subject_id' => 170,
+        ),
+        shape(
+            'id' => 320,
+            'body' => 'alpha',
+            'subject_type' => 'post',
+            'subject_id' => 170,
+        ),
+        shape(
+            'id' => 321,
+            'body' => 'alpha',
+            'subject_type' => 'post',
+            'subject_id' => 170,
+        ),
+        shape(
+            'id' => 322,
+            'body' => 'middle',
+            'subject_type' => 'post',
+            'subject_id' => 170,
+        ),
+        shape(
+            'id' => 323,
+            'body' => 'omega',
+            'subject_type' => 'post',
+            'subject_id' => 170,
+        ),
+        shape(
+            'id' => 324,
+            'body' => 'omega',
+            'subject_type' => 'post',
+            'subject_id' => 170,
+        ),
+        shape(
+            'id' => 325,
+            'body' => 'zz-hidden',
+            'subject_type' => 'post',
+            'subject_id' => 170,
+        ),
+        shape(
+            'id' => 326,
+            'body' => 'zzz-foreign',
+            'subject_type' => 'member',
+            'subject_id' => 170,
+        ),
+        shape(
+            'id' => 327,
+            'body' => 'zzzz-other-key',
+            'subject_type' => 'post',
+            'subject_id' => 171,
+        ),
+    ]);
+    $registered = Models\Notes::getAllGlobalScopes();
+    $calls = new \HH\Lib\Ref(0);
+    Models\Notes::addGlobalScope('rank-visible', $query ==> {
+        $calls->value++;
+        $query->where(#body, 'zz-hidden', Hacklar\Comparison::NE);
+    });
+    try {
+        $before = $db->queries;
+        $latest = await $post->notesRelation()
+            ->one()
+            ->latestOfMany()
+            ->getResults();
+        invariant(
+            $latest is nonnull &&
+                $latest->id === 324 &&
+                $calls->value === 1 &&
+                $db->queries === $before + 1,
+            'One ranked read applies the discriminator, owner key and global scope to the candidates',
+        );
+        $oldest = await $post->notesRelation()
+            ->one()
+            ->oldestOfMany()
+            ->getResults();
+        $latestBody = await $post->notesRelation()
+            ->one()
+            ->latestOfMany(#body)
+            ->getResults();
+        $oldestBody = await $post->notesRelation()
+            ->one()
+            ->oldestOfMany(#body)
+            ->getResults();
+        $minimum = await $post->notesRelation()
+            ->one()
+            ->ofMany(#body, Hacklar\Direction::ASC)
+            ->getResults();
+        $ordered = await $post->notesRelation()
+            ->one()
+            ->ofManyColumns(vec[
+                tuple(Models\NotesFields::body, Hacklar\Direction::DESC),
+                tuple(Models\NotesFields::id, Hacklar\Direction::ASC),
+            ])
+            ->getResults();
+        $memberLatest = await $member->profileNoteRelation()
+            ->latestOfMany()
+            ->getResults();
+        $memberOldest = await $member->profileNoteRelation()
+            ->oldestOfMany()
+            ->getResults();
+        invariant(
+            $oldest?->id === 320 &&
+                $latestBody?->id === 324 &&
+                $oldestBody?->id === 321 &&
+                $minimum?->id === 320 &&
+                $ordered?->id === 323 &&
+                $memberLatest?->id === 326 &&
+                $memberOldest?->id === 319,
+            'Each morph type has its own winner and preserves the helper-specific primary key tie breaks',
+        );
+        $withHidden = await $post->notesRelation()
+            ->one()
+            ->latestOfMany()
+            ->getQuery()
+            ->withoutGlobalScope('rank-visible')
+            ->first();
+        $filtered = await $post->notesRelation()
+            ->one()
+            ->latestOfMany()
+            ->getQuery()
+            ->where(#body, 'middle')
+            ->first();
+        $otherKey = await (new Models\Posts($db))->notesRelation()
+            ->one()
+            ->latestOfMany()
+            ->getResults();
+        invariant(
+            $withHidden?->id === 325 && $filtered is null && $otherKey is null,
+            'Removal changes the candidate scope while ordinary filters still apply to the winner',
+        );
+
+        invariant(
+            \spl_object_hash($latest->getConnection()) ===
+                \spl_object_hash($db),
+            'A ranked result keeps the parent executor',
+        );
+        $latest->body = 'edited winner';
+        invariant(
+            await $latest->save(),
+            'A ranked result uses normal whole-model save',
+        );
+        $stored = await Models\Notes::findOrFail($db, 324);
+        $competing = await Models\Notes::findOrFail($db, 326);
+        invariant(
+            $stored->body === 'edited winner' &&
+                $stored->subject_type === 'post' &&
+                $competing->body === 'zzz-foreign' &&
+                $competing->subject_type === 'member',
+            'Saving the winner persists the selected model without touching the competing morph type',
+        );
+    } finally {
+        Models\Notes::setAllGlobalScopes($registered);
+    }
 }
 
 async function reverse_morph_relations(

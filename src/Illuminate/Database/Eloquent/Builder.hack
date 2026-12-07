@@ -9,10 +9,13 @@ use type Illuminate\Database\Query\Builder as QueryBuilder;
 use type Hacklar\{
     AggregateRelation,
     AggregateRelationLabel,
+    QueryMacro,
+    QueryMacroHandler,
     RelationAggregate,
     RelationAggregateFunction,
     RelationAggregateJoin,
     RelationAggregateValues,
+    ScopeExtension,
     Sql,
 };
 use type Illuminate\Pagination\{
@@ -30,6 +33,11 @@ type OneOfManyConstraint = shape(
     'predicates' => vec<\Hacklar\Sql>,
     'winnerPredicate' => \Hacklar\Sql,
 );
+
+case type AfterQueryResult<TModel> = ?vec<TModel> | Awaitable<?vec<TModel>>;
+type AfterQueryCallback<TModel> = (function(
+    vec<TModel>,
+): AfterQueryResult<TModel>);
 
 abstract class Builder<TFields, TModel> {
     abstract const string TABLE;
@@ -63,6 +71,9 @@ abstract class Builder<TFields, TModel> {
     private dict<string, GlobalScope<TFields, TModel>> $scopes = dict[];
     private vec<string> $removedScopes = vec[];
     private bool $applyingScopes = false;
+    private dict<string, QueryMacroHandler<TFields, TModel>> $localMacros =
+        dict[];
+    private vec<AfterQueryCallback<TModel>> $afterQueryCallbacks = vec[];
     private ?(function(Builder<TFields, TModel>): Awaitable<int>) $onDelete =
         null;
     private vec<\Hacklar\Sql> $clauses = vec[];
@@ -177,13 +188,48 @@ abstract class Builder<TFields, TModel> {
         GlobalScope<TFields, TModel> $scope,
     ): this {
         $this->scopes[$identifier] = $scope;
-        if ($scope is SoftDeletingScope<_, _>) {
+        if ($scope is ScopeExtension<_, _>) {
             $scope->extend(
                 $this,
                 ($builder, $columns) ==> $builder->updateFields($columns),
             );
         }
         return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Builder macro registration is fluent. */
+    public function macro<TArguments, TResult>(
+        QueryMacro<TFields, TModel, TArguments, TResult> $macro,
+        (function(
+            Builder<TFields, TModel>,
+            TArguments,
+        ): Awaitable<TResult>) $callback,
+    ): this {
+        invariant($macro->name() !== '', 'A query macro requires a name');
+        $this->localMacros[$macro->name()] = $macro->handler($callback);
+        return $this;
+    }
+
+    public function getMacro(
+        string $name,
+    ): ?QueryMacroHandler<TFields, TModel> {
+        return $this->localMacros[$name] ?? null;
+    }
+
+    public function hasMacro(string $name): bool {
+        return C\contains_key($this->localMacros, $name);
+    }
+
+    public async function callMacro<TArguments, TResult>(
+        QueryMacro<TFields, TModel, TArguments, TResult> $macro,
+        TArguments $arguments,
+    ): Awaitable<TResult> {
+        $callback = $this->getMacro($macro->name());
+        if ($callback is null)
+            throw new \BadMethodCallException(
+                'Unknown query macro '.$macro->name(),
+            );
+        return $macro->result(await $callback($this, $arguments));
     }
 
     public function withoutGlobalScope(
@@ -618,15 +664,23 @@ abstract class Builder<TFields, TModel> {
         \Hacklar\Direction $direction,
         ?vec<TGroup> $keys,
         ?\Hacklar\Direction $tieDirection = null,
+        ?Sql $candidateConstraint = null,
     ): this {
         if ($rank is null) {
-            return $this->constrainOneOfMany($group, $keys, dict[], $direction);
+            return $this->constrainOneOfMany(
+                $group,
+                $keys,
+                dict[],
+                $direction,
+                $candidateConstraint,
+            );
         }
         return $this->constrainOneOfMany(
             $group,
             $keys,
             dict[$this->column($rank)->name() => $direction],
             $tieDirection ?? $direction,
+            $candidateConstraint,
         );
     }
 
@@ -634,6 +688,7 @@ abstract class Builder<TFields, TModel> {
         \Hacklar\Column<TGroup> $group,
         vec<TGroup> $keys,
         vec<OneOfManyAggregate<TFields>> $columns,
+        ?Sql $candidateConstraint = null,
     ): void {
         $directions = dict[];
         foreach ($columns as list($column, $direction))
@@ -643,6 +698,7 @@ abstract class Builder<TFields, TModel> {
             $keys,
             $directions,
             \Hacklar\Direction::DESC,
+            $candidateConstraint,
         );
     }
 
@@ -651,6 +707,7 @@ abstract class Builder<TFields, TModel> {
         ?vec<TGroup> $keys,
         dict<string, \Hacklar\Direction> $directions,
         \Hacklar\Direction $tieDirection,
+        ?Sql $candidateConstraint,
     ): this {
         invariant(
             !C\is_empty(static::PRIMARY_KEY),
@@ -673,12 +730,14 @@ abstract class Builder<TFields, TModel> {
             $required[] = $present;
         }
         $partition = $group->name();
+        $predicates =
+            $keys is null ? vec[] : vec[Sql::inList($partition, $keys)];
+        if ($candidateConstraint is nonnull)
+            $predicates[] = $candidateConstraint;
         $this->oneOfMany = shape(
             'partition' => $partition,
             'order' => \Hacklar\Sql::join($orders, \Hacklar\Sql::raw(', ')),
-            'predicates' => $keys is null
-                ? vec[]
-                : vec[\Hacklar\Sql::inList($partition, $keys)],
+            'predicates' => $predicates,
             'winnerPredicate' => \Hacklar\Sql::allOf($required),
         );
         return $this;
@@ -933,11 +992,32 @@ abstract class Builder<TFields, TModel> {
     }
 
     public function get(): Awaitable<vec<TModel>> {
-        return $this->applyScopes()->getModelsWithRelations();
+        return $this->getModelsWithRelations($this->applyScopes());
     }
 
-    private async function getModelsWithRelations(): Awaitable<vec<TModel>> {
-        return await $this->eagerLoadRelations(await $this->getModels());
+    private async function getModelsWithRelations(
+        Builder<TFields, TModel> $query,
+    ): Awaitable<vec<TModel>> {
+        return await $this->applyAfterQueryCallbacks(
+            await $query->eagerLoadRelations(await $query->getModels()),
+        );
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] After-query callback registration is fluent. */
+    public function afterQuery(AfterQueryCallback<TModel> $callback): this {
+        $this->afterQueryCallbacks[] = $callback;
+        return $this;
+    }
+
+    public async function applyAfterQueryCallbacks(
+        vec<TModel> $models,
+    ): Awaitable<vec<TModel>> {
+        foreach ($this->afterQueryCallbacks as $callback) {
+            $result = $callback($models);
+            if ($result is Awaitable<_>) $result = await $result;
+            if ($result is nonnull) $models = $result;
+        }
+        return $models;
     }
 
     public async function eagerLoadRelations(
@@ -1007,8 +1087,10 @@ abstract class Builder<TFields, TModel> {
                 ->then(Sql::identifier(static::TABLE));
         }
         $rows = await $builder->read($sql);
-        return await $builder->eagerLoadRelations(
-            await $builder->hydrate($rows['rows']),
+        return await $this->applyAfterQueryCallbacks(
+            await $builder->eagerLoadRelations(
+                await $builder->hydrate($rows['rows']),
+            ),
         );
     }
 
@@ -1059,8 +1141,9 @@ abstract class Builder<TFields, TModel> {
         if ($total is null) $total = await $builder->count();
         $models = vec[];
         if ($total !== 0)
-            $models = await $builder->limit($perPage, $offset)
-                ->getModelsWithRelations();
+            $models = await $this->getModelsWithRelations(
+                $builder->limit($perPage, $offset),
+            );
         return new LengthAwarePaginator($models, $total, $perPage, $page, shape(
             'path' => Paginator::resolveCurrentPath(),
             'pageName' => $pageName,
@@ -1076,9 +1159,12 @@ abstract class Builder<TFields, TModel> {
         $perPage = $this->paginationSize($perPage);
         invariant($perPage < \PHP_INT_MAX, 'Page size too large');
         $builder = $this->applyScopes();
-        $models = await $builder
-            ->limit($perPage + 1, \Hacklar\Pagination::offset($page, $perPage))
-            ->getModelsWithRelations();
+        $models = await $this->getModelsWithRelations(
+            $builder->limit(
+                $perPage + 1,
+                \Hacklar\Pagination::offset($page, $perPage),
+            ),
+        );
         return new Paginator($models, $perPage, $page, shape(
             'path' => Paginator::resolveCurrentPath(),
             'pageName' => $pageName,
@@ -1155,7 +1241,7 @@ abstract class Builder<TFields, TModel> {
             $page = $page->condition(\Hacklar\Sql::anyOf($alternatives));
         }
         return new CursorPaginator<TModel>(
-            await $page->getModelsWithRelations(),
+            await $this->getModelsWithRelations($page),
             $perPage,
             $cursor,
             shape(

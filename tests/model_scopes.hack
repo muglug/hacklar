@@ -41,6 +41,41 @@ final class VisibleUserScope
 
 final class OtherScopedUser extends Models\Users {}
 
+final class ExtendingUserScope
+    implements Hacklar\ScopeExtension<Models\UsersFields, Models\Users> {
+    public function __construct(
+        private \HH\Lib\Ref<vec<string>> $trace,
+        private Hacklar\QueryMacro<Models\UsersFields, Models\Users, int, int>
+            $macro,
+    ) {}
+
+    public function apply(
+        Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
+        Models\Users $_model,
+    ): void {
+        $this->trace->value[] = 'apply';
+        $builder->where(#id, 1, Hacklar\Comparison::GT);
+    }
+
+    public function extend(
+        Eloquent\Builder<Models\UsersFields, Models\Users> $builder,
+        Hacklar\ScopedUpdate<Models\UsersFields, Models\Users> $update,
+    ): void {
+        $this->trace->value[] = 'extend';
+        $builder->macro(
+            $this->macro,
+            ($query, $minimum) ==> (clone $query)
+                ->where(#id, $minimum, Hacklar\Comparison::GT)
+                ->count(),
+        );
+        $builder->afterQuery($_rows ==> {
+            $this->trace->value[] = 'observed';
+            return null;
+        });
+        $builder->onDelete($query ==> $update($query, dict['score' => 99]));
+    }
+}
+
 final class RecentUserScope
     implements
         Eloquent\Scope<Models\UsersFields, Models\Users>,
@@ -228,12 +263,82 @@ async function model_scope_tests(): Awaitable<void> {
         await declarative_global_scope_reads($db);
         await local_scope_reads($db);
         await declared_local_scope_reads($db);
+        await extended_global_scope_operations($db);
         await global_scope_reads($db);
         await global_scope_restoration($db);
         echo "Eloquent query scopes and unscoped restoration passed\n";
     } finally {
         Models\Users::setAllGlobalScopes($previousScopes);
         await $db->close();
+    }
+}
+
+async function extended_global_scope_operations(
+    Hacklar\Executor $db,
+): Awaitable<void> {
+    $trace = new \HH\Lib\Ref<vec<string>>(vec[]);
+    $macro = Hacklar\QueryMacro::make<
+        Models\UsersFields,
+        Models\Users,
+        int,
+        int,
+    >('countAfterId');
+    $scope = new ExtendingUserScope($trace, $macro);
+    $registered = OtherScopedUser::getAllGlobalScopes();
+    OtherScopedUser::addGlobalScope($scope);
+    try {
+        $query = OtherScopedUser::query($db)->orderBy(#id);
+        invariant(
+            $query->hasMacro('countAfterId') && $trace->value === vec['extend'],
+            'A scope installs builder operations before applying its condition',
+        );
+        $selected = await $query->callMacro($macro, 2);
+        invariant(
+            $selected === 2 && $trace->value === vec['extend', 'apply'],
+            'A typed macro runs on the current scoped query',
+        );
+
+        $query->afterQuery(async $rows ==> {
+            await \HH\Asio\later();
+            $trace->value[] = 'transform';
+            return Vec\filter($rows, $user ==> $user->id !== 2);
+        });
+        $models = await $query->get();
+        $page = await $query->paginate(2, 'page', 1);
+        $none = await (clone $query)->where(#id, 2)->first();
+        invariant(
+            Vec\map($models, $user ==> $user->id) === vec[3, 4] &&
+                Vec\map($page->items(), $user ==> $user->id) === vec[3] &&
+                $page->total() === 3 &&
+                $none is null &&
+                $trace->value ===
+                    vec[
+                        'extend',
+                        'apply',
+                        'apply',
+                        'observed',
+                        'transform',
+                        'apply',
+                        'observed',
+                        'transform',
+                        'apply',
+                        'observed',
+                        'transform',
+                    ],
+            'Model reads and pagination apply the callback pipeline once and accept empty results',
+        );
+
+        $removed = (clone $query)->withoutGlobalScope($scope)->where(#id, 1);
+        $retained = await $removed->callMacro($macro, 0);
+        $updated = await $removed->delete();
+        $row = await Models\Users::findOrFail($db, 1);
+        invariant(
+            $retained === 1 && $updated === 1 && $row->score === 99,
+            'Removing a predicate keeps installed macros and the custom delete operation',
+        );
+        await $row->update(shape('score' => 20));
+    } finally {
+        OtherScopedUser::setAllGlobalScopes($registered);
     }
 }
 

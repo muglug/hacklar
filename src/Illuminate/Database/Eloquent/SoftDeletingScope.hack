@@ -1,9 +1,10 @@
 namespace Illuminate\Database\Eloquent;
 
 use type HH\EnumClass\Label;
+use type Hacklar\{ScopeExtension, ScopedUpdate};
 
 final class SoftDeletingScope<TFields, TModel>
-    implements Scope<TFields, TModel> {
+    implements ScopeExtension<TFields, TModel> {
     public function __construct(
         private Label<TFields, \Hacklar\Column<?string>> $deletedAt,
         private (function(
@@ -20,10 +21,7 @@ final class SoftDeletingScope<TFields, TModel>
 
     public function extend(
         Builder<TFields, TModel> $builder,
-        (function(
-            Builder<TFields, TModel>,
-            dict<string, \Hacklar\Scalar>,
-        ): Awaitable<int>) $update,
+        ScopedUpdate<TFields, TModel> $update,
     ): void {
         $builder->onDelete(
             $query ==>

@@ -32,6 +32,10 @@ abstract class HasOneOrMany<
             ->whereRaw(Sql::compare($foreign, Comparison::NE, null));
     }
 
+    protected function oneOfManyCandidateConstraint(): ?Sql {
+        return null;
+    }
+
     public function getParentKey(): ?TKey {
         return ($this->parentKey)();
     }

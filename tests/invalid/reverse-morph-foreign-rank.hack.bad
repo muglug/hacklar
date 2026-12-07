@@ -1,0 +1,10 @@
+namespace Hacklar\Test;
+
+use namespace App\Models;
+use type Hacklar\Direction;
+
+function invalid_reverse_morph_rank(Models\Posts $post): void {
+    $post->notesRelation()->one()->ofManyColumns(vec[
+        tuple(Models\PostsFields::rating, Direction::DESC),
+    ]);
+}

@@ -37,10 +37,13 @@ abstract class MorphOneOrMany<
 
     <<__Override>>
     public function addConstraints(): void {
-        $this->query->whereRaw(
-            Sql::compare($this->morphType, Comparison::EQ, $this->morphClass),
-        );
+        $this->query->whereRaw($this->morphTypePredicate());
         parent::addConstraints();
+    }
+
+    protected function morphTypePredicate(): Sql {
+        return
+            Sql::compare($this->morphType, Comparison::EQ, $this->morphClass);
     }
 
     public function getQualifiedMorphType(): string {

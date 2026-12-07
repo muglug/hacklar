@@ -35,6 +35,7 @@ trait CanBeOneOfMany<
             $this->foreignKey,
             $this->parentKeys(),
             $columns,
+            $this->oneOfManyCandidateConstraint(),
         );
         return $this;
     }
@@ -62,6 +63,7 @@ trait CanBeOneOfMany<
             $direction,
             $this->parentKeys(),
             $tieDirection,
+            $this->oneOfManyCandidateConstraint(),
         );
         return $this;
     }

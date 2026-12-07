@@ -123,6 +123,8 @@ Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs us
 - Generated polymorphic parent, reverse, and pivot labels support eager and lazy loading. Parent relations batch by discriminator and key. A typed `morphWith()` selector picks related models for a nested load, and array export traverses the underlying models with cycle protection.
 - Generated `MorphTo` objects query the typed target with per-alias constraints and cache explicit association changes. A nullable pair can be dissociated. The existing direct async lookup and batch labels use the same reference reader.
 - Generated reverse `MorphOne` and `MorphMany` objects keep the discriminator and parent key on scoped reads. Typed `make`, `create`, and `save` set both foreign attributes, and persisted operations use the ordinary model lifecycle.
+- `MorphOne` uses discriminator-aware one-of-many ranking, including after `MorphMany::one()`. Equal foreign keys in other morph types cannot displace a candidate.
+- Scope extensions install typed query-local macros, delete actions, and after-query callbacks. Model queries and paginators run the result callbacks after eager loading.
 - Typed polymorphic eager loads project per-target counts through `morphWithCount()`. Plain, nested, and counted selections share the relation cache and one query per target batch.
 - Routes and pending resources support typed model-binding callbacks, explicit child scope and key fields, original URL parameters, and missing handlers. Shallow member routes resolve their standalone child.
 - Inline route parameters such as `{post:slug}` and `{post:slug?}` set binding fields through `RouteUri`. Matching, constraints, route listing and named URL generation use the normalized parameter name.
@@ -138,7 +140,7 @@ Framework APIs use the Laravel `Illuminate` namespaces. Hacklar-specific APIs us
 - `Worker::runNextJob()` runs one delivery in queue order. Artisan uses it for `queue:work --once` and waits for the idle interval when no job is available. Daemons dispatch `Looping` before reserving work and accept an `EventDecision` veto for that cycle.
 - `QueueManager` manages permanent, timed, and global pauses. The worker and Artisan commands read the same state, and typed pause events follow successful writes or transaction commits. Existing permanent pause keys stay valid. Timed pauses use a separate durable deadline and require updated workers.
 
-All seven CI jobs passed on `827b93b` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
+All seven CI jobs passed on `ba9d68c` with Hakana analysis enabled. Check the latest commit’s Actions run for validation after toolchain and parity updates.
 
 ## Source audit
 
@@ -146,7 +148,7 @@ The reference is `laravel/framework` commit `3d734d9102aa3794a3f4dd429e60fcfdca2
 
 - `laravel-parity.json` maps 196 core declarations and pins the upstream snapshot checksum.
 - `laravel-parity-upstream.json` records 307 verified PHP source files, method signatures, documentation, declaring origins and Git blob hashes. These include the dependencies needed for the mapped classes.
-- `laravel-parity-baseline.json` records **12,793 unresolved structural findings**. Newly mapped reverse polymorphic classes expose inherited and forwarded builder differences. The baseline also covers existing dynamic PHP traits and remaining one-of-many helpers.
+- `laravel-parity-baseline.json` records **12,818 unresolved structural findings**. Newly mapped reverse polymorphic classes expose inherited and forwarded builder differences. The baseline also covers existing dynamic PHP traits and remaining one-of-many helpers.
 - `--check` fails on new/changed findings, stale baseline entries, source correspondence errors and snapshot tampering. `--strict` currently fails because parity debt remains. Neither certifies behavioral parity.
 - `--report --class CLASS` includes the expected/actual signatures and their source origins. External dependencies and unresolved dynamic behavior remain visible.
 - Grouped imports resolve aliases in inheritance, trait origins and signatures. Fully qualified references and quoted shape keys retain their meaning when an import uses the same name.
@@ -168,7 +170,7 @@ Type normalization recognizes some Hack container/async/callable idioms. It is d
 
 ## Next work
 
-1. Implement global scope extensions and remaining casts and accessors. Port batch per-type constraint options, discriminator-aware polymorphic one-of-many ranking, one-of-many subquery callbacks, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
+1. Implement remaining casts and accessors. Port batch per-type constraint options, one-of-many subquery callbacks, the remaining relation objects, and additional pagination rendering variants. Complete Laravel’s model identifier, collection and relation restoration semantics.
 2. Continue HTTP client construction, stream and PSR access, cookie metadata and remaining `Fluent` accessors. Encryption still needs closure signing, framework aliases, and the remaining encrypted-cookie middleware APIs. Rate limiting still needs route middleware string configuration and remaining trait APIs. Sessions still need database metadata and additional backend integrations.
 3. Extend console class discovery, command input and event controls. Port durable provider manifest caching, remaining maintenance behavior, the remaining container API, validation and FormRequest, and guard and provider contracts. Continue routing with controller groups and static controller middleware declarations.
 4. Port the remaining queue transport, worker and bus contracts. Workflow driver registration lives in the extension package, and the transport and worker APIs around it still differ.
