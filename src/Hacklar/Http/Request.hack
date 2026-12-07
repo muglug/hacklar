@@ -21,6 +21,7 @@ final class Request {
     private ?(function(): ?Route) $routeResolver = null;
     private ?nonnull $authenticatedUser = null;
     private int $sessionAuthVersion = 0;
+    private bool $sessionRecalled = false;
     private bool $precognitive = false;
     private bool $handlesPrecognition = false;
     private ?shape(
@@ -85,8 +86,18 @@ final class Request {
         return $this->sessionAuthVersion;
     }
 
+    public function markSessionRecalled(): void {
+        $this->clearSessionUser();
+        $this->sessionRecalled = true;
+    }
+
+    public function sessionWasRecalled(): bool {
+        return $this->sessionRecalled;
+    }
+
     public function clearSessionUser(): void {
         $this->sessionAuthVersion++;
+        $this->sessionRecalled = false;
         $this->authenticatedUser = null;
         $this->principal = null;
         $this->csrfToken = null;

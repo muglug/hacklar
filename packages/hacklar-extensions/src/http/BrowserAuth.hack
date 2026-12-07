@@ -3,28 +3,165 @@ namespace Hacklar;
 use namespace HH\Lib\SecureRandom;
 use type Hacklar\Routing\{Redirector, UrlGenerator};
 type BrowserSessionIdentity = shape('principal' => string, 'csrf' => string);
+type IssuedBrowserSession =
+    shape('token' => string, 'secret' => ?string, 'csrf' => string);
+type BrowserSessionCookies = shape('token' => ?string, 'secret' => ?string);
+type BrowserSessionChange = shape(
+    'cookies' => BrowserSessionCookies,
+    'previous' => ?BrowserSessionIdentity,
+    'invalidate' => bool,
+);
 
 final class BrowserAuth {
     public function __construct(private \Hacklar\Executor $db) {}
 
     // Call after the application verifies credentials. Each login rotates the token.
-    public async function login(
+    public function login(
         \Hacklar\Http\Request $request,
         string $identity,
         bool $remember = false,
     ): Awaitable<\Hacklar\Http\Response> {
-        $db = $this->db;
-        if ($db is \Hacklar\Database\Connection)
-            return await $db->transaction(
-                $tx ==> (new \Hacklar\BrowserAuth($tx))->login(
-                    $request,
-                    $identity,
-                    $remember,
-                ),
-                1,
-                $db->dialect() === \Hacklar\Dialect::SQLITE,
+        return $this->createSession($request, $identity, $remember, null);
+    }
+
+    public function loginWithIdentity(
+        \Hacklar\Http\Request $request,
+        string $identity,
+        bool $remember,
+        (function(BrowserSessionIdentity): Awaitable<void>) $bindUser,
+    ): Awaitable<\Hacklar\Http\Response> {
+        return $this->createSession($request, $identity, $remember, $bindUser);
+    }
+
+    private async function mutateSession<T>(
+        \Hacklar\Http\Request $request,
+        (function(BrowserAuth): Awaitable<T>) $change,
+    ): Awaitable<T> {
+        $transaction = $this->transaction();
+        // An ambient transaction already holds the connection. Its savepoint
+        // queue serializes changes without waiting on another request operation.
+        if ($transaction is nonnull)
+            return await $transaction->savepoint(
+                $tx ==> $change(new BrowserAuth($tx)),
             );
-        await $this->revoke($request);
+
+        $operations = await $request->context->once<\Hacklar\SerialQueue>(
+            'auth.browser.operations',
+            async () ==> new \Hacklar\SerialQueue(),
+        );
+        return await $operations->run(async () ==> {
+            $db = $this->db;
+            if ($db is \Hacklar\Database\Connection)
+                return await $db->transaction(
+                    $tx ==> $change(new BrowserAuth($tx)),
+                    1,
+                    $db->dialect() === \Hacklar\Dialect::SQLITE,
+                );
+            return await $change($this);
+        });
+    }
+
+    private function transaction(): ?Transaction {
+        $db = $this->db;
+        return $db is \Hacklar\TransactionAwareExecutor
+            ? $db->currentTransaction()
+            : null;
+    }
+
+    private static function stateKey(\Hacklar\Http\Request $request): string {
+        return 'auth.browser:'.\spl_object_hash($request);
+    }
+
+    private function pendingChange(
+        \Hacklar\Http\Request $request,
+    ): ?BrowserSessionChange {
+        return $this->transaction()
+            ?->stagedValue<BrowserSessionChange>(self::stateKey($request));
+    }
+
+    private async function incoming(
+        \Hacklar\Http\Request $request,
+    ): Awaitable<BrowserSessionChange> {
+        $token = $request->cookies['__Host-lara'] ?? null;
+        return shape(
+            'cookies' => shape(
+                'token' => $token,
+                'secret' => $request->cookies[RememberLogin::COOKIE] ?? null,
+            ),
+            'previous' => await $this->sessionByToken($token),
+            'invalidate' => false,
+        );
+    }
+
+    private async function publishChange(
+        \Hacklar\Http\Request $request,
+        BrowserSessionChange $change,
+        ?(function(): Awaitable<void>) $bind = null,
+    ): Awaitable<void> {
+        $publish = async () ==> {
+            $request->clearSessionUser();
+            $token = $change['cookies']['token'];
+            if ($token is nonnull) $request->cookies['__Host-lara'] = $token;
+            else unset($request->cookies['__Host-lara']);
+            $secret = $change['cookies']['secret'];
+            if ($secret is nonnull)
+                $request->cookies[RememberLogin::COOKIE] = $secret;
+            else unset($request->cookies[RememberLogin::COOKIE]);
+
+            if ($change['invalidate']) $request->session?->invalidate();
+            if ($bind is nonnull) await $bind();
+        };
+        $transaction = $this->transaction();
+        if ($transaction is nonnull)
+            $transaction->stageValue(
+                self::stateKey($request),
+                $change,
+                $publish,
+            );
+        else await $publish();
+    }
+
+    private function createSession(
+        \Hacklar\Http\Request $request,
+        string $identity,
+        bool $remember,
+        ?(function(BrowserSessionIdentity): Awaitable<void>) $bindUser,
+    ): Awaitable<\Hacklar\Http\Response> {
+        return $this->mutateSession($request, async $browser ==> {
+            $state = $browser->pendingChange($request);
+            if ($state is null) $state = await $browser->incoming($request);
+            await $browser->revoke($state['cookies']);
+            $session = await $browser->issueSession($identity, $remember);
+            $response = self::loginResponse($state['cookies'], $session);
+            await $browser->publishChange(
+                $request,
+                shape(
+                    'cookies' => shape(
+                        'token' => $session['token'],
+                        'secret' => $session['secret'],
+                    ),
+                    'previous' => $state['previous'],
+                    'invalidate' => $state['invalidate'],
+                ),
+                async () ==> {
+                    $request->session?->regenerate(true);
+                    \Hacklar\FormToken::clear($request);
+                    if ($bindUser is nonnull)
+                        await $bindUser(shape(
+                            'principal' => $identity,
+                            'csrf' => $session['csrf'],
+                        ));
+                },
+            );
+            return $response;
+        });
+    }
+
+    private async function issueSession(
+        string $identity,
+        bool $remember,
+    ): Awaitable<IssuedBrowserSession> {
+        $db = $this->db;
         $token = SecureRandom\string(64, '0123456789abcdef');
         $secret =
             $remember ? SecureRandom\string(64, '0123456789abcdef') : null;
@@ -41,8 +178,16 @@ final class BrowserAuth {
             ]]);
         }
         $csrf = await self::issue($db, $identity, $token, 7200);
-        $request->session?->regenerate(true);
-        \Hacklar\FormToken::clear($request);
+        return shape('token' => $token, 'secret' => $secret, 'csrf' => $csrf);
+    }
+
+    private static function loginResponse(
+        BrowserSessionCookies $prior,
+        IssuedBrowserSession $session,
+    ): \Hacklar\Http\Response {
+        $csrf = $session['csrf'];
+        $token = $session['token'];
+        $secret = $session['secret'];
         $response = \Hacklar\Http\Response::json(shape('csrf' => $csrf));
         $response->headers['Cache-Control'] = 'no-store';
         \Hacklar\Cookie\CookieJar::set(
@@ -61,7 +206,7 @@ final class BrowserAuth {
                     'same_site' => \Hacklar\SameSite::STRICT,
                 ),
             );
-        else if (isset($request->cookies[\Hacklar\RememberLogin::COOKIE]))
+        else if ($prior['secret'] is nonnull)
             \Hacklar\Cookie\CookieJar::forget(
                 $response,
                 \Hacklar\RememberLogin::COOKIE,
@@ -170,9 +315,21 @@ final class BrowserAuth {
 
     private async function session(
         \Hacklar\Http\Request $request,
-    ): Awaitable<?\Hacklar\RawRow> {
-        $token = $request->cookies['__Host-lara'] ?? '';
-        if (!\HH\Lib\Regex\matches($token, re'/^[a-f0-9]{64}$/D')) return null;
+    ): Awaitable<?BrowserSessionIdentity> {
+        $pending = $this->pendingChange($request);
+        if ($pending is nonnull) return $pending['previous'];
+        return await $this->sessionByToken(
+            $request->cookies['__Host-lara'] ?? null,
+        );
+    }
+
+    private async function sessionByToken(
+        ?string $token,
+    ): Awaitable<?BrowserSessionIdentity> {
+        if (
+            $token is null ||
+            !\HH\Lib\Regex\matches($token, re'/^[a-f0-9]{64}$/D')
+        ) return null;
         $result = await $this->db->execute(
             \Hacklar\Sql::raw(
                 'SELECT principal, csrf FROM lara_sessions WHERE id = ',
@@ -181,16 +338,29 @@ final class BrowserAuth {
                 ->then(\Hacklar\Sql::raw(' AND expires > '))
                 ->then(\Hacklar\Sql::value(\time())),
         );
-        return $result['rows'][0] ?? null;
+        $row = $result['rows'][0] ?? null;
+        if ($row is null) return null;
+        return shape(
+            'principal' => ($row['principal'] ?? null) as string,
+            'csrf' => ($row['csrf'] ?? null) as string,
+        );
     }
 
     public async function sessionIdentity(
         \Hacklar\Http\Request $request,
     ): Awaitable<?\Hacklar\BrowserSessionIdentity> {
-        $session = await $this->session($request);
+        return self::checkSessionIdentity(
+            $request,
+            await $this->session($request),
+        );
+    }
+
+    private static function checkSessionIdentity(
+        \Hacklar\Http\Request $request,
+        ?BrowserSessionIdentity $session,
+    ): ?BrowserSessionIdentity {
         if ($session is null) return null;
-        $csrf = ($session['csrf'] ?? null) as string;
-        $identity = ($session['principal'] ?? null) as string;
+        $csrf = $session['csrf'];
         if (
             !\Hacklar\Foundation\Http\Middleware\PreventRequestForgery::safe(
                 $request,
@@ -201,7 +371,7 @@ final class BrowserAuth {
             )
         )
             throw new \Hacklar\HttpError(403, 'Invalid CSRF token');
-        return shape('principal' => $identity, 'csrf' => $csrf);
+        return $session;
     }
 
     public async function user(
@@ -215,10 +385,10 @@ final class BrowserAuth {
     }
 
     private async function revoke(
-        \Hacklar\Http\Request $request,
+        BrowserSessionCookies $cookies,
     ): Awaitable<void> {
-        $old = $request->cookies['__Host-lara'] ?? null;
-        $remember = $request->cookies[\Hacklar\RememberLogin::COOKIE] ?? null;
+        $old = $cookies['token'];
+        $remember = $cookies['secret'];
         if ($remember is nonnull || $old is nonnull) {
             $where = \Hacklar\Sql::raw(' WHERE id = ')
                 ->then(\Hacklar\Sql::value(
@@ -247,22 +417,43 @@ final class BrowserAuth {
                     'DELETE FROM lara_sessions WHERE id = ',
                 )->then(\Hacklar\Sql::value(\hash('sha256', $old) as string)),
             );
-        $request->clearSessionUser();
     }
 
-    public async function logout(
+    public function logout(
         \Hacklar\Http\Request $request,
+        bool $requireSession = true,
     ): Awaitable<\Hacklar\Http\Response> {
-        $db = $this->db;
-        if ($db is \Hacklar\Database\Connection)
-            return await $db->transaction(
-                $tx ==> (new \Hacklar\BrowserAuth($tx))->logout($request),
-                1,
-                $db->dialect() === \Hacklar\Dialect::SQLITE,
+        return $this->mutateSession($request, async $browser ==> {
+            $state = $browser->pendingChange($request);
+            if ($state is null) {
+                $state = await $browser->incoming($request);
+                $session = $state['previous'];
+            } else {
+                $session =
+                    await $browser->sessionByToken($state['cookies']['token']);
+            }
+            $cookies = $state['cookies'];
+            $identity = self::checkSessionIdentity($request, $session);
+            if ($identity is nonnull) await $browser->revoke($cookies);
+            else if ($requireSession || $cookies['secret'] is nonnull)
+                throw new \Hacklar\HttpError(401, 'Authentication required');
+
+            $response = self::logoutResponse($cookies);
+            await $browser->publishChange(
+                $request,
+                shape(
+                    'cookies' => shape('token' => null, 'secret' => null),
+                    'previous' => $state['previous'],
+                    'invalidate' => true,
+                ),
             );
-        await $this->user($request);
-        await $this->revoke($request);
-        $request->session?->invalidate();
+            return $response;
+        });
+    }
+
+    private static function logoutResponse(
+        BrowserSessionCookies $prior,
+    ): \Hacklar\Http\Response {
         $response = new \Hacklar\Http\Response(204, '', dict[
             'Set-Cookie' =>
                 '__Host-lara=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0',
@@ -272,7 +463,7 @@ final class BrowserAuth {
             \Hacklar\Foundation\Http\Middleware\PreventRequestForgery::COOKIE,
             shape('http_only' => false),
         );
-        if (isset($request->cookies[\Hacklar\RememberLogin::COOKIE]))
+        if ($prior['secret'] is nonnull)
             \Hacklar\Cookie\CookieJar::forget(
                 $response,
                 \Hacklar\RememberLogin::COOKIE,

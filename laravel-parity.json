@@ -906,6 +906,18 @@
     "Illuminate\\Queue\\Events\\JobReleasedAfterException": {
       "hack": "src/Hacklar/Queue/Events/JobReleasedAfterException.hack",
       "php": "src/Illuminate/Queue/Events/JobReleasedAfterException.php"
+    },
+    "Illuminate\\Contracts\\Auth\\Guard": {
+      "hack": "src/Hacklar/Contracts/Auth/Guard.hack",
+      "php": "src/Illuminate/Contracts/Auth/Guard.php"
+    },
+    "Illuminate\\Contracts\\Auth\\StatefulGuard": {
+      "hack": "src/Hacklar/Contracts/Auth/StatefulGuard.hack",
+      "php": "src/Illuminate/Contracts/Auth/StatefulGuard.php"
+    },
+    "Illuminate\\Contracts\\Auth\\UserProvider": {
+      "hack": "src/Hacklar/Contracts/Auth/UserProvider.hack",
+      "php": "src/Illuminate/Contracts/Auth/UserProvider.php"
     }
   },
   "php_dependency_paths": {
@@ -929,6 +941,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "617c9bf17c0537a2385af2050692b136c3aa237448e5830197b029db7a48bfc8",
+  "upstream_snapshot_sha256": "c41fb418e89182d51d058f3879cc798f2c26a0a62204c8b1b2ea3e632dbed2f8",
   "baseline": "laravel-parity-baseline.json"
 }

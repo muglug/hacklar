@@ -1,9 +1,16 @@
 namespace Hacklar;
+
+type PendingTransactionValue = shape(
+    'value' => nonnull,
+    'publish' => (function(): Awaitable<void>),
+);
+
 final class Transaction
     extends \Hacklar\ConnectionScope
     implements \Hacklar\SavepointExecutor, \Hacklar\TransactionAwareExecutor {
     private vec<(function(): Awaitable<void>)> $onCommit = vec[];
     private ?Transaction $parentSavepoint = null;
+    private dict<string, PendingTransactionValue> $pendingValues = dict[];
 
     public function usesDriver(\Hacklar\Driver $driver): bool {
         return \spl_object_hash($this->driver) === \spl_object_hash($driver);
@@ -84,8 +91,10 @@ final class Transaction
                 }
                 throw $failure;
             }
-            foreach ($inner->committedActions() as $callback)
+            foreach ($inner->onCommit as $callback)
                 $this->onCommit[] = $callback;
+            foreach ($inner->pendingValues as $key => $pending)
+                $this->pendingValues[$key] = $pending;
             return $result;
         });
     }
@@ -100,8 +109,41 @@ final class Transaction
         $this->onCommit[] = $action;
     }
 
+    public function stageValue(
+        string $key,
+        nonnull $value,
+        (function(): Awaitable<void>) $publish,
+    ): void {
+        invariant($this->active, 'Transaction has finished');
+        $descendant = $this->activeDescendant();
+        if ($descendant is nonnull) {
+            $descendant->stageValue($key, $value, $publish);
+            return;
+        }
+        $this->pendingValues[$key] =
+            shape('value' => $value, 'publish' => $publish);
+    }
+
+    public function stagedValue<<<__Enforceable>> reify T as nonnull>(
+        string $key,
+    ): ?T {
+        invariant($this->active, 'Transaction has finished');
+        $scope = $this->activeDescendant() ?? $this;
+        $pending = $scope->findStagedValue($key);
+        return $pending is nonnull ? $pending['value'] as T : null;
+    }
+
+    private function findStagedValue(string $key): ?PendingTransactionValue {
+        return $this->pendingValues[$key] ??
+            $this->parentSavepoint?->findStagedValue($key);
+    }
+
     public function committedActions(): vec<(function(): Awaitable<void>)> {
-        return $this->onCommit;
+        // Publish the final values before running external commit callbacks.
+        $publish = vec[];
+        foreach ($this->pendingValues as $pending)
+            $publish[] = $pending['publish'];
+        return \HH\Lib\Vec\concat($publish, $this->onCommit);
     }
 
     // As in Laravel, only an exception escaping the transaction callback

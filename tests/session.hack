@@ -1070,6 +1070,392 @@ async function typed_session_contract(
     );
 }
 
+final class SessionTestUserProvider
+    implements \Hacklar\Contracts\Auth\UserProvider<SessionTestUser> {
+    public int $rehashes = 0;
+
+    public async function retrieveById(
+        string $identifier,
+    ): Awaitable<?SessionTestUser> {
+        return $identifier === 'guard-customer' || $identifier === 'guard-next'
+            ? new SessionTestUser($identifier)
+            : null;
+    }
+
+    public function retrieveByCredentials(
+        dict<string, string> $credentials,
+    ): Awaitable<?SessionTestUser> {
+        return $this->retrieveById($credentials['id'] ?? '');
+    }
+
+    public async function validateCredentials(
+        SessionTestUser $user,
+        dict<string, string> $credentials,
+    ): Awaitable<bool> {
+        return ($credentials['id'] ?? '') === $user->id &&
+            ($credentials['password'] ?? '') === 'test-password';
+    }
+
+    public async function rehashPasswordIfRequired(
+        SessionTestUser $_user,
+        dict<string, string> $_credentials,
+        bool $_force = false,
+    ): Awaitable<void> {
+        $this->rehashes++;
+    }
+}
+
+async function stateful_guard_contract(Connection $db): Awaitable<void> {
+    $provider = new SessionTestUserProvider();
+    $guard = \Hacklar\Auth\SessionGuard::withProvider<SessionTestUser>(
+        new Hacklar\BrowserAuth($db),
+        $provider,
+        $user ==> $user->id,
+        '/sign-in',
+    );
+    $id = 'guard-customer';
+    $valid = dict['id' => $id, 'password' => 'test-password'];
+    $invalid = dict['id' => $id, 'password' => 'wrong'];
+    $request = new Request('POST', '/sign-in');
+    $validated = await $guard->validate($valid);
+    $rejected = await $guard->validate($invalid);
+    $failed = await $guard->attempt($request, $invalid, true);
+    $denied =
+        await $guard->attemptWhen($request, $valid, async $_ ==> false, true);
+    $guest = await $guard->isGuest($request);
+    invariant(
+        $validated &&
+            !$rejected &&
+            $failed is null &&
+            $denied is null &&
+            $guest &&
+            $provider->rehashes === 0 &&
+            $request->cookies === dict[],
+        'Validation and rejected credential attempts leave request and session state alone',
+    );
+
+    $once = new Request('GET', '/');
+    $before = await $guard->user($once);
+    $authenticated = await $guard->once($once, $valid);
+    $onceId = await $guard->id($once);
+    $freshGuest = await $guard->isGuest(new Request('GET', '/'));
+    invariant(
+        $before is null &&
+            $authenticated &&
+            $onceId === $id &&
+            $once->user<SessionTestUser>()?->id === $id &&
+            $once->csrfToken is null &&
+            $once->cookies === dict[] &&
+            $freshGuest,
+        'Once overrides a guest lookup only for the current request',
+    );
+    await $guard->logout($once);
+    $loggedOut = await $guard->isGuest($once);
+    $missing = await $guard->onceUsingId($once, 'missing');
+    $known = await $guard->onceUsingId($once, $id);
+    invariant(
+        $loggedOut && $missing is null && $known?->id === $id,
+        'Request-only logout clears the identity and onceUsingId returns a nullable user',
+    );
+
+    $response = await $guard->attempt($request, $valid, true);
+    $signedIn = await $guard->check($request);
+    invariant(
+        $response is nonnull &&
+            $signedIn &&
+            !$request->sessionWasRecalled() &&
+            $provider->rehashes === 2,
+        'A credential login persists a session and rehashes only on successful use',
+    );
+    $cookies = session_response_cookies($response);
+    $csrf = $request->csrfToken;
+    $secret = $cookies[Hacklar\RememberLogin::COOKIE] ?? null;
+    invariant(
+        $csrf is nonnull &&
+            $secret is nonnull &&
+            ($cookies['__Host-lara'] ?? '') !== '',
+        'Login returns cookies and installs the rotated CSRF token on the request',
+    );
+    $read = new Request('GET', '/settings', '', dict[], $cookies);
+    $regularId = await $guard->id($read);
+    $remembered = await $guard->viaRemember($read);
+    invariant(
+        $regularId === $id && !$remembered,
+        'The existing browser session resolves the provider on a subsequent request',
+    );
+
+    if ($db->dialect() === Hacklar\Dialect::SQLITE) {
+        await $db->execute(Hacklar\Sql::raw(
+            "CREATE TEMP TRIGGER test_guard_failed_login BEFORE INSERT ON lara_sessions ".
+            "WHEN NEW.principal = 'guard-rejected' BEGIN SELECT RAISE(ABORT, 'test login rejected'); END",
+        ));
+        try {
+            await $guard->login($read, new SessionTestUser('guard-rejected'));
+            invariant_violation('The fixture must abort the session insert');
+        } catch (\Exception $error) {
+            invariant(
+                Str\contains($error->getMessage(), 'test login rejected'),
+                'Session insertion failed inside the database transaction',
+            );
+        }
+        $afterFailedLogin = await $guard->id($read);
+        $nextRead = await $guard->id(
+            new Request('GET', '/settings', '', dict[], $cookies),
+        );
+        invariant(
+            $afterFailedLogin === $id &&
+                $read->cookies === $cookies &&
+                $nextRead === $id,
+            'A failed login does not publish cookies or revoke the original session',
+        );
+    }
+    await $db->execute(
+        Hacklar\Sql::raw(
+            'UPDATE lara_sessions SET expires = 1 WHERE principal = ',
+        )
+            ->then(Hacklar\Sql::value($id)),
+    );
+    $remember = new Hacklar\RememberLogin($db);
+    $recall = new Request('GET', '/settings', '', dict[], $cookies);
+    invariant(
+        await $guard->isGuest($recall),
+        'An expired browser session is a guest',
+    );
+    $recalled = await $remember->handle($recall, async $restored ==> {
+        $remembered = await $guard->viaRemember($restored);
+        $restoredId = await $guard->id($restored);
+        invariant(
+            $remembered && $restoredId === $id,
+            'Remember middleware replaces the stale guest lookup and identifies recall',
+        );
+        return new Response(204, '');
+    });
+    $renewed = session_response_cookies($recalled);
+    $renewed[Hacklar\RememberLogin::COOKIE] = $secret;
+    $restoredCsrf = $recall->csrfToken as nonnull;
+    invariant(
+        ($renewed['__Host-lara'] ?? null) !== ($cookies['__Host-lara'] ?? null),
+        'Remember restores a new session token',
+    );
+
+    $badLogout = new Request('POST', '/logout', '', dict[], $renewed);
+    try {
+        await $guard->logout($badLogout);
+        invariant_violation('A browser logout requires CSRF');
+    } catch (Hacklar\HttpError $error) {
+        invariant(
+            $error->status === 403,
+            'Invalid CSRF keeps the live session',
+        );
+    }
+    $logout = new Request(
+        'POST',
+        '/logout',
+        '',
+        dict['x-csrf-token' => $restoredCsrf],
+        $renewed,
+    );
+    invariant(
+        await $guard->check($logout),
+        'The pending logout has a typed user',
+    );
+    $expired = session_response_cookies(await $guard->logout($logout));
+    $afterLogout = await $guard->isGuest($logout);
+    $oldSession = await $guard->isGuest(
+        new Request('GET', '/settings', '', dict[], $renewed),
+    );
+    invariant(
+        $afterLogout &&
+            $logout->user<SessionTestUser>() is null &&
+            ($expired['__Host-lara'] ?? null) === '' &&
+            ($expired[Hacklar\RememberLogin::COOKIE] ?? null) === '' &&
+            $oldSession,
+        'Logout clears typed state and deletes the browser session and remember credential',
+    );
+    $replay = new Request('GET', '/settings', '', dict[], $renewed);
+    await $remember->handle($replay, async $restored ==> {
+        invariant(
+            !await $guard->viaRemember($restored),
+            'Logout prevents future recall',
+        );
+        return new Response(204, '');
+    });
+
+    $byId = new Request('GET', '/');
+    invariant(
+        await $guard->loginUsingId($byId, 'missing') is null,
+        'Unknown identifiers do not create a session',
+    );
+    $result = await $guard->loginUsingId($byId, $id, true);
+    $signedInId = await $guard->id($byId);
+    invariant(
+        $result is nonnull &&
+            $result[0]->id === $id &&
+            (session_response_cookies($result[1])['__Host-lara'] ?? '') !==
+                '' &&
+            $signedInId === $id,
+        'Login by identifier returns the user and cookie-bearing response',
+    );
+    concurrent {
+        $first = await $guard->login($byId, new SessionTestUser($id));
+        $second = await $guard->login($byId, new SessionTestUser($id), true);
+    }
+    $firstRequest = session_request($first);
+    $secondRequest = session_request($second);
+    $firstIsLive = await $guard->check($firstRequest);
+    $secondIsLive = await $guard->check($secondRequest);
+    $currentId = await $guard->id($byId);
+    invariant(
+        $firstIsLive !== $secondIsLive && $currentId === $id,
+        'Concurrent logins leave just the last rotated session live',
+    );
+    await $guard->logout($byId);
+}
+
+async function stateful_guard_transaction_contract(
+    Connection $db,
+): Awaitable<void> {
+    $guard = \Hacklar\Auth\SessionGuard::withProvider<SessionTestUser>(
+        new Hacklar\BrowserAuth($db),
+        new SessionTestUserProvider(),
+        $user ==> $user->id,
+    );
+    $request = new Request('GET', '/');
+    $store = await Store::open(
+        new \Hacklar\Session\ArraySessionHandler(),
+        60,
+        $request,
+    );
+    $request->session = $store;
+    $store->put('fixture', 'keep');
+    $previous = await $guard->login(
+        $request,
+        new SessionTestUser('guard-customer'),
+        true,
+    );
+    $cookieSession = $store->getId();
+    $cookies = $request->cookies;
+    $version = $request->sessionAuthVersion();
+    $csrf = $request->csrfToken;
+    $cold = session_request($previous);
+    try {
+        await $db->transaction(async $_ ==> {
+            $response =
+                await $guard->login($cold, new SessionTestUser('guard-next'));
+            $observed = await $guard->id($cold);
+            invariant(
+                session_request($response)->cookies !== $cold->cookies &&
+                    $observed === 'guard-customer' &&
+                    $cold->sessionAuthVersion() === 0,
+                'A savepoint can prepare its response while the request sees the previous session',
+            );
+            throw new \RuntimeException('rollback login');
+        });
+    } catch (\RuntimeException $error) {
+        invariant(
+            $error->getMessage() === 'rollback login',
+            'The outer transaction was aborted',
+        );
+    }
+    invariant(
+        await $guard->id($cold) === 'guard-customer',
+        'Outer rollback preserves the typed original identity and browser token',
+    );
+
+    $responses = await $db->transaction(async $tx ==> {
+        // Direct transaction executors are used by the account login path.
+        $first = await (new Hacklar\BrowserAuth($tx))->login(
+            $request,
+            'guard-customer',
+        );
+        try {
+            await $tx->savepoint(async $_ ==> {
+                await $guard->logout($request);
+                throw new \RuntimeException('rollback savepoint logout');
+            });
+        } catch (\RuntimeException $error) {
+            invariant(
+                $error->getMessage() === 'rollback savepoint logout',
+                'The inner savepoint was aborted',
+            );
+        }
+        $last = await $guard->login(
+            $request,
+            new SessionTestUser('guard-next'),
+            true,
+        );
+        invariant(
+            $request->cookies === $cookies &&
+                $request->sessionAuthVersion() === $version &&
+                $request->csrfToken === $csrf &&
+                $store->getId() === $cookieSession &&
+                $store->get('fixture') === 'keep' &&
+                $request->user<SessionTestUser>()?->id === 'guard-customer',
+            'Neither a direct executor nor a nested guard changes the request before commit',
+        );
+        $tx->afterCommit(async () ==> {
+            invariant(
+                $request->user<SessionTestUser>()?->id === 'guard-next',
+                'Commit callbacks see the new typed identity',
+            );
+        });
+        return tuple($first, $last);
+    });
+    list($first, $last) = $responses;
+    $oldWasRevoked = await $guard->isGuest(session_request($previous));
+    $supersededWasRevoked = await $guard->isGuest(session_request($first));
+    $latestId = await $guard->id($request);
+    invariant(
+        $oldWasRevoked &&
+            $supersededWasRevoked &&
+            $latestId === 'guard-next' &&
+            ($request->cookies['__Host-lara'] ?? null) ===
+                (session_request($last)->cookies['__Host-lara'] ?? null),
+        'Commit publishes the last cookies and revokes superseded sessions',
+    );
+    $liveCookies = $request->cookies;
+    $liveVersion = $request->sessionAuthVersion();
+    try {
+        await $db->transaction(async $tx ==> {
+            await (new Hacklar\BrowserAuth($tx))->logout($request);
+            invariant(
+                $request->cookies === $liveCookies &&
+                    $request->sessionAuthVersion() === $liveVersion &&
+                    $request->user<SessionTestUser>()?->id === 'guard-next',
+                'Staged logout does not clear the signed-in request',
+            );
+            throw new \RuntimeException('rollback logout');
+        });
+    } catch (\RuntimeException $error) {
+        invariant(
+            $error->getMessage() === 'rollback logout',
+            'The logout was rolled back',
+        );
+    }
+    $afterRollback = await $guard->id(session_request($last));
+    invariant(
+        $afterRollback === 'guard-next' &&
+            $request->cookies === $liveCookies &&
+            $request->sessionAuthVersion() === $liveVersion,
+        'Rolling back logout keeps the request and the persisted session active',
+    );
+    $reissued = await $db->transaction(async $_ ==> {
+        await $guard->logout($request);
+        return await $guard->login(
+            $request,
+            new SessionTestUser('guard-customer'),
+        );
+    });
+    invariant(
+        $store->get('fixture') is null &&
+            $store->getId() !== $cookieSession &&
+            $request->user<SessionTestUser>()?->id === 'guard-customer' &&
+            $request->cookies === session_request($reissued)->cookies,
+        'A committed logout clears application session data before the new login binds',
+    );
+    await $guard->logout($request);
+}
+
 async function in_memory_session_handlers(): Awaitable<void> {
     $clock = new Hacklar\Clock('UTC', 100);
     $array = new \Hacklar\Session\ArraySessionHandler($clock);
@@ -2042,6 +2428,12 @@ async function session_tests(): Awaitable<void> {
     try {
         if ($mysql) {
             await $db->execute(Hacklar\Sql::raw(
+                'CREATE TEMPORARY TABLE lara_sessions (id CHAR(64) PRIMARY KEY, identity_hash CHAR(64) NOT NULL, principal TEXT NOT NULL, csrf CHAR(64) NOT NULL, expires BIGINT NOT NULL)',
+            ));
+            await $db->execute(Hacklar\Sql::raw(
+                'CREATE TEMPORARY TABLE lara_remember (id CHAR(64) PRIMARY KEY, session_id CHAR(64) NOT NULL UNIQUE, salt CHAR(32) NOT NULL, identity_hash CHAR(64) NOT NULL, principal TEXT NOT NULL, expires BIGINT NOT NULL)',
+            ));
+            await $db->execute(Hacklar\Sql::raw(
                 'CREATE TEMPORARY TABLE lara_session_data (id CHAR(64) PRIMARY KEY, revision CHAR(32) NOT NULL, contents TEXT NOT NULL, expires BIGINT NOT NULL)',
             ));
             await $db->execute(Hacklar\Sql::raw(
@@ -2057,6 +2449,8 @@ async function session_tests(): Awaitable<void> {
             );
             await typed_session_contract($db);
         }
+        await stateful_guard_contract($db);
+        await stateful_guard_transaction_contract($db);
         $store = new \Hacklar\Session\DatabaseSessionHandler($db);
         await sessions_contract($store);
         await session_data_contract($store);

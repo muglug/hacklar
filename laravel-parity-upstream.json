@@ -179,6 +179,10 @@
       "git_blob": "9c545910e28474517089fb2218a50c99eac7b2ed",
       "sha256": "efc0d2b713ff72df786cbc3b5a8a642b43e52d019570c68d1e4b9ae167b0ed77"
     },
+    "src/Illuminate/Contracts/Auth/UserProvider.php": {
+      "git_blob": "dd9bb419440ced0962bbb67afae81d2b4b3f8979",
+      "sha256": "6a9a08a7a0622a4740139471f18a43733891d9fde6cd24f78d44dadbac3b37f6"
+    },
     "src/Illuminate/Contracts/Broadcasting/Broadcaster.php": {
       "git_blob": "2d317d0a69c3cb4722f914c8bb7178877d03c120",
       "sha256": "3178b681bae2c727350edae6d9049f58bcc8b482e6e40f5d8ec686bed78ad92f"
@@ -16059,6 +16063,200 @@
           "return_type": "",
           "doc_return": "\\Symfony\\Component\\HttpFoundation\\Response|null",
           "signature": "function onceBasic($field = 'email', $extraConditions = [])"
+        }
+      }
+    },
+    "Illuminate\\Contracts\\Auth\\UserProvider": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Auth/UserProvider.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "retrieveById": {
+          "origin": "Illuminate\\Contracts\\Auth\\UserProvider",
+          "path": "src/Illuminate/Contracts/Auth/UserProvider.php",
+          "line": 13,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "identifier",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Auth\\Authenticatable|null",
+          "signature": "function retrieveById($identifier)"
+        },
+        "retrieveByToken": {
+          "origin": "Illuminate\\Contracts\\Auth\\UserProvider",
+          "path": "src/Illuminate/Contracts/Auth/UserProvider.php",
+          "line": 22,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "identifier",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "token",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Auth\\Authenticatable|null",
+          "signature": "function retrieveByToken($identifier, #[\\SensitiveParameter] $token)"
+        },
+        "updateRememberToken": {
+          "origin": "Illuminate\\Contracts\\Auth\\UserProvider",
+          "path": "src/Illuminate/Contracts/Auth/UserProvider.php",
+          "line": 31,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Authenticatable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Authenticatable"
+            },
+            {
+              "name": "token",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function updateRememberToken(Authenticatable $user, #[\\SensitiveParameter] $token)"
+        },
+        "retrieveByCredentials": {
+          "origin": "Illuminate\\Contracts\\Auth\\UserProvider",
+          "path": "src/Illuminate/Contracts/Auth/UserProvider.php",
+          "line": 39,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "credentials",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Auth\\Authenticatable|null",
+          "signature": "function retrieveByCredentials(#[\\SensitiveParameter] array $credentials)"
+        },
+        "validateCredentials": {
+          "origin": "Illuminate\\Contracts\\Auth\\UserProvider",
+          "path": "src/Illuminate/Contracts/Auth/UserProvider.php",
+          "line": 48,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Authenticatable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Authenticatable"
+            },
+            {
+              "name": "credentials",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function validateCredentials(Authenticatable $user, #[\\SensitiveParameter] array $credentials)"
+        },
+        "rehashPasswordIfRequired": {
+          "origin": "Illuminate\\Contracts\\Auth\\UserProvider",
+          "path": "src/Illuminate/Contracts/Auth/UserProvider.php",
+          "line": 58,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "user",
+              "type": "Authenticatable",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Auth\\Authenticatable"
+            },
+            {
+              "name": "credentials",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "force",
+              "type": "bool",
+              "optional": true,
+              "default": "false",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "bool"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function rehashPasswordIfRequired(Authenticatable $user, #[\\SensitiveParameter] array $credentials, bool $force = false)"
         }
       }
     },

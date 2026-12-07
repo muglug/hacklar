@@ -43,7 +43,10 @@ final class RememberLogin {
         );
         if ($restored is null) return await $next($request);
         $request->cookies['__Host-lara'] = $restored['token'];
+        $request->markSessionRecalled();
         $response = await $next($request);
+        if (($request->cookies['__Host-lara'] ?? null) !== $restored['token'])
+            return $response;
         \Hacklar\Cookie\CookieJar::set(
             $response,
             '__Host-lara',
