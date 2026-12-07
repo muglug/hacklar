@@ -378,6 +378,55 @@ final abstract class Rules {
         );
     }
 
+    public static function file(): Check {
+        return new Check(
+            'File',
+            vec[],
+            ($v, $a, $x, $_) ==> $v->validateFile($a, $x),
+        );
+    }
+
+    public static function image(bool $allowSvg = false): Check {
+        return new Check(
+            'Image',
+            $allowSvg ? vec['allow_svg'] : vec[],
+            ($v, $a, $x, $p) ==> $v->validateImage($a, $x, $p),
+        );
+    }
+
+    public static function mimes(string ...$extensions): Check {
+        return new Check(
+            'Mimes',
+            vec($extensions),
+            ($v, $a, $x, $p) ==> $v->validateMimes($a, $x, $p),
+        );
+    }
+
+    public static function mimetypes(string ...$types): Check {
+        return new Check(
+            'Mimetypes',
+            vec($types),
+            ($v, $a, $x, $p) ==> $v->validateMimetypes($a, $x, $p),
+        );
+    }
+
+    public static function extensions(string ...$extensions): Check {
+        return new Check(
+            'Extensions',
+            vec($extensions),
+            ($v, $a, $x, $p) ==> $v->validateExtensions($a, $x, $p),
+        );
+    }
+
+    // Constraints as Laravel writes them: "min_width=100", "ratio=3/2".
+    public static function dimensions(string ...$constraints): Check {
+        return new Check(
+            'Dimensions',
+            vec($constraints),
+            ($v, $a, $x, $p) ==> $v->validateDimensions($a, $x, $p),
+        );
+    }
+
     public static function in(vec<arraykey> $values): Check {
         return new Check(
             'In',

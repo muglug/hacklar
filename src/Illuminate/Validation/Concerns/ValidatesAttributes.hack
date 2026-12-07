@@ -793,6 +793,126 @@ trait ValidatesAttributes {
         return $error is null;
     }
 
+    public function validateFile(string $_attribute, mixed $value): bool {
+        return $value is \Illuminate\Http\UploadedFile;
+    }
+
+    // jpg, jpeg, png, gif, bmp, webp and avif images; svg only with the
+    // allow_svg parameter.
+    public function validateImage(
+        string $attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        $allowed = vec['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'avif'];
+        if (C\contains($parameters, 'allow_svg')) $allowed[] = 'svg';
+        return $this->validateMimes($attribute, $value, $allowed);
+    }
+
+    public function validateMimes(
+        string $_attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (!($value is \Illuminate\Http\UploadedFile)) return false;
+        if (self::shouldBlockPhpUpload($value, $parameters)) return false;
+        if (C\contains($parameters, 'jpg') || C\contains($parameters, 'jpeg')) {
+            $parameters =
+                Vec\unique(Vec\concat($parameters, vec['jpg', 'jpeg']));
+        }
+        $extension = $value->guessExtension();
+        return $extension is nonnull && C\contains($parameters, $extension);
+    }
+
+    public function validateMimetypes(
+        string $_attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (!($value is \Illuminate\Http\UploadedFile)) return false;
+        if (self::shouldBlockPhpUpload($value, $parameters)) return false;
+        $mime = $value->getMimeType();
+        return C\contains($parameters, $mime) ||
+            C\contains($parameters, Str\split($mime, '/')[0].'/*');
+    }
+
+    public function validateExtensions(
+        string $_attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (!($value is \Illuminate\Http\UploadedFile)) return false;
+        if (self::shouldBlockPhpUpload($value, $parameters)) return false;
+        return C\contains(
+            Vec\map($parameters, $extension ==> Str\lowercase($extension)),
+            $value->clientExtension(),
+        );
+    }
+
+    // Uploads named as PHP scripts fail unless php is explicitly allowed.
+    protected static function shouldBlockPhpUpload(
+        \Illuminate\Http\UploadedFile $value,
+        vec<string> $parameters,
+    ): bool {
+        if (C\contains($parameters, 'php')) return false;
+        return C\contains(
+            vec['php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar'],
+            $value->clientExtension(),
+        );
+    }
+
+    // width, height, min_width, min_height, max_width, max_height,
+    // ratio (as "3/2" or a decimal), min_ratio and max_ratio.
+    public function validateDimensions(
+        string $_attribute,
+        mixed $value,
+        vec<string> $parameters,
+    ): bool {
+        if (!($value is \Illuminate\Http\UploadedFile)) return false;
+        $size = $value->dimensions();
+        if ($size is null) return false;
+        list($width, $height) = $size;
+        $options = self::dimensionOptions($parameters);
+        $limit = (string $key, (function(int, int): bool) $test) ==> {
+            $configured = $options[$key] ?? null;
+            return $configured is null || $test((int)$configured, 0);
+        };
+        if (
+            !$limit('width', ($w, $_) ==> $width === $w) ||
+            !$limit('min_width', ($w, $_) ==> $width >= $w) ||
+            !$limit('max_width', ($w, $_) ==> $width <= $w) ||
+            !$limit('height', ($h, $_) ==> $height === $h) ||
+            !$limit('min_height', ($h, $_) ==> $height >= $h) ||
+            !$limit('max_height', ($h, $_) ==> $height <= $h)
+        ) return false;
+        $ratio = (float)$width / (float)$height;
+        $exact = self::ratioOption($options['ratio'] ?? null);
+        $min = self::ratioOption($options['min_ratio'] ?? null);
+        $max = self::ratioOption($options['max_ratio'] ?? null);
+        return ($exact is null || Math\abs($exact - $ratio) <= 1.0 / 100.0) &&
+            ($min is null || $ratio >= $min) &&
+            ($max is null || $ratio <= $max);
+    }
+
+    protected static function dimensionOptions(
+        vec<string> $parameters,
+    ): dict<string, string> {
+        $options = dict[];
+        foreach ($parameters as $parameter) {
+            $pair = Str\split($parameter, '=', 2);
+            if (C\count($pair) === 2) $options[$pair[0]] = $pair[1];
+        }
+        return $options;
+    }
+
+    private static function ratioOption(?string $value): ?float {
+        if ($value is null) return null;
+        $parts = Str\split($value, '/', 2);
+        return C\count($parts) === 2
+            ? (float)$parts[0] / (float)$parts[1]
+            : (float)$value;
+    }
+
     public function validateMax(
         string $attribute,
         mixed $value,
@@ -1489,6 +1609,7 @@ trait ValidatesAttributes {
             $this->hasRule($attribute, $this->numericRules)
         ) return $this->numberFrom($this->trim($value), $attribute);
         if ($value is Container<_>) return C\count($value);
+        if ($value is \Illuminate\Http\UploadedFile) return $value->size / 1024;
         if ($value is null) return 0;
         if (!self::isScalar($value)) return null;
         return Str\length(self::stringify($value)) === 0

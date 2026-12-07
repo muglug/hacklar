@@ -64,9 +64,12 @@ def exercise_multipart_input():
         parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n')
     for name, filename in [("rows[blank]", "blank.txt"), ("rows[kept]", "kept.txt"), ("list[]", "list.txt")]:
         parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\n\r\ncontent\r\n')
+    # A 1x1 PNG for the image and dimension rules.
+    png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
+    parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="avatar"; filename="avatar.png"\r\n\r\n' + png.decode("latin-1") + "\r\n")
     parts.append(f"--{boundary}--\r\n")
     def make_request(base):
-        return Request(base + "/?page=2", data="".join(parts).encode(),
+        return Request(base + "/?page=2", data="".join(parts).encode("latin-1"),
                        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
     def check_response(response):
         assert json.load(response) == {"ok": True}

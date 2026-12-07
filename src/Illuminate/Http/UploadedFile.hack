@@ -92,6 +92,64 @@ final class UploadedFile {
         return new UploadedFile($paths, $name, $size);
     }
 
+    const dict<string, string> MIME_EXTENSIONS = dict[
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/gif' => 'gif',
+        'image/bmp' => 'bmp',
+        'image/x-ms-bmp' => 'bmp',
+        'image/webp' => 'webp',
+        'image/avif' => 'avif',
+        'image/svg+xml' => 'svg',
+        'image/svg' => 'svg',
+        'text/plain' => 'txt',
+        'text/csv' => 'csv',
+        'text/html' => 'html',
+        'application/json' => 'json',
+        'application/pdf' => 'pdf',
+        'application/zip' => 'zip',
+        'application/xml' => 'xml',
+        'text/xml' => 'xml',
+        'text/x-php' => 'php',
+        'application/x-php' => 'php',
+    ];
+
+    public function getClientOriginalName(): string {
+        return $this->name;
+    }
+
+    // The extension of the name the client sent, lowercased.
+    public function getClientOriginalExtension(): string {
+        $dot = Str\search_last($this->name, '.');
+        return $dot is null ? '' : Str\slice($this->name, $dot + 1);
+    }
+
+    public function clientExtension(): string {
+        return Str\lowercase($this->getClientOriginalExtension());
+    }
+
+    // The extension implied by the file's detected MIME type.
+    public function guessExtension(): ?string {
+        return self::MIME_EXTENSIONS[$this->getMimeType()] ?? null;
+    }
+
+    public function extension(): ?string {
+        return $this->guessExtension();
+    }
+
+    public function getSize(): int {
+        return $this->size;
+    }
+
+    // The width and height of an image, or null for other files.
+    public function dimensions(): ?(int, int) {
+        $info = $this->imageInfo();
+        if (!($info is dict<_, _>)) return null;
+        $width = $info[0] ?? null;
+        $height = $info[1] ?? null;
+        return $width is int && $height is int ? tuple($width, $height) : null;
+    }
+
     public function getMimeType(): string {
         $info = \finfo_open(\FILEINFO_MIME_TYPE) as resource;
         try {

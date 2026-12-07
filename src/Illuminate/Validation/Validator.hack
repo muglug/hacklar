@@ -773,6 +773,34 @@ final class Validator {
             case 'In':
                 return
                     $this->replaceIn($message, $attribute, $rule, $parameters);
+            case 'Mimes':
+                return $this->replaceMimes(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'Mimetypes':
+                return $this->replaceMimetypes(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'Extensions':
+                return $this->replaceExtensions(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
+            case 'Dimensions':
+                return $this->replaceDimensions(
+                    $message,
+                    $attribute,
+                    $rule,
+                    $parameters,
+                );
             case 'NotIn':
                 return $this->replaceNotIn(
                     $message,

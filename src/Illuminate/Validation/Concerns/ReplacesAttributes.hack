@@ -208,6 +208,47 @@ trait ReplacesAttributes {
         return Str\replace($message, ':value', $parameters[0] ?? '');
     }
 
+    protected function replaceMimes(
+        string $message,
+        string $_attribute,
+        string $_rule,
+        vec<string> $parameters,
+    ): string {
+        return Str\replace($message, ':values', Str\join($parameters, ', '));
+    }
+
+    protected function replaceMimetypes(
+        string $message,
+        string $attribute,
+        string $rule,
+        vec<string> $parameters,
+    ): string {
+        return $this->replaceMimes($message, $attribute, $rule, $parameters);
+    }
+
+    protected function replaceExtensions(
+        string $message,
+        string $attribute,
+        string $rule,
+        vec<string> $parameters,
+    ): string {
+        return $this->replaceMimes($message, $attribute, $rule, $parameters);
+    }
+
+    protected function replaceDimensions(
+        string $message,
+        string $_attribute,
+        string $_rule,
+        vec<string> $parameters,
+    ): string {
+        foreach ($parameters as $parameter) {
+            $pair = Str\split($parameter, '=', 2);
+            if (C\count($pair) === 2)
+                $message = Str\replace($message, ':'.$pair[0], $pair[1]);
+        }
+        return $message;
+    }
+
     protected function replaceIn(
         string $message,
         string $attribute,

@@ -86,6 +86,8 @@ trait FormatsMessages {
         if ($this->hasRule($attribute, $this->currentNumericRules()))
             return 'numeric';
         if ($this->hasRule($attribute, vec['Array', 'List'])) return 'array';
+        if ($this->getValue($attribute) is \Illuminate\Http\UploadedFile)
+            return 'file';
         return 'string';
     }
 

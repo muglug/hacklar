@@ -3,6 +3,7 @@ namespace Hacklar\Test;
 use namespace HH\Lib\C;
 use type Illuminate\Http\{Request, Response, UploadedFile};
 use type Illuminate\Session\{ArraySessionHandler, Store};
+use type HackCompat\Validation\Rules;
 use type Illuminate\Validation\Validator;
 
 <<__EntryPoint>>
@@ -18,7 +19,7 @@ async function test_request_multipart(): Awaitable<void> {
             $request->hasFile('rows') &&
             $request->hasFile('rows.blank') &&
             !$request->hasFile('rows.missing') &&
-            $request->keys() === vec['rows', 'page', 'rows', 'list'],
+            $request->keys() === vec['rows', 'page', 'rows', 'list', 'avatar'],
         'Multipart fields keep their paths and identify uploaded files',
     );
     $inputs = $request->all();
@@ -83,6 +84,51 @@ async function test_request_multipart(): Awaitable<void> {
             $safe->file('rows.blank') is null &&
             $safe->file('rows.kept', $blank) === $blank,
         'Validated files retain the upload and use the fallback for non-files',
+    );
+    $avatar = $request->file('avatar') as nonnull;
+    $fileRules = new Validator(dict['list' => $list, 'avatar' => $avatar]);
+    $fileRules->setRules(dict[
+        'list' => vec[
+            Rules::file(),
+            Rules::mimes('txt'),
+            Rules::mimetypes('text/*'),
+            Rules::extensions('TXT'),
+            Rules::max(1),
+        ],
+        'avatar' => vec[
+            Rules::image(),
+            Rules::mimes('png'),
+            Rules::dimensions('width=1', 'max_height=10', 'ratio=1/1'),
+        ],
+    ]);
+    $rejected = new Validator(dict['list' => $list, 'avatar' => $avatar]);
+    $rejected->setRules(dict[
+        'list' => vec[Rules::image(true), Rules::mimes('jpg', 'pdf')],
+        'avatar' => vec[
+            Rules::dimensions('min_width=5'),
+            Rules::mimetypes('application/pdf'),
+            Rules::extensions('gif'),
+        ],
+    ]);
+    $failed = $rejected->fails();
+    $errors = $rejected->errors();
+    invariant(
+        $fileRules->passes() &&
+            $failed &&
+            $avatar->dimensions() === tuple(1, 1) &&
+            $avatar->guessExtension() === 'png' &&
+            $avatar->extension() === 'png' &&
+            $list->getClientOriginalName() === 'list.txt' &&
+            $list->getClientOriginalExtension() === 'txt' &&
+            $list->getSize() === 7 &&
+            $list->dimensions() is null &&
+            C\count($errors['list'] ?? vec[]) === 2 &&
+            C\count($errors['avatar'] ?? vec[]) === 3 &&
+            C\contains(
+                $errors['list'] ?? vec[],
+                'The list field must be a file of type: jpg, pdf.',
+            ),
+        'File rules check uploads, MIME types, extensions and dimensions',
     );
     $store = new ArraySessionHandler();
     $session = await Store::open($store, 60, $request);
