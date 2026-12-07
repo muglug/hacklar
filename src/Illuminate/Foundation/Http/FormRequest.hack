@@ -68,6 +68,7 @@ abstract class FormRequest<+T> implements ValidatesWhenResolved<T> {
         $precognitive = $request->isPrecognitive();
         $validator = (
             new Validator(
+                null,
                 $this->validationData($request),
                 $precognitive ? $request->precognitiveFields() : null,
             )

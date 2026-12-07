@@ -242,7 +242,7 @@ async function validator_presence_checks(Connection $db): Awaitable<void> {
     await $db->statement(Sql::raw(
         "INSERT INTO accounts (id, email) VALUES (1, 'a@x.test'), (2, 'b@x.test')",
     ));
-    $validator = new \Illuminate\Validation\Validator(dict[]);
+    $validator = new \Illuminate\Validation\Validator(null, dict[]);
     $exists =
         await $validator->validateExists($db, 'accounts', 'email', 'a@x.test');
     $missing =

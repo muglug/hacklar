@@ -6,8 +6,8 @@ use type Illuminate\Http\Response;
 case type ValidationMessage = string | vec<string>;
 
 // Laravel's ValidationException wraps the validator that failed; its
-// errors are the validator's messages. There is no translator, so the
-// summary is in English.
+// errors are the validator's messages, and its summary goes through the
+// validator's translator.
 final class ValidationException extends \RuntimeException {
     public int $status = 422;
     public ?string $redirectTo = null;
@@ -23,7 +23,7 @@ final class ValidationException extends \RuntimeException {
     public static function withMessages(
         dict<string, ValidationMessage> $messages,
     ): this {
-        $validator = new Validator(dict[]);
+        $validator = new Validator(null, dict[]);
         foreach ($messages as $key => $value) {
             foreach ($value is string ? vec[$value] : $value as $message)
                 $validator->add($key, $message);
@@ -34,16 +34,23 @@ final class ValidationException extends \RuntimeException {
     // The first message, noting how many more follow.
     protected static function summarize(Validator $validator): string {
         $messages = $validator->errors()->all();
-        if (C\is_empty($messages)) return 'The given data was invalid.';
+        if (C\is_empty($messages)) {
+            $line =
+                $validator->getTranslator()->get('The given data was invalid.');
+            return $line is string ? $line : 'The given data was invalid.';
+        }
+        $message = $messages[0];
         $count = C\count($messages) - 1;
-        return $count === 0
-            ? $messages[0]
-            : $messages[0].
-            ' (and '.
-            $count.
-            ' more '.
-            ($count === 1 ? 'error' : 'errors').
-            ')';
+        if ($count > 0) {
+            $pluralized = $count === 1 ? 'error' : 'errors';
+            $message .= ' '.
+                $validator->getTranslator()->choice(
+                    '(and :count more '.$pluralized.')',
+                    $count,
+                    dict['count' => $count],
+                );
+        }
+        return $message;
     }
 
     // The validator's messages, keyed by attribute.

@@ -85,7 +85,7 @@ async function test_request_multipart(): Awaitable<void> {
                 $uploadSubset,
         'Selecting a list of keys can include uploads while direct projections use input',
     );
-    $validator = new Validator($request->all());
+    $validator = new Validator(null, $request->all());
     $validator->field('list.0', vec[Validator::required()]);
     $validator->field('rows.kept', vec[Validator::required()]);
     $safe = $validator->safe();
@@ -96,7 +96,8 @@ async function test_request_multipart(): Awaitable<void> {
         'Validated files retain the upload and use the fallback for non-files',
     );
     $avatar = $request->file('avatar') as nonnull;
-    $fileRules = new Validator(dict['list' => $list, 'avatar' => $avatar]);
+    $fileRules =
+        new Validator(null, dict['list' => $list, 'avatar' => $avatar]);
     $fileRules->setRules(dict[
         'list' => vec[
             Rules::file(),
@@ -111,7 +112,7 @@ async function test_request_multipart(): Awaitable<void> {
             Rules::dimensions('width=1', 'max_height=10', 'ratio=1/1'),
         ],
     ]);
-    $rejected = new Validator(dict['list' => $list, 'avatar' => $avatar]);
+    $rejected = new Validator(null, dict['list' => $list, 'avatar' => $avatar]);
     $rejected->setRules(dict[
         'list' => vec[Rules::image(true), Rules::mimes('jpg', 'pdf')],
         'avatar' => vec[

@@ -506,7 +506,7 @@ async function laravel_parity_tests(): Awaitable<void> {
             dict[],
         'Malformed JSON decodes to an empty input bag',
     );
-    $validation = new Validation\Validator(dict[
+    $validation = new Validation\Validator(null, dict[
         'integer' => '12',
         'number' => '1.5',
         'text' => '你好',

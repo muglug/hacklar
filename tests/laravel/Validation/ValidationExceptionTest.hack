@@ -2,17 +2,16 @@ namespace Hacklar\Test\Laravel\Validation;
 
 use type Hacklar\Test\Laravel\TestCase;
 use type HackCompat\Validation\Rules;
+use type Illuminate\Translation\{ArrayLoader, LoadedTranslations, Translator};
 use type Illuminate\Validation\{ValidationException, Validator};
 use namespace HH\Lib\Dict;
 
 /**
  * Port of laravel/framework tests/Validation/ValidationExceptionTest.php.
  *
- * There is no translator, so the validator is given the custom message
- * "validation.required", which is what Laravel's empty translator returns
- * for the required rule. Left out: the three translated-summary tests,
- * which need a translator, and testGetExceptionClassFromValidator, as
- * getException() returns an optional factory rather than a class name.
+ * Each listed attribute is required and missing, as upstream's
+ * ['foo' => 'required'] rules. Left out: testGetExceptionClassFromValidator,
+ * as getException() returns an optional factory rather than a class name.
  */
 final class ValidationExceptionTest extends TestCase {
     public function testExceptionSummarizesZeroErrors(): void {
@@ -44,6 +43,75 @@ final class ValidationExceptionTest extends TestCase {
 
         self::assertSame(
             'validation.required (and 2 more errors)',
+            $exception->getMessage(),
+        );
+    }
+
+    public function testExceptionTranslatedSummarizesTwoErrors(): void {
+        $translator = self::getTranslator('uk', dict[
+            '*' => dict[
+                '*' => dict[
+                    'uk' => dict[
+                        '(and :count more error)' =>
+                            '(та ще :count помилка)',
+                        '(and :count more errors)' =>
+                            '(та ще :count помилка)|(та ще :count помилки)|(та ще :count помилок)',
+                    ],
+                ],
+            ],
+        ]);
+
+        $exception = self::getException(vec['foo', 'bar'], $translator);
+
+        self::assertSame(
+            'validation.required (та ще 1 помилка)',
+            $exception->getMessage(),
+        );
+    }
+
+    public function testExceptionTranslatedSummarizesThreeOrMoreErrors(): void {
+        $translator = self::getTranslator('uk', dict[
+            '*' => dict[
+                '*' => dict[
+                    'uk' => dict[
+                        '(and :count more error)' =>
+                            '(та ще :count помилка)',
+                        '(and :count more errors)' =>
+                            '(та ще :count помилка)|(та ще :count помилки)|(та ще :count помилок)',
+                    ],
+                ],
+            ],
+        ]);
+
+        $exception = self::getException(vec['foo', 'bar', 'baz'], $translator);
+
+        self::assertSame(
+            'validation.required (та ще 2 помилки)',
+            $exception->getMessage(),
+        );
+    }
+
+    public function testExceptionTranslatedSummarizesFiveOrMoreErrors(): void {
+        $translator = self::getTranslator('uk', dict[
+            '*' => dict[
+                '*' => dict[
+                    'uk' => dict[
+                        '(and :count more error)' =>
+                            '(та ще :count помилка)',
+                        '(and :count more errors)' =>
+                            '(та ще :count помилка)|(та ще :count помилки)|(та ще :count помилок)',
+                    ],
+                ],
+            ],
+        ]);
+
+        $exception = self::getException(
+            vec['foo', 'bar', 'baz', 'baq', 'baw', 'bae'],
+            $translator,
+        );
+
+        self::assertSame(
+            'validation.required (та ще 5 помилок)',
             $exception->getMessage(),
         );
     }
@@ -93,12 +161,26 @@ final class ValidationExceptionTest extends TestCase {
     // Each listed attribute is required and missing from the data.
     private static function getException(
         vec<string> $required,
+        ?Translator $translator = null,
     ): ValidationException {
-        $validator = (new Validator(dict[]))
-            ->setRules(Dict\from_keys($required, $_ ==> vec[Rules::required()]))
-            ->setCustomMessages(dict['required' => 'validation.required']);
+        $validator =
+            (new Validator($translator ?? self::getTranslator(), dict[]))
+                ->setRules(
+                    Dict\from_keys($required, $_ ==> vec[Rules::required()]),
+                );
 
         return new ValidationException($validator);
+    }
+
+    private static function getTranslator(
+        string $locale = 'en',
+        LoadedTranslations $loaded = dict[],
+    ): Translator {
+        $translator = new Translator(new ArrayLoader(), $locale);
+
+        $translator->setLoaded($loaded);
+
+        return $translator;
     }
 }
 

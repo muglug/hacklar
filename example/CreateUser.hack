@@ -13,7 +13,7 @@ final class CreateUser
         $value = $this->validate($request);
         $db = $this->db;
         if ($db is nonnull) {
-            $validation = new \Illuminate\Validation\Validator(dict[]);
+            $validation = new \Illuminate\Validation\Validator(null, dict[]);
             await $validation->presence(
                 $db,
                 'email',

@@ -21,7 +21,7 @@ function validated_input_tests(): void {
 }
 
 function project_enum_and_string_input(): void {
-    $validator = new Validator(dict[
+    $validator = new Validator(null, dict[
         'job' => dict[
             'status' => 'timed_out',
             'private' => 'interrupted',
@@ -52,7 +52,7 @@ function project_enum_and_string_input(): void {
 }
 
 function project_date_input(): void {
-    $validator = new Validator(dict[
+    $validator = new Validator(null, dict[
         'report' =>
             dict['published' => '2024-12-20', 'internal' => '2024-01-01'],
     ]);
@@ -86,7 +86,7 @@ function project_declared_input(): void {
         'undeclared' => 'remove',
     ];
     $runs = new Ref(0);
-    $validator = new Validator($input);
+    $validator = new Validator(null, $input);
     $validator->field('profile', vec[Validator::required()]);
     $validator->field('profile.name', vec[
         $value ==> {
@@ -174,7 +174,7 @@ function project_declared_input(): void {
 }
 
 function project_sparse_input(): void {
-    $validator = new Validator(dict[
+    $validator = new Validator(null, dict[
         'rows' => vec[
             dict['name' => 'first'],
             dict['ignored' => true],
@@ -199,7 +199,7 @@ function project_sparse_input(): void {
             ],
         'Sparse projections keep source indexes and explicitly selected lists',
     );
-    $numbered = new Validator(dict[4 => 'validated', 7 => 'omit']);
+    $numbered = new Validator(null, dict[4 => 'validated', 7 => 'omit']);
     $numbered->field('4', vec[Validator::required()]);
     invariant(
         $numbered->safe()->merge(dict[4 => 'added'])->all() ===
@@ -209,7 +209,7 @@ function project_sparse_input(): void {
 }
 
 function reject_invalid_projection(): void {
-    $validator = new Validator(dict[
+    $validator = new Validator(null, dict[
         'rows' => dict[3 => dict['name' => ''], 7 => dict[]],
     ]);
     $validator->field('rows.*.name', vec[Validator::required()]);
@@ -241,7 +241,7 @@ function reject_invalid_projection(): void {
 
 function validation_failure_controls(): void {
     $input = dict['emails' => vec['bad-address', 'also-invalid']];
-    $bailing = new Validator($input);
+    $bailing = new Validator(null, $input);
     $bailing->field('emails.*', vec[
         Validator::text(2),
         Validator::email(),
@@ -264,7 +264,7 @@ function validation_failure_controls(): void {
     }
 
     $calls = new Ref(0);
-    $stopping = (new Validator($input))->stopOnFirstFailure();
+    $stopping = (new Validator(null, $input))->stopOnFirstFailure();
     $stopping->field('emails.*', vec[
         Validator::text(2),
         Validator::email(),
@@ -298,7 +298,7 @@ function validation_failure_controls(): void {
         );
     }
 
-    $implicit = new Validator(dict['name' => null]);
+    $implicit = new Validator(null, dict['name' => null]);
     $implicit->field('name', vec[
         Validator::required(),
         $_value ==> {
@@ -324,7 +324,7 @@ function validation_after_callbacks(): void {
     $callbacks = new Ref(0);
     $reject = new Ref(true);
     $input = dict['name' => 'Ada', 'role' => 'member'];
-    $validator = new Validator($input);
+    $validator = new Validator(null, $input);
     $validator->field('name', vec[$_value ==> {
         $checks->value++;
         return null;
@@ -391,7 +391,7 @@ function validation_after_callbacks(): void {
 
 function retry_failed_validation_callback(): void {
     $attempts = new Ref(0);
-    $validator = (new Validator(dict[]))->stopOnFirstFailure()->after(
+    $validator = (new Validator(null, dict[]))->stopOnFirstFailure()->after(
         (Validator $checked) ==> {
             $attempts->value++;
             invariant(

@@ -2,7 +2,13 @@ namespace Illuminate\Validation;
 
 use namespace HH\Lib\{C, Dict, Keyset, Regex, Str, Vec};
 use type HH\Lib\Ref;
+use type Illuminate\Contracts\Translation\Translator;
 use type Illuminate\Support\ValidatedInput;
+use type Illuminate\Translation\{
+    ArrayLoader,
+    FileLoader,
+    Translator as DefaultTranslator,
+};
 use type Hacklar\{DataPath, PrecognitiveFields, ValidationSelection};
 
 type AfterValidationCallback = (function(Validator): void);
@@ -125,11 +131,39 @@ final class Validator {
     private ValidationSelection $selection;
     private bool $stopOnFirstFailure = false;
 
+    // The Translator implementation.
+    private Translator $translator;
+
+    // Laravel's English validation lines, read once from the lang files
+    // for validators made without a translator.
+    private static ?dict<arraykey, mixed> $defaultLines = null;
+
+    // Laravel's constructor takes the translator first, then the data; the
+    // rules, messages and attributes go through setRules(),
+    // setCustomMessages() and setAttributeNames(). Without a translator the
+    // validator uses one holding Laravel's English validation lines.
     public function __construct(
+        ?Translator $translator,
         private dict<arraykey, mixed> $input,
         private ?PrecognitiveFields $precognitiveFields = null,
     ) {
+        $this->translator = $translator ?? self::defaultTranslator();
         $this->selection = new ValidationSelection();
+    }
+
+    // A translator over Laravel's English validation lines, as the
+    // TranslationServiceProvider's loader would read them.
+    private static function defaultTranslator(): Translator {
+        $lines = self::$defaultLines;
+        if ($lines is null) {
+            $lines = (new FileLoader(null, __DIR__.'/../Translation/lang'))
+                ->load('en', 'validation');
+            self::$defaultLines = $lines;
+        }
+        return new DefaultTranslator(
+            (new ArrayLoader())->addMessages('en', 'validation', $lines),
+            'en',
+        );
     }
 
     public function getData(): dict<arraykey, mixed> {
@@ -708,462 +742,6 @@ final class Validator {
         return $this;
     }
 
-    public function makeReplacements(
-        string $message,
-        string $attribute,
-        string $rule,
-        vec<string> $parameters,
-    ): string {
-        $message = $this->replaceAttributePlaceholder(
-            $message,
-            $this->getDisplayableAttribute($attribute),
-        );
-        $message = $this->replaceInputPlaceholder($message, $attribute);
-        $message = $this->replaceIndexPlaceholder($message, $attribute);
-        $message = $this->replacePositionPlaceholder($message, $attribute);
-        $message =
-            $this->replaceOrdinalPositionPlaceholder($message, $attribute);
-        $lowerRule = self::snake($rule);
-        if (C\contains_key($this->replacers, $lowerRule))
-            return $this->callReplacer(
-                $message,
-                $attribute,
-                $lowerRule,
-                $parameters,
-                $this,
-            );
-        return $this->replaceForRule($message, $attribute, $rule, $parameters);
-    }
-
-    // PHP Laravel calls "replace{$rule}" when it exists. Hack has no dynamic
-    // method calls, so the rules with placeholders are listed here.
-    private function replaceForRule(
-        string $message,
-        string $attribute,
-        string $rule,
-        vec<string> $parameters,
-    ): string {
-        switch ($rule) {
-            case 'AcceptedIf':
-                return $this->replaceAcceptedIf(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'DeclinedIf':
-                return $this->replaceDeclinedIf(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'Between':
-                return $this->replaceBetween(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'DateFormat':
-                return $this->replaceDateFormat(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'Decimal':
-                return $this->replaceDecimal(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'Different':
-                return $this->replaceDifferent(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'Digits':
-                return $this->replaceDigits(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'DigitsBetween':
-                return $this->replaceDigitsBetween(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'Encoding':
-                return $this->replaceEncoding(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'Min':
-                return
-                    $this->replaceMin($message, $attribute, $rule, $parameters);
-            case 'MinDigits':
-                return $this->replaceMinDigits(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'Max':
-                return
-                    $this->replaceMax($message, $attribute, $rule, $parameters);
-            case 'MaxDigits':
-                return $this->replaceMaxDigits(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'MissingIf':
-                return $this->replaceMissingIf(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'MissingUnless':
-                return $this->replaceMissingUnless(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'MissingWith':
-                return $this->replaceMissingWith(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'MissingWithAll':
-                return $this->replaceMissingWithAll(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'MultipleOf':
-                return $this->replaceMultipleOf(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'In':
-                return
-                    $this->replaceIn($message, $attribute, $rule, $parameters);
-            case 'Mimes':
-                return $this->replaceMimes(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'Mimetypes':
-                return $this->replaceMimetypes(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'Extensions':
-                return $this->replaceExtensions(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'Dimensions':
-                return $this->replaceDimensions(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'NotIn':
-                return $this->replaceNotIn(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'InArray':
-                return $this->replaceInArray(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'InArrayKeys':
-                return $this->replaceInArrayKeys(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'ArrayKeys':
-                return $this->replaceArrayKeys(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'RequiredArrayKeys':
-                return $this->replaceRequiredArrayKeys(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'PresentIf':
-                return $this->replacePresentIf(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'PresentUnless':
-                return $this->replacePresentUnless(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'PresentWith':
-                return $this->replacePresentWith(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'PresentWithAll':
-                return $this->replacePresentWithAll(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'RequiredWith':
-                return $this->replaceRequiredWith(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'RequiredWithAll':
-                return $this->replaceRequiredWithAll(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'RequiredWithout':
-                return $this->replaceRequiredWithout(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'RequiredWithoutAll':
-                return $this->replaceRequiredWithoutAll(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'Size':
-                return $this->replaceSize(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'Gt':
-                return
-                    $this->replaceGt($message, $attribute, $rule, $parameters);
-            case 'Lt':
-                return
-                    $this->replaceLt($message, $attribute, $rule, $parameters);
-            case 'Gte':
-                return
-                    $this->replaceGte($message, $attribute, $rule, $parameters);
-            case 'Lte':
-                return
-                    $this->replaceLte($message, $attribute, $rule, $parameters);
-            case 'RequiredIf':
-                return $this->replaceRequiredIf(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'RequiredIfAccepted':
-                return $this->replaceRequiredIfAccepted(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'RequiredIfDeclined':
-                return $this->replaceRequiredIfDeclined(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'RequiredUnless':
-                return $this->replaceRequiredUnless(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'ProhibitedIf':
-                return $this->replaceProhibitedIf(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'ProhibitedIfAccepted':
-                return $this->replaceProhibitedIfAccepted(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'ProhibitedIfDeclined':
-                return $this->replaceProhibitedIfDeclined(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'ProhibitedUnless':
-                return $this->replaceProhibitedUnless(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'Prohibits':
-                return $this->replaceProhibits(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'Same':
-                return $this->replaceSame(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'Before':
-                return $this->replaceBefore(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'BeforeOrEqual':
-                return $this->replaceBeforeOrEqual(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'After':
-                return $this->replaceAfter(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'AfterOrEqual':
-                return $this->replaceAfterOrEqual(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'DateEquals':
-                return $this->replaceDateEquals(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'EndsWith':
-                return $this->replaceEndsWith(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'DoesntEndWith':
-                return $this->replaceDoesntEndWith(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'StartsWith':
-                return $this->replaceStartsWith(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'DoesntStartWith':
-                return $this->replaceDoesntStartWith(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            case 'DoesntContain':
-                return $this->replaceDoesntContain(
-                    $message,
-                    $attribute,
-                    $rule,
-                    $parameters,
-                );
-            default:
-                return $message;
-        }
-    }
-
-    protected function callReplacer(
-        string $message,
-        string $attribute,
-        string $rule,
-        vec<string> $parameters,
-        Validator $validator,
-    ): string {
-        return $this->replacers[$rule](
-            $message,
-            $attribute,
-            $rule,
-            $parameters,
-            $validator,
-        );
-    }
-
     protected function currentNumericRules(): vec<string> {
         return $this->numericRules;
     }
@@ -1735,6 +1313,18 @@ final class Validator {
                 ' does not exist.',
             );
         return $extension($attribute, $value, $parameters, $this);
+    }
+
+    // Get the Translator implementation.
+    public function getTranslator(): Translator {
+        return $this->translator;
+    }
+
+    // Set the Translator implementation.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setTranslator(Translator $translator): void {
+        $this->translator = $translator;
+        $this->checkedErrors = null;
     }
 
     public function ensureExponentWithinAllowedRangeUsing(

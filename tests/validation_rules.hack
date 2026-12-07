@@ -30,7 +30,7 @@ function check_rule(
     vec<Check> $with = vec[],
     string $field = 'x',
 ): void {
-    $validator = new Validator($data);
+    $validator = new Validator(null, $data);
     $validator->setRules(dict[$field => Vec\concat($with, vec[$rule])]);
     $passes = $validator->passes();
     invariant(
@@ -765,7 +765,7 @@ function laravel_distinct_rules(): void {
         bool $ignoreCase,
         vec<string> $failing,
     ) ==> {
-        $validator = new Validator(dict['foo' => $items]);
+        $validator = new Validator(null, dict['foo' => $items]);
         $validator->setRules(
             dict['foo.*' => vec[Rules::distinct($strict, $ignoreCase)]],
         );
@@ -844,7 +844,7 @@ function laravel_distinct_rules(): void {
 }
 
 function exclude_rules(): void {
-    $validator = new Validator(dict['t' => '1', 'x' => 'a', 'y' => 'b']);
+    $validator = new Validator(null, dict['t' => '1', 'x' => 'a', 'y' => 'b']);
     $validator->setRules(dict[
         't' => vec[Rules::string()],
         'x' => vec[Rules::excludeIf('t', vec['1']), Rules::integer()],
@@ -855,7 +855,7 @@ function exclude_rules(): void {
         'excluded attributes are skipped and left out',
     );
 
-    $validator = new Validator(dict['t' => '2', 'x' => 'a']);
+    $validator = new Validator(null, dict['t' => '2', 'x' => 'a']);
     $validator->setRules(dict[
         'x' => vec[Rules::excludeUnless('t', vec['1']), Rules::string()],
         'z' => vec[Rules::excludeWith('t'), Rules::required()],
@@ -868,7 +868,7 @@ function exclude_rules(): void {
 }
 
 function rule_messages(): void {
-    $validator = new Validator(dict[
+    $validator = new Validator(null, dict[
         'first_name' => '',
         'age' => '20',
         'nick' => 'abcd',
@@ -920,7 +920,7 @@ function rule_messages(): void {
         'failed rules are recorded',
     );
 
-    $validator = new Validator(dict['items' => vec[dict[]]]);
+    $validator = new Validator(null, dict['items' => vec[dict[]]]);
     $validator->setRules(dict['items.*.name' => vec[Rules::required()]]);
     $messages = $validator->setCustomMessages(dict[
         'items.*.name.required' =>
@@ -938,8 +938,10 @@ function rule_messages(): void {
         ),
     );
 
-    $validator =
-        new Validator(dict['email' => '', 'state' => 'x', 'n' => 5, 'm' => 3]);
+    $validator = new Validator(
+        null,
+        dict['email' => '', 'state' => 'x', 'n' => 5, 'm' => 3],
+    );
     $validator->setRules(dict[
         'email' => vec[Rules::required()],
         'state' => vec[Rules::in(vec['ca', 'ny'])],
@@ -959,7 +961,7 @@ function rule_messages(): void {
         Str\join(Vec\flatten(vec($bag)), ' | '),
     );
 
-    $validator = new Validator(dict['x' => 5]);
+    $validator = new Validator(null, dict['x' => 5]);
     $validator->setRules(
         dict['x' => vec[Rules::bail(), Rules::string(), Rules::min(3)]],
     );
@@ -967,14 +969,14 @@ function rule_messages(): void {
         C\count(idx($validator->errors()->messages(), 'x') ?? vec[]) === 1,
         'bail stops at the first failure',
     );
-    $validator = new Validator(dict['x' => 5]);
+    $validator = new Validator(null, dict['x' => 5]);
     $validator->setRules(dict['x' => vec[Rules::string(), Rules::min(3)]]);
     invariant(
         C\count(idx($validator->errors()->messages(), 'x') ?? vec[]) === 2,
         'without bail every rule runs',
     );
 
-    $validator = new Validator(dict[]);
+    $validator = new Validator(null, dict[]);
     $validator->setRules(dict['x' => vec[Validator::extension('shiny')]]);
     $validator->addImplicitExtension(
         'shiny',
@@ -991,6 +993,7 @@ function rule_messages(): void {
 
 function validator_controls(): void {
     $validator = new Validator(
+        null,
         dict['name' => 'Ada', 'age' => 'old', 'tags' => vec['a']],
     );
     $validator->setRules(dict['name' => vec[Rules::string()]]);
@@ -1058,7 +1061,7 @@ function validator_controls(): void {
         Str\join(Vec\keys($validator->errors()->messages()), ', '),
     );
     $passed = new Ref(false);
-    $passing = (new Validator(dict['x' => 'a']))
+    $passing = (new Validator(null, dict['x' => 'a']))
         ->setRules(dict['x' => vec[Rules::string()]])
         ->whenPasses(
             $_ ==> {
@@ -1071,7 +1074,7 @@ function validator_controls(): void {
         'whenPasses runs on success',
     );
 
-    $stopping = new Validator(dict[]);
+    $stopping = new Validator(null, dict[]);
     $stopping->stopOnFirstFailure();
     $stopping->setRules(dict[
         'a' => vec[Rules::required()],
@@ -1082,7 +1085,7 @@ function validator_controls(): void {
         'stopOnFirstFailure stops the declared rules',
     );
 
-    $eager = new Validator(dict['name' => '']);
+    $eager = new Validator(null, dict['name' => '']);
     $eager->field('name', vec[Rules::required()]);
     invariant(
         idx($eager->errors()->messages(), 'name') ===
@@ -1090,7 +1093,7 @@ function validator_controls(): void {
         'field() runs Laravel rules',
     );
 
-    $large = new Validator(dict['x' => '1e2000']);
+    $large = new Validator(null, dict['x' => '1e2000']);
     $large->setRules(dict['x' => vec[Rules::numeric(), Rules::max(5)]]);
     try {
         $large->passes();
@@ -1113,7 +1116,7 @@ function validator_controls(): void {
 }
 
 function validator_extensions(): void {
-    $validator = new Validator(dict['x' => 3, 'y' => 4, 'z' => 5]);
+    $validator = new Validator(null, dict['x' => 3, 'y' => 4, 'z' => 5]);
     $validator->addExtensions(dict[
         'even' => ($_attribute, $value, $_parameters, $_validator) ==>
             $value is int && $value % 2 === 0,

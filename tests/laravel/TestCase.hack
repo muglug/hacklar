@@ -278,6 +278,19 @@ abstract class TestCase {
         );
     }
 
+    // PHPUnit's assertArrayHasKey.
+    final protected static function assertArrayHasKey(
+        arraykey $key,
+        KeyedContainer<arraykey, mixed> $array,
+    ): void {
+        if (C\contains_key($array, $key)) return;
+        self::fail(
+            'Failed asserting that an array has the key '.
+            self::export($key).
+            '.',
+        );
+    }
+
     // A Container's or Countable's count.
     final protected static function assertCount(
         int $expected,

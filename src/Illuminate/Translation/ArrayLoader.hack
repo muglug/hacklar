@@ -35,7 +35,7 @@ class ArrayLoader implements Loader {
     ): void {}
 
     // Add messages to the loader.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API: packages add messages to their namespace. */
     public function addMessages(
         string $locale,
         string $group,

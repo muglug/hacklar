@@ -383,7 +383,7 @@ async function feature_client_tests(): Awaitable<void> {
                 await $fakeDisk->assertMissing('dir/absent');
             }
         }
-        $rules = new \Illuminate\Validation\Validator(dict[
+        $rules = new \Illuminate\Validation\Validator(null, dict[
             'terms' => 'on',
             'status' => 'draft',
             'confirm' => 'draft',
@@ -438,6 +438,7 @@ async function feature_client_tests(): Awaitable<void> {
         );
         $rules->check();
         $invalid = new \Illuminate\Validation\Validator(
+            null,
             dict['dates' => vec['2025-02-29'], 'tags' => vec['one', 'one']],
         );
         $invalid->field(
