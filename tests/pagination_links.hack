@@ -452,6 +452,40 @@ async function pagination_xhp_views(): Awaitable<void> {
     );
 }
 
+function pagination_collection_helpers(): void {
+    $page =
+        new LengthAwarePaginator(vec[1, 2], 5, 2, 1, shape('path' => '/items'));
+    $page->addQuery('sort', 'name')
+        ->addQuery('page', 9)
+        ->fragment('list')
+        ->setPageName('p')
+        ->setPath('/things')
+        ->through($item ==> $item * 10)
+        ->onEachSide(3);
+    invariant(
+        $page->getOptions() ===
+            shape(
+                'path' => '/things',
+                'query' => dict['sort' => 'name', 'page' => 9],
+                'pageName' => 'p',
+                'fragment' => 'list',
+            ) &&
+            $page->getFragment() === 'list' &&
+            $page->items() === vec[10, 20] &&
+            $page->url(2) === '/things?sort=name&page=9&p=2#list',
+        'Options, query and fragment are kept',
+    );
+    $page->fragment(null)
+        ->setCollection(new \Illuminate\Support\Collection(dict[0 => 7]))
+        ->onEachSide(3);
+    invariant(
+        $page->getCollection()->all() === dict[0 => 7] &&
+            $page->getFragment() is null &&
+            !Shapes::keyExists($page->getOptions(), 'fragment'),
+        'The page items can be replaced through a collection',
+    );
+}
+
 <<__EntryPoint>>
 async function test_pagination_links(): Awaitable<void> {
     pagination_url_windows();
@@ -461,5 +495,6 @@ async function test_pagination_links(): Awaitable<void> {
     pagination_array_export();
     await pagination_simple_rendering();
     await pagination_xhp_views();
+    pagination_collection_helpers();
     echo "Pagination link windows passed\n";
 }

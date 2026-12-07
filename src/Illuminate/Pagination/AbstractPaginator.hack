@@ -1,6 +1,6 @@
 namespace Illuminate\Pagination;
 
-use namespace HH\Lib\{C, Str};
+use namespace HH\Lib\{C, Str, Vec};
 use type Hacklar\{PaginationLinks, PaginationNavigation, PaginationView};
 
 type PaginatorOptions = shape(
@@ -37,9 +37,12 @@ abstract class AbstractPaginator<TItem>
         $this->query = $options['query'] ?? dict[];
         $this->fragment = $options['fragment'] ?? null;
         $this->pageName = $options['pageName'] ?? 'page';
-        $this->currentPage = $currentPage is null || $currentPage === 0
-            ? self::resolveCurrentPage($this->pageName)
-            : ($currentPage < 1 ? 1 : $currentPage);
+        $this->currentPage = 1;
+        if ($currentPage is null || $currentPage === 0) {
+            $this->currentPage = self::resolveCurrentPage($this->pageName);
+        } else if ($this->isValidPageNumber($currentPage)) {
+            $this->currentPage = $currentPage;
+        }
     }
 
     public static function defaultView(?PaginationView $view): void {
@@ -185,9 +188,64 @@ abstract class AbstractPaginator<TItem>
     }
 
     public function appends(dict<arraykey, mixed> $query): this {
-        foreach ($query as $name => $value) {
-            if ($name !== $this->pageName) $this->query[$name] = $value;
-        }
+        foreach ($query as $name => $value)
+            $this->addQuery($name, $value);
+        return $this;
+    }
+
+    public function addQuery(arraykey $key, mixed $value): this {
+        if ($key !== $this->pageName) $this->query[$key] = $value;
+        return $this;
+    }
+
+    public function fragment(?string $fragment): this {
+        $this->fragment = $fragment;
+        return $this;
+    }
+
+    public function getFragment(): ?string {
+        return $this->fragment;
+    }
+
+    public function getOptions(): PaginatorOptions {
+        $options = shape(
+            'path' => $this->path,
+            'query' => $this->query,
+            'pageName' => $this->pageName,
+        );
+        if ($this->fragment is nonnull) $options['fragment'] = $this->fragment;
+        return $options;
+    }
+
+    public function setPageName(string $name): this {
+        $this->pageName = $name;
+        return $this;
+    }
+
+    public function setPath(string $path): this {
+        return $this->withPath($path);
+    }
+
+    protected function isValidPageNumber(int $page): bool {
+        return $page >= 1;
+    }
+
+    public function getCollection(
+    ): \Illuminate\Support\Collection<int, TItem> {
+        return new \Illuminate\Support\Collection(dict($this->items));
+    }
+
+    public function setCollection(
+        \Illuminate\Support\Collection<int, TItem> $collection,
+    ): this {
+        $this->items = vec($collection->all());
+        return $this;
+    }
+
+    // Laravel's through maps the page's items in place; Hack keeps the
+    // item type, so the callback returns the same type.
+    public function through((function(TItem): TItem) $callback): this {
+        $this->items = Vec\map($this->items, $callback);
         return $this;
     }
 
