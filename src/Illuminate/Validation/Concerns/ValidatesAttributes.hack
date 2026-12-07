@@ -8,13 +8,16 @@ use namespace HH\Lib\{C, Dict, Math, Regex, Str, Vec};
 // Differences from PHP Laravel: numbers are compared as floats instead of
 // arbitrary-precision decimals, dates are parsed with DateTimeImmutable
 // instead of Carbon, email uses PHP's filter (unicode with "filter_unicode")
-// instead of the RFC validator, and file, image, dimension, database
-// (exists, unique; see Validator::presence) and current-password rules are
-// not ported because there is no uploaded-file, presence-verifier or auth
-// container integration.
+// instead of the RFC validator, and the database (exists, unique) and
+// current-password rules are asynchronous checks on Validator (see
+// Validator::presence) rather than methods here. distinct's ignore_case
+// folds case by lowercasing the uppercase form, as HHVM has no
+// MB_CASE_FOLD_SIMPLE.
 trait ValidatesAttributes {
     protected vec<string> $numericRules = vec['Numeric', 'Integer', 'Decimal'];
     protected dict<string, dict<string, mixed>> $distinctValues = dict[];
+    protected dict<string, dict<string, dict<string, dict<string, mixed>>>>
+        $distinctValueGroups = dict[];
     protected ?(function(int, string, string): bool)
         $ensureExponentWithinAllowedRangeUsing = null;
     protected static bool $fakeDnsLookups = false;
@@ -251,7 +254,7 @@ trait ValidatesAttributes {
     public function validateAlpha(
         string $attribute,
         mixed $value,
-        vec<string> $parameters = vec[],
+        vec<string> $parameters,
     ): bool {
         if (!($value is string)) return false;
         return ($parameters[0] ?? null) === 'ascii'
@@ -262,7 +265,7 @@ trait ValidatesAttributes {
     public function validateAlphaDash(
         string $attribute,
         mixed $value,
-        vec<string> $parameters = vec[],
+        vec<string> $parameters,
     ): bool {
         if (!($value is string) && !($value is num)) return false;
         $text = (string)$value;
@@ -274,7 +277,7 @@ trait ValidatesAttributes {
     public function validateAlphaNum(
         string $attribute,
         mixed $value,
-        vec<string> $parameters = vec[],
+        vec<string> $parameters,
     ): bool {
         if (!($value is string) && !($value is num)) return false;
         $text = (string)$value;
@@ -346,7 +349,7 @@ trait ValidatesAttributes {
     public function validateBoolean(
         string $attribute,
         mixed $value,
-        vec<string> $parameters = vec[],
+        vec<string> $parameters,
     ): bool {
         if ($value is bool) return true;
         if (($parameters[0] ?? null) === 'strict') return false;
@@ -356,7 +359,7 @@ trait ValidatesAttributes {
     public function validateConfirmed(
         string $attribute,
         mixed $value,
-        vec<string> $parameters = vec[],
+        vec<string> $parameters,
     ): bool {
         return $this->validateSame(
             $attribute,
@@ -513,36 +516,281 @@ trait ValidatesAttributes {
     public function validateDistinct(
         string $attribute,
         mixed $value,
-        vec<string> $parameters = vec[],
+        vec<string> $parameters,
     ): bool {
         $strict = C\contains($parameters, 'strict');
-        $folded = null;
-        if (
-            C\contains($parameters, 'ignore_case') &&
+        $ignoreCase = C\contains($parameters, 'ignore_case') &&
             $value is string &&
-            \mb_check_encoding($value, 'UTF-8')
-        ) $folded = (string)\mb_convert_case($value, \MB_CASE_LOWER, 'UTF-8');
-        foreach ($this->getDistinctValues($attribute) as $key => $other) {
+            \mb_check_encoding($value, 'UTF-8');
+        $pattern = $ignoreCase
+            ? '/^'.(\preg_quote($value as string, '/') as string).'$/iu'
+            : null;
+        foreach (
+            $this->getDistinctValueCandidates(
+                $attribute,
+                $value,
+                $ignoreCase,
+                $strict,
+            ) as $key => $other
+        ) {
             if ($key === $attribute) continue;
-            if ($folded is nonnull) {
-                if (
-                    (self::isScalar($other) || $other is null) &&
-                    (string)\mb_convert_case(
-                        self::stringify($other),
-                        \MB_CASE_LOWER,
-                        'UTF-8',
-                    ) ===
-                        $folded
-                ) return false;
-            } else if (
-                $strict
+            if ($pattern is nonnull) {
+                $equal = (self::isScalar($other) || $other is null) &&
+                    \preg_match($pattern, self::stringify($other)) === 1;
+            } else {
+                $equal = $strict
                     ? $other === $value
-                    : \HH\Lib\Legacy_FIXME\eq($other, $value)
-            ) {
-                return false;
+                    : \HH\Lib\Legacy_FIXME\eq($other, $value);
             }
+            if ($equal) return false;
         }
         return true;
+    }
+
+    // The values that might equal $value, found through groups built once
+    // per attribute so that distinct is linear rather than quadratic.
+    protected function getDistinctValueCandidates(
+        string $attribute,
+        mixed $value,
+        bool $ignoreCase,
+        bool $strict,
+    ): dict<string, mixed> {
+        $values = $this->getDistinctValues($attribute);
+        $mode = $ignoreCase ? 'ignore_case' : ($strict ? 'strict' : 'loose');
+        $primary = $this->getPrimaryAttribute($attribute);
+        $cached = $this->distinctValueGroups[$primary] ?? dict[];
+        $groups = $cached[$mode] ?? $this->groupDistinctValues($values, $mode);
+        list($_, $groupsToCompare) =
+            $this->getDistinctValueGroups($value, $mode);
+        $candidates = dict[];
+        foreach ($groupsToCompare as $group) {
+            if (
+                Str\starts_with($group, 'equal-to:') &&
+                !C\contains_key($groups, $group)
+            ) {
+                $groups[$group] = Dict\take(
+                    Dict\filter(
+                        $values,
+                        $item ==> \HH\Lib\Legacy_FIXME\eq($item, $value),
+                    ),
+                    2,
+                );
+            }
+            foreach ($groups[$group] ?? dict[] as $key => $other)
+                $candidates[$key] = $other;
+        }
+        $cached[$mode] = $groups;
+        $this->distinctValueGroups[$primary] = $cached;
+        return $candidates;
+    }
+
+    // Groups the values by each group they belong to, keeping two of each
+    // identifier: enough to find a duplicate of any value.
+    protected function groupDistinctValues(
+        dict<string, mixed> $values,
+        string $mode,
+    ): dict<string, dict<string, mixed>> {
+        $groups = dict[];
+        $counts = dict[];
+        foreach ($values as $key => $value) {
+            list($valueGroups, $_) =
+                $this->getDistinctValueGroups($value, $mode);
+            foreach ($valueGroups as $group => $identifier) {
+                $groupCounts = $counts[$group] ?? dict[];
+                $count = ($groupCounts[$identifier] ?? 0) + 1;
+                $groupCounts[$identifier] = $count;
+                $counts[$group] = $groupCounts;
+                if ($count <= 2) {
+                    $members = $groups[$group] ?? dict[];
+                    $members[$key] = $value;
+                    $groups[$group] = $members;
+                }
+            }
+        }
+        return $groups;
+    }
+
+    // The groups $value belongs to (each with an identifier) and the groups
+    // that hold the values it might equal.
+    protected function getDistinctValueGroups(
+        mixed $value,
+        string $mode,
+    ): (dict<string, string>, vec<string>) {
+        switch ($mode) {
+            case 'strict':
+                return $this->getStrictDistinctValueGroups($value);
+            case 'ignore_case':
+                return $this->getCaseInsensitiveDistinctValueGroups($value);
+            default:
+                return $this->getLooseDistinctValueGroups($value);
+        }
+    }
+
+    protected function getStrictDistinctValueGroups(
+        mixed $value,
+    ): (dict<string, string>, vec<string>) {
+        if ($value is string) {
+            $group = 'string:'.$value;
+        } else if ($value is int) {
+            $group = 'integer:'.(string)$value;
+        } else if ($value is float) {
+            $group = 'float:'.$this->getDistinctFloatKey($value);
+        } else {
+            $group = 'value:'.$this->getDistinctValueIdentity($value);
+        }
+        return tuple(dict[$group => ''], vec[$group]);
+    }
+
+    // Values that fold to the same case are candidates; the regex in
+    // validateDistinct decides. "\n" groups match the $ anchor's optional
+    // trailing newline.
+    protected function getCaseInsensitiveDistinctValueGroups(
+        mixed $value,
+    ): (dict<string, string>, vec<string>) {
+        if ($value is nonnull && !self::isScalar($value))
+            return tuple(
+                dict['any' => $this->getDistinctValueIdentity($value)],
+                vec[],
+            );
+        $value = self::stringify($value);
+        if (!\mb_check_encoding($value, 'UTF-8')) return tuple(dict[], vec[]);
+        $group =
+            'folded:'.\strtr(self::foldCase($value), self::unicode16Foldings());
+        return tuple(dict[$group => $value], vec[$group, $group."\n", 'any']);
+    }
+
+    // PHP's MB_CASE_FOLD_SIMPLE, which HHVM lacks: lowercasing the
+    // uppercase form joins the same case variants (such as ς, σ and Σ).
+    private static function foldCase(string $value): string {
+        return (string)\mb_strtolower(
+            (string)\mb_strtoupper($value, 'UTF-8'),
+            'UTF-8',
+        );
+    }
+
+    // Case foldings added in Unicode 16, which PHP's mbstring knows and
+    // HHVM's may not.
+    private static function unicode16Foldings(): dict<string, string> {
+        $foldings = dict[
+            "\u{1C89}" => "\u{1C8A}",
+            "\u{1FD3}" => "\u{0390}",
+            "\u{1FE3}" => "\u{03B0}",
+            "\u{A7CB}" => "\u{0264}",
+            "\u{A7CC}" => "\u{A7CD}",
+            "\u{A7DA}" => "\u{A7DB}",
+            "\u{A7DC}" => "\u{019B}",
+            "\u{FB05}" => "\u{FB06}",
+        ];
+        for ($code = 0x10D50; $code <= 0x10D65; $code++)
+            $foldings[self::astralCharacter($code)] =
+                self::astralCharacter($code + 0x20);
+        return $foldings;
+    }
+
+    // The UTF-8 bytes of a code point above U+FFFF (HHVM has no mb_chr).
+    private static function astralCharacter(int $code): string {
+        return \chr(0xF0 | ($code >> 18)).
+            \chr(0x80 | (($code >> 12) & 0x3F)).
+            \chr(0x80 | (($code >> 6) & 0x3F)).
+            \chr(0x80 | ($code & 0x3F));
+    }
+
+    protected function getLooseDistinctValueGroups(
+        mixed $value,
+    ): (dict<string, string>, vec<string>) {
+        if ($value is string && !\is_numeric($value))
+            return tuple(
+                dict['string:'.$value => ''],
+                vec['string:'.$value, 'any'],
+            );
+        if (
+            !($value is int) &&
+            !($value is string) &&
+            !($value is float && \is_finite($value))
+        ) {
+            $identity = $this->getDistinctValueIdentity($value);
+            return tuple(dict['any' => $identity], vec['equal-to:'.$identity]);
+        }
+        $float = (float)$value;
+        if ($float == 0.0) $float = 0.0;
+        if (Math\abs($float) >= 9007199254740992.0)
+            return $this->getLargeNumberDistinctValueGroups($value, $float);
+        $group = 'number:'.$this->getDistinctFloatKey($float);
+        return tuple(dict[$group => ''], vec[$group, 'any']);
+    }
+
+    // Numbers past 2^53 lose precision as floats, so ints and integer
+    // strings also group by their exact value, as PHP compares them.
+    protected function getLargeNumberDistinctValueGroups(
+        mixed $value,
+        float $float,
+    ): (dict<string, string>, vec<string>) {
+        $key = $this->getDistinctFloatKey($float);
+        $integer = $value is string ? Str\to_int(Str\trim($value)) : null;
+        if ($value is int) {
+            $type = 'int';
+        } else if ($integer is nonnull) {
+            $type = 'integer-string';
+        } else if (
+            $value is string &&
+            (
+                \is_infinite((float)$value) ||
+                Regex\matches($value, re"/^\s*[+-]?\d+\s*\z/")
+            )
+        ) {
+            $type = 'overflowing-string';
+        } else {
+            $type = 'float';
+        }
+        if ($type === 'int') {
+            $exact = vec['exact:integer:'.(string)$value];
+        } else if ($type === 'integer-string') {
+            $exact = vec['exact:integer:'.(string)$integer];
+        } else if ($type === 'overflowing-string') {
+            $exact = vec['exact:string:'.(string)$value];
+        } else {
+            $exact = vec[];
+        }
+        switch ($type) {
+            case 'int':
+                $comparedAsFloats = vec['float', 'overflowing-string'];
+                break;
+            case 'integer-string':
+                $comparedAsFloats = vec['float'];
+                break;
+            case 'overflowing-string':
+                $comparedAsFloats = vec['float', 'int'];
+                break;
+            default:
+                $comparedAsFloats =
+                    vec['float', 'int', 'integer-string', 'overflowing-string'];
+        }
+        $groups = dict[$type.':'.$key => ''];
+        foreach ($exact as $group)
+            $groups[$group] = '';
+        return tuple(
+            $groups,
+            Vec\concat(
+                $exact,
+                Vec\map($comparedAsFloats, $compared ==> $compared.':'.$key),
+                vec['any'],
+            ),
+        );
+    }
+
+    protected function getDistinctFloatKey(float $float): string {
+        if (!\is_finite($float)) return (string)$float;
+        return Str\format('%.17g', $float == 0.0 ? 0.0 : $float);
+    }
+
+    protected function getDistinctValueIdentity(mixed $value): string {
+        if ($value is resource)
+            return 'resource:'.(string)\print_r($value, true);
+        if ($value is Container<_>)
+            return C\is_empty($value) ? 'array:empty' : 'array';
+        if (\is_object($value))
+            return 'object:'.\spl_object_hash($value as nonnull);
+        return \serialize($value);
     }
 
     protected function getDistinctValues(
@@ -570,7 +818,7 @@ trait ValidatesAttributes {
     public function validateEmail(
         string $attribute,
         mixed $value,
-        vec<string> $parameters = vec[],
+        vec<string> $parameters,
     ): bool {
         if (!($value is string)) return false;
         if (Str\length($value) > 254) return false;
@@ -793,29 +1041,41 @@ trait ValidatesAttributes {
         return $error is null;
     }
 
-    public function validateFile(string $_attribute, mixed $value): bool {
-        return $value is \Illuminate\Http\UploadedFile;
+    /* HAKANA_IGNORE[UnusedParameter] Laravel's rule signature. */
+    public function validateFile(string $attribute, mixed $value): bool {
+        return $this->isValidFileInstance($value);
     }
 
-    // jpg, jpeg, png, gif, bmp, webp and avif images; svg only with the
-    // allow_svg parameter.
+    // jpg, jpeg, png, gif, bmp, webp, avif, heic and heif images; svg only
+    // with the allow_svg parameter.
     public function validateImage(
         string $attribute,
         mixed $value,
-        vec<string> $parameters,
+        vec<string> $parameters = vec[],
     ): bool {
-        $allowed = vec['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'avif'];
+        $allowed = vec[
+            'jpg',
+            'jpeg',
+            'png',
+            'gif',
+            'bmp',
+            'webp',
+            'avif',
+            'heic',
+            'heif',
+        ];
         if (C\contains($parameters, 'allow_svg')) $allowed[] = 'svg';
         return $this->validateMimes($attribute, $value, $allowed);
     }
 
+    /* HAKANA_IGNORE[UnusedParameter] Laravel's rule signature. */
     public function validateMimes(
-        string $_attribute,
+        string $attribute,
         mixed $value,
         vec<string> $parameters,
     ): bool {
         if (!($value is \Illuminate\Http\UploadedFile)) return false;
-        if (self::shouldBlockPhpUpload($value, $parameters)) return false;
+        if ($this->shouldBlockPhpUpload($value, $parameters)) return false;
         if (C\contains($parameters, 'jpg') || C\contains($parameters, 'jpeg')) {
             $parameters =
                 Vec\unique(Vec\concat($parameters, vec['jpg', 'jpeg']));
@@ -824,25 +1084,27 @@ trait ValidatesAttributes {
         return $extension is nonnull && C\contains($parameters, $extension);
     }
 
+    /* HAKANA_IGNORE[UnusedParameter] Laravel's rule signature. */
     public function validateMimetypes(
-        string $_attribute,
+        string $attribute,
         mixed $value,
         vec<string> $parameters,
     ): bool {
         if (!($value is \Illuminate\Http\UploadedFile)) return false;
-        if (self::shouldBlockPhpUpload($value, $parameters)) return false;
+        if ($this->shouldBlockPhpUpload($value, $parameters)) return false;
         $mime = $value->getMimeType();
         return C\contains($parameters, $mime) ||
             C\contains($parameters, Str\split($mime, '/')[0].'/*');
     }
 
+    /* HAKANA_IGNORE[UnusedParameter] Laravel's rule signature. */
     public function validateExtensions(
-        string $_attribute,
+        string $attribute,
         mixed $value,
         vec<string> $parameters,
     ): bool {
         if (!($value is \Illuminate\Http\UploadedFile)) return false;
-        if (self::shouldBlockPhpUpload($value, $parameters)) return false;
+        if ($this->shouldBlockPhpUpload($value, $parameters)) return false;
         return C\contains(
             Vec\map($parameters, $extension ==> Str\lowercase($extension)),
             $value->clientExtension(),
@@ -850,67 +1112,138 @@ trait ValidatesAttributes {
     }
 
     // Uploads named as PHP scripts fail unless php is explicitly allowed.
-    protected static function shouldBlockPhpUpload(
+    protected function shouldBlockPhpUpload(
         \Illuminate\Http\UploadedFile $value,
         vec<string> $parameters,
     ): bool {
         if (C\contains($parameters, 'php')) return false;
         return C\contains(
             vec['php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar'],
-            $value->clientExtension(),
+            Str\trim($value->clientExtension()),
         );
     }
 
+    // Uploads are only built from complete, valid PHP uploads, so every
+    // UploadedFile passes Laravel's isValid() check.
+    public function isValidFileInstance(mixed $value): bool {
+        return $value is \Illuminate\Http\UploadedFile;
+    }
+
     // width, height, min_width, min_height, max_width, max_height,
-    // ratio (as "3/2" or a decimal), min_ratio and max_ratio.
+    // ratio (as "3/2" or a decimal), min_ratio and max_ratio. SVG images
+    // pass only when another rule on the attribute allows SVG.
     public function validateDimensions(
-        string $_attribute,
+        string $attribute,
         mixed $value,
         vec<string> $parameters,
     ): bool {
         if (!($value is \Illuminate\Http\UploadedFile)) return false;
-        $size = $value->dimensions();
-        if ($size is null) return false;
-        list($width, $height) = $size;
-        $options = self::dimensionOptions($parameters);
-        $limit = (string $key, (function(int, int): bool) $test) ==> {
-            $configured = $options[$key] ?? null;
-            return $configured is null || $test((int)$configured, 0);
-        };
         if (
-            !$limit('width', ($w, $_) ==> $width === $w) ||
-            !$limit('min_width', ($w, $_) ==> $width >= $w) ||
-            !$limit('max_width', ($w, $_) ==> $width <= $w) ||
-            !$limit('height', ($h, $_) ==> $height === $h) ||
-            !$limit('min_height', ($h, $_) ==> $height >= $h) ||
-            !$limit('max_height', ($h, $_) ==> $height <= $h)
-        ) return false;
-        $ratio = (float)$width / (float)$height;
-        $exact = self::ratioOption($options['ratio'] ?? null);
-        $min = self::ratioOption($options['min_ratio'] ?? null);
-        $max = self::ratioOption($options['max_ratio'] ?? null);
-        return ($exact is null || Math\abs($exact - $ratio) <= 1.0 / 100.0) &&
-            ($min is null || $ratio >= $min) &&
-            ($max is null || $ratio <= $max);
+            C\contains(vec['image/svg+xml', 'image/svg'], $value->getMimeType())
+        )
+            return $this->allowsSvgForDimensions($attribute);
+        $dimensions = $value->dimensions();
+        if ($dimensions is null) return false;
+        $this->requireParameterCount(1, $parameters, 'dimensions');
+        list($width, $height) = $dimensions;
+        $named = $this->parseNamedParameters($parameters);
+        return !(
+            $this->failsBasicDimensionChecks($named, $width, $height) ||
+            $this->failsRatioCheck($named, $width, $height) ||
+            $this->failsMinRatioCheck($named, $width, $height) ||
+            $this->failsMaxRatioCheck($named, $width, $height)
+        );
     }
 
-    protected static function dimensionOptions(
-        vec<string> $parameters,
-    ): dict<string, string> {
-        $options = dict[];
-        foreach ($parameters as $parameter) {
-            $pair = Str\split($parameter, '=', 2);
-            if (C\count($pair) === 2) $options[$pair[0]] = $pair[1];
-        }
-        return $options;
+    protected function allowsSvgForDimensions(string $attribute): bool {
+        if (
+            C\contains(
+                $this->getRule($attribute, 'Image')[1] ?? vec[],
+                'allow_svg',
+            )
+        )
+            return true;
+        $mimes = Vec\map(
+            $this->getRule($attribute, 'Mimes')[1] ?? vec[],
+            $mime ==> Str\lowercase($mime),
+        );
+        if (C\contains($mimes, 'svg')) return true;
+        $mimetypes = Vec\map(
+            $this->getRule($attribute, 'Mimetypes')[1] ?? vec[],
+            $mimetype ==> Str\lowercase($mimetype),
+        );
+        return C\contains($mimetypes, 'image/svg+xml') ||
+            C\contains($mimetypes, 'image/svg');
     }
 
-    private static function ratioOption(?string $value): ?float {
-        if ($value is null) return null;
-        $parts = Str\split($value, '/', 2);
-        return C\count($parts) === 2
-            ? (float)$parts[0] / (float)$parts[1]
-            : (float)$value;
+    // PHP compares the configured strings with the integer sizes
+    // numerically.
+    protected function failsBasicDimensionChecks(
+        dict<string, ?string> $parameters,
+        int $width,
+        int $height,
+    ): bool {
+        $limit = (string $key, (function(float): bool) $test) ==> {
+            $configured = $parameters[$key] ?? null;
+            return $configured is nonnull && $test((float)$configured);
+        };
+        return $limit('width', (float $w) ==> $w !== (float)$width) ||
+            $limit('min_width', (float $w) ==> $w > $width) ||
+            $limit('max_width', (float $w) ==> $w < $width) ||
+            $limit('height', (float $h) ==> $h !== (float)$height) ||
+            $limit('min_height', (float $h) ==> $h > $height) ||
+            $limit('max_height', (float $h) ==> $h < $height);
+    }
+
+    protected function failsRatioCheck(
+        dict<string, ?string> $parameters,
+        int $width,
+        int $height,
+    ): bool {
+        $ratio = $parameters['ratio'] ?? null;
+        if ($ratio is null) return false;
+        return Math\abs(self::ratioValue($ratio) - $width / $height) >
+            self::ratioPrecision($width, $height);
+    }
+
+    private function failsMinRatioCheck(
+        dict<string, ?string> $parameters,
+        int $width,
+        int $height,
+    ): bool {
+        $ratio = $parameters['min_ratio'] ?? null;
+        if ($ratio is null) return false;
+        return self::ratioValue($ratio) - $width / $height >
+            self::ratioPrecision($width, $height);
+    }
+
+    private function failsMaxRatioCheck(
+        dict<string, ?string> $parameters,
+        int $width,
+        int $height,
+    ): bool {
+        $ratio = $parameters['max_ratio'] ?? null;
+        if ($ratio is null) return false;
+        return $width / $height - self::ratioValue($ratio) >
+            self::ratioPrecision($width, $height);
+    }
+
+    private static function ratioPrecision(int $width, int $height): float {
+        return 1.0 / (Math\maxva(($width + $height) / 2, $height) + 1);
+    }
+
+    // PHP's sscanf($ratio, '%f/%d') with zero parts replaced by 1, as
+    // Laravel's array_filter and array_replace do.
+    private static function ratioValue(string $ratio): float {
+        $match = Regex\first_match(
+            $ratio,
+            re"/^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)(?:\/\s*([+-]?\d+))?/",
+        );
+        $numerator = $match is null ? 0.0 : (float)$match[1];
+        $denominator = (int)($match[2] ?? 0);
+        if ($numerator == 0.0) $numerator = 1.0;
+        if ($denominator === 0) $denominator = 1;
+        return $numerator / $denominator;
     }
 
     public function validateMax(
@@ -966,7 +1299,7 @@ trait ValidatesAttributes {
     public function validateMissing(
         string $attribute,
         mixed $value,
-        vec<string> $parameters = vec[],
+        vec<string> $parameters,
     ): bool {
         return !$this->hasValue($attribute);
     }
@@ -1080,7 +1413,7 @@ trait ValidatesAttributes {
     public function validateNumeric(
         string $attribute,
         mixed $value,
-        vec<string> $parameters = vec[],
+        vec<string> $parameters,
     ): bool {
         if (($parameters[0] ?? null) === 'strict' && $value is string)
             return false;
@@ -1583,7 +1916,7 @@ trait ValidatesAttributes {
     public function validateUuid(
         string $attribute,
         mixed $value,
-        vec<string> $parameters = vec[],
+        vec<string> $parameters,
     ): bool {
         if (!($value is string)) return false;
         $match = Regex\first_match(

@@ -14,6 +14,7 @@ function validation_rules_tests(): void {
     date_rules();
     format_rules();
     list_rules();
+    laravel_distinct_rules();
     exclude_rules();
     rule_messages();
     validator_controls();
@@ -751,6 +752,95 @@ function list_rules(): void {
         vec[],
         'items.*',
     );
+}
+
+// Cases from Laravel's testValidateDistinct: the keys that fail. The
+// trailing newline case fails only foo.0, as Laravel's /^abc$/iu matches
+// "ABC\n" but /^ABC\n$/iu doesn't match "abc".
+function laravel_distinct_rules(): void {
+    $case = (
+        string $label,
+        mixed $items,
+        bool $strict,
+        bool $ignoreCase,
+        vec<string> $failing,
+    ) ==> {
+        $validator = new Validator(dict['foo' => $items]);
+        $validator->setRules(
+            dict['foo.*' => vec[Rules::distinct($strict, $ignoreCase)]],
+        );
+        $validator->passes();
+        $keys = Vec\keys($validator->errors());
+        invariant(
+            $keys === $failing,
+            '%s failed %s, expected %s',
+            $label,
+            Str\join($keys, ','),
+            Str\join($failing, ','),
+        );
+    };
+    $case('accents', vec['à', 'À'], false, true, vec['foo.0', 'foo.1']);
+    $case('slash', vec['f/oo', 'F/OO'], false, true, vec['foo.0', 'foo.1']);
+    $case('numbers ignore case', vec['1', '11'], false, true, vec[]);
+    $case(
+        'zero padding',
+        vec['0100', '100'],
+        false,
+        false,
+        vec['foo.0', 'foo.1'],
+    );
+    $case('zero padding strict', vec['0100', '100'], true, false, vec[]);
+    $case(
+        'loose numbers',
+        vec['bar', 1, '1.0'],
+        false,
+        false,
+        vec['foo.1', 'foo.2'],
+    );
+    $case(
+        'true equals strings',
+        vec['bar', 'baz', true],
+        false,
+        false,
+        vec['foo.0', 'foo.1', 'foo.2'],
+    );
+    $case(
+        'kelvin sign',
+        vec['bar', "\u{212A}", 'k'],
+        false,
+        true,
+        vec['foo.1', 'foo.2'],
+    );
+    $case('invalid utf-8', vec["caf\xE9", 'bar'], false, true, vec[]);
+    $case(
+        'invalid utf-8 repeated',
+        vec["caf\xE9", "caf\xE9"],
+        false,
+        true,
+        vec['foo.0', 'foo.1'],
+    );
+    $case(
+        'invalid among valid',
+        vec["\xFF", 'bar', 'BAR'],
+        false,
+        true,
+        vec['foo.1', 'foo.2'],
+    );
+    $case(
+        'large numbers',
+        vec['99999999999999999999', '099999999999999999999', '1e400', '2e400'],
+        false,
+        false,
+        vec[],
+    );
+    $case(
+        'large numbers equal as floats',
+        vec['99999999999999999999', 1e20, '1e400', \INF],
+        false,
+        false,
+        vec['foo.0', 'foo.1', 'foo.2', 'foo.3'],
+    );
+    $case('trailing newline', vec['abc', "ABC\n"], false, true, vec['foo.0']);
 }
 
 function exclude_rules(): void {

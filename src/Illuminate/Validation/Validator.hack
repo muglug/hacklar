@@ -669,6 +669,7 @@ final class Validator {
         $this->failedRules = $this->fieldFailedRules;
         $this->excludeAttributes = $this->fieldExcludeAttributes;
         $this->distinctValues = dict[];
+        $this->distinctValueGroups = dict[];
         try {
             foreach ($this->declaredRules as list($path, $rules)) {
                 if ($this->shouldStop()) break;

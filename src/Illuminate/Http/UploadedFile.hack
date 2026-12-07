@@ -100,6 +100,8 @@ final class UploadedFile {
         'image/x-ms-bmp' => 'bmp',
         'image/webp' => 'webp',
         'image/avif' => 'avif',
+        'image/heic' => 'heic',
+        'image/heif' => 'heif',
         'image/svg+xml' => 'svg',
         'image/svg' => 'svg',
         'text/plain' => 'txt',
